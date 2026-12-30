@@ -91,4 +91,5 @@
 
         {{ include('event_parts/_manage_menu_host.html.twig', {show_menu: show_menu}) }}
     </div>
+    {% if event_collection %}{{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}{% endif %}
 {% endblock %}

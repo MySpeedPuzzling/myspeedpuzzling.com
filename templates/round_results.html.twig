@@ -25,7 +25,7 @@
         the organiser's are one tap away, in the label - the header then has no button of its own
         (docs/features/events-page/high-frequency-series.md "Edition page and round results") -#}
     {% set organizer_results = page.officialResults is null and page.hasOrganizerResults() %}
-    {% set unofficial_label = page.saysUnofficial %}
+    {% set unofficial_label = page.saysUnofficial %}{% set card_lines = puzzle_card_lines(round.puzzles|map(puzzle => puzzle.puzzleId)) %}
 
     {# A draft's results previewed by its team (docs/features/organizations/README.md "Drafts") - the draft banner, written
        on this line so a public page is byte-identical (OfficialRoundResultsGoldenTest) #}{% if draft_state|default(null) is not null %}{{ include('event_parts/_draft_banner.html.twig', {draft_state: draft_state}, with_context = false) }}{% endif %}{{ include('_return_back_button.html.twig', {fallbackUrl: event_url, fallbackTitle: event.name}) }}
@@ -121,5 +121,5 @@
         {% else %}
             {{ include('round_results/_player_times.html.twig') }}
         {% endif %}
-    {% endfor %}{% endif %}{{ include('round_results/_unofficial.html.twig') -}}{{ include('round_results/_timelapse_videos.html.twig') -}}{% if page.event.hasGiveaways %}{{ include('online_giveaways/_public.html.twig', {competition_id: page.event.id, choose_return: app.request.requestUri}, with_context = false) }}{% endif %}
+    {% endfor %}{% endif %}{{ include('round_results/_unofficial.html.twig') -}}{{ include('round_results/_timelapse_videos.html.twig') -}}{% if page.event.hasGiveaways %}{{ include('online_giveaways/_public.html.twig', {competition_id: page.event.id, choose_return: app.request.requestUri}, with_context = false) }}{% endif %}{% if round.puzzles is not empty %}{{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}{% endif %}
 {% endblock %}

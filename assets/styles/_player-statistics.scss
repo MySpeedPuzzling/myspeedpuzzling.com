@@ -550,7 +550,6 @@ $pstats-columns-from: 720px;
 .pstats-best {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: .75rem;
     padding: .5rem 0;
     border-top: 1px solid $pstats-line;
@@ -558,15 +557,15 @@ $pstats-columns-from: 720px;
     &:first-child {
         border-top: 0;
     }
-}
 
-.pstats-best__link {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    min-width: 0;
-    color: inherit;
-    text-decoration: none;
+    a {
+        text-decoration: none;
+    }
+
+    .pstats-best__name:hover,
+    .pstats-best__time:hover {
+        text-decoration: underline;
+    }
 }
 
 // The puzzle's picture, cropped to a square like the other result lists (my_activity) - personal bests and records
@@ -581,11 +580,14 @@ $pstats-columns-from: 720px;
 
 .pstats-best__text {
     display: flex;
+    flex: 1;
     flex-direction: column;
+    align-items: flex-start;
     min-width: 0;
 }
 
 .pstats-best__name {
+    max-width: 100%;
     overflow: hidden;
     color: $pstats-ink;
     font-size: .875rem;

@@ -41,6 +41,9 @@ readonly final class ConversationOverview
         public null|OfferedBox $box = null,
         /** The words say "box", as the site's lines in the chat do - also when the box may not be named */
         public bool $isAboutBox = false,
+        /** Of the puzzle, only the requests load them - for its card. Null as the id is */
+        public null|int $puzzlePiecesCount = null,
+        public null|string $puzzleBrand = null,
     ) {
     }
 

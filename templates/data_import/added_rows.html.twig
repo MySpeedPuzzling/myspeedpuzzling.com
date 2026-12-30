@@ -95,7 +95,7 @@
                         {% elseif not selecting %}
                             <div class="d-flex flex-wrap gap-2 mt-2">
                                 {% if row.solvingTimeId is not null %}
-                                    <a href="{{ path('puzzle_result_detail', {timeId: row.solvingTimeId}) }}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-added-result">
+                                    <a href="{{ path('puzzle_result_detail', {timeId: row.solvingTimeId}) }}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center" style="min-height: 44px;" rel="nofollow" data-turbo-frame="modal-frame" data-testid="import-added-result">
                                         {{ own_icon('time', 'line', 'bi me-1') }}{{ 'data_import.added.see_result'|trans }}
                                     </a>
                                 {% endif %}

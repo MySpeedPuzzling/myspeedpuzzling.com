@@ -14,5 +14,7 @@
     <div data-conversation-list-target="tabContent">
         {{ include('messaging/_conversations_tab_content.html.twig') }}
     </div>
+    {# The lists come again by themselves, this stays #}
+    {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
 </div>
 {% endblock %}

@@ -5,6 +5,8 @@
     Inputs:
       - puzzle_id, name, pieces (null|int), brand, image, ratio (all but the first two optional)
       - link (bool, optional, default true): false over a message being written - a tap must not throw it away
+      - card (bool, optional): a tap opens the puzzle's card (docs/features/puzzle-card.md), on a page with what waits for it; with it
+        card_lines (null|PuzzleCardLines of the viewer's times), and card_pieces, card_brand where the row does not show them
       - secret (bool, optional): the picture is kept secret for now, nothing leads to the puzzle
       - why (null|string, optional): for a puzzle not named, a quiet line in the place of its facts
       - box (null|OfferedBox, optional): a whole box is offered, `name` is its name
@@ -37,6 +39,7 @@
         under_name: box is null ? null : include('marketplace/_offer_box_facts.html.twig', {box: box}, with_context = false),
         secret: secret,
         link: link ?? true,
+        opens_card: (card ?? false) and not secret and box is null and (card_pieces ?? pieces ?? null) is not null ? puzzle_card(puzzle_id, name, card_pieces ?? pieces, card_brand ?? brand ?? null, lines: card_lines ?? null) : null,
         name: name,
         name_id: name_id|default(null),
         image: image|default(null),

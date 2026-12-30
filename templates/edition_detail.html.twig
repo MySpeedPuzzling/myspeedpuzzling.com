@@ -95,4 +95,5 @@
 
         {{ include('event_parts/_manage_menu_host.html.twig', {show_menu: is_granted('IS_AUTHENTICATED_REMEMBERED') and (is_granted('COMPETITION_EDIT', event.id) or is_granted('ADMIN_ACCESS'))}) }}
     </div>
+    {% if timeline.hasRounds or puzzles is not empty or event_collection %}{{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}{% endif %}
 {% endblock %}

@@ -117,6 +117,10 @@
        hundred puzzles must not push how to take part and the FAQ below out of reach, one tap opens a year. #}
     {% set editions_with_puzzles = editions|filter(edition => edition_puzzles[edition.id] is defined) %}
     {% if editions_with_puzzles|length > 0 %}
+        {% set puzzle_ids = [] %}
+        {% for edition in editions_with_puzzles %}{% set puzzle_ids = puzzle_ids|merge(edition_puzzles[edition.id]|map(puzzle => puzzle.puzzleId)) %}{% endfor %}
+        {% set card_lines = puzzle_card_lines(puzzle_ids) %}
+        {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
         {{ include('_part_head.html.twig', {title: 'wjpc_hub.puzzles.heading'|trans, id: 'wjpc-puzzles', class: 'mt-4'}, with_context = false) }}
         <p>{{ 'wjpc_hub.puzzles.intro'|trans }}</p>
 
@@ -145,6 +149,7 @@
                                         image: puzzle.puzzleImage,
                                         ratio: puzzle.puzzleImageRatio,
                                         brand: puzzle.manufacturerName,
+                                        opens_card: puzzle_card(puzzle.puzzleId, puzzle.puzzleName, puzzle.piecesCount, puzzle.manufacturerName, lines: card_lines[puzzle.puzzleId] ?? null),
                                         meta: [count, puzzle.manufacturerName],
                                         facts: times,
                                     }, with_context = false) }}

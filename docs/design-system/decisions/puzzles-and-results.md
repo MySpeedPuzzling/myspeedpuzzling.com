@@ -104,6 +104,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   window the link leads to the page: a card over a card has no clear way back. The pale ground is for the rows of a list, not for
   Compare, Statistics, photos, XP and karma, where one name of several was tapped. Turned down: the card in "Your questions and tips",
   whose rows are about the question.
+- **One tap, one meaning, on every page** (30 December, the coordinator's and the designer's rule from the choice of 28 December): a line
+  that is a result opens the result's window, a puzzle that is only mentioned opens its card, a person opens theirs. A line that is one
+  result has both: picture and name open the card, the rest with the time the result, as on Results. So events, leagues, messages and the
+  World Championship open the card too, and My activity, Statistics' best times and Insights got the split. Turned down: the whole
+  line opens the result (the same picture would mean two things on two pages), and the whole line opens the card, as it was in My
+  activity and Insights (one's own time could not be opened there at all).
+- **The player's card leads to Library, Results, Statistics and Achievements** (30 December): Results is what people look for first and
+  had no way from the card. Four places are the most in one line on a small phone, so the Calendar gave way; it stays a row on the
+  profile.
 - **On Home a puzzle's picture and name always open the card** (28 December): the same picture must not lead to two things on two cards. So
   a busy player's covers open it too. They opened the best result, but a cover shows a puzzle and no time, and with "×3" nobody
   could know which result comes. The results are in the list under them.

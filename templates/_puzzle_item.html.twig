@@ -6,7 +6,8 @@
     Inputs: puzzle (PuzzleOverview), search (null|string), puzzle_statuses, difficulty_data; my_times, tags, offer_counts (all
     optional); position (optional: 1-4 load at once, 1 with fetchpriority=high - only a page's first render passes it);
     found_in_box (optional: PuzzleBoxView, the box whose name the search found the puzzle by);
-    link_brand (optional: false on the brand's own hub, where every card would link the page itself)
+    link_brand (optional: false on the brand's own hub, where every card would link the page itself);
+    opens_card (optional): what puzzle_card() printed, where the puzzle is only mentioned (an event) - the catalogue opens the page
 #}
 {% set puzzle_href = path('puzzle_detail', {puzzleId: puzzle.puzzleId}) %}
 {% set puzzle_tags = tags[puzzle.puzzleId] ?? [] %}
@@ -25,13 +26,14 @@
             with_difficulty: logged_user.profile is not null and logged_user.profile.activeMembership,
             tier: difficulty_data[puzzle.puzzleId].difficultyTier ?? null,
             href: puzzle_href,
+            opens_card: opens_card|default(null),
             position: position|default(999),
             first: position|default(999) == 1,
         }, with_context = false) }}
 
         <div class="puzzle-row-body">
             <div class="puzzle-row-head puzzle-name">
-                <a class="puzzle-row-name" data-turbo-frame="_top" href="{{ puzzle_href }}" title="{{ puzzle.puzzleName }}">{{ highlight(puzzle.puzzleName, search) }}</a>
+                <a class="puzzle-row-name" data-turbo-frame="_top" href="{{ puzzle_href }}"{{ opens_card|default('')|raw }} title="{{ puzzle.puzzleName }}">{{ highlight(puzzle.puzzleName, search) }}</a>
                 {{ include('puzzle/_name.html.twig', {
                     name: puzzle.puzzleName,
                     alternative_names: puzzle.puzzleAlternativeNames,

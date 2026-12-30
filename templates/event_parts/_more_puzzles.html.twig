@@ -8,7 +8,7 @@
         <h2 class="ev-detail-section-title" id="event-puzzles-title">{{ (timeline.hasRounds ? 'event_rounds.more_puzzles' : 'events.competition_puzzles')|trans }}</h2>
         <div class="row puzzle-rows">
             {% for puzzle in puzzles %}
-                {{ include('_puzzle_item.html.twig', {'search': ''}) }}
+                {{ include('_puzzle_item.html.twig', {'search': '', opens_card: puzzle_card(puzzle.puzzleId, puzzle.puzzleName, puzzle.piecesCount, puzzle.manufacturerName, lines: puzzle_statuses.puzzleCardLines[puzzle.puzzleId] ?? null)}) }}
             {% endfor %}
         </div>
     </section>

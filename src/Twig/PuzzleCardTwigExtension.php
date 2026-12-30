@@ -52,6 +52,8 @@ final class PuzzleCardTwigExtension extends AbstractExtension
      *     puzzle_card_lines()), never of the list's owner; null without one
      * @param bool $nobodySolved nobody at all has solved it, the viewer neither
      * @param bool $hasEstimate the list shows the viewer an estimate for it
+     * @param bool $forEverybody drawn once for several people, so nothing of the one it is drawn for may stand in it: a line of a chat,
+     *     sent to the other person live. The place of the viewer's box is not said then
      */
     public function attributes(
         string $puzzleId,
@@ -61,16 +63,10 @@ final class PuzzleCardTwigExtension extends AbstractExtension
         null|PuzzleCardLines $lines = null,
         bool $nobodySolved = false,
         bool $hasEstimate = false,
+        bool $forEverybody = false,
     ): string {
-        $request = $this->requestStack->getMainRequest();
-
-        if ($request === null) {
-            return '';
-        }
-
-        $route = $request->attributes->get('_canonical_route') ?? $request->attributes->get('_route');
-
-        if (is_string($route) && $this->onlineEventPages->includes($route)) {
+        // What is drawn for everybody is on no known page, and may be drawn by a worker
+        if ($forEverybody === false && $this->isOnAPageWithCards() === false) {
             return '';
         }
 
@@ -81,7 +77,7 @@ final class PuzzleCardTwigExtension extends AbstractExtension
             'data-card-name' => $name,
             'data-card-facts' => $brand === null ? $facts : $facts . ' · ' . $brand,
         ];
-        $viewer = $this->retrieveLoggedUserProfile->getProfile();
+        $viewer = $forEverybody ? null : $this->retrieveLoggedUserProfile->getProfile();
 
         // A guest has no box
         if ($viewer !== null) {
@@ -95,6 +91,14 @@ final class PuzzleCardTwigExtension extends AbstractExtension
         }
 
         return $printed;
+    }
+
+    private function isOnAPageWithCards(): bool
+    {
+        $request = $this->requestStack->getMainRequest();
+        $route = $request?->attributes->get('_canonical_route') ?? $request?->attributes->get('_route');
+
+        return $request !== null && (is_string($route) === false || $this->onlineEventPages->includes($route) === false);
     }
 
     /**

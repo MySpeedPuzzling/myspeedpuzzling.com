@@ -165,7 +165,8 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
     /**
      * The puzzles people bring (docs/features/collections/event-collections.md): an event without a list pays nothing for
      * the question (it rides on the event's own statement - the numbers above), one with a list exactly two statements, the
-     * collection and its puzzles with everybody who brings them, however many there are.
+     * collection and its puzzles with everybody who brings them, however many there are. On a series page, which reads nobody's
+     * statuses, a signed-in player pays one more: their own times on these puzzles, for the puzzle's card.
      */
     public function testACollectionCostsTwoStatementsHoweverManyPuzzlesAreInIt(): void
     {
@@ -189,7 +190,7 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
                 }
             }
 
-            self::assertSame($signedInWithout + 2, $this->measure($browser, $url), $url);
+            self::assertSame($signedInWithout + ($url === self::HARBOR ? 3 : 2), $this->measure($browser, $url), $url);
             $browser->getCookieJar()->clear();
             self::assertSame($without + 2, $this->measure($browser, $url), $url);
             self::assertSelectorCount(3, '[data-event-collection] [data-event-puzzle]');

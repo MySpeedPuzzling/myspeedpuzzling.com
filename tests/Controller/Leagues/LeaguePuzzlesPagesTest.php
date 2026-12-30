@@ -68,8 +68,8 @@ final class LeaguePuzzlesPagesTest extends WebTestCase
             self::assertSame([], self::topRows($crawler, PuzzleFixture::PUZZLE_5000), $url);
             self::assertSame([], self::topRows($crawler, PuzzleFixture::PUZZLE_1000_05), $url);
 
-            // The puzzle page is linked; no team id is printed
-            self::assertCount(1, $crawler->filter(sprintf('[data-league-puzzle="%s"] a[href*="%s"]', PuzzleFixture::PUZZLE_6000, PuzzleFixture::PUZZLE_6000)));
+            // Picture and name link the puzzle page and open the puzzle's card; no team id is printed
+            self::assertCount(2, $crawler->filter(sprintf('[data-league-puzzle="%s"] a[data-opens-puzzle-card][href*="%s"]', PuzzleFixture::PUZZLE_6000, PuzzleFixture::PUZZLE_6000)));
             self::assertStringNotContainsString(LeagueFixture::ENTRANT_CORNER_CREW, (string) $this->browser->getResponse()->getContent());
         }
 

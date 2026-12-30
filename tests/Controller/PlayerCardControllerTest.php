@@ -376,12 +376,12 @@ final class PlayerCardControllerTest extends WebTestCase
         $words = fn (string $playerId): array => $this->card($browser, $playerId)->filter('.players-card-shortcuts a')->each(static fn (Crawler $link): string => trim($link->text()));
 
         // Only members have achievements
-        self::assertSame(['Library', 'Statistics', 'Calendar', 'Achievements'], $words(PlayerFixture::PLAYER_WITH_STRIPE));
-        self::assertSame(['Library', 'Statistics', 'Calendar'], $words(PlayerFixture::PLAYER_REGULAR));
-        self::assertSame('nofollow', $this->card($browser, PlayerFixture::PLAYER_REGULAR)->filter('.players-card-shortcuts a')->eq(1)->attr('rel'));
+        self::assertSame(['Library', 'Results', 'Statistics', 'Achievements'], $words(PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame(['Library', 'Results', 'Statistics'], $words(PlayerFixture::PLAYER_REGULAR));
+        self::assertSame('nofollow', $this->card($browser, PlayerFixture::PLAYER_REGULAR)->filter('.players-card-shortcuts a')->eq(2)->attr('rel'));
 
         $this->database()->executeStatement('UPDATE player SET achievements_opted_out = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
-        self::assertSame(['Library', 'Statistics', 'Calendar'], $words(PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame(['Library', 'Results', 'Statistics'], $words(PlayerFixture::PLAYER_WITH_STRIPE));
     }
 
     /**

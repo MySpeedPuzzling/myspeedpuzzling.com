@@ -2,9 +2,10 @@
     One step of the whole list and "Show more", whose frame the next step replaces - only the new cards are sent, however long
     the list is. Variables: as page.html.twig.
 #}
+{% set card_lines = puzzle_card_lines(puzzles.puzzles|map(puzzle => puzzle.puzzleId)) %}
 <ul class="ec-grid">
     {% for puzzle in puzzles.puzzles %}
-        {{ include('event_collection/_card.html.twig', {puzzle: puzzle, collection: collection, position: from + loop.index, menu: true, return: path('event_collection', {collectionId: collection.collectionId})}, with_context: false) }}
+        {{ include('event_collection/_card.html.twig', {puzzle: puzzle, collection: collection, card_lines: card_lines[puzzle.puzzleId] ?? null, position: from + loop.index, menu: true, return: path('event_collection', {collectionId: collection.collectionId})}, with_context: false) }}
     {% endfor %}
 </ul>
 {% if puzzles.total > next_from %}

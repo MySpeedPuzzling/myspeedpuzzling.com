@@ -39,6 +39,9 @@ final class PuzzleCardOnListsTest extends WebTestCase
     private const string MEMBER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string FREE = PlayerFixture::PLAYER_REGULAR;
 
+    /** docs/features/puzzle-card.md "One tap, one meaning" */
+    private const array WITH_LINES_OF_ONE_RESULT = ['own statistics', 'insights', 'my activity'];
+
     /** @var array<string, string> by the player who is in it */
     private array $pairs = [];
 
@@ -210,6 +213,15 @@ final class PuzzleCardOnListsTest extends WebTestCase
             $page = $browser->request('GET', $address);
             self::assertResponseIsSuccessful($name);
             $this->compare($browser, $viewer, $name, $page);
+
+            // Best times and Insights are for members
+            if (in_array($name, self::WITH_LINES_OF_ONE_RESULT, true) && str_starts_with($viewer, self::MEMBER)) {
+                $results = $page->filter('.puzzle-row-result, .pstats-best');
+                self::assertGreaterThan(0, $results->count(), $name);
+                // The picture and the name, and the time that the rest of the line opens
+                $links = $results->each(static fn (Crawler $row): array => [$row->filter('a[data-opens-puzzle-card]')->count(), $row->filter('a[data-row-link-target="link"][data-turbo-frame="modal-frame"][href*="/result/"]')->count()]);
+                self::assertSame([[2, 1]], array_values(array_unique($links, SORT_REGULAR)), $name);
+            }
 
             if ($this->rows[$name] > 0) {
                 self::assertCount(1, $page->filter('template#puzzle-card-waiting'), $name);

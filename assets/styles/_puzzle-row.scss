@@ -147,8 +147,24 @@ $puzzle-rows-compact-narrow: 312px;
         }
     }
 
+    // One result: the name is a link of its own, the rest of the row opens the result (row_link_controller.js)
+    &.puzzle-row-result {
+        a.puzzle-row-name::after {
+            content: none;
+        }
+
+        a.puzzle-row-name:hover,
+        a.puzzle-row-time:hover {
+            text-decoration: underline;
+        }
+    }
+
     .puzzle-name-local {
         font-size: .75rem;
+    }
+
+    a.puzzle-row-time {
+        text-decoration: none;
     }
 
     .puzzle-row-time {

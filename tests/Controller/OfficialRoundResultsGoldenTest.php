@@ -76,9 +76,24 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertMatchesGoldenFile(
             __DIR__ . '/golden/round-results-' . $round . '-' . ($viewer === null ? 'guest' : 'entrant') . '.html',
-            self::withTheEmptyPlaceAsItWas(self::withoutTheAnalyticsStudioLink((string) $browser->getResponse()->getContent(), $round), $round),
+            self::withTheEmptyPlaceAsItWas(self::withoutTheAnalyticsStudioLink(self::withoutThePuzzlesCard((string) $browser->getResponse()->getContent()), $round), $round),
             'The round page (' . $round . ')',
         );
+    }
+
+    /**
+     * The round's puzzle opens its card since 30 December 2026: what its picture and name say for it, and what stands in the card
+     * until it is there, are checked and cut out - the rest must still be its golden file byte for byte.
+     */
+    private static function withoutThePuzzlesCard(string $html): string
+    {
+        $html = (string) preg_replace('~(<a [^>]*?) data-opens-puzzle-card="/en/puzzle-card/[0-9a-f-]{36}" data-card-name="[^"]*" data-card-facts="[^"]*"(?: data-card-box="[a-z]+")?~', '$1', $html, -1, $links);
+        self::assertGreaterThan(0, $links);
+        self::assertSame(0, $links % 2, 'Picture and name of each puzzle');
+        $html = (string) preg_replace('~<template id="puzzle-card-waiting">.*?</template>\n(?=\s*</section>\s*</main>)~s', '', $html, -1, $waiting);
+        self::assertSame(1, $waiting);
+
+        return $html;
     }
 
     /**

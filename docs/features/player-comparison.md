@@ -347,6 +347,10 @@ more in the way of things … further down, an option to move or hide it, or jus
   always out near the top and the end of a page (the end keeps room for it) and never hidden while a keyboard user is
   on it (`:focus-visible`; a tap that leaves focus in it does not pin it). The
   same on the web, iOS and Android - Material's FAB hides on scroll, iOS minimizes its bars on scroll.
+- **Away while the keyboard is up** (2026-12-30), pill and tab, with the same move: on a page scrolled for the field it came up
+  with the keyboard and lay over the button that posts a comment. The mixin `with-the-keyboard` in `_comparison-entry.scss`:
+  `native-keyboard-up` (iPhone app) and `is-typing` (the website on a phone, `phone_bar.js`). The "Your event is live" pill does the
+  same. Not on the online event pages (`links-as-before`) before March 2027. The Android app has no such class: open.
 - **Put aside**: a chevron at the pill's end ("Move the Compare button aside") turns it into a small tab on the right
   edge (chevron + count, 40 px); the tab ("Show the Compare button, N in your line-up") brings it back. Both look small
   but take a finger: an invisible `::after` hit area of at least 48 × 48 px (Android's 48 dp, more than iOS's 44 pt),
@@ -364,6 +368,6 @@ more in the way of things … further down, an option to move or hide it, or jus
 - The apps' page refresh (`native_page_refresh.js`) compares the launcher without `is-away` (and `is-new`), so a
   page refreshed in the background keeps it where the scroll left it; a state changed in another tab arrives with the
   refreshed page (same cookie).
-- Tests: `ComparisonLauncherTest` (aside from the cookie until something is added, the server-set cookie of a year
+- Tests: `PillsWithTheKeyboardTest` (the rule of both pills); `ComparisonLauncherTest` (aside from the cookie until something is added, the server-set cookie of a year
   and its clearing, POST + signed in only, the Android class, the buttons' names); `NativePageRefreshScriptTest`
   (a launcher that slipped away is kept, still away, when the fresh page has the same one; a changed one replaces it).

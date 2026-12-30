@@ -12,6 +12,24 @@ $comparison-launcher-offset-sm: 16px;
 $comparison-launcher-count-bg: $primary-ground;
 $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
 
+// Under the screen's edge, out of sight and out of reach
+@mixin comparison-launcher-away {
+    transform: translateY(calc(100% + var(--comparison-launcher-offset) + var(--comparison-launcher-safe-bottom) + 8px));
+    opacity: 0;
+    visibility: hidden;
+    transition: transform .28s $comparison-launcher-ease, opacity .2s ease, visibility 0s linear .28s;
+}
+
+// While somebody types (the iPhone app: native_keyboard_fields_controller.js, the website on a phone: phone_bar.js) nothing floats
+// over the page: what stands at its end would come up with the keyboard and lie over the button beside the field. Not on the
+// online event pages until the events of February 2027 are over (docs/TODO.md). Both pills use it, here and _live-event-pill.scss
+@mixin with-the-keyboard {
+    html.native-keyboard-up body:not(.links-as-before) &,
+    :root.is-typing body:not(.links-as-before) & {
+        @content;
+    }
+}
+
 .comparison-launcher {
     // The room kept for the system's own bar under the page. The Android app's web view ends above the native tab bar
     // but still reports the navigation bar under it here (SideInsets.kt passes the bottom inset on): none there
@@ -54,10 +72,12 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
 
     // Scrolling down: the pill slips under the screen's edge, scrolling up brings it back (comparison_launcher_controller.js)
     &.is-away:not(.is-aside) {
-        transform: translateY(calc(100% + var(--comparison-launcher-offset) + var(--comparison-launcher-safe-bottom) + 8px));
-        opacity: 0;
-        visibility: hidden;
-        transition: transform .28s $comparison-launcher-ease, opacity .2s ease, visibility 0s linear .28s;
+        @include comparison-launcher-away;
+    }
+
+    // The tab too: at the screen's edge it reaches over a button there
+    @include with-the-keyboard {
+        @include comparison-launcher-away;
     }
 
     // Put aside: only the tab on the screen's right edge stays (chevron + count), its rounded side towards the page

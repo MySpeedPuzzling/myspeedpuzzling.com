@@ -20,20 +20,28 @@ $xp-gold-deep: #f0a500;
 // tiers are green/blue/indigo/red/navy, achievement tiers the metals, the families coral/indigo/amber/teal/rose), every
 // ring >= 3:1 on white (gold: always a full ring with a glow), white tab text >= 5.1:1, lightness falls band by band so
 // colour-blind eyes tell neighbours apart too. The number stays on the tab - colour is never the only cue.
-//   ring = the arc, ink = the tab behind white text, track = the ring's rest at 32 % (so the band shows at 0 % progress too)
-$xp-level-bands: (
-  1: (ring: #5ea524, ink: #3f7a12),   // lime - a fresh start
-  2: (ring: #0e9cb8, ink: #0b7891),   // aqua
-  3: (ring: #8f55e0, ink: #7a3fcf),   // violet
-  4: (ring: #c22a7e, ink: #ad2370),   // magenta
-  5: (ring: #1f2440, ink: #1f2440),   // obsidian - the black belt
+//   ring = the arc, ink = the tab behind white text, track = the ring's rest (so the band shows at 0 % progress too)
+// The dark look has its own values (dark.scss): there the arc and the tab have to be seen on a dark page and card.
+$xp-level-on-white: (
+  1: (ring: #5ea524, track: .32, ink: #3f7a12),   // lime - a fresh start
+  2: (ring: #0e9cb8, track: .32, ink: #0b7891),   // aqua
+  3: (ring: #8f55e0, track: .32, ink: #7a3fcf),   // violet
+  4: (ring: #c22a7e, track: .32, ink: #ad2370),   // magenta
+  5: (ring: #1f2440, track: .32, ink: #1f2440),   // obsidian - the black belt
 );
+$xp-level-bands: $xp-level-on-white !default;
+$xp-level-gold-track-on-white: .3;
+$xp-level-gold-track: $xp-level-gold-track-on-white !default;
+
+@mixin xp-level-ring($ring, $track, $ring-to: $ring) {
+  --xp-level-ring: #{$ring};
+  --xp-level-ring-to: #{$ring-to};
+  --xp-level-track: #{rgba($ring, $track)};
+}
 
 @each $band, $colours in $xp-level-bands {
   .xp-level-band-#{$band} {
-    --xp-level-ring: #{map-get($colours, ring)};
-    --xp-level-ring-to: #{map-get($colours, ring)};
-    --xp-level-track: #{rgba(map-get($colours, ring), .32)};
+    @include xp-level-ring(map-get($colours, ring), map-get($colours, track));
     --xp-level-ink: #{map-get($colours, ink)};
     --xp-level-ink-text: #{$white};
   }
@@ -41,9 +49,7 @@ $xp-level-bands: (
 
 // Level 50: gold, the one metal of the ladder - the summit, never an achievement tier's place (it is a level ring)
 .xp-level-band-6 {
-  --xp-level-ring: #{$xp-gold-deep};
-  --xp-level-ring-to: #{$xp-gold};
-  --xp-level-track: #{rgba($xp-gold-deep, .3)};
+  @include xp-level-ring($xp-gold-deep, $xp-level-gold-track, $xp-gold);
   --xp-level-ink: linear-gradient(135deg, #{$xp-gold-deep}, #{$xp-gold});
   --xp-level-ink-text: #3f2d00;
 }

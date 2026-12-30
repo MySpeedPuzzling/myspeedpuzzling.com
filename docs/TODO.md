@@ -2764,7 +2764,7 @@ Replaces "Format chips / an 'Organisation' level above series" - the level is bu
 - [ ] Season rankings - only on demand (the motivating organiser does not want them).
 - [ ] Outreach to organisers matching the README's patterns ("Organiser patterns seen in production" - patterns, no
       names here): one series holding several formats, two series of one brand, a duplicate series, events of one
-      organiser not grouped, annual championships entered as separate one-time events.
+      organiser not grouped.
 - [ ] Merging duplicate series of other organisers (a merge tool, or moves + delete through the internal API).
 - [ ] Moving participants (round entries, pairs/teams) with a round - `MoveRoundToCompetition` refuses a round with
       entries today.
@@ -2806,7 +2806,7 @@ Replaces "Format chips / an 'Organisation' level above series" - the level is bu
 - [ ] Post-launch measurement ~2026-11-05: `?view=calendar` loads (Tempo) and the GA events `events_scope` / `events_view` / `events_search` / `events_calendar_day` / `events_calendar_month` vs the README baseline (7 days before launch: 1,004 views from 404 IPs, filters from 115, calendar from 32)
 - [ ] Phase 2 ideas: "N sellers bringing puzzles" tag from Marketplace at events (`docs/features/marketplace/11-events.md`), "Live results" tag on events happening now
 - [ ] Notifications for followed series (new edition announced, registration opens); "N of your favourite puzzlers are going" (then add the page to the blocklist/private-profile canaries)
-- [ ] Data clean-up (via the internal API / organisers): series without editions or duplicated, undated editions duplicating dated ones, online one-time events with no dates that are really series (`ConvertCompetitionToSeriesController`), annual championships entered as separate one-time events
+- [ ] Data clean-up (via the internal API / organisers): series without editions or duplicated, undated editions duplicating dated ones, online one-time events with no dates that are really series (`ConvertCompetitionToSeriesController`)
 - [ ] An index endpoint instead of the embedded index once the page passes ~1,000 occurrences
 - [ ] `CountryRegion` could replace the region grouping copies in `MarketplaceListing` / `ManageCompetitionParticipants`
 - [ ] Admin approve/reject routes have no CSRF check (admin-only POST, unchanged) - separate hardening

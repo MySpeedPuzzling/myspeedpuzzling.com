@@ -48,7 +48,8 @@ The edit forms show the current logo above the file input ("Leave empty to keep 
 ### Duplicating an event
 
 Organisers run the same event again and again - a 6-week pairs league at three venues at once (three near-identical
-events with 6 weekly rounds each), a yearly championship. **"Duplicate"** (the ⋯ menu, "Manage events" and the edit page
+events with 6 weekly rounds each), or a yearly championship, which is a new one-time event every year (its organization
+keeps the years together, never a series). **"Duplicate"** (the ⋯ menu, "Manage events" and the edit page
 of a one-time event or an edition; `DuplicateCompetitionController`, route `duplicate_competition`) first asks for the
 copy's **new date** (required, a native date input; "Copy of <the source's first day>" under it) and its **name**, with
 two lists, what comes along and what the organiser adds again (with a word to check copied links, fee and payment text). GET renders

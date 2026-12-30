@@ -1215,7 +1215,7 @@ competition_referees:
     "title": "Und es gibt noch mehr"
     "series":
       "title": "Wiederkehrende Serien"
-      "description": "Veranstaltest du wöchentliche, monatliche oder jährliche Events – immer am selben Ort oder jedes Mal woanders? Fasse die Ausgaben in einer Serie zusammen. Jede behält ihren eigenen Ort, ihre Teilnehmer und Ergebnisse."
+      "description": "Veranstaltest du wöchentliche oder monatliche Events – immer am selben Ort oder jedes Mal woanders? Fasse die Ausgaben in einer Serie zusammen. Jede behält ihren eigenen Ort, ihre Teilnehmer und Ergebnisse. Eine jährliche Meisterschaft ist jedes Jahr ein neues Event – deine Organisation hält sie zusammen."
     "co_maintainers":
       "title": "Mitverwalter"
       "description": "Teile den Verwaltungszugang mit deinem Team. Mehrere Veranstalter können dasselbe Event gleichzeitig bearbeiten."
@@ -5655,7 +5655,7 @@ qr_code:
     "event_type_offline": "Offline-Veranstaltung"
     "event_type_online": "Online-Veranstaltung"
     "is_recurring": "Dies ist eine wiederkehrende Veranstaltungsserie"
-    "is_recurring_help": "Aktiviere dies, wenn die Veranstaltung regelmäßig wiederkehrt – jede Woche, jeden Monat oder jedes Jahr, auch wenn sie an wechselnden Orten stattfindet. Jeder Termin hat seinen eigenen Ort, eigene Runden, Teilnehmer und Ergebnisse."
+    "is_recurring_help": "Aktiviere dies, wenn die Veranstaltung regelmäßig wiederkehrt – jede Woche oder jeden Monat, auch wenn sie an wechselnden Orten stattfindet. Jeder Termin hat seinen eigenen Ort, eigene Runden, Teilnehmer und Ergebnisse. Eine jährliche Meisterschaft ist jedes Jahr eine neue Veranstaltung."
     "logo": "Logo"
     "logo_current": "Aktuelles Logo"
     "logo_keep_help": "Leer lassen, um das aktuelle Logo zu behalten."

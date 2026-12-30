@@ -1273,7 +1273,7 @@ competition_referees:
     "title": "A to není vše"
     "series":
       "title": "Opakující se série"
-      "description": "Pořádáš týdenní, měsíční nebo každoroční události – na jednom místě, nebo pokaždé jinde? Seskup edice do série. Každá si zachová své místo, účastníky a výsledky."
+      "description": "Pořádáš týdenní nebo měsíční události – na jednom místě, nebo pokaždé jinde? Seskup edice do série. Každá si zachová své místo, účastníky a výsledky. Každoroční mistrovství je každý rok nová událost – pohromadě je drží tvoje organizace."
     "co_maintainers":
       "title": "Spolupořadatelé"
       "description": "Sdílej přístup ke správě se svým týmem. Více organizátorů může upravovat stejnou událost současně."
@@ -5735,7 +5735,7 @@ qr_code:
     "event_type_offline": "Offline událost"
     "event_type_online": "Online událost"
     "is_recurring": "Toto je pravidelná série událostí"
-    "is_recurring_help": "Zaškrtni, pokud se událost pravidelně opakuje – každý týden, každý měsíc nebo každý rok, i když se pokaždé koná jinde. Každý termín má vlastní místo, kola, účastníky a výsledky."
+    "is_recurring_help": "Zaškrtni, pokud se událost pravidelně opakuje – každý týden nebo každý měsíc, i když se pokaždé koná jinde. Každý termín má vlastní místo, kola, účastníky a výsledky. Každoroční mistrovství je každý rok nová událost."
     "logo": "Logo"
     "logo_current": "Současné logo"
     "logo_keep_help": "Ponech prázdné, pokud chceš zachovat současné logo."

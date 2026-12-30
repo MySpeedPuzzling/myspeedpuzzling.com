@@ -1544,7 +1544,7 @@ competition_referees:
     "title": "Y hay más"
     "series":
       "title": "Series recurrentes"
-      "description": "¿Organizas eventos semanales, mensuales o anuales, en el mismo lugar o en uno distinto cada vez? Agrupa las ediciones en una serie. Cada una conserva su propia ubicación, participantes y resultados."
+      "description": "¿Organizas eventos semanales o mensuales, en el mismo lugar o en uno distinto cada vez? Agrupa las ediciones en una serie. Cada una conserva su propia ubicación, participantes y resultados. Un campeonato anual es un evento nuevo cada año: tu organización los mantiene juntos."
     "co_maintainers":
       "title": "Co-organizadores"
       "description": "Comparte el acceso de gestión con tu equipo. Varios organizadores pueden editar el mismo evento simultáneamente."
@@ -5656,7 +5656,7 @@ fair_use_policy:
     "event_type_offline": "Evento presencial"
     "event_type_online": "Evento en línea"
     "is_recurring": "Esta es una serie de eventos recurrente"
-    "is_recurring_help": "Marca esto si el evento se repite con regularidad: cada semana, cada mes o cada año, también si cambia de sede. Cada fecha tiene su propia ubicación, rondas, participantes y resultados."
+    "is_recurring_help": "Marca esto si el evento se repite con regularidad: cada semana o cada mes, también si cambia de sede. Cada fecha tiene su propia ubicación, rondas, participantes y resultados. Un campeonato anual es un evento nuevo cada año."
     "logo": "Logo"
     "logo_current": "Logo actual"
     "logo_keep_help": "Déjalo vacío para conservar el logo actual."

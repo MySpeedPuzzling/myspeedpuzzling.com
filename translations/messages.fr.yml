@@ -1262,7 +1262,7 @@ competition_referees:
     "title": "Et ce n'est pas tout"
     "series":
       "title": "Séries récurrentes"
-      "description": "Vous organisez des événements hebdomadaires, mensuels ou annuels, au même endroit ou ailleurs à chaque fois ? Regroupez les éditions en série. Chacune conserve son propre lieu, ses participants et ses résultats."
+      "description": "Vous organisez des événements hebdomadaires ou mensuels, au même endroit ou ailleurs à chaque fois ? Regroupez les éditions en série. Chacune conserve son propre lieu, ses participants et ses résultats. Un championnat annuel est un nouvel événement chaque année : votre organisation les réunit."
     "co_maintainers":
       "title": "Co-organisateurs"
       "description": "Partagez l'accès de gestion avec votre équipe. Plusieurs organisateurs peuvent modifier le même événement simultanément."
@@ -5726,7 +5726,7 @@ competition:
     "event_type_offline": "Événement en personne"
     "event_type_online": "Événement en ligne"
     "is_recurring": "Ceci est une série d'événements récurrente"
-    "is_recurring_help": "Cochez si l'événement revient régulièrement – chaque semaine, chaque mois ou chaque année, même s'il change de lieu. Chaque date a son propre lieu, ses manches, ses participants et ses résultats."
+    "is_recurring_help": "Cochez si l'événement revient régulièrement – chaque semaine ou chaque mois, même s'il change de lieu. Chaque date a son propre lieu, ses manches, ses participants et ses résultats. Un championnat annuel est un nouvel événement chaque année."
     "logo": "Logo"
     "logo_current": "Logo actuel"
     "logo_keep_help": "Laissez vide pour conserver le logo actuel."

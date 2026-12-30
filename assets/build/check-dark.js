@@ -81,6 +81,15 @@ async function check(name, styles, lightFile, lightCss) {
         ].join('\n'));
         process.exitCode = 1;
     }
+
+    const levels = levelsHardToSee(lightCss, darkCss);
+
+    console.log(`${name}: ${levels.checked} colours of levels, ${levels.wrong.length} faults in the dark.`);
+
+    if (levels.wrong.length > 0) {
+        console.log(levels.wrong.join('\n'));
+        process.exitCode = 1;
+    }
 }
 
 async function main() {
@@ -99,15 +108,6 @@ async function main() {
             ...boxes.left.map((selector) => `${selector}: without its shadow and its edge it needs "background: none" too, or a square stays in the dark.`),
             ...boxes.gone.map((selector) => `${selector} is found no longer: take it off the list KNOWN in assets/build/box-grounds.js.`),
         ].join('\n'));
-        process.exitCode = 1;
-    }
-
-    const levels = levelsHardToSee(lightCss, darkCss);
-
-    console.log(`${levels.checked} colours of levels, ${levels.wrong.length} faults in the dark.`);
-
-    if (levels.wrong.length > 0) {
-        console.log(levels.wrong.join('\n'));
         process.exitCode = 1;
     }
 }

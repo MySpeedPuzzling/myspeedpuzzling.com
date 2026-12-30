@@ -263,6 +263,10 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(SOLVED_WINDOW)', 'admins');
     $parameters->set('solvedWindow', '%env(string:SOLVED_WINDOW)%');
 
+    // And for "Unsolved puzzles" (docs/features/feature_flags.md "UNSOLVED_WINDOW")
+    $parameters->set('env(UNSOLVED_WINDOW)', 'admins');
+    $parameters->set('unsolvedWindow', '%env(string:UNSOLVED_WINDOW)%');
+
     // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per
     // phone: nobody | admins | everybody, any other word = nobody
     $parameters->set('env(SIDE_MENU_IOS)', 'everybody');
@@ -274,6 +278,11 @@ return static function (ContainerConfigurator $configurator): void {
     // everybody, any other word = nobody
     $parameters->set('env(PHONE_BAR_WEB)', 'admins');
     $parameters->set('phoneBarWeb', '%env(string:PHONE_BAR_WEB)%');
+
+    // The list under a field goes down to the keyboard on a phone (docs/features/feature_flags.md "LISTS_TO_KEYBOARD"): nobody |
+    // admins | everybody, any other word = nobody
+    $parameters->set('env(LISTS_TO_KEYBOARD)', 'admins');
+    $parameters->set('listsToKeyboard', '%env(string:LISTS_TO_KEYBOARD)%');
 
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
@@ -331,9 +340,11 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$darkMode', '%darkMode%')
         ->bind('$collectionWindowAudience', '%collectionWindow%')
         ->bind('$solvedWindowAudience', '%solvedWindow%')
+        ->bind('$unsolvedWindowAudience', '%unsolvedWindow%')
         ->bind('$sideMenuIos', '%sideMenuIos%')
         ->bind('$sideMenuAndroid', '%sideMenuAndroid%')
         ->bind('$phoneBarWeb', '%phoneBarWeb%')
+        ->bind('$listsToKeyboardAudience', '%listsToKeyboard%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

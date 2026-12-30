@@ -743,6 +743,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   "Offers" stood above the cards already, so a list has one word for one thing.
 - **The Sold window's switch** speaks for all of the box. "Turn it off if you still have the puzzles" would not be true if a copy of a puzzle
   owned more often left all the same, and one text instead of two keeps the buyer's field on the first screen.
+- **Around it** (chats, history, ratings, Home, the bell): the box's name with the same sign, everywhere. "Previously owned" lists the
+  puzzles one by one, so each says "£40 for the whole box Cats" in one piece; four times £40 would read as £160, also when only the
+  end of the line said that it is for the box. Home shows the
+  square of the box: with the first puzzle's picture it looked like an offer of that one puzzle.
 - **Turned down:** the photo cut to a square; "and 6 more" after the names of a big box; a difficulty for the box.
 
 ### "Manage my offers" beside the title (`mphd`, 26 December, live)
@@ -766,6 +770,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 - **What:** grey for somebody else, coral for you. **Why this one:** ours. Before, the red word meant "not for you", the
   opposite of everywhere else.
+- **With very large letters** (30 December, decided by the designer) "Reserved" and the price go under the name, on the right, as the price
+  does on every other card. Beside them a long name had less than half of the line and was cut after three.
 - **Turned down:** grey for both: calm, but you must read whether it is yours.
 
 ### The currency of a sold puzzle (`scur`, 26 December, live)

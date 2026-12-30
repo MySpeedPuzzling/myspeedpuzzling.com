@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\UnsolvedPuzzleItem;
@@ -34,18 +35,18 @@ readonly final class GetUnsolvedPuzzles
     }
 
     /**
-     * @return array<UnsolvedPuzzleItem>
+     * @param null|list<string> $puzzleIds Only these of the list, in its order
+     * @return list<UnsolvedPuzzleItem>
      */
-    public function byPlayerId(string $playerId): array
+    public function byPlayerId(string $playerId, null|array $puzzleIds = null): array
     {
-        // Unsolved = no solve of it - an unfinished result is none (CountsAsSolve)
-        $countsAsSolve = CountsAsSolve::condition('pst');
-        $owned = OwnedCollectionItem::condition('ci');
-        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'ci.puzzle_id');
+        if ($puzzleIds === []) {
+            return [];
+        }
+
         $codes = PuzzleSecrecy::sqlCodes('p', 'search_codes');
 
-        $query = <<<SQL
-SELECT
+        $data = $this->unsolvedList($playerId, <<<SQL
     p.id as puzzle_id,
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
@@ -54,29 +55,8 @@ SELECT
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
-    m.name as manufacturer_name,
-    MIN(ci.added_at) as added_at
-FROM collection_item ci
-JOIN puzzle p ON ci.puzzle_id = p.id
-LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
-WHERE ci.player_id = :playerId
-  AND {$owned}{$shown}
-  AND NOT EXISTS (
-    SELECT 1 FROM puzzle_solving_time pst
-    WHERE pst.puzzle_id = ci.puzzle_id
-      AND {$countsAsSolve}
-      AND (
-        pst.player_id = :playerId
-        OR (pst.team IS NOT NULL AND (pst.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID))))
-      )
-  )
-GROUP BY p.id, p.name, p.alternative_names, p.search_names, p.search_codes, p.pieces_count, m.name
-ORDER BY added_at DESC, p.id DESC
-SQL;
-
-        $data = $this->database
-            ->executeQuery($query, ['now' => $this->clock->now()->format('Y-m-d H:i:s'), 'playerId' => $playerId])
-            ->fetchAllAssociative();
+    m.name as manufacturer_name
+SQL, ['now' => $this->clock->now()->format('Y-m-d H:i:s')], $puzzleIds);
 
         return array_map(static function (array $row): UnsolvedPuzzleItem {
             /** @var array{
@@ -109,6 +89,67 @@ SQL;
                 borrowedFromPlayerName: null,
             );
         }, $data);
+    }
+
+    /**
+     * The puzzles of byPlayerId(), in the same order
+     *
+     * @return list<string>
+     */
+    public function puzzleIdsOf(string $playerId): array
+    {
+        return array_map(
+            static fn (array $row): string => is_string($row['puzzle_id']) ? $row['puzzle_id'] : '',
+            $this->unsolvedList($playerId, 'p.id as puzzle_id'),
+        );
+    }
+
+    /**
+     * The one statement of the list: which puzzles, in which order
+     *
+     * @param array<string, string> $params What the columns need
+     * @param null|non-empty-list<string> $puzzleIds
+     * @return list<array<string, mixed>>
+     */
+    private function unsolvedList(string $playerId, string $columns, array $params = [], null|array $puzzleIds = null): array
+    {
+        // Unsolved = no solve of it - an unfinished result is none (CountsAsSolve)
+        $countsAsSolve = CountsAsSolve::condition('pst');
+        $owned = OwnedCollectionItem::condition('ci');
+        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'ci.puzzle_id');
+        $only = $puzzleIds === null ? '' : ' AND ci.puzzle_id IN (:puzzleIds)';
+
+        return $this->database
+            ->executeQuery(
+                <<<SQL
+SELECT
+{$columns},
+    MIN(ci.added_at) as added_at
+FROM collection_item ci
+JOIN puzzle p ON ci.puzzle_id = p.id
+LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
+WHERE ci.player_id = :playerId
+  AND {$owned}{$shown}{$only}
+  AND NOT EXISTS (
+    SELECT 1 FROM puzzle_solving_time pst
+    WHERE pst.puzzle_id = ci.puzzle_id
+      AND {$countsAsSolve}
+      AND (
+        pst.player_id = :playerId
+        OR (pst.team IS NOT NULL AND (pst.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID))))
+      )
+  )
+GROUP BY p.id, m.name
+ORDER BY added_at DESC, p.id DESC
+SQL,
+                [
+                    ...$params,
+                    'playerId' => $playerId,
+                    ...($puzzleIds === null ? [] : ['puzzleIds' => $puzzleIds]),
+                ],
+                $puzzleIds === null ? [] : ['puzzleIds' => ArrayParameterType::STRING],
+            )
+            ->fetchAllAssociative();
     }
 
     public function countByPlayerId(string $playerId): int

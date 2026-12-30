@@ -22,6 +22,18 @@
     gap: .75rem;
     align-items: center;
 
+    // As wide as the picture of one puzzle, so every name starts at the same place
+    > .box-choice-picture {
+        width: 40px;
+        height: 40px;
+    }
+
+    // Only the number of puzzles is strong
+    .offer-meta,
+    .offer-box-names {
+        font-weight: $font-weight-normal;
+    }
+
     a {
         color: inherit;
         text-decoration: none;
@@ -44,6 +56,11 @@
 }
 
 .history-rows {
+    // Beside the name, also in the tall row of a box
+    .box-choice-picture {
+        align-self: start;
+    }
+
     // The day stands where a result has its time, but quietly
     .puzzle-row-body > .history-day {
         grid-row: 1;

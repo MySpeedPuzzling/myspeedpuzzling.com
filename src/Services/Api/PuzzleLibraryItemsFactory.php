@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Services\Api;
 
 use SpeedPuzzling\Web\Api\V1\LentPuzzleCounterpartyResponse;
 use SpeedPuzzling\Web\Api\V1\LentPuzzleResponse;
+use SpeedPuzzling\Web\Api\V1\SellSwapBoxPuzzleResponse;
+use SpeedPuzzling\Web\Api\V1\SellSwapBoxResponse;
 use SpeedPuzzling\Web\Api\V1\SellSwapItemResponse;
 use SpeedPuzzling\Web\Api\V1\UnsolvedPuzzleResponse;
 use SpeedPuzzling\Web\Api\V1\WishlistItemResponse;
@@ -16,8 +18,9 @@ use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Results\BorrowedPuzzleOverview;
 use SpeedPuzzling\Web\Results\LentPuzzleOverview;
+use SpeedPuzzling\Web\Results\OfferedBox;
 use SpeedPuzzling\Web\Results\PlayerProfile;
-use SpeedPuzzling\Web\Results\SellSwapListItemOverview;
+use SpeedPuzzling\Web\Results\PuzzleInBox;
 use SpeedPuzzling\Web\Services\UploaderHelper;
 use SpeedPuzzling\Web\Results\UnsolvedPuzzleItem;
 use SpeedPuzzling\Web\Results\WishListItemOverview;
@@ -99,7 +102,7 @@ final readonly class PuzzleLibraryItemsFactory
             $ownerPlayerId,
         );
 
-        return array_values(array_map(
+        return array_map(
             fn (UnsolvedPuzzleItem $item): UnsolvedPuzzleResponse => new UnsolvedPuzzleResponse(
                 puzzleId: $item->puzzleId,
                 puzzleName: $item->puzzleName,
@@ -115,7 +118,7 @@ final readonly class PuzzleLibraryItemsFactory
                 solves: $insights->solves($item->puzzleId),
             ),
             $items,
-        ));
+        );
     }
 
     /**
@@ -193,10 +196,19 @@ final readonly class PuzzleLibraryItemsFactory
      */
     public function sellSwap(PlayerProfile $owner): array
     {
-        $items = $this->getSellSwapListItems->byPlayerId($owner->playerId);
+        // An offer of a whole box is described by its first puzzle that may be shown; without any it is not in the answer
+        $offers = [];
+
+        foreach ($this->getSellSwapListItems->byPlayerId($owner->playerId) as $item) {
+            $puzzleId = $item->box === null ? $item->puzzleId : $item->box->puzzleIds()[0] ?? null;
+
+            if ($puzzleId !== null) {
+                $offers[] = [$item, $puzzleId];
+            }
+        }
 
         $insights = $this->insightsFor(
-            array_map(static fn (SellSwapListItemOverview $item): string => $item->puzzleId, $items),
+            array_column($offers, 1),
             $owner->playerId,
         );
 
@@ -211,15 +223,19 @@ final readonly class PuzzleLibraryItemsFactory
         // URLs through the images host - like a brand's logoUrl
         $uploaderHelper = $this->uploaderHelper;
 
-        return array_values(array_map(
-            fn (SellSwapListItemOverview $item): SellSwapItemResponse => new SellSwapItemResponse(
+        return array_map(function (array $offer) use ($currency, $uploaderHelper, $insights): SellSwapItemResponse {
+            [$item, $puzzleId] = $offer;
+            $inBox = $item->box->puzzles[0] ?? null;
+            $image = $inBox === null ? $item->image : $inBox->puzzleImage;
+
+            return new SellSwapItemResponse(
                 itemId: $item->sellSwapListItemId,
-                puzzleId: $item->puzzleId,
-                puzzleName: $item->puzzleName,
-                manufacturerName: $item->manufacturerName,
-                piecesCount: $item->piecesCount,
-                image: $item->image,
-                imageUrl: $this->imageUrl->ofPuzzle($item->image),
+                puzzleId: $puzzleId,
+                puzzleName: $inBox->puzzleName ?? $item->puzzleName,
+                manufacturerName: $inBox === null ? $item->manufacturerName : $inBox->brandName,
+                piecesCount: $inBox->piecesCount ?? $item->piecesCount,
+                image: $image,
+                imageUrl: $this->imageUrl->ofPuzzle($image),
                 listingType: $item->listingType->value,
                 price: $item->price,
                 currency: $item->price !== null ? $currency : null,
@@ -229,13 +245,27 @@ final readonly class PuzzleLibraryItemsFactory
                 isPublishedOnMarketplace: $item->publishedOnMarketplace,
                 addedAt: $item->addedAt->format('c'),
                 photos: array_map($uploaderHelper->getPublicPath(...), $item->photoPaths),
-                statistics: $insights->statistics($item->puzzleId),
-                difficulty: $insights->difficulty($item->puzzleId),
-                prediction: $insights->prediction($item->puzzleId),
-                solves: $insights->solves($item->puzzleId),
-            ),
-            $items,
-        ));
+                box: $item->box === null ? null : $this->boxOf($item->box),
+                statistics: $insights->statistics($puzzleId),
+                difficulty: $insights->difficulty($puzzleId),
+                prediction: $insights->prediction($puzzleId),
+                solves: $insights->solves($puzzleId),
+            );
+        }, $offers);
+    }
+
+    private function boxOf(OfferedBox $box): SellSwapBoxResponse
+    {
+        return new SellSwapBoxResponse(
+            name: $box->name,
+            puzzles: array_map(fn (PuzzleInBox $puzzle): SellSwapBoxPuzzleResponse => new SellSwapBoxPuzzleResponse(
+                puzzleId: $puzzle->puzzleId,
+                puzzleName: $puzzle->puzzleName,
+                manufacturerName: $puzzle->brandName,
+                piecesCount: $puzzle->piecesCount,
+                imageUrl: $this->imageUrl->ofPuzzle($puzzle->puzzleImage),
+            ), $box->puzzles),
+        );
     }
 
     /**

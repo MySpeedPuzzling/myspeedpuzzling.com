@@ -373,6 +373,17 @@ if (input.scenario === 'composer') {
         content.insertAdjacentHTML('afterend', '<div class="ts-list-help"></div>');
         Object.defineProperty(content.nextElementSibling, 'offsetHeight', { value: input.help });
     }
+    if (input.fills) {
+        // LISTS_TO_KEYBOARD: eight rows of 56 px
+        window.document.body.classList.add('lists-to-keyboard');
+        window.document.body.dataset.listClose = 'Close';
+        for (let at = 0; at < 8; at++) {
+            const row = window.document.createElement('div');
+            row.className = 'option';
+            row.getBoundingClientRect = () => { const { top } = content.getBoundingClientRect(); return { top: top + 56 * at, bottom: top + 56 * (at + 1) }; };
+            content.append(row);
+        }
+    }
     const margins = [];
     picker.scrollIntoView = () => {
         margins.push(picker.style.scrollMarginTop);
@@ -389,15 +400,17 @@ if (input.scenario === 'composer') {
     await wait(500);
     facts.margins = [...margins];
     facts.listHeight = content.style.maxHeight;
+    facts.closes = [...picker.querySelectorAll('.ts-list-close')].map((button) => button.getAttribute('aria-label'));
     // A field high with chosen people: the list keeps the room, not the words
-    placed['page-picker'] = [496, 686];
-    placed['page-picker-list'] = [690, 1010];
+    placed['page-picker'] = [496, 700];
+    placed['page-picker-list'] = [704, 1024];
     margins.length = 0;
     scrollY = 300;
     viewport.pageTop = 300;
     window.document.getElementById('page-picker-input').dispatchEvent(new window.Event('input', { bubbles: true }));
     await wait(500);
     facts.marginsOfAHighField = margins;
+    facts.closesOfAHighField = picker.querySelectorAll('.ts-list-close').length;
 } else if (input.scenario === 'open-tap') {
     // The real Tom Select, as the forms' pickers have it: × in the entry, a row for a new name
     for (const name of ['navigator', 'KeyboardEvent', 'MouseEvent', 'FocusEvent']) {

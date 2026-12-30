@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Value\BellCount;
 use SpeedPuzzling\Web\Value\NotificationList;
 use SpeedPuzzling\Web\Value\NotificationLook;
 use SpeedPuzzling\Web\Value\NotificationSection;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 readonly final class GetNotifications
@@ -31,6 +32,7 @@ readonly final class GetNotifications
         private ClockInterface $clock,
         private HiddenPlayers $hiddenPlayers,
         private PuzzleQaFeature $puzzleQaFeature,
+        private GetPublicParticipantNames $getPublicParticipantNames,
     ) {
     }
 
@@ -1065,8 +1067,9 @@ SELECT * FROM (
         NULL::varchar AS merge_request_rejection_reason,
         -- Rating notification fields
         ssi.id AS sold_swapped_item_id,
-        puzzle.name AS rating_puzzle_name,
-        CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS rating_puzzle_image,
+        -- A whole box by its name; no picture, its first puzzle can be one that is kept secret
+        COALESCE(ssi.box_name, puzzle.name) AS rating_puzzle_name,
+        CASE WHEN ssi.box_name IS NOT NULL OR puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS rating_puzzle_image,
         CASE
             WHEN ssi.seller_id = notification.player_id THEN COALESCE(NULLIF(BTRIM(buyer.name), ''), '#' || UPPER(buyer.code))
             ELSE COALESCE(NULLIF(BTRIM(seller.name), ''), '#' || UPPER(seller.code))
@@ -1229,8 +1232,8 @@ SELECT * FROM (
         COALESCE(NULLIF(BTRIM(initiator.name), ''), '#' || UPPER(initiator.code)) AS conversation_initiator_name,
         initiator.avatar AS conversation_initiator_avatar,
         (conv.sell_swap_list_item_id IS NOT NULL) AS conversation_is_marketplace,
-        conv_puzzle.name AS conversation_puzzle_name,
-        CASE WHEN conv_puzzle.hide_image_until IS NOT NULL AND conv_puzzle.hide_image_until > :now::timestamp THEN NULL ELSE conv_puzzle.image END AS conversation_puzzle_image,
+        COALESCE(conv.box_name, conv_puzzle.name) AS conversation_puzzle_name,
+        CASE WHEN conv.box_name IS NOT NULL OR conv_puzzle.hide_image_until > :now::timestamp THEN NULL ELSE conv_puzzle.image END AS conversation_puzzle_image,
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
@@ -1887,6 +1890,7 @@ SELECT * FROM (
     INNER JOIN competition ON competition.id = competition_round.competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
     WHERE notification.target_competition_round_id IS NOT NULL
+        AND notification.type <> 'TeammateLeft'
 
     UNION ALL
 
@@ -3024,17 +3028,17 @@ SELECT * FROM (
         NULL::boolean AS conversation_is_marketplace,
         NULL::varchar AS conversation_puzzle_name,
         NULL::varchar AS conversation_puzzle_image,
-        -- Official results fields (NULL)
-        NULL::uuid AS round_id,
-        NULL::varchar AS round_name,
-        NULL::jsonb AS round_generated_name,
+        -- TeammateLeft: the round, when it is a single one - and whether it was a pair or a team
+        left_round.id AS round_id,
+        left_round.name AS round_name,
+        left_round.generated_name AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
         NULL::varchar AS round_series_slug,
         -- Partner finder request fields (NULL)
         NULL::uuid AS partner_request_id,
-        NULL::varchar AS partner_request_kind,
+        CASE left_round.category WHEN 'duo' THEN 'pair' WHEN 'team' THEN 'team' END AS partner_request_kind,
         NULL::varchar AS partner_request_note,
         NULL::boolean AS partner_request_replied,
         NULL::varchar AS partner_competition_name,
@@ -3065,7 +3069,12 @@ SELECT * FROM (
         competition.slug AS participant_link_competition_slug,
         competition_series.slug AS participant_link_series_slug,
         competition_participant.id AS participant_link_participant_id,
-        competition_participant.name AS participant_link_participant_name,
+        -- Who left is not named across a block, either way; their public name otherwise (withPublicName())
+        CASE WHEN notification.type = 'TeammateLeft' AND EXISTS (
+            SELECT 1 FROM user_block between_them
+            WHERE (between_them.blocker_id = notification.player_id AND between_them.blocked_id = notification.actor_player_id)
+                OR (between_them.blocker_id = notification.actor_player_id AND between_them.blocked_id = notification.player_id)
+        ) THEN NULL ELSE competition_participant.name END AS participant_link_participant_name,
         (
             notification.type = 'ParticipantListedYou'
             AND competition_participant.player_id = notification.player_id
@@ -3101,6 +3110,7 @@ SELECT * FROM (
     INNER JOIN competition ON competition.id = competition_participant.competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
     LEFT JOIN player actor ON actor.id = notification.actor_player_id AND notification.type = 'CompetitionJoinInvited'
+    LEFT JOIN competition_round left_round ON left_round.id = notification.target_competition_round_id AND notification.type = 'TeammateLeft'
     WHERE notification.target_participant_link_request_id IS NOT NULL
         OR notification.target_competition_participant_id IS NOT NULL
 
@@ -3446,9 +3456,27 @@ SQL;
             ->executeQuery($query, $parameters)
             ->fetchAllAssociative();
 
-        return array_map(static function (array $row): PlayerNotification {
-            return PlayerNotification::fromDatabaseRow($row);
-        }, $data);
+        return array_map(fn (array $row): PlayerNotification => PlayerNotification::fromDatabaseRow($this->withPublicName($row)), $data);
+    }
+
+    /**
+     * Who left a pair or team by the name the event's public pages show (participant-names-privacy.md): one statement per
+     * event of such a line, none for a page without one
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function withPublicName(array $row): array
+    {
+        $name = $row['participant_link_participant_name'] ?? null;
+        $competitionId = $row['participant_link_competition_id'] ?? null;
+
+        if (($row['notification_type'] ?? null) === NotificationType::TeammateLeft->value && is_string($name) && is_string($competitionId)) {
+            $row['participant_link_participant_name'] = $this->getPublicParticipantNames->ofEvent($competitionId)->name($name);
+        }
+
+        return $row;
     }
 
     /**

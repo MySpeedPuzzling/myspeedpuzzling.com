@@ -381,6 +381,8 @@ SQL,
      * sale with neither side a player is left out. `buyerId` of a listing = the player it is reserved for (only while
      * that player exists). `currency` = the seller's ISO currency setting now (not when listed or sold), null for a
      * custom text currency. Never the listing's comment, photos or the seller's shipping settings.
+     * `puzzleIds` = every puzzle of a whole box in one offer (`puzzleId` its first one): the price is for all of them. Null for
+     * one puzzle. Never the box's name; a box with a secret puzzle is left out altogether.
      *
      * @return Generator<int, array<string, mixed>>
      */
@@ -406,7 +408,10 @@ SELECT
     l.condition,
     to_char(l.added_at, '{$iso}') AS listed_at,
     l.reserved,
-    l.published_on_marketplace
+    l.published_on_marketplace,
+    CASE WHEN l.box_name IS NOT NULL THEN (
+        SELECT json_agg(inside.puzzle_id ORDER BY inside.position) FROM sell_swap_list_item_box_puzzle inside WHERE inside.listing_id = l.id
+    ) END AS other_puzzle_ids
 FROM sell_swap_list_item l
 JOIN puzzle p ON p.id = l.puzzle_id
 JOIN player seller ON seller.id = l.player_id
@@ -424,13 +429,14 @@ SQL,
             )->fetchAllAssociative();
 
             foreach ($rows as $row) {
-                /** @var array{id: string, puzzle_id: string, seller_id: string, buyer_id: null|string, listing_type: string, price: null|float|string, currency: null|string, condition: string, listed_at: string, reserved: bool, published_on_marketplace: bool} $row */
+                /** @var array{id: string, puzzle_id: string, seller_id: string, buyer_id: null|string, listing_type: string, price: null|float|string, currency: null|string, condition: string, listed_at: string, reserved: bool, published_on_marketplace: bool, other_puzzle_ids: null|string} $row */
                 $after = $row['id'];
 
                 yield [
                     'kind' => 'listing',
                     'id' => $row['id'],
                     'puzzleId' => $row['puzzle_id'],
+                    'puzzleIds' => self::puzzleIdsOfBox($row['puzzle_id'], $row['other_puzzle_ids']),
                     'sellerId' => $row['seller_id'],
                     'buyerId' => $row['buyer_id'],
                     'listingType' => $row['listing_type'],
@@ -463,7 +469,10 @@ SELECT
     {$currency} AS currency,
     s.condition,
     to_char(s.listed_at, '{$iso}') AS listed_at,
-    to_char(s.sold_at, '{$iso}') AS completed_at
+    to_char(s.sold_at, '{$iso}') AS completed_at,
+    CASE WHEN s.box_name IS NOT NULL THEN (
+        SELECT json_agg(inside.puzzle_id ORDER BY inside.position) FROM sold_swapped_item_box_puzzle inside WHERE inside.sale_id = s.id
+    ) END AS other_puzzle_ids
 FROM sold_swapped_item s
 JOIN puzzle p ON p.id = s.puzzle_id
 LEFT JOIN player seller ON seller.id = s.seller_id
@@ -481,13 +490,14 @@ SQL,
             )->fetchAllAssociative();
 
             foreach ($rows as $row) {
-                /** @var array{id: string, puzzle_id: string, seller_id: null|string, buyer_id: null|string, listing_type: string, price: null|float|string, currency: null|string, condition: null|string, listed_at: null|string, completed_at: string} $row */
+                /** @var array{id: string, puzzle_id: string, seller_id: null|string, buyer_id: null|string, listing_type: string, price: null|float|string, currency: null|string, condition: null|string, listed_at: null|string, completed_at: string, other_puzzle_ids: null|string} $row */
                 $after = $row['id'];
 
                 yield [
                     'kind' => 'sale',
                     'id' => $row['id'],
                     'puzzleId' => $row['puzzle_id'],
+                    'puzzleIds' => self::puzzleIdsOfBox($row['puzzle_id'], $row['other_puzzle_ids']),
                     'sellerId' => $row['seller_id'],
                     'buyerId' => $row['buyer_id'],
                     'listingType' => $row['listing_type'],
@@ -1051,6 +1061,21 @@ SQL,
                 ];
             }
         } while (count($rows) === $chunkSize);
+    }
+
+    /**
+     * @return null|list<string>
+     */
+    private static function puzzleIdsOfBox(string $first, null|string $others): null|array
+    {
+        if ($others === null) {
+            return null;
+        }
+
+        /** @var list<string> $others */
+        $others = json_decode($others, true, flags: JSON_THROW_ON_ERROR);
+
+        return [$first, ...$others];
     }
 
     /**

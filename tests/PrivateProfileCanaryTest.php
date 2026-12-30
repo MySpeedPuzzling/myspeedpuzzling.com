@@ -740,6 +740,25 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringNotContainsString(self::OWNER, $html);
             self::assertStringNotContainsStringIgnoringCase('player2', $html);
         }
+
+        // The page of a personal link, for somebody without an account in the same team
+        $guest = Uuid::uuid7()->toString();
+        $token = 'WaterCakeToken23456789';
+        $database->executeStatement("INSERT INTO competition_participant (id, competition_id, name, source, registration_status, registered_at) VALUES (?, ?, 'Gia Green', 'self_joined', 'reserved', " . TestClock::SQL_NOW . ')', [$guest, $event]);
+        $database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id, team_id) VALUES (?, ?, ?, ?)', [Uuid::uuid7()->toString(), $guest, $round, $team]);
+        $database->insert('guest_registration', ['id' => Uuid::uuid7()->toString(), 'competition_id' => $event, 'participant_id' => $guest, 'name' => 'Gia Green', 'email' => 'gia@example.com', 'locale' => 'en', 'round_ids' => '[]', 'requested_at' => '2026-10-14 12:00:00', 'confirmed_at' => '2026-10-14 12:00:00', 'token_hash' => \SpeedPuzzling\Web\Services\GuestRegistrationLinks::hash($token)]);
+        $browser->getCookieJar()->clear();
+        $html = $this->get($browser, '/en/registration/' . $token);
+        self::assertSelectorTextContains('[data-my-team]', 'Name on the list');
+        self::assertStringNotContainsString(self::OWNER_NAME, $html);
+        self::assertStringNotContainsString(self::OWNER, $html);
+        self::assertStringNotContainsStringIgnoringCase('player2', $html);
+        self::assertCount(0, $browser->getCrawler()->filter('[data-my-team] a'));
+
+        // An online event without questions of its own stays as it is until March 2027
+        $database->executeStatement('UPDATE competition SET is_online = true WHERE id = ?', [$event]);
+        $this->get($browser, '/en/registration/' . $token);
+        self::assertSelectorNotExists('[data-my-team]');
     }
 
     /**

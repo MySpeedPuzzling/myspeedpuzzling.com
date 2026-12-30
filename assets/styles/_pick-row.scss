@@ -28,16 +28,6 @@
     inset-inline: -.75rem;
     border-top: 1px solid $line;
   }
-
-  // What was typed is bold in the name and in the facts, not on a pink ground
-  .ts-dropdown [data-selectable] & .highlight {
-    background: none;
-    font-weight: 700;
-  }
-
-  .ts-dropdown [data-selectable] & .no-highlight .highlight {
-    font-weight: inherit;
-  }
 }
 
 .pick-row__picture {

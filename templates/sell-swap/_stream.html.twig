@@ -38,14 +38,7 @@
     }) }}
 {% elseif context|default('detail') == 'unsolved-detail' %}
     {# Unsolved puzzles page: replace the whole card #}
-    {{ include('_library_item_stream.html.twig', {
-        action: 'replace',
-        page_context: 'unsolved',
-        item: item,
-        puzzle_statuses: puzzle_statuses,
-        logged_user: logged_user,
-        isOwnProfile: true,
-    }) }}
+    {{ include('unsolved_puzzles/_changed_rows_stream.html.twig') }}
 {% elseif context|default('detail') == 'solved-detail' %}
     {# Solved puzzles page: replace the whole card #}
     {{ include('_library_item_stream.html.twig', {

@@ -141,7 +141,11 @@ turns that on also has to keep requests with this cookie away from the stored pa
 - **Event `connect` of the bridge component `appearance`**, on every visit, Back and a kept copy included
   (`native/_appearance.html.twig`, `native_appearance_controller.js`): `setting` = `auto`, `light` or `dark`, `page` = `light` on
   a page that never turns, else empty. `setting` is read from the cookie at that moment, because a copy kept from before
-  the choice would bring the old one back. It can come a moment after the page has loaded: the bridge is a file of its own.
+  the choice would bring the old one back. The script is part of the main one (`StimulusControllerLoadingTest`): the apps wait
+  1.5 s after Turbo has shown the page and then count a silent one as light, and as a file of its own the word came later than
+  that after a deploy or on a slow network - page and bars white on a dark phone until it was there. The apps drop a
+  word whose address is not the page's own any more, and some pages rewrite theirs right after loading (Compare): so it is said again
+  when the browser reports a rewritten address (`currententrychange`), and once more after 0.7 s for a browser that does not.
 - **The address:** `look: light` in the path configuration for the online event pages and for the layouts that never turn
   (`NativePathConfiguration::LIGHT_LAYOUT_ROUTES`), known before the page is asked for. Always whole addresses: the printed
   labels begin like every page of a collection.

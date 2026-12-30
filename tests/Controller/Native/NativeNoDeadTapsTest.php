@@ -47,6 +47,7 @@ final class NativeNoDeadTapsTest extends WebTestCase
         'event_photos_card' => 'an event Photos page\'s preview card: its og:image, fetched by chat apps and crawlers - no page links it (galleries E1)',
         'collection_print' => 'a collection\'s list on paper: collections/detail.html.twig offers it outside the apps only (CollectionWindowTest)',
         'solved_puzzles_print' => 'the solved puzzles on paper: solved_puzzles/detail.html.twig offers it outside the apps only (SolvedWindowTest)',
+        'unsolved_puzzles_print' => 'the unsolved puzzles on paper: unsolved_puzzles/detail.html.twig offers it outside the apps only (UnsolvedWindowTest)',
     ];
 
     public function testEveryFileAndTurbolessPageOpensInTheSystemBrowser(): void

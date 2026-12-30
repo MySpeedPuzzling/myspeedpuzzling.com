@@ -2003,6 +2003,8 @@ puzzle_box:
         remove_question: "Remove the box %box% from your sell/swap list, with every puzzle in it? Its price, condition and photos go with it. Open requests close, and whoever asked or wrote is told."
         removed: "The box was removed from your sell/swap list."
         available_again: "The box is no longer reserved and is available again."
+        whole_box: "the whole box %box%"
+        whole_box_for: "%price% for the whole box %box%"
         sold:
             remove: "Also remove its puzzles from my collection"
             remove_help: "Comments, your own fields and photos are kept in Previously owned (My data). Turn it off if you still have the puzzles."
@@ -4898,7 +4900,7 @@ sell_swap_list:
         title: "Mark as Reserved"
         confirm: "Confirm Reservation"
         reserved_for_input: "Reserved for"
-        reserved_for_input_help: "Enter the player's code (e.g. #ABC123) or name. Leave empty if unknown."
+        reserved_for_input_help: "Enter the player's code (e.g. #ABC123) or name. Leave empty if unknown. Only you see a name you write here. A player you choose sees “Reserved for you”."
         reserved_for_input_placeholder: "#ABC123 or name..."
     remove_reservation:
         button: "Remove Reservation"
@@ -5389,6 +5391,7 @@ messaging:
     ignored_notice: "This conversation request was ignored."
     back_to_messages: "Messages"
     interested_in_puzzle: "%name% is interested in your puzzle"
+    interested_in_box: "%name% is interested in your box"
     wants_to_message: "%name% wants to message you"
     pending_request_notice: "This is a message request."
     accept_disclaimer: "When you accept, the sender will see that you are active and have read the messages."
@@ -5430,6 +5433,20 @@ messaging:
         listing_sold_to_someone_else: "This puzzle was sold/swapped to someone else."
         listing_sold: "This puzzle was sold/swapped to someone else."
         listing_removed: "This listing has been removed by the seller."
+        box:
+            listing_reserved_for_you: "This box was reserved for you."
+            listing_reserved_for_this_puzzler: "This box was reserved for this puzzler."
+            listing_reserved_for_someone_else: "This box was reserved for someone else."
+            listing_reserved: "This box was reserved."
+            listing_reservation_removed: "This box is no longer reserved and is available again."
+            listing_sold_to_you: "This box was sold/swapped to you."
+            listing_sold_to_this_puzzler: "You sold/swapped this box to this puzzler."
+            listing_sold_to_someone_else: "This box was sold/swapped to someone else."
+            listing_sold: "This box was sold/swapped to someone else."
+            preview:
+                listing_reserved: "Box was reserved"
+                listing_reservation_removed: "Box is available again"
+                listing_sold: "Box was sold/swapped"
         preview:
             listing_reserved: "Puzzle was reserved"
             listing_reservation_removed: "Puzzle is available again"
@@ -7016,6 +7033,13 @@ registration_answers:
     closed_meanwhile: "The last day for changes is over. Nothing was changed."
 
 round_registration:
+    # The bell, when somebody gives their place in the pair or team back
+    teammate_left:
+        who: "%name%"
+        pair: "%name% is no longer in your pair for %round% at %event%"
+        team: "%name% is no longer in your team for %round% at %event%"
+        event: "%name% is no longer in your pair or team for several rounds at %event%"
+        somebody: "Somebody"
     category:
         duo: "Pairs - each partner registers"
         team: "Teams - each member registers"

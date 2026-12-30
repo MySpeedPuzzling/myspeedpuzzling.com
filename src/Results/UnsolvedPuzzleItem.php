@@ -24,6 +24,17 @@ readonly final class UnsolvedPuzzleItem
         public bool $isBorrowed,
         public null|string $borrowedFromPlayerId,
         public null|string $borrowedFromPlayerName,
+        // The loan it is here by, null = the player's own puzzle
+        public null|string $lentPuzzleId = null,
     ) {
+    }
+
+    /**
+     * What the row is called on the page: a puzzle both borrowed and one's own has two of them. Always the loan's for a borrowed
+     * one, whatever else the list holds, so an answer aims at the right row of a page opened long ago as well.
+     */
+    public function rowKey(): string
+    {
+        return $this->lentPuzzleId ?? $this->puzzleId;
     }
 }

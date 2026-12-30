@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\SellSwap;
 
-use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\MarketplaceBanned;
 use SpeedPuzzling\Web\Message\BringListingToEvent;
 use SpeedPuzzling\Web\Query\GetMarketplaceEvents;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
+use SpeedPuzzling\Web\Services\Messaging\OffersInChats;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -43,7 +43,7 @@ final class BringListingToEventController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
-        readonly private ClockInterface $clock,
+        readonly private OffersInChats $offersInChats,
     ) {
     }
 
@@ -102,7 +102,7 @@ final class BringListingToEventController extends AbstractController
 
         $event = $this->getMarketplaceEvents->byId($competitionId);
         $message = $this->translator->trans('marketplace_events.chat.brought', [
-            '%puzzle%' => $item->puzzle->name,
+            '%puzzle%' => $item->boxName ?? $item->puzzle->name,
             '%event%' => $event->reference->displayName(),
         ]);
 
@@ -114,8 +114,8 @@ final class BringListingToEventController extends AbstractController
                 $this->renderView('messaging/_conversation_bring_to_event_stream.html.twig', [
                     'message' => $message,
                     'item_id' => $item->id->toString(),
-                    'puzzle_name' => $item->puzzle->name,
-                    'puzzle_image' => $item->puzzle->isImageHiddenAt($this->clock->now()) ? null : $item->puzzle->image,
+                    'puzzle_name' => $item->boxName ?? $item->puzzle->name,
+                    'puzzle_image' => $this->offersInChats->pictureOf($item),
                     'reserved' => $item->reserved,
                     // Reserved by this action, or found reserved already (by another tab) - the actions show it either way
                     'reserved_now' => $reserveForPlayerId !== null && $item->reserved,

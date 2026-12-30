@@ -376,6 +376,101 @@ final class AddFormListsScriptTest extends TestCase
     }
 
     /**
+     * A name typed as a new puzzle stays the very same element too, and the new puzzle's fields never close for a moment
+     * (somebody may be typing in them). It is still somebody's own words: taken out, it is not left in the list
+     */
+    public function testTheListLeavesATypedPuzzleAlone(): void
+    {
+        [$puzzles] = self::longList();
+        $list = ['puzzleResults' => $puzzles, 'puzzleDelayMs' => 300, 'waitForListsMs' => 600, 'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => 'My new one']];
+        $inOrder = array_column($puzzles, 'value');
+
+        $facts = $this->scenario([...$list, 'name' => 'typed-puzzle', 'watchPicker' => true, 'takeOutPuzzle' => true]);
+        $picker = self::picker($facts);
+
+        self::assertSame([0, true, 0], [$picker['swaps'], $picker['sameElement'], $picker['emptied']], 'the very same element, untouched');
+        self::assertSame(['input My new one', 'change My new one'], $picker['heard'], 'never empty for a moment');
+        self::assertSame([[null], []], [$picker['pieces'], $picker['list']]);
+        self::assertSame([...$inOrder, 'My new one'], $picker['order'], 'after the puzzles of the brand');
+        self::assertSame($inOrder, $facts['optionsAfterTakingOut']);
+
+        $saved = $this->scenario([...$list, 'name' => 'typed-puzzle-saved']);
+
+        self::assertSame(['My new one', 'My new one', true], [self::field($saved, 'sent', 'puzzle'), $saved['puzzleShown'], $saved['newPuzzleShown']]);
+
+        $open = self::picker($this->scenario([...$list, 'name' => 'typed-puzzle-open', 'watchPicker' => 'open']));
+
+        self::assertSame([['dropdown_open'], 'My new one', true], [$open['list'], $open['marked'], $open['cursorInPuzzle']]);
+        self::assertSame(['My new one', ...array_slice($inOrder, 0, 49)], $open['rows'], 'the others come under it');
+        self::assertSame([0, true], [$open['swaps'], $open['sameElement']]);
+    }
+
+    /**
+     * What the player did with the name while the list was on its way counts: another one typed stays, and a name taken out
+     * by its cross does not come back
+     */
+    #[DataProvider('provideNamesAfterTheCross')]
+    public function testTheListKeepsWhatThePlayerMadeOfTheName(string $typed, null|string $shown): void
+    {
+        $facts = $this->scenario([
+            'name' => 'typed-again',
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => 'My new one'],
+            'retypePuzzle' => $typed,
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 600,
+        ]);
+
+        self::assertSame([$typed, $shown, $typed !== ''], [self::field($facts, 'sent', 'puzzle'), $facts['puzzleShown'], $facts['newPuzzleShown']]);
+    }
+
+    /**
+     * @return iterable<string, array{string, null|string}>
+     */
+    public static function provideNamesAfterTheCross(): iterable
+    {
+        yield 'another name' => ['My newer one', 'My newer one'];
+        yield 'nothing' => ['', null];
+    }
+
+    /**
+     * "Make this result my first try" counts for the puzzle, the time, the day and the group it was given for: neither the
+     * list nor a change of anything else takes it back, one of them does
+     */
+    public function testTheListKeepsTheAnswerAboutTheFirstTry(): void
+    {
+        [$puzzles, $picked] = self::longList();
+        $facts = $this->scenario([
+            'name' => 'first-try-moved',
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => $picked, 'chosenPuzzle' => $puzzles[99], 'timeCheck' => ['confirmed' => true, 'move' => true]],
+            'puzzleResults' => $puzzles,
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 900,
+        ]);
+
+        self::assertSame(['afterList' => 'move', 'afterAComment' => 'move', 'afterAnotherTime' => ''], $facts['move']);
+    }
+
+    /**
+     * The edit form knows its result's puzzle: its name stands there at once, not its bare id until the list is here
+     */
+    public function testTheEditFormShowsItsPuzzleBeforeTheList(): void
+    {
+        [$puzzles, $picked] = self::longList();
+        $facts = $this->scenario([
+            'name' => 'own-puzzle',
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => $picked, 'noNewNames' => true, 'ownPuzzle' => ['brand' => self::RAVENSBURGER, 'option' => $puzzles[99]]],
+            'watchPicker' => true,
+            'puzzleResults' => $puzzles,
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 600,
+        ]);
+        $picker = self::picker($facts);
+
+        self::assertSame(['Puzzle 100', $picked], [$facts['puzzleShownAtStart'], $facts['puzzleValueAtStart']]);
+        self::assertSame([0, true, [1000]], [$picker['swaps'], $picker['sameElement'], $picker['pieces']]);
+    }
+
+    /**
      * A puzzle its brand's list does not have is emptied, as it always was
      */
     public function testAPuzzleTheListDoesNotHaveIsEmptied(): void
@@ -889,7 +984,8 @@ final class AddFormListsScriptTest extends TestCase
 
     /**
      * The chosen brand's puzzles come a moment later, on a slow server seconds later. A puzzle the list does not have (a typed
-     * new one) is taken out and put back: Safari made up only for the half in which the picker grew, and the page slid
+     * new one) was taken out and put back: Safari made up only for the half in which the picker grew, and the page slid. It is
+     * never taken out now
      */
     public function testThePickerKeepsItsHeightWhileTheListOfItsBrandComes(): void
     {
@@ -901,7 +997,7 @@ final class AddFormListsScriptTest extends TestCase
             'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => 'My new one'],
         ]);
 
-        self::assertSame([96, 96], $facts['pickerHeights'], 'emptied, filled');
+        self::assertSame([], $facts['pickerHeights'], 'neither emptied nor filled');
         self::assertTrue($facts['pickerFreed']);
         self::assertSame(0, $facts['heldForTheList'], 'nothing changed');
     }
@@ -1490,10 +1586,18 @@ final class AddFormListsScriptTest extends TestCase
      */
     private function watchedPicker(array $scenario, bool|string $watch = true): array
     {
-        $picker = $this->scenario([...$scenario, 'name' => 'watched-picker', 'watchPicker' => $watch])['picker'];
-        self::assertIsArray($picker);
+        return self::picker($this->scenario([...$scenario, 'name' => 'watched-picker', 'watchPicker' => $watch]));
+    }
 
-        return $picker;
+    /**
+     * @param array<string, mixed> $facts
+     * @return array<mixed>
+     */
+    private static function picker(array $facts): array
+    {
+        self::assertIsArray($facts['picker']);
+
+        return $facts['picker'];
     }
 
     /**

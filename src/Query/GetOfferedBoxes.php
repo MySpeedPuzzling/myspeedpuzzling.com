@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\OfferedBox;
 use SpeedPuzzling\Web\Results\PuzzleInBox;
+use SpeedPuzzling\Web\Value\ChatOffer;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
@@ -146,5 +147,144 @@ SQL, [
                 boxId: $rows[0]['box_shows'] > 1 ? $rows[0]['box_id'] : null,
             );
         }, $ofOffer);
+    }
+
+    /**
+     * A box that was sold: the same puzzles, but a sale does not know which box of the catalogue it was, so there is no photo.
+     *
+     * @param array<null|string> $saleIds
+     * @return array<string, OfferedBox> by sale - without those of one puzzle; asks nothing without a sale
+     */
+    public function ofSales(array $saleIds): array
+    {
+        $saleIds = array_values(array_filter($saleIds, static fn (null|string $id): bool => $id !== null && Uuid::isValid($id)));
+
+        if ($saleIds === []) {
+            return [];
+        }
+
+        /**
+         * @var list<array{
+         *     sale_id: string,
+         *     box_name: string,
+         *     puzzle_id: string,
+         *     puzzle_name: string,
+         *     puzzle_image: null|string,
+         *     pieces_count: int,
+         *     brand_name: null|string,
+         *     is_hidden: bool,
+         * }> $rows
+         */
+        $rows = $this->database
+            ->executeQuery(<<<SQL
+SELECT
+    sale.id AS sale_id,
+    sale.box_name,
+    puzzle.id AS puzzle_id,
+    puzzle.name AS puzzle_name,
+    puzzle.image AS puzzle_image,
+    puzzle.pieces_count,
+    manufacturer.name AS brand_name,
+    COALESCE(GREATEST(puzzle.hide_until, puzzle.hide_image_until) > :now::timestamp, false) AS is_hidden
+FROM sold_swapped_item sale
+CROSS JOIN LATERAL (
+    SELECT sale.puzzle_id, 0 AS position
+    UNION ALL
+    SELECT other_puzzle.puzzle_id, other_puzzle.position
+    FROM sold_swapped_item_box_puzzle other_puzzle
+    WHERE other_puzzle.sale_id = sale.id
+) inside
+INNER JOIN puzzle ON puzzle.id = inside.puzzle_id
+LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+WHERE sale.id = ANY(:saleIds) AND sale.box_name IS NOT NULL
+ORDER BY sale.id, inside.position, puzzle.id
+SQL, [
+                'saleIds' => '{' . implode(',', $saleIds) . '}',
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            ])
+            ->fetchAllAssociative();
+
+        $ofSale = [];
+        $names = [];
+
+        foreach ($rows as $row) {
+            $names[$row['sale_id']] = $row['box_name'];
+            $ofSale[$row['sale_id']] ??= [];
+
+            if ($row['is_hidden'] === false) {
+                $ofSale[$row['sale_id']][] = new PuzzleInBox(
+                    puzzleId: $row['puzzle_id'],
+                    puzzleName: $row['puzzle_name'],
+                    puzzleImage: $row['puzzle_image'],
+                    piecesCount: $row['pieces_count'],
+                    label: null,
+                    wholeAsOne: false,
+                    number: count($ofSale[$row['sale_id']]) + 1,
+                    brandName: $row['brand_name'],
+                );
+            }
+        }
+
+        $boxes = [];
+
+        foreach ($ofSale as $saleId => $puzzles) {
+            $boxes[$saleId] = new OfferedBox($names[$saleId], $puzzles);
+        }
+
+        return $boxes;
+    }
+
+    /**
+     * Is one of the puzzles somebody writes about not out yet - also one hidden by hand (Puzzle::isHiddenAt()), whichever of the box
+     */
+    public function hidesOne(ChatOffer $offer): bool
+    {
+        return $this->database
+            ->executeQuery(<<<SQL
+SELECT EXISTS (
+    SELECT 1
+    FROM (
+        SELECT CAST(:first AS UUID) AS puzzle_id
+        UNION ALL
+        SELECT puzzle_id FROM sell_swap_list_item_box_puzzle WHERE listing_id = CAST(:offer AS UUID)
+    ) inside
+    INNER JOIN puzzle ON puzzle.id = inside.puzzle_id
+    WHERE puzzle.hide_until > :now::timestamp
+)
+SQL, [
+                'first' => $offer->puzzleId,
+                'offer' => $offer->offerId,
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            ])
+            ->fetchOne() === true;
+    }
+
+    /**
+     * Every puzzle of these offers but the first, the hidden ones too: to ask who may see the offer, never to show
+     *
+     * @param list<string> $offerIds
+     * @return array<string, non-empty-list<string>> by offer - asks nothing without one
+     */
+    public function otherPuzzleIds(array $offerIds): array
+    {
+        if ($offerIds === []) {
+            return [];
+        }
+
+        /** @var list<array{listing_id: string, puzzle_id: string}> $rows */
+        $rows = $this->database
+            ->executeQuery(
+                'SELECT listing_id, puzzle_id FROM sell_swap_list_item_box_puzzle WHERE listing_id = ANY(:offerIds)',
+                ['offerIds' => '{' . implode(',', $offerIds) . '}'],
+            )
+            ->fetchAllAssociative();
+
+        $ofOffer = [];
+
+        foreach ($rows as $row) {
+            $ofOffer[$row['listing_id']][] = $row['puzzle_id'];
+        }
+
+        return $ofOffer;
     }
 }

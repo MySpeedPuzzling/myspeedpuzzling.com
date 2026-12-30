@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results\Export;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\Collection;
+use SpeedPuzzling\Web\Results\OfferedBox;
 use SpeedPuzzling\Web\Value\HowPuzzleLeft;
 
 /**
@@ -51,13 +52,15 @@ readonly final class ExportablePreviouslyOwned
         public int $photos,
         public null|string $currency,
         public null|ExportablePuzzle $puzzle,
+        public null|OfferedBox $box = null,
     ) {
     }
 
     /**
      * @param array<string, mixed> $row
+     * @param array<string, OfferedBox> $boxes by sale
      */
-    public static function fromDatabaseRow(array $row, string $uploadedAssetsBaseUrl): self
+    public static function fromDatabaseRow(array $row, string $uploadedAssetsBaseUrl, array $boxes = []): self
     {
         /** @var array{previously_owned_id: string, left_at: string, how: string, copies: int|string, comment: null|string, collection_names: null|string, owned_since: null|string, sold_swapped_item_id: null|string, price: null|float|string, buyer_name: null|string, buyer_code: null|string, buyer_registered: bool, photos: int|string, currency: null|string} $row */
         $names = $row['collection_names'] !== null ? json_decode($row['collection_names'], true) : [];
@@ -78,6 +81,7 @@ readonly final class ExportablePreviouslyOwned
             photos: (int) $row['photos'],
             currency: $row['currency'],
             puzzle: ExportablePuzzle::fromDatabaseRow($row, $uploadedAssetsBaseUrl),
+            box: $boxes[$row['sold_swapped_item_id'] ?? ''] ?? null,
         );
     }
 

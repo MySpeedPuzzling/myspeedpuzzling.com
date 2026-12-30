@@ -39,4 +39,16 @@ final class StimulusControllerLoadingTest extends TestCase
         self::assertContains('leaderboard_chart_controller.js', $listeners);
         self::assertContains('time_chart_controller.js', $listeners);
     }
+
+    /**
+     * An app takes a page that is silent for 1.5 s for a light one and turns its bars and the page white on a dark phone. As a
+     * file of its own the word came later than that after a deploy or on a slow network (2026-12-30).
+     */
+    public function testTheWordOnTheLookIsPartOfTheMainScript(): void
+    {
+        self::assertStringNotContainsString(
+            'stimulusFetch',
+            (string) file_get_contents(__DIR__ . '/../assets/controllers/native_appearance_controller.js'),
+        );
+    }
 }

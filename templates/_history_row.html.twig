@@ -3,6 +3,7 @@
     of the name's line, what happened as a sentence. Goes into a ul.result-rows-small.history-rows.
 
       item      puzzleId, puzzleName, piecesCount, manufacturerName, image, imageRatio
+      box       null|OfferedBox (of the item, optional): a whole box was sold, puzzleName is its name
       at        DateTimeImmutable
       what      markup: the sentence, with the names of the people as links
       facts     list of words after the pieces
@@ -10,17 +11,22 @@
 #}
 <li>
     <div class="puzzle-row puzzle-row-small">
-        {% if item.puzzleId is not null %}
+        {% if (item.box ?? null) is not null %}
+            {{ include('puzzle/_box_mini.html.twig', {box: item.box}, with_context = false) }}
+        {% elseif item.puzzleId is not null %}
             {{ include('puzzle/_row_picture.html.twig', {puzzle_id: item.puzzleId, name: item.puzzleName, brand: item.manufacturerName, image: item.image, ratio: item.imageRatio, statuses: null, with_difficulty: false, small: true, position: position, href: path('puzzle_detail', {puzzleId: item.puzzleId})}, with_context = false) }}
         {% endif %}
         <div class="puzzle-row-body">
-            {% if item.puzzleId is not null %}
+            {% if (item.box ?? null) is not null %}
+                <span class="puzzle-row-name" title="{{ item.puzzleName }}">{{ include('puzzle/_box_lead.html.twig') }}{{ item.puzzleName }}</span>
+            {% elseif item.puzzleId is not null %}
                 <a class="puzzle-row-name" href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}" title="{{ item.puzzleName }}">{{ item.puzzleName }}</a>
             {% else %}
                 <span class="puzzle-row-name text-muted">{{ 'lend_borrow.history.puzzle_deleted'|trans }}</span>
             {% endif %}
             <time class="history-day" datetime="{{ at|date('c') }}">{{ result_date(at, null, 'compact') }}</time>
             <div class="history-what">{{ what }}</div>
+            {% if (item.box ?? null) is not null %}{{ include('marketplace/_offer_box_facts.html.twig', {box: item.box}, with_context = false) }}{% endif %}
             {% set facts = facts|filter(fact => fact is not empty) %}
             {% if item.piecesCount is not null or facts is not empty %}
                 <div class="puzzle-row-meta facts-line facts-line--auto">

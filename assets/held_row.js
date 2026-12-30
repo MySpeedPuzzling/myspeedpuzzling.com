@@ -6,6 +6,7 @@
  *
  * The row is the one that was tapped last, as long as it is on the screen, else the first one below the head of the page.
  */
+import { keyOfRow } from './row_data.js';
 import { keepsPlaceOnce } from './scroll_anchoring.js';
 
 const ROW = '[data-collection-filter-target~="item"], [data-collection-filter-target~="box"]';
@@ -38,12 +39,12 @@ export const headOf = (doc) => Math.max(0, doc.querySelector('header.sticky-top'
 /**
  * What stands on the screen of a list, the row to hold first, then those after it, then those before it
  *
- * @returns {{ name: string, puzzle: string|undefined, box: string|undefined, top: number }[]}
+ * @returns {{ name: string, key: string|undefined, puzzle: string|undefined, box: string|undefined, top: number }[]}
  */
 export function seenRows(list, win = window) {
     const head = headOf(list.ownerDocument);
     const seen = [...list.querySelectorAll(ROW)].filter(isThere)
-        .map((row) => ({ name: nameOf(row), puzzle: row.dataset.puzzleId, box: row.dataset.boxId, ...measured(row) }))
+        .map((row) => ({ name: nameOf(row), key: keyOfRow(row.dataset), puzzle: row.dataset.puzzleId, box: row.dataset.boxId, ...measured(row) }))
         .filter(({ top, bottom }) => bottom > head && top < win.innerHeight)
         // A sort is painted first, the page's own order follows
         .sort((a, b) => a.top - b.top);

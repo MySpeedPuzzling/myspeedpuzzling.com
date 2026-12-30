@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Value;
 
 /**
  * Who has the menu under the page in an app that can show it (SIDE_MENU_IOS, SIDE_MENU_ANDROID), and the bar for phones on
- * the website (PHONE_BAR_WEB) - docs/features/feature_flags.md
+ * the website (PHONE_BAR_WEB), and the lists that go down to the keyboard (LISTS_TO_KEYBOARD) - docs/features/feature_flags.md
  */
 enum SideMenuAudience: string
 {

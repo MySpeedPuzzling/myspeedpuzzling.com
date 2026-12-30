@@ -37,6 +37,26 @@ final class PageHeadTest extends KernelTestCase
         // The unseen twin says nothing to a screen reader and is exactly as wide as the button
         self::assertSame(['Manage 8', 'Edit'], $head->filter('.page-head-twin[aria-hidden="true"]')->each(static fn (Crawler $twin): string => (string) $twin->attr('data-word')));
         self::assertCount(0, $head->filter('.page-head-more'));
+        // With large letters the others go under the first one together: how many of them a phone shows says when
+        self::assertCount(2, $head->filter('.page-head-buttons > a:first-child + .page-head-rest[style="--rest: 2"] > .page-head-fold'));
+        self::assertCount(1, $head->filter('.page-head-buttons--three'));
+    }
+
+    public function testOneButtonAloneHasNoGroupAndALabelMayBreakAfterItsSlash(): void
+    {
+        $alone = $this->html("{{ include('_page_head.html.twig', {title: 'Offers', buttons: [{label: 'Sell/swap <requests>', url: '/requests'}]}, with_context = false) }}");
+        self::assertStringNotContainsString('page-head-rest', $alone);
+        self::assertStringContainsString("<span class=\"page-head-word\">Sell/\u{200B}swap &lt;requests&gt;</span>", $alone);
+
+        // The button only a computer shows is not counted, the ⋯ is
+        $head = $this->render("{% set more %}<li>Import</li>{% endset %}{{ include('_page_head.html.twig', {
+            title: 'Shelf',
+            buttons: [{label: 'Add', url: '/add'}, {label: 'Edit', icon: ['edit'], url: '/edit'}],
+            on_computer: {label: 'History', icon: ['period'], url: '/history'},
+            menu: more,
+        }, with_context = false) }}");
+        self::assertCount(1, $head->filter('.page-head-rest[style="--rest: 2"] > .dropdown:last-child'));
+        self::assertCount(2, $head->filter('.page-head-rest > .page-head-fold'));
     }
 
     public function testAComputerHasRoomForOneMoreButton(): void

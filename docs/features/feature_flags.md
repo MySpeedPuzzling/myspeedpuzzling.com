@@ -488,6 +488,20 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `0`: the section, the card, the guest view and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
+## The list under a field goes down to the keyboard (`LISTS_TO_KEYBOARD`)
+
+- **Feature:** on a phone a tap into Brand, Puzzle, Artist, Event or another field with a list brings the field to the top, its list goes down to
+  the keyboard and ends inside a row, with an × beside the field's words (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard")
+- **Flag:** env var → parameter `listsToKeyboard` (`config/services.php`, **no `.env` line**) → `ListsToKeyboard::isOn()`, Twig
+  `lists_to_keyboard_is_on()` → `<body class="lists-to-keyboard">`, which the scripts ask. Values `nobody` | `admins` | `everybody`
+  (`SideMenuAudience`); any other word = `nobody`. One switch for the website and both apps
+- **Default: `admins`.** Everybody else keeps the 200 px of before on the website and today's list in the apps
+- **Never**, whatever the switch says: the pages of `OnlineEventPages::includes()`
+- **Not behind it:** typed letters are bold in every list
+- **Kill switch:** `nobody`; the next page has the lists of before
+- **Before `everybody`:** a walk of the add form on a real iPhone (Safari and app) and a real Android phone (Chrome and app)
+- **Remove when:** a few weeks after on for everybody, with `listEnd()` and the 320 px in `native_keyboard_fields_controller.js`
+
 ## The website's bar on a phone (`PHONE_BAR_WEB`)
 
 - **Feature:** the five places at the bottom of the website up to 575.98 px, the header that goes with them, the menu behind its ☰ and the page Me
@@ -841,6 +855,15 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Why a switch of its own:** `COLLECTION_WINDOW` goes to everybody first; this page is looked at on production before it follows
 - **Status: admins** (30 December 2026). `solved_list_data` and `solved_list_rows` answer the owner alone, switch or not; `solved_puzzles_print` prints everybody's own list
 - **Kill switch:** `SOLVED_WINDOW=nobody`; the next page has every row again
+- **Remove when:** it has been open for everybody for a few weeks
+
+## A big list of unsolved puzzles with a part of its rows (`UNSOLVED_WINDOW`)
+
+- **Feature:** the same for the page "Unsolved puzzles" of the player themself, from 300 rows on (`docs/design-system/long-lists.md` "The unsolved puzzles the same way")
+- **Switch:** `UnsolvedWindow::rowsOf()` - `UNSOLVED_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. A guest and a visitor have every row in the page whatever it says
+- **Why a switch of its own:** as `SOLVED_WINDOW`; it is the only one of these lists where one puzzle may have two rows
+- **Status: admins** (30 December 2026). `unsolved_list_data` and `unsolved_list_rows` answer the owner alone, switch or not; `unsolved_puzzles_print` prints everybody's own list
+- **Kill switch:** `UNSOLVED_WINDOW=nobody`; the next page has every row again
 - **Remove when:** it has been open for everybody for a few weeks
 
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)

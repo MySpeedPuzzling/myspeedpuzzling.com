@@ -33,6 +33,9 @@ export function moveUp({ top, contentEnd, head, height }) {
     return way;
 }
 
+/** What is fixed at the top of the page */
+export const headHeight = () => pixels('--header-height') + pixels('--compact-bar-height');
+
 const pixels = (name) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 
 /** The page itself scrolls: not a window, a sheet or a box with a scroll of its own */
@@ -68,29 +71,8 @@ const wanted = () => window.matchMedia(PHONE).matches && !document.body.classLis
  * iPhone puts it where it was at the tap and moves it so that the field is in the middle, also a field that is at the top.
  */
 export function bringSearchUp(field) {
-    const page = document.scrollingElement;
-
-    if (document.activeElement === field || !page || !wanted() || !inPage(field)) {
+    if (document.activeElement === field || !bringUp(field)) {
         return false;
-    }
-
-    const way = moveUp({
-        top: field.getBoundingClientRect().top,
-        contentEnd: endOfContent(field),
-        head: pixels('--header-height') + pixels('--compact-bar-height'),
-        height: window.innerHeight,
-    });
-
-    if (way > 0) {
-        const to = page.scrollTop + way;
-        keepRoom(field, page);
-        jumpTo(page, to);
-        const covered = coveredBy(field);
-
-        // Before anything is painted, so it is still one move
-        if (covered > 0) {
-            jumpTo(page, Math.max(0, to - covered));
-        }
     }
 
     field.focus({ preventScroll: true });
@@ -98,6 +80,52 @@ export function bringSearchUp(field) {
     field.setSelectionRange(field.value.length, field.value.length);
 
     return true;
+}
+
+/**
+ * The move alone, before the field has the focus. Returns whether this page does it at all, also when the field is near enough to
+ * the top and nothing moved.
+ *
+ * @param {HTMLElement} field  what gets the focus
+ * @param {HTMLElement} box  what is seen of it: a picker is more than its input
+ * @param {number} above  the height of what comes along over it (list_over_keyboard.js: its words)
+ */
+export function bringUp(field, box = field, above = 0) {
+    const page = document.scrollingElement;
+
+    if (!page || !wanted() || !inPage(field)) {
+        return false;
+    }
+
+    const way = moveUp({
+        top: box.getBoundingClientRect().top - above,
+        contentEnd: endOfContent(field),
+        head: headHeight(),
+        height: window.innerHeight,
+    });
+
+    if (way > 0) {
+        const to = page.scrollTop + way;
+        keepRoom(field, page);
+        jumpTo(page, to);
+        const covered = coveredBy(box);
+
+        // Before anything is painted, so it is still one move
+        if (covered > 0) {
+            jumpTo(page, Math.max(0, to - covered));
+        }
+    }
+
+    return true;
+}
+
+/** Back to where the page was before bringUp() */
+export function goBackTo(top) {
+    const page = document.scrollingElement;
+
+    if (page && page.scrollTop !== top) {
+        jumpTo(page, top);
+    }
 }
 
 /** The field has the focus, by whatever way: what is typed next can make the list shorter than where the page stands */

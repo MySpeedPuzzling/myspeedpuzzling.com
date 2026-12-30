@@ -3,6 +3,7 @@ import { unpackRows } from './list_rows_data.js';
 import { keyOfPlace } from './kept_rows.js';
 import { inOrder, linesOf } from './list_rows.js';
 import { announce } from './live_region.js';
+import { headOf, seenRows } from './held_row.js';
 import { fromKeyboard, welcomeRow } from './new_rows.js';
 import { ofThoseSaid } from './row_data.js';
 import { showRows } from './remembered_filters.js';
@@ -236,7 +237,7 @@ export class FarRows {
     /** What the list is now; a row that was known keeps its card, a box stays open */
     take({ rows, boxes }) {
         this.records = new Map(rows.map((data, position) => [data.puzzleId, Object.assign(this.records.get(data.puzzleId) ?? { id: data.puzzleId, card: null, hidden: false }, { data, position })]));
-        this.boxes = new Map(boxes.map((box) => [box.id, Object.assign(this.boxes.get(box.id) ?? { card: null, open: false }, box)]));
+        this.boxes = new Map(boxes.map((box) => [box.id, Object.assign(this.boxes.get(box.id) ?? { card: null, open: this.list.openBoxes.has(box.id) }, box)]));
         rows.forEach(({ puzzleId }) => this.gone.delete(puzzleId));
         // The copy of a page may have rows that have left the list since
         [...this.places.rows.children].filter((card) => card.dataset.puzzleId !== undefined && !this.records.has(card.dataset.puzzleId)).forEach((card) => card.remove());
@@ -539,6 +540,12 @@ export class FarRows {
 
         all.forEach((record, index) => { record.place = [index + 1, all.length]; });
         if (this.isAround) this.window.startWith(shown);
+
+        // The row to hold is in a closed box: the card of the box takes its place, but not behind the head of the page
+        const closed = this.place ? [...together].find(({ open, puzzles }) => !open && puzzles.includes(this.place.row)) : undefined;
+
+        if (closed !== undefined) Object.assign(this.place, { row: closed.id, top: Math.max(this.place.top, headOf(document)) });
+
         this.window.show(shown, { around: this.placeIn(shown), isNew: isAnotherList });
         this.failed = null;
         this.onTheWay = null;
@@ -777,6 +784,7 @@ export class FarRows {
         } else {
             card.classList.remove('is-apart');
             card.classList.toggle('is-open', record.open);
+            card.querySelector('.collection-box-toggle')?.setAttribute('aria-expanded', record.open ? 'true' : 'false');
             this.list.writeLent(card, record.puzzles.map((id) => this.records.get(id)));
         }
 
@@ -829,6 +837,7 @@ export class FarRows {
 
         box.open = !box.open;
         event.currentTarget.setAttribute('aria-expanded', box.open ? 'true' : 'false');
+        this.list.boxIsOpen(box.id, box.open);
         this.show();
     }
 
@@ -863,11 +872,14 @@ export class FarRows {
         const bottom = Math.max(...[rows, end, waits].filter(({ hidden }) => !hidden).map((part) => part.getBoundingClientRect().bottom));
         // The row at the upper edge, not the pixel: rows above it may be higher or lower next time
         const edge = this.window.atEdge();
+        // Loaded again after a change (stay_in_place.js): the row somebody acted on
+        const [held] = session.navigator?.currentVisit?.refresh?.scroll === 'preserve' ? seenRows(this.list.element) : [];
+        const place = held === undefined ? edge && { row: edge.record.id, top: edge.top } : { row: held.puzzle ?? held.box, top: held.top };
 
         try {
             sessionStorage.setItem(this.placeKey, JSON.stringify({
                 height: Math.round(bottom - top),
-                ...(edge === null ? {} : { row: edge.record.id, top: edge.top, rows: namesOf(this.window.inRange.slice(0, AT_ONCE)) }),
+                ...(place === null ? {} : { ...place, rows: namesOf(this.window.inRange.slice(0, AT_ONCE)) }),
                 ...this.nearPlace(edge?.record ?? null, top),
             }));
         } catch {

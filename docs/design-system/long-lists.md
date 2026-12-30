@@ -160,6 +160,11 @@ stands still, Back picture by picture).
   loads the page again in its place, with the opened rows, on the web and in the apps (`stay_in_place.js`; the rows are asked for with
   the header Back uses). The visit keeps its history entry, so a list opened in steps finds "Show all" and the reader's row again
   (`rows_in_steps.js`, `far_rows.js`). The page starts at the top when something stands there that must be read, and on Home.
+- **In a library's list the row somebody acted on stays at its height, not the pixel** (`held_row.js`): lent or returned, one puzzle or
+  a whole box. When the row is gone, the next one that was on the screen holds the place; when it is inside a closed box, the box's
+  card does, never behind the head of the page. A box opened with "Show one by one" stays open (`data-open-boxes` on the list), also a
+  filtered one; on Back boxes are closed as before. **Why:** the filters above the list get a line more with the first puzzle that is
+  lent, and a box that closed itself hid the row one had just used.
 - **When the list's filters leave the edited result out**, the message says so instead of "Edited information has been saved."
   (`EditedResultInList`). A new list of own results with filters calls it, as `PlayerSolvedPuzzles` and `MyDataController` do
   (`EditedResultInListTest`).

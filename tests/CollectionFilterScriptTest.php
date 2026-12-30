@@ -167,6 +167,22 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['p1', 'p2', 'p3', 'p5'], $facts['takenApart']);
     }
 
+    /**
+     * After a loan the page loads itself again: a box somebody opened stays open (assets/stay_in_place.js hands it over).
+     */
+    public function testAnOpenedBoxIsOpenAgainOnThePageThatLoadsItselfAgain(): void
+    {
+        ['boxStaysOpen' => $facts] = $this->scenarios(['boxStaysOpen']);
+
+        self::assertSame('false', $facts['closed']['said']);
+        self::assertNotContains('p2', $facts['closed']['seen']);
+        self::assertSame(['true', 'b1'], [$facts['opened']['said'], $facts['opened']['kept']]);
+        self::assertSame($facts['opened'], $facts['again'], 'Same rows in the same order, also in the DOM.');
+        self::assertSame([$facts['closed']['seen'], 'false', ''], [$facts['closedAgain']['seen'], $facts['closedAgain']['said'], $facts['closedAgain']['kept']]);
+        // The box somebody opened is not on this list any more
+        self::assertSame([$facts['closed']['seen'], 'false'], [$facts['gone']['seen'], $facts['gone']['said']]);
+    }
+
     public function testAFilteredBoxStaysOneCardWhileAllOfItsPuzzlesPass(): void
     {
         ['boxFilters' => $facts] = $this->scenarios(['boxFilters']);

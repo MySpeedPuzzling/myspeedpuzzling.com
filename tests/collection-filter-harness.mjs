@@ -201,12 +201,12 @@ const OWNER_CARDS = CARDS.map((c, index) => ({ ...c, ownerSolved: c.id === 'p5' 
 const checkedChips = () => [...document.querySelectorAll('input[type="radio"]:checked')].map((chip) => `${chip.name}=${chip.value}`);
 
 // A full box in front of its first puzzle's card (collections/_box_card.html.twig)
-function putBox(name, ids) {
+function putBox(name, ids, id = 'b1') {
     ids.forEach((id) => document.querySelector(`[data-puzzle-id="${id}"]`).classList.add('collection-in-box'));
-    document.querySelector('.collection-in-box').insertAdjacentHTML('beforebegin', `<div class="col-12 collection-box" data-collection-filter-target="box" data-name="${name}" data-search="\n${name}\n" data-box-puzzles='${JSON.stringify(ids)}'>
+    document.querySelector('.collection-in-box').insertAdjacentHTML('beforebegin', `<div class="col-12 collection-box" data-collection-filter-target="box" data-box-id="${id}" data-name="${name}" data-search="\n${name}\n" data-box-puzzles='${JSON.stringify(ids)}'>
         <input type="checkbox" data-collection-selection-target="boxCheckbox" data-action="click->collection-selection#toggleBox">
         <a href="#box">${name}</a>
-        <button type="button" aria-expanded="false" data-action="collection-filter#toggleBox">One by one</button><span data-box-lent hidden><span data-box-lent-count>0</span></span></div>`);
+        <button type="button" class="collection-box-toggle" aria-expanded="false" data-action="collection-filter#toggleBox">One by one</button><span data-box-lent hidden><span data-box-lent-count>0</span></span></div>`);
 }
 
 const root = () => document.querySelector('[data-controller~="collection-filter"]');
@@ -219,6 +219,33 @@ const seen = () => [...document.querySelectorAll('#list > *')]
     .map(({ item }) => item.dataset.puzzleId ?? item.dataset.name);
 
 const scenarios = {
+    // The page that loads itself again after a loan: what it came with is a closed box, its puzzles where they were added
+    boxStaysOpen: async () => {
+        const facts = () => ({ seen: seen(), dom: domOrder(), said: document.querySelector('.collection-box-toggle').getAttribute('aria-expanded'), kept: root().dataset.openBoxes ?? '' });
+        const comesAgain = async (openBoxes) => {
+            await mount(CARDS);
+            putBox('happy days', ['p4', 'p2']);
+            const page = document.body.innerHTML;
+            document.body.innerHTML = '';
+            await settle();
+            document.body.innerHTML = page;
+            if (openBoxes !== '') root().dataset.openBoxes = openBoxes;
+            await settle();
+
+            return facts();
+        };
+
+        const closed = await comesAgain('');
+        document.querySelector('.collection-box-toggle').click();
+        await settle();
+        const opened = facts();
+        const again = await comesAgain(opened.kept);
+        document.querySelector('.collection-box-toggle').click();
+        await settle();
+        const closedAgain = facts();
+
+        return { closed, opened, again, closedAgain, gone: await comesAgain('another-box') };
+    },
     // Where the focus goes after "Remove from" and Undo, and whether its frame is seen: only for who uses the keyboard
     async undoRing() {
         const rings = [];

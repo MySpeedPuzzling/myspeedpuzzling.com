@@ -144,6 +144,21 @@ final class ResultPhotosCameraScriptTest extends WebTestCase
             self::assertSame(['id', 'box_photo[left_out]=1'], $facts['picked']['sentWithoutUpload']);
             self::assertSame(['The photo of the box was not uploaded. Your result is saved without it, or pick the photo again.', '', ''], $facts['failed']);
             self::assertSame([false, true, false], $facts['failedSign'], 'the sign of a mistake stands only beside words');
+            // Whatever its upload says stands in the place of the help, where a chosen photo has room for each of it: Save
+            // below never moves meanwhile
+            self::assertSame([
+                'opened' => [],
+                'withTheHelp' => [true, true],
+                'words' => [
+                    'Uploading the photo of the box… N%',
+                    'The connection dropped - trying again in a moment…',
+                    'Slow connection - uploading the photo… N%. You can keep filling in the form.',
+                    'The photo of the box was not uploaded. Your result is saved without it, or pick the photo again.',
+                ],
+                'missing' => [],
+                'uploaded' => 6,
+                'removed' => [],
+            ], $facts['room']);
             self::assertSame(['id', 'box_photo[token]=tok-box'], $facts['sent']);
             self::assertSame(0, $facts['finishedPhotos']);
 

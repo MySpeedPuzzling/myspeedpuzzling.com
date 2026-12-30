@@ -4592,7 +4592,10 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] The admin pages (approvals, merge and change requests, reports, imports) still have solid red buttons, too; no hurry.
 - [ ] Participants sheet: the row "All / Not in any round / Not linked" is a dark chip; it becomes the pale coral pill of the players' pages (`.filter-pill` with `aria-pressed`).
 - [ ] Participants sheet: when phones get the ticks too, Stop in "3 of 12 done" (`runInDialog()`) becomes a white button with its frame there; now it stands in the place of Cancel, as plain words.
-- [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`) or an event's photos while they upload (`event_photos_upload_controller.js`): all together, `turbo:before-visit` needs its answer at once.
+- [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`): all together, `turbo:before-visit` needs its answer at once, so the visit is stopped first and goes on after "yes", as `event_photos_upload_controller.js` does.
+- [ ] A code at the check-in desk that could not be claimed (`claim_qr_controller.js`): an `alert()`, it becomes `say()` of `assets/floating_message.js`.
+
+What goes is taken off the list in `BrowserBoxGuardTest`.
 
 ## The list behind ⋯ on the organiser pages (`docs/features/organizer-pages.md`, DESIGN.md "The List Rule", 2026-12-24)
 

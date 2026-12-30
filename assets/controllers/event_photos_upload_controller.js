@@ -5,6 +5,7 @@ import { compressedOrOriginal, shouldCompress } from '../image_compression.js';
 import { PhotoUpload, photoType, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata } from '../photo_metadata.js';
 import { probePhoto } from '../photo_readability.js';
+import { ask } from '../question.js';
 import { uuidv7 } from '../uuid_v7.js';
 
 /**
@@ -23,7 +24,8 @@ import { uuidv7 } from '../uuid_v7.js';
  *   Retry for what can be tried again. The event's cap, a page that is too old or too many photos in an hour stop the
  *   queue: what is left waits for Retry.
  * - The rights box ("I may publish these photos…") is asked once per player and event - until ticked nothing starts.
- * - While anything runs, leaving the page asks first (`beforeunload` for the browser, `turbo:before-visit` for a link).
+ * - While anything runs, leaving the page asks first: a link with the site's own question (the visit is stopped and goes on
+ *   after "Leave"), a reload or a closed tab with the browser's box, the only one it allows there.
  * - Once nothing runs: all went up = the page is read again in place (Turbo, `replace`) and shows them; else the summary
  *   stays with Retry and a link that shows what was added.
  *
@@ -61,16 +63,22 @@ export default class extends Controller {
         this.entries = [];
         this.nextKey = 1;
         this.stoppedBy = null;
+        this.leaving = false;
+        // Said "Leave": the page that was chosen opens, nothing here loads another one
+        this.left = false;
+        // The link the open question is about: { url, over }
+        this.asked = null;
         this.onBeforeUnload = (event) => {
-            if (this.isBusy()) {
+            if (this.isBusy() && !this.leaving) {
                 event.preventDefault();
                 // Older browsers show the prompt only with a value
                 event.returnValue = '';
             }
         };
         this.onBeforeVisit = (event) => {
-            if (this.isBusy() && !window.confirm(this.textsValue.leave || '')) {
+            if (this.isBusy() && !this.leaving) {
                 event.preventDefault();
+                this.askBeforeLeaving(event.detail.url);
             }
         };
         window.addEventListener('beforeunload', this.onBeforeUnload);
@@ -91,6 +99,29 @@ export default class extends Controller {
                 URL.revokeObjectURL(entry.previewUrl);
             }
         }
+    }
+
+    async askBeforeLeaving(url) {
+        if (this.asked !== null) {
+            return;
+        }
+
+        const { leave = '', leave_go: yes = null, leave_stay: no = null } = this.textsValue;
+        const over = new AbortController();
+        this.asked = { url, over };
+        const sure = await ask(leave, { yes, no, leaving: true, until: over.signal });
+        this.asked = null;
+
+        if (!sure) {
+            return;
+        }
+
+        // Asked once: neither this visit nor the browser asks again, should the next page load whole
+        this.leaving = true;
+        this.left = true;
+        Turbo.visit(url);
+        // In the apps the next page is a screen of its own and this one stays under it, still uploading
+        this.leaving = !window.isNativeApp;
     }
 
     pick() {
@@ -155,6 +186,9 @@ export default class extends Controller {
         }
 
         this.stoppedBy = null;
+        // Came back to it: asked again
+        this.leaving = false;
+        this.left = false;
 
         for (const file of photos) {
             const entry = { key: this.nextKey++, photoId: uuidv7(), file, original: file, state: 'waiting', error: null, retryable: false, upload: null, token: null, metadata: null, previewUrl: null, tile: null };
@@ -340,8 +374,17 @@ export default class extends Controller {
     finished() {
         const added = this.entries.filter((entry) => entry.state === 'added').length;
         const failed = this.entries.filter((entry) => entry.state === 'failed').length;
+        // Nothing goes up any more, so there is nothing left to ask
+        const asked = this.asked;
+        asked?.over.abort();
 
-        if (failed === 0 && added > 0) {
+        if (failed > 0 || added === 0 || this.left) {
+            return;
+        }
+
+        if (asked !== null) {
+            Turbo.visit(asked.url);
+        } else {
             Turbo.visit(window.location.href, { action: 'replace' });
         }
     }

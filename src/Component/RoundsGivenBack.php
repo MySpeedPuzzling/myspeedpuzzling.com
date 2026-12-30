@@ -95,7 +95,7 @@ final class RoundsGivenBack
 
         $others = $rounds->othersKeepTheirSpot() ? 'participant_linking.rounds.others_keep_theirs' : null;
         $again = $this->choosingAgain();
-        $after = implode(' ', array_map(fn (string $key): string => $this->translator->trans($key), array_filter([$others, $again !== null ? 'participant_linking.rounds.' . $again : null])));
+        $after = implode(' ', array_map(fn (string $key): string => $this->translator->trans($key, ['%count%' => count($rounds->givenBack)]), array_filter([$others, $again !== null ? 'participant_linking.rounds.' . $again : null])));
 
         return array_values(array_filter([$after, $this->running()]));
     }

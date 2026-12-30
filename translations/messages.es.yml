@@ -19849,7 +19849,7 @@ participant_linking:
         others_keep_theirs: "Quien juega contigo conserva su plaza."
         choose_again: "Puedes volver a elegir rondas con el nuevo nombre mientras la inscripción esté abierta."
         choose_again_if_free: "Puedes volver a elegir rondas con el nuevo nombre mientras la inscripción esté abierta y haya una plaza libre."
-        only_the_organiser: "No puedes volver a elegirlas por tu cuenta, solo el organizador puede apuntarte de nuevo."
+        only_the_organiser: "{1}No puedes volver a elegir esta ronda por tu cuenta, solo el organizador puede apuntarte de nuevo.|]1,Inf[No puedes volver a elegir estas rondas por tu cuenta, solo el organizador puede apuntarte de nuevo."
         referee_enters: "{1}%rounds% está en marcha: si cambias ahora, el árbitro anota tu tiempo.|]1,Inf[%rounds% están en marcha: si cambias ahora, el árbitro anota tus tiempos."
     flash:
         rounds_changed: "Tus rondas han cambiado desde que abriste la página. Revisa lo que devuelves y confirma de nuevo."

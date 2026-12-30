@@ -326,7 +326,7 @@ organiser confirms, …" where the organiser decides. Then in short paragraphs:
 - "Whoever you play with keeps their spot." for a pair or team.
 - Whether they can have the rounds again, only what is true now. The event lets people choose, registration is open and every one of
   these rounds is on offer: "You can choose rounds again under the new name while registration is open.", with "and there is a free
-  spot" when one is full or somebody waits for it. Else "You can't choose them again yourself, only the organiser can put you back."
+  spot" when one is full or somebody waits for it. Else "You can't choose these rounds again yourself, only the organiser can put you back."
   These last two may cost the spot for good, so the notice is orange. Before the registration opens nothing is said.
 - "Final is running: if you change now, the referee enters your time." because a name picked while the clock runs sends no times
   (`TimeProposalOwnership`); the title when it is all there is to say. Not for the claim link, which proves who they are.

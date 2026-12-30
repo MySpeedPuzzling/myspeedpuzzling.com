@@ -20100,7 +20100,7 @@ participant_linking:
         others_keep_theirs: "Whoever you play with keeps their spot."
         choose_again: "You can choose rounds again under the new name while registration is open."
         choose_again_if_free: "You can choose rounds again under the new name while registration is open and there is a free spot."
-        only_the_organiser: "You can't choose them again yourself, only the organiser can put you back."
+        only_the_organiser: "{1}You can't choose this round again yourself, only the organiser can put you back.|]1,Inf[You can't choose these rounds again yourself, only the organiser can put you back."
         referee_enters: "{1}%rounds% is running: if you change now, the referee enters your time.|]1,Inf[%rounds% are running: if you change now, the referee enters your times."
     flash:
         rounds_changed: "Your rounds have changed since you opened the page. Check what you give back, then confirm again."

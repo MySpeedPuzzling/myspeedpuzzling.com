@@ -19838,7 +19838,7 @@ participant_linking:
         others_keep_theirs: "一緒にプレイする人の枠はそのまま残ります。"
         choose_again: "登録の受付中は、新しい名前でもう一度ラウンドを選べます。"
         choose_again_if_free: "登録の受付中で空きがあれば、新しい名前でもう一度ラウンドを選べます。"
-        only_the_organiser: "自分でもう一度選ぶことはできません。戻せるのは主催者だけです。"
+        only_the_organiser: "これらのラウンドを自分でもう一度選ぶことはできません。戻せるのは主催者だけです。"
         referee_enters: "{1}%rounds%は進行中です。今切り替えると、審判がタイムを入力します。|]1,Inf[%rounds%は進行中です。今切り替えると、審判がタイムを入力します。"
     flash:
         rounds_changed: "ページを開いた後にラウンドが変わりました。返す内容を確認して、もう一度確定してください。"

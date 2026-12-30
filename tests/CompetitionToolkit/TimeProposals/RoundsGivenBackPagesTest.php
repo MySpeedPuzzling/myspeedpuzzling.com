@@ -28,7 +28,7 @@ final class RoundsGivenBackPagesTest extends WebTestCase
     private const string GIVES_BACK = 'You give back your round still ahead: Group B.';
     private const string AGAIN = ' You can choose rounds again under the new name while registration is open.';
     private const string AGAIN_IF_FREE = ' You can choose rounds again under the new name while registration is open and there is a free spot.';
-    private const string ONLY_THE_ORGANISER = ' You can\'t choose them again yourself, only the organiser can put you back.';
+    private const string ONLY_THE_ORGANISER = ' You can\'t choose this round again yourself, only the organiser can put you back.';
     private const string CHANGED = 'Your rounds have changed since you opened the page.';
     private const string REFEREE = ' Final is running: if you change now, the referee enters your time.';
 

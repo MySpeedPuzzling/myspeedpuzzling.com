@@ -19845,7 +19845,7 @@ participant_linking:
         others_keep_theirs: "Kdo hraje s tebou, o místo nepřijde."
         choose_again: "Pod novým jménem si můžeš kola znovu vybrat, dokud je registrace otevřená."
         choose_again_if_free: "Pod novým jménem si můžeš kola znovu vybrat, dokud je registrace otevřená a je volné místo."
-        only_the_organiser: "Znovu si je už nevybereš, vrátit tě do nich může jen pořadatel."
+        only_the_organiser: "{1}Tohle kolo si už znovu nevybereš, vrátit tě může jen pořadatel.|]1,Inf[Tahle kola si už znovu nevybereš, vrátit tě může jen pořadatel."
         referee_enters: "{1}%rounds% právě běží: když teď změníš jméno, zapíše tvůj čas rozhodčí.|]1,Inf[%rounds% právě běží: když teď změníš jméno, zapíše tvoje časy rozhodčí."
     flash:
         rounds_changed: "Od otevření stránky se tvoje kola změnila. Podívej se, co vracíš, a potvrď to znovu."

@@ -21,7 +21,7 @@ enum class Look {
         /** Still on its way, or loaded a moment ago: nothing changes on the screen yet */
         data object Loading : Page
 
-        /** Loaded, and still silent after the wait: a page from before the dark look, or the look is closed on the server */
+        /** Loaded, and its HTML has no word on the look: a page from before the dark look, or the look is closed on the server */
         data object Silent : Page
 
         /** Its `connect` came */
@@ -53,6 +53,22 @@ enum class Look {
         /** The `connect` of a page; null when it is not one of ours to read (a word a later site may add) */
         fun said(setting: String?, page: String?): Page.Said? =
             Setting.of(setting)?.let { Page.Said(it, staysLight = page == "light") }
+
+        /**
+         * What a page of ours says of itself, read from its own HTML: `none` = no word in it, else the choice in the cookie and
+         * whether the page stays light. The same as the bridge component says (native/_appearance.html.twig, native_appearance.js)
+         */
+        const val QUESTION = "(function(){var e=document.querySelector('[data-native-appearance-page-value]');if(!e)return 'none';" +
+            "var c=('; '+document.cookie).match(/; msp_look=(light|dark)(?:;|$)/);" +
+            "return (c?c[1]:'auto')+(e.getAttribute('data-native-appearance-page-value')==='light'?' light':'')})()"
+
+        /** The page's answer to QUESTION; null for everything else: as if it had not answered */
+        fun answered(answer: String?): Page? {
+            if (answer == "none") return Page.Silent
+            val words = answer?.split(" ") ?: return null
+            if (words.size > 2 || words.getOrElse(1) { "light" } != "light") return null
+            return said(words[0], words.getOrNull(1))
+        }
 
         private fun resolve(setting: Setting, phoneIsDark: Boolean): Look = when (setting) {
             Setting.AUTO -> if (phoneIsDark) DARK else LIGHT

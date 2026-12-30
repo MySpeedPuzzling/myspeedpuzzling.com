@@ -74,11 +74,40 @@ interface HasPageLook {
     fun repaint(context: Context)
 }
 
+/**
+ * Who has the say about a page's look: its message, whenever it comes. Without one after the wait the page is asked, once; the
+ * answer counts only while nothing else has happened
+ */
+class LookWord {
+    private var load = 0
+    var heard = false
+        private set
+
+    fun loadStarted() {
+        load++
+        heard = false
+    }
+
+    fun came() {
+        heard = true
+    }
+
+    /** null = no need to ask. Else: may this answer still be used? */
+    fun question(): (() -> Boolean)? {
+        if (heard) return null
+        val asked = load
+        return { !heard && load == asked }
+    }
+}
+
 /** What one screen knows about its page's look */
 class PageLook(private val activity: () -> MainActivity?, private val location: () -> String) {
     private val handler = Handler(Looper.getMainLooper())
     private var page: Look.Page = Look.Page.Loading
-    private var heard = false
+    private val word = LookWord()
+
+    /** While it is on this screen: the one that can be asked */
+    var webView: WebView? = null
 
     /** The look the screen's view was last painted in; null = no view */
     var painted: Look? = null
@@ -88,22 +117,34 @@ class PageLook(private val activity: () -> MainActivity?, private val location: 
 
     fun look(app: AppLook): Look = Look.of(Look.newest(page, app.setting), addressIsLight, app.setting, app.phoneIsDark)
 
-    /** A load began: what was said before stands until the page says it again or stays silent */
+    /** A load began: what was said before stands until the page says it again or is asked */
     fun loadStarted() {
         handler.removeCallbacksAndMessages(null)
-        heard = false
+        word.loadStarted()
     }
 
     fun rendered() {
         if (!BuildConfig.DARK_LOOK) return
         handler.removeCallbacksAndMessages(null)
-        handler.postDelayed({ if (!heard) become(Look.Page.Silent) }, WAIT_MS)
+        handler.postDelayed(::ask, WAIT_MS)
+    }
+
+    /**
+     * No message from the page: its script comes late, or the message was lost (one whose address the page has changed meanwhile is
+     * dropped). Its HTML knows. A page that is not ours is not asked, and without a usable answer everything stays as it is
+     */
+    private fun ask() {
+        val stillCounts = word.question() ?: return
+        val view = webView?.takeIf { FileChooserCamera.isOwnPage(it.url, BuildConfig.BASE_URL) } ?: return
+        view.evaluateJavascript(Look.QUESTION) { answer ->
+            if (stillCounts() && webView === view) Look.answered(answer?.trim('"'))?.let(::become)
+        }
     }
 
     /** null = a message this version cannot read: as if nothing came */
     fun said(said: Look.Page.Said?) {
         said ?: return
-        heard = true
+        word.came()
         become(said)
     }
 
@@ -117,10 +158,7 @@ class PageLook(private val activity: () -> MainActivity?, private val location: 
     }
 
     companion object {
-        /**
-         * How long a loaded page may stay silent before it counts as one without the dark look. The bridge's script is a
-         * file of its own, so `connect` can come a moment after the page (to be measured in our own shell)
-         */
+        /** How long a loaded page may stay silent before it is asked: its own message is the usual way and comes at once */
         const val WAIT_MS = 1_500L
     }
 }

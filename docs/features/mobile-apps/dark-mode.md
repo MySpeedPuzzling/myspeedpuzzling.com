@@ -157,18 +157,31 @@ Agreed between the app side and the website side. Names become final when the fi
 **Which look a screen has**, first match wins:
 
 1. The address has `look: "light"`, or its page said `page: light` → light.
-2. The page has loaded and, after a short wait, still said nothing → light.
+2. The page has loaded and has no word on the look in it → light.
 3. Otherwise the setting: `light`, `dark`, or with `auto` the phone's own.
 
 While a page is still loading, rule 2 does not count yet: the shell keeps the ground of the look it expects, from the setting it
 stored last. A dark app then never blinks white between two dark pages, and an online event page starts light at once.
-The bridge's script is a file of its own, so `connect` can come a moment after the page has loaded: until the wait is over nothing
-changes on the screen. How long it has to be is measured in our own shells.
+
+**A page that says nothing is asked** (1.5.0). `connect` can come late (a slow line, a deploy) or get lost: Hotwire drops a message whose
+address is not the web view's any more, and some pages rewrite theirs right after loading. So 1.5 s after the page has rendered without
+a word the shell reads the page's own HTML, once: the element of `native/_appearance.html.twig` and the cookie `msp_look`
+(`Look.QUESTION` / `Look.question`, the same text in both, `NativeLookQuestionTest`).
+
+| The answer | Then |
+|---|---|
+| `none`: no such element | rule 2: light, and the setting is forgotten |
+| `auto`, `light` or `dark`, with ` light` behind it on a page that stays light | as if the page had sent it |
+| anything else, or none at all | nothing turns: the look stays as it was expected |
+
+- Only a page of ours is asked, by the address the web view has at that moment.
+- The page's message wins, also over an answer on its way, and an answer to an earlier load counts no more: nothing turns twice.
+- Versions before 1.5.0 take a silent page for light without asking. The website says its word with the main script because of them.
 
 **What the shell remembers** is the `setting` of the last page that sent `connect`; never told anything = light.
 
-- A page that said nothing makes it forget the setting. Else closing dark mode on the server (`DARK_MODE`) would leave a dark
-  start picture before light pages. The price: one light start after a page that could not send.
+- A page without a word in its HTML makes it forget the setting. Else closing dark mode on the server (`DARK_MODE`) would leave a dark
+  start picture before light pages. Before 1.5.0 the price was a light start after every page that could not send in time.
 - A page whose address has `look: "light"` never makes it forget, also when it sends nothing (the Puzzled story, printed
   labels and league plan, the organisers' guide).
 - `page: light` changes the look of that page only.
@@ -224,8 +237,7 @@ the open app, a choice on the page Appearance and a new start after it. No light
   background has no view before it is shown, and missed a choice made meanwhile.
 - **The bars, alerts, menus and the keyboard** follow the window, and the window wears the look of the page in front of the tab in front.
   A sheet's stack gets the look of its own page, because it would otherwise take the window's.
-- **The wait** before a silent page counts as light is 1.5 s after it has rendered (`PageLook.wait`), a guess until it is measured in
-  our own shell.
+- **The wait** before a silent page is asked is 1.5 s after it has rendered (`PageLook.wait`, `PageLook.ask`).
 - **Nothing painted before the change is shown after it** (1.5.0; filmed on 27.2: Back showed the old look for 1.8 s, a tab for 0.2 s):
   - Hotwire keeps a picture of every page further down a stack and shows it on Back. `PageLook.wear` throws it away when the look of its
     screen changes, and only then: without it Back waits on the empty ground, 0.2 to 0.4 s in the walk.
@@ -304,8 +316,7 @@ in a recording of the cold start and the first tap on every tab. Not on an older
 - **While a question is open** (`confirm()`), the page stands still: when the phone changes then, the bars turn at once and the page
   after the answer.
 - **The page** is told by `webView.dispatchConfigurationChanged` after the theme changed (`AppLook.tell`).
-- **The wait** before a silent page counts as light is 1.5 s after it has rendered (`PageLook.WAIT_MS`), a guess until it is measured in
-  our own shell.
+- **The wait** before a silent page is asked is 1.5 s after it has rendered (`PageLook.WAIT_MS`, `LookWord`).
 - **The logo** has a second picture, `public/img/speedpuzzling-logo-dark.svg`: the same drawing over one pale edge `#dfe5f2`
   (`tools/store-assets/icon/build_dark_logo.py`). The bar and the loading logo pick theirs by the app's look (`bar_logo_dark`,
   `loading_sweep_dark`).

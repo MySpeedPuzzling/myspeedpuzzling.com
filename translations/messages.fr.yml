@@ -6395,6 +6395,8 @@ registration_question:
         number: "Un nombre"
         short_text: "Un texte court"
         long_text: "Un texte plus long"
+        people: "Noms d'autres puzzleurs"
+        pair_or_team: "Duo ou équipe"
     form:
         title_new: "Nouvelle question"
         title_edit: "Votre question"
@@ -6434,6 +6436,19 @@ registration_question:
         renamed_another: "Une nouvelle réponse : ils gardent « %old% », et personne d'autre ne peut plus choisir « %old% »"
         max_number: "Nombre le plus élevé"
         max_number_help: "Laissez vide si tous les nombres conviennent. Les réponses déjà données restent."
+        max_people: "Combien de personnes peuvent-ils nommer ?"
+    pair_or_team:
+        use: "Qui joue avec qui, pour chaque manche"
+        what: "Que voulez-vous savoir ?"
+        asks_people: "Avec qui ils jouent"
+        asks_name: "Le nom du duo ou de l'équipe"
+        which_rounds: "Pour quelles manches ?"
+        round: "Manche"
+        others: "{1}Chacun peut nommer 1 autre personne.|[0,Inf[Chacun peut nommer %count% autres personnes."
+        each_round: "Chaque manche a sa propre question. Qui joue dans plusieurs répond à chacune."
+        you_put_together: "C'est vous qui formez les duos et les équipes, dans le tableau des participants."
+        never_required: "Personne n'est obligé de répondre : certains cherchent encore un partenaire."
+        answered_help: "Ce que vous ne demandez plus ne leur est plus montré."
     problem:
         label_missing: "Veuillez écrire votre question."
         label_too_long: "La question est trop longue : %limit% caractères au maximum."
@@ -6449,6 +6464,9 @@ registration_question:
         option_twice: "Deux réponses ont le même nom."
         chosen_option_renamed: "Vous avez renommé une réponse déjà choisie. Dites-nous sous son nom ce que vous voulez dire."
         number_limit_out_of_range: "Écrivez un nombre de 1 à %limit%."
+        people_out_of_range: "Écrivez un nombre de 1 à %limit%."
+        asks_nothing: "Choisissez au moins l'un des deux."
+        round_asked_already: "Une des manches a déjà cette question. Choisissez à nouveau."
         too_many_kept: "Nous gardons au maximum %limit% questions par événement, y compris celles que vous ne posez plus. Supprimez d'abord l'une d'elles."
     flash:
         added: "Votre question fait maintenant partie de l'inscription."

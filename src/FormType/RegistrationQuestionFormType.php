@@ -84,6 +84,13 @@ final class RegistrationQuestionFormType extends AbstractType
             ]);
         }
 
+        if ($kind === null || $kind === RegistrationQuestionKind::People) {
+            $builder->add('maxPeople', IntegerType::class, [
+                'label' => 'registration_question.form.max_people',
+                'attr' => ['min' => 1, 'max' => RegistrationQuestion::MAX_PEOPLE, 'inputmode' => 'numeric', 'class' => 'own-question-number'],
+            ]);
+        }
+
         /** @var array<string, string> $rounds */
         $rounds = $options['rounds'];
 

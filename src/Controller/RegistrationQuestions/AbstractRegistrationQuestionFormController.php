@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\RegistrationQuestions;
 
+use SpeedPuzzling\Web\FormData\PairOrTeamQuestionFormData;
 use SpeedPuzzling\Web\FormData\RegistrationQuestionFormData;
 use SpeedPuzzling\Web\FormType\RegistrationQuestionFormType;
 use SpeedPuzzling\Web\Query\GetRegistrationRounds;
@@ -50,7 +51,7 @@ abstract class AbstractRegistrationQuestionFormController extends AbstractRegist
     /**
      * Each beside the field it is about
      *
-     * @param FormInterface<RegistrationQuestionFormData> $form
+     * @param FormInterface<RegistrationQuestionFormData>|FormInterface<PairOrTeamQuestionFormData> $form
      * @param list<RegistrationQuestionProblem> $problems
      */
     protected function say(FormInterface $form, array $problems): void
@@ -59,7 +60,9 @@ abstract class AbstractRegistrationQuestionFormController extends AbstractRegist
             $field = match ($problem) {
                 RegistrationQuestionProblem::LabelMissing, RegistrationQuestionProblem::LabelTooLong, RegistrationQuestionProblem::TextInvalid => 'label',
                 RegistrationQuestionProblem::HelpTooLong => 'help',
-                RegistrationQuestionProblem::NoRound, RegistrationQuestionProblem::WrongRound => 'roundIds',
+                RegistrationQuestionProblem::NoRound, RegistrationQuestionProblem::WrongRound, RegistrationQuestionProblem::RoundAskedAlready => 'roundIds',
+                RegistrationQuestionProblem::AsksNothing => 'asksPeople',
+                RegistrationQuestionProblem::PeopleOutOfRange => 'maxPeople',
                 RegistrationQuestionProblem::TooFewOptions, RegistrationQuestionProblem::TooManyOptions, RegistrationQuestionProblem::OptionTooLong,
                 RegistrationQuestionProblem::OptionTwice, RegistrationQuestionProblem::ChosenOptionRenamed => 'options',
                 RegistrationQuestionProblem::NumberLimitOutOfRange => 'maxNumber',
@@ -72,6 +75,7 @@ abstract class AbstractRegistrationQuestionFormController extends AbstractRegist
                 RegistrationQuestionProblem::TooManyOptions => RegistrationQuestion::MAX_OPTIONS,
                 RegistrationQuestionProblem::OptionTooLong => RegistrationQuestion::OPTION_MAX_LENGTH,
                 RegistrationQuestionProblem::NumberLimitOutOfRange => RegistrationQuestion::NUMBER_MAX,
+                RegistrationQuestionProblem::PeopleOutOfRange => RegistrationQuestion::MAX_PEOPLE,
                 RegistrationQuestionProblem::TooManyKept => RegistrationQuestion::MAX_KEPT,
                 default => RegistrationQuestion::MAX_IN_USE,
             }]));

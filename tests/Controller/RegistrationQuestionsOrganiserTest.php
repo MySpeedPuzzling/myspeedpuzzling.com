@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddRegistrationQuestion;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\JoinCompetition;
+use SpeedPuzzling\Web\Message\PutRegistrationQuestionAside;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -286,6 +287,86 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
         self::assertSame(['one_of_list', 'shirt_size', null], array_values((array) $this->database()->fetchAssociative('SELECT kind, preset, label FROM competition_registration_question')));
         $this->browser->request('GET', str_replace('/en/join-event/', '/de/event-beitreten/', self::JOIN));
         self::assertSelectorTextContains('[data-registration-confirm]', 'T-Shirt-Größe');
+    }
+
+    /**
+     * A question for every round of pairs or teams, never a second one for the same round; where there is none, one line of text
+     */
+    public function testPairOrTeam(): void
+    {
+        $this->settings(byRound: true);
+        $page = self::SETTINGS . '/questions/pair-or-team';
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $ideas = fn (): array => $this->browser->request('GET', self::SETTINGS . '/questions/new')->filter('[data-question-pair-or-team], [data-question-idea]')->each(static fn (Crawler $idea): string => $idea->text());
+        self::assertSame('Name of your team or partner', $ideas()[0], 'Everybody plays alone');
+        $this->browser->request('GET', $page);
+        self::assertResponseStatusCodeSame(404);
+
+        foreach (['Pairs' => 'duo', 'Teams' => 'team'] as $name => $category) {
+            $this->database()->executeStatement("INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, category, team_size) SELECT ?, competition_id, ?, 60, starts_at + INTERVAL '1 day', ?, ? FROM competition_round WHERE id = ?", [Uuid::uuid7()->toString(), $name, $category, $category === 'team' ? 4 : null, self::ROUND]);
+        }
+
+        self::assertSame('Pair or team', $ideas()[0]);
+        self::assertNotContains('Name of your team or partner', $ideas());
+
+        $crawler = $this->browser->request('GET', $page);
+        self::assertSame(['Pairs', 'Teams'], $crawler->filter('[name$="[roundIds][]"]')->each(static fn (Crawler $tick): string => $tick->closest('.field-choice')?->filter('label')->text() ?? ''));
+        self::assertSelectorTextContains('#question-words', 'Everybody can name 1 other puzzler.');
+        self::assertSelectorTextContains('#question-words', 'Everybody can name 3 other puzzlers.');
+
+        // Nothing asked, in no round: both are said, and nothing is saved
+        $form = $crawler->filter(self::FORM)->form();
+        $this->browser->request('POST', $page, ['pair_or_team_question_form' => ['_token' => $form['pair_or_team_question_form[_token]']->getValue()]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#question-words', 'Please choose at least one of the two.');
+        self::assertSelectorTextContains('#question-words', 'Please choose at least one round.');
+
+        $this->browser->submit($form);
+        self::assertResponseRedirects(self::LIST, 303);
+        $crawler = $this->browser->followRedirect();
+        self::assertSame(['Your pair in “Pairs”', 'Your team in “Teams”'], $crawler->filter('[data-own-question] .mng-row-title')->each(static fn (Crawler $title): string => $title->text()));
+        self::assertSelectorNotExists('[data-question-pair-or-team]');
+        $this->browser->request('GET', $page);
+        self::assertResponseStatusCodeSame(404, 'Every round is asked');
+
+        // What it asks can be changed, its round stays
+        $crawler = $this->browser->click($crawler->filter('[data-own-question] a')->last()->link());
+        self::assertSelectorTextContains('[data-question-round]', 'Teams');
+        $form = $crawler->filter(self::FORM)->form();
+        $this->browser->submit($form, ['pair_or_team_question_form[asksTeamName]' => false]);
+        self::assertResponseRedirects(self::LIST, 303);
+        self::assertSame([['asks_people' => true, 'asks_team_name' => true], ['asks_people' => true, 'asks_team_name' => false]], $this->database()->fetchAllAssociative('SELECT asks_people, asks_team_name FROM competition_registration_question ORDER BY position'));
+        self::assertSame(2, $this->database()->fetchOne('SELECT COUNT(*) FROM competition_registration_question_round'));
+
+        // The other page has no place for it
+        $question = $this->listed($this->browser->request('GET', self::SETTINGS))[0];
+        $this->browser->request('GET', self::SETTINGS . '/questions/' . $question);
+        self::assertResponseStatusCodeSame(404);
+
+        // No longer asked: it is asked again from the list, never made a second time
+        $this->bus()->dispatch(new PutRegistrationQuestionAside(self::EVENT, $question));
+        $this->browser->request('GET', $page);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testNamesOfOtherPuzzlers(): void
+    {
+        $this->settings();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $form = $this->browser->request('GET', self::ADD)->filter(self::FORM)->form();
+        $names = [self::FIELD . '[label]' => 'Who comes with you?', self::FIELD . '[kind]' => 'people'];
+        $this->browser->submit($form, [...$names, self::FIELD . '[maxPeople]' => '11']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.own-question-people', 'Please write a number from 1 to 10.');
+        $this->browser->submit($form, [...$names, self::FIELD . '[maxPeople]' => '4']);
+        self::assertResponseRedirects(self::LIST, 303);
+
+        $question = $this->question('Who comes with you?');
+        $crawler = $this->browser->request('GET', self::SETTINGS . '/questions/' . $question);
+        self::assertInputValueSame(self::FIELD . '[maxPeople]', '4');
+        $this->browser->submit($crawler->filter(self::FORM)->form());
+        self::assertResponseRedirects(self::LIST, 303);
+        self::assertSame(4, $this->database()->fetchOne('SELECT max_people FROM competition_registration_question WHERE id = ?', [$question]));
     }
 
     public function testTheOrderAndWhatIsNoLongerAsked(): void

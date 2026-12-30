@@ -18,4 +18,10 @@ readonly final class RegistrationQuestionRound
         public null|int $expectedTeamSize,
     ) {
     }
+
+    /** The others in one pair or team of it - as many as a question may name where nobody said how many a team has */
+    public function partners(): int
+    {
+        return min(($this->expectedTeamSize ?? RegistrationQuestion::MAX_PEOPLE + 1) - 1, RegistrationQuestion::MAX_PEOPLE);
+    }
 }

@@ -6404,6 +6404,8 @@ registration_question:
         number: "Číslo"
         short_text: "Krátký text"
         long_text: "Delší text"
+        people: "Jména dalších puzzlerů"
+        pair_or_team: "Dvojice nebo tým"
     form:
         title_new: "Nová otázka"
         title_edit: "Tvoje otázka"
@@ -6443,6 +6445,19 @@ registration_question:
         renamed_another: "Novou možnost: jim zůstane „%old%“ a nikdo další si „%old%“ už nevybere"
         max_number: "Nejvyšší číslo"
         max_number_help: "Nech prázdné, pokud je v pořádku jakékoli číslo. Odpovědi, které už máš, zůstanou."
+        max_people: "Kolik lidí můžou uvést?"
+    pair_or_team:
+        use: "Kdo s kým skládá, pro každé kolo"
+        what: "Co chceš vědět?"
+        asks_people: "S kým skládají"
+        asks_name: "Název dvojice nebo týmu"
+        which_rounds: "Pro která kola?"
+        round: "Kolo"
+        others: "{1}Každý může uvést 1 dalšího puzzlera.|[2,4]Každý může uvést %count% další puzzlery.|[0,Inf[Každý může uvést %count% dalších puzzlerů."
+        each_round: "Každé kolo má svou vlastní otázku. Kdo hraje ve více kolech, odpoví na každou."
+        you_put_together: "Dvojice a týmy skládáš dohromady ty, v tabulce účastníků."
+        never_required: "Nikdo na to nemusí odpovědět: někteří lidé partnera teprve hledají."
+        answered_help: "Na co se přestaneš ptát, to už neuvidí."
     problem:
         label_missing: "Napiš prosím svou otázku."
         label_too_long: "Otázka je moc dlouhá: nejvýš %limit% znaků."
@@ -6458,6 +6473,9 @@ registration_question:
         option_twice: "Dvě možnosti mají stejný název."
         chosen_option_renamed: "Možnost, kterou si už lidé vybrali, má jiný název. Pod názvem vyber, co tím myslíš."
         number_limit_out_of_range: "Napiš číslo od 1 do %limit%."
+        people_out_of_range: "Napiš prosím číslo od 1 do %limit%."
+        asks_nothing: "Vyber prosím aspoň jedno z obou."
+        round_asked_already: "Jedno z kol už tuto otázku má. Vyber prosím znovu."
         too_many_kept: "U události uchováváme nejvýš %limit% otázek, i s těmi, na které se už neptáš. Nejdřív jednu z nich smaž."
     flash:
         added: "Tvoje otázka je teď součástí registrace."

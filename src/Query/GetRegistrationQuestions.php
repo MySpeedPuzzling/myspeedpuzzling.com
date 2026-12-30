@@ -90,6 +90,52 @@ SQL,
         return $questions;
     }
 
+    /**
+     * @return array<string, RegistrationQuestionRound> by id, by their start
+     */
+    public function pairAndTeamRounds(string $competitionId): array
+    {
+        return $this->roundsWhere("cr.category <> 'solo'", $competitionId);
+    }
+
+    /**
+     * Without those a "Pair or team" question is about, also one that is no longer asked: it can be asked again
+     *
+     * @return array<string, RegistrationQuestionRound> by id, by their start
+     */
+    public function pairAndTeamRoundsNotAsked(string $competitionId): array
+    {
+        return $this->roundsWhere(
+            <<<SQL
+cr.category <> 'solo' AND NOT EXISTS (
+    SELECT 1
+    FROM competition_registration_question_round qr
+    INNER JOIN competition_registration_question q ON q.id = qr.question_id
+    WHERE qr.round_id = cr.id AND q.kind = 'pair_or_team'
+)
+SQL,
+            $competitionId,
+        );
+    }
+
+    /**
+     * @return array<string, RegistrationQuestionRound>
+     */
+    private function roundsWhere(string $condition, string $competitionId): array
+    {
+        /** @var string $rounds */
+        $rounds = $this->database->fetchOne(
+            <<<SQL
+SELECT COALESCE(json_agg(json_build_object('id', cr.id, 'name', cr.name, 'generated_name', cr.generated_name, 'category', cr.category, 'team_size', cr.team_size) ORDER BY cr.starts_at, cr.id), '[]')
+FROM competition_round cr
+WHERE cr.competition_id = :competitionId AND {$condition}
+SQL,
+            ['competitionId' => $competitionId],
+        );
+
+        return array_column(self::rounds($rounds), null, 'id');
+    }
+
     private function answersOf(string $participantId): RegistrationOwnAnswers
     {
         return $this->answers('a.participant_id = :participantId', ['participantId' => $participantId])[strtolower($participantId)] ?? new RegistrationOwnAnswers();

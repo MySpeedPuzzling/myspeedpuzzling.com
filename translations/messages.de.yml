@@ -6324,6 +6324,8 @@ registration_question:
         number: "Eine Zahl"
         short_text: "Ein kurzer Text"
         long_text: "Ein längerer Text"
+        people: "Namen anderer Puzzler"
+        pair_or_team: "Paar oder Team"
     form:
         title_new: "Neue Frage"
         title_edit: "Deine Frage"
@@ -6363,6 +6365,19 @@ registration_question:
         renamed_another: "Eine neue Antwort: Sie behalten „%old%“, und niemand sonst kann „%old%“ noch wählen"
         max_number: "Höchste Zahl"
         max_number_help: "Lass das Feld leer, wenn jede Zahl passt. Schon gegebene Antworten bleiben."
+        max_people: "Wie viele Personen können sie nennen?"
+    pair_or_team:
+        use: "Wer mit wem puzzelt, für jede Runde"
+        what: "Was möchtest du wissen?"
+        asks_people: "Mit wem sie puzzeln"
+        asks_name: "Der Name des Paars oder Teams"
+        which_rounds: "Für welche Runden?"
+        round: "Runde"
+        others: "{1}Jeder kann 1 andere Person nennen.|[0,Inf[Jeder kann %count% andere Personen nennen."
+        each_round: "Jede Runde bekommt eine eigene Frage. Wer in mehreren spielt, beantwortet jede."
+        you_put_together: "Die Paare und Teams stellst du selbst zusammen, in der Teilnehmertabelle."
+        never_required: "Niemand muss das beantworten: Manche suchen noch jemanden."
+        answered_help: "Was du nicht mehr fragst, sehen sie nicht mehr."
     problem:
         label_missing: "Bitte schreib deine Frage."
         label_too_long: "Die Frage ist zu lang: höchstens %limit% Zeichen."
@@ -6378,6 +6393,9 @@ registration_question:
         option_twice: "Zwei Antworten haben denselben Namen."
         chosen_option_renamed: "Du hast eine Antwort umbenannt, die schon gewählt wurde. Bitte sag unter ihrem Namen, was du meinst."
         number_limit_out_of_range: "Bitte schreib eine Zahl von 1 bis %limit%."
+        people_out_of_range: "Bitte schreibe eine Zahl von 1 bis %limit%."
+        asks_nothing: "Bitte wähle mindestens eines von beiden."
+        round_asked_already: "Eine der Runden hat diese Frage schon. Bitte wähle noch einmal."
         too_many_kept: "Wir bewahren höchstens %limit% Fragen pro Event auf, auch die, die du nicht mehr stellst. Lösche zuerst eine davon."
     flash:
         added: "Deine Frage gehört jetzt zur Anmeldung."

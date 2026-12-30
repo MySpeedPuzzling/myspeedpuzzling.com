@@ -3141,14 +3141,14 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 
 ## Own questions in the registration (`docs/features/competitions-management/registration.md` "Own questions")
 
-Built: tables, rules, messages, the forms with "I don't know yet", "Your registration", the organiser's pages for every kind but the two with names of others, and the privacy policy.
+Built: tables, rules, messages, the forms with "I don't know yet", "Your registration", the organiser's pages for every kind, and the privacy policy.
 
 - [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
 - [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
 - [x] The organiser's settings: add, change, order, put aside, delete a short or longer text question; the last day for changes
 - [x] The organiser's settings: a list of ready-made questions to start from, and "See the form as people see it"
 - [x] The organiser's settings: a list to choose from, yes or no, numbers with a highest one; ready-made questions with their kinds
-- [ ] The organiser's settings: names of people, "Pair or team" ("Name of your team or partner" in the ready-made ones becomes it)
+- [x] The organiser's settings: names of people, "Pair or team" ("Name of your team or partner" stays where no round is for pairs or teams)
 - [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
 - [x] The organiser corrects an answer in the sheet
 - [ ] The organiser corrects the names of people, and a pair or team, in the sheet: today only read

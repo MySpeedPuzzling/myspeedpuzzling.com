@@ -80,9 +80,9 @@ readonly final class RegistrationQuestion
      */
     public static function partnersIn(array $rounds): int
     {
-        $partners = array_map(static fn (RegistrationQuestionRound $round): int => ($round->expectedTeamSize ?? self::MAX_PEOPLE + 1) - 1, $rounds);
+        $partners = array_map(static fn (RegistrationQuestionRound $round): int => $round->partners(), $rounds);
 
-        return $partners === [] ? 0 : min(max($partners), self::MAX_PEOPLE);
+        return $partners === [] ? 0 : max($partners);
     }
 
     /**

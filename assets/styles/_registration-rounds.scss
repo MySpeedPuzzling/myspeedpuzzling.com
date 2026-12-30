@@ -638,7 +638,8 @@ html.native-keyboard-up .rr-bar-ground::before {
 
 // The organiser writes a question: only what the chosen kind asks for (without a choice of kinds it is all the page has)
 .own-question-by-kind:not(:has([value='one_of_list']:checked, [value='several_of_list']:checked)) .own-options-part,
-.own-question-by-kind:not(:has([value='number']:checked)) .own-question-limit {
+.own-question-by-kind:not(:has([value='number']:checked)) .own-question-limit,
+.own-question-by-kind:not(:has([value='people']:checked)) .own-question-people {
     display: none;
 }
 

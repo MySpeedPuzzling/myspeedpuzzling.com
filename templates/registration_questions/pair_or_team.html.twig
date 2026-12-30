@@ -1,0 +1,59 @@
+{% extends 'registration_questions/_layout.html.twig' %}
+
+{#
+    "Pair or team" (AddPairOrTeamQuestionsController, EditPairOrTeamQuestionController). Variables: competition, form, rounds
+    (RegistrationQuestionRound[], a new one: by id, to choose from), question (RegistrationQuestionAsked, null = new), answers (how many
+    people answered it).
+#}
+
+{% set page_title = 'registration_question.kind.pair_or_team'|trans %}
+{% set refused = form.vars.submitted and not form.vars.valid %}
+{% set list_url = path('manage_competition_registration', {competitionId: competition.id}) ~ '#registration-own-questions' %}
+
+{% block event_content %}
+    {% form_theme form 'form/fields.html.twig' %}
+    <div class="mng-narrow" data-registration-question-form>
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'registration_question.form.ready_made'|trans}, with_context: false) }}
+        {{ form_start(form, {attr: {class: 'mng-form', novalidate: 'novalidate', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
+            {{ include('event_manage/_refused.html.twig', {refused: refused, landing: 'question-words', text: form.vars.errors|map(error => error.message)|join(' ')}, with_context: false) }}
+            {% if answers > 0 %}
+                {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'registration_question.form.answered'|trans({'%count%': answers}), text: 'registration_question.pair_or_team.answered_help'|trans, attr: 'data-question-answered'}, with_context: false) }}
+            {% endif %}
+            <div class="mng-card mng-form-card" id="question-words">
+                <fieldset class="field">
+                    {{ include('form/_label.html.twig', {words: 'registration_question.pair_or_team.what'|trans, tag: 'legend'}, with_context: false) }}
+                    {% for tick in [form.asksPeople, form.asksTeamName] %}
+                        {{ include('form/_choice.html.twig', {id: tick.vars.id, name: tick.vars.full_name, words: tick.vars.label|trans, checked: tick.vars.checked}, with_context: false) }}
+                    {% endfor %}
+                    {{ form_errors(form.asksPeople) }}
+                    {% do form.asksPeople.setRendered %}
+                    {% do form.asksTeamName.setRendered %}
+                </fieldset>
+                {% if form.roundIds is defined %}
+                    <fieldset class="field">
+                        {{ include('form/_label.html.twig', {words: form.roundIds.vars.label|trans, tag: 'legend'}, with_context: false) }}
+                        {% for tick in form.roundIds %}
+                            {{ include('form/_choice.html.twig', {id: tick.vars.id, name: tick.vars.full_name, value: tick.vars.value, words: tick.vars.label, checked: tick.vars.checked, help: 'registration_question.pair_or_team.others'|trans({'%count%': rounds[tick.vars.value].partners})}, with_context: false) }}
+                        {% endfor %}
+                        {{ form_errors(form.roundIds) }}
+                        {% if form.roundIds|length > 1 %}<div class="form-text">{{ 'registration_question.pair_or_team.each_round'|trans }}</div>{% endif %}
+                        {% do form.roundIds.setRendered %}
+                    </fieldset>
+                {% elseif rounds is not empty %}
+                    <div class="field" data-question-round>
+                        {{ include('form/_label.html.twig', {words: 'registration_question.pair_or_team.round'|trans, tag: 'div'}, with_context: false) }}
+                        <div>{{ rounds|map(round => round_name(round.name, round.generatedName))|join(', ') }}</div>
+                        <div class="form-text">{{ 'registration_question.pair_or_team.others'|trans({'%count%': question.question.maxPeople}) }}</div>
+                    </div>
+                {% endif %}
+                {{ include('organizer/_form_fact.html.twig', {words: 'registration_question.pair_or_team.you_put_together'|trans}, with_context: false) }}
+                {{ include('organizer/_form_fact.html.twig', {words: 'registration_question.pair_or_team.never_required'|trans}, with_context: false) }}
+            </div>
+
+            {{ form_rest(form) }}
+            {{ include('organizer/_save_bar.html.twig', {label: 'registration_question.form.save'|trans, cancel: list_url}, with_context: false) }}
+        {{ form_end(form) }}
+
+        {% if question and not question.question.isAside %}{{ include('registration_questions/_put_aside.html.twig', {competition: competition, question: question}, with_context: false) }}{% endif %}
+    </div>
+{% endblock %}

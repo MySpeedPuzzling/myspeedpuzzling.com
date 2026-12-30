@@ -6314,6 +6314,8 @@ registration_question:
         number: "数字"
         short_text: "短い文章"
         long_text: "長めの文章"
+        people: "ほかのパズラーの名前"
+        pair_or_team: "ペアまたはチーム"
     form:
         title_new: "新しい質問"
         title_edit: "質問の編集"
@@ -6353,6 +6355,19 @@ registration_question:
         renamed_another: "新しい選択肢：選んだ人は「%old%」のままで、ほかの人はもう「%old%」を選べません"
         max_number: "最大の数"
         max_number_help: "どんな数でもよい場合は空欄にしてください。すでにある回答はそのまま残ります。"
+        max_people: "何人まで書けますか？"
+    pair_or_team:
+        use: "誰と誰が組むかをラウンドごとに"
+        what: "何を知りたいですか？"
+        asks_people: "一緒に組む人"
+        asks_name: "ペアまたはチームの名前"
+        which_rounds: "どのラウンドですか？"
+        round: "ラウンド"
+        others: "[0,Inf[1人につき、ほかのパズラーを%count%人まで書けます。"
+        each_round: "ラウンドごとに別の質問になります。複数のラウンドに出る人は、それぞれに答えます。"
+        you_put_together: "ペアやチームは、参加者シートでご自身が組みます。"
+        never_required: "回答は必須ではありません。まだ相手を探している人もいるためです。"
+        answered_help: "質問しなくなった項目は、参加者には表示されなくなります。"
     problem:
         label_missing: "質問を入力してください。"
         label_too_long: "質問が長すぎます。%limit%文字以内にしてください。"
@@ -6368,6 +6383,9 @@ registration_question:
         option_twice: "同じ名前の選択肢が2つあります。"
         chosen_option_renamed: "すでに選ばれている選択肢の名前が変わりました。名前の下で意味を選んでください。"
         number_limit_out_of_range: "1から%limit%までの数を入力してください。"
+        people_out_of_range: "1から%limit%までの数字を入力してください。"
+        asks_nothing: "少なくともどちらか1つを選んでください。"
+        round_asked_already: "すでにこの質問があるラウンドが含まれています。もう一度選んでください。"
         too_many_kept: "1つのイベントで保存できる質問は、もう尋ねていないものも含めて%limit%個までです。先にどれか1つを削除してください。"
     flash:
         added: "質問を登録フォームに追加しました。"

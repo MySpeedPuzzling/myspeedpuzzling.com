@@ -462,6 +462,10 @@ const scenarios = {
             pick();
             await wait(400);
             assert.equal(visits.splice(0).length, 1, 'a page that draws nothing: the link is not dead');
+            window.nativePlatform = 'ios';
+            pick();
+            await wait(220);
+            assert.equal(visits.splice(0).length, 1, 'sooner on the iPhone');
         } finally {
             framesAfter = 0;
             window.removeEventListener('click', turbo);

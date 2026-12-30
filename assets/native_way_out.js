@@ -15,8 +15,9 @@ let asking = null;
 // Two frames this close together: the phone keeps up with the page (a phone that saves power draws 30 a second)
 const KEEPS_UP_MS = 40;
 
-// A phone that does not keep up: the visit goes on, a tap must not feel late
-const DRAWN_PATIENCE_MS = 300;
+// A phone that does not keep up: the visit goes on, a tap must not feel late. Shorter on the iPhone, where the list is rarely
+// in the app's picture anyway
+const DRAWN_PATIENCE_MS = { ios: 150, android: 300 };
 
 /*
  * A page is not told when its frame is on the glass. Right after the app's start the frames come late, and two of them were not
@@ -68,7 +69,7 @@ const drawn = () => new Promise((resolve) => {
         clearTimeout(limit);
         resolve();
     };
-    const limit = setTimeout(end, DRAWN_PATIENCE_MS);
+    const limit = setTimeout(end, DRAWN_PATIENCE_MS[window.nativePlatform]);
 
     Promise.all([framesComeInTime(() => isOver), tapWasShown(() => isOver)]).then(end);
 });

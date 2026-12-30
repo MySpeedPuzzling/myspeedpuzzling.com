@@ -35,6 +35,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours: what somebody just opened is what they want now, and the Undo is not lost.
 - **Turned down:** the message moves aside: a phone has no room for it, and an Undo that moves is missed by the finger.
 
+### A message on a page that loads twice (30 December, being built)
+
+- **What:** the message waits for the load that is shown.
+- **The problem:** "Display added." and others never appeared when the next page has other sheets: Turbo loads such a page twice, and the
+  first answer, which nobody sees, had used the message up.
+- **Why this one:** ours: it covers every message and every reason for a second load, and changes nothing for a page without a message.
+- **Turned down:** ours: the browser keeps the messages of the first answer and shows them after the second load: it finds only those at the
+  top and the floating ones, and a new token or a voucher code would lie in the browser's storage. Ours: the dark sheet is exchanged
+  without a second load: the pages with a sheet of their own and the first visit after a release would still lose it, and the second
+  load is there on purpose (`docs/features/dark-mode.md`).
+
 ### Notices on a page (`note`, `dnote`, 23 December, live)
 
 - **What:** a white card with a coloured icon, light grey inside a form; only one above the content. "The One Notice Rule".

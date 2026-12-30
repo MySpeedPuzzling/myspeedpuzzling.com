@@ -68,6 +68,7 @@ import { keepEntryOverReload } from './entry_over_reload.js';
 import { installErrorPage } from './error_page.js';
 import { installKeptRows } from './kept_rows.js';
 import { installStayInPlace } from './stay_in_place.js';
+import { installTrackedParts } from './tracked_parts.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativeBackAddress } from './native_back_address.js';
@@ -152,6 +153,9 @@ installStayInPlace(Turbo.session);
 
 // A form that leads to a place on a page (`#hidden-results`) opens it there (anchor_after_form.js)
 installAnchorAfterForm();
+
+// A page that Turbo loads twice, because its sheets are other ones, keeps its one-time message (tracked_parts.js)
+installTrackedParts(Turbo.session);
 
 // After Turbo morph/render, cached images lose the "loaded" class.
 // Re-check all lazy images and mark already-complete ones as loaded.

@@ -3610,7 +3610,7 @@ competition_referees:
     <ul>
         <li><strong>Participants :</strong> vous pouvez rejoindre un événement vous-même, ou les organisateurs vous ajoutent – même si vous n'avez pas de compte chez nous, par exemple à partir de leur liste d'inscriptions. Ils saisissent votre nom et votre pays, les manches, duos ou équipes dont vous faites partie, votre table et l'état de votre inscription (inscrit, sur liste d'attente, payé selon la confirmation de l'organisateur, enregistré sur place). Nous ne traitons jamais de frais d'inscription.</li>
         <li><strong>Inscription sans compte :</strong> si les organisateurs le permettent, vous pouvez vous inscrire avec votre nom et votre adresse e-mail ; le pays est facultatif. Nous vous envoyons un lien, et l'inscription est faite une fois que vous l'avez ouvert et confirmé. Une demande que personne ne confirme dans les 24 heures est supprimée. Nous utilisons l'adresse uniquement pour les e-mails sur cette inscription (y compris l'invitation des organisateurs à la relier à un compte), pour vous reconnaître comme la même personne lorsque l'événement compte pour une ligue ou un classement (l'adresse n'y est jamais affichée) et, si vous avez un compte avec la même adresse vérifiée, pour vous y proposer de relier les deux. Les organisateurs de l'événement voient l'adresse, et nous pouvons la voir en tant qu'exploitant du site ; personne d'autre. Dès que vous avez une place, votre nom et votre pays figurent dans la liste publique des participants de l'événement ; tant que vous en attendez une, non. Toute personne qui a le lien peut voir, modifier et annuler l'inscription, ou la relier à un compte. Le lien ne la modifie plus dès que les organisateurs la reprennent, qu'elle a un résultat ou qu'un compte la gère. Si vous annulez, nous retirons aussitôt votre adresse de l'inscription ; les organisateurs voient encore votre nom, votre pays et la date d'un éventuel paiement. Sinon, nous retirons l'adresse 60 jours après le dernier jour de l'événement. Si l'événement n'a plus de date, nous la retirons 12 mois après votre confirmation, ou 60 jours après sa dernière manche si c'est plus tard. Dans tous les cas, nous conservons pendant 90 jours les copies des e-mails que nous vous avons envoyés, avec votre adresse (section 23). Si vous signalez l'e-mail avec le lien comme spam, nous gardons l'adresse sur une liste pour ne plus lui envoyer de tels e-mails.</li>
-        <li><strong>Ce que les organisateurs peuvent aussi demander :</strong> pour certains événements, l'inscription demande aussi un numéro de téléphone, avec ou sans compte. Les organisateurs de l'événement le voient, et nous pouvons le voir en tant qu'exploitant du site ; il n'est pas affiché sur les pages de l'événement. Nous le retirons aussitôt si vous annulez, sinon 60 jours après le dernier jour de l'événement. Si l'événement n'a plus de date, nous le retirons 12 mois après votre inscription, ou 60 jours après sa dernière manche si c'est plus tard. Les organisateurs peuvent ajouter leur propre texte sur ce qu'ils font de vos données et vous demander de cocher que vous l'avez lu, lors d'une inscription avec ou sans compte ; nous enregistrons quand vous l'avez coché.</li>
+        <li><strong>Ce que les organisateurs peuvent aussi demander :</strong> pour certains événements, l'inscription demande aussi un numéro de téléphone, avec ou sans compte. Les organisateurs de l'événement le voient, et nous pouvons le voir en tant qu'exploitant du site ; il n'est pas affiché sur les pages de l'événement. Nous le retirons aussitôt si vous annulez, sinon 60 jours après le dernier jour de l'événement. Si l'événement n'a plus de date, nous le retirons 12 mois après votre inscription, ou 60 jours après sa dernière manche si c'est plus tard. Pour certains événements, les organisateurs posent aussi leurs propres questions, par exemple le nom de votre équipe ou de votre partenaire. Seuls les organisateurs de l'événement voient vos réponses, et nous pouvons les voir en tant qu'exploitant du site. Si vous nommez une autre personne dans une réponse, les organisateurs voient aussi ce nom. Vous pouvez modifier vos réponses sur la page de votre inscription jusqu'au jour fixé par les organisateurs, au plus tard jusqu'au début de l'événement. Nous retirons les réponses selon la même règle que le numéro de téléphone. Les organisateurs peuvent ajouter leur propre texte sur ce qu'ils font de vos données et vous demander de cocher que vous l'avez lu, lors d'une inscription avec ou sans compte ; nous enregistrons quand vous l'avez coché.</li>
         <li><strong>Public :</strong> une fois l'événement publié, ses participants (nom, pays et manches) et les résultats officiels de ses manches sont affichés sur les pages de l'événement, et les organisateurs peuvent aussi les montrer sur des écrans sur place et dans les incrustations de leur propre diffusion. Les pages d'analyse publiques de l'événement, conçues pour les commentateurs, peuvent aussi montrer les statistiques, le classement et les temps prévus d'un participant – jamais pour un profil privé, et sans temps prévus si vous les avez désactivés dans vos paramètres.</li>
         <li><strong>Ligues :</strong> un organisateur peut réunir des événements en une ligue. Une fois publiée, sa page montre à tous les équipes, leurs membres et le classement, et le même tableau peut être affiché sur d'autres sites.</li>
         <li><strong>Seuls les organisateurs voient :</strong> leur note privée sur un participant et l'adresse e-mail qu'ils saisissent pour un participant. Nous utilisons cette adresse uniquement pour inviter la personne à relier l'inscription à un compte MySpeedPuzzling – au plus une fois par jour, avec un lien pour refuser les invitations suivantes pour cet événement – et pour reconnaître la même personne lorsque l'événement compte pour une ligue ou un classement (l'adresse n'y est jamais affichée). Nous la supprimons automatiquement 60 jours après le dernier jour de l'événement (les copies des invitations envoyées sont conservées 90 jours, section 23). Lorsque vous demandez à être relié à une inscription, les organisateurs voient votre nom public et votre code de joueur, même si votre profil est privé.</li>
@@ -6342,6 +6342,74 @@ registration_question:
         placeholder: "Prénom et nom"
         number: "Personne %number%"
         more: "Ajouter d'autres personnes"
+    # The organiser's pages
+    kind:
+        short_text: "Un texte court"
+        long_text: "Un texte plus long"
+    form:
+        title_new: "Nouvelle question"
+        title_edit: "Votre question"
+        label: "Votre question"
+        label_help: "Écrivez-la dans la langue de vos participants. Nous ne la traduisons pas."
+        never_ask: "Ne posez pas de question sur la santé, les allergies ou les numéros de pièces d'identité. On peut vous écrire à ce sujet."
+        help: "Explication"
+        help_help: "Elle s'affiche sous le champ."
+        kind: "Comment répond-on ?"
+        kind_help: "Vous ne pourrez plus le changer une fois la question enregistrée."
+        who: "À qui la question est-elle posée ?"
+        everybody: "À toutes les personnes qui s'inscrivent"
+        some_rounds: "Seulement aux personnes de certaines manches"
+        which_rounds: "Manches"
+        required: "Réponse obligatoire"
+        required_help: "Impossible de s'inscrire sans y répondre. Les personnes déjà inscrites gardent leur place."
+        may_stay_open: "On peut répondre « Je ne sais pas encore »"
+        may_stay_open_help: "La réponse peut être donnée plus tard, sur la page de l'inscription."
+        answered: "{1}1 personne a déjà répondu.|[0,Inf[%count% personnes ont déjà répondu."
+        answered_help: "Changez seulement la formulation, pas le sens."
+        save: "Enregistrer la question"
+        put_aside: "Ne plus poser cette question"
+        put_aside_help: "Les réponses restent. Vous pourrez la poser à nouveau plus tard."
+    problem:
+        label_missing: "Veuillez écrire votre question."
+        label_too_long: "La question est trop longue : %limit% caractères au maximum."
+        help_too_long: "L'explication est trop longue : %limit% caractères au maximum."
+        text_invalid: "Certains caractères ne peuvent pas être enregistrés. Veuillez réécrire le texte."
+        no_round: "Veuillez choisir au moins une manche."
+        wrong_round: "L'une des manches ne fait plus partie de cet événement. Veuillez choisir à nouveau."
+        too_many_questions: "Un événement peut poser au plus %limit% questions. Cessez d'abord d'en poser une."
+        still_asked: "Cette question est de nouveau posée, elle n'a donc pas été supprimée."
+    flash:
+        added: "Votre question fait maintenant partie de l'inscription."
+        saved: "La question est enregistrée."
+        aside: "La question n'est plus posée. Les réponses restent."
+        asked_again: "La question est de nouveau posée."
+        deleted: "La question et ses réponses sont supprimées."
+    settings:
+        title: "Vos propres questions"
+        help: "Par exemple le nom d'une équipe ou d'un partenaire. Vous et vos co-organisateurs êtes les seuls à voir les réponses. Nous les supprimons 60 jours après l'événement."
+        saved_at_once: "Les questions et leur ordre sont enregistrés aussitôt."
+        add: "Ajouter une question"
+        save_first: "Enregistrez d'abord l'inscription, vous pourrez ensuite ajouter vos questions ici."
+        enough: "Vous posez %limit% questions, c'est le maximum."
+        everybody: "Tout le monde"
+        nobody: "Personne : ses manches n'existent plus"
+        answers: "{1}1 réponse|[0,Inf[%count% réponses"
+        no_answers: "Aucune réponse"
+        see_answers: "Voir les réponses"
+        move_up: "Monter"
+        move_down: "Descendre"
+        needs_date: "Votre événement n'a pas encore de date. Nous poserons vos questions dès qu'il en aura une, car nous supprimons les réponses 60 jours après l'événement."
+        until: "Les réponses peuvent être modifiées jusqu'au"
+        until_empty: "Le jour du début de l'événement"
+        until_help: "Vide : jusqu'au début de l'événement."
+        aside: "Plus posées"
+        aside_help: "Les réponses données restent dans le tableau des participants."
+        ask_again: "La poser à nouveau"
+    delete:
+        question: "Supprimer « %question% » ?"
+        with_answers: "{1}Sa réponse est supprimée aussi. C'est irréversible.|[0,Inf[Ses %count% réponses sont supprimées aussi. C'est irréversible."
+        without_answers: "C'est irréversible."
+        button: "Supprimer"
     # The organisers' participants sheet
     sheet:
         answered: "Répondu"

@@ -1,0 +1,88 @@
+{% extends 'registration_questions/_layout.html.twig' %}
+
+{#
+    A question of the organiser's own, new or there already (AddRegistrationQuestionController, EditRegistrationQuestionController).
+    Variables: competition, form, question (RegistrationQuestionAsked, null = new), answers (how many people answered it).
+#}
+
+{% set page_title = (question ? 'registration_question.form.title_edit' : 'registration_question.form.title_new')|trans %}
+{% set refused = form.vars.submitted and not form.vars.valid %}
+{% set list_url = path('manage_competition_registration', {competitionId: competition.id}) ~ '#registration-own-questions' %}
+
+{% block event_content %}
+    {% form_theme form 'form/fields.html.twig' %}
+    <div class="mng-narrow" data-registration-question-form>
+        {{ include('organizer/_section_head.html.twig', {title: page_title}, with_context: false) }}
+        {{ form_start(form, {attr: {class: 'mng-form', novalidate: 'novalidate', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
+            {{ include('event_manage/_refused.html.twig', {refused: refused, landing: 'question-words', text: form.vars.errors|map(error => error.message)|join(' ')}, with_context: false) }}
+            {% if answers > 0 %}
+                {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'registration_question.form.answered'|trans({'%count%': answers}), text: 'registration_question.form.answered_help'|trans, attr: 'data-question-answered'}, with_context: false) }}
+            {% endif %}
+            {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
+
+            <div class="mng-card mng-form-card" id="question-words">
+                {{ form_row(form.label, {help_stays: true}) }}
+                {{ include('form/_help.html.twig', {words: 'registration_question.form.never_ask'|trans, class: 'mt-n3', attributes: {'data-never-ask': ''}}, with_context: false) }}
+                {{ form_row(form.help) }}
+                {% if form.kind is defined %}
+                    {{ form_row(form.kind) }}
+                    {{ include('form/_help.html.twig', {words: 'registration_question.form.kind_help'|trans, class: 'mt-n3'}, with_context: false) }}
+                {% else %}
+                    <div class="field" data-question-kind>
+                        {{ include('form/_label.html.twig', {words: 'registration_question.form.kind'|trans, tag: 'div'}, with_context: false) }}
+                        <div>{{ ('registration_question.kind.' ~ question.question.kind.value)|trans }}</div>
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if form.onlyChosenRounds is defined %}
+                <div class="mng-card mng-form-card" id="question-rounds">
+                    <fieldset class="field">
+                        {{ include('form/_label.html.twig', {words: 'registration_question.form.who'|trans, tag: 'legend'}, with_context: false) }}
+                        <div class="mng-options">
+                            {% for choice in form.onlyChosenRounds %}
+                                {% embed 'organizer/_option.html.twig' with {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, rounds: loop.last ? form.roundIds : null} only %}
+                                    {% block more %}
+                                        {% if rounds %}
+                                            <div class="mng-ticks" role="group" aria-label="{{ rounds.vars.label|trans }}">
+                                                {% for round in rounds %}<label class="mng-tick"><input type="checkbox" class="form-check-input" name="{{ round.vars.full_name }}" value="{{ round.vars.value }}"{{ round.vars.checked ? ' checked' }}><span>{{ round.vars.label }}</span></label>{% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    {% endblock %}
+                                {% endembed %}
+                                {% do choice.setRendered %}
+                            {% endfor %}
+                        </div>
+                        {{ form_errors(form.onlyChosenRounds) }}
+                        {{ form_errors(form.roundIds) }}
+                        {% do form.onlyChosenRounds.setRendered %}
+                        {% do form.roundIds.setRendered %}
+                    </fieldset>
+                </div>
+            {% endif %}
+
+            <div class="mng-card mng-form-card rr-choice" id="question-required">
+                <label class="mng-switch-line">
+                    {{ form_widget(form.isRequired, {label: false, attr: {class: 'rr-choice-input', role: 'switch', 'aria-describedby': 'question-required-help'}}) }}
+                    <span>
+                        <span class="mng-option-title">{{ 'registration_question.form.required'|trans }}</span>
+                        <span class="mng-option-text" id="question-required-help">{{ 'registration_question.form.required_help'|trans }}</span>
+                    </span>
+                </label>
+                {% do form.isRequired.setRendered %}
+                <div class="rr-choice-on">{{ form_row(form.mayStayOpen) }}</div>
+            </div>
+
+            {{ form_rest(form) }}
+            {{ include('organizer/_save_bar.html.twig', {label: 'registration_question.form.save'|trans, cancel: list_url}, with_context: false) }}
+        {{ form_end(form) }}
+
+        {% if question and not question.question.isAside %}
+            <form method="post" class="mt-4" action="{{ path('put_registration_question_aside', {competitionId: competition.id, questionId: question.question.id}) }}" data-question-put-aside>
+                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\RegistrationQuestions\\AbstractRegistrationQuestionsController::CSRF_TOKEN_ID')) }}">
+                <button type="submit" class="btn btn-outline-secondary" name="aside" value="1">{{ 'registration_question.form.put_aside'|trans }}</button>
+                <p class="form-text">{{ 'registration_question.form.put_aside_help'|trans }}</p>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

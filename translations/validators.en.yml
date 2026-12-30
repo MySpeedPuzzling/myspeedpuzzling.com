@@ -148,3 +148,5 @@ form_message:
     puzzle_brand: "Write the brand of the puzzle."
     artist_name: "Enter the artist's name."
     artist_note: "Tell us in a few words who you are."
+registration_question_label_missing: "Please write your question."
+registration_question_kind_missing: "Please choose how people answer."

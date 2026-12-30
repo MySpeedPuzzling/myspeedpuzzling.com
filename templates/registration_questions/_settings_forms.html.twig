@@ -1,0 +1,41 @@
+{#
+    Below the settings' form: the one the order's buttons send, and the questions no longer asked with their two forms.
+
+    - competition, questions (list<RegistrationQuestionAsked>), answers (question id => people)
+#}
+{% set token = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\RegistrationQuestions\\AbstractRegistrationQuestionsController::CSRF_TOKEN_ID')) %}
+<form method="post" id="own-question-order"><input type="hidden" name="_token" value="{{ token }}"></form>
+{% set aside = questions|filter(one => one.question.isAside) %}
+{% if aside is not empty %}
+    <section class="mng-form-section" id="registration-questions-aside">
+        {{ include('organizer/_section_head.html.twig', {title: 'registration_question.settings.aside'|trans, help: 'registration_question.settings.aside_help'|trans}, with_context: false) }}
+        <div class="mng-card mng-card--list">
+            <ul class="mng-list">
+                {% for one in aside %}
+                    {% set count = answers[one.question.id]|default(0) %}
+                    {% set words = registration_question_label(one) %}
+                    <li class="mng-row" data-own-question-aside="{{ one.question.id }}">
+                        <div class="mng-row-main">
+                            <div class="mng-row-title">{{ words }}</div>
+                            <ul class="mng-facts mng-facts--small"><li>{{ count > 0 ? 'registration_question.settings.answers'|trans({'%count%': count}) : 'registration_question.settings.no_answers'|trans }}</li></ul>
+                        </div>
+                        <div class="mng-row-aside">
+                            <form method="post" action="{{ path('put_registration_question_aside', {competitionId: competition.id, questionId: one.question.id}) }}">
+                                <input type="hidden" name="_token" value="{{ token }}">
+                                <button type="submit" class="mng-quiet" name="aside" value="0">{{ 'registration_question.settings.ask_again'|trans }}<span class="visually-hidden">: {{ words }}</span></button>
+                            </form>
+                            {{ include('organizer/_delete.html.twig', {
+                                action: path('delete_registration_question', {competitionId: competition.id, questionId: one.question.id}),
+                                token: token,
+                                question: 'registration_question.delete.question'|trans({'%question%': words}),
+                                text: count > 0 ? 'registration_question.delete.with_answers'|trans({'%count%': count}) : 'registration_question.delete.without_answers'|trans,
+                                label: 'registration_question.delete.button'|trans,
+                                button_class: 'mng-quiet mng-quiet--danger',
+                            }, with_context: false) }}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </section>
+{% endif %}

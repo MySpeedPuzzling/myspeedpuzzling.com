@@ -150,3 +150,5 @@ form_message:
     puzzle_brand: "Schreib die Marke des Puzzles."
     artist_name: "Gib den Namen des Künstlers ein."
     artist_note: "Sag uns in ein paar Worten, wer du bist."
+registration_question_label_missing: "Bitte schreib deine Frage."
+registration_question_kind_missing: "Bitte wähle, wie die Leute antworten."

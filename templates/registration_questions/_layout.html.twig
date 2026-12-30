@@ -1,0 +1,12 @@
+{% extends 'event_manage/_layout.html.twig' %}
+
+{# The organiser's pages for their own questions: below "Registration", which leads back to the list. `competition` #}
+
+{% set competition_id = competition.id %}
+{% set active = 'more' %}
+{% set short_crumbs = true %}
+{% set list_url = path('manage_competition_registration', {competitionId: competition.id}) ~ '#registration-own-questions' %}
+{% set crumbs = [
+    {label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})},
+    {label: 'competition_registration.settings.title'|trans, url: list_url},
+] %}

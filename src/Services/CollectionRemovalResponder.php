@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Entity\Collection;
-use SpeedPuzzling\Web\Query\GetBorrowedPuzzles;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
@@ -26,8 +25,8 @@ readonly final class CollectionRemovalResponder
         private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         private GetCollectionItems $getCollectionItems,
         private GetUnsolvedPuzzles $getUnsolvedPuzzles,
-        private GetBorrowedPuzzles $getBorrowedPuzzles,
         private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
+        private UnsolvedRows $unsolvedRows,
         private Environment $twig,
     ) {
     }
@@ -62,7 +61,7 @@ readonly final class CollectionRemovalResponder
             ],
             'unsolved-detail' => [
                 'item' => $this->getUnsolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $playerId),
-                'count' => $this->getUnsolvedPuzzles->countByPlayerId($playerId) + $this->getBorrowedPuzzles->countUnsolvedByHolderId($playerId),
+                'count' => $this->unsolvedRows->count($playerId),
             ],
             'solved-detail' => ['item' => $this->getPlayerSolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $playerId)],
             // The wishlist page's ⋯ lists, a row, the puzzle page

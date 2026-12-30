@@ -104,6 +104,8 @@ readonly final class CollectionListData
             // Only for the owner, only of the rows that have one: by the row's place
             'comments' => $facts->isOwn ? self::lines($entries, static fn (CollectionListEntry $entry): array => [$entry->comment]) : null,
             'people' => $facts->isOwn ? self::lines($entries, static fn (CollectionListEntry $entry): array => $facts->peopleOf($entry->puzzleId)) : null,
+            // Only of the rows that are not called by their puzzle: by the row's place
+            'rowKeys' => array_filter(array_column($entries, 'rowKey')) === [] ? null : array_filter(array_map(static fn (CollectionListEntry $entry): null|string => $entry->rowKey, $entries)),
             'boxes' => array_map(static fn (PuzzleBoxView $box): array => [
                 $box->boxId,
                 SearchText::fold($box->name),

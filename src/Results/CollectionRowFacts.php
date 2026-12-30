@@ -47,6 +47,28 @@ readonly final class CollectionRowFacts
     }
 
     /**
+     * Of a list that is no collection ("Solved puzzles", "Unsolved puzzles"), told to its owner: no boxes, nobody else's solves
+     */
+    public static function ofOwnList(UserPuzzleStatuses $statuses): self
+    {
+        return new self(
+            isOwn: true,
+            isTeam: false,
+            looksAfter: false,
+            asksClub: false,
+            fullBoxes: [],
+            ownerStatuses: $statuses,
+            viewerStatuses: null,
+            ownerSolved: null,
+            practiceTimes: null,
+            wishlistAvailability: null,
+            clubLoans: [],
+            clubLent: [],
+            clubTimes: [],
+        );
+    }
+
+    /**
      * The full boxes among these, each drawn as one card
      *
      * @param list<string> $boxIds

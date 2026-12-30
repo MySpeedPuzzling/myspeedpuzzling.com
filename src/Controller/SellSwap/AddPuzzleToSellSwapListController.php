@@ -18,7 +18,6 @@ use SpeedPuzzling\Web\Query\GetMarketplaceEvents;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
-use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotoPicker;
 use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotoPublisher;
@@ -45,7 +44,6 @@ final class AddPuzzleToSellSwapListController extends AbstractController
         readonly private TranslatorInterface $translator,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private GetCollectionItems $getCollectionItems,
-        readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetMarketplaceEvents $getMarketplaceEvents,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
@@ -188,10 +186,6 @@ final class AddPuzzleToSellSwapListController extends AbstractController
 
                     $templateParams['item'] = $collectionItem;
                     $templateParams['collection_id'] = $collectionId;
-                } elseif ($context === 'unsolved-detail') {
-                    // For unsolved-detail context, fetch the unsolved puzzle item
-                    $unsolvedItem = $this->getUnsolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
-                    $templateParams['item'] = $unsolvedItem;
                 } elseif ($context === 'solved-detail') {
                     // For solved-detail context, fetch the solved puzzle item
                     $solvedItem = $this->getPlayerSolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);

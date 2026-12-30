@@ -91,6 +91,11 @@ facts.filterChangedBeforeUndo = visit();
 fresh();
 facts.edited = { opens: visit(), writes };
 
+// Back into the middle of a big list: the page's first row is an older one, and a filter is changed there
+fresh();
+page({ newest: T1 }).changed('pieces=500');
+facts.changedFarDown = visit();
+
 fresh();
 const [first, second] = [page(), page()];
 first.changed('brand=Papermoon');

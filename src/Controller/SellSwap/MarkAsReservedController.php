@@ -16,7 +16,6 @@ use SpeedPuzzling\Web\Query\GetMarketplaceListings;
 use SpeedPuzzling\Web\Query\GetOfferedBoxes;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
-use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Services\GoneListingAnswer;
@@ -45,7 +44,6 @@ final class MarkAsReservedController extends AbstractController
         readonly private GetConversationPartnersForListing $getConversationPartnersForListing,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private GetCollectionItems $getCollectionItems,
-        readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetSellSwapListItems $getSellSwapListItems,
         readonly private GetMarketplaceListings $getMarketplaceListings,
@@ -249,9 +247,6 @@ final class MarkAsReservedController extends AbstractController
 
                     $templateParams['item'] = $collectionItem;
                     $templateParams['collection_id'] = $collectionId;
-                } elseif ($context === 'unsolved-detail') {
-                    $unsolvedItem = $this->getUnsolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
-                    $templateParams['item'] = $unsolvedItem;
                 } elseif ($context === 'solved-detail') {
                     $solvedItem = $this->getPlayerSolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
                     $templateParams['item'] = $solvedItem;

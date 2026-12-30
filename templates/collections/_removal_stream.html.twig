@@ -44,7 +44,10 @@
         {% endif %}
     {% endif %}
 
-    {% if count is defined %}
+    {% if page == 'unsolved' %}
+        {# Borrowed as well: that row stays, and says no more what is over #}
+        {{ include('unsolved_puzzles/_changed_rows_stream.html.twig', {only_borrowed: true}) }}
+    {% elseif count is defined %}
         <turbo-stream action="update" target="{{ page }}-count">
             <template>{{ 'collections.items_count'|trans({'%count%': count}) }}</template>
         </turbo-stream>

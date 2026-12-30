@@ -5,17 +5,24 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Events\NotificationCreated;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\EditPushSettings;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\MarkParticipantPaid;
 use SpeedPuzzling\Web\Message\PromoteParticipantFromWaitlist;
+use SpeedPuzzling\Web\Message\RegisterPushDevice;
+use SpeedPuzzling\Web\MessageHandler\PushOnNotificationCreated;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
+use SpeedPuzzling\Web\Tests\TestingViewer;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PushCategory;
+use SpeedPuzzling\Web\Value\PushEnvironment;
+use SpeedPuzzling\Web\Value\PushPlatform;
 use SpeedPuzzling\Web\Value\RoundPlaces;
 use SpeedPuzzling\Web\Value\RoundRegistrationAction;
 use Symfony\Component\DomCrawler\Crawler;
@@ -47,6 +54,57 @@ final class SpotGivenNotificationsTest extends RoundRegistrationTestCase
         self::assertSame('You have a spot!', $push->title);
         self::assertSame('You have a spot at ' . self::EVENT_NAME . '. You were on the waitlist.', $push->body);
         self::assertSame(PushCategory::Waitlist, $push->category);
+    }
+
+    public function testGivenTakenBackAndGivenAgainIsOneLine(): void
+    {
+        $this->waitForTheEvent();
+        $participantId = $this->rowOf(self::ADMIN);
+        $this->messageBus->dispatch(new PromoteParticipantFromWaitlist(self::EVENT, $participantId));
+        $this->database->executeStatement('UPDATE notification SET read_at = NOW() WHERE type = ?', [NotificationType::SpotGiven->value]);
+        $this->database->executeStatement("UPDATE competition_participant SET registration_status = 'waitlisted' WHERE id = ?", [$participantId]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $this->messageBus->dispatch(new PromoteParticipantFromWaitlist(self::EVENT, $participantId));
+
+        self::assertNull($this->lineOf(self::ADMIN)->readAt, 'new again');
+    }
+
+    public function testNoPushOnceTheSpotIsGoneAgain(): void
+    {
+        $this->waitForTheEvent();
+        $participantId = $this->rowOf(self::ADMIN);
+        $this->messageBus->dispatch(new RegisterPushDevice(self::ADMIN, 'install-spot', PushPlatform::Android, 'waitlist-token', PushEnvironment::Production, '1.4.0'));
+        $this->messageBus->dispatch(new PromoteParticipantFromWaitlist(self::EVENT, $participantId));
+        $id = $this->database->fetchOne('SELECT id FROM notification WHERE type = ?', [NotificationType::SpotGiven->value]);
+        self::assertIsString($id);
+        $created = new NotificationCreated(Uuid::fromString($id), Uuid::fromString(self::ADMIN), NotificationType::SpotGiven);
+        $push = self::getContainer()->get(PushOnNotificationCreated::class);
+        $sent = fn (): mixed => $this->database->fetchOne('SELECT COUNT(*) FROM sent_push WHERE player_id = ?', [self::ADMIN]);
+
+        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = NOW() WHERE id = ?', [$participantId]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $before = $sent();
+        $push($created);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::assertSame($before, $sent());
+
+        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = NULL WHERE id = ?', [$participantId]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $push($created);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::assertNotSame($before, $sent());
+    }
+
+    public function testAnOrganiserWhoGivesThemselvesASpotIsNotTold(): void
+    {
+        $this->waitForTheEvent();
+        TestingViewer::signIn(self::getContainer(), self::ADMIN);
+
+        $this->messageBus->dispatch(new PromoteParticipantFromWaitlist(self::EVENT, $this->rowOf(self::ADMIN)));
+
+        self::assertSame('reserved', $this->eventStatusOf(self::ADMIN));
+        self::assertSame([], $this->linesOf(self::ADMIN));
     }
 
     public function testASpotGivenWithThePaymentIsToldToo(): void

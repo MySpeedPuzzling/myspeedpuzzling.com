@@ -701,7 +701,9 @@ named, several are one line without them. It leads to the event page, like the e
 
 - Told wherever the e-mail is sent, and when the organiser marks somebody on the waitlist as paid with "give a spot" (that e-mail
   speaks of the payment). Not told: a host who lets somebody in at an online event's door - they are there already.
-- Nothing for a draft (its page answers 404), and nothing once the event is over.
+- Nothing for a draft (its page answers 404), nothing once the event is over, and nothing for an organiser who gives a spot to
+  themselves. No push when the spot is gone again before it is sent.
+- Given, taken back and given again is one line, on top once more (`Notification::happenedAgain()`).
 - **Its own switch** on Notification settings, "A spot from the waitlist" (`PushCategory::Waitlist`, on): a spot is easily lost when
   nobody reads the e-mail, so switching the other event news off does not silence it. On Android it arrives in the channel
   "Events and results" (`PushCategory::androidChannel()`): the apps in use have no channel for it.

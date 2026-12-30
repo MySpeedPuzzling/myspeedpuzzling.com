@@ -11,6 +11,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\PartnerListing;
 use SpeedPuzzling\Web\Entity\Player;
@@ -175,6 +177,19 @@ readonly final class NotificationRepository
             ->getSingleScalarResult();
 
         return (int) $count > 0;
+    }
+
+    /**
+     * "You have a spot at …" told before, of the same round or - without one - of the event (SpotGivenNotifications)
+     */
+    public function findSpotGiven(CompetitionParticipant $participant, null|CompetitionRound $round): null|Notification
+    {
+        return $this->entityManager->getRepository(Notification::class)->findOneBy([
+            'player' => $participant->player,
+            'type' => NotificationType::SpotGiven,
+            'targetCompetitionParticipant' => $participant,
+            'targetCompetitionRound' => $round,
+        ], ['notifiedAt' => 'DESC']);
     }
 
     /**

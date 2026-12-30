@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Message\ReturnLentPuzzles;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SentPushRepository;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
@@ -686,6 +687,7 @@ SQL) as $row
             $container->get(GetNotifications::class),
             $container->get(GetUserBlocks::class),
             $players,
+            $container->get(CompetitionParticipantRepository::class),
             $container->get(PushComposer::class),
             new PushFanOut($this->messageBus, $limiter('player', 20), $sentPushes, $players, $clock, new NullLogger()),
             $sentPushes,

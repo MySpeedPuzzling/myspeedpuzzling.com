@@ -79,6 +79,75 @@ final class PartnerRequestControllersTest extends WebTestCase
         self::assertArrayHasKey('warning', $this->flashes($browser));
     }
 
+    /**
+     * The refusal is read in the row now: it says nothing about the person, and somebody they blocked reads the same words
+     */
+    public function testARefusalNeverTellsABlock(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $connection = $browser->getContainer()->get(Connection::class);
+        $frame = ['HTTP_TURBO_FRAME' => 'partner-listing-' . PartnerFinderFixture::LISTING_REGULAR_PAIR];
+        $answers = [];
+
+        foreach (['not blocked', 'blocked'] as $sender) {
+            if ($sender === 'blocked') {
+                $connection->executeStatement(
+                    'INSERT INTO user_block (id, blocked_at, blocker_id, blocked_id) VALUES (:id, ' . TestClock::SQL_NOW . ', :blocker, :blocked)',
+                    ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => PlayerFixture::PLAYER_ADMIN],
+                );
+            }
+
+            foreach (['closed' => TestClock::SQL_NOW, 'over the limit' => 'NULL'] as $reason => $closedAt) {
+                $connection->executeStatement("UPDATE partner_listing SET closed_at = {$closedAt} WHERE id = :id", ['id' => PartnerFinderFixture::LISTING_REGULAR_PAIR]);
+
+                if ($reason === 'over the limit') {
+                    $this->useUp('limiter.partner_request', PlayerFixture::PLAYER_ADMIN);
+                }
+
+                $this->send($browser, $frame);
+                $this->assertResponseStatusCodeSame(422, $sender . ', ' . $reason);
+                $answers[$sender][$reason] = (string) $browser->getResponse()->getContent();
+            }
+        }
+
+        self::assertSame($answers['not blocked'], $answers['blocked']);
+        self::assertStringContainsString('may have been closed', $answers['blocked']['closed']);
+        self::assertStringContainsString('try again tomorrow', $answers['blocked']['over the limit']);
+    }
+
+    /**
+     * Whatever is stored, the row the form stands in answers everybody the same
+     */
+    public function testWhatWasSentIsConfirmedInItsRow(): void
+    {
+        $browser = self::createClient();
+        $browser->followRedirects();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $connection = $browser->getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'INSERT INTO user_block (id, blocked_at, blocker_id, blocked_id) VALUES (:id, ' . TestClock::SQL_NOW . ', :blocker, :blocked)',
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => PlayerFixture::PLAYER_ADMIN],
+        );
+        $answers = [];
+
+        foreach (['blocked' => 0, 'not blocked' => 1] as $sender => $stored) {
+            if ($sender === 'not blocked') {
+                $connection->executeStatement('DELETE FROM user_block WHERE blocked_id = :id', ['id' => PlayerFixture::PLAYER_ADMIN]);
+            }
+
+            $this->send($browser, ['HTTP_TURBO_FRAME' => 'partner-listing-' . PartnerFinderFixture::LISTING_REGULAR_PAIR]);
+            $this->assertResponseIsSuccessful();
+            $answers[$sender] = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString(PartnerFinderFixture::LISTING_REGULAR_PAIR, $answers[$sender], 'The row is answered: ' . $sender);
+            self::assertStringContainsString('class="pf-sent"', $answers[$sender]);
+            self::assertSame($stored, $connection->fetchOne('SELECT COUNT(*) FROM partner_request WHERE from_player_id = :id', ['id' => PlayerFixture::PLAYER_ADMIN]));
+        }
+
+        self::assertSame($answers['not blocked'], $answers['blocked']);
+        self::assertSame([], $this->flashes($browser), 'Said in the row, not once more on the next page');
+    }
+
     public function testOnlyTheListingsOwnerSeesTheReplyPage(): void
     {
         $browser = self::createClient();

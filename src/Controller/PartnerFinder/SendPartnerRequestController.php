@@ -87,10 +87,22 @@ final class SendPartnerRequestController extends AbstractController
             return $this->refused($request, $listingId, $back, 'warning', 'partner_finder.request.flash.not_possible');
         }
 
-        // Also when nothing was sent because of a block - the sender must not be able to tell
+        // Also when nothing was sent because of a block - the sender must not be able to tell. So the row says it itself: on
+        // the page a redirect leads to, it may be missing
+        if ($this->isSentFromItsRow($request, $listingId)) {
+            $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+
+            return $this->render('partner_finder/_sent_stream.html.twig', ['listing_id' => $listingId]);
+        }
+
         $this->addFlash('success', $this->translator->trans('partner_finder.request.flash.sent'));
 
         return $back;
+    }
+
+    private function isSentFromItsRow(Request $request, string $listingId): bool
+    {
+        return $request->headers->get('Turbo-Frame') === 'partner-listing-' . $listingId;
     }
 
     /**
@@ -101,7 +113,7 @@ final class SendPartnerRequestController extends AbstractController
     {
         $words = $this->translator->trans($message);
 
-        if ($request->headers->get('Turbo-Frame') !== 'partner-listing-' . $listingId) {
+        if ($this->isSentFromItsRow($request, $listingId) === false) {
             $this->addFlash($type, $words);
 
             return $back;

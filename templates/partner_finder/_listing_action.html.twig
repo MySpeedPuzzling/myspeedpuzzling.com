@@ -1,7 +1,7 @@
 {#
-    The row's action, in its own Turbo Frame: "I'd like to puzzle with you" posts to partner_request_send, whose redirect
-    back to this page re-renders only this frame - now "Sent" (GetPartnerListings reads it). The own row: how many got in
-    touch, Edit, Found my partner, Remove. Never a button on the own listing; a lister who blocks the viewer is not on the
+    The row's action, in its own Turbo Frame: "I'd like to puzzle with you" posts to partner_request_send, which puts "Sent"
+    in the place of the form (_sent_stream.html.twig), the same for everybody; the page itself reads it from
+    GetPartnerListings. The own row: how many got in touch, Edit, Found my partner, Remove. Never a button on the own listing; a lister who blocks the viewer is not on the
     page at all. Inputs: row (PartnerListingRow), finder_url, registration_managed
 #}
 <turbo-frame id="partner-listing-{{ row.listingId }}" class="pf-action">
@@ -70,9 +70,9 @@
         </p>
 
         {% if row.sent %}
-            <p class="pf-sent" role="status"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'partner_finder.listing.sent'|trans }}</p>
+            {{ include('partner_finder/_sent.html.twig', with_context = false) }}
         {% else %}
-            <details class="pf-contact">
+            <details class="pf-contact" id="partner-contact-{{ row.listingId }}">
                 <summary class="btn btn-outline-secondary btn-sm pf-contact-toggle">{{ 'partner_finder.listing.contact'|trans }}</summary>
                 <form class="pf-contact-panel" method="post" action="{{ path('partner_request_send', {listingId: row.listingId}) }}">
                     {# Why it was not sent (form/_refused_stream.html.twig): the note stays under it. Empty it is no row of the

@@ -74,6 +74,15 @@ final class PassLentPuzzleForm extends AbstractController
         return $this->createForm(PassLentPuzzleFormType::class, $formData);
     }
 
+    /**
+     * Nothing in this form is drawn anew when a field changes: the server would forget what the controller refused
+     * ("Player not found"). The marks go with the field they belong to (refused_field_controller.js)
+     */
+    private function getDataModelValue(): string
+    {
+        return 'norender|*';
+    }
+
     public function isLoggedIn(): bool
     {
         return $this->retrieveLoggedUserProfile->getProfile() !== null;

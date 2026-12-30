@@ -78,7 +78,8 @@ final class LendingWindowTest extends WebTestCase
             self::assertSame($why, $crawler->filter('.field .invalid-feedback')->text());
             self::assertSame($code, $crawler->filter("input[name=\"{$field}\"]")->attr('value'), 'what was typed stays');
             $form->has("{$formName}[notes]") && self::assertSame('Two corners are bent', $crawler->filter("textarea[name=\"{$formName}[notes]\"]")->text());
-            $server !== [] && self::assertCount(1, $crawler->filter('turbo-frame#modal-frame form'), 'the window stays');
+            // A changed field draws nothing anew: the server would forget the refused code, whose marks go with their own field
+            $server !== [] && self::assertCount(1, $crawler->filter('turbo-frame#modal-frame form[data-model="norender|*"][data-controller="refused-field"]'), 'the window stays');
         }
 
         self::assertSame($before, $loans());

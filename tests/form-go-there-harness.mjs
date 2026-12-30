@@ -47,7 +47,7 @@ await application.start();
 
 const settle = () => clock.advance(50);
 const byId = (id) => document.getElementById(id);
-const link = (id) => `<p class="form-end-wrong">One field needs another look. <a id="go" href="#${id}" data-turbo="false" data-controller="jump-link" data-action="jump-link#field">Go there</a></p>`;
+const link = (id) => `<p class="form-end-wrong invalid-feedback d-block">One field needs another look. <a id="go" href="#${id}" data-turbo="false" data-controller="jump-link" data-action="jump-link#field">Go there</a></p>`;
 const typed = '<div class="field"><input id="typed"></div>';
 
 // The form as it came back, something typed into it since, and the tap. Gives back where the focus is and what was scrolled to

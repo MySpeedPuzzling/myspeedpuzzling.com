@@ -145,6 +145,10 @@ name above the field is in sight, a fold opens, the focus goes into the field, n
 that cannot be seen or is not there gives way to the first mistake that can. Without scripts it is the browser's own jump. A field a script
 finds wrong by itself is shown the same way (`showThisField()`).
 
+The windows of lending, borrowing and passing on take the marks off while somebody corrects them (`refused_field_controller.js`): frame,
+sentence and the line at the end go together with the first letter in that field, never when another one is changed. They are Live
+Components that draw nothing anew on a change (`norender|*`): what a controller refused ("Player not found") is unknown to the component.
+
 Its buttons are the family's (44px, 48 on Android, round ends).
 
 On a phone the main button takes the whole width, Cancel stands below, Delete after a line. Anything wider has one row on the right,

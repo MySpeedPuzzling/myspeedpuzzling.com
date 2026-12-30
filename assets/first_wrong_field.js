@@ -59,8 +59,8 @@ export function showFirstWrongField(root, { behavior = 'instant', notice = null,
 
 function problemsIn(root) {
     return [...root.querySelectorAll(PROBLEM)]
-        // A picked date keeps its own input hidden, what is seen has no name
-        .filter(element => !element.closest('[hidden], [type="hidden"], template, .d-none') && (element.matches('.is-invalid') || element.textContent.trim() !== ''));
+        // A picked date keeps its own input hidden, what is seen has no name. The line at the end of a form is no field
+        .filter(element => !element.matches('.form-end-wrong') && !element.closest('[hidden], [type="hidden"], template, .d-none') && (element.matches('.is-invalid') || element.textContent.trim() !== ''));
 }
 
 // From the top of the notice to the end of the field, under the page's header
@@ -96,6 +96,31 @@ export function showField(id, link) {
 /** The same for a field a script has just found wrong itself (the add form without a brand). Its message stands there already */
 export function showThisField(field) {
     bringIntoSight(seenPlaceOf(field) ?? { field, place: field.tomselect?.wrapper ?? field });
+}
+
+/** The field got another value: its marks go, with the last mistake in `root` the line at the end of the form too */
+export function takeMistakeOff(place, root) {
+    const messages = [...place.querySelectorAll('.invalid-feedback')];
+    const gone = messages.map(message => message.id);
+
+    for (const field of place.querySelectorAll('.is-invalid, [aria-invalid]')) {
+        const others = (field.getAttribute('aria-describedby') ?? '').split(' ').filter(id => id !== '' && !gone.includes(id)).join(' ');
+
+        field.classList.remove('is-invalid');
+        field.removeAttribute('aria-invalid');
+        others === '' ? field.removeAttribute('aria-describedby') : field.setAttribute('aria-describedby', others);
+    }
+
+    messages.forEach(message => message.remove());
+
+    const line = root.querySelector('.form-end-wrong');
+    const next = problemsIn(root)[0];
+
+    if (!next) {
+        line?.remove();
+    } else if (next.id !== '') {
+        line?.querySelector('a')?.setAttribute('href', `#${next.id}`);
+    }
 }
 
 function bringIntoSight({ field, place }) {

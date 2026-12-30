@@ -2,8 +2,8 @@
 
     .venv/bin/python slides.py --captures DIR --out DIR [--locales en cs ..] [--slides 1 2 ..]
 
-DIR/<locale>/<name>.png are simulator screenshots at 1320 x 2868 (never committed). Texts: slides.json.
-DIR/board.json holds the three rows of the leaderboard tile, [[name, time, "face.png"], ..]: real players who agreed, so
+DIR/<locale>/<name>.png are simulator screenshots at 1320 x 2868 (capture/capture.py takes them; never committed). Texts: slides.json.
+DIR/board.json (also from capture.py) holds the three rows of the leaderboard tile, [[name, time, "face.png"], ..]: real players who agreed, so
 their names and faces stay out of the repository. Slides 1 (navy) and 2 (coral) share two crossed phones, so they always
 stand next to each other. Prints the lowest contrast of the headline against the background (large text needs 3:1) and
 stops on a text that does not fit.
@@ -198,10 +198,11 @@ def contrast(bg: Path, n: int, box: tuple[int, int, int, int] | None = None) -> 
     return float((1.05 / (lum + .05)).min())
 
 
-def complete(slide: Path, bg: Path, top: int = 2200) -> bool:
-    """Headless Chrome now and then leaves a blank strip at the bottom: the free outer edge must equal the background."""
-    a, b = (np.asarray(Image.open(p).convert("RGB")).astype(int) for p in (slide, bg))
-    return any(np.abs(a[top:, x] - b[top:, x]).max() < 12 for x in (4, W - 5))
+def complete(slide: Path, bg: Path, top: int = 2200, edges: int = 2) -> bool:
+    """No blank strip at the bottom (lib/render.py SPARE): where the background has a colour, the free outer edges are not
+    white - both of them, a strip can start halfway. Slides 1 and 2 have one free edge, the phones cross the other."""
+    a, b = (np.asarray(Image.open(p).convert("RGB")).min(axis=2) for p in (slide, bg))
+    return sum(not ((a[top:, x] > 251) & (b[top:, x] < 246)).any() for x in (4, W - 5)) >= edges
 
 
 def main() -> None:
@@ -225,7 +226,7 @@ def main() -> None:
         loc = Locale(code, a.captures.resolve(), texts)
         for n in a.slides:
             html = page.format(code, loc.css(n), background(n - 1) + loc.slide(n))
-            if not any(complete(render_html(html, a.out / code / f"{n:02d}.png", W, H, work), work / f"bg{n}.png")
+            if not any(complete(render_html(html, a.out / code / f"{n:02d}.png", W, H, work), work / f"bg{n}.png", edges=1 if n < 3 else 2)
                        for _ in range(4)):
                 sys.exit(f"{code} slide {n}: Chrome keeps leaving a blank strip")
             if a.install:

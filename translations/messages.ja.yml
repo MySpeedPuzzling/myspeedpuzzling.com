@@ -6445,6 +6445,13 @@ registration_answers:
     closed_meanwhile: "変更できる期限が過ぎています。何も変更されていません。"
 
 round_registration:
+    # The bell, when somebody gives their place in the pair or team back
+    teammate_left:
+        who: "%name%さん"
+        pair: "%name%があなたのペアから抜けました：%event%「%round%」"
+        team: "%name%があなたのチームから抜けました：%event%「%round%」"
+        event: "%name%が複数のラウンドであなたのペアやチームから抜けました：%event%"
+        somebody: "だれか"
     category:
         duo: "ペア - それぞれが登録します"
         team: "チーム - メンバーそれぞれが登録します"

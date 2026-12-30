@@ -121,11 +121,16 @@
                                 <div class="mb-3" data-guest-status="{{ only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both') }}">{{ include('_notice.html.twig', {kind: only_waits ? 'waiting' : 'done', icon: only_waits ? 'wait' : null, text: ('guest_registration.link.status.' ~ (only_waits ? 'waits' : (waiting is empty ? 'registered' : 'both')))|trans, inside: true}, with_context = false) }}</div>
                             {% endif %}
                             {% if registration.entryFeeText and choice.owedRoundNames is not empty %}<p class="small mb-2"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>{% endif %}
-                            {{ include('_registration_rounds_status.html.twig', {choice: choice, registration: registration, paid_ahead: paid_ahead}, with_context: false) }}
+                            {{ include('_registration_rounds_status.html.twig', {choice: choice, registration: registration, paid_ahead: paid_ahead, teams: teams}, with_context: false) }}
                         {% elseif waits %}
                             <div class="mb-3">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: 'guest_registration.link.status.waits_event'|trans({'%position%': view.waitlistPosition ?? 1}), inside: true}, with_context = false) }}</div>
                         {% else %}
                             <div class="mb-3">{{ include('_notice.html.twig', {kind: 'done', text: (view.isPaid ? 'competition_registration.card.you_are_paid' : 'guest_registration.link.status.registered')|trans, inside: true}, with_context = false) }}</div>
+                        {% endif %}
+                        {% if not choice %}
+                            {% for team in teams %}
+                                <p class="small mb-2"><strong>{{ round_name(team.roundName, team.generatedRoundName) }}</strong> {{ include('_registration_my_team.html.twig', {team: team}, with_context: false) }}</p>
+                            {% endfor %}
                         {% endif %}
 
                         {% if registration and not choice and not waits and not view.isPaid %}

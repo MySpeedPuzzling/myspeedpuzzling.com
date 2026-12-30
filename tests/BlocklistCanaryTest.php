@@ -13,6 +13,7 @@ use Doctrine\DBAL\ParameterType;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\JoinOnlineRound;
+use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -186,6 +187,19 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser->request('GET', '/en/my-registration/' . $event);
         self::assertSelectorTextContains('[data-my-team]', self::BLOCKED_NAME);
         self::assertStringNotContainsString(self::BLOCKED, (string) $browser->getResponse()->getContent());
+
+        // They leave: a line in the bell of both others, by name only for whom no block is between
+        $database->executeStatement("UPDATE competition_round SET category = 'team', starts_at = '2026-12-13 10:00:00' WHERE id = ?", [$round]);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new LeaveCompetition($event, self::BLOCKED));
+
+        foreach ([self::BYSTANDER => self::BLOCKED_NAME, self::BLOCKER => 'Somebody'] as $reader => $named) {
+            TestingLogin::asPlayer($browser, $reader);
+            $browser->request('GET', '/en/notifications');
+            self::assertSelectorTextContains('[data-type="TeammateLeft"]', $named . ' is no longer in your team');
+        }
+
+        self::assertSelectorTextNotContains('[data-type="TeammateLeft"]', self::BLOCKED_NAME);
+        self::assertStringNotContainsString(self::BLOCKED, $browser->getCrawler()->filter('[data-type="TeammateLeft"]')->outerHtml());
     }
 
     /**

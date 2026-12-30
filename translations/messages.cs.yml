@@ -6535,6 +6535,13 @@ registration_answers:
     closed_meanwhile: "Poslední den pro změny už uplynul. Nic se nezměnilo."
 
 round_registration:
+    # The bell, when somebody gives their place in the pair or team back
+    teammate_left:
+        who: "%name%"
+        pair: "%name% už není ve tvé dvojici: %round%, %event%"
+        team: "%name% už není ve tvém týmu: %round%, %event%"
+        event: "%name% už ve více kolech není ve tvé dvojici nebo týmu: %event%"
+        somebody: "Někdo"
     category:
         duo: "Dvojice - registruje se každý sám"
         team: "Týmy - registruje se každý sám"

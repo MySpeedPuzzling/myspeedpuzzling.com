@@ -9,9 +9,9 @@ use SpeedPuzzling\Web\Results\PersonsTeam;
 use SpeedPuzzling\Web\Value\GeneratedRoundName;
 
 /**
- * The pairs and teams one person is in at an event, for their own "Your registration". The others by the name the event's
- * public pages show (GetPublicParticipantNames), nothing of a profile - so there is nothing of a private player to mask. One's
- * own pair or team is whole, also with somebody they blocked - the rule of finished results (HiddenPlayers::sqlExcludeTeam()):
+ * The pairs and teams one person is in at an event, for their own "Your registration" and the page of their personal link.
+ * The others by the name the event's public pages show (GetPublicParticipantNames), nothing of a profile - so there is nothing
+ * of a private player to mask. One's own pair or team is whole, also with somebody they blocked - the rule of finished results (HiddenPlayers::sqlExcludeTeam()):
  * they will sit at that table. Nobody else reads it.
  */
 readonly final class GetPersonsTeams
@@ -26,6 +26,26 @@ readonly final class GetPersonsTeams
      * @return array<string, PersonsTeam> round id => theirs, by the rounds' start; one without a name and without anybody else says nothing and is left out
      */
     public function ofPlayer(string $competitionId, string $playerId): array
+    {
+        return $this->ofPerson($competitionId, 'participant.player_id', $playerId);
+    }
+
+    /**
+     * Without an account, for whoever holds the personal link
+     *
+     * @return array<string, PersonsTeam> as above
+     */
+    public function ofParticipant(string $competitionId, string $participantId): array
+    {
+        return $this->ofPerson($competitionId, 'participant.id', $participantId);
+    }
+
+    /**
+     * @param 'participant.id'|'participant.player_id' $column
+     *
+     * @return array<string, PersonsTeam>
+     */
+    private function ofPerson(string $competitionId, string $column, string $personId): array
     {
         $query = <<<SQL
 SELECT event.participant_names,
@@ -42,7 +62,7 @@ INNER JOIN competition_round round ON round.id = own.round_id
 LEFT JOIN competition_participant_round mate ON mate.team_id = own.team_id AND mate.id <> own.id
 LEFT JOIN competition_participant person ON person.id = mate.participant_id AND person.deleted_at IS NULL
 WHERE participant.competition_id = :competitionId
-    AND participant.player_id = :playerId
+    AND {$column} = :personId
     AND participant.deleted_at IS NULL
 GROUP BY event.id, own.id, team.id, round.id
 HAVING team.name IS NOT NULL OR COUNT(person.id) > 0
@@ -51,7 +71,7 @@ SQL;
 
         /** @var list<array{participant_names: null|string, round_id: string, round_name: string, generated_name: null|string, name: null|string, mates: string}> $rows */
         $rows = $this->database
-            ->executeQuery($query, ['competitionId' => $competitionId, 'playerId' => $playerId])
+            ->executeQuery($query, ['competitionId' => $competitionId, 'personId' => $personId])
             ->fetchAllAssociative();
         $teams = [];
 

@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\GuestRegistrationAccess;
 use SpeedPuzzling\Web\Services\GuestRegistrationAddress;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
+use SpeedPuzzling\Web\Services\TeammateLeftNotifications;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -35,6 +36,7 @@ readonly final class CancelGuestRegistrationHandler
         private ParticipantLinks $participantLinks,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private TeammateLeftNotifications $teammateLeft,
     ) {
     }
 
@@ -73,6 +75,7 @@ readonly final class CancelGuestRegistrationHandler
 
         $now = $this->clock->now();
         $this->roundRegistrations->endPayments($participant);
+        $this->teammateLeft->leavesTheEvent($participant);
         $participant->softDelete($now);
         $this->participantLinks->participantRemoved($participant, $now);
         $this->address->forget($participant);

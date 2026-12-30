@@ -194,6 +194,14 @@
     {%- set who = {name: null, icon: 'team'} -%}
     {%- set text -%}{{ 'online_join.notification.invited'|trans({'%name%': '<b>' ~ (n.targetPlayerName ?? '')|e ~ '</b>', '%event%': '<b>' ~ n.participantLinkCompetitionName|e ~ '</b>'})|raw }}{%- endset -%}
     {%- set actions -%}<a class="btn btn-sm btn-outline-primary btn-hit" href="{{ path('competition_join_invite', {participantId: n.participantLinkParticipantId}) }}" data-row-link-target="link" data-testid="join-invite-notification-answer">{{ 'online_join.notification.answer'|trans }}</a>{%- endset -%}
+{%- elseif n.isTeammateLeftNotification -%}
+    {#- Somebody gave their place in the reader's pair or team back (registration.md "Somebody leaves a pair or team");
+        leads to the reader's own registration -#}
+    {%- set testid = 'teammate-left-notification' -%}
+    {%- set who = {name: null, icon: 'team'} -%}
+    {%- set left = n.participantLinkParticipantName is null ? 'round_registration.teammate_left.somebody'|trans : 'round_registration.teammate_left.who'|trans({'%name%': n.participantLinkParticipantName}) -%}
+    {%- set sentence -%}{{ ('round_registration.teammate_left.' ~ n.teammateLeftWords)|trans({'%name%': '<b>' ~ left|e ~ '</b>', '%round%': n.roundName is null ? '' : round_name(n.roundName, n.roundGeneratedName)|e, '%event%': '<b>' ~ n.participantLinkCompetitionName|e ~ '</b>'})|raw }}{%- endset -%}
+    {%- set text = m.sentence(path('my_registration', {competitionId: n.participantLinkCompetitionId}), sentence) -%}
 {%- elseif n.isParticipantLinkNotification -%}
     {#- Participant linking (docs/features/competitions-management/participant-linking.md §9.2): an organiser's "people are
         waiting" leads to the sheet's "Asks to be linked" filter, a player's to the event page; "Not me" while the

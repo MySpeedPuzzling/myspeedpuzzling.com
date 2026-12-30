@@ -7,6 +7,9 @@
 {# A club's ask (organization-collections.md O14): the team answers it for the organization - no "remove from my
    collection", the club lends from its collection page; its asker records nothing, the team does #}
 {% set club = request_overview.isOrganizations %}
+{# A librarian of the collection answers what was asked for from it (O30). No chat opens by itself: writing is their own step, and
+   the asker reads the organization until then #}
+{% set librarian = request_overview.isForLibrarian %}
 
 {% block title %}{{ (is_owner ? 'borrow_request.detail.title_owner' : 'borrow_request.detail.title_asker')|trans({'%name%': name}) }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
@@ -23,6 +26,11 @@
                     request_overview.isOpen ? 'borrow_request.detail.expires'|trans({'%date%': request_overview.expiresAt|format_date('long')}),
                 ],
             }, with_context = false) }}
+
+            {# The asker's news after a yes that opened no chat (O30); with a chat, the chat says the rest #}
+            {% if not is_owner and request_overview.mayBeAnsweredByLibrarians and request_overview.hasYes and not request_overview.replied %}
+                <p data-testid="borrow-request-in-touch">{{ 'organization_collection.ask.in_touch'|trans({'%organization%': name}) }}</p>
+            {% endif %}
 
             {% if request_overview.note is not null %}
                 <blockquote class="border-start ps-3 fst-italic mb-3">“{{ request_overview.note }}”</blockquote>
@@ -71,6 +79,8 @@
                                         {% elseif item.lendFromCollectionId is not null %}
                                             <a class="btn btn-sm btn-outline-primary btn-hit" data-turbo-frame="modal-frame" rel="nofollow" data-testid="borrow-request-lend"
                                                href="{{ path('organization_collection_lend', {collectionId: item.lendFromCollectionId, puzzleId: item.puzzleId, request: request_overview.requestId}) }}">{{ 'borrow_request.detail.lend_to'|trans({'%name%': name}) }}</a>
+                                        {% elseif item.status.value == 'yes' and librarian %}
+                                            {# Not in a collection they look after any more: somebody else lends it #}
                                         {% elseif item.status.value == 'yes' and club %}
                                             <a class="btn btn-sm btn-outline-primary btn-hit" href="{{ path('organization_detail', {slug: request_overview.organizationSlug}) }}#collections">{{ 'organization_collection.ask.lend_from_collection'|trans }}</a>
                                         {% elseif item.status.value == 'yes' %}
@@ -115,15 +125,20 @@
 
                     {# Only while a puzzle waits or a yes is not lent yet #}
                     {% if request_overview.isOpen %}
-                        {{ include('form/_help.html.twig', {words: (club ? 'organization_collection.ask.team_hint' : 'borrow_request.detail.owner_hint')|trans({'%name%': name})}, with_context: false) }}
+                        {{ include('form/_help.html.twig', {words: (librarian ? 'organization_collection.ask.librarian_hint' : (club ? 'organization_collection.ask.team_hint' : 'borrow_request.detail.owner_hint'))|trans({'%name%': name, '%organization%': request_overview.organizationName})}, with_context: false) }}
                     {% endif %}
-                    {% set chat_words %}{{ own_icon('chat', 'line', 'bi') }}{{ (request_overview.replied ? 'borrow_request.detail.open_chat' : 'borrow_request.detail.reply_in_chat')|trans }}{% endset %}
+                    {% set chat_words %}{{ own_icon('chat', 'line', 'bi') }}{{ (request_overview.replied ? 'borrow_request.detail.open_chat' : (librarian ? 'organization_collection.ask.write_to' : 'borrow_request.detail.reply_in_chat'))|trans({'%name%': name}) }}{% endset %}
+                    {% set writes_next = librarian and request_overview.hasYes and not request_overview.isWaiting and not request_overview.replied %}
                     {{ include('form/_end.html.twig', {
-                        main: request_overview.isWaiting ? 'borrow_request.detail.send_answers'|trans : null,
-                        second: {words: chat_words, attributes: {name: 'chat', value: '1'}},
+                        main: writes_next ? chat_words : (request_overview.isWaiting ? 'borrow_request.detail.send_answers'|trans : null),
+                        main_attributes: writes_next ? {name: 'chat', value: '1'} : {},
+                        second: writes_next ? null : {words: chat_words, attributes: {name: 'chat', value: '1'}},
                         # The chat alone follows the text above it: on the left (the row runs from the right)
                         class: request_overview.isWaiting ? '' : 'justify-content-end',
                     }, with_context: false) }}
+                    {% if librarian and not request_overview.replied %}
+                        {{ include('form/_help.html.twig', {words: (writes_next ? 'organization_collection.ask.write_to_agree' : 'organization_collection.ask.sees_your_name')|trans({'%name%': name}), class: request_overview.isWaiting ? 'text-sm-end' : '', attributes: {'data-testid': 'borrow-request-sees-your-name'}}, with_context: false) }}
+                    {% endif %}
                 </form>
             {% else %}
                 <div class="d-flex flex-column gap-2 mb-3">
@@ -177,7 +192,10 @@
                         </form>
                     {% endif %}
                 </div>
-                {% if request_overview.isOpen %}<p class="fs-xs text-muted mt-2 mb-0">{{ 'borrow_request.detail.asker_hint'|trans({'%name%': name}) }}</p>{% endif %}
+                {# Where librarians may answer, a yes may open no chat (O30) #}
+                {% if request_overview.isOpen and not request_overview.mayBeAnsweredByLibrarians %}
+                    <p class="fs-xs text-muted mt-2 mb-0">{{ 'borrow_request.detail.asker_hint'|trans({'%name%': name}) }}</p>
+                {% endif %}
             {% endif %}
         </div>
     </div>

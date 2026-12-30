@@ -10,6 +10,8 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\FollowedTimesPerson;
 use SpeedPuzzling\Web\Results\PlayerNotification;
+use SpeedPuzzling\Web\Services\BorrowRequest\ClubsAskSql;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultCommentRules;
@@ -298,6 +300,12 @@ SQL;
         $actorNotHidden = $this->hiddenPlayers->sqlExclude('actor.id');
         $actorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('actor');
         $asClub = "(club.id IS NOT NULL AND notification.type <> 'BorrowRequested')";
+        // A librarian is told of the puzzles asked for from their collection, never that there are more (organization-collections.md
+        // O30). Nothing of it theirs any more: "a puzzle", which was true
+        $toLibrarian = "(borrow_request.organization_id IS NOT NULL AND notification.type = 'BorrowRequested'"
+            . ' AND EXISTS (SELECT 1 FROM borrow_request_item item WHERE item.request_id = borrow_request.id AND item.librarians_read)'
+            . ' AND NOT ' . CollectionAccess::sqlOnTeam('borrow_request.organization_id', ':playerId') . ')';
+        $isForLibrarian = ClubsAskSql::isForLibrarian('item', ':playerId');
         $reactorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('np');
         $commenterIsPrivate = $this->privateProfileAccess->sqlIsPrivate('cp');
         $commentsForReader = self::commentsForReader('c', 'puzzle_solving_time');
@@ -2570,12 +2578,15 @@ SELECT * FROM (
         NULL::boolean AS partner_reader_listed,
         -- Borrow request fields
         borrow_request.id AS borrow_request_id,
-        (SELECT COUNT(item.id) FROM borrow_request_item item WHERE item.request_id = borrow_request.id)::int AS borrow_items_total,
+        (CASE WHEN {$toLibrarian}
+            THEN (SELECT GREATEST(COUNT(item.id), 1) FROM borrow_request_item item WHERE item.request_id = borrow_request.id AND {$isForLibrarian})
+            ELSE (SELECT COUNT(item.id) FROM borrow_request_item item WHERE item.request_id = borrow_request.id)
+        END)::int AS borrow_items_total,
         club.name AS borrow_organization_name,
         (SELECT COUNT(item.id) FROM borrow_request_item item WHERE item.request_id = borrow_request.id AND item.status IN ('yes', 'lent'))::int AS borrow_items_yes,
-        -- An organization's ask that waits for nobody any more: somebody else on the team answered (O25)
+        -- An organization's ask that waits for nobody any more: somebody else on the team answered (O25) - for a librarian, theirs
         (borrow_request.organization_id IS NOT NULL AND notification.type = 'BorrowRequested'
-            AND NOT EXISTS (SELECT 1 FROM borrow_request_item item WHERE item.request_id = borrow_request.id AND item.status = 'waiting')) AS borrow_is_settled,
+            AND NOT EXISTS (SELECT 1 FROM borrow_request_item item WHERE item.request_id = borrow_request.id AND item.status = 'waiting' AND (NOT {$toLibrarian} OR {$isForLibrarian}))) AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,

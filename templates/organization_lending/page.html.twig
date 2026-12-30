@@ -1,8 +1,9 @@
 {% extends 'base.html.twig' %}
 
-{# "Lending" of an organization, for its team (OrganizationLendingController, organization-collections.md O26): what waits for an
+{# "Lending" of an organization, for its team and a librarian who answers requests (OrganizationLendingController,
+   organization-collections.md O26, O30): what waits for an
    answer, what was promised and not handed over, what was answered lately. A part with nothing in it has no heading.
-   Variables: organization (OrganizationDetail), asks (OrganizationAsks), waiting, total (int, the numbers on the tabs) #}
+   Variables: organization (OrganizationDetail), desk (LoansDesk), asks (OrganizationAsks), waiting, total (int, the numbers on the tabs) #}
 
 {% block title %}{{ 'organization_lending.title'|trans }} – {{ organization.name }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
@@ -12,9 +13,7 @@
     {# As wide as on the tab "Lent out": nothing at the top moves when the tab changes #}
     <div class="row">
         <div class="col-xl-10">
-            {{ include('_back_button.html.twig', {url: path('organization_detail', {slug: organization.slug}), title: organization.name}, with_context = false) }}
-            {{ include('_page_head.html.twig', {title: 'organization_lending.title'|trans, facts: [organization.name]}, with_context = false) }}
-            {{ include('organization_lending/_lending_tabs.html.twig', {slug: organization.slug, tab: 'requests', waiting: waiting, total: total}, with_context = false) }}
+            {{ include('organization_lending/_top.html.twig', {organization: organization, desk: desk, chosen: null, tab: 'requests', waiting: waiting, total: total}, with_context = false) }}
         </div>
     </div>
     <div class="row pb-4">
@@ -24,7 +23,7 @@
                 {{ include('_nothing_here.html.twig', {
                     icon: 'lent',
                     title: 'organization_lending.nothing'|trans,
-                    text: 'organization_lending.nothing_text'|trans({'%organization%': organization.name}),
+                    text: (desk.isTeam ? 'organization_lending.nothing_text' : 'organization_lending.nothing_text_librarian')|trans({'%organization%': organization.name}),
                 }, with_context = false) }}
             {% endif %}
 
@@ -66,6 +65,7 @@
                                         {{ include('organization_lending/_puzzle.html.twig', {ask: ask, name_id: 'lending-puzzle-' ~ ask.itemId}, with_context = false) }}
                                         <strong class="d-block text-heading text-break">{{ 'organization_lending.for'|trans({'%name%': ask.askerDisplayName}) }}</strong>
                                         {% if ask.answer is not null %}<div class="d-flex">{{ include('borrow_requests/_answered_by.html.twig', {answer: ask.answer}, with_context = false) }}</div>{% endif %}
+                                        {% if ask.nobodyWrote %}<div class="fs-sm text-muted" data-testid="lending-nobody-wrote">{{ 'organization_lending.nobody_wrote'|trans }}</div>{% endif %}
                                         <div class="mt-1 mb-1 mb-md-0"><a class="link-button link-button--quiet fs-sm" href="{{ path('borrow_request_detail', {requestId: ask.requestId}) }}" aria-describedby="lending-puzzle-{{ ask.itemId }}">{{ 'organization_lending.open_request'|trans }}</a></div>
                                     </div>
                                     {# Out with somebody else: first it comes back #}

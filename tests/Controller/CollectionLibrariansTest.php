@@ -47,6 +47,7 @@ final class CollectionLibrariansTest extends WebTestCase
         'remove a librarian' => false,
         'answer a borrow request' => false,
         'show it to followers' => false,
+        'let librarians answer requests' => false,
         'hand over' => false,
         'detach' => false,
         'delete' => false,
@@ -754,6 +755,9 @@ final class CollectionLibrariansTest extends WebTestCase
 
         $post($collection . '/organization', ['_token' => $tokens['organization'], 'action' => 'followers', 'shownToFollowers' => '1']);
         $done['show it to followers'] = $this->database()->fetchOne('SELECT shown_to_followers FROM collection WHERE id = :id', ['id' => self::COLLECTION]) === true;
+
+        $post($collection . '/organization', ['_token' => $tokens['organization'], 'action' => 'librarians_answer', 'librariansAnswerRequests' => '1']);
+        $done['let librarians answer requests'] = $this->database()->fetchOne('SELECT librarians_answer_requests FROM collection WHERE id = :id', ['id' => self::COLLECTION]) === true;
 
         $post($collection . '/organization', ['_token' => $tokens['organization'], 'action' => 'hand_over', 'newHolderId' => self::TEAM]);
         $done['hand over'] = $this->database()->fetchOne('SELECT player_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]) === self::TEAM;

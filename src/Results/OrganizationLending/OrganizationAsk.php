@@ -36,6 +36,8 @@ final readonly class OrganizationAsk
         public bool $isOut,
         // How many people have an open ask of this puzzle, this one among them
         public int $openAskers,
+        // A yes that librarians may have given, and no chat with the asker yet
+        public bool $nobodyWrote = false,
     ) {
     }
 

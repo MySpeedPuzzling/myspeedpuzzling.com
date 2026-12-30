@@ -119,7 +119,7 @@ final class OrganizationDetailController extends AbstractController
             'organization' => $organization,
             'collections' => $collections,
             'is_collection_team' => $isCollectionTeam,
-            'lending_waiting' => $isCollectionTeam && $profile !== null ? $this->getOrganizationAsks->waitingFor($organization->id, $profile->playerId) : null,
+            'lending_waiting' => $isCollectionTeam && $profile !== null ? $this->getOrganizationAsks->waitingFor($organization->id, $profile->playerId, asLibrarian: false) : null,
             'page' => $page,
             'can_manage' => $canManage,
             'manage' => new ManageRef(ManageRef::KIND_ORGANIZATION, $organization->id, $organization->name),

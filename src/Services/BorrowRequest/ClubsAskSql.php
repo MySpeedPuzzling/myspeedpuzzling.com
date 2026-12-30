@@ -9,7 +9,8 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 
 /**
  * What the team of an organization reads of an ask of theirs beside the ask itself
- * (docs/features/collections/organization-collections.md O25) - on the request's page and on the page "Lending".
+ * (docs/features/collections/organization-collections.md O25) - on the request's page and on the page "Lending" - and which
+ * puzzles of an ask a librarian reads at all (O30).
  */
 readonly final class ClubsAskSql
 {
@@ -32,6 +33,26 @@ readonly final class ClubsAskSql
     }
 
     /**
+     * Boolean SQL, the one rule of what a librarian reads and answers (`$librarian`, an expression with the player's id): the
+     * puzzle was asked for from the very collection they look after now, its team lets librarians answer, whoever asked was
+     * told so, and no block stands between the two, in either direction. Never their own ask. Says nothing about the team, which
+     * reads every ask of the organization.
+     */
+    public static function isForLibrarian(string $item, string $librarian): string
+    {
+        $isBlocked = EventCollectionSql::isBlocked($librarian, "{$item}.asker_id");
+
+        return <<<SQL
+({$item}.librarians_read AND {$item}.asker_id <> {$librarian} AND EXISTS (
+        SELECT 1
+        FROM collection asked_from
+        JOIN collection_librarian looks_after ON looks_after.collection_id = asked_from.id AND looks_after.player_id = {$librarian}
+        WHERE asked_from.id = {$item}.collection_id AND asked_from.organization_id = {$item}.organization_id AND asked_from.librarians_answer_requests
+    ) AND NOT {$isBlocked})
+SQL;
+    }
+
+    /**
      * When it was answered (`$item`, a `borrow_request_item` alias). Lent without an answer before: recording the loan was it.
      */
     public static function answeredAt(string $item): string
@@ -41,16 +62,19 @@ readonly final class ClubsAskSql
 
     /**
      * The collection a yes is lent from: the one it was asked from while it still holds the puzzle, else the organization's
-     * first that does - NULL when none does, or while it is no yes.
+     * first that does - NULL when none does, or while it is no yes. A librarian (`$librarian`, the player's id in SQL) lends only
+     * from a collection they look after (O30).
      */
-    public static function lendFrom(string $item): string
+    public static function lendFrom(string $item, null|string $librarian = null): string
     {
+        $looksAfter = $librarian === null ? '' : " AND EXISTS (SELECT 1 FROM collection_librarian looks_after WHERE looks_after.collection_id = shelf.id AND looks_after.player_id = {$librarian})";
+
         return <<<SQL
 CASE WHEN {$item}.organization_id IS NOT NULL AND {$item}.status = 'yes' THEN (
                 SELECT shelf.id
                 FROM collection shelf
                 JOIN collection_item ci ON ci.collection_id = shelf.id AND ci.puzzle_id = {$item}.puzzle_id
-                WHERE shelf.organization_id = {$item}.organization_id
+                WHERE shelf.organization_id = {$item}.organization_id{$looksAfter}
                 ORDER BY shelf.id = {$item}.collection_id DESC NULLS LAST, shelf.id
                 LIMIT 1
             ) END

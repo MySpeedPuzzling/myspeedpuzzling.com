@@ -60,14 +60,17 @@ readonly final class GetBorrowRequests
     }
 
     /**
-     * Who answers a request: its owner, or any member of the team of the organization asked
-     * (docs/features/collections/organization-collections.md O14).
+     * Who answers a request: its owner, any member of the team of the organization asked
+     * (docs/features/collections/organization-collections.md O14), or a librarian something in it was asked of (O30).
      */
     private static function answeredBy(): string
     {
         $onTeam = CollectionAccess::sqlOnTeam('br.organization_id', ':viewerId');
 
-        return "(br.owner_id = :viewerId OR (br.organization_id IS NOT NULL AND {$onTeam}))";
+        $isForLibrarian = ClubsAskSql::isForLibrarian('asked', ':viewerId');
+
+        return "(br.owner_id = :viewerId OR (br.organization_id IS NOT NULL AND ({$onTeam}"
+            . " OR EXISTS (SELECT 1 FROM borrow_request_item asked WHERE asked.request_id = br.id AND {$isForLibrarian}))))";
     }
 
     /**
@@ -232,7 +235,17 @@ SQL,
         $name = $viewerRole === 'asker' ? "CASE WHEN {$isPrivate} THEN NULL ELSE cp.name END" : 'cp.name';
         $limit = self::LIMIT;
         $forTheClub = $onItsPage && $viewerRole === 'owner';
-        $clubsColumns = $forTheClub ? $this->clubsColumns($params['viewerId']) : '';
+        // A librarian reads what was asked for from their collection, and nothing says that there is more (O30)
+        $onTeam = CollectionAccess::sqlOnTeam('br.organization_id', ':viewerId');
+        $isLibrarian = $viewerRole === 'owner' ? "(br.organization_id IS NOT NULL AND NOT {$onTeam})" : 'false';
+        $theirs = $viewerRole === 'owner' ? "\n            AND (NOT {$isLibrarian} OR " . ClubsAskSql::isForLibrarian('item', ':viewerId') . ')' : '';
+        $theirChat = $viewerRole === 'owner' ? <<<SQL
+ AND (NOT {$isLibrarian} OR EXISTS (
+        SELECT 1 FROM conversation chat
+        WHERE chat.status = 'accepted' AND ((chat.initiator_id = :viewerId AND chat.recipient_id = br.asker_id) OR (chat.initiator_id = br.asker_id AND chat.recipient_id = :viewerId))
+    ))
+SQL : '';
+        $clubsColumns = $forTheClub ? $this->clubsColumns($params['viewerId'], $isLibrarian) : '';
         $clubsJoin = $forTheClub ? "        LEFT JOIN player answerer ON answerer.id = item.answered_by_id\n" : '';
 
         $query = <<<SQL
@@ -251,7 +264,8 @@ SELECT
     br.note,
     br.created_at,
     br.expires_at,
-    br.replied_at IS NOT NULL AS replied,
+    (br.replied_at IS NOT NULL{$theirChat}) AS replied,
+    {$isLibrarian} AS is_for_librarian,
     (
         SELECT json_agg(json_build_object(
             'item_id', item.id,
@@ -260,12 +274,13 @@ SELECT
             'pieces_count', p.pieces_count,
             'manufacturer_name', m.name,
             'image', CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END,
+            'librarians_read', item.librarians_read,
             'status', item.status{$clubsColumns}
         ) ORDER BY p.name, item.id)
         FROM borrow_request_item item
         JOIN puzzle p ON p.id = item.puzzle_id
         LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
-{$clubsJoin}        WHERE item.request_id = br.id
+{$clubsJoin}        WHERE item.request_id = br.id{$theirs}
     ) AS items
 FROM borrow_request br
 LEFT JOIN player cp ON cp.id = {$counterpartColumn}
@@ -275,7 +290,7 @@ ORDER BY br.created_at DESC, br.id DESC
 LIMIT {$limit}
 SQL;
 
-        /** @var list<array{request_id: string, asker_id: string, owner_id: null|string, organization_id: null|string, organization_name: null|string, organization_slug: null|string, counterpart_id: null|string, counterpart_name: null|string, counterpart_code: null|string, counterpart_avatar: null|string, counterpart_is_private: null|bool, note: null|string, created_at: string, expires_at: string, replied: bool, items: null|string}> $rows */
+        /** @var list<array{request_id: string, asker_id: string, owner_id: null|string, organization_id: null|string, organization_name: null|string, organization_slug: null|string, counterpart_id: null|string, counterpart_name: null|string, counterpart_code: null|string, counterpart_avatar: null|string, counterpart_is_private: null|bool, note: null|string, created_at: string, expires_at: string, replied: bool, is_for_librarian: bool, items: null|string}> $rows */
         $rows = $this->database
             ->executeQuery($query, [...$params, 'now' => $this->clock->now()->format('Y-m-d H:i:s')])
             ->fetchAllAssociative();
@@ -283,7 +298,7 @@ SQL;
         $itemsOf = [];
 
         foreach ($rows as $row) {
-            /** @var list<array{item_id: string, puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, status: string, answered_at?: null|string, answered_by_viewer?: bool, answered_by_name?: null|string, answered_by_code?: null|string, lend_from?: null|string, is_out?: bool}> $items */
+            /** @var list<array{item_id: string, puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, librarians_read: bool, status: string, answered_at?: null|string, answered_by_viewer?: bool, answered_by_name?: null|string, answered_by_code?: null|string, lend_from?: null|string, is_out?: bool}> $items */
             $items = $row['items'] !== null ? json_decode($row['items'], true, flags: JSON_THROW_ON_ERROR) : [];
             $itemsOf[$row['request_id']] = $items;
         }
@@ -327,10 +342,13 @@ SQL;
                         isViewer: $item['answered_by_viewer'] ?? false,
                         playerName: $item['answered_by_name'] ?? null,
                         playerCode: $item['answered_by_code'] ?? null,
+                        organizationName: $row['is_for_librarian'] ? $row['organization_name'] : null,
                     ) : null,
                     lendFromCollectionId: isset($secret[$item['puzzle_id']]) ? null : ($item['lend_from'] ?? null),
                     isLentOut: $item['is_out'] ?? false,
+                    librariansRead: $item['librarians_read'],
                 ), $items),
+                isForLibrarian: $row['is_for_librarian'],
             );
         }, $rows);
     }
@@ -338,23 +356,25 @@ SQL;
     /**
      * What the team of an organization reads of its own ask (organization-collections.md O25): who answered and when -
      * nobody is named who is private to the reader or has a block with them, as with "Added by" - and the collection a yes
-     * is lent from: the one it was asked from while it still holds the puzzle, else the organization's first that does. And whether the puzzle is out with somebody.
+     * is lent from: the one it was asked from while it still holds the puzzle, else the organization's first that does. And whether
+     * the puzzle is out with somebody. A librarian is named nobody but themselves, and lends from what they look after (O30).
      */
-    private function clubsColumns(string $viewerId): string
+    private function clubsColumns(string $viewerId, string $isLibrarian): string
     {
         $viewer = EventCollectionSql::viewer($viewerId);
         $isMasked = $this->clubsAskSql->isAnswererMasked($viewerId, 'answerer');
         $answeredAt = ClubsAskSql::answeredAt('item');
         $lendFrom = ClubsAskSql::lendFrom('item');
+        $librarianLendsFrom = ClubsAskSql::lendFrom('item', $viewer);
         $isOut = ClubsAskSql::isOut('item');
 
         return <<<SQL
 ,
             'answered_at', CASE WHEN br.organization_id IS NOT NULL THEN {$answeredAt} END,
             'answered_by_viewer', COALESCE(answerer.id = {$viewer}, false),
-            'answered_by_name', CASE WHEN NOT {$isMasked} THEN answerer.name END,
-            'answered_by_code', CASE WHEN NOT {$isMasked} THEN answerer.code END,
-            'lend_from', {$lendFrom},
+            'answered_by_name', CASE WHEN NOT {$isMasked} AND (answerer.id = {$viewer} OR NOT {$isLibrarian}) THEN answerer.name END,
+            'answered_by_code', CASE WHEN NOT {$isMasked} AND (answerer.id = {$viewer} OR NOT {$isLibrarian}) THEN answerer.code END,
+            'lend_from', CASE WHEN {$isLibrarian} THEN {$librarianLendsFrom} ELSE {$lendFrom} END,
             'is_out', {$isOut}
 SQL;
     }

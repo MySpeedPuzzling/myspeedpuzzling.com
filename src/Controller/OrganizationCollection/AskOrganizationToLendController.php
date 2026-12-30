@@ -118,6 +118,8 @@ final class AskOrganizationToLendController extends AbstractController
                     puzzlesByOrganization: [$organizationId => [$puzzle->puzzleId]],
                     organizationNotes: [$organizationId => $note !== '' ? $note : null],
                     collections: [$puzzle->puzzleId => $collection->id->toString()],
+                    // What the window said, not how the switch stands by now (O30)
+                    librariansReadFrom: $request->request->getBoolean('librariansRead') ? [$collection->id->toString()] : [],
                 ));
                 /** @var BorrowAskOutcome $outcome */
                 $outcome = $envelope->last(HandledStamp::class)?->getResult();
@@ -164,6 +166,7 @@ final class AskOrganizationToLendController extends AbstractController
             'puzzle' => $puzzle,
             'collection_id' => $collection->id->toString(),
             'organization_name' => $organizationName,
+            'librarians_read' => $collection->librariansAnswerRequests,
             'send_id' => $sendId,
             'return_url' => $returnUrl,
             'note' => $note,

@@ -10,7 +10,9 @@ use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\BorrowRequestNotFound;
 use SpeedPuzzling\Web\Message\SendBorrowRequestEmail;
+use SpeedPuzzling\Web\Query\GetLibrariansAsks;
 use SpeedPuzzling\Web\Repository\BorrowRequestRepository;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\BorrowRequest\BorrowRequestEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Services\EmailPreferencesLinkGenerator;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
@@ -47,6 +49,8 @@ readonly final class SendBorrowRequestEmailHandler
         private TranslatorInterface $translator,
         private ClockInterface $clock,
         private SecretPuzzleAccess $secretPuzzleAccess,
+        private GetLibrariansAsks $getLibrariansAsks,
+        private PlayerRepository $playerRepository,
     ) {
     }
 
@@ -62,6 +66,13 @@ readonly final class SendBorrowRequestEmailHandler
         $asker = $request->asker;
         // A club's ask goes to each member of its team on their own - still on the team when it is sent
         $owner = $request->organization === null ? $request->owner : $this->teamRecipient($request->organization, $message->recipientId);
+        $theirs = null;
+
+        // Or to a librarian: the puzzles of the collection they look after, and not a word of the others (O30)
+        if ($owner === null && $request->organization !== null && $message->recipientId !== null) {
+            $theirs = $this->getLibrariansAsks->itemIds($request->id->toString(), $message->recipientId);
+            $owner = $theirs !== [] ? $this->playerRepository->get($message->recipientId) : null;
+        }
 
         if ($owner === null) {
             return;
@@ -69,7 +80,8 @@ readonly final class SendBorrowRequestEmailHandler
 
         $waiting = array_values(array_filter(
             $this->borrowRequestRepository->itemsOf($request),
-            static fn (BorrowRequestItem $item): bool => $item->status === BorrowRequestItemStatus::Waiting,
+            static fn (BorrowRequestItem $item): bool => $item->status === BorrowRequestItemStatus::Waiting
+                && ($theirs === null || in_array($item->id->toString(), $theirs, true)),
         ));
 
         if ($waiting === [] || $owner->borrowRequestEmails === false) {
@@ -111,6 +123,7 @@ readonly final class SendBorrowRequestEmailHandler
                 'ownerName' => PlayerDisplayName::of($owner->name, $owner->code),
                 'askerName' => $askerName,
                 'organizationName' => $request->organization?->name,
+                'asLibrarian' => $theirs !== null,
                 'puzzles' => array_map(static fn (BorrowRequestItem $item): array => isset($secret[$item->puzzle->id->toString()]) ? $secretPuzzle : [
                     'image' => $item->puzzle->isImageHiddenAt($now) ? null : $item->puzzle->image,
                     'name' => $item->puzzle->name,

@@ -884,3 +884,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   list and its first rows in it. The server would need a second copy of the page's sorting that must never differ from the first.
 - **A page that is out of date says so and is not loaded again by itself:** somebody may be ticking rows, and a script that is older
   than the site would load for ever.
+
+### A librarian's yes, and then "Write to Anna" (30 December)
+
+- **What:** a librarian who answers for an organization stays on the request after a yes. The one main button there is "Write to
+  Anna", with "Anna then sees your name" under it. The asker reads that the organization will get in touch, until there is a chat.
+- **The problem:** a yes of the team opens a chat at once and so tells the asker who wrote. A librarian is a volunteer whom the
+  asker has never been told about.
+- **Why this one:** ours: whether to show their name is the librarian's own decision, made at the moment it happens. The main button, so that silence is
+  the exception and nobody waits for a puzzle they were promised.
+- **Turned down:** the chat at once, as for the team. A question before the yes ("may we show your name?"): one more step before every answer.

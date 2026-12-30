@@ -633,8 +633,25 @@ $puzzle-rows-compact-narrow: 312px;
             flex: 0 0 auto;
             width: 50%;
 
+            // The names of a line start on one height, the room of the shorter one is under it: no card holds it together here
             > .puzzle-row {
                 height: 100%;
+                align-items: start;
+                align-content: start;
+
+                // A flat or narrow picture in the middle of its square; the words may be higher than that
+                &:has(> .puzzle-row-picture) {
+                    grid-template-rows: var(--puzzle-row-picture) auto;
+                }
+
+                > .puzzle-row-picture {
+                    grid-row: 1;
+                    align-self: center;
+                }
+
+                > .puzzle-row-picture + .puzzle-row-body {
+                    grid-row: 1 / span 2;
+                }
             }
         }
 
@@ -676,11 +693,6 @@ $puzzle-rows-compact-narrow: 312px;
 
     @include two-plain-puzzle-rows {
         --#{$prefix}gutter-x: 1.25rem;
-
-        // The library's picture stands at the top beside the name, as in the cards from lg
-        > * > .puzzle-row:has(> .puzzle-row-cover) {
-            align-content: start;
-        }
     }
 
     @include media-breakpoint-up(lg) {

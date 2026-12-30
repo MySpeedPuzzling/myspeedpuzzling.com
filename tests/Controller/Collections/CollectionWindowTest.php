@@ -120,6 +120,26 @@ final class CollectionWindowTest extends WebTestCase
         self::assertCount(50, self::rowsOf($last));
     }
 
+    /** What is said above the list is about all of it, not about the rows in the page */
+    public function testTheNoticeOfAWishlistCountsTheWholeList(): void
+    {
+        $this->overrideFeatureFlagEnvValue('COLLECTION_WINDOW', 'everybody');
+        $this->fill(CollectionWindow::FROM, self::PLAYER);
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE collection SET type = 'wishlist' WHERE id = :id", ['id' => CollectionFixture::COLLECTION_PUBLIC]);
+        $database->executeStatement(
+            'UPDATE sell_swap_list_item SET published_on_marketplace = true, reserved = false, puzzle_id = (SELECT puzzle_id FROM collection_item WHERE player_id = :owner AND collection_id = :list ORDER BY id LIMIT 1) WHERE id = (SELECT id FROM sell_swap_list_item WHERE player_id <> :owner ORDER BY id LIMIT 1)',
+            ['owner' => self::PLAYER, 'list' => CollectionFixture::COLLECTION_PUBLIC],
+        );
+        // "Confirm your e-mail" would go before the offers
+        $database->executeStatement('UPDATE user_account SET email_verified_at = registered_at WHERE user_id = (SELECT user_id FROM player WHERE id = :id)', ['id' => self::PLAYER]);
+        TestingLogin::asPlayer($this->browser, self::PLAYER);
+        $page = $this->browser->request('GET', self::PLAYERS_COLLECTION);
+
+        self::assertCount(50, self::rowsOf($page));
+        self::assertStringStartsWith('1 of 300 puzzles on this list is on the marketplace right now.', $page->filter('[data-testid="wishlist-offers"]')->text());
+    }
+
     /**
      * @param non-empty-string $address
      */

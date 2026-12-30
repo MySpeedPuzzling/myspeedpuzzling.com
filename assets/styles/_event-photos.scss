@@ -75,8 +75,18 @@
     }
 }
 
+// The button stands beside the words while they keep the width of a long word, else under them: by the room, whatever the language
+.ep-card-main {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+    min-width: 0;
+}
+
 .ep-card-text {
-    // The text wraps, the button keeps its line - never past the card's edge on a phone
+    flex: 1 1 8.5rem;
     min-width: 0;
 }
 

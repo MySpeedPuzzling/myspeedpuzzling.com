@@ -87,6 +87,43 @@
     margin-top: .75rem;
   }
 
+  // One line in the room there always is above Save, over the button it belongs to. Empty it keeps its height. With the largest
+  // letters of the apps the words take two lines, and the room is there for both
+  .save-progress {
+    display: grid;
+    align-content: end;
+    margin: .625rem 0 0;
+    color: $ink;
+    font-size: .8125rem;
+    font-weight: $font-weight-medium;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+    text-align: center;
+
+    &:empty::before {
+      content: '\a0';
+    }
+
+    // Only the words grow there, no length does: hence the size by hand
+    :where([data-letters="165"], [data-letters="200"]) & {
+      min-height: calc(2.8em * var(--letters, 1));
+    }
+
+    @media (max-width: 359.98px) {
+      :where([data-letters="130"]) & {
+        min-height: calc(2.8em * var(--letters, 1));
+      }
+    }
+
+    @media (min-width: 576px) {
+      text-align: right;
+    }
+
+    + .form-end {
+      margin-top: .25rem;
+    }
+  }
+
   // "Not saved", "still saving": submit-prevention writes them right before the Save button, above it on every screen
   .form-end > :is([data-save-failed], [data-still-saving]) {
     flex: 0 0 100%;

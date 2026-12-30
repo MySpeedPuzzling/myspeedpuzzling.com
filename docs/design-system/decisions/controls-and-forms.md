@@ -31,7 +31,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   button keeps its width.
 - **The ring stands left of the words, not in their place,** ours: what was pressed can still be read. Only a small button and one with
   only an icon give their place to it, there is no room beside them.
-- **Saving a result keeps its words:** they say how far the photos are, which a ring cannot.
+- **Saving a result has it too** (30 December). It kept "Saving…" and "Uploading photos… 62%" in the button at first, because a ring cannot
+  say how far the photos are. A line above the button says that now, in room that is always there, so Save keeps its word and its place.
 - **Turned down:** other words ("Sending…"): every button needs its own in six languages, and the button changes its width. Only pale, as
   before.
 

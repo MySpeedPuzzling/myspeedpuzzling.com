@@ -105,7 +105,7 @@ async function run(input) {
                     <p data-result-photos-target="error"></p><div data-result-photos-target="refs"></div>
                 </div>
                 <div class="modal" id="pace" data-ppm-validator-target="modal"><p data-ppm-validator-target="warningMessage"></p></div>
-                <button data-submit-prevention-target="submit"><span data-submit-prevention-target="label">Save</span></button>
+                <button data-submit-prevention-target="submit">Save</button>
             </form>
         </div><a id="away" href="/en/messages">Messages</a>`);
     };

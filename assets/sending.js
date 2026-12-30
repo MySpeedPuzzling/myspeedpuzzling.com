@@ -13,7 +13,7 @@ const PHONE_BROWSER_MS = { ios: 10000, android: 20000 };
 
 // Used against the clock on an event's day: as they are until March 2027 (docs/TODO.md), some for good
 const LEFT_ALONE = 'body.links-as-before, [data-controller~="results-desk"], [data-controller~="participants-sheet"], [data-controller~="round-stopwatch"]';
-// Shows by itself that it works, and what went wrong: saving a result (submit_prevention_controller.js), a switch that turns at
+// Shows by itself that it works, and what went wrong: saving a result (submit_prevention_controller.js, the same ring), a switch that turns at
 // once (puzzle_toggles_controller.js), the pale numbers under Solo / Pairs / Teams (puzzle_kind_switch_controller.js), a sheet
 // being checked (results_import_check_controller.js)
 const TELLS_ITSELF = '[data-controller~="submit-prevention"], [data-puzzle-toggle], .puzzle-category-form, [data-controller~="results-import-check"] form';

@@ -236,7 +236,7 @@ The scripts hold on to more than names and ids, so look here before something mo
 | `.field-group` blocks with `data-puzzle-add-form-target` | `puzzle-add-form` hides them with `d-none` per mode. The own fields stand right before `commonSection`: a sibling rule hides them |
 | the label of the day | the same script toggles its class `required`: star in Speed, "optional" in Relax (`FieldMark::Changes`) |
 | the words of "Time" | `unfinished-result` writes them with `textContent` and toggles `required` on them, so its target is a span inside the name (`script_words` of `form/_label`); the star stands beside it |
-| the Save button | `submit-prevention` writes "not saved" and "still saving" right before it: a full row of `.form-end` |
+| the Save button | `submit-prevention` turns its ring and writes "not saved" and "still saving" right before it: a full row of `.form-end`; how far the photos are stands in `.save-progress` above |
 | `.file-drop-area`, `.file-drop-input` | upload state after it, "cannot be read" before it |
 
 A question that belongs to one field ("Did you mean Ravensburger?") is plain words right under it, the answers underlined and 44 px

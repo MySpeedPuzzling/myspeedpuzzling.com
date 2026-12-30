@@ -13,6 +13,11 @@
     </a>
 </li>
 <li>
+    <a class="dropdown-item" href="{{ path('only_a_puzzle', {for: 'offer'}) }}">
+        {{ include('action_list/_line.html.twig', {icon: 'offer', label: 'puzzle_add.more.offer'|trans, note: 'puzzle_add.more.offer_note'|trans, members: not is_member}, with_context = false) }}
+    </a>
+</li>
+<li>
     <a class="dropdown-item" href="{{ path('multiscan') }}">
         {{ include('action_list/_line.html.twig', {icon: 'bi-upc-scan', label: 'puzzle_add.more.scan'|trans, note: 'puzzle_add.more.scan_note'|trans, members: not is_member}, with_context = false) }}
     </a>

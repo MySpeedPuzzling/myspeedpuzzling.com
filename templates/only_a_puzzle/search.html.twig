@@ -3,21 +3,27 @@
 {#
     "Only a puzzle", first the search (docs/features/data-import/unlisted-puzzles.md "Added by hand"): a tap on a found puzzle
     opens its page, "None of these, add it as new" the form. The typed name never stands in an address.
+    With `for` ("Offer a puzzle") the same search leads to the offer of the puzzle; for members only.
 #}
 
 {% set hide_comparison_launcher = true %}
 
-{% block title %}{{ 'only_a_puzzle.title'|trans }}{% endblock %}
+{% set heading = (for ? 'puzzle_add.more.offer' : 'only_a_puzzle.title')|trans %}
+
+{% block title %}{{ heading }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
 {{ include('_page_crumbs.html.twig', {levels: [{name: 'puzzle_add.title'|trans, url: path('puzzle_add')}]}) }}
 
 <div class="mx-auto" style="max-width: 624px;" data-testid="only-a-puzzle-page">
-    {{ include('_page_head.html.twig', {title: 'only_a_puzzle.title'|trans}, with_context = false) }}
-    <p class="text-muted">{{ 'only_a_puzzle.intro'|trans }}</p>
+    {{ include('_page_head.html.twig', {title: heading}, with_context = false) }}
+    {% if locked %}
+        {{ include('members_only/_glass.html.twig', {feature: 'sell_swap', size: 'tall', testid: 'offer-locked'}, with_context = false) }}
+    {% else %}
+    <p class="text-muted">{{ (for ? 'only_a_puzzle.offer.intro' : 'only_a_puzzle.intro')|trans }}</p>
 
-    <form action="{{ path('only_a_puzzle', {who: who}) }}" method="post" role="search" class="mb-3">
+    <form action="{{ path('only_a_puzzle', {who: who, for: for}) }}" method="post" role="search" class="mb-3">
         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\Unlisted\\OnlyAPuzzlePage::CSRF_TOKEN_ID')) }}">
         <label for="only-a-puzzle-search" class="visually-hidden">{{ 'only_a_puzzle.search_label'|trans }}</label>
         <div class="d-flex gap-2">
@@ -37,6 +43,7 @@
                     <li>
                         {{ include('puzzle/_row_compact.html.twig', {
                             puzzle_id: puzzle.puzzleId,
+                            href: for ? path('sellswap_add', {puzzleId: puzzle.puzzleId}) : null,
                             name: puzzle.name,
                             names: puzzle.alternativeNames,
                             image: puzzle.image,
@@ -51,10 +58,11 @@
         {% else %}
             <p class="text-muted" role="status" data-testid="only-a-puzzle-nothing">{{ 'only_a_puzzle.nothing_found'|trans }}</p>
         {% endif %}
-        <a href="{{ path('only_a_puzzle_new', {who: who}) }}" class="add-as-new" rel="nofollow" data-testid="only-a-puzzle-new">
+        <a href="{{ path('only_a_puzzle_new', {who: who, for: for}) }}" class="add-as-new" rel="nofollow" data-testid="only-a-puzzle-new">
             <span class="add-as-new-icon">{{ own_icon('plus') }}</span>
             <span class="add-as-new-words"><span>{{ (found is empty ? 'only_a_puzzle.add_as_new' : 'only_a_puzzle.none_of_these')|trans }}</span><strong>{{ typed }}</strong></span>
         </a>
+    {% endif %}
     {% endif %}
 </div>
 {% endblock %}

@@ -9,6 +9,7 @@ use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\CopyPhotos\CopyPhotoUrls;
 use SpeedPuzzling\Web\Services\Unlisted\OnlyAPuzzlePage;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\ExifPhotos;
 use SpeedPuzzling\Web\Tests\MessageHandler\DataImport\UnlistedScenario;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -30,6 +31,8 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
     private const string NEW = '/en/only-a-puzzle/new';
     private const string ONLY_ME = self::NEW . '?who=' . OnlyAPuzzlePage::ONLY_ME;
 
+    private const string OFFER = self::SEARCH . '?for=' . OnlyAPuzzlePage::OFFER;
+
     private KernelBrowser $browser;
     private Connection $database;
 
@@ -46,7 +49,7 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         $lines = $this->browser->request('GET', '/en/puzzle-add')->filter('.page-head .action-list .dropdown-item');
 
         self::assertSame(
-            ['Only a puzzle', 'Stopwatch', 'Scan several puzzles', 'Many results at once', 'An event'],
+            ['Only a puzzle', 'Stopwatch', 'Offer a puzzle', 'Scan several puzzles', 'Many results at once', 'An event'],
             $lines->each(static fn (Crawler $line): string => trim((string) $line->filter('.action-list-words')->getNode(0)?->firstChild?->textContent)),
         );
         self::assertSame(self::SEARCH, $lines->first()->attr('href'));
@@ -189,6 +192,58 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         // A guest signs in first
         $this->browser->request('GET', self::NEW);
         self::assertResponseRedirects();
+    }
+
+    /**
+     * "Offer a puzzle": the same search leads to the offer of the puzzle, and one that is not there is added for everybody first
+     */
+    public function testAnOfferStartsWithTheSearchAndNeverWithAPrivatePuzzle(): void
+    {
+        $known = $this->seedCataloguePuzzle('Zq Offered Lagoon', 500, $this->seedBrand('Zqoffered'));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $this->browser->request('GET', self::OFFER);
+        self::assertSame('Offer a puzzle', $crawler->filter('h1')->text());
+        $form = $crawler->filter('[data-testid="only-a-puzzle-page"] form');
+        self::assertSame(self::OFFER, $form->attr('action'));
+        $token = (string) $form->filter('input[name="_token"]')->attr('value');
+
+        $crawler = $this->browser->request('POST', self::OFFER, ['_token' => $token, 'search' => 'Zq Offered Lagoon']);
+        self::assertSame('/en/sell-swap/' . $known . '/add', $crawler->filter('[data-testid="only-a-puzzle-found"] a.puzzle-row-name')->first()->attr('href'));
+        self::assertSame(self::NEW . '?for=offer', $crawler->filter('[data-testid="only-a-puzzle-new"]')->attr('href'));
+
+        // A new one: nobody is asked who can see it, also not by an address that says so
+        foreach ([self::NEW . '?for=offer', self::NEW . '?who=me&for=offer'] as $address) {
+            $crawler = $this->browser->request('GET', $address);
+            self::assertSame('Offer a puzzle', $crawler->filter('h1')->text());
+            self::assertCount(0, $crawler->filter('input[name="who"], [data-testid="only-a-puzzle-own-form"]'));
+            self::assertNull($crawler->filter('[data-who="everybody"]')->attr('hidden'));
+        }
+
+        // The one that is there after all is offered too, not only shown
+        $fields = [...$this->fieldsOf($crawler, 'only-a-puzzle-everybodys-form'), 'catalogue' => ['name' => 'Zq Offered Lagoon', 'brand' => 'Zqoffered', 'piecesCount' => '500', 'ean' => '']];
+        $action = (string) $crawler->filter('[data-testid="only-a-puzzle-everybodys-form"]')->attr('action');
+        $crawler = $this->browser->request('POST', $action, $fields, ['catalogue' => ['photo' => self::photo()]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('/en/sell-swap/' . $known . '/add', $crawler->filter('[data-testid="only-a-puzzle-already-there"] a.puzzle-row-name')->attr('href'));
+
+        // Saved: straight on to the offer of the new puzzle
+        $this->browser->request('POST', $action, [...$fields, 'catalogue' => [...$fields['catalogue'], 'name' => 'Zq Offered Meadow']], ['catalogue' => ['photo' => self::photo()]]);
+        self::assertResponseRedirects('/en/sell-swap/' . $fields['new_puzzle_id'] . '/add');
+        $crawler = $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Zq Offered Meadow', $crawler->filter('main, body')->first()->text());
+        self::assertCount(1, $crawler->filter('form[action="/en/sell-swap/' . $fields['new_puzzle_id'] . '/add"]'));
+        self::assertStringContainsString('Everybody sees your new puzzle now.', $crawler->filter('[data-flash="info"]')->text());
+
+        // Without a membership: what members get, before anything is typed
+        TestingLogin::asPlayer($this->browser, $this->seedPairingPlayer('alone-no-member')->id->toString());
+        $crawler = $this->browser->request('GET', self::OFFER);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="offer-locked"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="only-a-puzzle-search"]'));
+        $this->browser->request('POST', $action, $fields, ['catalogue' => ['photo' => self::photo()]]);
+        self::assertResponseRedirects(self::OFFER);
     }
 
     /**

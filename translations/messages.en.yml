@@ -627,6 +627,8 @@ puzzle_add:
     more:
         only_a_puzzle: "No time, no collection"
         stopwatch: "Time yourself now"
+        offer: "Offer a puzzle"
+        offer_note: "Sell, swap or give it away"
         scan: "Scan several puzzles"
         scan_note: "Box after box, then one action for all"
         many: "Many results at once"
@@ -17246,6 +17248,9 @@ only_a_puzzle:
     already_yours: "You have this puzzle already."
     saved_now: "Saved just now"
     add_button: "Add a puzzle"
+    offer:
+        intro: "Sell it, swap it or give it away. Which puzzle is it?"
+        first_the_database: "First it goes into the puzzle database, with a photo of its box. Then you fill in your offer."
     who:
         question: "Who can see it?"
         everybody: "Everybody"

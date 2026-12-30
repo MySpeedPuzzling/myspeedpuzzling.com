@@ -46,6 +46,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * - **Only me** (`?who=me`): the player's own unlisted puzzle with its private picture - AddUnlistedPuzzle. Then their list
  *   "Unlisted puzzles", the new one first.
  *
+ * On the way to an offer (`?for=offer`) nothing is asked: it is for everybody, and the offer's form comes after it.
+ *
  * Two forms on one page, each with its own fields and rules; only the chosen one is shown and sent. Which one it is stands in
  * the address (only `me` is Only me), so a request too large to arrive with its fields still knows. The id of the new puzzle
  * travels with the form: sent again, it makes nothing twice.
@@ -73,6 +75,13 @@ final class NewOnlyAPuzzleController extends AbstractController
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(Request $request): Response
     {
+        $forAnOffer = $this->page->isForAnOffer();
+
+        if ($forAnOffer && $this->page->mayOffer() === false) {
+            // There it says that offers are for members
+            return $this->redirectToRoute('only_a_puzzle', ['for' => OnlyAPuzzlePage::OFFER]);
+        }
+
         $forEverybody = $this->page->isOnlyForMe() === false;
         $submittedId = $request->request->getString('new_puzzle_id');
         $newPuzzleId = Uuid::isValid($submittedId) ? Uuid::fromString($submittedId) : Uuid::uuid7();
@@ -131,6 +140,7 @@ final class NewOnlyAPuzzleController extends AbstractController
         $keptPhoto = $this->formPhotoStash->keep($form, $restored, $signedInId)['photo'] ?? null;
         $response = $this->render('only_a_puzzle/new.html.twig', [
             'for_everybody' => $forEverybody,
+            'for' => $forAnOffer ? OnlyAPuzzlePage::OFFER : null,
             'own_form' => $ownForm->createView(),
             'everybodys_form' => UnlistedCatalogueProposalFormType::viewOf($everybodysForm, $forEverybody ? $keptPhoto : null),
             'kept_photo' => $keptPhoto,
@@ -231,7 +241,7 @@ final class NewOnlyAPuzzleController extends AbstractController
 
         $this->addFlash('info', $this->translator->trans('flashes.new_puzzle_public'));
 
-        return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $newPuzzleId->toString()]);
+        return $this->redirectToRoute($this->page->isForAnOffer() ? 'sellswap_add' : 'puzzle_detail', ['puzzleId' => $newPuzzleId->toString()]);
     }
 
     /**

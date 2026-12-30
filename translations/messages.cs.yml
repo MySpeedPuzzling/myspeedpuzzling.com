@@ -604,6 +604,8 @@ puzzle_result:
   more:
     only_a_puzzle: "Bez času a bez sbírky"
     stopwatch: "Změř si čas hned teď"
+    offer: "Nabídnout puzzle"
+    offer_note: "Prodej, vyměň nebo daruj"
     scan: "Skenovat více puzzlí"
     scan_note: "Krabice za krabicí, pak jedna akce pro všechny"
     many: "Mnoho výsledků najednou"
@@ -17000,6 +17002,9 @@ only_a_puzzle:
     already_yours: "Toto puzzle už máš."
     saved_now: "Právě uloženo"
     add_button: "Přidat puzzle"
+    offer:
+        intro: "Prodej ho, vyměň nebo daruj. Které puzzle to je?"
+        first_the_database: "Nejdřív se přidá do databáze puzzle, s fotkou krabice. Pak vyplníš svou nabídku."
     who:
         question: "Kdo ho uvidí?"
         everybody: "Všichni"

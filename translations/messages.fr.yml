@@ -600,6 +600,8 @@ sending:
   more:
     only_a_puzzle: "Sans temps et sans collection"
     stopwatch: "Chronométrez-vous maintenant"
+    offer: "Proposer un puzzle"
+    offer_note: "Vendez-le, échangez-le ou donnez-le"
     scan: "Scanner plusieurs puzzles"
     scan_note: "Boîte après boîte, puis une action pour tous"
     many: "Beaucoup de résultats d'un coup"
@@ -16996,6 +16998,9 @@ only_a_puzzle:
     already_yours: "Vous avez déjà ce puzzle."
     saved_now: "Enregistré à l'instant"
     add_button: "Ajouter un puzzle"
+    offer:
+        intro: "Vendez-le, échangez-le ou donnez-le. Quel puzzle est-ce ?"
+        first_the_database: "Il va d'abord dans la base de données de puzzles, avec une photo de sa boîte. Ensuite, vous remplissez votre offre."
     who:
         question: "Qui peut le voir ?"
         everybody: "Tout le monde"

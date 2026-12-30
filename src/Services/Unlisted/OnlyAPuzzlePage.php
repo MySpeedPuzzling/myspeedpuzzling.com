@@ -27,6 +27,8 @@ readonly final class OnlyAPuzzlePage
     public const string CSRF_TOKEN_ID = 'only_a_puzzle';
     /** `?who=me`, the rare answer to "Who can see it?": anything else in the address is Everybody */
     public const string ONLY_ME = 'me';
+    /** `?for=offer`, "Offer a puzzle": the same search and the same form for everybody, on the way to the offer of the puzzle */
+    public const string OFFER = 'offer';
     /** The puzzle just kept for the player alone: the list shows it first and says so, once */
     public const string SAVED_FLASH = 'only_a_puzzle.saved';
     private const string TYPED_KEY = 'only_a_puzzle.typed';
@@ -48,7 +50,21 @@ readonly final class OnlyAPuzzlePage
 
     public function isOnlyForMe(): bool
     {
-        return $this->requestStack->getCurrentRequest()?->query->getString('who') === self::ONLY_ME;
+        // An offer is for others: a puzzle only its player sees cannot have one
+        return $this->isForAnOffer() === false && $this->requestStack->getCurrentRequest()?->query->getString('who') === self::ONLY_ME;
+    }
+
+    public function isForAnOffer(): bool
+    {
+        return $this->requestStack->getCurrentRequest()?->query->getString('for') === self::OFFER;
+    }
+
+    /**
+     * Offers are for members
+     */
+    public function mayOffer(): bool
+    {
+        return $this->retrieveLoggedUserProfile->getProfile()->activeMembership ?? false;
     }
 
     /**

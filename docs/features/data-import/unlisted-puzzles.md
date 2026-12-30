@@ -147,6 +147,9 @@ Jan's pick 2026-12-29 (lab `ponly` a): a puzzle without a time and without a col
   - **Everybody** → the add form's `AddPuzzle`, unchanged: public at once, a moderator checks it. Just before it, the
     exact pairing rules look once more ("Is it one of these?") with the brand, pieces and barcode; sent again, it is added.
   - No daily limit; a limiter (`only_a_puzzle`, 120 an hour) stops a script.
+- **"Offer a puzzle"** (the third line behind the same ⋯, for members): the same two pages with `?for=offer` and their own heading. A tap on a
+  found puzzle opens the form of its offer (`sellswap_add`, unchanged); one that is not there is added for Everybody first and
+  its offer comes right after. Nothing asks who can see it, and `who=me` is not heard: a private puzzle cannot be offered.
 - **Its picture**: one, optional, stored like the photos of a player's copy (`CopyPhotoStorage`, `private/copies/<player>/`,
   re-encoded without its metadata), shown through a presigned address (15 min) on pages answered `private, no-store`. The
   files go with the puzzle ("Remove") and with the account. `GetStoredFileReferences` knows both columns: without it the daily

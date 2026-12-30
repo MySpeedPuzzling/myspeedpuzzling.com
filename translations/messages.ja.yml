@@ -555,6 +555,8 @@ sending:
   more:
     only_a_puzzle: "タイムもコレクションもなし"
     stopwatch: "今すぐタイムを計る"
+    offer: "パズルを出品する"
+    offer_note: "売る・交換する・譲る"
     scan: "複数のパズルをスキャン"
     scan_note: "箱を次々にスキャンして、まとめて操作"
     many: "たくさんの記録をまとめて"
@@ -16992,6 +16994,9 @@ only_a_puzzle:
     already_yours: "このパズルはすでにあります。"
     saved_now: "保存しました"
     add_button: "パズルを追加"
+    offer:
+        intro: "売る、交換する、譲る。どのパズルですか？"
+        first_the_database: "まず箱の写真と一緒にパズルデータベースに登録されます。そのあと出品の内容を入力します。"
     who:
         question: "誰が見られますか？"
         everybody: "全員"

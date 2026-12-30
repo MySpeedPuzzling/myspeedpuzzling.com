@@ -553,6 +553,8 @@ sending:
   more:
     only_a_puzzle: "Ohne Zeit und ohne Sammlung"
     stopwatch: "Stoppe jetzt deine Zeit"
+    offer: "Ein Puzzle anbieten"
+    offer_note: "Verkaufen, tauschen oder verschenken"
     scan: "Mehrere Puzzles scannen"
     scan_note: "Schachtel für Schachtel, dann eine Aktion für alle"
     many: "Viele Ergebnisse auf einmal"
@@ -17001,6 +17003,9 @@ only_a_puzzle:
     already_yours: "Dieses Puzzle hast du schon."
     saved_now: "Gerade gespeichert"
     add_button: "Puzzle hinzufügen"
+    offer:
+        intro: "Verkaufe, tausche oder verschenke es. Welches Puzzle ist es?"
+        first_the_database: "Zuerst kommt es in die Puzzle-Datenbank, mit einem Foto der Schachtel. Dann füllst du dein Angebot aus."
     who:
         question: "Wer kann es sehen?"
         everybody: "Alle"

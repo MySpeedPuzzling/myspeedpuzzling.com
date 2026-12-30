@@ -56,6 +56,9 @@ final class OnlyAPuzzleController extends AbstractController
             'searched' => $searched,
             // From "Unlisted puzzles": the form opens with "Only me"
             'who' => $this->page->isOnlyForMe() ? OnlyAPuzzlePage::ONLY_ME : null,
+            // "Offer a puzzle": a tap on a found one opens its offer
+            'for' => $this->page->isForAnOffer() ? OnlyAPuzzlePage::OFFER : null,
+            'locked' => $this->page->isForAnOffer() && $this->page->mayOffer() === false,
             'too_short' => $searched && GetImportPuzzleScreen::isSearchable($typed) === false,
             'found' => $searched ? $this->page->search($typed) : [],
         ], new Response(status: $searched ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));

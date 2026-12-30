@@ -3,14 +3,16 @@
 {#
     "Only a puzzle", a new one (docs/features/data-import/unlisted-puzzles.md "Added by hand"): who can see it decides which of
     the two forms is shown (only_a_puzzle_controller.js) and sent. What was typed goes along to the other one, and so does the
-    photo: the line under it says who will see it.
+    photo: the line under it says who will see it. With `for` ("Offer a puzzle") nothing is asked: it is for everybody.
 #}
 
 {% set hide_comparison_launcher = true %}
 {% form_theme own_form 'form/fields.html.twig' %}
 {% form_theme everybodys_form 'form/fields.html.twig' %}
 
-{% block title %}{{ 'only_a_puzzle.title'|trans }}{% endblock %}
+{% set heading = (for ? 'puzzle_add.more.offer' : 'only_a_puzzle.title')|trans %}
+
+{% block title %}{{ heading }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% macro hidden_fields(new_puzzle_id, looked_at) %}
@@ -29,21 +31,25 @@
 {% block content %}
 {{ include('_page_crumbs.html.twig', {levels: [
     {name: 'puzzle_add.title'|trans, url: path('puzzle_add')},
-    {name: 'only_a_puzzle.title'|trans, url: path('only_a_puzzle')},
+    {name: heading, url: path('only_a_puzzle', {for: for})},
 ]}) }}
 
 <div class="mx-auto" style="max-width: 624px;" data-controller="only-a-puzzle" data-testid="only-a-puzzle-new-page">
-    {{ include('_page_head.html.twig', {title: 'only_a_puzzle.title'|trans}, with_context = false) }}
+    {{ include('_page_head.html.twig', {title: heading}, with_context = false) }}
 
     {% if notice is not null %}
         <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: notice}, with_context = false) }}</div>
     {% endif %}
 
+    {% if for %}
+    <p class="text-muted">{{ 'only_a_puzzle.offer.first_the_database'|trans }}</p>
+    {% else %}
     <fieldset class="field" data-action="change->only-a-puzzle#choose">
         {{ include('form/_label.html.twig', {words: 'only_a_puzzle.who.question'|trans, tag: 'legend'}, with_context = false) }}
         {{ include('form/_choice.html.twig', {kind: 'circle', id: 'who-everybody', name: 'who', value: 'everybody', checked: for_everybody, words: 'only_a_puzzle.who.everybody'|trans, help: 'only_a_puzzle.who.everybody_help'|trans, help_stays: true}, with_context = false) }}
         {{ include('form/_choice.html.twig', {kind: 'circle', id: 'who-me', name: 'who', value: 'me', checked: not for_everybody, words: 'only_a_puzzle.who.only_me'|trans, help: 'only_a_puzzle.who.only_me_help'|trans, help_stays: true}, with_context = false) }}
     </fieldset>
+    {% endif %}
 
     <div data-only-a-puzzle-target="form" data-who="everybody"{{ for_everybody ? '' : ' hidden' }}>
         {% if already_there is not empty %}
@@ -52,13 +58,13 @@
                 <ul class="puzzle-rows-compact list-unstyled mb-2">
                     {% for puzzle in already_there %}
                         {% set count %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset %}
-                        <li>{{ include('puzzle/_row_compact.html.twig', {puzzle_id: puzzle.puzzleId, name: puzzle.name, names: puzzle.alternativeNames, image: puzzle.image, ratio: puzzle.imageRatio, brand: puzzle.brandName, meta: [count, puzzle.brandName]}, with_context = false) }}</li>
+                        <li>{{ include('puzzle/_row_compact.html.twig', {puzzle_id: puzzle.puzzleId, href: for ? path('sellswap_add', {puzzleId: puzzle.puzzleId}) : null, name: puzzle.name, names: puzzle.alternativeNames, image: puzzle.image, ratio: puzzle.imageRatio, brand: puzzle.brandName, meta: [count, puzzle.brandName]}, with_context = false) }}</li>
                     {% endfor %}
                 </ul>
                 <p class="fs-sm text-muted mb-0">{{ 'only_a_puzzle.another_one'|trans({'%button%': 'unlisted_puzzles.catalogue.button'|trans}) }}</p>
             </div>
         {% endif %}
-        {{ form_start(everybodys_form, {action: path('only_a_puzzle_new'), attr: {'data-testid': 'only-a-puzzle-everybodys-form'}}) }}
+        {{ form_start(everybodys_form, {action: path('only_a_puzzle_new', {for: for}), attr: {'data-testid': 'only-a-puzzle-everybodys-form'}}) }}
             {{ _self.hidden_fields(new_puzzle_id, looked_at) }}
             {{ form_errors(everybodys_form) }}
             {{ include('form/_fill_in.html.twig', {form: everybodys_form}, with_context = false) }}
@@ -74,6 +80,7 @@
         {{ form_end(everybodys_form) }}
     </div>
 
+    {% if not for %}
     <div data-only-a-puzzle-target="form" data-who="me"{{ for_everybody ? ' hidden' }}>
         {{ form_start(own_form, {action: path('only_a_puzzle_new', {who: constant('SpeedPuzzling\\Web\\Services\\Unlisted\\OnlyAPuzzlePage::ONLY_ME')}), attr: {'data-testid': 'only-a-puzzle-own-form'}}) }}
             {{ _self.hidden_fields(new_puzzle_id, '') }}
@@ -86,5 +93,6 @@
             {{ include('form/_end.html.twig', {main: 'only_a_puzzle.form.save_for_me'|trans, form: own_form}, with_context = false) }}
         {{ form_end(own_form) }}
     </div>
+    {% endif %}
 </div>
 {% endblock %}

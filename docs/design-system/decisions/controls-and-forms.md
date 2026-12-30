@@ -688,6 +688,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one** (ours): with normal letters nothing moves, the link stays beside a name of two lines as before.
 - **Turned down:** the link under the name whenever both do not fit on one line. It would move links on many pages that are fine today.
 
+### Buttons beside a page's name and a notice, with large letters (30 December, being built)
+
+- **What:** where the first button of a page has no room for its words beside the others as round ones, the others go under it, all
+  together; each keeps its word where it has room. A button beside the title ("Manage my offers") goes under the title the same way.
+  In a notice the words and the button go under the icon as soon as their longest word has no room beside it.
+- **The problem:** with letters twice as big "Requests" was "Re…" and "Upcoming events" broke in the middle of both words. In
+  German it began at letters a quarter bigger: "Puzzle hinzu…".
+- **Why this one:** ours: whole words, and only where they do not fit. The word decides, not a width, so it holds in every language.
+  With normal letters nothing moves.
+- **Turned down:** the first button on a line of its own on every phone with large letters (two rows where one is enough); smaller
+  letters in buttons (somebody asked their phone for large ones); the words cut at a hyphen (half a button's name); the others always
+  round with large letters (in the apps "Edit" and "Scan" have room and lost their words, "New" lay over the scanner's icon).
+
 ### Folds (`fold`, `dfold`, 23 December, live)
 
 - **What:** one list of lines, an arrow that turns; one column in the middle on a computer. "The Fold Rule".

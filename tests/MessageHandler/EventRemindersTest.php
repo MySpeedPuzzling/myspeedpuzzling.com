@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\SendEventReminders;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PushCategory;
 use Symfony\Component\DomCrawler\Crawler;
@@ -30,7 +31,7 @@ final class EventRemindersTest extends RoundRegistrationTestCase
 
         $this->byRound([]);
         $this->choose(self::REGULAR, [self::FIRST, self::SECOND]);
-        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = NOW() WHERE competition_id = ? AND player_id IS DISTINCT FROM ?', [self::EVENT, self::REGULAR]);
+        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE competition_id = ? AND player_id IS DISTINCT FROM ?', [self::EVENT, self::REGULAR]);
         $this->event("date_from = '2026-10-15', date_to = '2026-10-15'");
         $this->round(self::FIRST, "timezone = 'Europe/Prague', starts_at = '2026-10-15 08:00:00', day_known = true, start_time_known = true");
         $this->round(self::SECOND, "timezone = 'Europe/Prague', starts_at = '2026-10-15 12:00:00', day_known = true, start_time_known = true");
@@ -98,7 +99,7 @@ final class EventRemindersTest extends RoundRegistrationTestCase
             ["UPDATE competition_round SET stopwatch_status = 'stopped' WHERE id = ?", 'UPDATE competition_round SET stopwatch_status = NULL WHERE id = ?', self::FIRST],
             ['UPDATE competition SET is_draft = true WHERE id = ?', 'UPDATE competition SET is_draft = false WHERE id = ?', self::EVENT],
             ["UPDATE competition_participant SET registration_status = 'waitlisted' WHERE id = ?", 'UPDATE competition_participant SET registration_status = NULL WHERE id = ?', $this->rowOf(self::REGULAR)],
-            ['UPDATE competition_participant SET deleted_at = NOW() WHERE id = ?', 'UPDATE competition_participant SET deleted_at = NULL WHERE id = ?', $this->rowOf(self::REGULAR)],
+            ['UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = ?', 'UPDATE competition_participant SET deleted_at = NULL WHERE id = ?', $this->rowOf(self::REGULAR)],
             ] as [$break, $repair, $id]
         ) {
             $this->change($break, $id);

@@ -847,6 +847,7 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 
 - **Feature:** the same for the page "Unsolved puzzles" of the player themself, from 300 rows on (`docs/design-system/long-lists.md` "The unsolved puzzles the same way")
 - **Switch:** `UnsolvedWindow::rowsOf()` - `UNSOLVED_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. A guest and a visitor have every row in the page whatever it says
+- **Why a switch of its own:** as `SOLVED_WINDOW`; it is the only one of these lists where one puzzle may have two rows
 - **Status: admins** (30 December 2026). `unsolved_list_data` and `unsolved_list_rows` answer the owner alone, switch or not; `unsolved_puzzles_print` prints everybody's own list
 - **Kill switch:** `UNSOLVED_WINDOW=nobody`; the next page has every row again
 - **Remove when:** it has been open for everybody for a few weeks

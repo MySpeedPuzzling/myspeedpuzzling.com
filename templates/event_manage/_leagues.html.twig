@@ -1,0 +1,17 @@
+{#
+    The way to a league and straight to its table: two rows for each, on an event's Overview and on the page of a series
+    with one league. Variables: leagues (list of what has id, name and seasonWord), all of them the viewer's to open
+    (LEAGUE_MANAGE).
+#}
+<section class="mng-section" id="event-leagues" data-event-leagues>
+    {{ include('organizer/_section_head.html.twig', {title: 'event_manage.leagues.title'|trans({'%count%': leagues|length})}, with_context: false) }}
+    <div class="mng-card mng-card--list">
+        <ul class="mng-list">
+            {% for league in leagues %}
+                {% set page = path('league_manage', {leagueId: league.id}) %}
+                {{ include('event_manage/_link_row.html.twig', {icon: 'league', name: league.name, value: 'league_manage.overview.weeks_and_teams'|league_trans(word: league.seasonWord), unset: true, url: page, attr: 'data-event-league-link'}, with_context: false) }}
+                {{ include('event_manage/_link_row.html.twig', {icon: 'place', label: 'league_manage.overview.preview', value: leagues|length > 1 ? league.name : 'event_manage.leagues.table_help'|trans, unset: true, url: page ~ '#table-now', attr: 'data-event-league-table-link'}, with_context: false) }}
+            {% endfor %}
+        </ul>
+    </div>
+</section>

@@ -20782,6 +20782,7 @@ league_manage:
         set_up_weeks: "Nastavit týdny"
         preview: "Tabulka teď"
         preview_help: "Se všemi dosud zadanými výsledky, i nezveřejněnými. Ostatní vidí jen zveřejněné."
+        weeks_and_teams: "Týdny a týmy"
         weeks_counted: "Započítáno %counted% z %counting% týdnů"
         provisional: "zatím není konečné"
         table_empty: "Zatím žádné výsledky."
@@ -24859,6 +24860,7 @@ event_manage:
         preview: "Náhled stránky"
         more: "Další akce pro %name%"
         add_to_league: "Zařadit kola do ligy"
+        league_table: "{1}Tabulka ligy|[0,Inf[Tabulky lig"
     publish:
         question: "Zveřejnit „%name%“?"
         admin_checks: "Kdo má odkaz, otevře ji hned. V našich seznamech se objeví, až ji schválí administrátor, většinou do jednoho dne."
@@ -24989,6 +24991,7 @@ event_manage:
         displays: "1 obrazovka nebo grafika pro stream|%count% obrazovky a grafiky pro stream|%count% obrazovek a grafik pro stream"
         toolkit: "Obrazovky, grafika pro stream, pořadí, jmenovky"
         name_tags: "Jmenovky"
+        not_linked: "{1}1 osoba ještě není propojená|[2,4]%count% osoby ještě nejsou propojené|[0,Inf[%count% osob ještě není propojených"
     round_form:
         category:
             solo: "Každý sám za sebe"
@@ -25099,6 +25102,9 @@ event_manage:
         title: "{0,1}%rounds% je v den mimo událost|]1,Inf[Ve dnech mimo událost: %rounds%"
         text: "Událost je %dates%. Změň dny události v Podrobnostech, nebo den kola."
         button: "Otevřít Podrobnosti"
+    leagues:
+        title: "{1}Liga|[0,Inf[Ligy"
+        table_help: "Se všemi dosud zadanými výsledky"
     league_places:
         title: "Tohle jsou večery místa %places% v lize %league%."
         others: "{1}Druhé místo ligy je samostatná událost:|[0,Inf[Další místa ligy jsou samostatné události:"
@@ -25119,6 +25125,7 @@ series_manage:
     empty: "Každý termín série je samostatná událost se svými koly, lidmi a výsledky."
     more: "Další"
     leagues: "Body a tabulka přes více termínů"
+    leagues_count: "{1}1 liga|[2,4]%count% ligy|[0,Inf[%count% lig"
     add_existing: "Události, které už máš, se stanou jejími termíny"
     to_organization: "Pro klub, který pořádá víc než tuhle sérii"
     manage_date: "Spravovat"
@@ -26594,6 +26601,7 @@ league_round:
         night:
             awards_hint: "Vyhlášení je %date% večer. Aby vítězové zůstali překvapením, zveřejni výsledky posledního kola až pak."
         overview:
+            weeks_and_teams: "Kola a týmy"
             no_weeks: "Rozděl večery do kol a tady začne vznikat tabulka."
             in_no_week: "1 večer tvých akcí není v žádném kole|%count% večery tvých akcí nejsou v žádném kole|%count% večerů tvých akcí není v žádném kole"
             set_up_weeks: "Nastavit kola"

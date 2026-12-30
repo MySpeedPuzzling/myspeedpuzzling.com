@@ -20775,6 +20775,7 @@ league_manage:
         set_up_weeks: "週を設定"
         preview: "現在の順位表"
         preview_help: "公開・未公開を問わず、入力済みのすべての結果を含みます。ほかの人には公開済みの結果だけが表示されます。"
+        weeks_and_teams: "週とチーム"
         weeks_counted: "%counting%週中%counted%週を集計"
         provisional: "未確定"
         table_empty: "まだ結果がありません。"
@@ -24851,6 +24852,7 @@ event_manage:
         preview: "ページをプレビュー"
         more: "%name%のその他の操作"
         add_to_league: "ラウンドをリーグに入れる"
+        league_table: "リーグの順位表"
     publish:
         question: "「%name%」を公開しますか？"
         admin_checks: "リンクを知っている人はすぐに開けます。管理者が承認すると（通常1日以内）、一覧に表示されます。"
@@ -24981,6 +24983,7 @@ event_manage:
         displays: "画面・配信オーバーレイ%count%件"
         toolkit: "画面、配信オーバーレイ、順位表、名札"
         name_tags: "名札"
+        not_linked: "未連携の人：%count%人"
     round_form:
         category:
             solo: "1人ずつ"
@@ -25091,6 +25094,9 @@ event_manage:
         title: "イベントの期間外のラウンド：%rounds%"
         text: "イベントの日程は%dates%です。「詳細」でイベントの日程を変えるか、ラウンドの日を変更してください。"
         button: "「詳細」を開く"
+    leagues:
+        title: "リーグ"
+        table_help: "これまでに入力されたすべての結果"
     league_places:
         title: "これは%league%の%places%の夜です。"
         others: "リーグのほかの場所は、それぞれ別のイベントです："
@@ -25111,6 +25117,7 @@ series_manage:
     empty: "シリーズの各開催日は、ラウンド・参加者・結果を持つ個別のイベントです。"
     more: "その他"
     leagues: "複数の開催日にわたるポイントと順位表"
+    leagues_count: "%count%個のリーグ"
     add_existing: "登録済みのイベントを開催日にします"
     to_organization: "このシリーズ以外も主催する団体向け"
     manage_date: "管理"
@@ -26586,6 +26593,7 @@ league_round:
         night:
             awards_hint: "表彰式は%date%です。受賞者をサプライズにしておくには、最終節の結果はそのときに公開してください。"
         overview:
+            weeks_and_teams: "ラウンドとチーム"
             no_weeks: "夜を節に振り分けると、ここに表が表示されます。"
             in_no_week: "イベントの%count%つの夜がどの節にも入っていません"
             set_up_weeks: "節を設定"

@@ -21038,6 +21038,7 @@ league_manage:
         set_up_weeks: "Set up weeks"
         preview: "The table now"
         preview_help: "With every result entered so far, published or not. Everyone else sees only published results."
+        weeks_and_teams: "Weeks and teams"
         weeks_counted: "%counted% of %counting% weeks counted"
         provisional: "not final yet"
         table_empty: "No results yet."
@@ -25121,6 +25122,7 @@ event_manage:
         preview: "Preview page"
         more: "More actions for %name%"
         add_to_league: "Put its rounds into a league"
+        league_table: "{1}League table|[0,Inf[League tables"
     publish:
         question: "Publish “%name%”?"
         admin_checks: "Whoever has the link can open it right away. It appears in our lists once an admin approves it, usually within a day."
@@ -25251,6 +25253,7 @@ event_manage:
         displays: "1 screen or stream overlay|%count% screens and stream overlays"
         toolkit: "Screens, stream overlays, standings, name tags"
         name_tags: "Name tags"
+        not_linked: "{1}1 person not linked yet|[0,Inf[%count% people not linked yet"
     round_form:
         category:
             solo: "Everyone on their own"
@@ -25361,6 +25364,9 @@ event_manage:
         title: "{0,1}%rounds% is on a day outside the event|]1,Inf[On days outside the event: %rounds%"
         text: "The event is %dates%. Change the event's days in Details, or the day of the round."
         button: "Open Details"
+    leagues:
+        title: "{1}League|[0,Inf[Leagues"
+        table_help: "With every result entered so far"
     league_places:
         title: "These are the %places% nights of %league%."
         others: "{1}The league's other place is its own event:|[0,Inf[The league's other places are their own events:"
@@ -25381,6 +25387,7 @@ series_manage:
     empty: "Each date of the series is an event of its own, with its rounds, people and results."
     more: "More"
     leagues: "Points and a table across several dates"
+    leagues_count: "{1}1 league|[0,Inf[%count% leagues"
     add_existing: "Events you have already added become its dates"
     to_organization: "For a club that runs more than this series"
     manage_date: "Manage"
@@ -26857,6 +26864,7 @@ league_round:
         night:
             awards_hint: "Awards night on %date%. To keep the winners a surprise, publish the last round's results only then."
         overview:
+            weeks_and_teams: "Rounds and teams"
             no_weeks: "Put your nights into rounds and the table starts here."
             in_no_week: "1 night of your events is in no round|%count% nights of your events are in no round"
             set_up_weeks: "Set up rounds"

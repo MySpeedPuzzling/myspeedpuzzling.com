@@ -2,16 +2,20 @@
     "These are the Old Mill nights of …" at the top of an event's Overview and its edit form (EventLeaguePlacesNotes): the
     league's other places are events of their own, so what is typed here is for this place only. Other events are linked
     only when the viewer may edit them (else counted), the league only with LEAGUE_EDIT. Nothing for an event holding every
-    place of its league. Variables: competition_id, notes (optional: event_league_places() already read by the page).
+    place of its league. Variables: competition_id, notes (optional: event_league_places() already read by the page), leagues
+    (optional, the Overview: event_leagues() - those get the way to their table here instead of rows of their own), lands (the head's
+    "League tables" leads to this notice).
 #}
 {% for note in notes ?? event_league_places(competition_id) %}
+    {% set opens = note.leagueId in leagues|default([])|map(league => league.id) %}
     {% set places = note.places|join(', ') %}
     {% embed 'organizer/_notice.html.twig' with {
         tone: 'info',
         icon: 'bi-geo-alt',
         title: 'event_manage.league_places.title'|trans({'%places%': places, '%league%': note.leagueName}),
-        attr: 'data-event-league-places',
+        attr: 'data-event-league-places' ~ (lands|default(false) and loop.first ? ' id="event-leagues"'),
         note: note,
+        opens: opens,
         places: places,
     } only %}
         {% block body %}
@@ -29,7 +33,8 @@
             <p class="mb-0">{{ 'event_manage.league_places.only_here'|trans({'%places%': places}) }}</p>
         {% endblock %}
         {% block actions %}
-            {% if note.leagueEditable %}<a href="{{ path('league_manage', {leagueId: note.leagueId}) }}" class="btn btn-outline-secondary" data-event-league-places-league>{{ 'event_manage.league_places.open_league'|trans }}</a>{% endif %}
+            {% if note.leagueEditable or opens %}<a href="{{ path('league_manage', {leagueId: note.leagueId}) }}" class="btn btn-outline-secondary" data-event-league-places-league>{{ 'event_manage.league_places.open_league'|trans }}</a>{% endif %}
+            {% if opens %}<a href="{{ path('league_manage', {leagueId: note.leagueId}) }}#table-now" class="btn btn-outline-secondary" data-event-league-table-link>{{ 'league_manage.overview.preview'|trans }}</a>{% endif %}
         {% endblock %}
     {% endembed %}
 {% endfor %}

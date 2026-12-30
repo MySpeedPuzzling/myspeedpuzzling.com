@@ -46,6 +46,8 @@ SELECT
     c.date_from, c.date_to, c.registration_managed, c.capacity, c.registration_opens_at, c.registration_closes_at,
     c.registration_timezone, c.location_country_code, cs.location_country_code AS series_country_code, c.participant_names,
     (SELECT COUNT(*) FROM competition_participant cp WHERE cp.competition_id = c.id AND {$going}) AS participants,
+    -- As the participants sheet counts them (ParticipantsSheetState::linkCounts())
+    (SELECT COUNT(*) FROM competition_participant cp WHERE cp.competition_id = c.id AND cp.deleted_at IS NULL AND cp.player_id IS NULL) AS not_linked,
     (SELECT COUNT(*) FROM competition_referee r WHERE r.competition_id = c.id) AS referees,
     (SELECT COUNT(*) FROM competition_page_section s WHERE s.competition_id = c.id) AS page_sections,
     (SELECT COUNT(*) FROM competition_page_section s WHERE s.competition_id = c.id AND s.visible = false) AS hidden_page_sections,
@@ -68,7 +70,7 @@ LEFT JOIN competition_series cs ON cs.id = c.series_id
 WHERE c.id = :competitionId
 SQL;
 
-        /** @var false|array{date_from: null|string, date_to: null|string, registration_managed: bool, capacity: null|int, registration_opens_at: null|string, registration_closes_at: null|string, registration_timezone: null|string, location_country_code: null|string, series_country_code: null|string, participant_names: null|string, participants: int, referees: int, page_sections: int, hidden_page_sections: int, official_photos: int, displays: int, divisions: int, collection_adders: null|string, series_has_collection: bool, has_online_venue: bool, check_ins_waiting: int, uses_online_timing: bool, online_join_token: null|string, online_joiners: int} $row */
+        /** @var false|array{date_from: null|string, date_to: null|string, registration_managed: bool, capacity: null|int, registration_opens_at: null|string, registration_closes_at: null|string, registration_timezone: null|string, location_country_code: null|string, series_country_code: null|string, participant_names: null|string, participants: int, not_linked: int, referees: int, page_sections: int, hidden_page_sections: int, official_photos: int, displays: int, divisions: int, collection_adders: null|string, series_has_collection: bool, has_online_venue: bool, check_ins_waiting: int, uses_online_timing: bool, online_join_token: null|string, online_joiners: int} $row */
         $row = $this->database->executeQuery($query, ['competitionId' => $competitionId])->fetchAssociative();
 
         if ($row === false) {
@@ -100,6 +102,7 @@ SQL;
             onlineJoinToken: $row['online_join_token'],
             onlineJoiners: $row['online_joiners'],
             usesOnlineTiming: $row['uses_online_timing'],
+            notLinked: $row['not_linked'],
         );
     }
 }

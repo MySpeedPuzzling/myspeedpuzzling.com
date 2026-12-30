@@ -56,16 +56,18 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
 
         // While the page stands open, a time is typed on the fifth puzzle by hand
         $this->typeATime(self::puzzle(5), '0:50:12');
+        self::assertSame(1, $this->bellsAbout('puzzle_id', self::puzzle(5)), 'The follower hears of a typed one.');
         $form = $list->filter('[data-own-official-times-together]')->form();
         self::tick($form, 'first_tries', 2);
         $this->browser->submit($form);
         self::assertResponseStatusCodeSame(303);
         $answer = $this->browser->followRedirect();
 
-        self::assertCount(2, $answer->filter('[data-own-official-times-saved]'), 'Where each button stood.');
-        self::assertCount(1, $answer->filter('[role="status"][data-own-official-times-saved]'));
-        self::assertSelectorTextContains('[data-own-official-times-saved] .is-done', '9 times were added to your profile.');
-        self::assertSelectorTextContains('[data-own-official-times-saved] .is-waiting', '1 time could not be added. Please add it with its own button.');
+        self::assertCount(1, $answer->filter('[role="status"][data-own-official-times-saved]'), 'Said once, above the rows.');
+        // Turbo brings the answer into view, whichever button was tapped
+        self::assertCount(1, $answer->filter('#own-official-times[autoscroll] > [data-own-official-times-saved]:first-child'));
+        self::assertSelectorTextContains('[data-own-official-times-saved] .is-done', '9 of your times are on your profile now.');
+        self::assertSelectorTextContains('[data-own-official-times-saved] .is-waiting', '1 of your times could not be added. Please add it with its own button.');
         self::assertSame('/en/player-results/' . self::ANNA, $answer->filter('[data-own-official-times-saved] a')->attr('href'));
         self::assertSame([1, 2, 3, 4, 6, 7, 8, 9, 10], self::weeks($answer, '[data-own-official-times-ticks]'), 'The saved ones stay where they stood.');
         self::assertCount(9, $answer->filter('[data-own-official-times-ticks] [data-official-on-profile]'));
@@ -83,7 +85,7 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         }
 
         self::assertSame(1, $this->resultsWith('puzzle_id', self::puzzle(5)), 'The one typed by hand, no second one.');
-        self::assertSame(0, $this->database()->fetchOne('SELECT COUNT(*) FROM notification WHERE target_solving_time_id IN (SELECT id FROM puzzle_solving_time WHERE created_via = :via)', ['via' => 'official_entry']), 'No bell for each.');
+        self::assertSame(0, $this->bellsAbout('created_via', 'official_entry'), 'No bell for each.');
 
         // Said once
         $again = $this->browser->request('GET', self::LIST_URL);
@@ -93,7 +95,7 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         // The button tapped twice: the second request finds everything done and says the same
         $this->browser->submit($form);
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('[data-own-official-times-saved] .is-done', '9 times were added to your profile.');
+        self::assertSelectorTextContains('[data-own-official-times-saved] .is-done', '9 of your times are on your profile now.');
         self::assertCount(9, $this->saved());
     }
 
@@ -116,7 +118,7 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         $bens = str_replace([self::entry(2), 's3002'], [self::entry(2, 1), 's3500'], $mine[1]);
         self::assertNotSame($mine[1], $bens);
         $this->send($token, [$mine[0], $bens, 'team:nobody', 's']);
-        self::assertSelectorTextContains('[data-own-official-times-saved]', '2 times could not be added.');
+        self::assertSelectorTextContains('[data-own-official-times-saved]', '2 of your times could not be added.');
         self::assertSelectorTextNotContains('[data-own-official-times-saved]', 'button');
         self::assertSame([], $this->saved());
 
@@ -173,7 +175,7 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         $all->tick();
         $this->browser->submit($form);
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('[data-own-official-times-saved]', '3 times were added to your profile.');
+        self::assertSelectorTextContains('[data-own-official-times-saved]', '3 of your times are on your profile now.');
         $saved = $this->saved();
         self::assertSame([1, 2, 11], array_keys($saved));
         self::assertSame([true, true, true], array_column($saved, 'first_attempt'));
@@ -196,7 +198,7 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         self::assertSelectorTextContains('[data-own-official-times-together]', 'Up to 20 at once');
 
         $this->send((string) $list->filter('input[name="_token"]')->attr('value'), self::choices($list));
-        self::assertSelectorTextContains('[data-own-official-times-saved]', '20 times were added to your profile.');
+        self::assertSelectorTextContains('[data-own-official-times-saved]', '20 of your times are on your profile now.');
         self::assertCount(20, $this->saved());
         $list = $this->browser->request('GET', self::LIST_URL);
         self::assertCount(2, $list->filter('input[name="times[]"][checked]'));
@@ -270,6 +272,14 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         }
 
         return $saved;
+    }
+
+    private function bellsAbout(string $column, string $value): int
+    {
+        $count = $this->database()->fetchOne("SELECT COUNT(*) FROM notification WHERE player_id = :follower AND target_solving_time_id IN (SELECT id FROM puzzle_solving_time WHERE {$column} = :value)", ['follower' => PlayerFixture::PLAYER_REGULAR, 'value' => $value]);
+        self::assertIsInt($count);
+
+        return $count;
     }
 
     private function resultsWith(string $column, string $id): int

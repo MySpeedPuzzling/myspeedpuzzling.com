@@ -242,7 +242,7 @@ sending:
       first_try: "Fue mi primer intento"
       add_with_form: "Añadirlo con una foto o un comentario"
       one_by_one: "Uno por uno"
-      added: "{0}No se ha añadido ningún tiempo a tu perfil.|{1}Se ha añadido 1 tiempo a tu perfil.|[2,Inf[Se han añadido %count% tiempos a tu perfil."
+      added: "{0}No se ha añadido ningún tiempo a tu perfil.|{1}1 de tus tiempos ya está en tu perfil.|[2,Inf[%count% de tus tiempos ya están en tu perfil."
       see_results: "Ver tus resultados"
       not_added: "{0}Se han añadido todos los tiempos.|{1}No se ha podido añadir 1 tiempo.|[2,Inf[No se han podido añadir %count% tiempos."
       not_added_button: "{0}Se han añadido todos los tiempos.|{1}No se ha podido añadir 1 tiempo. Añádelo con su propio botón.|[2,Inf[No se han podido añadir %count% tiempos. Añádelos con sus propios botones."

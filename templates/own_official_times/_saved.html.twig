@@ -1,10 +1,9 @@
 {#
-    What became of the times saved together a moment ago: where the button stood, so also under a longer list.
-    Variables: times (OwnOfficialTimesOfEvent), results_url, spoken (bool): only the first of the two is read out
+    What became of the times saved together a moment ago, once, above the rows. Variables: times (OwnOfficialTimesOfEvent), results_url
 #}
 {% set added = times.saved.added|length %}
 {% set not_added = times.saved.notAdded|length %}
-<div class="own-times-saved"{% if spoken %} role="status"{% endif %} data-own-official-times-saved>
+<div class="own-times-saved" role="status" data-own-official-times-saved>
     {% if times.saved.sentTooLate %}
         {{ include('_notice.html.twig', {kind: 'problem', text: 'shared_round.flash.try_again'|trans}, with_context = false) }}
     {% endif %}

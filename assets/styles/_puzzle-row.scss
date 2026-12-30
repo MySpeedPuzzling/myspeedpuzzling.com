@@ -882,6 +882,11 @@ $puzzle-rows-compact-narrow: 312px;
     }
 }
 
+// Under the header, when the answer to the lower button is brought into view
+.own-times-saved {
+    scroll-margin-top: calc(var(--header-height, 101px) + .75rem);
+}
+
 .own-times-button {
     @include media-breakpoint-down(sm) {
         width: 100%;

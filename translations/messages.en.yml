@@ -264,10 +264,10 @@ round_results:
             first_try: "It was my first try"
             add_with_form: "Add it with a photo or comment"
             one_by_one: "One by one"
-            added: "{0}No time was added to your profile.|{1}1 time was added to your profile.|[2,Inf[%count% times were added to your profile."
+            added: "{0}No time was added to your profile.|{1}1 of your times is on your profile now.|[2,Inf[%count% of your times are on your profile now."
             see_results: "See your results"
-            not_added: "{0}Every time was added.|{1}1 time could not be added.|[2,Inf[%count% times could not be added."
-            not_added_button: "{0}Every time was added.|{1}1 time could not be added. Please add it with its own button.|[2,Inf[%count% times could not be added. Please add them with their own buttons."
+            not_added: "{0}Every time was added.|{1}1 of your times could not be added.|[2,Inf[%count% of your times could not be added."
+            not_added_button: "{0}Every time was added.|{1}1 of your times could not be added. Please add it with its own button.|[2,Inf[%count% of your times could not be added. Please add them with their own buttons."
     challenge:
         nav_label: "Ranking"
         overall: "Whole round"

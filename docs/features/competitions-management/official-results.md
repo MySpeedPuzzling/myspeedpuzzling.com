@@ -379,8 +379,9 @@ A round whose results are published leads its public page (`event_round_results`
     others back. Never dispatch it inside another handler: the lock would be let go before the outer commit.
   - **The browser sends the result the player saw** (`OfficialTimeChoice`): corrected by the organiser meanwhile, it is not saved. A
     second tap waits for the lock, finds the time on the profile and counts it as added.
-  - The answer is a redirect to the list; what was added is carried by the session and said once. The added rows stay where they
-    stood as "On your profile", a refused one stands first under "One by one".
+  - The answer is a redirect to the list; what was added is carried by the session and said once, above the rows. The list is a
+    frame that brings those words into view when they are not (`autoscroll`, the lower button). The added rows stay where they stood as
+    "On your profile", a refused one stands first under "One by one".
   - **Source `official_entry`** (`SolvingTimeSource`): news in the feed like any result, but no bell to followers for each (twenty at once);
     left out of Night Owl and the hours chart, because the moment of saving says nothing about the hour of the solve.
   - Without the script the button says "Add the chosen times" and the server takes the first 20. The ticks live in

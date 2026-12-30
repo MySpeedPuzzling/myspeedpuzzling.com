@@ -240,7 +240,7 @@ sending:
       first_try: "Es war mein erster Versuch"
       add_with_form: "Mit Foto oder Kommentar hinzufügen"
       one_by_one: "Einzeln"
-      added: "{0}Deinem Profil wurde keine Zeit hinzugefügt.|{1}1 Zeit wurde deinem Profil hinzugefügt.|[2,Inf[%count% Zeiten wurden deinem Profil hinzugefügt."
+      added: "{0}Deinem Profil wurde keine Zeit hinzugefügt.|{1}1 deiner Zeiten ist jetzt in deinem Profil.|[2,Inf[%count% deiner Zeiten sind jetzt in deinem Profil."
       see_results: "Ergebnisse ansehen"
       not_added: "{0}Alle Zeiten wurden hinzugefügt.|{1}1 Zeit konnte nicht hinzugefügt werden.|[2,Inf[%count% Zeiten konnten nicht hinzugefügt werden."
       not_added_button: "{0}Alle Zeiten wurden hinzugefügt.|{1}1 Zeit konnte nicht hinzugefügt werden. Bitte füge sie mit ihrem eigenen Button hinzu.|[2,Inf[%count% Zeiten konnten nicht hinzugefügt werden. Bitte füge sie mit ihren eigenen Buttons hinzu."

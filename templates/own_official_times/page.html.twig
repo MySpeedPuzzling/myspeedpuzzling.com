@@ -25,12 +25,13 @@
             test_id: 'own-official-times-none',
         }, with_context = false) }}
     {% else %}
-        {# A frame: the answer to "Add 9 times" comes in the place of the list, the page does not jump to its top #}
-        <turbo-frame id="own-official-times" class="d-block" target="_top">
+        {# A frame: the answer to "Add 9 times" comes in the place of the list. Turbo brings its first part, what became of the times,
+           into view when the lower button was tapped; it does not move the page when that is in view already #}
+        <turbo-frame id="own-official-times" class="d-block" target="_top" autoscroll data-autoscroll-block="nearest">
             {% set with_tick = times.countWithTick %}
             {% set has_answer = times.saved.isEmpty == false %}
             {% if together is empty %}
-                {% if has_answer %}{{ include('own_official_times/_saved.html.twig', {times: times, results_url: results_url, spoken: true}, with_context = false) }}{% endif %}
+                {% if has_answer %}{{ include('own_official_times/_saved.html.twig', {times: times, results_url: results_url}, with_context = false) }}{% endif %}
                 <p class="small text-muted">{{ 'round_results.official.own.not_listed'|trans }}</p>
             {% else %}
                 {{ include('own_official_times/_together.html.twig') }}

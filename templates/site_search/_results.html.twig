@@ -72,7 +72,7 @@
                            href="{{ path('my_data_puzzle_row', {itemId: own_copy.collectionItemId, context: 'collection', return: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}) }}"
                            {% if not is_native_app() %}data-turbo-frame="modal-frame" data-action="site-search#cancel"{% endif %}>
                             <span class="visually-hidden">{{ 'collection_tools.own.in_collection'|trans }}</span>
-                            <span class="puzzle-row-fact">{{ own_icon('box') }}<span class="ss-own-open">{{ 'collection_tools.own.your_copy'|trans }}{% if own_copy.copies > 1 %}<span class="ss-own-count"> · {{ 'collection_tools.own.copies'|trans({'%count%': own_copy.copies}) }}</span>{% endif %}&nbsp;<i class="bi bi-chevron-right" aria-hidden="true"></i></span></span>
+                            <span class="puzzle-row-fact">{{ own_icon('box') }}<span class="ss-own-open">{{ 'collection_tools.own.your_copy'|trans }}{% if own_copy.copies > 1 %}<span class="ss-own-count"> · <span class="text-nowrap">{{ 'collection_tools.own.copies'|trans({'%count%': own_copy.copies}) }}</span></span>{% endif %}&nbsp;<i class="bi bi-chevron-right" aria-hidden="true"></i></span></span>
                         </a>
                     </div>
                     {% endif %}

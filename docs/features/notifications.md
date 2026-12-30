@@ -301,6 +301,10 @@ round's branch leaves the kind out), `actor_player_id` = their account. The name
 and none across a block, either way. Who writes it and when: `docs/features/competitions-management/registration.md`
 "Somebody leaves a pair or team".
 
+`NamedAsTeammate` ("Kim named you as a teammate", in-app only, category `events`) rides on the same branch with the same three targets: who
+named the reader, the round when it is a single one, their account. Across a block, either way and whenever it was made, the row is no row at all:
+an arm in `socialRowsShown()`, so list, badge and oldest unread agree. A second arm, for `TeammateLeft` too: no row while the event is not public (a draft again, rejected), because "Your registration" is not found then; it is back once the event is. Written and taken back by `TellNamedTeammates`, registration.md "Named as a teammate".
+
 ## The bell's count
 
 Since 2026-12-17 (Jan) `bellForPlayer()` → `Value\BellCount`: **the number counts only news about the reader**, new

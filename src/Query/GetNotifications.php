@@ -2081,7 +2081,7 @@ SELECT * FROM (
     INNER JOIN competition ON competition.id = competition_round.competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
     WHERE notification.target_competition_round_id IS NOT NULL
-        AND notification.type NOT IN ('TeammateLeft', 'SpotGiven')
+        AND notification.type NOT IN ('TeammateLeft', 'SpotGiven', 'NamedAsTeammate')
 
     UNION ALL
 
@@ -3226,17 +3226,17 @@ SELECT * FROM (
         NULL::boolean AS conversation_is_marketplace,
         NULL::varchar AS conversation_puzzle_name,
         NULL::varchar AS conversation_puzzle_image,
-        -- TeammateLeft, SpotGiven: the round, when it is a single one - and whether it is of pairs or teams
-        left_round.id AS round_id,
-        left_round.name AS round_name,
-        left_round.generated_name AS round_generated_name,
+        -- TeammateLeft, SpotGiven, NamedAsTeammate: the round, when it is a single one - and whether it is a pair or a team
+        about_round.id AS round_id,
+        about_round.name AS round_name,
+        about_round.generated_name AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
         NULL::varchar AS round_series_slug,
         -- Partner finder request fields (NULL)
         NULL::uuid AS partner_request_id,
-        CASE left_round.category WHEN 'duo' THEN 'pair' WHEN 'team' THEN 'team' END AS partner_request_kind,
+        CASE about_round.category WHEN 'duo' THEN 'pair' WHEN 'team' THEN 'team' END AS partner_request_kind,
         NULL::varchar AS partner_request_note,
         NULL::boolean AS partner_request_replied,
         NULL::varchar AS partner_competition_name,
@@ -3309,7 +3309,7 @@ SELECT * FROM (
     INNER JOIN competition ON competition.id = competition_participant.competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
     LEFT JOIN player actor ON actor.id = notification.actor_player_id AND notification.type = 'CompetitionJoinInvited'
-    LEFT JOIN competition_round left_round ON left_round.id = notification.target_competition_round_id AND notification.type IN ('TeammateLeft', 'SpotGiven')
+    LEFT JOIN competition_round about_round ON about_round.id = notification.target_competition_round_id AND notification.type IN ('TeammateLeft', 'SpotGiven', 'NamedAsTeammate')
     WHERE notification.target_participant_link_request_id IS NOT NULL
         OR notification.target_competition_participant_id IS NOT NULL
 
@@ -3661,7 +3661,7 @@ SQL;
     }
 
     /**
-     * Who left a pair or team by the name the event's public pages show (participant-names-privacy.md): one statement per
+     * Who left a pair or team, or named the reader as a teammate, by the name the event's public pages show (participant-names-privacy.md): one statement per
      * event of such a line, none for a page without one
      *
      * @param array<string, mixed> $row
@@ -3673,7 +3673,7 @@ SQL;
         $name = $row['participant_link_participant_name'] ?? null;
         $competitionId = $row['participant_link_competition_id'] ?? null;
 
-        if (($row['notification_type'] ?? null) === NotificationType::TeammateLeft->value && is_string($name) && is_string($competitionId)) {
+        if (in_array($row['notification_type'] ?? null, [NotificationType::TeammateLeft->value, NotificationType::NamedAsTeammate->value], true) && is_string($name) && is_string($competitionId)) {
             $row['participant_link_participant_name'] = $this->getPublicParticipantNames->ofEvent($competitionId)->name($name);
         }
 
@@ -3715,7 +3715,14 @@ SQL . ' ';
      * - FasterThanYou: still true - the finisher public by their OWN setting and not opted out of rankings (the feed
      *   card's rule, GetBeatYourTime), the time not needing verification and still faster than the reader's best among
      *   the times logged before the finish.
-     * Other types skip the subqueries.
+     * - The rows about an event do not ask here whether it is public, they are written only then: official results after
+     *   IsCompetitionPubliclyVisible::check(), and unpublishing refuses an event with results; partner requests only to
+     *   events PartnerFinderEligibility qualifies, never a draft; participant linking (participant-linking.md §9.2) takes
+     *   requests only on a public event, and "you are on the list", "no longer in your pair" (TeammateLeftNotifications) and
+     *   "you have a spot" (SpotGivenNotifications) are written only while Competition::isPubliclyVisible().
+     *   DraftVisibilityCoverageTest does not ask about this file any more: a new kind about an event decides here.
+     *   Only TeammateLeft, SpotGiven and NamedAsTeammate ask at every reading too: the page they open is not found while it is hidden.
+     * Other types skip the subqueries - NamedAsTeammate leaves with a block between the two, and as TeammateLeft and SpotGiven while its event is not public.
      *
      * The reader's own flags are read by `reader.id = :playerId` - every caller binds it and picks only that reader's
      * rows - never correlated to `notification.player_id`: Postgres hashes a correlated EXISTS, a seq scan of the whole
@@ -3725,6 +3732,7 @@ SQL . ' ';
     private function socialRowsShown(): string
     {
         $finisherPublic = PrivateProfileAccess::sqlPublicByOwnSetting('finisher');
+        $eventIsPublic = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $commentsForReader = self::commentsForReader('sc', 'spst');
         // A reply row stays only while its reader may still open the result (a tracker gone private, an allow list
         // changed, a block since) - the row quotes the reply and names the puzzle
@@ -3807,6 +3815,20 @@ SQL . ' ';
                 AND {$resultOpenToReader}
                 AND {$commentsForReader}
         )
+    ))
+    -- "Kim named you as a teammate": never across a block, whoever made it and whenever (registration.md "Named as a teammate")
+    AND (notification.type <> 'NamedAsTeammate' OR NOT EXISTS (
+        SELECT 1 FROM user_block between_them
+        WHERE (between_them.blocker_id = :playerId AND between_them.blocked_id = notification.actor_player_id)
+            OR (between_them.blocker_id = notification.actor_player_id AND between_them.blocked_id = :playerId)
+    ))
+    -- ... and like "Kim is no longer in your pair" and "You have a spot" only while the event is public: the page it opens is not found meanwhile
+    AND (notification.type NOT IN ('NamedAsTeammate', 'TeammateLeft', 'SpotGiven') OR EXISTS (
+        SELECT 1
+        FROM competition_participant about_them
+        INNER JOIN competition c ON c.id = about_them.competition_id
+        LEFT JOIN competition_series cs ON cs.id = c.series_id
+        WHERE about_them.id = notification.target_competition_participant_id AND {$eventIsPublic}
     ))
 SQL;
     }

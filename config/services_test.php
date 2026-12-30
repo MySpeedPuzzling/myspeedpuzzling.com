@@ -14,6 +14,9 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 return static function (ContainerConfigurator $configurator): void {
+    // The frozen test day lies before the real one
+    $configurator->parameters()->set('namedTeammatesToldSince', '2026-01-01 00:00:00');
+
     $services = $configurator->services();
 
     $services->defaults()

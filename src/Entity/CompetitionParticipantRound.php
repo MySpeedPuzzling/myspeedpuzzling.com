@@ -13,6 +13,7 @@ use Doctrine\ORM\Mapping\UniqueConstraint;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Events\RegistrationPlacesChanged;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 
 /**
@@ -21,9 +22,10 @@ use SpeedPuzzling\Web\Value\RoundEntryRef;
  */
 #[Entity]
 #[UniqueConstraint(name: 'competition_participant_round_unique', columns: ['participant_id', 'round_id'])]
-class CompetitionParticipantRound
+class CompetitionParticipantRound implements EntityWithEvents
 {
     use HasOfficialResult;
+    use HasEvents;
 
     // The entry's division (shared-puzzles-and-divisions.md §3, D1) - only on a solo entry; a pair/team member's row keeps
     // null (the team carries it). Lazy, never fetch-joined (RecordRoundResultsStatementPinTest)
@@ -45,6 +47,9 @@ class CompetitionParticipantRound
         #[ManyToOne]
         public null|CompetitionTeam $team = null,
     ) {
+        if ($participant->competition->registrationHasOwnQuestions) {
+            $this->recordThat(new RegistrationPlacesChanged($participant->competition->id->toString()));
+        }
     }
 
     public function entryRef(): RoundEntryRef

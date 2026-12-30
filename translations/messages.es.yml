@@ -6361,6 +6361,7 @@ registration_question:
     to_add_somebody: "Para añadir a alguien, %write%."
     with_whom: "¿Con quién armas?"
     holds_no_place: "Esto no les reserva plaza. Cada persona se inscribe por su cuenta."
+    may_hear: "Las personas que elijas de la lista pueden enterarse de que las has puesto."
     name_seen_later: "Cuando la organización forme la pareja o el equipo, todo el mundo podrá ver el nombre."
     people:
         placeholder: "Nombre y apellidos"
@@ -6635,6 +6636,16 @@ round_registration:
         team: "%name% ya no está en tu equipo: %round%, %event%"
         event: "%name% ya no está en tu pareja o equipo en varias rondas: %event%"
         somebody: "Alguien"
+    # Somebody named the reader as a teammate: the bell and the notice on "Your registration"
+    named:
+        told: "%name% te ha puesto en su pareja o equipo"
+        several: "%count% personas te han puesto en su pareja o equipo"
+        only_organisers: "Solo lo ven los organizadores."
+        register: "Aun así, tienes que inscribirte por tu cuenta."
+        not_me_help: "Si no eres tú, quitamos tu perfil. Los organizadores seguirán viendo el nombre."
+        not_me: "No soy yo"
+        not_me_of: "No soy yo: te ha puesto %name%"
+        declined: "Hemos quitado tu perfil. Los organizadores seguirán viendo el nombre."
     category:
         duo: "Parejas - cada persona se inscribe"
         team: "Equipos - cada miembro se inscribe"

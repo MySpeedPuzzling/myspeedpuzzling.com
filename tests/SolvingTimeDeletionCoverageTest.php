@@ -36,6 +36,7 @@ final class SolvingTimeDeletionCoverageTest extends TestCase
         'src/Repository/EventHiddenResultRepository.php' => 'removes an organiser\'s hide of a finish from the event\'s Community photos (docs/features/galleries.md §2.2) - never the result',
         'src/Repository/ProfileHiddenResultPhotosRepository.php' => 'removes a member\'s hide of a pair/team result from their own profile (docs/features/result-photos.md "Hide from my profile") - never the result',
         'src/Repository/WaitingEventLinkRepository.php' => 'removes a waiting event link once it is applied or dropped (docs/features/competitions-management/creation-wizard.md "Backfill") - never the result',
+        'src/Repository/NotificationRepository.php' => 'removes an unread line of the bell that is no longer true (docs/features/competitions-management/registration.md "Named as a teammate") - it finds lines about a result, never removes one',
     ];
 
     // A delete() call handed a SolvingTimeDeletedVia - only PuzzleSolvingTimeRepository::delete() takes one

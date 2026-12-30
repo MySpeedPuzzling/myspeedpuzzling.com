@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\EraseParticipantEmails;
 use SpeedPuzzling\Web\Query\GetEventsWithParticipantEmails;
 use SpeedPuzzling\Web\Query\GetGuestRegistrationsWithoutEventDate;
 use SpeedPuzzling\Web\Query\GetRegistrationPhones;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -71,6 +72,18 @@ readonly final class EraseParticipantEmailsHandler
             ['ids' => ArrayParameterType::STRING],
         );
 
+        // ... and who was told of it, or said "This is not me"
+        $erased += (int) $this->database->executeStatement(
+            'DELETE FROM competition_registration_name_declined WHERE competition_id IN (:ids)',
+            ['ids' => $ended],
+            ['ids' => ArrayParameterType::STRING],
+        );
+        $erased += (int) $this->database->executeStatement(
+            'DELETE FROM notification WHERE type = :type AND target_competition_participant_id IN (SELECT id FROM competition_participant WHERE competition_id IN (:ids))',
+            ['ids' => $ended, 'type' => NotificationType::NamedAsTeammate->value],
+            ['ids' => ArrayParameterType::STRING],
+        );
+
         // A genuine bulk operation (CLAUDE.md exception): every address and number of every participant of the
         // ended events, rows not loaded one by one. Only columns nothing but the organisers' tools and the person's own page
         // read, so no participants lock - like account deletion, it spans many events in one statement.
@@ -116,6 +129,17 @@ readonly final class EraseParticipantEmailsHandler
         $answers = (int) $this->database->executeStatement(
             'DELETE FROM competition_registration_answer WHERE participant_id IN (:ids)',
             ['ids' => $participants],
+            ['ids' => ArrayParameterType::STRING],
+        );
+
+        $answers += (int) $this->database->executeStatement(
+            'DELETE FROM competition_registration_name_declined WHERE (competition_id, named_by_id) IN (SELECT competition_id, player_id FROM competition_participant WHERE id IN (:ids))',
+            ['ids' => $participants],
+            ['ids' => ArrayParameterType::STRING],
+        );
+        $answers += (int) $this->database->executeStatement(
+            'DELETE FROM notification WHERE type = :type AND target_competition_participant_id IN (:ids)',
+            ['ids' => $participants, 'type' => NotificationType::NamedAsTeammate->value],
             ['ids' => ArrayParameterType::STRING],
         );
 

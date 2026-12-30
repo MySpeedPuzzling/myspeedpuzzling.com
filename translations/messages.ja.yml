@@ -6350,6 +6350,7 @@ registration_question:
     to_add_somebody: "人を追加するには、%write%。"
     with_whom: "一緒に組む人"
     holds_no_place: "相手の枠は確保されません。それぞれご自身で登録してください。"
+    may_hear: "候補から選んだ相手には、名前を挙げたことが伝わる場合があります。"
     name_seen_later: "主催者がペアやチームを組むと、名前はすべての人に表示されます。"
     people:
         placeholder: "氏名"
@@ -6624,6 +6625,16 @@ round_registration:
         team: "%name%があなたのチームから抜けました：%event%「%round%」"
         event: "%name%が複数のラウンドであなたのペアやチームから抜けました：%event%"
         somebody: "だれか"
+    # Somebody named the reader as a teammate: the bell and the notice on "Your registration"
+    named:
+        told: "%name%さんがあなたをチームメイトに挙げました"
+        several: "%count%人があなたをチームメイトに挙げました"
+        only_organisers: "主催者だけが見られます。"
+        register: "参加登録はご自身で行う必要があります。"
+        not_me_help: "あなたではない場合は、プロフィールとのつながりを外します。名前は引き続き主催者に表示されます。"
+        not_me: "私ではありません"
+        not_me_of: "私ではありません（%name%さんの登録）"
+        declined: "プロフィールとのつながりを外しました。名前は引き続き主催者に表示されます。"
     category:
         duo: "ペア - それぞれが登録します"
         team: "チーム - メンバーそれぞれが登録します"

@@ -6922,6 +6922,7 @@ registration_question:
     to_add_somebody: "To add somebody, %write%."
     with_whom: "Who do you puzzle with?"
     holds_no_place: "This does not hold a spot for them. Everybody registers for themselves."
+    may_hear: "Somebody you pick from the list may hear that you named them."
     name_seen_later: "Once the organisers put you together, everybody can see the name."
     people:
         placeholder: "First and last name"
@@ -7196,6 +7197,16 @@ round_registration:
         team: "%name% is no longer in your team for %round% at %event%"
         event: "%name% is no longer in your pair or team for several rounds at %event%"
         somebody: "Somebody"
+    # Somebody named the reader as a teammate: the bell and the notice on "Your registration"
+    named:
+        told: "%name% named you as a teammate"
+        several: "%count% people named you as a teammate"
+        only_organisers: "Only the organisers see it."
+        register: "You still have to register yourself."
+        not_me_help: "If this is not you, we take your profile off. The organisers still see the name."
+        not_me: "This is not me"
+        not_me_of: "This is not me: named by %name%"
+        declined: "Your profile is taken off. The organisers still see the name."
     category:
         duo: "Pairs - each partner registers"
         team: "Teams - each member registers"

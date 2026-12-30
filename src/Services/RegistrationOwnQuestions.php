@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetPersonsTeams;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Query\SearchPlayers;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRegistrationNamedPuzzlerRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRegistrationQuestionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -40,6 +41,7 @@ readonly final class RegistrationOwnQuestions
         private GetPersonsTeams $getPersonsTeams,
         private CompetitionTeamRepository $teamRepository,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
+        private CompetitionRegistrationNamedPuzzlerRepository $namedPuzzlerRepository,
     ) {
     }
 
@@ -80,7 +82,7 @@ readonly final class RegistrationOwnQuestions
      */
     public function read(Competition $competition, array $asked, RegistrationOwnAnswers $sent, null|string $askerId = null): RegistrationOwnAnswersRead
     {
-        $offered = $this->offered($sent, $askerId);
+        $offered = $this->offered($competition, $sent, $askerId);
         $answers = [];
         $refusals = [];
 
@@ -162,7 +164,7 @@ readonly final class RegistrationOwnQuestions
         $roundIds = $choosesRounds
             ? array_keys($this->getRoundRegistrations->ofParticipant($competition->id->toString(), $participant->id->toString())->rounds)
             : [];
-        $offered = $this->offered($sent, $askerId);
+        $offered = $this->offered($competition, $sent, $askerId);
         $changed = [];
         $renamed = [];
         $refusals = [];
@@ -257,13 +259,23 @@ readonly final class RegistrationOwnQuestions
     }
 
     /**
-     * One statement when somebody was picked, whoever it was: neither the answer nor its time says anything about them
+     * The same statements when somebody was picked, whoever it was: neither the answer nor its time says anything about them
      *
      * @return array<string, string> player id => the words the suggestions show them with
      */
-    private function offered(RegistrationOwnAnswers $sent, null|string $askerId): array
+    private function offered(Competition $competition, RegistrationOwnAnswers $sent, null|string $askerId): array
     {
-        return $askerId === null ? [] : $this->searchPlayers->namesToPick($askerId, $sent->playerIds());
+        $playerIds = $sent->playerIds();
+
+        if ($askerId === null || $playerIds === []) {
+            return [];
+        }
+
+        // "This is not me": picked again they stay a plain name, and nothing says so
+        return array_diff_key(
+            $this->searchPlayers->namesToPick($askerId, $playerIds),
+            array_flip($this->namedPuzzlerRepository->whoDeclined($competition->id->toString(), $askerId)),
+        );
     }
 
     /**

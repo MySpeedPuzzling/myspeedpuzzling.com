@@ -166,6 +166,23 @@ final class SpotGivenNotificationsTest extends RoundRegistrationTestCase
         }
     }
 
+    public function testNoLineWhileTheEventIsNotPublic(): void
+    {
+        $this->waitForTheEvent();
+        $this->messageBus->dispatch(new PromoteParticipantFromWaitlist(self::EVENT, $this->rowOf(self::ADMIN)));
+        $bell = fn (): int => self::getContainer()->get(GetNotifications::class)->bellForReader(self::ADMIN)->aboutYou;
+        $before = $bell();
+
+        // The event page is not found then
+        foreach ([['is_draft = true', 'is_draft = false'], ['rejected_at = ' . TestClock::SQL_NOW, 'rejected_at = NULL']] as [$hidden, $public]) {
+            $this->database->executeStatement("UPDATE competition SET {$hidden} WHERE id = ?", [self::EVENT]);
+            self::assertSame([], $this->linesOf(self::ADMIN), $hidden);
+            self::assertSame($before - 1, $bell(), $hidden);
+            $this->database->executeStatement("UPDATE competition SET {$public} WHERE id = ?", [self::EVENT]);
+            $this->lineOf(self::ADMIN);
+        }
+    }
+
     /**
      * Whoever switched the other news of events off still hears of a spot, and the other way round
      */

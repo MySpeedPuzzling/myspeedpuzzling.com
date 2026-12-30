@@ -902,3 +902,11 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours: people first, because a friend lends more easily than a club has to organise. The club only where no person can.
 - **Turned down:** the organization as one more name behind "Ask someone else" at every puzzle: most people would then read about clubs in a
   window that is about their friends.
+
+### A long puzzle name on the ask sheet wraps in its pill (30 December)
+
+- **What:** the name takes two lines or three, the buttons stay whole at the right (`.badge-wraps`). Up to two lines the pill is as high as any
+  other, from three on it is a rounded box.
+- **The problem:** a pill never wrapped. A long name pushed its ✕ out of the window, so on a phone that puzzle could not be left out, and the
+  whole window could be pushed sideways.
+- **Turned down:** cutting the name with "…": two pictures of one series often differ only at the end of their names.

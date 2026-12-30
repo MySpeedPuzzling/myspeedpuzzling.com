@@ -8,7 +8,7 @@
 {% else %}
 {% for id, other in sheet.organizationsByPuzzle[puzzle_id] %}{% if id != organization_id %}{% set others = others|merge({(id): other.organizationName}) %}{% endif %}{% endfor %}
 {% endif %}
-<div class="badge rounded-pill bg-light text-body border d-inline-flex align-items-center gap-1 fw-normal py-1"
+<div class="badge badge-wraps bg-light text-body border d-inline-flex align-items-center gap-1 fw-normal py-1"
       data-borrow-ask-sheet-target="chip" data-puzzle-id="{{ puzzle_id }}">
 {% if organization is null %}
     <input type="hidden" name="assignments[{{ owner_id }}][]" value="{{ puzzle_id }}">

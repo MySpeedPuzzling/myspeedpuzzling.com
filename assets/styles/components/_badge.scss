@@ -11,6 +11,31 @@
 }
 
 
+// A pill of words and buttons (the puzzles of the ask sheet, borrow_requests/_ask_sheet_chip.html.twig): long words wrap inside
+// it, so it is never wider than its row and its buttons are always in reach, at the right
+// --------------------------------------------------
+
+.badge-wraps {
+  max-width: 100%;
+  // One line, and two beside the buttons: a full pill. From three lines on a rounded box
+  border-radius: 1.5rem;
+  white-space: normal;
+  text-align: start;
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  > span {
+    flex-shrink: 1;
+    // Two lines are as high as the buttons beside them, so such a pill is no higher than one with a short name
+    line-height: 1.334;
+    // anywhere, not break-word: in a flex box break-word does not let the text shrink below its longest word
+    overflow-wrap: anywhere;
+  }
+}
+
+
 // Achievement badges - the pictures and their locked look are in _badge-art.scss
 // --------------------------------------------------
 

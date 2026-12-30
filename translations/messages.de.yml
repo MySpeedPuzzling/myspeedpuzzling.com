@@ -14698,7 +14698,7 @@ puzzles_needing_improvement:
     scan:
         button: "Barcode scannen"
         added: "Danke! Der Barcode %code% ist jetzt bei diesem Puzzle."
-        karma: "+1 Karma"
+        karma: "+1 Karma"
         proposed: "Danke! Der Barcode %code% ist vorgeschlagen - eine Moderatorin oder ein Moderator prüft ihn."
         already_assigned: "Dieser Barcode gehört in der Datenbank schon zu einem anderen Puzzle. Ist es dasselbe Puzzle, melde es als Duplikat."
         invalid: "Das sieht nicht nach einem Puzzle-Barcode aus - bitte versuche es noch einmal."

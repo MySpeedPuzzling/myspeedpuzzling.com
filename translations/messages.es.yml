@@ -14698,7 +14698,7 @@ puzzles_needing_improvement:
     scan:
         button: "Escanear código"
         added: "¡Gracias! El código de barras %code% ya está en este puzzle."
-        karma: "+1 karma"
+        karma: "+1 karma"
         proposed: "¡Gracias! El código de barras %code% queda sugerido: lo revisará un moderador."
         already_assigned: "Este código de barras ya pertenece a otro puzzle de la base de datos. Si es el mismo puzzle, avísanos de que está duplicado."
         invalid: "Eso no parece el código de barras de un puzzle. Inténtalo de nuevo."

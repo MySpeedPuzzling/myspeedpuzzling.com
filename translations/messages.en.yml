@@ -14943,7 +14943,7 @@ puzzles_needing_improvement:
     scan:
         button: "Scan barcode"
         added: "Thanks! Barcode %code% is now on this puzzle."
-        karma: "+1 karma"
+        karma: "+1 karma"
         proposed: "Thanks! Barcode %code% is suggested - a moderator will check it."
         already_assigned: "This barcode already belongs to another puzzle in the database. If it is the same puzzle, report it as a duplicate."
         invalid: "That doesn't look like a puzzle barcode - please try again."

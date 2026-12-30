@@ -228,6 +228,17 @@ export default function (test) {
         second.destroy();
     });
 
+    test('a double click elsewhere leaves a refused edit open - never a second one that keeps the first cell empty', async () => {
+        const { grid } = await setup({ commit: () => ({ error: 'Not like this' }) });
+        grid.focusCell('a', 'name');
+        key(cellOf(grid, 'a', 'name'), 'Enter');
+        cellOf(grid, 'b', 'name').dispatchEvent(new Event('dblclick', { bubbles: true }));
+
+        assert.deepEqual([grid.editing.row, grid.editing.col], ['a', 'name']);
+        assert.equal(cellOf(grid, 'b', 'name').classList.contains('is-editing'), false);
+        grid.destroy();
+    });
+
     test('destroying a grid commits an open edit like a blur (a refused one is read out)', async () => {
         const { grid, commits } = await setup();
         grid.focusCell('a', 'name');

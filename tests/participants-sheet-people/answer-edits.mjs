@@ -77,6 +77,10 @@ export default function (test) {
         assert.deepEqual(answerOptions(SIZE, '', KNOWN, null).map((option) => option.value), ['=s', '=m', '?']);
         assert.deepEqual(answerOptions(SIZE, '', KNOWN, '=old').map((option) => option.value), ['=s', '=m', '=old', '?']);
         assert.deepEqual(answerOptions(NUMBER, '', KNOWN), []);
+        // Opened on the answer there is: all of them, that one marked as the exact match
+        assert.deepEqual(answerOptions(SIZE, SIZE.options[1].label, KNOWN, '=m').map((option) => [option.value, option.exact]), [['=s', false], ['=m', true], ['?', false]]);
+        assert.deepEqual(answerOptions(SIZE, KNOWN, KNOWN, '?').map((option) => option.value), ['=s', '=m', '?']);
+        assert.deepEqual(answerOptions(SIZE, SIZE.options[1].label, KNOWN, '=s').map((option) => option.value), ['=m']);
     });
 
     test('typed or pasted words name the options', () => {

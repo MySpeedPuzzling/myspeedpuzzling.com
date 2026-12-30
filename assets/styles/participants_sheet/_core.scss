@@ -703,6 +703,8 @@ $sheet-cell-height: 2.25rem;
 .sheet-editor-error {
     position: absolute;
     z-index: 7;
+    // Beside a cell far to the right there is room, too: the grid scrolls (its max-width is set with its place)
+    width: max-content;
     padding: .25rem .5rem;
     border: 1px solid $danger;
     border-radius: 0 0 $border-radius $border-radius;
@@ -720,6 +722,7 @@ $sheet-cell-height: 2.25rem;
 .sheet-editor-notice {
     position: absolute;
     z-index: 7;
+    width: max-content;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

@@ -1696,7 +1696,8 @@ export class SheetGrid {
     onDoubleClick(event) {
         const position = this.positionOf(event.target);
 
-        if (position === null || event.target.closest('a, input')) {
+        // An edit that is still open was refused at the first click: it stays, with its reason
+        if (position === null || this.mode === 'edit' || event.target.closest('a, input')) {
             return;
         }
 

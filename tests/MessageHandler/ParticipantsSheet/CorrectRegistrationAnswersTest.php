@@ -43,7 +43,7 @@ final class CorrectRegistrationAnswersTest extends KernelTestCase
         $diet = $this->ask(Kind::LongText, new Draft('Diet'));
         $guests = $this->ask(Kind::Number, new Draft('Guests', mayStayOpen: false));
         $dinner = $this->ask(Kind::YesNo, new Draft('Dinner?'));
-        $size = $this->ask(Kind::OneOfList, new Draft('Size', options: [new Option('S'), new Option('M')]));
+        $size = $this->ask(Kind::OneOfList, new Draft('Size', isRequired: true, options: [new Option('S'), new Option('M')]));
         $days = $this->ask(Kind::SeveralOfList, new Draft('Days', options: [new Option('Friday'), new Option('Saturday'), new Option('Sunday')]));
         [, $m] = $this->options($size);
         [$friday, , $sunday] = $this->options($days);
@@ -141,13 +141,12 @@ final class CorrectRegistrationAnswersTest extends KernelTestCase
         self::assertSame(['applied', 'applied'], self::changeStatuses($applied, 1));
         self::assertSame('Window', $this->answers(Cup::PARTICIPANT_EVA)[$pairs]['text'] ?? null);
 
-        // Put aside: the answer stays, to correct too, and nobody else gets one
+        // Put aside: the answers are only read
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new PutRegistrationQuestionAside(self::EVENT, $pairs));
         $aside = $this->applySheetChanges([
             self::sheetGroup($eva('=Window', '=Door')),
-            self::sheetGroup(self::answer($pairs, null, '=Door', Cup::PARTICIPANT_ANNA)),
         ]);
-        self::assertSame(['applied', 'refused'], self::groupStatuses($aside));
+        self::assertSame(['refused:question_not_asked'], self::changeStatuses($aside));
 
         // Removed from the event, or the answers no longer kept
         $this->database->executeStatement("UPDATE competition_participant SET deleted_at = '2026-10-01' WHERE id = ?", [Cup::PARTICIPANT_EVA]);

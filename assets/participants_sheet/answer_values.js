@@ -139,7 +139,9 @@ export function typedAnswer(question, text, notKnownYet, kept = null) {
 /** The editor's list in the grid: what can be chosen, and "Not known yet" where the question takes it. */
 export function answerOptions(question, query, notKnownYet, kept = null) {
     const wanted = foldSearchText(String(query ?? '').trim());
-    const matches = (label) => wanted === '' || foldSearchText(label).includes(wanted);
+    // The cell opens with what it says: every option is there to choose instead, until something else is typed
+    const isAsItSays = kept !== null && wanted === foldSearchText(kept === NOT_KNOWN_YET_VALUE ? notKnownYet : valueText(question, kept));
+    const matches = (label) => wanted === '' || isAsItSays || foldSearchText(label).includes(wanted);
     const options = question.edit === 'one'
         ? (question.options ?? [])
             .filter((option) => (option.aside !== true || chosenIds(kept).includes(option.id)) && matches(option.label))

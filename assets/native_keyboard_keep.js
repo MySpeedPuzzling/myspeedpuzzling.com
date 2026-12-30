@@ -77,8 +77,9 @@ export function boxWithRoom(field) {
 
 /**
  * The focused field of a kept form: {field, submit} (submit = the form's first visible submit button, or null), else
- * null. In any other form a text of several lines is kept too, by itself: WebKit brings up only the caret's line, the
- * field's lower edge stayed under the accessory bar ("Additional info" of a result)
+ * null. In any other form a field is kept too, by itself. A text of several lines: WebKit brings up only the caret's line,
+ * the field's lower edge stayed under the accessory bar ("Additional info" of a result). A field of one line: WebKit brings
+ * it up unless the page ends too early (`onlyAtPageEnd`), and then only is it moved here
  */
 export function keptFieldOf(element) {
     if (!element || typeof element.closest !== 'function') {
@@ -92,7 +93,12 @@ export function keptFieldOf(element) {
     const form = element.closest(KEEP_FORMS);
 
     if (form === null) {
-        return element.tagName === 'TEXTAREA' && element.closest(STANDS_ITSELF) === null ? { field: element, submit: null } : null;
+        // A picker's field has its own care, and the page behind a <dialog> is not what holds its field
+        if (element.closest(`${STANDS_ITSELF}, ${PICKER}, dialog`) !== null) {
+            return null;
+        }
+
+        return { field: element, submit: null, onlyAtPageEnd: element.tagName !== 'TEXTAREA' };
     }
 
     const submit = [...form.querySelectorAll('button[type="submit"], input[type="submit"]')]

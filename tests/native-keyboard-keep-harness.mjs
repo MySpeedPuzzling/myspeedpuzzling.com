@@ -185,7 +185,8 @@ if (input.scenario === 'composer') {
     await moved(320);
     await keyboard(false);
     facts.newRowInView = putBack.splice(0);
-    // A field of the page itself
+    // A field of the page itself, with more page below it
+    Object.defineProperty(window.document, 'scrollingElement', { value: { scrollHeight: 3000 } });
     scrollY = 0;
     await focus('other-field');
     await keyboard(true);
@@ -258,6 +259,8 @@ if (input.scenario === 'composer') {
     await wait(500);
     facts.scrolls = { first, longField: [...scrolls] };
 } else if (input.scenario === 'ignored') {
+    // The page goes on far below the field: WebKit brings it up by itself
+    Object.defineProperty(window.document, 'scrollingElement', { value: { scrollHeight: 3000 } });
     for (const id of ['other-field', 'modal-field']) {
         await focus(id);
         await keyboard(true);
@@ -628,6 +631,38 @@ if (input.scenario === 'composer') {
     await keyboard(true);
     await type();
     facts.enoughPage = room();
+} else if (input.scenario === 'last-field') {
+    // "Add to the puzzle database": the page ends soon after its last field and is scrolled to its end already
+    const NATURAL = 1000;
+    const END = NATURAL - LAYOUT;
+    Object.defineProperty(window.document, 'scrollingElement', { get: () => ({ scrollHeight: NATURAL + (room() ?? 0) }) });
+    const at = async (id, from) => {
+        window.document.activeElement?.blur();
+        scrollY = from;
+        scrolls.length = 0;
+        await focus(id);
+        await keyboard(true);
+        const seen = { scrolls: [...scrolls], bottom: placed[id][1] - scrollY, room: room() };
+        putBack.length = 0;
+        await keyboard(false);
+
+        return { ...seen, glides: [...putBack], roomAfter: room() };
+    };
+    placed['other-field'] = [880, 928];
+    facts.last = await at('other-field', END);
+    // Higher up the page is long enough: WebKit does it
+    placed['other-field'] = [500, 548];
+    facts.higher = await at('other-field', 100);
+    // What the page does not hold: a dialog of its own, a fixed bar, a picker
+    placed['other-field'] = [880, 928];
+    const field = window.document.getElementById('other-field');
+    field.parentElement.style.position = 'fixed';
+    facts.fixed = await at('other-field', END);
+    field.parentElement.style.position = '';
+    const dialog = window.document.createElement('dialog');
+    window.document.body.append(dialog);
+    dialog.append(field.parentElement);
+    facts.dialog = await at('other-field', END);
 } else if (input.scenario === 'text') {
     // "Additional info" of a result, a field of several lines on a page of its own: WebKit left its lower edge 14 px under the bar
     placed['page-text'] = [560, 632];

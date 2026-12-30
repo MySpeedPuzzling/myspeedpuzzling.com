@@ -7,6 +7,15 @@ import { scrollBehavior } from '../reduced_motion.js';
 // The page's glide back once its room is no longer needed, at most
 const ROOM_GLIDE_MS = 600;
 
+// A bar or a layer of its own: the page's scroll would only move what is behind it
+function standsFixed(element) {
+    for (let at = element; at !== null; at = at.parentElement) {
+        if (getComputedStyle(at).position === 'fixed') return true;
+    }
+
+    return false;
+}
+
 /**
  * The apps only (base.html.twig renders it for an app's user agent): a Tom Select picker - the add form's brand and
  * puzzle, the filters - opens its suggestions BELOW the field. With the on-screen keyboard up the field often sat right
@@ -27,7 +36,8 @@ const ROOM_GLIDE_MS = 600;
  * the caret's line; on a short pushed page Post sat under the floating accessory bar and the page could not be
  * scrolled there (keyboard.md "Composers under the accessory bar"). When the page is too short for that scroll, a
  * spacer of the keyboard's height goes after the page while the keyboard is up. Android's shell already moves a
- * hidden field (KeyboardFocus), and the device walk found its composers fine. A picker near the end of a short page (the add
+ * hidden field (KeyboardFocus), and the device walk found its composers fine. The last field of any other page gets the same
+ * spacer where the page ends too early for it (keyboard.md "The last field of a page"). A picker near the end of a short page (the add
  * form's Collection) gets the same spacer, or its list stays under the keyboard (keyboard.md "A picker at the end of a short
  * page").
  *
@@ -293,13 +303,20 @@ export default class extends Controller {
                 visibleTop,
                 visibleTop + this.viewport.height,
             );
-            if (delta === 0) return;
+            if (delta === 0 || (kept.onlyAtPageEnd && window.scrollY + delta <= this.pageEnd()) || standsFixed(kept.field)) return;
 
             this.ensureRoom(overlap);
             window.scrollBy({ top: delta, left: 0, behavior: 'instant' });
         } catch {
             // Only comfort: a field that cannot be measured stays where WebKit put it
         }
+    }
+
+    // How far the page scrolls by itself, without the room
+    pageEnd() {
+        const room = this.room?.isConnected ? parseInt(this.room.style.height, 10) : 0;
+
+        return Math.max(0, document.scrollingElement.scrollHeight - room - window.innerHeight);
     }
 
     // Room to scroll into: the page ends with a block of the keyboard's height while the keyboard is up (under the

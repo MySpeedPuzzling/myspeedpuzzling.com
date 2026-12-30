@@ -72,7 +72,7 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame([32], $facts['scrolls']['longField'], 'a long field: up only until its top reaches the top of what is left');
     }
 
-    public function testOtherFormsAndWebModalsAreLeftAlone(): void
+    public function testAFieldWithMorePageBelowItAndWebModalsAreLeftAlone(): void
     {
         $facts = $this->scenario('ignored');
 
@@ -269,6 +269,25 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame([22], $facts['scrolls'], '14 px under the bar and 8 px of air');
         self::assertSame([], $facts['docked'], 'a bar on the keyboard and a conversation stand there by themselves');
         self::assertSame([], $this->scenario('text', keep: false)['scrolls'], 'Android: its shell moves the field');
+    }
+
+    public function testTheLastFieldOfAPageComesUpWhereThePageEndsTooEarly(): void
+    {
+        $facts = $this->scenario('last-field');
+
+        // At 555-603 of the screen, 362 px are left: its end to 8 px above the bar
+        self::assertSame(['scrolls' => [249], 'bottom' => 354, 'room' => 313, 'glides' => [325], 'roomAfter' => null], $facts['last'], 'one move up, one glide back to the end of the page');
+        self::assertIsArray($facts['higher']);
+        self::assertSame([[], null], [$facts['higher']['scrolls'], $facts['higher']['room']], 'the page goes on below: WebKit brings the field up');
+
+        foreach (['fixed', 'dialog'] as $notOfThePage) {
+            self::assertIsArray($facts[$notOfThePage]);
+            self::assertSame([[], null], [$facts[$notOfThePage]['scrolls'], $facts[$notOfThePage]['room']], $notOfThePage . ': the page behind it stays');
+        }
+
+        $android = $this->scenario('last-field', keep: false)['last'];
+        self::assertIsArray($android);
+        self::assertSame([[], null], [$android['scrolls'], $android['room']], 'Android: its shell moves the field');
     }
 
     public function testOnAndroidAPickerGoesToTheTopAsBefore(): void

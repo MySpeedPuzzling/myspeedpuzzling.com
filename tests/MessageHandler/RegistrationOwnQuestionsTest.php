@@ -28,8 +28,10 @@ use SpeedPuzzling\Web\Message\MoveRoundToCompetition;
 use SpeedPuzzling\Web\Message\PutRegistrationQuestionAside;
 use SpeedPuzzling\Web\Message\RequestGuestRegistration;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
+use SpeedPuzzling\Web\Value\RegistrationNamedPerson;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Value\RegistrationQuestion;
@@ -111,9 +113,9 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $pair = $this->ask(Kind::PairOrTeam, $draft(false, self::SECOND));
 
         // A pair: one other person can be named
-        $this->assertMissing([$pair => Refusal::TooManyPeople], $this->choosing(self::ADMIN, [self::SECOND], [$pair => new RegistrationOwnAnswer(people: ['Kim', 'Sam'])]));
-        $this->messageBus->dispatch($this->choosing(self::ADMIN, [self::SECOND], [$pair => new RegistrationOwnAnswer('Edge Pieces', people: ['Kim'])]));
-        self::assertEquals([$pair => new RegistrationOwnAnswer('Edge Pieces', people: ['Kim'])], $this->answersOf(self::ADMIN));
+        $this->assertMissing([$pair => Refusal::TooManyPeople], $this->choosing(self::ADMIN, [self::SECOND], [$pair => new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed('Kim', 'Sam'))]));
+        $this->messageBus->dispatch($this->choosing(self::ADMIN, [self::SECOND], [$pair => new RegistrationOwnAnswer('Edge Pieces', people: RegistrationNamedPerson::typed('Kim'))]));
+        self::assertEquals([$pair => new RegistrationOwnAnswer('Edge Pieces', people: RegistrationNamedPerson::typed('Kim'))], $this->answersOf(self::ADMIN));
         self::assertSame(1, $this->number("SELECT COUNT(*) FROM competition_participant WHERE competition_id = '" . self::EVENT . "'"), 'Naming somebody registers nobody');
 
         // Whoever plays alone meets nothing of it
@@ -125,6 +127,29 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $this->forget();
         $this->messageBus->dispatch($this->choosing(self::REGULAR, [self::SECOND], [$pair => new RegistrationOwnAnswer('Nobody asked')]));
         self::assertSame([], $this->answersOf(self::REGULAR));
+    }
+
+    /** The words may stay as they are: only who is meant by them changed */
+    public function testANameTypedBeforeAndPickedNowIsAChange(): void
+    {
+        $this->byRound(on: false);
+        $people = $this->ask(Kind::People, new RegistrationQuestionDraft('Who with?', maxPeople: 2));
+        $other = $this->ask(Kind::ShortText, new RegistrationQuestionDraft('Club'));
+        $name = PlayerFixture::PLAYER_REGULAR_NAME;
+        $typed = new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed($name, 'Sam'));
+        $this->messageBus->dispatch($this->joining(self::ADMIN, [$people => $typed]));
+        self::assertSame([$name => null, 'Sam' => null], $this->accountsBehind($people));
+
+        $this->change(self::ADMIN, [$people => new RegistrationOwnAnswer(people: [new RegistrationNamedPerson($name, self::REGULAR), new RegistrationNamedPerson('Sam')])], [$people => $typed]);
+        self::assertSame([$name => self::REGULAR, 'Sam' => null], $this->accountsBehind($people));
+
+        // The page does not say which account is kept, so it cannot send it back: a name left as it was keeps its own
+        $this->change(self::ADMIN, [$people => new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed('Pat', $name)), $other => new RegistrationOwnAnswer('Riverside')], [$people => $typed]);
+        self::assertSame(['Pat' => null, $name => self::REGULAR], $this->accountsBehind($people));
+
+        // Other words are somebody else, whatever is sent with them
+        $this->change(self::ADMIN, [$people => new RegistrationOwnAnswer(people: [new RegistrationNamedPerson('Somebody else', self::REGULAR), new RegistrationNamedPerson('Me', self::ADMIN)])], [$people => new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed('Pat', $name))]);
+        self::assertSame(['Somebody else' => null, 'Me' => null], $this->accountsBehind($people));
     }
 
     public function testARegistrationIsAskedAndARefusedOneChangesNothing(): void
@@ -331,7 +356,7 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         [$small, $medium, $large] = $this->optionIds($size);
 
         $this->assertMissing([$size => Refusal::MissingOrNotKnown], $this->request([]));
-        $answers = [$size => new RegistrationOwnAnswer(optionIds: [$medium]), $gone => new RegistrationOwnAnswer('x'), $people => new RegistrationOwnAnswer(people: ['Kim', 'Sam'])];
+        $answers = [$size => new RegistrationOwnAnswer(optionIds: [$medium]), $gone => new RegistrationOwnAnswer('x'), $people => new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed('Kim', 'Sam'))];
         $this->messageBus->dispatch($this->request($answers));
         self::assertSame(0, $this->number(self::ANSWERS), 'Nothing of the event reads it before the confirmation');
 
@@ -370,7 +395,7 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $this->byRound(on: false);
         $club = $this->ask(Kind::ShortText, new RegistrationQuestionDraft('Club', isRequired: true));
         $people = $this->ask(Kind::People, new RegistrationQuestionDraft('Who?', maxPeople: 1));
-        $answers = [$club => new RegistrationOwnAnswer('Riverside'), $people => new RegistrationOwnAnswer(people: ['Kim'])];
+        $answers = [$club => new RegistrationOwnAnswer('Riverside'), $people => new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed('Kim'))];
 
         $this->messageBus->dispatch($this->joining(self::ADMIN, $answers));
         $this->messageBus->dispatch(new LeaveCompetition(self::EVENT, self::ADMIN));
@@ -383,7 +408,7 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $this->listed('Ann Admin');
         $this->answered(self::LISTED, $club, 'By the organiser');
         $this->messageBus->dispatch(new JoinCompetition(self::EVENT, self::ADMIN, self::LISTED));
-        self::assertEquals([$club => new RegistrationOwnAnswer('By the organiser'), $people => new RegistrationOwnAnswer(people: ['Kim'])], $this->answersOf(self::ADMIN));
+        self::assertEquals([$club => new RegistrationOwnAnswer('By the organiser'), $people => new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed('Kim'))], $this->answersOf(self::ADMIN));
         self::assertSame(2, $this->number(self::ANSWERS), 'None left on the row they gave up');
         // Registering on their own instead of that name is a new registration: everything is asked, as the phone number is
         $this->assertMissing([$club => Refusal::MissingOrNotKnown], new JoinCompetition(self::EVENT, self::ADMIN));
@@ -415,7 +440,7 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $club = $this->ask(Kind::ShortText, new RegistrationQuestionDraft('Club'));
         $people = $this->ask(Kind::People, new RegistrationQuestionDraft('Who?', maxPeople: 2));
         $diet = $this->ask(Kind::ShortText, new RegistrationQuestionDraft('Diet'));
-        $this->messageBus->dispatch($this->joining(self::FAVORITES, [$club => new RegistrationOwnAnswer('Theirs'), $people => new RegistrationOwnAnswer(people: ['Kim', 'Sam'])]));
+        $this->messageBus->dispatch($this->joining(self::FAVORITES, [$club => new RegistrationOwnAnswer('Theirs'), $people => new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed('Kim', 'Sam'))]));
         $this->listed('Fay Favorite', player: self::REGULAR);
         $this->answered(self::LISTED, $club, 'Of the wrong person');
         $this->answered(self::LISTED, $people, null, ['Lee' => self::ADMIN]);
@@ -435,7 +460,7 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $this->byRound(on: false);
         $club = $this->ask(Kind::ShortText, new RegistrationQuestionDraft('Club'));
         $people = $this->ask(Kind::People, new RegistrationQuestionDraft('Who?', maxPeople: 3));
-        $answers = [$club => new RegistrationOwnAnswer('Riverside'), $people => new RegistrationOwnAnswer(people: ['Kim'])];
+        $answers = [$club => new RegistrationOwnAnswer('Riverside'), $people => new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed('Kim'))];
         $this->messageBus->dispatch($this->joining(self::ADMIN, $answers));
         $this->database->executeStatement('UPDATE competition_participant SET email = NULL, phone = NULL WHERE competition_id = ?', [self::EVENT]);
 
@@ -611,6 +636,17 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
     }
 
     /**
+     * @return array<string, null|string> name => player id
+     */
+    private function accountsBehind(string $questionId): array
+    {
+        /** @var array<string, null|string> $accounts */
+        $accounts = $this->database->fetchAllKeyValue('SELECT named.name, named.player_id FROM competition_registration_named_puzzler named INNER JOIN competition_registration_answer answer ON answer.id = named.answer_id WHERE answer.question_id = ? ORDER BY named.position', [$questionId]);
+
+        return $accounts;
+    }
+
+    /**
      * @return array<string, RegistrationOwnAnswer> question id => answer, in the order of the questions
      */
     private function answersOf(string $playerId): array
@@ -623,7 +659,7 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
             $options = json_decode($row['option_ids'], true);
             /** @var list<string> $people */
             $people = $this->database->fetchFirstColumn('SELECT name FROM competition_registration_named_puzzler WHERE answer_id = ? ORDER BY position', [$row['id']]);
-            $answer = new RegistrationOwnAnswer($row['text'] ?? '', $options, $people);
+            $answer = new RegistrationOwnAnswer($row['text'] ?? '', $options, RegistrationNamedPerson::typed(...$people));
             $answers[$row['question_id']] = $answer->isOpen() ? new RegistrationOwnAnswer(isNotKnownYet: true) : $answer;
         }
 

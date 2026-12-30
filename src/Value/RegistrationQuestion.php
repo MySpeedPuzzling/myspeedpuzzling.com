@@ -258,21 +258,21 @@ readonly final class RegistrationQuestion
     /**
      * Whoever was named, the answer is the same: nothing here looks at who the names belong to
      *
-     * @param list<string> $sent
+     * @param list<RegistrationNamedPerson> $sent
      */
     private function readPeople(array $sent): RegistrationOwnAnswer|RegistrationQuestionRefusal
     {
         $people = [];
 
-        foreach ($sent as $name) {
-            $read = self::readText($name, self::PERSON_NAME_MAX_LENGTH, multiline: false);
+        foreach ($sent as $person) {
+            $read = self::readText($person->name, self::PERSON_NAME_MAX_LENGTH, multiline: false);
 
             if ($read instanceof RegistrationQuestionRefusal) {
                 return $read === RegistrationQuestionRefusal::TextTooLong ? RegistrationQuestionRefusal::PersonNameTooLong : $read;
             }
 
             if ($read->text !== '') {
-                $people[] = $read->text;
+                $people[] = new RegistrationNamedPerson($read->text, $person->playerId);
             }
         }
 

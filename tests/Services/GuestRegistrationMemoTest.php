@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\GuestRegistrationMemo;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\GuestRegistrationForm;
+use SpeedPuzzling\Web\Value\RegistrationNamedPerson;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Value\RegistrationQuestion;
@@ -102,14 +103,14 @@ final class GuestRegistrationMemoTest extends TestCase
     public function testTheAnswersComeBackWithTheFormAndNoLongerThanTheyMayBe(): void
     {
         $question = '018d0005-0000-0000-0000-000000000002';
-        $answer = new RegistrationOwnAnswer(str_repeat('é', 5000), ['018d0005-0000-0000-0000-000000000003'], ['Kim', str_repeat('n', 500)]);
+        $answer = new RegistrationOwnAnswer(str_repeat('é', 5000), ['018d0005-0000-0000-0000-000000000003'], RegistrationNamedPerson::typed('Kim', str_repeat('n', 500)));
         $form = new GuestRegistrationForm('Robin Reed', 'robin@example.com', '', [], '', ownAnswers: new RegistrationOwnAnswers([$question => $answer]));
         $this->memo->rememberSent($this->browser, self::EVENT, $form, isAsked: true);
         $this->memo->startAnew($this->browser, 'another-event', $form->withoutEmail());
         $kept = new RegistrationOwnAnswers([$question => new RegistrationOwnAnswer(
             str_repeat('é', RegistrationQuestion::LONG_TEXT_MAX_LENGTH),
             $answer->optionIds,
-            ['Kim', str_repeat('n', RegistrationQuestion::PERSON_NAME_MAX_LENGTH)],
+            RegistrationNamedPerson::typed('Kim', str_repeat('n', RegistrationQuestion::PERSON_NAME_MAX_LENGTH)),
         )]);
 
         self::assertEquals($kept, $this->memo->sentForm($this->browser, self::EVENT)?->ownAnswers);

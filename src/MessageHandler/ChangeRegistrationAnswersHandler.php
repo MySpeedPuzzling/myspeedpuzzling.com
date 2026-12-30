@@ -47,7 +47,7 @@ readonly final class ChangeRegistrationAnswersHandler
         }
 
         foreach ($rows as $participantId) {
-            $this->ownQuestions->change($this->participantRepository->get($participantId), $message->answers, $message->shownAnswers, $this->clock->now());
+            $this->ownQuestions->change($this->participantRepository->get($participantId), $message->answers, $message->shownAnswers, $this->clock->now(), $message->playerId);
         }
     }
 }

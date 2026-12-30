@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\PersonsRegistrationQuestions;
 use SpeedPuzzling\Web\Results\PersonsRounds;
 use SpeedPuzzling\Web\Results\RegistrationQuestionAsked;
 use SpeedPuzzling\Web\Value\GeneratedRoundName;
+use SpeedPuzzling\Web\Value\RegistrationNamedPerson;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Value\RegistrationQuestion;
@@ -155,7 +156,8 @@ SQL,
             $optionIds = json_decode($row['option_ids'], true, flags: JSON_THROW_ON_ERROR);
             /** @var list<string> $people */
             $people = json_decode($row['people'], true, flags: JSON_THROW_ON_ERROR);
-            $answer = new RegistrationOwnAnswer($row['text'] ?? '', $optionIds, $people);
+            // Only the names: no page and no organiser is told which account somebody was picked from
+            $answer = new RegistrationOwnAnswer($row['text'] ?? '', $optionIds, RegistrationNamedPerson::typed(...$people));
             // As CompetitionRegistrationAnswer::answer()
             $answers[$row['participant_id']][$row['question_id']] = $answer->isOpen() ? new RegistrationOwnAnswer(isNotKnownYet: true) : $answer;
         }

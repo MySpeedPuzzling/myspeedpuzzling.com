@@ -15,7 +15,7 @@ readonly final class RegistrationOwnAnswer
         public string $text = '',
         /** @var list<string> */
         public array $optionIds = [],
-        /** @var list<string> names of other puzzlers */
+        /** @var list<RegistrationNamedPerson> other puzzlers */
         public array $people = [],
         // "I don't know yet" - only ever without content
         public bool $isNotKnownYet = false,
@@ -35,6 +35,21 @@ readonly final class RegistrationOwnAnswer
 
     public function equals(self $other): bool
     {
-        return $this->text === $other->text && $this->optionIds === $other->optionIds && $this->people === $other->people && $this->isNotKnownYet === $other->isNotKnownYet;
+        return $this->text === $other->text && $this->optionIds === $other->optionIds && $this->namesTheSame($other) && $this->isNotKnownYet === $other->isNotKnownYet;
+    }
+
+    /** With the accounts: a name typed before and picked from the suggestions now is a change */
+    public function namesTheSame(self $other): bool
+    {
+        return count($this->people) === count($other->people)
+            && array_all($this->people, static fn (RegistrationNamedPerson $person, int $position): bool => $person->equals($other->people[$position]));
+    }
+
+    /**
+     * @param callable(RegistrationNamedPerson): RegistrationNamedPerson $change
+     */
+    public function withPeople(callable $change): self
+    {
+        return $this->people === [] ? $this : new self($this->text, $this->optionIds, array_map($change, $this->people), $this->isNotKnownYet);
     }
 }

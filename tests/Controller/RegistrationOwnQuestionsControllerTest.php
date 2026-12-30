@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RegistrationQuestionDraft as Draft;
 use SpeedPuzzling\Web\Value\RegistrationQuestionKind as Kind;
@@ -565,6 +566,44 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertResponseRedirects($link[0], 303);
         $this->browser->request('GET', $link[0]);
         self::assertSelectorExists($answers . "[open] [data-own-answers=\"open\"] #own-$pair");
+    }
+
+    /**
+     * Naming somebody never tells anything about them: not that they blocked the person, not that they are private. The words stay,
+     * the page after it is the same one.
+     */
+    public function testWhoeverIsNamedTheAnswerIsTheSame(): void
+    {
+        $this->settings();
+        $people = $this->ask(Kind::People, new Draft('Who with?', maxPeople: 1));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->browser->submit($this->browser->request('GET', self::JOIN)->filter(self::CONFIRM)->form());
+        $block = fn (string $by, string $whom): int|string => $this->database()->executeStatement("INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (?, ?, ?, " . TestClock::SQL_NOW . ", 'self')", [Uuid::uuid7()->toString(), $by, $whom]);
+        $block(PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE);
+        $block(PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $pages = [];
+
+        foreach ([
+            'they may be found' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR_NAME, true],
+            'they blocked the person' => [PlayerFixture::PLAYER_ADMIN, 'Admin User', false],
+            'the person blocked them' => [PlayerFixture::PLAYER_WITH_FAVORITES, 'Michael Johnson', false],
+            'private, by a name nobody is shown' => [PlayerFixture::PLAYER_PRIVATE, 'Jane Smith', false],
+            'private, by their code' => [PlayerFixture::PLAYER_PRIVATE, '#PLAYER2', true],
+            'nobody' => [Uuid::uuid7()->toString(), 'Nobody', false],
+            'no id at all' => ["' OR true --", 'Forged', false],
+        ] as $case => [$playerId, $name, $isKept]) {
+            $form = $this->browser->request('GET', self::ANSWERS)->filter(self::ANSWERS_FORM);
+            $this->post(self::ANSWERS, $form, ['own' => [$people => ['asked' => '1', 'people' => [3 => $name], 'players' => [3 => $playerId]]], 'had_own' => [$people => ['text' => '']]]);
+            self::assertResponseRedirects(self::ANSWERS, 303, $case);
+            self::assertSame($name, $this->text('SELECT named.name FROM competition_registration_named_puzzler named INNER JOIN competition_registration_answer answer ON answer.id = named.answer_id WHERE answer.question_id = ?', $people), $case);
+            self::assertSame($isKept ? 1 : 0, $this->database()->fetchOne('SELECT COUNT(player_id) FROM competition_registration_named_puzzler'), $case);
+
+            $page = $this->browser->request('GET', self::ANSWERS)->filter(self::ANSWERS_FORM)->html();
+            self::assertStringNotContainsString($playerId, $page, $case);
+            $pages[$case] = str_replace([htmlspecialchars($name), $name], 'NAME', (string) preg_replace('/name="_token" value="[^"]*"/', '', $page));
+        }
+
+        self::assertCount(1, array_unique($pages));
     }
 
     /**

@@ -317,13 +317,15 @@ SQL;
 
     /**
      * Whether the page after a saved result may ask for the puzzle's barcode (RecapBarcodeHint) - one primary-key lookup.
-     * Unlike hintForPuzzle() also for a puzzle nobody approved yet: it was just added, the box lies on the table.
+     * Unlike hintForPuzzle() also for a puzzle nobody approved yet: it was just added, the box lies on the table. Quiet while the
+     * puzzle is reported as a duplicate, as after "Is it the same puzzle?" - except where the puzzle page is silent about it too.
      */
     public function missesBarcode(string $puzzleId): bool
     {
         $notSecret = self::NOT_SECRET;
         $eanMissing = self::EAN_MISSING;
         $noBarcodeSuggested = self::NO_BARCODE_SUGGESTED;
+        $noSecretPuzzle = GetPuzzleMergeRequests::sqlNoSecretPuzzle();
 
         $query = <<<SQL
 SELECT EXISTS (
@@ -332,6 +334,12 @@ SELECT EXISTS (
         AND {$notSecret}
         AND {$eanMissing}
         AND {$noBarcodeSuggested}
+        AND NOT EXISTS (
+            SELECT 1 FROM puzzle_merge_request pmr
+            WHERE pmr.status = 'pending'
+                AND (pmr.source_puzzle_id = puzzle.id OR pmr.reported_duplicate_puzzle_ids::jsonb @> to_jsonb(ARRAY[puzzle.id::text]))
+                AND {$noSecretPuzzle}
+        )
 )
 SQL;
 

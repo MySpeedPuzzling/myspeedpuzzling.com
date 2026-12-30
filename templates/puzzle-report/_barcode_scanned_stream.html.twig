@@ -1,11 +1,17 @@
 {#
     "Scan barcode" on "Puzzles needing improvement" and "Scan it" on a puzzle's page (LinkScannedBarcodeController): the row's "EAN missing" badge becomes
     "Barcode added" (or "EAN suggested, waiting for review" when the puzzle got a code meanwhile and a moderator decides)
-    and the scan button goes; a toast says so. A refused code only gets a toast - the row stays as it was.
+    and the scan button goes; a toast says so. A refused code only gets a toast - the row stays as it was. On a puzzle's page
+    a code another puzzle has turns the line into the card "Is it the same puzzle?".
 
-    Parameters: puzzle_id, outcome ('added' | 'proposed' | 'failed'), code (added/proposed), message (failed)
+    Parameters: puzzle_id, outcome ('added' | 'proposed' | 'taken' | 'failed'), code (all but failed), message (failed),
+    puzzle_name and others (taken: list<PuzzleOverview>)
 #}
-{% if outcome == 'failed' %}
+{% if outcome == 'taken' %}
+    <turbo-stream action="replace" target="improvement-hint-{{ puzzle_id }}">
+        <template>{{ include('puzzle-report/_same_puzzle_card.html.twig', {puzzle_id: puzzle_id, puzzle_name: puzzle_name, code: code, others: others}, with_context = false) }}</template>
+    </turbo-stream>
+{% elseif outcome == 'failed' %}
     {{ include('_toast_stream.html.twig', {message: message, type: 'danger'}) }}
 {% else %}
     {% set message = outcome == 'added'

@@ -1517,6 +1517,15 @@ competition_referees:
     "check":
       "text": "Ist das das richtige Bild?"
       "go": "Prüfen"
+    "same":
+      "taken": "Dieser Barcode gehört schon zu einem anderen Puzzle."
+      "taken_several": "Dieser Barcode gehört schon zu anderen Puzzles."
+      "ask": "Ist es dasselbe Puzzle?"
+      "ask_several": "Ist es eines davon?"
+      "yes": "Ja, dasselbe"
+      "no": "Nein, ein anderes"
+      "no_several": "Nein, keines davon"
+      "scan_again": "Noch einmal scannen"
   "moderation":
     "heading": "Moderation"
     "edit": "Puzzle bearbeiten"

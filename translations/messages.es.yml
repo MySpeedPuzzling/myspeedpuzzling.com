@@ -1233,6 +1233,15 @@ sending:
     "check":
       "text": "¿Es la imagen correcta?"
       "go": "Revisarla"
+    "same":
+      "taken": "Este código de barras ya pertenece a otro puzzle."
+      "taken_several": "Este código de barras ya pertenece a otros puzzles."
+      "ask": "¿Es el mismo puzzle?"
+      "ask_several": "¿Es uno de estos?"
+      "yes": "Sí, el mismo"
+      "no": "No, es otro"
+      "no_several": "No, ninguno de estos"
+      "scan_again": "Escanear otra vez"
   "moderation":
     "heading": "Moderación"
     "edit": "Editar puzzle"

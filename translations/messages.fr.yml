@@ -1564,6 +1564,15 @@ competition_referees:
     "check":
       "text": "Est-ce la bonne image ?"
       "go": "Vérifier"
+    "same":
+      "taken": "Ce code-barres appartient déjà à un autre puzzle."
+      "taken_several": "Ce code-barres appartient déjà à d’autres puzzles."
+      "ask": "Est-ce le même puzzle ?"
+      "ask_several": "Est-ce l’un de ceux-ci ?"
+      "yes": "Oui, le même"
+      "no": "Non, un autre"
+      "no_several": "Non, aucun d’eux"
+      "scan_again": "Scanner à nouveau"
   "moderation":
     "heading": "Modération"
     "edit": "Modifier le puzzle"

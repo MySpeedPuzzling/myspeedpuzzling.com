@@ -671,6 +671,43 @@ $puzzle-head-gap: .75rem;
     }
 }
 
+// "Is it the same puzzle?" in the place of that line, after a scanned barcode that another puzzle has
+.same-puzzle {
+    > .card {
+        margin-top: .5rem;
+        // Brought into sight whole (same_puzzle_controller.js): below the header, above the tab bar of the apps, which the
+        // page does not know the height of
+        scroll-margin: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + .5rem) 0 max(6rem, calc(var(--page-end) + .5rem));
+
+        // It takes the focus for a screen reader, nothing to press
+        &:focus {
+            outline: 0;
+        }
+    }
+
+    // As wide as the narrow column of a computer
+    .card-body {
+        container-type: inline-size;
+    }
+
+    @container (max-width: 26rem) {
+        .two-answers {
+            flex-flow: column nowrap;
+        }
+    }
+
+    // A row that is an answer: its arrow stands in the middle of the row's height
+    .puzzle-row.puzzle-row-compact .puzzle-row-time {
+        grid-row: 1 / span 2;
+        align-self: center;
+        color: $text-soft;
+
+        + * {
+            grid-column: 1;
+        }
+    }
+}
+
 // On a phone and a tablet: the head, the switch and the card about the viewer (for a guest the numbers), then what there is
 // to see about the puzzle (the chips and what they open), then everybody's times, the tips of the apps last. The left column
 // and the times are two boxes in the page, so they give up their boxes here and their parts are put in order

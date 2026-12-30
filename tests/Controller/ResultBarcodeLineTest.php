@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
+use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -41,6 +43,7 @@ final class ResultBarcodeLineTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.rp-next + .rp-misses ' . self::LINE));
         self::assertCount(1, $crawler->filter('[data-controller~="improvement-scan"] #improvement-scan-window [data-testid="type-instead"]'));
         self::assertCount(0, $crawler->filter(self::LINE . ' .btn'), 'no button beside Share');
+        self::assertCount(1, $crawler->filter('[data-improvement-scan-url-value$="?card=1"]'), 'a barcode of another puzzle asks whether it is the same one');
 
         // A computer opens the form at the field - also for a puzzle nobody approved yet
         $browser->request('GET', (string) $crawler->filter(self::LINE . ' a')->attr('href'), server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
@@ -121,6 +124,17 @@ final class ResultBarcodeLineTest extends WebTestCase
         $browser = $this->browserWithAFreshResult();
         self::getContainer()->get(MessageBusInterface::class)->dispatch(
             new LinkEanToPuzzle(PuzzleFixture::PUZZLE_UNAPPROVED, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true),
+        );
+
+        self::assertFalse($this->isShown($browser));
+    }
+
+    /** "Is it the same puzzle?" was answered with yes: nobody is asked again */
+    public function testNothingIsAskedWhileTheReportOfADuplicateWaits(): void
+    {
+        $browser = $this->browserWithAFreshResult();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(
+            new SubmitPuzzleMergeRequest(Uuid::uuid7()->toString(), PuzzleFixture::PUZZLE_UNAPPROVED, PlayerFixture::PLAYER_REGULAR, [PuzzleFixture::PUZZLE_300]),
         );
 
         self::assertFalse($this->isShown($browser));

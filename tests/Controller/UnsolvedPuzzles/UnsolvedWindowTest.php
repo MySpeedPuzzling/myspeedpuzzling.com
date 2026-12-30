@@ -126,10 +126,9 @@ final class UnsolvedWindowTest extends WebTestCase
     }
 
     #[TestWith([null, 300, self::PLAYER, self::PLAYER], 'a player who is no admin, as the site is set up')]
-    #[TestWith([null, 300, self::PLAYER, self::ADMIN], 'an admin at somebody else')]
     #[TestWith(['everybody', 299, self::PLAYER, self::PLAYER], 'one puzzle too few')]
     #[TestWith(['nobody', 300, self::ADMIN, self::ADMIN], 'switched off')]
-    #[TestWith(['everybody', 300, self::PLAYER, self::VISITOR], 'somebody else')]
+    #[TestWith(['everybody', 300, self::PLAYER, self::VISITOR], 'somebody else: a switch of their own (VisitorListsWindowTest)')]
     #[TestWith(['everybody', 300, self::PLAYER, null], 'a guest')]
     public function testEverybodyElseHasEveryRowInThePage(null|string $audience, int $puzzles, string $owner, null|string $viewer): void
     {
@@ -217,16 +216,19 @@ final class UnsolvedWindowTest extends WebTestCase
         }
     }
 
-    public function testOnlyTheOwnerIsAnswered(): void
+    public function testWhoeverMaySeeThePageIsAnswered(): void
     {
         $this->fill(3, self::PLAYER);
         $url = self::pageOf(self::PLAYER);
         $id = $this->anOwnOne();
 
-        // Everybody may open the page: it is public. It asks for nothing then, and nobody else is told anything
-        foreach ([self::VISITOR, self::ADMIN, null] as $viewer) {
-            $this->signIn($viewer);
-            self::assertSame('', CollectionListAnswers::everything($this->browser, $url, [$id]));
+        foreach (['public' => true, 'private' => false] as $visibility => $isAnswered) {
+            $this->database->update('player', ['unsolved_puzzles_visibility' => $visibility], ['id' => self::PLAYER]);
+
+            foreach ([self::VISITOR, self::ADMIN, null] as $viewer) {
+                $this->signIn($viewer);
+                self::assertSame($isAnswered, str_contains(CollectionListAnswers::everything($this->browser, $url, [$id]), $id), $visibility . ' for ' . ($viewer ?? 'a guest'));
+            }
         }
 
         $this->signIn(self::PLAYER);

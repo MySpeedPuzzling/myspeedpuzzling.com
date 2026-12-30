@@ -6,11 +6,13 @@ namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Results\CollectionPageRows;
+use SpeedPuzzling\Web\Results\OpenedLibraryList;
 use SpeedPuzzling\Web\Results\SolvedPuzzleOverview;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Which rows the page "Solved puzzles" comes with: every one, or - a big list, for its owner - a part (Services\ListWindow)
+ * Which rows the page "Solved puzzles" comes with: every one, or - a big list - a part (Services\ListWindow). One
+ * switch for its owner, another one for everybody else who may see it
  */
 readonly final class SolvedWindow
 {
@@ -18,15 +20,17 @@ readonly final class SolvedWindow
         private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         private ListWindow $listWindow,
         private string $solvedWindowAudience,
+        private string $visitorListsWindowAudience,
     ) {
     }
 
     /**
      * @return CollectionPageRows<SolvedPuzzleOverview>
      */
-    public function rowsOf(string $ownerId, bool $isOwn, Request $request): CollectionPageRows
+    public function rowsOf(OpenedLibraryList $opened, Request $request): CollectionPageRows
     {
-        if ($isOwn && $this->listWindow->isOpenFor($this->solvedWindowAudience)) {
+        $ownerId = $opened->owner->playerId;
+        if ($this->listWindow->isOpenFor($opened->isOwn() ? $this->solvedWindowAudience : $this->visitorListsWindowAudience)) {
             $rows = $this->listWindow->rowsOf(
                 $this->getPlayerSolvedPuzzles->puzzleIdsOf($ownerId),
                 fn (array $ids): array => $this->getPlayerSolvedPuzzles->allByPlayerId($ownerId, $ids),

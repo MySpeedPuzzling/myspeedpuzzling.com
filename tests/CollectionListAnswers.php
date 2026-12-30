@@ -18,8 +18,8 @@ use Symfony\Component\Process\Process;
 final class CollectionListAnswers
 {
     /**
-     * Both answers as one text, '' when both say there is no such list - asked for by the address of the page. A collection's list
-     * on paper comes along: whoever may open the page may print it, nobody else
+     * Both answers as one text, '' when both say there is no such list - asked for by the address of the page. The list on paper
+     * comes along where it has the owner in its address: whoever may open the page may print it, nobody else
      *
      * @param list<string> $puzzleIds
      */
@@ -78,11 +78,11 @@ final class CollectionListAnswers
     }
 
     /**
-     * null = no collection's page
+     * null = its paper is the reader's own alone (the wishlist)
      */
     public static function printAddress(string $pageUrl): null|string
     {
-        $print = preg_replace(['~^/en/collection/([^/?]+)$~', '~^/en/puzzle-collection/([^/?]+)$~'], ['/en/collection/$1/print', '/en/main-collection-print/$1'], $pageUrl);
+        $print = preg_replace(['~^/en/collection/([^/?]+)$~', '~^/en/puzzle-collection/([^/?]+)$~', '~^/en/((?:un)?solved-puzzles)/([^/?]+)$~'], ['/en/collection/$1/print', '/en/main-collection-print/$1', '/en/$1-print/$2'], $pageUrl);
 
         return $print === $pageUrl ? null : $print;
     }

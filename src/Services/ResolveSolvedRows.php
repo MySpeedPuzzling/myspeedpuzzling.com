@@ -12,7 +12,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Everything the rows of "Solved puzzles" need (templates/solved_puzzles/_rows.html.twig), for the page and for some of its rows
- * asked for later: a row says the same whichever of the two brings it. The list as data: CollectionRowFacts::ofOwnList().
+ * asked for later: a row says the same whichever of the two brings it. The list as data: CollectionRowFacts::ofLibraryList().
  */
 readonly final class ResolveSolvedRows
 {

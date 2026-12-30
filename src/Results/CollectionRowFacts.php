@@ -72,6 +72,31 @@ readonly final class CollectionRowFacts
     }
 
     /**
+     * Of the solved or the unsolved puzzles, for whoever may see them. A visitor's search is told of no loan and no person, as on
+     * somebody else's collection (docs/features/collections/loan-names.md)
+     *
+     * @param UserPuzzleStatuses $ownerStatuses the owner's as this viewer may read them (GetUserPuzzleStatuses::ofOwnerFor())
+     */
+    public static function ofLibraryList(OpenedLibraryList $opened, UserPuzzleStatuses $ownerStatuses): self
+    {
+        return $opened->isOwn() ? self::ofOwnList($ownerStatuses) : new self(
+            isOwn: false,
+            isTeam: false,
+            looksAfter: false,
+            asksClub: false,
+            fullBoxes: [],
+            ownerStatuses: $ownerStatuses,
+            viewerStatuses: null,
+            ownerSolved: null,
+            practiceTimes: null,
+            wishlistAvailability: null,
+            clubLoans: [],
+            clubLent: [],
+            clubTimes: [],
+        );
+    }
+
+    /**
      * The full boxes among these, each drawn as one card
      *
      * @param list<string> $boxIds

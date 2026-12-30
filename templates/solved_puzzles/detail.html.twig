@@ -6,7 +6,7 @@
 {% block robots %}{% if app.request.query.has('part') %}<meta name="robots" content="noindex, follow">{% else %}{{ parent() }}{% endif %}{% endblock %}
 
 {% block content %}
-    {# The whole list, also when the page has only some of its rows (Services\SolvedWindow): one's own big list alone #}
+    {# The whole list, also when the page has only some of its rows (Services\SolvedWindow) #}
     {% set total = listed_ids|length %}
     <twig:PlayerHeader player="{{ player }}" tab="library" />
 
@@ -23,9 +23,10 @@
     {% set count %}<span id="solved-count">{{ 'collections.items_count'|trans({'%count%': total}) }}</span>{% endset %}
     {% set who_sees_it %}{% if is_own %}{{ include('collections/_who_sees_it.html.twig', {visibility: collection.visibility.value, edit_path: edit_path}, with_context = false) }}{% endif %}{% endset %}
     {% set share %}{{ include('_share_button.html.twig', {share_url: absolute_url(own_path), share_title: collection.name ~ ' – ' ~ profile_name(player), class: 'btn btn-outline-secondary'}, with_context = false) }}{% endset %}
-    {# One's own list on paper, when the page cannot be printed whole. Printing inside the apps is unverified #}
-    {% set print_path = is_own and items|length < total and not is_native_app() ? path('solved_puzzles_print') : null %}
+    {# The list on paper, when the page cannot be printed whole. Printing inside the apps is unverified #}
+    {% set print_path = items|length < total and not is_native_app() ? path('solved_puzzles_print', is_own ? {} : {playerId: player.playerId}) : null %}
     {% set menu %}{% if print_path is not null %}{{ include('collections/_print_line.html.twig', {print_path: print_path}, with_context = false) }}{% endif %}{% endset %}
+    {# A visitor's ⋯ stands alone: on a phone in the title's own line, where it pushes no puzzle down #}
     {{ include('_page_head.html.twig', {
         title: collection.name,
         facts: [is_own ? null : profile_name(player), count, who_sees_it],
@@ -35,6 +36,7 @@
             {label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: {'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'}},
         ] : [],
         menu: menu,
+        class: not is_own and print_path is not null ? 'page-head--dots-beside' : null,
     }, with_context = false) }}
 
     {% if collection.description %}
@@ -71,10 +73,10 @@
         </div>
         {% if part > 1 %}
             {% set of = {playerId: player.playerId} %}
-            {{ include('_page_numbers.html.twig', {page: part, pages: parts, previous: path('solved_puzzles_detail', part == 2 ? of : of|merge({part: part - 1})), next: part < parts ? path('solved_puzzles_detail', of|merge({part: part + 1})) : null, nofollow: true}, with_context = false) }}
+            {{ include('_page_numbers.html.twig', {page: part, pages: parts, previous: path('solved_puzzles_detail', part == 2 ? of : of|merge({part: part - 1})), next: part < parts ? path('solved_puzzles_detail', of|merge({part: part + 1})) : null, nofollow: is_own}, with_context = false) }}
         {% else %}
             {% if fetches_rows %}{{ include('collections/_far_rows.html.twig', {again_url: own_path}, with_context = false) }}{% endif %}
-            {{ include('_rows_in_steps.html.twig', {total: total, more_url: fetches_rows ? own_path ~ '?part=2' : null}, with_context = false) }}
+            {{ include('_rows_in_steps.html.twig', {total: total, more_url: fetches_rows ? own_path ~ '?part=2' : null, nofollow: is_own}, with_context = false) }}
         {% endif %}
 
         {{ include('filters/_list_nothing_found.html.twig', {icon: 'puzzle', fits: 'puzzles', remember: remember}, with_context = false) }}

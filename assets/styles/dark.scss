@@ -464,10 +464,10 @@ $ins-ref-soft:                 #30355f;
     .mng-empty-icon { background: rgba($icon-quiet, .14); }
 
     // You in a comparison: your own row, as in every other list
-    .cmp-rank__row.cmp-row-self {
-        background: $primary-tint;
-        box-shadow: $bar-coral;
-    }
+    .cmp-rank__row.cmp-row-self,
+    .cmp-league .small-table-lit > * { background: $primary-tint; }
+    .cmp-rank__row.cmp-row-self,
+    .cmp-league .small-table-lit > :first-child { box-shadow: $bar-coral; }
     .cmp-table thead th.is-self,
     .cmp-table__cell.is-self { background: $primary-tint; }
 

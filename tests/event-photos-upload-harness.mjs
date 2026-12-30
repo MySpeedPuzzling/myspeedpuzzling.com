@@ -229,6 +229,81 @@ const scenarios = {
         return { left, again: { visits: world.visits.length, confirms: world.confirms.length } };
     },
 
+    // The last photo is up while the question is open: nothing left to ask, so it closes and the tapped page opens
+    async upWhileAsked() {
+        reset();
+        const element = mount(true);
+        const box = withQuestion();
+        await settle();
+        pick(element, ['a.jpg', 'b.jpg']);
+        await settle();
+        clickLink();
+        await settle();
+        world.uploads[0].finish('tok-a');
+        await settle();
+        answer(attaches()[0], 201);
+        await settle();
+        const oneLeft = { open: box.hasAttribute('open'), visits: world.visits.length };
+        world.uploads[1].finish('tok-b');
+        await settle();
+        answer(attaches()[1], 201);
+        await settle();
+
+        return { oneLeft, end: { open: box.hasAttribute('open'), visits: world.visits, stopped: world.stopped } };
+    },
+
+    // The same, but the last one failed: it closes and the page stays, with what failed and Retry
+    async failedWhileAsked() {
+        reset();
+        const element = mount(true);
+        const box = withQuestion();
+        await settle();
+        pick(element, ['a.jpg']);
+        await settle();
+        clickLink();
+        await settle();
+        world.uploads[0].fail(true);
+        await settle();
+        const failed = { open: box.hasAttribute('open'), visits: world.visits.length, summary: summary(element), retry: shown(element, 'retry') };
+
+        // Nothing goes up now: the next link is not asked about
+        return { failed, nextLinkStopped: clickLink().defaultPrevented };
+    },
+
+    // The last photo is up after "Leave", before the chosen page is there: nothing takes that page's place
+    async upAfterLeave() {
+        const facts = {};
+
+        for (const app of [false, true]) {
+            reset();
+            window.isNativeApp = app;
+            const element = mount(true);
+            const box = withQuestion();
+            await settle();
+            pick(element, ['a.jpg']);
+            await settle();
+            world.confirmAnswer = true;
+            clickLink();
+            await settle(400);
+
+            if (!app) {
+                box.querySelector('[data-question-no]').click();
+            }
+
+            await settle();
+            world.uploads[0].finish('tok-a');
+            await settle();
+            answer(attaches()[0], 201);
+            await settle();
+            facts[app ? 'app' : 'web'] = { visits: world.visits.map((visit) => visit.url), summary: summary(element), show: shown(element, 'show') };
+            world.confirmAnswer = false;
+        }
+
+        window.isNativeApp = false;
+
+        return facts;
+    },
+
     // Seven photos (one no photo): nothing before the rights; three at a time; a place is free only once its attach is
     // answered; never more than three tokens held; all added = the page is read again in place
     async queue() {

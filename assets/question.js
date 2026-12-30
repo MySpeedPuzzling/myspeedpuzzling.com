@@ -13,6 +13,7 @@
  * - A button a script listens to: also `onclick` with window.askFirstOnClick(event), see RoundTableManager.html.twig.
  * - A script: `await ask(question, { yes, danger, opener })`. `leaving`: "yes" leaves with something unfinished, so the answer that
  *   stays is the main button and the other one has red words, as in "Leave without saving?" (_leave_question.html.twig).
+ *   `until`: an AbortSignal, the question closes as "no" when there is nothing left to ask.
  *
  * After "yes" to a form the question stays, its verb busy, until the answer is there: a second press has nothing to hit.
  * A lost connection is said in the question, and the verb sends the form once more.
@@ -51,16 +52,16 @@ export function splitQuestion(message) {
 
 /**
  * @param {string} message
- * @param {{yes?: string|null, no?: string|null, danger?: boolean, leaving?: boolean, opener?: Element|null, form?: HTMLFormElement|null, submitter?: Element|null}} options
+ * @param {{yes?: string|null, no?: string|null, danger?: boolean, leaving?: boolean, until?: AbortSignal|null, opener?: Element|null, form?: HTMLFormElement|null, submitter?: Element|null}} options
  *        `form`: what is sent after "yes" - the question waits for its answer
  * @returns {Promise<boolean>}
  */
-export function ask(message, { yes = null, no = null, danger = false, leaving = false, opener = null, form = null, submitter = null } = {}) {
+export function ask(message, { yes = null, no = null, danger = false, leaving = false, until = null, opener = null, form = null, submitter = null } = {}) {
     const box = isApp() || !yes ? null : document.getElementById('question');
 
     if (typeof box?.showModal !== 'function') {
         return yes && hasNativeBridgeComponent(APP_BUTTON)
-            ? tellTheApp(message, yes).then(() => window.confirm(message))
+            ? tellTheApp(message, yes).then(() => until?.aborted !== true && window.confirm(message))
             : Promise.resolve(window.confirm(message));
     }
 
@@ -69,12 +70,12 @@ export function ask(message, { yes = null, no = null, danger = false, leaving = 
     }
 
     return new Promise((resolve) => {
-        current = new Question(box, { message, yes, no, danger: danger || leaving, leaving, opener: opener ?? document.activeElement, form, submitter, resolve });
+        current = new Question(box, { message, yes, no, danger: danger || leaving, leaving, until, opener: opener ?? document.activeElement, form, submitter, resolve });
     });
 }
 
 class Question {
-    constructor(box, { message, yes, no, danger, leaving, opener, form, submitter, resolve }) {
+    constructor(box, { message, yes, no, danger, leaving, until, opener, form, submitter, resolve }) {
         this.box = box;
         this.opener = opener;
         this.form = form;
@@ -101,6 +102,7 @@ class Question {
         this.wait(false);
 
         const { signal } = this.listeners;
+        until?.addEventListener('abort', () => this.end(), { signal });
         box.addEventListener('click', (event) => this.click(event), { signal });
         box.addEventListener('cancel', (event) => {
             event.preventDefault();

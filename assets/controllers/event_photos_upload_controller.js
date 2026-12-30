@@ -64,6 +64,10 @@ export default class extends Controller {
         this.nextKey = 1;
         this.stoppedBy = null;
         this.leaving = false;
+        // Said "Leave": the page that was chosen opens, nothing here loads another one
+        this.left = false;
+        // The link the open question is about: { url, over }
+        this.asked = null;
         this.onBeforeUnload = (event) => {
             if (this.isBusy() && !this.leaving) {
                 event.preventDefault();
@@ -98,14 +102,23 @@ export default class extends Controller {
     }
 
     async askBeforeLeaving(url) {
-        const { leave = '', leave_go: yes = null, leave_stay: no = null } = this.textsValue;
+        if (this.asked !== null) {
+            return;
+        }
 
-        if (!await ask(leave, { yes, no, leaving: true })) {
+        const { leave = '', leave_go: yes = null, leave_stay: no = null } = this.textsValue;
+        const over = new AbortController();
+        this.asked = { url, over };
+        const sure = await ask(leave, { yes, no, leaving: true, until: over.signal });
+        this.asked = null;
+
+        if (!sure) {
             return;
         }
 
         // Asked once: neither this visit nor the browser asks again, should the next page load whole
         this.leaving = true;
+        this.left = true;
         Turbo.visit(url);
         // In the apps the next page is a screen of its own and this one stays under it, still uploading
         this.leaving = !window.isNativeApp;
@@ -173,6 +186,9 @@ export default class extends Controller {
         }
 
         this.stoppedBy = null;
+        // Came back to it: asked again
+        this.leaving = false;
+        this.left = false;
 
         for (const file of photos) {
             const entry = { key: this.nextKey++, photoId: uuidv7(), file, original: file, state: 'waiting', error: null, retryable: false, upload: null, token: null, metadata: null, previewUrl: null, tile: null };
@@ -358,8 +374,17 @@ export default class extends Controller {
     finished() {
         const added = this.entries.filter((entry) => entry.state === 'added').length;
         const failed = this.entries.filter((entry) => entry.state === 'failed').length;
+        // Nothing goes up any more, so there is nothing left to ask
+        const asked = this.asked;
+        asked?.over.abort();
 
-        if (failed === 0 && added > 0) {
+        if (failed > 0 || added === 0 || this.left) {
+            return;
+        }
+
+        if (asked !== null) {
+            Turbo.visit(asked.url);
+        } else {
             Turbo.visit(window.location.href, { action: 'replace' });
         }
     }

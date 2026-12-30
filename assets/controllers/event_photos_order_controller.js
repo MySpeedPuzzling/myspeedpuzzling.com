@@ -33,7 +33,8 @@ export default class extends Controller {
             delayOnTouchOnly: true,
             animation: 150,
             ghostClass: 'ep-official-ghost',
-            onStart: () => {
+            // Not `onStart`: by then a touch screen has a floating copy of the photo in this same list, counted as one more
+            onChoose: () => {
                 this.before = this.order();
             },
             onEnd: () => this.save(),

@@ -175,7 +175,8 @@ system's box. Whether to ask at all or to offer Undo: [undo.md](../features/undo
 - **Never the browser's grey box** (`confirm()`, `alert()`) in a script: a question is `ask()`, a message `say()`
   ([notices-and-messages.md](notices-and-messages.md)). `BrowserBoxGuardTest` knows the ones left, each with its reason. A link while an
   event's photos upload: the visit is stopped, asked about (`ask()` with
-  `leaving`: "Stay here" coral, "Leave" with red words, as below), and goes on after "Leave". Only a reload or a closed tab gets the browser's box: it allows no other there.
+  `leaving`: "Stay here" coral, "Leave" with red words, as below), and goes on after "Leave". Is the last photo up
+  meanwhile, there is nothing left to ask: the window closes (`until`) and the tapped page opens; did one fail, the page stays. Only a reload or a closed tab gets the browser's box: it allows no other there.
 
 ### Leaving with something not saved
 
@@ -186,7 +187,8 @@ nothing), the answers to an organiser's own questions. Edit profile asks the sam
 `window({title, text, stay, leave})`: "Leave without sending?" in "Suggest a change" of a box.
 
 - "Keep editing" is the coral one, "Discard" white with red words. Back and a tap beside it keep editing. The same window in the
-  apps, not the system's box.
+  apps, not the system's box. One exception, on purpose: leaving while an event's photos upload keeps the phone's own box there, a short
+  question with two answers over a page that stays under it and goes on uploading.
 - **Leaving with changes asks, only a button that says Discard does not.** So Cancel asks too, and in a window its ×, Escape and
   a tap beside it. Nothing changed (or changed back): nobody is asked.
 - Never at Save, nor after Delete, which has a question of its own. A form that came back refused is not saved: it asks.

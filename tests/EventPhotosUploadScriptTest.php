@@ -128,6 +128,24 @@ final class EventPhotosUploadScriptTest extends TestCase
         self::assertSame(['visits' => 1, 'confirms' => 2], $app['again'], 'The page under the next screen still asks');
     }
 
+    public function testTheQuestionGoesWithTheLastPhoto(): void
+    {
+        ['upWhileAsked' => $up, 'failedWhileAsked' => $failed, 'upAfterLeave' => $left] = $this->scenarios(['upWhileAsked', 'failedWhileAsked', 'upAfterLeave']);
+
+        self::assertSame(['open' => true, 'visits' => 0], $up['oneLeft']);
+        self::assertSame(
+            ['open' => false, 'visits' => [['url' => 'https://example.test/en/next', 'action' => null]], 'stopped' => 0],
+            $up['end'],
+            'Nothing left to ask: the page that was tapped opens',
+        );
+
+        self::assertSame(['open' => false, 'visits' => 0, 'summary' => '0 of 1 uploaded, 1 failed', 'retry' => true], $failed['failed']);
+        self::assertFalse($failed['nextLinkStopped']);
+
+        $chosen = ['visits' => ['https://example.test/en/next'], 'summary' => '1 of 1 uploaded', 'show' => true];
+        self::assertSame(['web' => $chosen, 'app' => $chosen], $left, 'After "Leave" the photos page never loads in place of the chosen one');
+    }
+
     public function testAPhotoTheServerRefusesIsNeverRetried(): void
     {
         ['refused' => $refused] = $this->scenarios(['refused']);

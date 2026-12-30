@@ -4255,7 +4255,7 @@ badges:
     "button": "Als reserviert markieren"
     "confirm": "Reservierung bestätigen"
     "reserved_for_input": "Reserviert für"
-    "reserved_for_input_help": "Gib den Spielercode (z.B. #ABC123) oder Namen ein. Leer lassen, wenn unbekannt."
+    "reserved_for_input_help": "Gib den Spielercode (z.B. #ABC123) oder Namen ein. Leer lassen, wenn unbekannt. Einen Namen, den du hier einträgst, siehst nur du. Ein ausgewählter Spieler sieht „Für dich reserviert“."
     "reserved_for_input_placeholder": "#ABC123 oder Name..."
     "title": "Als reserviert markieren"
   "on_marketplace": "Auf dem Marktplatz"

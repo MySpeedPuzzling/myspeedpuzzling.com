@@ -4456,7 +4456,7 @@ recap_progress:
     "button": "Označit jako rezervované"
     "confirm": "Potvrdit rezervaci"
     "reserved_for_input": "Rezervováno pro"
-    "reserved_for_input_help": "Zadej kód hráče (např. #ABC123) nebo jméno. Nech prázdné, pokud neznáš."
+    "reserved_for_input_help": "Zadej kód hráče (např. #ABC123) nebo jméno. Nech prázdné, pokud neznáš. Jméno, které sem napíšeš, vidíš jen ty. Vybraný hráč uvidí „Rezervováno pro tebe“."
     "reserved_for_input_placeholder": "#ABC123 nebo jméno..."
     "title": "Označit jako rezervované"
   "on_marketplace": "Na tržišti"

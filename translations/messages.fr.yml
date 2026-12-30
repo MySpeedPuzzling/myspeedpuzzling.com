@@ -4325,7 +4325,7 @@ competition_referees:
     "button": "Marquer comme réservé"
     "confirm": "Confirmer la réservation"
     "reserved_for_input": "Réservé pour"
-    "reserved_for_input_help": "Entrez le code du joueur (ex. #ABC123) ou son nom. Laissez vide si inconnu."
+    "reserved_for_input_help": "Entrez le code du joueur (ex. #ABC123) ou son nom. Laissez vide si inconnu. Vous seul voyez un nom écrit ici. Un joueur que vous choisissez voit « Réservé pour vous »."
     "reserved_for_input_placeholder": "#ABC123 ou nom..."
     "title": "Marquer comme réservé"
   "on_marketplace": "Sur le marché"

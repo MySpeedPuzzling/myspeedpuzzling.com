@@ -4256,7 +4256,7 @@ badges:
     "button": "Marcar como reservado"
     "confirm": "Confirmar reserva"
     "reserved_for_input": "Reservado para"
-    "reserved_for_input_help": "Escribe el código del jugador (ej. #ABC123) o su nombre. Déjalo vacío si no lo sabes."
+    "reserved_for_input_help": "Escribe el código del jugador (ej. #ABC123) o su nombre. Déjalo vacío si no lo sabes. El nombre que escribas aquí solo lo ves tú. Si eliges a un jugador, verá «Reservado para ti»."
     "reserved_for_input_placeholder": "#ABC123 o nombre..."
     "title": "Marcar como reservado"
   "on_marketplace": "En el mercado"

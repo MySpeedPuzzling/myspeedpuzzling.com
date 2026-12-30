@@ -201,7 +201,8 @@ something:
 - **The problem:** coral inside the quiet icons turned brownish on dark blue, and a grey-blue piece, a coral line and a coral icon all said
   "chosen" at once.
 - **Why this one:** ours: purple is one colour in several steps, so it stays calm, and a blue icon is quiet, a purple one is chosen.
-- **Every** icon that is not chosen is blue (`$icon-quiet`), also a plain line in a button, a list or a tile. Purple is left for an icon beside a
+- **Every** icon that is not chosen is blue (`$icon-quiet`), also a plain line in a button, a list or a tile. Only the
+  places to go to (the bars, the lists at the left of Home and Settings) have white ones. Purple is left for an icon beside a
   purple word, for something of yours and for what is on.
 - **Turned down:** coral everywhere, as it was; purple inside the quiet icons too, where quiet and chosen come close to each other; blue, which
   looks like many other apps and is not in our logo. For the chosen place a full purple: it looks like a button and competes with Save.

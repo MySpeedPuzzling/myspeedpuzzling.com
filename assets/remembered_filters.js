@@ -13,7 +13,7 @@ import { session } from '@hotwired/turbo';
 const PREFIX = 'msp-filters:';
 const VERSION = 1;
 const MOST = 50;
-// What was typed is no filter
+// What was typed is no filter; a list the server filters leaves it out itself
 const TYPED = 'q';
 
 const keyOf = (player, list) => `${PREFIX}${player}:${list}`;

@@ -26,11 +26,13 @@ use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Services\PuzzleFilterOptions;
 use SpeedPuzzling\Web\Services\PuzzleSearchFallback;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SearchQueryRecorder;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\FallbackPuzzleSearch;
 use SpeedPuzzling\Web\Value\FilterPill;
+use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PopularWindow;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
@@ -60,6 +62,7 @@ use Symfony\UX\LiveComponent\Metadata\UrlMapping;
 final class PuzzleSearch
 {
     use DefaultActionTrait;
+    use RemembersFilters;
 
     public const string FILTER_BRAND = 'brand';
     public const string FILTER_ARTIST = 'artist';
@@ -67,6 +70,8 @@ final class PuzzleSearch
     public const string FILTER_LIST = 'list';
     public const string FILTER_PIECES = 'pieces';
     public const string FILTER_DIFFICULTY = 'difficulty';
+
+    private const string REMEMBERED_AS = 'puzzles';
 
     /** Rows of a popular window rendered with the page - "Show more" appends PuzzleSearchCriteria::PAGE_SIZE at a time */
     public const int POPULAR_FIRST_PAGE = 10;
@@ -218,6 +223,7 @@ final class PuzzleSearch
         private readonly SearchQueryRecorder $searchQueryRecorder,
         private readonly GetPuzzleBoxes $getPuzzleBoxes,
         private readonly PuzzleSearchFallback $puzzleSearchFallback,
+        private readonly RequestedKeptRows $requestedKeptRows,
     ) {
         $this->puzzleStatuses = UserPuzzleStatuses::empty();
         $this->criteria = PuzzleSearchCriteria::fromUserInput(null, null, null, null, [], null, false);
@@ -306,14 +312,22 @@ final class PuzzleSearch
      * links render with loading="defer" (see puzzles.html.twig): PostMount
      * skips them (their queries would run during the shell render for
      * nothing) and the deferred live request triggers PreReRender instead.
+     *
+     * What the viewer's browser remembers comes with the request of an address without filters, so nothing is deferred then.
      */
     #[PostMount]
     public function loadInitialData(): void
     {
+        // Back: whether the line about last time stood there. The rows are the business of puzzle_load_more_controller.js
+        $kept = $this->requestedKeptRows->of(self::REMEMBERED_AS);
+        $this->openedList = $kept?->asLastTime === true ? $kept->list : '';
+        $this->fromTheRequest = $this->requestedKeptRows->remembered(self::REMEMBERED_AS);
+        $this->takeFiltersFromLastTime();
+
         // A list makes the view non-default, so its ownership check can wait for the deferred render
         $this->normalizeState(checkListOwnership: false);
 
-        if ($this->criteria->isDefault()) {
+        if ($this->opensAsLastTime || $this->criteria->isDefault()) {
             $this->loadData();
         }
     }
@@ -326,13 +340,81 @@ final class PuzzleSearch
         }
 
         $this->dataLoaded = true;
+        $this->takeFiltersFromLastTime();
         $this->normalizeState();
         $fromCache = $this->loadPuzzles();
+        $this->sayWhetherItIsAsLastTime();
         $this->loadUserData();
 
         if ($fromCache === false) {
             $this->loadPuzzleMetadata();
         }
+    }
+
+    private function takeFiltersFromLastTime(): void
+    {
+        if ($this->opensAsLastTime) {
+            return;
+        }
+
+        $kept = $this->takeWhatWasRemembered();
+
+        if ($kept === null) {
+            return;
+        }
+
+        $this->brandId = $kept->textOrNull('brand');
+        $this->pieces = $kept->textOrNull('pieces');
+        $this->tagId = $kept->textOrNull('tag');
+        $this->artistId = $kept->textOrNull('artist');
+        $this->difficultyTiers = $kept->texts('difficultyTiers');
+        $this->sortBy = $kept->textOrNull('sortBy');
+        $this->list = $kept->textOrNull('list');
+        $this->period = $kept->textOrNull('period');
+    }
+
+    private function rememberedAs(): string
+    {
+        return self::REMEMBERED_AS;
+    }
+
+    private function rememberedFor(): null|string
+    {
+        return $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+    }
+
+    private function listNow(): string
+    {
+        return md5(serialize([$this->criteria->toQueryParameters(), $this->period]));
+    }
+
+    private function isSearched(): bool
+    {
+        return $this->criteria->hasSearchTerm();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function filtersToRemember(): array
+    {
+        $filters = $this->criteria->toQueryParameters();
+        unset($filters['search']);
+
+        // Picked while something was searched, it is the order the list has anyway
+        if (($filters['sortBy'] ?? null) === PuzzleSearchCriteria::MOST_SOLVED) {
+            unset($filters['sortBy']);
+        }
+
+        return $this->period === null ? $filters : $filters + ['period' => $this->period];
+    }
+
+    /**
+     * For Back, only while the line about last time stands there (assets/kept_rows.js)
+     */
+    public function getKeptRows(): null|string
+    {
+        return $this->isAsLastTime() ? new KeptRows($this->listNow(), 0, asLastTime: true)->attribute(self::REMEMBERED_AS) : null;
     }
 
     private function normalizeState(bool $checkListOwnership = true): void

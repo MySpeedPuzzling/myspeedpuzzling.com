@@ -1,0 +1,26 @@
+{# Grey shapes of offers, inside _loading.html.twig (DESIGN.md "The Loading Rule"): the boxes of marketplace/_listing_card.html.twig, on a
+    phone edge to edge, on a computer three beside each other. Not the class of a real offer: nothing takes them for one.
+    offers: int (6) - how many #}
+{% set widths_of = [[62, 48, 70], [48, 34, 52], [70, 56, 64], [55, 41, 46], [66, 48, 58], [44, 38, 72]] %}
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 offers-waiting">
+    {% for offer in 1..(offers ?? 6) %}
+        {% set widths = widths_of[loop.index0 % 6] %}
+        <div class="col">
+            <div class="card offer-waiting h-100">
+                <div class="offer-waiting-puzzle">
+                    <i class="ls-block" style="width: 84px; height: 62px;"></i>
+                    <span>
+                        <i class="ls-bar" style="width: {{ widths[0] }}%;"></i>
+                        <i class="ls-bar" style="width: {{ widths[1] }}%; margin-top: .5rem;"></i>
+                        <i class="ls-bar" style="width: {{ widths[2] }}%; margin-top: .5rem;"></i>
+                    </span>
+                </div>
+                <div class="offer-waiting-seller">
+                    <i class="ls-block" style="width: 28px; height: 28px; border-radius: 50%;"></i>
+                    <i class="ls-bar" style="width: 35%;"></i>
+                    <i class="ls-block" style="width: 104px; height: 36px; margin-left: auto; border-radius: 99px;"></i>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>

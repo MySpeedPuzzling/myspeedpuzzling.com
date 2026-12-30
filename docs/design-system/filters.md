@@ -167,12 +167,12 @@ a private one is kept elsewhere, see below. On a list of one's own a fresh visit
 ## Remember my filters
 
 Jan's pick of 2026-12-29. The last line of the sheet of a list of one's own is a switch, off at first. Switched on, this list opens the way it
-was left: the filters and, where the address has it, the order. One switch per list. So far: every collection of one's own, the
-wishlist, solved and unsolved puzzles, one's offers (`_remember.html.twig`, `assets/remembered_filters.js`), one's results. Still to come:
-the marketplace and the puzzle database for whoever is signed in. Not on somebody else's list, a club's or a shared collection,
-nor on boards, a puzzle's times, events, Insights and the comparison: there a list that is not whole would mislead.
+was left: the filters and, where the address has it, the order. One switch per list: every collection of one's own, the
+wishlist, solved and unsolved puzzles, one's offers (`_remember.html.twig`, `assets/remembered_filters.js`), one's results, and for whoever is
+signed in the marketplace and the puzzle database. Not on somebody else's list, a club's or a shared collection, nor on boards, a
+puzzle's times, events, Insights and the comparison: there a list that is not whole would mislead.
 
-- **Kept in this browser only** (localStorage, `msp-filters:<player>:<list>`). The server is told only where it filters the list (results, below), and stores nothing. Another player or a guest on the
+- **Kept in this browser only** (localStorage, `msp-filters:<player>:<list>`). The server is told only where it filters the list (below), and stores nothing. Another player or a guest on the
   same device never reads it, so it stays after signing out. At most 50 lists, the oldest go. Blocked storage: the switch stays off.
 - **Written when the person changes a filter or the order, never because a list was opened.** What was typed is never kept.
   "Clear all" keeps "no filters" and leaves the switch on. Two tabs: the last change wins.
@@ -191,7 +191,7 @@ nor on boards, a puzzle's times, events, Insights and the comparison: there a li
   are grey rows (the Loading Rule), after three seconds without the script the whole list. Where the line about last time will come, its
   room is kept above them (`opens-told`): one line, also where German takes two. A big collection
   (`far_rows.js`) uses the same class. Without JavaScript the list is there at once.
-- **One's results are filtered on the server**, so it is handed what was kept (`Value\RememberedFilters`) and checks it like a tap:
+- **One's results, the marketplace and the puzzle database are filtered on the server**, so it is handed what was kept (`Value\RememberedFilters`) and checks it like a tap:
   - A visit inside the site brings it with the page's request, in the header Back uses too (`X-Kept-Rows`, `remembered_lists.js`), only on the page it was kept on: the first
     answer is filtered already. The script then writes the public filters into the address.
   - A page the browser loaded itself has no such header: the rows wait, and the Live component is asked once more (`toOpen`,
@@ -200,9 +200,20 @@ nor on boards, a puzzle's times, events, Insights and the comparison: there a li
     Sentry. A reload has the address but not them, so it asks for them, without the line about last time.
   - Solo, Pairs or Teams, the order and every filter are kept, the typed search is not. The line stands while the list is the one that was
     opened (`$openedList`); changed and changed back it is the person's own.
+- **The marketplace and the puzzle database** (`Component\RemembersFilters`) are nobody's own, so some of it is different:
+  - The address does not say whose they are, but the live updates every signed-in page listens to do (`/unread-count/<player>`). The entry goes
+    along with that player's id, and the server takes it only for them. A guest's page has nothing of all this: a shared cache keeps it.
+  - The count stays "12 puzzles", and nothing opens the list whole: nobody adds anything there that has to be in sight.
+  - **An event chosen in the marketplace is not kept**, it is for one trip; nor is an order that only a search has ("Relevance", "Best match"). The offers of
+    one puzzle (`marketplace_puzzle`) have no switch.
+  - The puzzle database keeps the window of its starting view (`period`) like an order: without the line about last time, which is for filters. A typed search
+    takes the window away, and that is not written (`typed` in the state).
+  - An address with a filter brings the database's rows after the page (`loading="defer"`), one with the header at once.
+  - Every parameter of such an address stands in `LISTS` (`remembered_lists.js`), also what is not kept: then the address is right. A new filter goes in there
+    and into `filtersToRemember()`.
 - Its shape has a version (`VERSION`): change the shape and the version goes up, older entries are then ignored.
 
-Tests: `RememberedFiltersScriptTest`, `CollectionFilterScriptTest`, `FarRowsScriptTest`, `RememberMyFiltersTest`, `RememberedResultsTest`, `RememberedListsScriptTest`.
+Tests: `RememberedFiltersScriptTest`, `CollectionFilterScriptTest`, `FarRowsScriptTest`, `RememberMyFiltersTest`, `RememberedResultsTest`, `RememberedListsTest`, `RememberedListsScriptTest`.
 
 ## Members only
 

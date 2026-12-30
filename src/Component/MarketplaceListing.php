@@ -46,6 +46,7 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
 final class MarketplaceListing
 {
     use DefaultActionTrait;
+    use RemembersFilters;
 
     public const int PER_PAGE = 21;
 
@@ -194,6 +195,14 @@ final class MarketplaceListing
         $this->piecesMax = $range?->maxPieces;
     }
 
+    // Before normalizePieces(), which then checks them. Back's request has the size of the list that was left instead
+    #[PostMount(priority: 10)]
+    public function openAsLastTime(): void
+    {
+        $this->fromTheRequest = $this->requestedKeptRows->remembered('marketplace');
+        $this->takeFiltersFromLastTime();
+    }
+
     #[PostMount]
     public function normalizePieces(): void
     {
@@ -254,20 +263,87 @@ final class MarketplaceListing
         if ($kept !== null && $kept->list === $this->computeFilterHash()) {
             $this->filterHash = $kept->list;
             $this->page = max(1, (int) ceil($kept->rows / self::PER_PAGE));
+            $this->openedList = $kept->asLastTime ? $kept->list : '';
         }
+
+        $this->sayWhetherItIsAsLastTime();
     }
 
     /**
-     * What Back asks for again, null while nothing more was shown (assets/kept_rows.js)
+     * What Back asks for again, null while nothing more was shown and no line about last time stands there (assets/kept_rows.js)
      */
     public function getKeptRows(): null|string
     {
-        return $this->page > 1 ? new KeptRows($this->filterHash, $this->page * self::PER_PAGE)->attribute('marketplace') : null;
+        return $this->page > 1 || $this->isAsLastTime()
+            ? new KeptRows($this->listNow(), $this->page * self::PER_PAGE, asLastTime: $this->isAsLastTime())->attribute('marketplace')
+            : null;
+    }
+
+    private function takeFiltersFromLastTime(): void
+    {
+        $kept = $this->takeWhatWasRemembered();
+
+        if ($kept === null) {
+            return;
+        }
+
+        $this->manufacturer = $kept->text('manufacturer');
+        $this->artist = $kept->text('artist');
+        $this->piecesMin = $kept->wholeNumber('piecesMin');
+        $this->piecesMax = $kept->wholeNumber('piecesMax');
+        $this->listingType = $kept->text('listingType');
+        $this->priceMin = $kept->number('priceMin');
+        $this->priceMax = $kept->number('priceMax');
+        $this->condition = $kept->text('condition');
+        $this->shipToMyCountry = $kept->isOn('shipToMyCountry');
+        $this->sellerCountry = $kept->text('sellerCountry');
+        $this->sort = $kept->textOrNull('sort') ?? 'newest';
+        $this->myOffers = $kept->isOn('myOffers');
+        $this->onMyWishlist = $kept->isOn('onMyWishlist');
+        $this->difficulty = $kept->texts('difficulty');
+    }
+
+    private function rememberedAs(): string
+    {
+        return 'marketplace';
+    }
+
+    // The offers of one puzzle are another page: whole, and nothing chosen there is kept
+    private function rememberedFor(): null|string
+    {
+        return $this->puzzleId === '' ? $this->retrieveLoggedUserProfile->getProfile()?->playerId : null;
+    }
+
+    private function listNow(): string
+    {
+        return $this->computeFilterHash();
+    }
+
+    private function isSearched(): bool
+    {
+        return trim($this->search) !== '';
+    }
+
+    /**
+     * Not the event: it is for one trip. Nor an order that a search alone has
+     *
+     * @return array<string, mixed>
+     */
+    private function filtersToRemember(): array
+    {
+        $filters = $this->filtersInTheAddress();
+
+        if ($this->sort === 'relevance') {
+            unset($filters['sort']);
+        }
+
+        return $filters;
     }
 
     #[PreReRender]
     public function preReRender(): void
     {
+        $this->takeFiltersFromLastTime();
         $this->normalizePieces();
         $this->cachedItems = null;
         $this->cachedCounts = null;
@@ -289,6 +365,7 @@ final class MarketplaceListing
         }
 
         $this->filterHash = $currentHash;
+        $this->sayWhetherItIsAsLastTime();
     }
 
     /**
@@ -857,11 +934,35 @@ final class MarketplaceListing
 
     public function getReturnUrl(): string
     {
-        $params = [];
+        $params = $this->filtersInTheAddress();
 
         if ($this->search !== '') {
-            $params['search'] = $this->search;
+            $params = ['search' => $this->search] + $params;
         }
+
+        if ($this->event !== '') {
+            $params['event'] = $this->event;
+
+            if ($this->onlyBringing) {
+                $params['onlyBringing'] = '1';
+            }
+        }
+
+        if ($this->puzzleId !== '') {
+            return $this->urlGenerator->generate('marketplace_puzzle', array_merge(['puzzleId' => $this->puzzleId], $params));
+        }
+
+        return $this->urlGenerator->generate('marketplace', $params);
+    }
+
+    /**
+     * Without the search and the event
+     *
+     * @return array<string, mixed>
+     */
+    private function filtersInTheAddress(): array
+    {
+        $params = [];
 
         if ($this->manufacturer !== '') {
             $params['manufacturer'] = $this->manufacturer;
@@ -919,19 +1020,7 @@ final class MarketplaceListing
             $params['difficulty'] = $this->difficulty;
         }
 
-        if ($this->event !== '') {
-            $params['event'] = $this->event;
-
-            if ($this->onlyBringing) {
-                $params['onlyBringing'] = '1';
-            }
-        }
-
-        if ($this->puzzleId !== '') {
-            return $this->urlGenerator->generate('marketplace_puzzle', array_merge(['puzzleId' => $this->puzzleId], $params));
-        }
-
-        return $this->urlGenerator->generate('marketplace', $params);
+        return $params;
     }
 
     private function getListingTypeEnum(): null|ListingType

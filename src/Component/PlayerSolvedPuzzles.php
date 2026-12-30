@@ -353,7 +353,7 @@ final class PlayerSolvedPuzzles
             $this->own = $kept->ownFields;
             $this->openedList = $kept->asLastTime ? $kept->list : '';
         } else {
-            $this->remembered = $this->requestedKeptRows->rememberedResults();
+            $this->remembered = $this->requestedKeptRows->remembered('results');
         }
     }
 
@@ -708,26 +708,22 @@ final class PlayerSolvedPuzzles
             return false;
         }
 
-        parse_str($kept->chosen, $said);
-        $text = static fn (string $name): string => is_string($said[$name] ?? null) ? $said[$name] : '';
-        $orNull = static fn (string $name): null|string => $text($name) === '' ? null : $text($name);
-
-        $this->category = $text('category');
-        $this->sortBy = $text('sort') === '' ? self::DEFAULT_SORT : $text('sort');
-        $this->onlyFirstTries = $text('first_try') === '1';
-        $this->onlyUnboxed = $text('unboxed') === '1';
-        $this->onlyRelax = $text('relax') === '1';
-        $this->placing = $orNull('placing');
-        $this->manufacturer = $text('brand');
-        $this->artist = $text('artist');
-        $this->piecesCountRange = $orNull('pieces');
-        $this->team = $orNull('team');
-        $this->dateFrom = $orNull('from');
-        $this->dateTo = $orNull('to');
-        $this->speedValue = is_numeric($text('speed')) ? (float) $text('speed') : null;
-        $this->speedComparison = $text('than');
-        $this->speedUnit = $text('unit');
-        $this->difficulty = array_values(array_filter(is_array($said['difficulty'] ?? null) ? $said['difficulty'] : [], is_string(...)));
+        $this->category = $kept->text('category');
+        $this->sortBy = $kept->textOrNull('sort') ?? self::DEFAULT_SORT;
+        $this->onlyFirstTries = $kept->isOn('first_try');
+        $this->onlyUnboxed = $kept->isOn('unboxed');
+        $this->onlyRelax = $kept->isOn('relax');
+        $this->placing = $kept->textOrNull('placing');
+        $this->manufacturer = $kept->text('brand');
+        $this->artist = $kept->text('artist');
+        $this->piecesCountRange = $kept->textOrNull('pieces');
+        $this->team = $kept->textOrNull('team');
+        $this->dateFrom = $kept->textOrNull('from');
+        $this->dateTo = $kept->textOrNull('to');
+        $this->speedValue = $kept->number('speed');
+        $this->speedComparison = $kept->text('than');
+        $this->speedUnit = $kept->text('unit');
+        $this->difficulty = $kept->texts('difficulty');
         $this->collection = $kept->collection;
         $this->own = $kept->ownFields;
 

@@ -70,12 +70,12 @@ final readonly class RequestedKeptRows
     }
 
     /**
-     * "Remember my filters" on one's own results: a visit inside the site brings what the browser kept (assets/remembered_lists.js)
+     * "Remember my filters" on a list the server filters: a visit inside the site brings what the browser kept (assets/remembered_lists.js)
      */
-    public function rememberedResults(): null|RememberedFilters
+    public function remembered(string $name): null|RememberedFilters
     {
         foreach ($this->lists() as $list) {
-            if (($list['of'] ?? null) === 'results' && isset($list['opens'])) {
+            if (($list['of'] ?? null) === $name && isset($list['opens'])) {
                 return RememberedFilters::fromInput($list['opens']);
             }
         }

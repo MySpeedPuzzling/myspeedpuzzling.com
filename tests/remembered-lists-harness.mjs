@@ -1,4 +1,4 @@
-// "Remember my filters" on the player's own results: assets/remembered_lists.js and its controller with the real Stimulus in jsdom,
+// "Remember my filters" on the lists the server filters: assets/remembered_lists.js and its controller with the real Stimulus in jsdom,
 // for tests/RememberedListsScriptTest.php. Turbo's visit and the Live component are faked. Prints the observed facts as JSON.
 
 import { readFileSync } from 'node:fs';
@@ -85,7 +85,27 @@ keep({ chosen: '' });
 facts.request.cleared = asks(link);
 keep(null);
 facts.request.off = asks(link);
-facts.address = withFilters(`https://msp.test${PATH}?return=%2Fen%2Fhome&brand=Old&difficulty%5B0%5D=1`, 'pieces=1000&difficulty%5B0%5D=2');
+facts.address = withFilters('results', `https://msp.test${PATH}?return=%2Fen%2Fhome&brand=Old&difficulty%5B0%5D=1`, 'pieces=1000&difficulty%5B0%5D=2');
+
+// The marketplace and the puzzle database say nothing of a player in their address: the page the person comes from does
+const keepFor = (list, path, chosen, player = PLAYER) => w.localStorage.setItem(`msp-filters:${player}:${list}`, JSON.stringify({ path, private: null, seen: { newest: '', rows: 0 }, chosen, v: 1, at: 1 }));
+// As templates/base.html.twig writes it
+const signedIn = (player) => `<div data-controller="mercure-hub" data-mercure-hub-topics-value='${JSON.stringify([`/conversations/${player}`, `/unread-count/${player}`]).replaceAll('/', '\\/')}'></div>`;
+const goes = (address) => asks(link, { url: `https://msp.test${address}` });
+w.localStorage.clear();
+keepFor('marketplace', '/en/marketplace', 'condition=new');
+keepFor('puzzles', '/en/puzzle', 'period=month');
+facts.everybodys = { guest: goes('/en/marketplace') };
+w.document.body.innerHTML = signedIn('018d0000-0000-0000-0000-00000000eeee');
+facts.everybodys.anotherPlayer = goes('/en/marketplace');
+w.document.body.innerHTML = signedIn(PLAYER);
+Object.assign(facts.everybodys, {
+    marketplace: goes('/en/marketplace'),
+    puzzles: goes('/en/puzzle'),
+    event: goes('/en/marketplace?event=x'),
+    search: goes('/en/puzzle?search=cat'),
+    onePuzzle: goes('/en/marketplace/puzzle/018d0002-0000-0000-0000-000000000001'),
+});
 
 // --- The list
 const remembers = (rows) => JSON.stringify({ player: PLAYER, list: 'results', seen: seen(rows) }).replaceAll('"', '&quot;');
@@ -196,10 +216,53 @@ keep({ chosen: '', private: PRIVATE });
 facts.room.private = loads();
 keep({ chosen: 'category=duo&sort=fastest' });
 facts.room.order = loads();
+keep({ chosen: 'period=month&sortBy=a-z' });
+facts.room.database = loads();
 keep({ chosen: '' });
 facts.room.cleared = loads();
 keep(null);
 facts.room.off = loads();
+
+// --- The puzzle database: its window is picked without a wheel, a search takes the window away, and an address with filters brings the
+// list only after the page
+const PUZZLES = JSON.stringify({ player: PLAYER, list: 'puzzles', seen: { newest: '', rows: 0 } }).replaceAll('"', '&quot;');
+const searched = (chosen, typed = false) => `<span data-remembered-list-target="state" data-state="${JSON.stringify({ ...state(chosen), typed }).replaceAll('"', '&quot;')}"></span>
+    <input type="checkbox" data-remembered-list-target="switch" data-remembers="${PUZZLES}">`;
+const database = async (html, search = '') => {
+    session.navigator.currentVisit = link;
+    w.history.replaceState(null, '', `/en/puzzle${search}`);
+    w.document.body.innerHTML = `<div data-controller="remembered-list"><div data-controller="live">${html}</div></div>`;
+    await settle();
+    const puzzles = component();
+    list().firstElementChild.dispatchEvent(new w.CustomEvent('live:connect', { bubbles: true, detail: { component: puzzles } }));
+
+    return puzzles;
+};
+const answers = async (puzzles, html, quiet = null) => {
+    if (quiet !== null) puzzles.element.setAttribute('data-msp-quiet-render', quiet);
+    puzzles.element.innerHTML = html;
+    puzzles.says('render:finished');
+    puzzles.element.removeAttribute('data-msp-quiet-render');
+    await settle();
+
+    return JSON.parse(w.localStorage.getItem(`msp-filters:${PLAYER}:puzzles`)).chosen;
+};
+w.localStorage.clear();
+keepFor('puzzles', '/en/puzzle', '');
+let puzzles = await database(searched(''));
+facts.database = {
+    windowPicked: await answers(puzzles, searched('period=month'), 'tapped'),
+    appsRefresh: await answers(puzzles, searched(''), ''),
+};
+await answers(puzzles, searched('period=month'), 'tapped');
+facts.database.searched = await answers(puzzles, searched('', true));
+facts.database.filterWhileSearched = await answers(puzzles, searched('pieces=500', true));
+
+keepFor('puzzles', '/en/puzzle', 'brand=Quillfish');
+puzzles = await database('', '?pieces=1000');
+facts.database.lateList = { kept: await answers(puzzles, searched('pieces=1000')), sent: puzzles.sent, on: w.document.querySelector('input').checked };
+puzzles = await database('', '?campaign=x');
+facts.database.lateAsks = { kept: await answers(puzzles, searched('')), sent: puzzles.sent };
 
 // The switch
 keep(null);

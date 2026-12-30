@@ -1,9 +1,10 @@
-<div {{ attributes }}>
+<div {{ attributes.defaults({'data-kept-rows': this.keptRows}) }}>
     {# The search, then every filter as a pill, then the count and the order (docs/design-system/filters.md). The fields stand
        once, in the sheet: from the bottom on phones and in the apps, a small panel under the pill on a computer - so each
        model binds once #}
     {% set ps_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
     {% set ps_pills = this.filterPills %}
+    {% set remember = this.remember %}
     {% set ps_chosen = {} %}
     {% for pill in ps_pills|filter(pill => pill.isOn) %}
         {% set ps_chosen = ps_chosen|merge({(pill.key): pill.isName ? pill.label : pill.label|trans(pill.parameters)}) %}
@@ -172,7 +173,20 @@
             {% if not ps_member %}
                 {{ include('filters/_part.html.twig', {key: 'difficulty', icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'|trans, locked: true}, with_context = false) }}
             {% endif %}
+            {% if remember is not null %}
+                {{ include('filters/_remember.html.twig', {
+                    id: 'puzzle-search-remember',
+                    remember: remember,
+                    attributes: {'data-remembered-list-target': 'switch', 'data-action': 'change->remembered-list#remember'},
+                }, with_context = false) }}
+            {% endif %}
         {% endset %}
+        {% if remember is not null %}
+            <span hidden data-remembered-list-target="state" data-state="{{ this.rememberedState|json_encode }}"></span>
+            {% if this.asLastTime and ps_chosen is not empty and this.totalCount > 0 %}
+                {{ include('filters/_opened_as_last_time.html.twig', with_context = false) }}
+            {% endif %}
+        {% endif %}
         {{ include('filters/_sheet.html.twig', {
             id: 'puzzle-search-filters',
             parts: ps_parts,
@@ -196,6 +210,8 @@
         sheet: ps_sheet,
     }, with_context = false) }}
 
+    {# Before the strips: a list that opens with filters from last time has none #}
+    {{ include('filters/_remembered_rows.html.twig', {remember: remember}, with_context = false) }}
     {# The starting view - no term, no filter (docs/features/puzzle-overview/popular-puzzles.md): the strips on top
        ("Trending", then "At events this week"), then "Popular" with the window switch, the week / month ranking (10 rows
        + "Show more") or All time's most-solved list. A term or a filter shows the search exactly as before. #}
@@ -296,6 +312,7 @@
             icon: 'puzzle',
             filters: this.activeFilters|length,
             query: ps_typed,
+            note: this.asLastTime ? 'filters.remembered.still_on'|trans({'%count%': this.activeFilters|length}) : null,
             hint: ps_member and not ps_code ? 'nothing_here.found.hint_scan'|trans : null,
             clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}},
             clear_search: ps_member and not ps_code ? ps_scan : ps_add,

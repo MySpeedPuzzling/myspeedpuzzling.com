@@ -9,9 +9,9 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
- * "Remember my filters" on one's own results (docs/design-system/filters.md): what the browser says of them, to whom and when, and what it
+ * "Remember my filters" on the lists the server filters (docs/design-system/filters.md): what the browser says of them, to whom and when, and what it
  * writes (assets/remembered_lists.js, remembered_list_controller.js in tests/remembered-lists-harness.mjs). The server's part
- * is Component\RememberedResultsTest's.
+ * is Component\RememberedResultsTest's and Component\RememberedListsTest's.
  *
  * @phpstan-type Look array{waits: bool, sent: list<mixed>, search: string, on: bool, kept?: array{chosen: string, private: mixed, rows: int}}
  */
@@ -23,7 +23,7 @@ final class RememberedListsScriptTest extends TestCase
     /**
      * @var array{
      *     request: mixed, opened: mixed, off: mixed, address: string, left: int, failed: bool, noAnswer: bool, path: bool, quiet: mixed, showMore: mixed, lateAnswer: mixed,
-     *     cleared: mixed, gone: mixed, switchedOn: mixed, switchedOff: mixed, fullLoad: mixed,
+     *     everybodys: mixed, database: mixed, cleared: mixed, gone: mixed, switchedOn: mixed, switchedOff: mixed, fullLoad: mixed,
      *     room: mixed, changed: Look, fullLoadAnswered: Look, reloaded: mixed, reloadedElse: Look, back: Look, linkWithAFilter: Look, added: Look,
      * }
      */
@@ -57,6 +57,36 @@ final class RememberedListsScriptTest extends TestCase
             'off' => null,
         ], self::$facts['request']);
         self::assertTrue(self::$facts['path'], 'The first visit in another language keeps its path for the next one');
+    }
+
+    /**
+     * The marketplace and the puzzle database are everybody's, what is kept is one player's
+     */
+    public function testAListOfEverybodyIsToldWhoseTheFiltersAre(): void
+    {
+        $opens = static fn (string $list, string $chosen): array => [['of' => $list, 'opens' => ['chosen' => $chosen, 'private' => null, 'seen' => ['newest' => '', 'rows' => 0], 'player' => '018d0000-0000-0000-0000-00000000ada1']]];
+
+        self::assertSame([
+            'guest' => null,
+            'anotherPlayer' => null,
+            'marketplace' => $opens('marketplace', 'condition=new'),
+            'puzzles' => $opens('puzzles', 'period=month'),
+            'event' => null,
+            'search' => null,
+            'onePuzzle' => null,
+        ], self::$facts['everybodys']);
+    }
+
+    public function testThePuzzleDatabaseWritesAWindowThatWasPickedAndNotOneThatASearchTookAway(): void
+    {
+        self::assertSame([
+            'windowPicked' => 'period=month',
+            'appsRefresh' => 'period=month',
+            'searched' => 'period=month',
+            'filterWhileSearched' => 'pieces=500',
+            'lateList' => ['kept' => 'brand=Quillfish', 'sent' => [], 'on' => true],
+            'lateAsks' => ['kept' => 'brand=Quillfish', 'sent' => [['toOpen', ['chosen' => 'brand=Quillfish', 'private' => null, 'seen' => ['newest' => '', 'rows' => 0], 'player' => '018d0000-0000-0000-0000-00000000ada1', 'again' => false]]]],
+        ], self::$facts['database']);
     }
 
     public function testTheAddressSaysThePublicOnesAlone(): void
@@ -105,6 +135,7 @@ final class RememberedListsScriptTest extends TestCase
             'added' => 'opens-later',
             'private' => 'opens-later opens-told',
             'order' => 'opens-later',
+            'database' => 'opens-later',
             'cleared' => '',
             'off' => '',
         ], self::$facts['room'], 'Room for the line about last time only where it will come');

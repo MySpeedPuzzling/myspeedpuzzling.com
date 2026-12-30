@@ -33,8 +33,7 @@
                 // As the scripts decide it: a new visit, the address says nothing, no puzzle was added - and more is kept than an order
                 const now = JSON.parse(seen ?? 'null');
                 const filters = new URLSearchParams(entry?.chosen ?? '');
-                filters.delete('sort');
-                filters.delete('category');
+                ['sort', 'sortBy', 'category', 'period'].forEach((name) => filters.delete(name));
                 told = location.search === '' && !['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type)
                     && (filters.toString() !== '' || !!entry?.private) && now.newest <= entry.seen.newest && now.rows <= entry.seen.rows;
             } catch {}

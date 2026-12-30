@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * "Remember my filters" on one's own results (docs/design-system/filters.md): what the browser kept of the list and hands over for
+ * "Remember my filters" on a list the server filters (docs/design-system/filters.md): what the browser kept of it and hands over for
  * this visit, in the header of the page's request (Services\RequestedKeptRows) or to the component. The list checks it like a tap.
  */
 final readonly class RememberedFilters
@@ -23,6 +23,10 @@ final readonly class RememberedFilters
         public bool $again,
         private string $newest,
         private int $rows,
+        /** Whose they are, where the page's address does not say it (the marketplace, the puzzle database) */
+        private null|string $player,
+        /** @var array<int|string, mixed> what $chosen says, by name */
+        private array $said,
     ) {
     }
 
@@ -47,6 +51,8 @@ final readonly class RememberedFilters
 
         $private = is_array($entry['private'] ?? null) ? $entry['private'] : [];
         $collection = $private['collection'] ?? null;
+        $player = $entry['player'] ?? null;
+        parse_str($entry['chosen'], $said);
 
         return new self(
             $entry['chosen'],
@@ -55,7 +61,54 @@ final readonly class RememberedFilters
             ($entry['again'] ?? null) === true,
             $seen['newest'],
             $seen['rows'],
+            is_string($player) ? $player : null,
+            $said,
         );
+    }
+
+    /**
+     * Another player signed in meanwhile, in another tab: the page still handed over the filters of the one before
+     */
+    public function isOf(string $playerId): bool
+    {
+        return $this->player === $playerId;
+    }
+
+    public function text(string $name): string
+    {
+        return $this->textOrNull($name) ?? '';
+    }
+
+    public function textOrNull(string $name): null|string
+    {
+        $value = $this->said[$name] ?? null;
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    public function number(string $name): null|float
+    {
+        return is_numeric($this->text($name)) ? (float) $this->text($name) : null;
+    }
+
+    public function wholeNumber(string $name): null|int
+    {
+        return ctype_digit($this->text($name)) ? (int) $this->text($name) : null;
+    }
+
+    public function isOn(string $name): bool
+    {
+        return $this->text($name) === '1';
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function texts(string $name): array
+    {
+        $values = $this->said[$name] ?? null;
+
+        return is_array($values) ? array_values(array_filter($values, is_string(...))) : [];
     }
 
     /**

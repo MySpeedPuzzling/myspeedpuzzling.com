@@ -28,7 +28,6 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Remember my filters (`docs/design-system/filters.md`, 2026-12-29)
 
-- [ ] Part 3: the marketplace and the puzzle database, only for whoever is signed in. The feature request is done when this is live
 - [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on
 
 ## A search that finds nothing, above the keyboard (`docs/design-system/nothing-here.md`, 2026-12-29)

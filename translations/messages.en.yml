@@ -19520,6 +19520,11 @@ event_wizard:
         belongs: "Who runs it"
         belongs_help: "Only organizations whose team you are on."
         past_day: "This day has passed. Did the event already happen?"
+    # "Is it one of these?" under the day - its title, kinds and "Open its page" are event_wizard_backfill.matches
+    same:
+        help: "Already on MySpeedPuzzling. If none of them is yours, just go on."
+        no_date: "no date yet"
+        add_date: "Add a date"
     puzzle:
         title: "Puzzle & format"
         who_competes: "Who competes?"

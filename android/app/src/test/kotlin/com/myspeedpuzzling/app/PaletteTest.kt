@@ -111,6 +111,16 @@ class PaletteTest {
         assertReadable("dark", dark().getValue("mspDanger"), dark().getValue("mspBarLift"))
     }
 
+    /** The list behind ⋯: what deletes is red, the tick of a chosen line is a sign without a ground, "New" at its end a word */
+    @Test
+    fun aListBehindTheThreeDotsFollowsTheLook() {
+        val code = File("src/main/kotlin/com/myspeedpuzzling/app/ActionListComponent.kt").readText()
+        assertTrue("the line that deletes", code.substringAfter("if (line.danger)").substringBefore("}").contains("R.attr.mspDanger"))
+        assertTrue("the tick", code.substringAfter("if (line.chosen)").substringBefore("}").contains("R.attr.mspBarTint"))
+        val sheet = dark().getValue("mspBarLift")
+        for (words in listOf("mspDanger", "mspBarTint", "mspCoralWords")) assertReadable(words, dark().getValue(words), sheet)
+    }
+
     private fun buttonsAreReadable(style: String, palette: Map<String, String>) {
         val look = items(style)
         val list = theme(look, "android:alertDialogTheme")

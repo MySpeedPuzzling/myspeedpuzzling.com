@@ -115,11 +115,11 @@ the bars go with it from the version that names `appearance-purple`.
 | Role | iPhone `Palette.swift` | Android `palette.xml` | Dark |
 |---|---|---|---|
 | under white words: buttons, round initials, Add, a chosen day | `coral` | `mspCoral` | `#7457E0` |
-| as a word or a sign: Cancel, "Try again", a dialog's buttons, the cursor | `barTint`, `AccentColor` | `mspBarTint`, `mspCoralWords` | `#BCAEFF` |
+| as a word or a sign: Cancel, "Try again", a dialog's buttons, the cursor, the tick and "New" in Android's list behind ⋯ | `barTint`, `AccentColor` | `mspBarTint`, `mspCoralWords` | `#BCAEFF` |
 | the chosen tab: ground, icon, name | `tabMarker`, `tabSelected`, `tabSelectedName` | `mspTabTile`, `mspTabSelected`, `mspTabSelectedName` | `#43388A`, `#DDD5FF`, white |
 | the line round the chosen tab | `tabMarkerLine` | none, Android's tile has no line | `#9D8BFF` |
 | an unread count | `badge` | `mspBadge` | `#D23C40`, coral: something waits |
-| "Delete" and what else a question asks to do | the system's red | `mspDanger` | `#FF8A8B`, red: `#C7393B` in the light |
+| "Delete" and what else a question asks to do, also as a line behind ⋯ | the system's red | `mspDanger` | `#FF8A8B`, red: `#C7393B` in the light |
 
 - **One purple cannot do both jobs.** The one under white words is 3:1 as a word on a dark window. So a word never takes `coral` / `mspCoral`, nor
   what Material makes of it by itself (`colorPrimary`: a text button, a dialog's button): those get their colour from us.

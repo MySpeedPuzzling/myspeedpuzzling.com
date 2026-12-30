@@ -20991,10 +20991,10 @@ native_app:
                 label: "A spot from the waitlist"
                 help: "When the organiser gives you a spot"
             round_soon:
-                label: "My round starts soon"
+                label: "Your round starts soon"
                 help: "About a quarter of an hour before it, with your table when you have one"
             event_tomorrow:
-                label: "My event is tomorrow"
+                label: "Your event is tomorrow"
                 help: "The afternoon before, with the time and your table"
         settings:
             save: "Save"

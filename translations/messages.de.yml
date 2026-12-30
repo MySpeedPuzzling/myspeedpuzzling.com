@@ -20735,10 +20735,10 @@ native_app:
                 label: "Ein Platz von der Warteliste"
                 help: "Wenn die Organisation dir einen Platz gibt"
             round_soon:
-                label: "Meine Runde beginnt bald"
+                label: "Deine Runde beginnt bald"
                 help: "Etwa eine Viertelstunde vorher, mit deinem Tisch, wenn du einen hast"
             event_tomorrow:
-                label: "Mein Event ist morgen"
+                label: "Dein Event ist morgen"
                 help: "Am Nachmittag davor, mit Uhrzeit und deinem Tisch"
         settings:
             save: "Speichern"

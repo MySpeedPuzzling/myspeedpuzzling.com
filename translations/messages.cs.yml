@@ -20734,10 +20734,10 @@ native_app:
                 label: "Místo z čekací listiny"
                 help: "Když ti organizátor dá místo"
             round_soon:
-                label: "Moje kolo brzy začíná"
+                label: "Tvoje kolo brzy začíná"
                 help: "Asi čtvrt hodiny předem, i s tvým stolem, pokud ho máš"
             event_tomorrow:
-                label: "Moje akce je zítra"
+                label: "Zítra máš akci"
                 help: "Odpoledne předem, s časem a tvým stolem"
         settings:
             save: "Uložit"

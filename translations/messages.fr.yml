@@ -20731,10 +20731,10 @@ native_app:
                 label: "Une place de la liste d'attente"
                 help: "Quand l'organisateur vous donne une place"
             round_soon:
-                label: "Ma manche commence bientôt"
+                label: "Votre manche commence bientôt"
                 help: "Environ un quart d'heure avant, avec votre table si vous en avez une"
             event_tomorrow:
-                label: "Mon événement est demain"
+                label: "Votre événement est demain"
                 help: "L'après-midi précédent, avec l'heure et votre table"
         settings:
             save: "Enregistrer"

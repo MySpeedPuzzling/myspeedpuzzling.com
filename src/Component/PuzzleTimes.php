@@ -593,6 +593,7 @@ final class PuzzleTimes
         $rawSoloAttempts = $this->getPuzzleSolvers->soloByPuzzleId($this->puzzleId);
         $rawDuoAttempts = $this->getPuzzleSolvers->duoByPuzzleId($this->puzzleId);
         $rawTeamAttempts = $this->getPuzzleSolvers->teamByPuzzleId($this->puzzleId);
+        $untimedCounts = $this->getPuzzleSolvers->untimedCountsByPuzzleId($this->puzzleId);
 
         $this->takeFiltersFromLastTime(match ($this->category) {
             'duo' => $rawDuoAttempts,
@@ -603,8 +604,6 @@ final class PuzzleTimes
         $soloPuzzleSolversGrouped = $this->leaderboardRows($rawSoloAttempts);
         $duoPuzzleSolversGrouped = $this->leaderboardRows($rawDuoAttempts);
         $teamPuzzleSolversGrouped = $this->leaderboardRows($rawTeamAttempts);
-
-        $untimedCounts = $this->getPuzzleSolvers->untimedCountsByPuzzleId($this->puzzleId);
 
         // Filter out private profiles (unless they belong to the logged user)
         $soloPuzzleSolversGrouped = $this->puzzlesSorter->filterOutPrivateProfiles($soloPuzzleSolversGrouped, $loggedPlayerId);
@@ -902,7 +901,7 @@ final class PuzzleTimes
             'favorites' => $this->onlyFavoritePlayers,
             'mine' => $this->onlyMyTeams,
             'country' => $this->country,
-        ], static fn (bool|null|string $filter): bool => $filter !== false && $filter !== null);
+        ], static fn (null|bool|string $filter): bool => $filter !== false && $filter !== null);
     }
 
     /**

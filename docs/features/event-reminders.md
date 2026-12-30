@@ -14,7 +14,7 @@ Two lines in the bell, each with a push and a switch of its own (on by default):
 - A round's start is its stopwatch's when one is counting down, else the schedule - only when its day **and** time are known.
 - The event's day is the day of the person's own first round; of the first round of the event, or its date, when they are in
   no round. Entered only in rounds whose day is not known: nothing.
-- `myspeedpuzzling:send-event-reminders` runs every five minutes (lily). It looks for a **window**, so a run that did not happen
+- `myspeedpuzzling:send-reminders` runs every five minutes (lily). It looks for a **window**, so a run that did not happen
   is made good by the next one, and nobody is told twice (`GetDueEventReminders`). A round moved to later is told again.
 - Somebody who joins later than the window hears nothing: they have just read when it starts.
 

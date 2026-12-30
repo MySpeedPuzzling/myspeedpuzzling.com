@@ -15,8 +15,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 /**
  * Every five minutes on lily (docs/features/event-reminders.md). Safe to run any time and again.
  */
-#[AsCommand('myspeedpuzzling:send-event-reminders', 'Reminds players of their round that starts soon and of their event tomorrow')]
-final class SendEventRemindersConsoleCommand extends Command
+#[AsCommand('myspeedpuzzling:send-reminders', 'Reminds players of their round that starts soon and of their event tomorrow')]
+final class SendRemindersConsoleCommand extends Command
 {
     public function __construct(
         private readonly MessageBusInterface $messageBus,

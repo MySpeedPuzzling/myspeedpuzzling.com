@@ -14,6 +14,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -123,13 +124,15 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
     val pageName = PageName()
 
     override fun repaint(context: Context) {
+        PageLoading.repaint(progressView)
         val toolbar = toolbarForNavigation() ?: return
         appBar?.let { bar ->
             TopBarLift.rest(bar)
             attachedWebView?.let { TopBarLift.sync(bar, it) }
         }
         if (hasBack) (activity as? MainActivity)?.appLook?.paintWayOut(toolbar)
-        navButtons?.repaint()
+        val buttons = navButtons
+        if (buttons != null) buttons.repaint() else if (NavBarPrefill.isShown(toolbar)) prefillBar(toolbar)
         pageName.place(toolbar)
     }
 
@@ -260,16 +263,18 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
         nameBack()
         // The tab's last known actions until this page sends its own (R2-2)
         toolbarForNavigation()?.let { toolbar ->
-            NavBarPrefill.show(
-                toolbar,
-                navigator.configuration.name,
-                navigator.isAtStartDestination(),
-                onMenuTap = { (activity as? MainActivity)?.sideMenu?.open() }
-            ) { tab ->
-                (activity as? MainActivity)?.selectTabNamed(tab)
-            }
+            prefillBar(toolbar)
             pageName.place(toolbar)
         }
+    }
+
+    private fun prefillBar(toolbar: Toolbar) = NavBarPrefill.show(
+        toolbar,
+        navigator.configuration.name,
+        navigator.isAtStartDestination(),
+        onMenuTap = { (activity as? MainActivity)?.sideMenu?.open() }
+    ) { tab ->
+        (activity as? MainActivity)?.selectTabNamed(tab)
     }
 
     private var hasBack = false

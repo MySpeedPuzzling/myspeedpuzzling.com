@@ -1,0 +1,9 @@
+{# Grey shapes of a list of times or a board of players, inside _loading.html.twig (DESIGN.md "The Loading Rule"): place, name and value
+    where times/_row.html.twig has them. No table and not the class of a real row: nothing takes them for times. #}
+{% for width in [44, 36, 52, 40, 48, 34, 56, 42] %}
+    <div class="d-flex align-items-center gap-3 px-2{{ loop.first ? '' : ' border-top' }}" style="padding-block: 1rem;">
+        <i class="ls-bar flex-shrink-0" style="width: 1.25rem;"></i>
+        <span class="flex-grow-1"><i class="ls-bar" style="width: {{ width }}%;"></i></span>
+        <i class="ls-bar flex-shrink-0" style="width: 4rem;"></i>
+    </div>
+{% endfor %}

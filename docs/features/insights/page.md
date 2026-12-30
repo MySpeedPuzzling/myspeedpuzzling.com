@@ -97,6 +97,8 @@ same.
 - members: everything `InsightsCriteria` knows, as pills and in the sheet `#insights-filters`
   (`docs/design-system/filters.md`). A free player sees them there as locked lines;
 - "Clear all" and the × of a pill leave the period: it is what the page is about, not a filter;
+- "Remember my filters" (30 December 2026, off at first) opens the page the way it was left, the period too, and says so above the numbers.
+  Filters kept from a membership that ended drop out without the note about members (`docs/design-system/filters.md`);
 - brands and past years come from the player's own results (`InsightsFilterOptions`);
 - the time of day is offered only with a time zone;
 - image traits are marked as a preview.

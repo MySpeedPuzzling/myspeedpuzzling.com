@@ -37,6 +37,12 @@ that would otherwise be forgotten. Newest section on top.
 ## Remember my filters (`docs/design-system/filters.md`, 2026-12-29)
 
 - [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on
+- [ ] Players, Records and the boards of Level, Achievement Points and Karma (plain pages; the script needs a part for them)
+- [ ] The partner finder has its own look of filters: move it to the shared parts (`FilterPartsGuardTest`)
+
+## Two puzzles with one barcode (`docs/design-system/puzzles-and-results.md` "Two puzzles to compare", 2026-12-30)
+
+- [ ] "Is it the same picture?" cannot be answered while one of them has no picture: "Is it the same puzzle?" there
 
 ## A search that finds nothing, above the keyboard (`docs/design-system/nothing-here.md`, 2026-12-29)
 

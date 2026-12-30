@@ -10,7 +10,7 @@
 #}
 {% set report = this.report %}
 {% set is_member = this.isMember %}
-<div {{ attributes.defaults({class: 'ins', 'data-testid': 'insights'}) }}>
+<div {{ attributes.defaults({class: 'ins', 'data-testid': 'insights', 'data-kept-rows': this.keptRows}) }}>
     {% if this.visible and report is not null %}
         <div class="ins-intro">
             {{ include('_page_head.html.twig', {title: 'insights.title'|trans, class: 'mb-1'}, with_context = false) }}
@@ -27,6 +27,8 @@
 
             {{ include('insights/_filters.html.twig') }}
 
+            {% set shapes %}<div class="ins-loading-box"><i class="ls-bar"></i><i class="ls-bar"></i><i class="ls-block"></i></div>{% endset %}
+            {{ include('filters/_remembered_rows.html.twig', {remember: this.remember, shapes: shapes, always_said: true}, with_context = false) }}
             <div class="ls-list">
             {{ include('insights/_findings.html.twig') }}
 

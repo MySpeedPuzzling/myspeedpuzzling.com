@@ -616,7 +616,11 @@
 
         <div class="puzzle-main">
             {# One switch for your time on it (docs/features/insights/estimates.md) and for everybody's times #}
+            {# Members can have the times open the way they left them (docs/design-system/filters.md "Remember my filters") #}
+            {% set remembers = logged_user.profile is not null and logged_user.profile.activeMembership %}
+            {% if remembers %}<div data-controller="remembered-list">{% endif %}
             <twig:PuzzleTimes puzzleId="{{ puzzle.puzzleId }}" piecesCount="{{ puzzle.piecesCount }}" :estimateCard="estimate_card|default(null)" />
+            {% if remembers %}</div>{% endif %}
         </div>
         {#- "Tips and questions" (docs/features/home-feed/phase-5-puzzle-qa.md "Placement"): after the leaderboard in the
             DOM; from 992 px placed by its own grid lines under the aside, beside the leaderboard (.puzzle-layout.has-qa) -#}

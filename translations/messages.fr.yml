@@ -430,6 +430,8 @@ sending:
   "remembered":
     "switch": "Garder mes filtres"
     "switch_hint": "Cette liste s’ouvre comme vous l’avez laissée."
+    "hint_times": "Les temps de chaque puzzle s’ouvrent comme vous les avez laissés."
+    "hint_page": "Cette page s’ouvre comme vous l’avez laissée."
     "opened": "Ouverte avec vos filtres de la dernière fois."
     "still_on": "[0,1]Il est resté actif depuis la dernière fois.|]1,Inf[Ils sont restés actifs depuis la dernière fois."
     "count_puzzles": "%found%[ puzzles] sur %count%"

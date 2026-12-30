@@ -47,6 +47,10 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
 final class PuzzleTimes
 {
     use DefaultActionTrait;
+    use RemembersFilters;
+
+    // One switch for the times of every puzzle (assets/remembered_lists.js)
+    private const string REMEMBERED_AS = 'times';
 
     /**
      * Rows rendered in the table until the visitor asks for more. The page used to carry the
@@ -337,6 +341,9 @@ final class PuzzleTimes
 
     private bool $isMember = false;
 
+    // Back: the line about last time stood there
+    private bool $stoodAsLastTime = false;
+
     public function __construct(
         readonly private GetPuzzleSolvers $getPuzzleSolvers,
         readonly private PuzzlesSorter $puzzlesSorter,
@@ -356,9 +363,11 @@ final class PuzzleTimes
     #[PostMount(priority: 30)]
     public function openAsItWasLeft(): void
     {
-        $kept = $this->requestedKeptRows->of('times');
+        $kept = $this->requestedKeptRows->of(self::REMEMBERED_AS);
+        $this->fromTheRequest = $this->requestedKeptRows->remembered(self::REMEMBERED_AS);
 
         if ($kept !== null) {
+            $this->stoodAsLastTime = $kept->asLastTime;
             $this->pagedList = $kept->list;
             $this->limit = max(self::DEFAULT_LIMIT, $kept->rows);
             $this->belowOwnRow = max(self::NEIGHBOURS, $kept->below);
@@ -366,15 +375,15 @@ final class PuzzleTimes
     }
 
     /**
-     * What Back asks for again, null while nothing was opened (assets/kept_rows.js)
+     * What Back asks for again, null while nothing was opened and no line about last time stands there (assets/kept_rows.js)
      */
     public function getKeptRows(): null|string
     {
-        if ($this->limit === self::DEFAULT_LIMIT && $this->belowOwnRow === self::NEIGHBOURS) {
+        if ($this->limit === self::DEFAULT_LIMIT && $this->belowOwnRow === self::NEIGHBOURS && $this->isAsLastTime() === false) {
             return null;
         }
 
-        return new KeptRows($this->pagedList, $this->limit, below: $this->belowOwnRow)->attribute('times');
+        return new KeptRows($this->pagedList, $this->limit, below: $this->belowOwnRow, asLastTime: $this->isAsLastTime())->attribute(self::REMEMBERED_AS);
     }
 
     /** The times start on the card's tab: the kind chosen last, the viewer's habit, a link that asks for a kind */
@@ -582,12 +591,17 @@ final class PuzzleTimes
         assert($this->puzzleId !== null);
 
         $rawSoloAttempts = $this->getPuzzleSolvers->soloByPuzzleId($this->puzzleId);
-        $soloPuzzleSolversGrouped = $this->leaderboardRows($rawSoloAttempts);
-
         $rawDuoAttempts = $this->getPuzzleSolvers->duoByPuzzleId($this->puzzleId);
-        $duoPuzzleSolversGrouped = $this->leaderboardRows($rawDuoAttempts);
-
         $rawTeamAttempts = $this->getPuzzleSolvers->teamByPuzzleId($this->puzzleId);
+
+        $this->takeFiltersFromLastTime(match ($this->category) {
+            'duo' => $rawDuoAttempts,
+            'group' => $rawTeamAttempts,
+            default => $rawSoloAttempts,
+        });
+
+        $soloPuzzleSolversGrouped = $this->leaderboardRows($rawSoloAttempts);
+        $duoPuzzleSolversGrouped = $this->leaderboardRows($rawDuoAttempts);
         $teamPuzzleSolversGrouped = $this->leaderboardRows($rawTeamAttempts);
 
         $untimedCounts = $this->getPuzzleSolvers->untimedCountsByPuzzleId($this->puzzleId);
@@ -807,7 +821,15 @@ final class PuzzleTimes
             }
         }
 
+        $listThatWasLeft = $this->pagedList;
         $this->keepTheRevealedRowsOfTheSameList($activeCountry);
+
+        if ($this->stoodAsLastTime && $this->pagedList === $listThatWasLeft) {
+            $this->openedList = $this->listNow();
+        }
+
+        $this->stoodAsLastTime = false;
+        $this->sayWhetherItIsAsLastTime();
         $this->sliceVisibleRows();
         $this->describeViewerPosition(
             $this->filtersOn() === 0 ? $this->times : $this->everybody(match ($this->category) {
@@ -817,6 +839,70 @@ final class PuzzleTimes
             }, $loggedPlayerId),
             $loggedPlayerId,
         );
+    }
+
+    /**
+     * Fewer than MANY_TIMES are always all there: such a list has no filters to take one away again
+     *
+     * @param array<PuzzleSolver|PuzzleSolversGroup> $attempts of the tab, before any filter
+     */
+    private function takeFiltersFromLastTime(array $attempts): void
+    {
+        $kept = $this->takeWhatWasRemembered();
+
+        if ($kept === null) {
+            return;
+        }
+
+        if (count($this->everybody($attempts, $this->rememberedFor())) < self::MANY_TIMES) {
+            $this->opensAsLastTime = false;
+
+            return;
+        }
+
+        $this->onlyFirstTries = $kept->isOn('first_try');
+        $this->onlyUnboxed = $kept->isOn('unboxed');
+        $this->onlyFavoritePlayers = $kept->isOn('favorites');
+        $this->onlyMyTeams = $kept->isOn('mine');
+        $this->country = $kept->textOrNull('country');
+    }
+
+    private function rememberedAs(): string
+    {
+        return self::REMEMBERED_AS;
+    }
+
+    // The switch stands in the sheet, and only members have one
+    private function rememberedFor(): null|string
+    {
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+
+        return $profile !== null && $profile->activeMembership ? $profile->playerId : null;
+    }
+
+    // Not the tab: another tab still has the filters from last time
+    private function listNow(): string
+    {
+        return md5(serialize($this->filtersToRemember()));
+    }
+
+    private function isSearched(): bool
+    {
+        return false;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function filtersToRemember(): array
+    {
+        return array_filter([
+            'first_try' => $this->onlyFirstTries,
+            'unboxed' => $this->onlyUnboxed,
+            'favorites' => $this->onlyFavoritePlayers,
+            'mine' => $this->onlyMyTeams,
+            'country' => $this->country,
+        ], static fn (bool|null|string $filter): bool => $filter !== false && $filter !== null);
     }
 
     /**

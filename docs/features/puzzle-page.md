@@ -114,6 +114,9 @@ guest gets no filters. Without a membership the chart is a low locked card. The 
 `favorites`, `mine`, `country`; docs/design-system/filters.md), so Back brings them again. "Favorites" there names nobody: somebody
 who gets the address sees their own favorites, and without a membership everybody.
 
+**Members can have the times of every puzzle open the way they left them** ("Remember my filters", 30 December 2026): one switch for all puzzles, last in
+the sheet. Tab and shown rows are not part of it, and a few times are always all there (docs/design-system/filters.md).
+
 ## The four switches
 
 `PuzzleStatusToggles` (component + template): solved, wishlist, collection, sell or lend. A circle over its word, off grey, on

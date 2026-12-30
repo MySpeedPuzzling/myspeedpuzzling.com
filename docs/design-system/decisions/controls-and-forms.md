@@ -313,7 +313,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Collections and own fields never stand in the address** (ours): an address gets copied and sent, and they are nobody else's business.
 - **An event chosen in the marketplace is not kept** (ours): it is for one trip, and after it the marketplace would open nearly empty.
 - **The marketplace and the puzzle database say "12 puzzles", not "12 of 214"** (ours): the whole is not yours, so its number says nothing to you.
-- **Only on lists of your own, the marketplace and the puzzle database** (ours): on a board or an event a list that is not whole gives a wrong picture.
+- **On a puzzle's times, the MSP Rating and Insights too** (30 December; ours, Jan's question said "every list with filters"). We had left them out, as a
+  board that is not whole gives a wrong picture. The line about last time answers that: there it stands at every visit and after every reload.
+- **A puzzle with one to four times is always whole** (ours): there are no filters to take one away with.
+- **Not in the Puzzle Picker** (Jan, 19 August 2026): its presets do the job, and the plain address sets everything back.
+- **Not on an event, a comparison, a club's or somebody else's list, nor a list to work through** (ours): another thing each time, or it has to be whole.
+- **Not on feature requests and the players of one country** (ours): they have no "Filters" window, where the switch stands, and a few one-tap
+  choices are no reason to draw one.
 - **Turned down:** a line above the list that offers the last filters at every visit (one more tap each time, and one more line above every
   list); keeping them until the browser is closed, without a switch (nobody would know when they are there and when not).
 

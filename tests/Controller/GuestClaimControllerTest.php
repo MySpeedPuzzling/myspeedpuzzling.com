@@ -38,6 +38,7 @@ final class GuestClaimControllerTest extends WebTestCase
         // 2. The preview says who confirms and what happens to the copy
         $crawler = $browser->click($candidates->selectLink('See the results')->link());
         $this->assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('a[data-player-card$="/' . PlayerFixture::PLAYER_WITH_STRIPE . '"]'));
         self::assertStringContainsString('has to confirm it', $crawler->filter('[data-testid="guest-claim-confirm-note"]')->text());
         self::assertCount(1, $crawler->filter('[data-testid="guest-doubles"] li'));
         self::assertCount(1, $crawler->filter('[data-testid="guest-claim-results"] tbody tr'));

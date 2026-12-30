@@ -179,7 +179,7 @@ final class LeagueYourPuzzleTest extends WebTestCase
         $opened = $measure();
         self::assertSelectorExists('[data-league-your-puzzle]');
         $this->open('organisers');
-        self::assertSame($opened - 4, $measure(), 'a team\'s player: + the league, the plan, the entries');
+        self::assertSame($opened - 5, $measure(), 'a team\'s player: + the league, the plan, the entries, their own times on these puzzles for the card');
 
         $this->browser->restart();
         $measure();

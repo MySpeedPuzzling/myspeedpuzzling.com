@@ -96,6 +96,14 @@ final class GuestLinkControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $browser->request('GET', '/en/pairs-and-teams/guest-link/' . $requestId);
         $this->assertResponseStatusCodeSame(404);
+
+        // Whoever was asked can say no: the same form as the yes, the button tells them apart
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $crawler = $browser->request('GET', '/en/pairs-and-teams/guest-link/' . $requestId);
+        $browser->submit($crawler->selectButton('No, that is not me')->form());
+        $this->assertResponseRedirects('/en/notifications');
+        self::assertSame(1, $this->number('SELECT COUNT(*) FROM guest_link_request WHERE accepted = false'));
+        self::assertSame(0, $this->number("SELECT COUNT(*) FROM puzzling_team_member WHERE player_id = '" . PlayerFixture::PLAYER_WITH_FAVORITES . "'"));
     }
 
     public function testUnknownCodeIsSaidSo(): void

@@ -220,6 +220,11 @@ On both phones with an app 1.4.0:
 ## A lock beside every name (`docs/features/list-of-times.md`, 2026-12-26)
 - [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
 
+## Ends of forms made by hand (`docs/design-system/forms.md` "The end of a form", 2026-12-30)
+- [ ] After 28 February 2027: the pages of `OTHER_PAGES` in `tests/HandMadeFormEndGuardTest.php` (registration, personal links, online events, leagues, seating) get `form/_end` or `.two-answers`, and leave that list
+- [ ] The page where an app asks for access (`oauth2/consent.html.twig`) has the device's typeface: it is a document of its own and never loads Rubik (`base.html.twig` does)
+- [ ] "Same picture?" in "Report a duplicate" (`puzzle-report/_report_duplicate_form.html.twig`) gets `.two-answers`
+
 ## A refused form shows its topmost mistake (`docs/design-system/forms.md`, 2026-12-30)
 - [ ] A refused field keeps its red edge and the sentence under it while it is being filled in again, until the form is sent once more. The cards
   with an icon in the wizards lose the red as soon as one is chosen: decide it once for every field, in the shared field

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Messaging;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -48,6 +49,27 @@ final class ConversationDetailControllerTest extends WebTestCase
         self::assertSame('No messages yet. Write the first one.', $messages->children()->last()->text());
         self::assertStringContainsString('chat-empty', (string) $messages->children()->last()->attr('class'));
         self::assertCount(1, $browser->getCrawler()->filter('textarea[name="message"]'));
+    }
+
+    /**
+     * Both buttons stand beside each other and send a form of their own (`form=`)
+     */
+    #[TestWith(['Accept', 'accepted'])]
+    #[TestWith(['Ignore', 'ignored'])]
+    public function testARequestIsAnsweredWithTheButtonsUnderIt(string $button, string $status): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $page = $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_PENDING);
+        self::assertCount(2, $page->filter('.two-answers > button[form]'));
+        $browser->submit($page->filter('.two-answers')->selectButton($button)->form());
+
+        $this->assertResponseRedirects();
+        self::assertSame($status, $browser->getContainer()->get(Connection::class)->fetchOne(
+            'SELECT status FROM conversation WHERE id = :conversation',
+            ['conversation' => ConversationFixture::CONVERSATION_PENDING],
+        ));
     }
 
     /**

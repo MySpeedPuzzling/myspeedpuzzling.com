@@ -218,7 +218,11 @@ the window: the iPhone app and browsers lower the window, not the page). On a ph
 come after the last field there too and scroll with it; a question keeps its buttons in view.
 
 **The sign-in pages** (`_auth_layout`, two-factor) are one narrow column: their one button is as wide as the column on a computer too, so
-they keep `btn w-100` and the plain words under it.
+they keep `btn w-100` and the plain words under it. With a second answer ("Send it again") it is `form/_end` with `form-end-column`.
+
+**Fields above, or a question?** A form with something to fill in ends with `form/_end`. A question with two answers and nothing to fill in
+("Is this you?") has `.two-answers` ([buttons.md](buttons.md)). `HandMadeFormEndGuardTest` finds a pair of buttons made by hand; the places that
+stay as they are stand there with the reason.
 
 ## The result form
 

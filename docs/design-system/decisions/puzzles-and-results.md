@@ -411,6 +411,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the signs of the gaps in the head only (the names keep those two letters, but the numbers say nothing further down);
   "2 new" in words beside the bubble (it would push the bubble out of its place, so it is a dot with the words as its label).
 
+### The gap in one puzzle's times opens in steps (30 December, decided by the coordinator, behind `PUZZLE_TIMES_IN_STEPS`)
+
+- **What:** the row "⋯ N more of M" between the top and your own place opens from both ends, 50 places at a tap: the row, the words
+  and the steps of MSP Rating and Records.
+- **The problem:** one tap opened the whole gap, whatever its size. On a puzzle with many times that is a page of hundreds of rows at
+  once, slow to come and slow to scroll, and the same row did something else on the leaderboards.
+- **Why this one:** a picked look counts for the same thing on every page. It is no new look, so nobody was asked for a new pick.
+- **Turned down:** the whole gap at one tap, as it was since October (short on taps, but it grows with the puzzle).
+- **The price:** the middle of a long list is more taps away. "Show all" stays for lists of up to 500 times.
+
 ### Behind the fastest, behind the one above (`gapi`, 23 December, live)
 
 - **What:** a crown and an arrow up.

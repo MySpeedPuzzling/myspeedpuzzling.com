@@ -20,9 +20,9 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     transition: transform .28s $comparison-launcher-ease, opacity .2s ease, visibility 0s linear .28s;
 }
 
-// While somebody types (the iPhone app: native_keyboard_fields_controller.js, the website on a phone: phone_bar.js) nothing floats
-// over the page: what stands at its end would come up with the keyboard and lie over the button beside the field. Not on the
-// online event pages until the events of February 2027 are over (docs/TODO.md). Both pills use it, here and _live-event-pill.scss
+// While somebody types (the iPhone app: native_keyboard_fields_controller.js, the website on a phone and the Android app: phone_bar.js)
+// nothing floats over the page: what stands at its end would come up with the keyboard and lie over the button beside the field.
+// Not on the online event pages until the events of February 2027 are over (docs/TODO.md). Both pills use it, here and _live-event-pill.scss
 @mixin with-the-keyboard {
     html.native-keyboard-up body:not(.links-as-before) &,
     :root.is-typing body:not(.links-as-before) & {

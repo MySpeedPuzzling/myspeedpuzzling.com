@@ -144,7 +144,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `with-the-keyboard` goes, the two pills are away while somebody types
   on the pages of online events too
-- [ ] Android app: the two pills stay while the keyboard is up, nothing tells the page about it there
 - [ ] With "reduced motion" on the phone the two pills (Compare, "Your event is live") still slide away and back: there they should only fade
   or be gone at once
 - [ ] At 200 % letters on 320 px a merge request's page scrolls sideways: the first line of "Always verify"

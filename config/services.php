@@ -249,6 +249,10 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(COLLECTION_WINDOW)', 'admins');
     $parameters->set('collectionWindow', '%env(string:COLLECTION_WINDOW)%');
 
+    // The same for "Solved puzzles" (docs/features/feature_flags.md "SOLVED_WINDOW")
+    $parameters->set('env(SOLVED_WINDOW)', 'admins');
+    $parameters->set('solvedWindow', '%env(string:SOLVED_WINDOW)%');
+
     // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per
     // phone: nobody | admins | everybody, any other word = nobody
     $parameters->set('env(SIDE_MENU_IOS)', 'everybody');
@@ -316,6 +320,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$feedQa', '%feedQa%')
         ->bind('$darkMode', '%darkMode%')
         ->bind('$collectionWindowAudience', '%collectionWindow%')
+        ->bind('$solvedWindowAudience', '%solvedWindow%')
         ->bind('$sideMenuIos', '%sideMenuIos%')
         ->bind('$sideMenuAndroid', '%sideMenuAndroid%')
         ->bind('$phoneBarWeb', '%phoneBarWeb%')

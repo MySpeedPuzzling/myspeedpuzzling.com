@@ -19,17 +19,7 @@
         </a>
     </li>
 {% endif %}
-{# The page holds only some of the rows, so the browser cannot print the list. The search, the filters and the order go along (collection_filter_controller.js) #}
-{% if print_path is not null %}
-    <li>
-        <form method="post" action="{{ print_path }}" target="_blank" data-turbo="false" data-action="submit->collection-filter#listToPrint">
-            <input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzleSelection::FIELD') }}">
-            <button type="submit" class="dropdown-item" data-testid="collection-print-link">
-                {{ include('action_list/_line.html.twig', {icon: 'bi-printer', label: 'collections.print_list.button'|trans}, with_context = false) }}
-            </button>
-        </form>
-    </li>
-{% endif %}
+{% if print_path is not null %}{{ include('collections/_print_line.html.twig', {print_path: print_path}, with_context = false) }}{% endif %}
 {% if offer_make_default %}
     <li>{{ include('collections/_make_default_button.html.twig', {collection_id: collection.collectionId ?? system_collection_id, return_path: own_path}) }}</li>
 {% endif %}

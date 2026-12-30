@@ -3,7 +3,9 @@
     The owner's collection on paper (PrintCollectionController, docs/design-system/long-lists.md "Printing"). Standalone like the
     shelf labels: no site chrome, two rows beside each other, some 50 puzzles on an A4 or Letter page. Black on white.
 
-    Variables: selection (CollectionSelection), items (in the order to print), total (puzzles of the collection), back_url
+    Also for the solved puzzles (PrintSolvedPuzzlesController): their rows have no copies and no comment.
+
+    Variables: title, items (in the order to print), total (puzzles of the list), back_url
 #}
 <html lang="{{ app.request.locale }}">
 <head>
@@ -11,7 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <meta name="turbo-cache-control" content="no-cache">
-    <title>{{ selection.collectionName }}</title>
+    <title>{{ title }}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { max-width: 1000px; margin: 0 auto; padding: 16px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #111; background: #fff; }
@@ -49,13 +51,13 @@
 </head>
 <body>
     <div class="controls">
-        <a href="{{ back_url }}">&larr; {{ selection.collectionName }}</a>
+        <a href="{{ back_url }}">&larr; {{ title }}</a>
         {% if items is not empty %}
             <button type="button" class="print" id="print-list" data-testid="collection-print">{{ 'collection_tools.labels.print'|trans }}</button>
         {% endif %}
     </div>
 
-    <h1>{{ selection.collectionName }}</h1>
+    <h1>{{ title }}</h1>
     <p class="count" data-testid="collection-print-count">
         {%- if items|length < total -%}
             {{ 'multiscan.box.some'|trans({'%ticked%': items|length, '%count%': total}) }}
@@ -73,8 +75,8 @@
                     <img src="{{ item.image|puzzle_image('puzzle_small') }}" alt="" width="32" height="32" decoding="async">
                     <div>
                         <b>{{ item.puzzleName }}</b>
-                        <span>{{ item.manufacturerName ? item.manufacturerName ~ ' · ' }}{{ 'collection_tools.labels.pieces'|trans({'%count%': item.piecesCount}) }}{{ item.copies > 1 ? ' · ' ~ 'your_copy.copies_count'|trans({'%count%': item.copies}) }}</span>
-                        {% if item.comment %}<em>{{ item.comment }}</em>{% endif %}
+                        <span>{{ item.manufacturerName ? item.manufacturerName ~ ' · ' }}{{ 'collection_tools.labels.pieces'|trans({'%count%': item.piecesCount}) }}{{ item.copies|default(1) > 1 ? ' · ' ~ 'your_copy.copies_count'|trans({'%count%': item.copies}) }}</span>
+                        {% if item.comment|default %}<em>{{ item.comment }}</em>{% endif %}
                     </div>
                 </li>
             {% endfor %}

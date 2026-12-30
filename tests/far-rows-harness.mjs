@@ -124,6 +124,8 @@ const numberOf = (id) => Number(id.slice(-12));
 const BRANDS = ['Trefl', 'Ravensburger'];
 let puzzles;
 let box;
+// 'solved' = the page "Solved puzzles": other names of the rows, and no comments
+let kindOfList = 'collection';
 let asked;
 let answers;
 
@@ -152,7 +154,7 @@ const data = () => ({
     boxes: box === null ? [] : [[box.id, box.name, `${box.name}\n`, box.puzzles.map((id) => puzzles.findIndex(({ number }) => number === numberOf(id)))]],
 });
 
-const row = ({ number, name, pieces, brand, solved, mark = '', comment = null }) => `<div class="col-12" id="library-collection-${idOf(number)}" data-collection-filter-target="item" data-puzzle-id="${idOf(number)}" data-pieces-count="${pieces}" data-search="${name}\n${BRANDS[brand].toLowerCase()}\n" data-manufacturer="${BRANDS[brand]}" data-brand="${BRANDS[brand].toLowerCase()}" data-solved="${solved}" data-name="${name}" data-ean=""${comment === null ? '' : ` data-comment="${comment}" data-people=""`}><input type="checkbox" value="${idOf(number)}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle"><a href="#" class="puzzle-row-name">${name}</a><span class="puzzle-row-mark puzzle-mark-${idOf(number)}">${mark}</span><ul data-lines="0 ${number % 2 + 1}"></ul></div>`;
+const row = ({ number, name, pieces, brand, solved, mark = '', comment = null, people = null }) => `<div class="col-12" id="library-${kindOfList}-${idOf(number)}"${people === null ? '' : ` data-people="${people}"`} data-collection-filter-target="item" data-puzzle-id="${idOf(number)}" data-pieces-count="${pieces}" data-search="${name}\n${BRANDS[brand].toLowerCase()}\n" data-manufacturer="${BRANDS[brand]}" data-brand="${BRANDS[brand].toLowerCase()}" data-solved="${solved}" data-name="${name}" data-ean=""${comment === null ? '' : ` data-comment="${comment}" data-people=""`}><input type="checkbox" value="${idOf(number)}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle"><a href="#" class="puzzle-row-name">${name}</a><span class="puzzle-row-mark puzzle-mark-${idOf(number)}">${mark}</span><ul data-lines="0 ${number % 2 + 1}"></ul></div>`;
 const boxCard = () => `<div class="collection-box" data-collection-filter-target="box" data-box-id="${box.id}" data-name="${box.name}" data-search="${box.name}\n" data-box-puzzles='${JSON.stringify(box.puzzles)}'><button type="button" class="opens" data-action="collection-filter#toggleBox">Show one by one</button></div>`;
 // Two answers number the same lines in another way, and write a token in another way
 const menuLines = (lines) => `<template id="row-menu-lines" data-close="Close">${lines.map((line) => `<li><form><input type="hidden" name="_token" value="${Math.random()}">${line}</form></li>`).join('')}</template>`;
@@ -447,6 +449,37 @@ const scenarios = {
         await settle();
 
         return { ...state(), has60: here().includes(60) };
+    },
+
+    // "Solved puzzles": a loan draws the row anew, wherever it stands
+    async solvedList() {
+        kindOfList = 'solved';
+        makeList(400);
+        await page();
+        await settle();
+        const lent = async (number, people) => {
+            Object.assign(puzzles[number - 1], { people });
+            const target = `library-solved-${idOf(number)}`;
+            const html = row(puzzles[number - 1]);
+            await stream(`<turbo-stream action="replace" target="${target}"><template>${html}</template></turbo-stream>`, () => { const old = document.getElementById(target); if (old) old.outerHTML = html; });
+        };
+        const find = async (word) => { type(word); await settle(); const found = here(); type(''); await settle(); return found; };
+        const before = await find('zoe');
+        await lent(300, 'zoe lender\n');
+        await lent(5, 'zoe lender\n');
+        const after = await find('zoe');
+        // Seen, scrolled away from, and changed then: never as it was before
+        type('puzzle 0001');
+        await settle();
+        const seen = here();
+        type('');
+        await settle();
+        await lent(400, 'adam\n');
+        type('adam');
+        await settle();
+        const again = $(`#library-solved-${idOf(400)}`)?.dataset.people ?? null;
+
+        return { before, after, seen, again, count: state().count };
     },
 
     async changes() {

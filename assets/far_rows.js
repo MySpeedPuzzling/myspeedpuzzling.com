@@ -59,7 +59,7 @@ const FIRST = 50;
 // One answer is several streams, each with its own frame
 const AFTER_THE_LAST_STREAM = 100;
 
-const ROW = /^library-collection-([0-9a-f-]{36})$/;
+const ROW = /^library-(?:collection|solved)-([0-9a-f-]{36})$/;
 // puzzle/_row_mark_stream, _status_toggles_stream, _dropdown_actions_stream
 const LOOK = /\.puzzle-[a-z-]+-([0-9a-f]{8}-[0-9a-f-]{27})/;
 

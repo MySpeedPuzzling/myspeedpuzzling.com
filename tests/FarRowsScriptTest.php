@@ -65,6 +65,12 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame(['Trefl', '200 puzzles', '1..99 (50)'], [self::at($address, 'after', 'brand'), self::at($address, 'after', 'count'), self::at($address, 'after', 'rows')]);
     }
 
+    /** "Solved puzzles" (Services\SolvedWindow): its rows have names of their own */
+    public function testARowOfTheSolvedPuzzlesThatIsNotInThePageIsDrawnAnew(): void
+    {
+        self::assertSame(['before' => [], 'after' => [5, 300], 'seen' => [400], 'again' => "adam\n", 'count' => '1 puzzle'], $this->scenario('solvedList'));
+    }
+
     /** "Remember my filters": the first picture is the filtered one, here too */
     public function testFiltersFromLastTimeAreThereBeforeTheFirstRows(): void
     {

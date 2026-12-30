@@ -443,6 +443,7 @@ export default class extends Controller {
                 count: solo ? this.model.peopleIn(round.id).length : this.model.teamsOf(round.id).length,
                 countLabel: core.tc(solo ? 'tab_count_people' : (round.category === 'duo' ? 'tab_count_pairs' : 'tab_count_teams'), solo ? this.model.peopleIn(round.id).length : this.model.teamsOf(round.id).length),
                 problems: this.model.problems(round.id).total,
+                wishes: this.model.wishesOf(round.id).length,
                 round,
             });
         }
@@ -463,8 +464,12 @@ export default class extends Controller {
                 ? ` <span class="sheet-tab-problems"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>${tab.problems}<span class="visually-hidden"> ${escapeHtml(core.tc('tab_problems', tab.problems))}</span></span>`
                 : '';
             const swatch = tab.round ? `<span class="sheet-round-swatch" style="background-color:${escapeHtml(/^#[0-9a-f]{3,8}$/i.test(tab.round.color ?? '') ? tab.round.color : 'transparent')}" aria-hidden="true"></span>` : '';
+            // Somebody asked for on a free place waits for an answer there
+            const wishes = tab.wishes > 0
+                ? ` <span class="sheet-tab-wishes"><i class="bi bi-person-plus" aria-hidden="true"></i>${tab.wishes}<span class="visually-hidden"> ${escapeHtml(core.tc('tab_wishes', tab.wishes))}</span></span>`
+                : '';
 
-            return `<button type="button" role="tab" class="sheet-tab${selected ? ' active' : ''}" id="sheet-tab-${escapeHtml(tab.id)}" data-tab="${escapeHtml(tab.id)}" aria-selected="${selected ? 'true' : 'false'}" aria-controls="${escapeHtml(this.viewRoot?.id ?? '')}" tabindex="${selected ? '0' : '-1'}">${swatch}<span class="sheet-tab-label">${escapeHtml(tab.label)}</span> ${count}${problems}</button>`;
+            return `<button type="button" role="tab" class="sheet-tab${selected ? ' active' : ''}" id="sheet-tab-${escapeHtml(tab.id)}" data-tab="${escapeHtml(tab.id)}" aria-selected="${selected ? 'true' : 'false'}" aria-controls="${escapeHtml(this.viewRoot?.id ?? '')}" tabindex="${selected ? '0' : '-1'}">${swatch}<span class="sheet-tab-label">${escapeHtml(tab.label)}</span> ${count}${problems}${wishes}</button>`;
         }).join('');
 
         if (this.tabsList === undefined || !this.tabsTarget.contains(this.tabsList)) {

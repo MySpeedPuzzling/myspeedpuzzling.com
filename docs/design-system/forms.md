@@ -212,8 +212,9 @@ once in `app.js`; what is shown and how: `assets/first_wrong_field.js`). After e
 - A script that refuses by itself calls `showThisField()`, or `moveIntoSight()` for what is no field. Never a `scrollIntoView` of its own.
 - A form with `data-turbo="false"` is heard of by the line at its end only (`form/_end.html.twig`), so it needs that line.
 
-The windows of lending, borrowing and passing on take the marks off while somebody corrects them (`refused_field_controller.js`): frame,
-sentence and the line at the end go together with the first letter in that field, never when another one is changed. They are Live
+The windows of lending, borrowing, passing on and asking for a teammate take the marks off while somebody corrects them
+(`refused_field_controller.js`): frame, sentence and the line at the end go together with the first letter in that field, never when
+another one is changed. The first three are Live
 Components that draw nothing anew on a change (`norender|*`): what a controller refused ("Player not found") is unknown to the component.
 
 Its buttons are the family's (44px, 48 on Android, round ends).

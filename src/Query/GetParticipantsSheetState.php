@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use SpeedPuzzling\Web\Value\TeamWishState;
+use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetTeamWish;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
@@ -59,7 +61,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * participant-linking.md §7.1 - the claimant's snapshot, never the profile). An event with a `pick` round (competition toolkit A4) pays
  * RoundPuzzleFormats' two statements more for those rounds' `puzzleFormat`; its entries carry their `puzzles` - and one more
  * when it is "pick 1" (PlannedRoundPuzzles: a league night's puzzle plan, `plannedPuzzles`). An event with questions of its
- * organiser pays three more for them and the answers (RegistrationAnswersForOrganisers).
+ * organiser pays three more for them and the answers (RegistrationAnswersForOrganisers), and one for those asked for on a free place.
  */
 readonly final class GetParticipantsSheetState
 {
@@ -77,6 +79,7 @@ readonly final class GetParticipantsSheetState
         private GetParticipantLinkRequests $getParticipantLinkRequests,
         private PlannedRoundPuzzles $plannedRoundPuzzles,
         private RegistrationAnswersForOrganisers $registrationAnswers,
+        private GetTeamWishes $getTeamWishes,
     ) {
     }
 
@@ -151,6 +154,9 @@ readonly final class GetParticipantsSheetState
                 array_map(static fn (ParticipantsSheetRound $round): string => $round->id, $rounds),
             ),
             requests: $this->getParticipantLinkRequests->pendingOf($competitionId),
+            wishes: $event['registration_has_own_questions']
+                ? array_values(array_filter($this->getTeamWishes->atEvent($competitionId), static fn (ParticipantsSheetTeamWish $wish): bool => $wish->state !== TeamWishState::Declined))
+                : [],
         );
     }
 

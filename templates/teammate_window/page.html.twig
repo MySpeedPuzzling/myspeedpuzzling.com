@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% set hide_comparison_launcher = true %}
+{% set title = ('registration_teammate.title.' ~ (places.team.isPair ? 'pair' : 'team'))|trans %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="rr-page gr-page pb-4">
+        {{ include('_page_head.html.twig', {title: title}, with_context: false) }}
+        {{ include('teammate_window/_form.html.twig', {in_window: false}) }}
+    </div>
+{% endblock %}

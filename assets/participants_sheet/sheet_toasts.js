@@ -9,7 +9,8 @@
  *   on phones (CSS) - an overlay: the grid never moves.
  * - `anchor` (wide screens only): the newest toast points at that cell (`{row, col}` - the controller finds it in the
  *   page's grids) or element - right under it, above when there is no room. It goes back to the stack when the
- *   organiser moves on (the focus moves, a click elsewhere) or the cell scrolls out of view.
+ *   organiser moves on (the focus moves, a click elsewhere) or the cell scrolls out of view. Never in the middle of a press:
+ *   the stack may be where the button is, and a press that ends on something else is no click.
  * - Errors and warnings stay TOAST_DURATIONS ms (~8 s), information ~4 s (`duration` = another time, an offer with a
  *   button to think about) - the time stands still while the pointer is on
  *   the toast or the focus in it. A close button; Esc in a toast closes it (the focus goes back where it came from).
@@ -29,6 +30,8 @@ export const TOAST_MAX = 3;
 // Room kept between an anchored toast and its cell / the window's edges
 const GAP = 6;
 const EDGE = 8;
+// From lifting the finger to the click, with room
+const CLICK_COMES = 100;
 const KINDS = new Set(['error', 'warning', 'info']);
 const ICONS = { error: 'bi-x-octagon', warning: 'bi-exclamation-triangle', info: 'info' };
 
@@ -81,8 +84,12 @@ export class SheetToasts {
         this.listening = false;
         this.frame = null;
         this.focusBefore = null;
+        // Those the organiser moved on from while a button is held down
+        this.isPressed = false;
+        this.leaving = new Set();
         this.onViewportChange = () => this.scheduleReposition();
         this.onFocusMove = (event) => this.organiserMoved(event);
+        this.onRelease = () => this.setTimer(() => this.pressOver(), CLICK_COMES);
         this.region.classList.add('sheet-toasts');
         this.wireRegion(this.region);
     }
@@ -181,6 +188,7 @@ export class SheetToasts {
         }
 
         this.stopListening();
+        this.pressOver();
         cancelAnimationFrame(this.frame);
         this.dialogRegions.forEach(({ region, dialog, onClose }) => {
             dialog.removeEventListener('close', onClose);
@@ -406,11 +414,28 @@ export class SheetToasts {
     }
 
     organiserMoved(event) {
-        for (const toast of this.toasts.filter((shown) => shown.anchor !== null && shown.armed)) {
-            if (!toast.element.contains(event.target)) {
-                this.dock(toast);
-            }
+        if (event.type === 'pointerdown' && !this.isPressed) {
+            this.isPressed = true;
+            document.addEventListener('pointerup', this.onRelease, true);
+            document.addEventListener('pointercancel', this.onRelease, true);
         }
+
+        for (const toast of this.toasts.filter((shown) => shown.anchor !== null && shown.armed)) {
+            if (toast.element.contains(event.target)) {
+                continue;
+            }
+
+            this.isPressed ? this.leaving.add(toast) : this.dock(toast);
+        }
+    }
+
+    pressOver() {
+        this.isPressed = false;
+        document.removeEventListener('pointerup', this.onRelease, true);
+        document.removeEventListener('pointercancel', this.onRelease, true);
+        const leaving = [...this.leaving];
+        this.leaving.clear();
+        leaving.filter((toast) => toast.anchor !== null && this.toasts.includes(toast)).forEach((toast) => this.dock(toast));
     }
 
     scheduleReposition() {

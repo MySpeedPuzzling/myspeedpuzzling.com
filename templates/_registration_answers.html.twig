@@ -7,6 +7,7 @@
     - suggests (bool): with an account, others are picked from suggestions
     - contact_url: where the organisers can be written to (OrganisersContactUrl); known_contact_url: null where they left no address
     - inside (bool): it stands in a fold - no cards
+    - teammate_route ({name, parameters, csrf_id}): "Add" on a free place of their pair or team (TeammateWindow)
     - refused (null|bool): on a page with several forms, whether this one came back
 #}
 {% set is_inside = inside|default(false) %}
@@ -36,7 +37,7 @@
                 <div class="{{ is_inside ? 'mb-4' : 'card mb-3' }} own-questions" data-own-answers="{{ part }}">
                     <div{% if not is_inside %} class="card-body"{% endif %}>
                         {{ include('_part_head.html.twig', {title: ('registration_answers.' ~ part)|trans, level: is_inside ? 3 : 2}, with_context: false) }}
-                        {% for field in form.fields %}{{ include('_registration_question.html.twig', {field: field, suggests: suggests|default(false), contact_url: known_contact_url|default(null)}, with_context: false) }}{% endfor %}
+                        {% for field in form.fields %}{{ include('_registration_question.html.twig', {field: field, suggests: suggests|default(false), contact_url: known_contact_url|default(null), teammate_route: teammate_route|default(null)}, with_context: false) }}{% endfor %}
                     </div>
                 </div>
             {% endif %}
@@ -45,6 +46,16 @@
     </form>
     {{ leave_question.window(part: 'registration_answers.title'|trans) }}
     </div>
+    {# "Take back" at a place stands in the form above, a form of its own sends it: what is not saved there stays #}
+    {% if teammate_route|default(null) %}
+        {% for field in answers.all.fields|filter(field => field.places) %}
+            {% set round_id = field.asked.question.roundIds[0] %}
+            <form method="post" id="take-back-{{ round_id }}" action="{{ path(teammate_route.name, teammate_route.parameters|merge({roundId: round_id})) }}" hidden>
+                <input type="hidden" name="_token" value="{{ csrf_token(teammate_route.csrf_id) }}">
+                <input type="hidden" name="in_place" value="1">
+            </form>
+        {% endfor %}
+    {% endif %}
 {% else %}
     {% set write %}<a href="{{ contact_url }}" class="link-underline text-reset"{% if contact_url starts with 'http' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'registration_answers.write_to_organisers'|trans }}</a>{% endset %}
     <p>{{ answers.lastDay ? 'registration_answers.closed_day'|trans({'%date%': answers.lastDay|events_date('yMMMMd')}) : 'registration_answers.closed_event'|trans }} {{ 'registration_answers.closed_then'|trans|e|replace({'%write%': write})|raw }}</p>

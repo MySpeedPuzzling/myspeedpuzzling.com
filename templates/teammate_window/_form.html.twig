@@ -1,0 +1,16 @@
+{# Whom somebody wants on a free place. Variables: places (TeamPlaces), people, field, error (null|string), suggests, url, back_url, csrf_id, in_window #}
+<form method="post" action="{{ url }}" novalidate{% if in_window %} data-turbo-frame="modal-frame"{% endif %} data-teammate-form data-controller="refused-field" data-action="input->refused-field#changed change->refused-field#changed">
+    <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+    <p id="teammate-help">{{ 'registration_teammate.organisers_decide'|trans }}</p>
+    <div class="field">
+        {% if suggests %}
+            <div class="field-label" id="teammate-label">{{ 'registration_question.with_whom'|trans }}</div>
+            {{ include('_named_puzzlers.html.twig', {people: people, max_people: 1, counts: false, has_error: error is not null, name: field, id: 'teammate', most: 1, described: error ? 'teammate-error' : 'teammate-help'}, with_context: false) }}
+        {% else %}
+            {{ include('form/_label.html.twig', {words: 'registration_question.with_whom'|trans, for: 'teammate-person'}, with_context: false) }}
+            <input type="text" class="form-control{{ error ? ' is-invalid' }}" id="teammate-person" name="{{ field }}[people][1]" value="{{ people[0].name|default('') }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::PERSON_NAME_MAX_LENGTH') }}" autocomplete="off" autocapitalize="words" placeholder="{{ 'registration_question.people.placeholder'|trans }}"{% if error %} aria-invalid="true"{% endif %} aria-describedby="{{ error ? 'teammate-error' : 'teammate-help' }}">
+        {% endif %}
+        {% if error %}<div class="invalid-feedback d-block" id="teammate-error" role="alert">{{ error }}</div>{% endif %}
+    </div>
+    {{ include('form/_end.html.twig', {main: 'registration_teammate.ask'|trans, cancel: in_window ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: back_url}}, with_context: false) }}
+</form>

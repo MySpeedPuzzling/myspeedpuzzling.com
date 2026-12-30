@@ -43,6 +43,8 @@ readonly final class SheetChange
         public bool $notThem = false,
         // answer: one of the organiser's own registration questions
         public null|string $questionId = null,
+        // teamWish: whom somebody asked for (CompetitionTeamWish) - never the name, a receipt keeps the change
+        public null|string $wishId = null,
     ) {
     }
 
@@ -122,6 +124,14 @@ readonly final class SheetChange
     }
 
     /**
+     * @param null|string $participantId who is put in for it, with a yes
+     */
+    public static function teamWish(string $wishId, null|string $from, null|string $to, null|string $participantId): self
+    {
+        return new self(SheetChangeOp::TeamWish, participantId: $participantId, from: $from, to: $to, wishId: $wishId);
+    }
+
+    /**
      * The change in the wire format SheetChangesParser reads (ids canonical, values as parsed) - the change trail of a
      * change set's receipt (ParticipantSheetChangeReceipt::$changes); parsed again, it is this change.
      *
@@ -145,6 +155,7 @@ readonly final class SheetChange
             SheetChangeOp::Division => $this->teamId !== null
                 ? ['op' => $this->op->value, 'round' => $this->roundId, 'team' => $this->teamId, 'from' => $this->from, 'to' => $this->to]
                 : ['op' => $this->op->value, 'round' => $this->roundId, 'participant' => $this->participantId, 'from' => $this->from, 'to' => $this->to],
+            SheetChangeOp::TeamWish => ['op' => $this->op->value, 'wish' => $this->wishId, 'participant' => $this->participantId, 'from' => $this->from, 'to' => $this->to],
             SheetChangeOp::Answer => ['op' => $this->op->value, 'participant' => $this->participantId, 'question' => $this->questionId, 'from' => $this->from, 'to' => $this->to],
         };
     }

@@ -40,6 +40,9 @@ readonly final class SheetChangeOutcome
     public const array QUESTION_REASONS = ['question_not_found', 'question_not_asked', 'question_changed'];
     private const string ANSWER_REASON = 'answer_';
 
+    /** The refusals of a yes or no to somebody asked for on a free place (registration.md "Own questions") */
+    public const array WISH_REASONS = ['wish_not_found', 'wish_nobody_added', 'wish_team_full'];
+
     /**
      * @param array<string, null|string|int> $parameters
      */
@@ -105,6 +108,10 @@ readonly final class SheetChangeOutcome
 
         if (in_array($this->reason, self::QUESTION_REASONS, true)) {
             return 'registration_question.sheet.reason.' . $this->reason;
+        }
+
+        if (in_array($this->reason, self::WISH_REASONS, true)) {
+            return 'registration_teammate.sheet.reason.' . $this->reason;
         }
 
         if (str_starts_with($this->reason, self::ANSWER_REASON)) {

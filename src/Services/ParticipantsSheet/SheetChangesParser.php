@@ -198,6 +198,12 @@ final readonly class SheetChangesParser
                 self::nullableInt($change, 'to'),
             ),
             SheetChangeOp::Division => self::division($change),
+            SheetChangeOp::TeamWish => SheetChange::teamWish(
+                self::id($change, 'wish'),
+                self::nullableString($change, 'from'),
+                self::nullableString($change, 'to'),
+                self::nullableId($change, 'participant'),
+            ),
             SheetChangeOp::Answer => SheetChange::answer(
                 self::id($change, 'participant'),
                 self::id($change, 'question'),

@@ -3206,7 +3206,7 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 "Put them together", in this order:
 
-- [ ] Whoever is in a pair or team with a free place adds somebody to it on "Your registration" ("Add"); it waits for the organisers, who say yes. Until then the page says "To add somebody, write to the organisers."
+- [ ] Whether the organisers get a line in the bell or an e-mail when somebody is asked for on a free place ("Add"): with the button that writes to people. Until then the number stands on the event's Overview and on the round's tab
 - [ ] "Put together" for pairs and teams from the names people gave
 - [ ] The captain registers the whole pair or team: a setting per round, "Everybody registers for themselves" (today's way, stays the first choice) or "One person registers the whole pair or team". Needs a plan of its own: places counted by team, people not known yet, one payment for the team, check-in, a teammate who registered alone as well, a teammate who takes their place by a link, the waitlist, guests, results
 - [ ] In the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
@@ -3215,7 +3215,6 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 The rest:
 
-- [ ] "Choose your rounds" and the other buttons of the registration card (`_event_registration_card.html.twig`, on the event page too) are `btn-sm`, about 36 px high on a phone: at least 44
 - [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
 - [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
 - [x] The organiser's settings: add, change, order, put aside, delete a short or longer text question; the last day for changes

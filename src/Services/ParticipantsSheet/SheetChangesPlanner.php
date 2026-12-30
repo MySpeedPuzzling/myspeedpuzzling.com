@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\ParticipantsSheet;
 
+use SpeedPuzzling\Web\Query\GetTeamWishes;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
@@ -37,6 +38,7 @@ readonly final class SheetChangesPlanner
         private GetRoundRegistrations $getRoundRegistrations,
         private GetRoundsUnderAnotherName $getRoundsUnderAnotherName,
         private RoundsGoingAlong $roundsGoingAlong,
+        private GetTeamWishes $getTeamWishes,
     ) {
     }
 
@@ -64,6 +66,7 @@ readonly final class SheetChangesPlanner
         $teamIds = [];
         $requestIds = [];
         $namesAnswers = false;
+        $namesWishes = false;
 
         foreach ($groups as $group) {
             foreach ($group->changes as $change) {
@@ -71,6 +74,7 @@ readonly final class SheetChangesPlanner
                     $requestIds[$change->requestId] = true;
                 }
 
+                $namesWishes = $namesWishes || $change->op === SheetChangeOp::TeamWish;
                 $namesAnswers = $namesAnswers || $change->op === SheetChangeOp::Answer;
 
                 if ($change->op === SheetChangeOp::Player && is_string($change->to)) {
@@ -118,6 +122,7 @@ readonly final class SheetChangesPlanner
             requests: $this->withWhatGoesAlong($competitionId, $this->requests($competitionId, array_keys($requestIds)), $playerIds),
             ownAnswers: $ownAnswers,
             waitsIn: $waitsIn,
+            askedFor: $namesWishes ? $this->getTeamWishes->atEvent($competitionId) : [],
         );
 
         return $run->run($groups);

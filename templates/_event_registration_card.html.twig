@@ -57,7 +57,7 @@
                 <p class="small mb-2" data-registration-full>{{ 'competition_registration.card.event_full'|trans }}</p>
             {% endif %}
             {# White on the waitlist: it is no sure place #}
-            <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm {{ own_guests is not empty or registration.isFull ? 'btn-outline-secondary' : 'btn-primary' }}" data-registration-action>
+            <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn {{ own_guests is not empty or registration.isFull ? 'btn-outline-secondary' : 'btn-primary' }}" data-registration-action>
                 {% if registration.isFull %}
                     {{ own_icon('wait', 'line', 'bi me-1') }}{{ 'competition_registration.card.join_waitlist'|trans }}
                 {% else %}
@@ -75,7 +75,7 @@
             </p>
             {% if registration.hasListedNames %}
                 {# The organiser holds the spots of the people on their list - picking your name always works #}
-                <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-secondary">
+                <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-outline-secondary">
                     {{ 'competition_registration.card.find_your_name'|trans }}
                 </a>
             {% endif %}

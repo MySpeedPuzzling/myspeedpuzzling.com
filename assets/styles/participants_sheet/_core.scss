@@ -67,7 +67,9 @@ $sheet-cell-height: 2.25rem;
     font-variant-numeric: tabular-nums;
 }
 
-.sheet-tab-problems {
+// Second: somebody asked for on a free place waits for an answer - nothing is wrong, so not the warning's colour
+.sheet-tab-problems,
+.sheet-tab-wishes {
     display: inline-flex;
     align-items: center;
     gap: .125rem;
@@ -76,6 +78,11 @@ $sheet-cell-height: 2.25rem;
     background-color: rgba($warning, .2);
     color: $sheet-warning-text;
     font-weight: $font-weight-semibold;
+}
+
+.sheet-tab-wishes {
+    background-color: $fill-old;
+    color: $ink;
 }
 
 .sheet-round-swatch {

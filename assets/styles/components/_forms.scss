@@ -383,12 +383,13 @@ input[type="search"]::-webkit-search-results-decoration {
   // One size and one fixed box for a glyph and an icon of our own, so "Take photo" (bi-camera) and "Add photo" (plus)
   // line up - `.bi` alone would take the tile's 1.5rem above, and Bootstrap Icons' `vertical-align: -.125em` on the
   // glyph makes its line taller (the label sat ~1.5px lower)
+  // The apps grow every letter, a glyph too, but in Android not its `em`: the icon keeps its size, or the words stand on it
   i,
   .bi {
     display: block;
-    height: 1em;
+    height: 1.25rem;
     color: $icon-quiet;
-    font-size: 1.25rem;
+    font-size: calc(1.25rem / var(--letters, 1));
     line-height: 1;
 
     &::before { vertical-align: top; }
@@ -421,8 +422,9 @@ input[type="search"]::-webkit-search-results-decoration {
   border-radius: 50%;
   background: rgba($raised, .9);
   color: $ink;
-  font-size: .75rem;
-  line-height: 22px;
+  // The circle stays while the letters grow, so does its drawing
+  font-size: calc(min(.75rem, 14px) / var(--letters, 1));
+  line-height: calc(22px / var(--letters, 1));
   text-align: center;
   z-index: 1;
 
@@ -523,6 +525,12 @@ input[type="search"]::-webkit-search-results-decoration {
 .box-photo-stays:empty,
 .box-photo-failed:empty { display: none; }
 
+@mixin photo-pair-long-words {
+  grid-template-columns: repeat(2, minmax(min-content, 1fr));
+
+  .photo-part-empty { padding-inline: .25rem; }
+}
+
 .photo-pair.has-box {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -561,6 +569,26 @@ input[type="search"]::-webkit-search-results-decoration {
     aspect-ratio: 1;
 
     @include any-large-letters { width: min(var(--rp-tile), 100%); }
+  }
+
+  // The largest letters, in the apps and in a browser: the longer word takes the wider column instead of breaking ("Schachte-l")
+  :where([data-letters="200"]) & { @include photo-pair-long-words; }
+
+  @media (max-width: 14rem) { @include photo-pair-long-words; }
+
+  // A browser at 200 % on a narrow phone: no room for both words, the box stands under the finished puzzle
+  @media (max-width: 12rem) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+
+    > .box-photo > .photo-part > *,
+    > .box-photo > [role='status']:not(.box-photo-stays) { grid-column: 1; }
+
+    > .box-photo > .photo-part > .photo-part-name { grid-row: 5; }
+    > .box-photo > .photo-part > .photo-part-empty { grid-row: 5 / span 2; }
+    > .box-photo > .photo-part > .result-photos-tiles { grid-row: 6; }
+    > .box-photo > [role='status']:not(.box-photo-stays) { grid-row: 7; }
+    > .box-photo > .box-photo-failed { grid-row: 8; }
   }
 }
 

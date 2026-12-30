@@ -30,6 +30,24 @@ final class PuzzleTimesOnScreen
     }
 
     /**
+     * The canaries: what a tap brings when only the first row is on screen - up to 100 rows, and the unfinished ones after the last
+     *
+     * @param 'solo'|'duo'|'group' $category
+     */
+    public static function rowsAfterTheFirst(KernelBrowser $client, string $puzzleId, string $category = 'solo'): string
+    {
+        $client->request(
+            'GET',
+            "/en/puzzle/{$puzzleId}/times-rows/{$category}",
+            ['step' => 'more', 'limit' => 1, 'total' => 1000, 'list' => '0123abcd'],
+            server: ['HTTP_ACCEPT' => self::STREAM],
+        );
+        Assert::assertContains($client->getResponse()->getStatusCode(), [200, 204]);
+
+        return (string) $client->getResponse()->getContent();
+    }
+
+    /**
      * @param 'down'|'up'|'more'|'all' $step
      */
     public function tap(KernelBrowser $client, string $step): void

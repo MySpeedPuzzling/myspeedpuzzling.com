@@ -1,0 +1,39 @@
+# One puzzle's times in steps, in a real browser (tests/puzzle-times-browser.mjs): the rows a tap brings beside a component that draws the
+# list anew, the focus, what stands still. Only for pull requests that touch it. Never part of the deploy (test.yml). The runner has
+# Chrome and Node; the three libraries come in the versions of the two locks, nothing is built.
+name: A puzzle's times in a browser
+
+on:
+    pull_request:
+        paths:
+            - 'assets/controllers/times_board_controller.js'
+            - 'assets/controllers/leaderboard_window_controller.js'
+            - 'assets/live_region.js'
+            - 'composer.lock'
+            - 'package-lock.json'
+            - 'tests/puzzle-times-browser.mjs'
+            - 'tests/puzzle-times-page.mjs'
+            - '.github/workflows/puzzle-times-browser.yml'
+
+permissions:
+    contents: read
+
+concurrency:
+    group: puzzle-times-browser-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    browser:
+        name: a puzzle's times in a browser
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            -   uses: actions/checkout@v7
+            -   run: |
+                    npm install --prefix "$RUNNER_TEMP/libs" --no-save --ignore-scripts --legacy-peer-deps \
+                        "@hotwired/turbo@$(jq -r '.packages["node_modules/@hotwired/turbo"].version' package-lock.json)" \
+                        "@hotwired/stimulus@$(jq -r '.packages["node_modules/@hotwired/stimulus"].version' package-lock.json)" \
+                        "@symfony/ux-live-component@$(jq -r '.packages[] | select(.name == "symfony/ux-live-component").version | ltrimstr("v")' composer.lock)"
+            -   run: node tests/puzzle-times-browser.mjs
+                env:
+                    LIBS: ${{ runner.temp }}/libs/node_modules

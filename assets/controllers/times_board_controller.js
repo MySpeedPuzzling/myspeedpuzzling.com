@@ -79,9 +79,10 @@ export default class extends Controller {
             return;
         }
 
-        const component = await getComponent(this.board);
+        // It gives up after a moment: without the library nothing draws the list anew either
+        const component = await getComponent(this.board).catch(() => null);
 
-        if (!this.element.isConnected || this.component) {
+        if (component === null || !this.element.isConnected || this.component) {
             return;
         }
 

@@ -159,6 +159,15 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
             self::assertStringNotContainsString('rx-' . $result->id->toString(), $html);
         }
 
+        // ... nor among the rows a tap brings there (PuzzleTimesRowsController): the slower of the two stands after the first
+        $rows = PuzzleTimesOnScreen::rowsAfterTheFirst($this->browser, self::PUZZLE, 'group');
+        self::assertMatchesRegularExpression('/' . self::PALS . '|' . self::CREW . '/', $rows, 'No imported result in the added rows - no canary.');
+
+        foreach ([$pals, $crew] as $result) {
+            self::assertStringNotContainsString('sc-lb-' . $result->id->toString(), $rows);
+            self::assertStringNotContainsString('rx-' . $result->id->toString(), $rows);
+        }
+
         $solo = $this->createLiveComponent('PuzzleTimes', ['puzzleId' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => 500, 'category' => 'solo'], $this->browser);
         $solo->setRouteLocale('en');
         self::assertStringContainsString('social-compact', $solo->render()->toString(), 'The tracked rows carry no control - no canary.');

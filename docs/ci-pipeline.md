@@ -257,7 +257,10 @@ before Docker#8 `sha256:99187cf9931c90b38204682597b7d148de9fa88ddbac52a31039c44d
 (that one has the old libheif with the security holes - only for an emergency),
 before Docker#10 (the last one on Debian 12)
 `sha256:beebce0c84113240107c4e6cdcfb88fefe132fa1597b9470dff7dbc382199566` - going
-back to it also needs #2174 reverted, its tests expect the dates of Debian 13.
+back to it also needs #2174 reverted, its tests expect the dates of Debian 13,
+before Docker#12 (its Caddyfile compresses a Live Component's answers too, `application/vnd.live-component+html`)
+`sha256:2613772e06a3b259678c9880ff1ddc87a69a98f1c4799c331433f26bb3ee6148`; with Docker#12, 2026-12-30, it is
+`sha256:98dc033f9ed54370589cefa4241004d6d7c1e1f6255b038331998d3af5f078c8`.
 
 ## Carried build assets
 

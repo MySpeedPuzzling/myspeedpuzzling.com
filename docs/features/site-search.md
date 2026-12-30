@@ -123,6 +123,12 @@ even when a puzzle is named "Ravensburger" too.
   **Boxes with several puzzles** (`GetPuzzleBoxes::named()`, `BOXES_LIMIT` 3) stand above the puzzles, a row each that leads to the
   box's page; never by a hidden puzzle, and without one. A box named exactly as typed brings the group up like a puzzle would. One
   statement more, only when puzzles were found and from three letters on: under 1 ms with 41 boxes among 49,000 puzzles.
+  **How they look:** the shared compact row (`puzzle/_row_compact.html.twig`, puzzle-search-filters.md "Compact rows") inside the
+  hit's own link, boxes too: the picture whole, the pieces first, then the brand, below them the estimate or one's own best time.
+  On the picture sit the tick or the heart and, for members, the difficulty. The typed text stays marked in the name and in the
+  code. What is the player's own comes from `GetOwnMarksOnPuzzles`, `GetPlayerBestSoloTimes` and `GetPuzzleDifficulty`, asked for
+  the puzzles shown only, never for the whole history: the answer is fetched while somebody types. In the first the team half
+  (`IN`) is read once a statement; joined to the own half with `OR` in one `EXISTS` it was read again for every puzzle.
 - **Players**: `SearchPlayers::fulltext()` - blocked players never (`HiddenPlayers`), a private player only by the exact
   code and then masked (`PrivateProfileAccess`); a leading `#` is dropped (codes are shown as `#CODE`). Names via
   `player_display_name()`.
@@ -155,7 +161,8 @@ even when a puzzle is named "Ravensburger" too.
 - Every value is escaped (`highlight()` escapes before it marks; "No matches for “…”" is a translation without
   `|raw`) - `HtmlEscapingCanaryTest::testSiteSearch`.
 - Statement budget pinned by `SiteSearchQueryBudgetTest`: 6 statements a guest's search (7 with the puzzles' count),
-  +2 signed in; the favourites 1 (+2). The chips' numbers cost no statement more (window counts / the PHP lists), a
+  +2 signed in, with puzzles found another +2 (tick and heart, own best times) and a member's +1 (difficulty); the
+  favourites 1 (+2). The chips' numbers cost no statement more (window counts / the PHP lists), a
   chosen type neither.
 
 ### Nothing found as typed

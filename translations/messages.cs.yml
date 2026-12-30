@@ -22926,7 +22926,6 @@ site_search:
         organizers: "Pořadatelé"
         brands: "Značky"
         events: "Eventy"
-    pieces: "%count% dílků"
     solved: "složeno %count%×"
     private_profile: "Soukromý profil"
     favorite: "Sleduješ"

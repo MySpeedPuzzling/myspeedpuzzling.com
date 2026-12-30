@@ -372,6 +372,38 @@
     }
 }
 
+// A puzzle: the shared small row inside the option (puzzle/_row_compact.html.twig), its words as big as the list's other rows
+// and beginning where theirs do
+.ss-row > .puzzle-row.puzzle-row-compact {
+    flex: 1;
+    min-width: 0;
+    column-gap: .5rem;
+    padding: 0;
+
+    .puzzle-row-name {
+        font-size: 1rem;
+        line-height: 1.3;
+    }
+
+    .puzzle-name-local,
+    .puzzle-row-meta {
+        font-size: .8125rem;
+    }
+
+    .puzzle-row-facts {
+        margin-top: 0;
+    }
+
+    .box-choice-picture {
+        width: 3rem;
+        height: 3rem;
+    }
+}
+
+.ss-results {
+    @include large-letters-container(puzzle-list);
+}
+
 // "You own this" under a puzzle the signed-in viewer has (docs/features/collections/home-collection/README.md "Owner
 // tools") - under the row's text, a tap target of its own
 .ss-own {
@@ -380,7 +412,7 @@
     align-items: center;
     column-gap: .375rem;
     min-height: 2.75rem;
-    margin: -.375rem 0 .25rem 3.5rem; // the thumb (2.75rem) and the gap
+    margin: -.375rem 0 .25rem 3.5rem; // the picture (3rem) and the gap
     color: var(--ss-muted);
     font-size: .8125rem;
     text-decoration: none;

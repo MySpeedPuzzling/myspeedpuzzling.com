@@ -22930,7 +22930,6 @@ site_search:
         organizers: "Organizadores"
         brands: "Marcas"
         events: "Eventos"
-    pieces: "%count% piezas"
     solved: "resuelto %count%×"
     private_profile: "Perfil privado"
     favorite: "Siguiendo"

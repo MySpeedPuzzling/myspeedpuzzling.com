@@ -41,7 +41,7 @@
     {% set ss_bar_tag = mode == 'page' ? 'form' : 'div' %}
     <{{ ss_bar_tag }} class="ss-bar" role="search"{% if mode == 'page' %} id="ss-form-page" action="{{ path('site_search') }}" method="get" data-action="submit->site-search#submit"{% endif %}{% if ss_native %} hidden{% endif %}>
         <label class="ss-field">
-            <i class="ci-search ss-field-icon" aria-hidden="true"></i>
+            {{ own_icon('search', 'line', 'bi ss-field-icon') }}
             <span class="visually-hidden">{{ 'menu.search'|trans }}</span>
             <input type="{{ ss_native ? 'hidden' : 'search' }}" name="q" class="ss-input" value="{{ ss_query }}"
                    placeholder="{{ 'site_search.placeholder'|trans }}"
@@ -51,7 +51,7 @@
                    data-site-search-target="input" data-barcode-scanner-target="input"
                    data-action="input->site-search#typed change->site-search#typed keydown->site-search#keydown focus->site-search#focused">
             <button type="button" class="ss-clear" data-site-search-target="clear" data-action="site-search#clear"{% if ss_query == '' %} hidden{% endif %}
-                    aria-label="{{ 'site_search.clear'|trans }}"><i class="ci-close" aria-hidden="true"></i></button>
+                    aria-label="{{ 'site_search.clear'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </label>
         {% if ss_member %}
             <button type="button" class="ss-scan" data-site-search-target="scanButton"
@@ -63,14 +63,14 @@
             <button type="button" class="ss-scan ss-scan-locked" data-site-search-target="scanButton"
                     data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"
                     aria-label="{{ 'accessibility.barcode_scanner'|trans }}">
-                <i class="bi-upc-scan" aria-hidden="true"></i><i class="ci-locked ss-lock" aria-hidden="true"></i>
+                <i class="bi-upc-scan" aria-hidden="true"></i>{{ own_icon('lock', 'line', 'bi ss-lock') }}
             </button>
         {% endif %}
         {#- The overlay's close: the scan button's twin (×), with the "Esc" hint inside where a keyboard is likely; the same
             way out as Esc and the backdrop (the focus goes back to the opener) -#}
         {% if mode == 'overlay' %}
             <button type="button" class="ss-close" data-action="site-search#cancel" aria-label="{{ 'site_search.close'|trans }}" aria-keyshortcuts="Escape">
-                <i class="ci-close" aria-hidden="true"></i><kbd class="ss-esc" aria-hidden="true">Esc</kbd>
+                <i class="bi bi-x-lg" aria-hidden="true"></i><kbd class="ss-esc" aria-hidden="true">Esc</kbd>
             </button>
         {% endif %}
     </{{ ss_bar_tag }}>
@@ -98,7 +98,7 @@
                         <span class="ss-row-title" id="ss-scan-{{ mode }}">{{ 'site_search.scan.title'|trans }}</span>
                         <span class="ss-row-meta">{{ (ss_member ? 'site_search.scan.text' : 'site_search.scan.members_only')|trans }}</span>
                     </span>
-                    {% if not ss_member %}<i class="ci-locked ss-row-go" aria-hidden="true"></i>{% endif %}
+                    {% if not ss_member %}{{ own_icon('lock', 'line', 'bi ss-row-go') }}{% endif %}
                 </button>
             </section>
 
@@ -135,7 +135,7 @@
             <button type="button" class="ss-recent-go" data-action="site-search#pickRecent">
                 {{ own_icon('period', 'line', 'bi') }}<span data-text></span>
             </button>
-            <button type="button" class="ss-recent-x" data-action="site-search#removeRecent"><i class="ci-close" aria-hidden="true"></i></button>
+            <button type="button" class="ss-recent-x" data-action="site-search#removeRecent"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </li>
     </template>
 </div>

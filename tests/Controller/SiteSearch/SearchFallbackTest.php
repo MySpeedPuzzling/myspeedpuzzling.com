@@ -52,7 +52,7 @@ final class SearchFallbackTest extends WebTestCase
         $page = $this->results('walrus velvet');
 
         // Every word whole before the start of one
-        self::assertSame(['Velvet Walrus', 'Velvet Walruses'], $page->filter('[data-site-search-group="puzzles"] .ss-row-title')->each(static fn (Crawler $title): string => $title->text()));
+        self::assertSame(['Velvet Walrus', 'Velvet Walruses'], $page->filter('[data-site-search-group="puzzles"] .puzzle-row-name')->each(static fn (Crawler $title): string => $title->text()));
         self::assertNull($this->line($page));
         self::assertSame(['Velvet', 'Walrus'], $page->filter('.ss-row')->first()->filter('.search-highlight')->each(static fn (Crawler $mark): string => $mark->text()));
         self::assertSame(2, $this->loggedCount('walrus velvet'));
@@ -74,7 +74,7 @@ final class SearchFallbackTest extends WebTestCase
 
         // The search page renders it in its place, before the results' listbox
         $page = $this->browser->request('GET', '/en/search?q=velvet+warlus');
-        self::assertSame('Velvet Walrus', $page->filter('.ss-repair:not([hidden]) ~ .ss-results .ss-row-title')->first()->text());
+        self::assertSame('Velvet Walrus', $page->filter('.ss-repair:not([hidden]) ~ .ss-results .puzzle-row-name')->first()->text());
         // The typed text is printed as text
         $this->browser->request('GET', '/en/search/results?q=' . rawurlencode('velvet <warlus>'));
         self::assertStringContainsString('velvet &lt;warlus&gt;', (string) $this->browser->getResponse()->getContent());

@@ -38,13 +38,6 @@ final class ThousandsGuardTest extends TestCase
         'skill_tier/_card_frame.html.twig' => [1, 'a value with decimals'],
     ];
 
-    /** @var array<string, int> template => how many at most: the search, not moved yet */
-    private const array NOT_YET = [
-        // Another session's
-        'site_search/_filters.html.twig' => 1,
-        'site_search/_results.html.twig' => 1,
-    ];
-
     /** @var array<string, string> script => why it writes numbers itself */
     private const array SCRIPTS = [
         'plain_number.js' => 'the one for scripts',
@@ -66,7 +59,7 @@ final class ThousandsGuardTest extends TestCase
             $found = (int) preg_match_all('~\|\s*format_number\b~', $template);
             $path = $file->getRelativePathname();
 
-            if ($found > (self::STAY[$path][0] ?? self::NOT_YET[$path] ?? 0)) {
+            if ($found > (self::STAY[$path][0] ?? 0)) {
                 $tooMany[$path] = $found;
             }
         }

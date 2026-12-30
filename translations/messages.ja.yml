@@ -22919,7 +22919,6 @@ site_search:
         organizers: "主催者"
         brands: "ブランド"
         events: "イベント"
-    pieces: "%count%ピース"
     solved: "%count%回完成"
     private_profile: "非公開プロフィール"
     favorite: "フォロー中"

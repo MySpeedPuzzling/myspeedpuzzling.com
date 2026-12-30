@@ -27,6 +27,6 @@
         {%- set ss_href = path('puzzle_brands') ~ '#brands-' ~ (ss_letter matches '/^[a-z]$/' ? ss_letter : 'other') -%}
     {%- endif -%}
     <a class="ss-more" role="option" data-site-search-option data-site-search-hit data-site-search-show-all="{{ group }}" href="{{ ss_href }}">
-        {{- group == 'brands' ? 'site_search.browse.brands'|trans : ('site_search.show_all.' ~ group)|trans({'%count%': results.count(group)}) }} <i class="ci-arrow-right" aria-hidden="true"></i>
+        {{- group == 'brands' ? 'site_search.browse.brands'|trans : ('site_search.show_all.' ~ group)|trans({'%count%': results.count(group)}) }} <i class="bi bi-chevron-right" aria-hidden="true"></i>
     </a>
 {%- endif -%}

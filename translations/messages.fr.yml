@@ -22923,7 +22923,6 @@ site_search:
         organizers: "Organisateurs"
         brands: "Marques"
         events: "Événements"
-    pieces: "%count% pièces"
     solved: "résolu %count%×"
     private_profile: "Profil privé"
     favorite: "Suivi"

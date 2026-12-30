@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Links to a place on the same page (`docs/features/mobile-apps/native-chrome.md` "Links to a place on the same page", 2026-12-30)
+
+- [ ] In the apps these still load the page again (nothing typed is lost): event page ("I'm going", the next round), brands and artists by
+  letter, player statistics, the two guides, the moderators' lists. The list with reasons is in `SamePageLinksInTheAppsTest`
+- [ ] The same on the organisers' pages of an online event (control room, stage, attendance), after the events of February 2027:
+  "Write to everybody" loads a page with a live picture again
+
 ## The database refuses at the very end (`docs/features/marketplace/02-messaging.md` "A first message that cannot be sent", 2026-12-29)
 
 - [ ] Forms that catch only `HandlerFailedException` still end on the 500 page when the database refuses at the flush or the commit: that

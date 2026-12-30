@@ -7026,16 +7026,16 @@ registration_question:
                 adult: "Adult"
                 senior: "Senior"
         spectators:
-            label: "How many people come with you to watch?"
+            label: "How many people are coming with you to watch?"
             use: "For the chairs"
         swap_or_sell:
-            label: "Do you bring puzzles to swap or sell?"
+            label: "Will you bring puzzles to swap or sell?"
             use: "For the swap table"
         help_out:
             label: "Can you help with setting up or judging?"
             use: "To find helpers"
         parking:
-            label: "Do you need a parking place?"
+            label: "Do you need a parking space?"
             use: "For the car park"
         photos:
             label: "May we take photos of you?"

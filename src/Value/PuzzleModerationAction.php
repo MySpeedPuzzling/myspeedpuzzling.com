@@ -23,6 +23,8 @@ enum PuzzleModerationAction: string
     case BrandApproved = 'brand_approved';
     case BrandMerged = 'brand_merged';
     case BrandDeleted = 'brand_deleted';
+    // Its first logo or a better one - `details.logo` / `details.previousLogo`; earns no karma
+    case BrandLogoChanged = 'brand_logo_changed';
     // A moderator changed the puzzle directly, without a change request
     case PuzzleEdited = 'puzzle_edited';
     // A moderator found the picture the image pipeline marks as maybe not the puzzle's fine ("Picture is fine" on

@@ -23,7 +23,6 @@ final class CollectionOrderIsSaidOnceTest extends TestCase
         'Controller/Collections/CollectionLabelsController.php' => 'checks that a collection is the player\'s own',
         'Controller/Collections/LendSelectedPuzzlesController.php' => 'checks that a collection is the player\'s own',
         'Controller/Collections/MarkSelectedPuzzlesSolvedController.php' => 'checks that a collection is the player\'s own',
-        'Controller/Collections/PrintCollectionController.php' => 'checks that a collection is the player\'s own',
         'Controller/Collections/RemoveSelectedPuzzlesController.php' => 'checks that a collection is the player\'s own',
         'Controller/Collections/SetFieldOnSelectedPuzzlesController.php' => 'checks that a collection is the player\'s own',
         'Controller/SellSwap/MarkAsSoldSwappedController.php' => 'offers the lists of sold puzzles - the main one is none',

@@ -102,7 +102,11 @@ export default class extends Controller {
         this.moveTo(url);
         // The link that was pressed is gone with the old content: the keyboard stays where it was
         const chosen = [...(this.pressedDate && this.hasDatesTarget ? this.datesTarget : part).querySelectorAll('[aria-current]')];
-        const pressed = chosen.find((link) => link.getAttribute('href') === this.pressed) ?? chosen[chosen.length - 1];
+        // Of a list its button, or the arrow that was pressed while it leads on
+        const list = this.pressedDate ? null : part.querySelector('[data-league-part-button]');
+        const pressed = list === null
+            ? chosen.find((link) => link.getAttribute('href') === this.pressed) ?? chosen[chosen.length - 1]
+            : part.querySelector(`[data-league-part-step="${this.pressedStep}"]:not(.disabled)`) ?? list;
 
         if (document.activeElement === document.body) {
             pressed?.focus({ preventScroll: true });
@@ -116,6 +120,7 @@ export default class extends Controller {
     partComing(event) {
         const focused = document.activeElement?.closest?.('[data-league-part] a');
         this.pressed = focused?.getAttribute('href') ?? null;
+        this.pressedStep = focused?.dataset.leaguePartStep ?? '';
         // "Season" and the table of everybody are the same address
         this.pressedDate = Boolean(focused?.closest('[data-league-part-dates]'));
         this.chosenTab = this.element.querySelector('[data-league-tab-input]:checked')?.id ?? this.chosenTab;

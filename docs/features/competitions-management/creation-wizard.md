@@ -437,6 +437,10 @@ pages say "%event% is managed by someone else".
 - **Start time:** "1800", "18:00", "6 pm", "6:00 PM" are all read (`TypedClockTime` in PHP, `assets/typed_clock_time.js`
   in the picker, one table of cases: `tests/fixtures/typed-clock-time-cases.json`) and shown as HH:MM, as everywhere.
 - The country answered here is the event's own, also when the league's home is a series of another country.
+- **The look (2026-12-30):** Name and players, Where and when, How results add up and Puzzles are the shared form
+  (`form/fields.html.twig`, `form/_section.html.twig`, `wz-main--form`): the question above its answer, one star per needed field,
+  one line "* Please fill in". `LeagueWizardPlaceFormType` says which fields of a place are needed (`field_mark`), the browser
+  still stops none of them. A new step without the shared fields is a red `FormFieldMarkupTest`.
 - Tests: `LeagueWizardCompetingPlacesTest` (an organiser's whole league: two sides, three places, two time zones, a
   skipped week, an awards night), `LeagueWizardSeasonTest`, `TypedClockTimeTest`, `DatePickerScriptTest`.
 

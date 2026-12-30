@@ -989,7 +989,7 @@ SQL, ['player' => self::ORGANISER]);
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $crawler = $this->browser->request('GET', '/en/league-wizard');
         self::assertSame($riverbend, $chosen($crawler));
-        self::assertStringContainsString('Its organisers can manage the league too.', $crawler->filter('[data-league-wizard-home] .wz-q-help')->text());
+        self::assertStringContainsString('Its organisers can manage the league too.', $crawler->filter('[data-league-wizard-home] .field-legend')->text());
         self::assertCount(1, $crawler->filter('[data-league-wizard-managed]'));
         self::assertSame('Only you manage it at first.', $managed($crawler));
 

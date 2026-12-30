@@ -21737,6 +21737,8 @@ league_manage:
 league_public:
     parts:
         label: "Tabellen der Liga"
+        previous: "Vorherige Tabelle"
+        next: "Nächste Tabelle"
         everybody: "Alle"
         divisions: "Nach Division"
         league: "Ligatabelle"

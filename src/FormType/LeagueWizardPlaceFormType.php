@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormType;
 use SpeedPuzzling\Web\FormData\LeagueWizardPlaceFormData;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardWeekdays;
+use SpeedPuzzling\Web\Value\FieldMark;
 use SpeedPuzzling\Web\Value\TypedClockTime;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
@@ -38,12 +39,14 @@ final class LeagueWizardPlaceFormType extends AbstractType
     {
         $builder->add('name', TextType::class, [
             'label' => 'league_wizard.places.place_name',
+            'field_mark' => FieldMark::Needed,
             'required' => false,
             'attr' => ['maxlength' => LeagueWizardPlaceFormData::NAME_MAX_LENGTH, 'placeholder' => 'league_wizard.places.place_name_placeholder'],
         ]);
 
         $builder->add('weekday', ChoiceType::class, [
             'label' => 'league_wizard.places.weekday',
+            'field_mark' => FieldMark::Needed,
             'required' => false,
             // "The day changes" appended after the weekdays - the guide's words and order stay as they are
             'choices' => [
@@ -56,6 +59,7 @@ final class LeagueWizardPlaceFormType extends AbstractType
 
         $builder->add('startTime', TextType::class, [
             'label' => 'league_wizard.places.start_time',
+            'field_mark' => FieldMark::Needed,
             'required' => false,
             'attr' => ['class' => 'date-picker', 'autocomplete' => 'off', 'placeholder' => '18:30', 'data-datepicker-options' => self::START_TIME_OPTIONS],
         ]);
@@ -68,6 +72,7 @@ final class LeagueWizardPlaceFormType extends AbstractType
         // Every IANA zone, the country's own first (preferred) - a country with one zone needs no answer
         $builder->add('timezone', ChoiceType::class, [
             'label' => 'league_wizard.places.timezone',
+            'field_mark' => FieldMark::Needed,
             'required' => false,
             'choices' => LeagueWizardTimezones::choices(),
             'preferred_choices' => LeagueWizardTimezones::ofCountry(is_string($options['country']) ? $options['country'] : null),
@@ -85,6 +90,7 @@ final class LeagueWizardPlaceFormType extends AbstractType
         ]);
         $builder->add('side', TextType::class, [
             'label' => 'league_wizard.places.side',
+            'field_mark' => FieldMark::Needed,
             'help' => 'league_wizard.places.side_help',
             'required' => false,
             'attr' => ['maxlength' => 60, 'autocomplete' => 'off', 'placeholder' => 'league_wizard.places.side_placeholder'],

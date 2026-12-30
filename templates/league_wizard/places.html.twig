@@ -4,9 +4,9 @@
     {% import 'competition/_start_time_hint.html.twig' as start_time_hint %}
     <div class="wz-place" data-optional-rows-target="row" data-league-places-target="place" data-league-wizard-place>
         <div class="wz-place-fields">
-            <div class="wz-place-name">{{ form_row(place.name, {label_attr: {class: 'required'}, row_attr: {class: 'mb-0'}}) }}</div>
+            <div class="wz-place-name">{{ form_row(place.name) }}</div>
             <div>
-                {{ form_row(place.weekday, {label_attr: {class: 'required'}, row_attr: {class: 'mb-0'}}) }}
+                {{ form_row(place.weekday) }}
                 {#- "The day changes": its days are asked in the season strip (_season.html.twig), what is wrong said here -#}
                 {{ form_errors(place.days) }}
                 {% do place.days.setRendered %}
@@ -14,18 +14,20 @@
             {# A row added later brings its own date picker; what is typed ("1800", "6 pm") becomes 18:00 #}
             <div data-controller="datepicker">
                 <div {{ start_time_hint.controller({label: start_time_zone_label(place.timezone.vars.value ?: zone, not place.timezone.vars.value), zone_select: '#' ~ place.timezone.vars.id}) }}>
-                    {{ form_row(place.startTime, {label_attr: {class: 'required'}, attr: {'data-start-time-hint-target': 'field', 'data-datepicker-morning': 'start_time_hint.morning'|trans}, row_attr: {class: 'mb-0'}}) }}
+                    {{ form_row(place.startTime, {attr: {'data-start-time-hint-target': 'field', 'data-datepicker-morning': 'start_time_hint.morning'|trans}}) }}
                     {{ start_time_hint.alert(place.startTime.vars.value, start_time_zone_label(place.timezone.vars.value ?: zone, not place.timezone.vars.value), 'mt-2') }}
                 </div>
             </div>
-            <div class="wz-place-zone">{{ form_row(place.timezone, {label_attr: {class: 'required'}, row_attr: {class: 'mb-0'}}) }}</div>
+            <div class="wz-place-zone">{{ form_row(place.timezone) }}</div>
             <div class="wz-place-side" data-organizer-form-target="part" data-show-field="sides" data-show-values="1"{{ sides_on ? '' : ' hidden' }}>
-                {{ form_label(place.side, null, {label_attr: {class: 'required'}}) }}
-                {{ form_widget(place.side, {attr: {'data-league-places-target': 'side'}}) }}
-                {# The sides typed at the other places, one tap each (league_places_controller.js) #}
-                <div class="lw-side-picks" data-league-places-target="picks" hidden></div>
-                {{ form_errors(place.side) }}
-                {{ form_help(place.side) }}
+                <div class="field">
+                    {{ form_label(place.side) }}
+                    {{ form_widget(place.side, {attr: {'data-league-places-target': 'side'}}) }}
+                    {# The sides typed at the other places, one tap each (league_places_controller.js) #}
+                    <div class="lw-side-picks" data-league-places-target="picks" hidden></div>
+                    {{ form_errors(place.side) }}
+                    {% if place.side.vars.errors is empty %}{{ form_help(place.side) }}{% endif %}
+                </div>
             </div>
         </div>
         {% if removable %}
@@ -36,7 +38,10 @@
 
 {% block wizard_title %}{{ 'league_wizard.places.title'|trans }}{% endblock %}
 
+{% block wizard_main_class %} wz-main--form{% endblock %}
+
 {% block wizard_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {% set sides_on = form.sides.vars.data ?? false %}
     {% set data = form.vars.data %}
     {% if plan is not null %}
@@ -129,10 +134,10 @@
 
         {#- Asked first: it decides what every place is asked (the side it plays for) and what is created - places against
             each other share one event (J16), otherwise each place gets its own (J5) -#}
-        <fieldset class="mng-card wz-q wz-q--wide" data-league-wizard-sides aria-labelledby="league-wizard-sides">
-            <div class="wz-q-head"><h2 class="wz-q-title" id="league-wizard-sides">{{ 'league_wizard.places.sides'|trans }}</h2></div>
-            <div class="wz-q-body">
-                <div class="wz-choices wz-choices--wide">
+        {{ include('form/_fill_in.html.twig', {form: form}, with_context = false) }}
+        {% embed 'form/_section.html.twig' with {title: form.sides.vars.label|trans, title_id: 'league-wizard-sides', attributes: {'data-league-wizard-sides': ''}} %}
+            {% block fields %}
+                <div class="wz-choices" role="radiogroup" aria-labelledby="league-wizard-sides">
                     {% for choice in form.sides %}
                         {% set yes = choice.vars.value == '1' %}
                         <div class="mng-option">
@@ -149,25 +154,22 @@
                 </div>
                 {% do form.sides.setRendered %}
                 {{ form_errors(form.sides) }}
-            </div>
-        </fieldset>
+            {% endblock %}
+        {% endembed %}
 
-        <section class="mng-card wz-q wz-q--wide">
-            <div class="wz-q-head">
-                <h2 class="wz-q-title">{{ 'league_wizard.places.where'|trans }}</h2>
-                <p class="wz-q-help">{{ 'league_wizard.places.where_help'|trans }}</p>
-            </div>
-            <div class="wz-q-body">
+        {% embed 'form/_section.html.twig' with {title: 'league_wizard.places.where'|trans, note: 'league_wizard.places.where_help'|trans} %}
+            {% block fields %}
+                {% import 'league_wizard/places.html.twig' as macros %}
                 {{ form_errors(form.places) }}
                 <div data-controller="optional-rows"
                      data-optional-rows-index-value="{{ form.places|length > 0 ? max(form.places|keys) + 1 : 0 }}"
                      data-optional-rows-max-value="{{ constant('SpeedPuzzling\\Web\\FormData\\LeagueWizardPlacesFormData::MAX_PLACES') }}">
                     <div class="wz-places" data-optional-rows-target="rows">
                         {% for place in form.places %}
-                            {{ _self.place_row(place, not loop.first, sides_on, zone) }}
+                            {{ macros.place_row(place, not loop.first, sides_on, zone) }}
                         {% endfor %}
                     </div>
-                    <template data-optional-rows-target="template">{{ _self.place_row(form.places.vars.prototype, true, sides_on, zone) }}</template>
+                    <template data-optional-rows-target="template">{{ macros.place_row(form.places.vars.prototype, true, sides_on, zone) }}</template>
                     {#- Only one side has a place so far: what is missing, next to the button that adds it -#}
                     {% set only_side = data.sideNames|length == 1 ? data.sideNames|first : null %}
                     <div class="lw-add-place{{ only_side is not null ? ' is-missing-side' }}" data-league-places-target="addPlace">
@@ -175,24 +177,23 @@
                             {{- only_side is not null ? 'league_wizard.places.sides_one'|trans({'%side%': only_side}) -}}
                         </p>
                         <button type="button" class="btn btn-outline-secondary" data-optional-rows-target="add" data-action="optional-rows#add" data-league-wizard-add-place>
-                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_wizard.places.add_place'|trans }}
+                            {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'league_wizard.places.add_place'|trans }}
                         </button>
                     </div>
                 </div>
-                <div class="mng-field-narrow mt-3">{{ form_row(form.country, {row_attr: {class: 'mb-0'}}) }}</div>
+                <div class="mng-field-narrow mt-3">{{ form_row(form.country) }}</div>
                 {#- Places that do not compete may still each want a winner of their own (side-tables.md) - asked once there are two -#}
                 <div data-organizer-form-target="part" data-show-field="sides" data-show-values="0" data-league-wizard-ranked-apart{{ sides_on ? ' hidden' }}>
                     <div class="wz-part" data-league-places-target="rankedApart"{{ data.venues|length < 2 ? ' hidden' }}>
-                        {{ form_row(form.placesRankedApart, {row_attr: {class: 'mb-0'}}) }}
+                        {{ form_row(form.placesRankedApart) }}
                     </div>
                 </div>
-            </div>
-        </section>
+            {% endblock %}
+        {% endembed %}
 
-        <section class="mng-card wz-q wz-q--wide">
-            <div class="wz-q-head"><h2 class="wz-q-title">{{ 'league_wizard.places.when'|trans }}</h2></div>
-            <div class="wz-q-body">
-                <div class="wz-fields wz-fields--few">
+        {% embed 'form/_section.html.twig' with {title: 'league_wizard.places.when'|trans} %}
+            {% block fields %}
+                <div class="wz-fields">
                     {{ form_row(form.firstNight) }}
                     {{ form_row(form.weeks) }}
                 </div>
@@ -200,21 +201,17 @@
                 {% do form.skippedWeeks.setRendered %}
                 {{ form_errors(form.skippedWeeks) }}
                 <div class="wz-part">
-                    {{ form_row(form.awardsNight, {row_attr: {class: 'mb-0'}}) }}
-                    <div class="wz-part mng-field-narrow" data-organizer-form-target="part" data-show-field="awardsNight" data-show-values="1"{{ form.awardsNight.vars.checked ? '' : ' hidden' }}>
-                        {{ form_row(form.awardsDate, {attr: {'data-league-places-target': 'awardsDate'}, row_attr: {class: 'mb-0'}}) }}
+                    {{ form_row(form.awardsNight) }}
+                    <div class="field-inside" data-organizer-form-target="part" data-show-field="awardsNight" data-show-values="1"{{ form.awardsNight.vars.checked ? '' : ' hidden' }}>
+                        <div class="mng-field-narrow">{{ form_row(form.awardsDate, {attr: {'data-league-places-target': 'awardsDate'}}) }}</div>
                     </div>
                 </div>
-                <div class="wz-part mng-field-narrow">{{ form_row(form.minutesLimit, {row_attr: {class: 'mb-0'}}) }}</div>
-            </div>
-        </section>
+                <div class="wz-part mng-field-narrow">{{ form_row(form.minutesLimit) }}</div>
+            {% endblock %}
+        {% endembed %}
 
-        <section class="mng-card wz-q wz-q--wide">
-            <div class="wz-q-head">
-                <h2 class="wz-q-title" id="league-wizard-groups">{{ form.hasDivisions.vars.label|trans }}</h2>
-                <p class="wz-q-help">{{ form.hasDivisions.vars.help|trans }}</p>
-            </div>
-            <div class="wz-q-body">
+        {% embed 'form/_section.html.twig' with {title: form.hasDivisions.vars.label|trans, title_id: 'league-wizard-groups', note: form.hasDivisions.vars.help|trans} %}
+            {% block fields %}
                 {{ include('event_wizard/_choices.html.twig', {field: form.hasDivisions, labelledby: 'league-wizard-groups'}, with_context = false) }}
                 <div class="wz-part" data-organizer-form-target="part" data-show-field="hasDivisions" data-show-values="1"{{ (form.hasDivisions.vars.data ?? false) ? '' : ' hidden' }}>
                     <div data-league-places-target="groupsAreSides">
@@ -250,13 +247,13 @@
                             </div>
                         </template>
                         <button type="button" class="btn btn-outline-secondary" data-optional-rows-target="add" data-action="optional-rows#add">
-                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_wizard.places.add_division'|trans }}
+                            {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'league_wizard.places.add_division'|trans }}
                         </button>
                     </div>
-                    <div class="wz-part" data-league-wizard-share-round>{{ form_row(form.groupsShareRound, {row_attr: {class: 'mb-0'}}) }}</div>
+                    <div class="wz-part" data-league-wizard-share-round>{{ form_row(form.groupsShareRound) }}</div>
                 </div>
-            </div>
-        </section>
+            {% endblock %}
+        {% endembed %}
 
         {% do form.divisions.setRendered %}
         <div class="wz-bar">

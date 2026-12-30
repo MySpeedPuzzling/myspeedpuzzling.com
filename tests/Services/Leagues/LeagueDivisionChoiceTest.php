@@ -142,6 +142,7 @@ final class LeagueDivisionChoiceTest extends KernelTestCase
             'page' => self::html(self::league(self::TWELVE, overall: true), self::ANA),
             'fresh' => self::html(self::league(self::TWELVE, overall: true, faster: true), self::ANA),
             'switch' => self::html(self::league(['Competitive', 'Relaxed'])),
+            'sides' => array_map(self::sides(...), [0, 1, 2]),
         ], JSON_THROW_ON_ERROR));
         $process->mustRun();
 
@@ -161,7 +162,32 @@ final class LeagueDivisionChoiceTest extends KernelTestCase
             'newIsAChange' => true,
             'afterTheSwap' => ['?division=3', 'Division 3 of 12', 'Advanced South', 'league-division-3', ['3'], ['false', 'false']],
             'switch' => ['?division=2', null, null, 'league-division-2', ['2'], []],
+            // The last side has none after it: its arrow is off, so the button has the keyboard
+            'sides' => [['?table=side-1', 'arrow 1'], ['?table=side-2', 'button'], ['?table=side-0', 'button']],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * The switcher of a league shown in parts (league/_parts.html.twig) with long names, one of three open.
+     */
+    private static function sides(int $opened): string
+    {
+        $address = static fn (int $side): string => '/en/leagues/made-up?table=side-' . $side;
+        $list = self::getContainer()->get(Environment::class)->render('league/_choice_button.html.twig', [
+            'label' => 'Tables of the league',
+            'at' => $opened,
+            'rows' => array_map(static fn (int $side): array => [
+                'name' => 'A side with a long name ' . $side,
+                'href' => $address($side),
+                'line' => 'Tables of the league',
+                'attributes' => ['data-league-part-link' => 'side-' . $side],
+            ], [0, 1, 2]),
+            'previous' => 'Previous table',
+            'next' => 'Next table',
+            'attributes' => ['step_back' => ['data-league-part-step' => '-1'], 'step_on' => ['data-league-part-step' => '1'], 'button' => ['data-league-part-button' => '']],
+        ]);
+
+        return sprintf('<div data-league-part="side-%d" data-league-part-page="%s" data-league-part-table="/table?table=side-%d">%s</div>', $opened, $address($opened), $opened, $list);
     }
 
     /**

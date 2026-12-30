@@ -19,7 +19,7 @@ final class FormFieldMarkupTest extends TestCase
         '/<(?:div|fieldset)[^>]*class="[^"]*(?<![\w-])required(?![\w-])/' => 'a wrapper that prints a second star',
     ];
 
-    // Parts of a form that also stand on pages without our fields (the league wizard, moderators): the page says which name it wants
+    // Parts of a form that also stand on pages without our fields (moderators): the page says which name it wants
     private const array SHARED = ['event_wizard/_puzzle_search.html.twig', 'puzzle/_code_inputs.html.twig', 'puzzle/_names_editor.html.twig'];
 
     // Settings that save at once: rows with their switch on the right (docs/design-system/forms.md)
@@ -48,5 +48,30 @@ final class FormFieldMarkupTest extends TestCase
         }
 
         self::assertSame([], $problems);
+    }
+
+    /**
+     * A new step of a wizard gets our fields too, or one step says " * Required" between those with a plain star.
+     */
+    public function testEveryStepOfAWizardHasOurFields(): void
+    {
+        $steps = $without = [];
+
+        foreach ((new Finder())->files()->in([__DIR__ . '/../templates/event_wizard', __DIR__ . '/../templates/league_wizard'])->name('*.twig') as $file) {
+            $content = $file->getContents();
+
+            if (str_contains($content, 'form_start(') === false) {
+                continue;
+            }
+
+            $steps[] = $file->getFilename();
+
+            if (str_contains($content, "{% form_theme form 'form/fields.html.twig' %}") === false) {
+                $without[] = basename($file->getPath()) . '/' . $file->getFilename();
+            }
+        }
+
+        self::assertContains('scoring.html.twig', $steps);
+        self::assertSame([], $without);
     }
 }

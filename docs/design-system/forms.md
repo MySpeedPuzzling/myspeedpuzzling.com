@@ -3,7 +3,7 @@
 One look for every field, picked by Jan on 2026-12-23. The boxes, edges, errors and ticks reach the whole site through
 `assets/styles/_variables.scss` ("Forms"), `components/_field.scss` and `_tom-select.scss`. Names, stars, switches and the end of
 a form come from `templates/form/` and are switched on form by form. Organisers' forms have them too, except displays, the online
-settings of a season, the league wizard and the participants' import: those keep their " * Required" until their turn.
+settings of a season and the participants' import: those keep their " * Required" until their turn.
 
 The rule in short is in [`DESIGN.md`](../../DESIGN.md#components). A hint stands only where people really go wrong; the error takes its place
 and says what to do. Rare fields fold behind "More details".
@@ -68,7 +68,7 @@ the star stands at what is visible (a round's puzzle in "An online evening": the
 
 Three shared parts also stand on pages without our fields: `puzzle/_code_inputs.html.twig` (barcodes, brand codes) and
 `puzzle/_names_editor.html.twig` (moderators) look like the rest of the form when the page gives them a `mark`, and
-`event_wizard/_puzzle_search.html.twig` ("Find the puzzle", the league wizard) with `own: true`.
+`event_wizard/_puzzle_search.html.twig` ("Find the puzzle") with `own: true`: both wizards give it.
 
 Several short fields in one row (a round: who competes, start, limit, team size): their errors stand together right under the row,
 before any message, and each field points at its own with `aria-describedby`.
@@ -78,7 +78,8 @@ and its answers. A list of rows: every wrong row says what is missing in it, als
 
 A field stands in `<div class="field">`. What belongs to a switch: `<div class="field-inside">` right after it; to one answer of
 several: `field-inside field-inside--chosen` right after its circle, shown while it is chosen (no script). A text to copy:
-`form-control field-readonly` and `readonly`; one of several lines (`<textarea>`) also `is-whole-text`, as tall as its words. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`).
+`form-control field-readonly` and `readonly`; one of several lines (`<textarea>`) also `is-whole-text`, as tall as its words. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`, which also looks
+that every step of the two wizards has them).
 
 A switch that gives a result a pill (1st try, Unboxed) shows that pill before its words: `result_pill: 'first_try'` in `form_row`,
 `pill` in `form/_choice.html.twig`. It is the shared `_result_pill.html.twig` in full colour, on or off alike, and a part of the label:

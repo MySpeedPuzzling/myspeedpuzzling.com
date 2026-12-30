@@ -21740,6 +21740,8 @@ league_manage:
 league_public:
     parts:
         label: "Tablas de la liga"
+        previous: "Tabla anterior"
+        next: "Tabla siguiente"
         everybody: "Todos"
         divisions: "Por división"
         league: "Tabla de la liga"

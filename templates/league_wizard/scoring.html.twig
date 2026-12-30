@@ -2,7 +2,10 @@
 
 {% block wizard_title %}{{ 'league_wizard.scoring.title'|trans }}{% endblock %}
 
+{% block wizard_main_class %} wz-main--form{% endblock %}
+
 {% block wizard_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {{ form_start(form, {attr: {
         'data-controller': 'wizard-step',
         'data-wizard-step-leave-value': 'organizer.leave_unsaved'|trans,
@@ -11,9 +14,9 @@
     }}) }}
         {{ form_errors(form) }}
 
-        <section class="mng-card wz-q wz-q--wide">
-            <div class="wz-q-head"><h2 class="wz-q-title" id="league-wizard-points">{{ form.scoring.vars.label|trans }}</h2></div>
-            <div class="wz-q-body">
+        {{ include('form/_fill_in.html.twig', {form: form}, with_context = false) }}
+        {% embed 'form/_section.html.twig' with {title: form.scoring.vars.label|trans, title_id: 'league-wizard-points'} %}
+            {% block fields %}
                 {{ include('league_wizard/_strategy_choices.html.twig', {field: form.scoring, strategies: scoring_strategies, labelledby: 'league-wizard-points'}, with_context = false) }}
                 {% if form.divisionPoints is defined %}
                     {#- Whose place brings the points - only for a way to score that gives points by place -#}
@@ -23,7 +26,7 @@
                     {% set answers = {} %}
                     {% for choice in form.divisionPoints %}{% set answers = answers|merge({(choice.vars.value): ('league_wizard.scoring.division_points.' ~ choice.vars.value ~ '_help')|trans}) %}{% endfor %}
                     <div class="mt-3" data-league-wizard-division-points>
-                        <div class="form-label" id="league-wizard-division-points">{{ form.divisionPoints.vars.label|trans }}</div>
+                        {{ include('form/_label.html.twig', {words: form.divisionPoints.vars.label|trans, tag: 'div', attributes: {id: 'league-wizard-division-points'}}, with_context = false) }}
                         {{ include('event_wizard/_choices.html.twig', {field: form.divisionPoints, labelledby: 'league-wizard-division-points', texts: answers, class: 'wz-choices--wide'}, with_context = false) }}
                         <p class="form-text">{{ 'league_wizard.scoring.division_points.whole_example'|trans }}</p>
                     </div>
@@ -32,17 +35,16 @@
                     <a class="wz-link" href="{{ path('league_settings', {leagueId: state.leagueId}) }}" data-league-wizard-other-ways>{{ 'league_wizard.scoring.other_ways'|trans }}</a>:
                     {{ 'league_wizard.scoring.other_ways_help'|trans }}
                 </p>
-            </div>
-        </section>
+            {% endblock %}
+        {% endembed %}
 
-        <section class="mng-card wz-q wz-q--wide">
-            <div class="wz-q-head"><h2 class="wz-q-title">{{ 'league_wizard.scoring.which_nights'|trans }}</h2></div>
-            <div class="wz-q-body">
+        {% embed 'form/_section.html.twig' with {title: 'league_wizard.scoring.which_nights'|trans} %}
+            {% block fields %}
                 {% if count_is_best_n %}
                     {#- Which nights the question counts: the first night of each week that counts (an awards night and skipped weeks are not among them) -#}
                     {% set counting = state.countingWeekDays %}
                     {% set counting_days = counting.days %}
-                    <div class="mb-3">
+                    <div class="field">
                         {{ form_label(form.bestOf) }}
                         {% if counting_days is not empty %}
                             <p class="form-text mt-0 mb-2" data-league-wizard-counting-nights>{{ include('league_wizard/_counting_nights.html.twig', {counting: counting}, with_context: false) }}</p>
@@ -50,10 +52,10 @@
                         <div class="mng-field-narrow">
                             {{ form_widget(form.bestOf) }}
                             {{ form_errors(form.bestOf) }}
-                            {{ form_help(form.bestOf) }}
+                            {% if form.bestOf.vars.errors is empty %}{{ form_help(form.bestOf) }}{% endif %}
                         </div>
                     </div>
-                    <div class="form-label mt-3" id="league-wizard-dropped">{{ form.dropTiming.vars.label|trans }}</div>
+                    {{ include('form/_label.html.twig', {words: form.dropTiming.vars.label|trans, tag: 'div', class: 'mt-3', attributes: {id: 'league-wizard-dropped'}}, with_context = false) }}
                     {{ include('event_wizard/_choices.html.twig', {field: form.dropTiming, labelledby: 'league-wizard-dropped', class: 'wz-choices--wide'}, with_context = false) }}
                 {% else %}
                     {#- Another way to count, chosen on the settings page - kept, changed there -#}
@@ -61,16 +63,15 @@
                     {% do form.bestOf.setRendered %}
                     {% do form.dropTiming.setRendered %}
                 {% endif %}
-                <div class="form-label mt-3" id="league-wizard-missed">{{ form.missedWeek.vars.label|trans }}</div>
+                {{ include('form/_label.html.twig', {words: form.missedWeek.vars.label|trans, tag: 'div', class: 'mt-3', attributes: {id: 'league-wizard-missed'}}, with_context = false) }}
                 {{ include('league_wizard/_strategy_choices.html.twig', {field: form.missedWeek, strategies: missed_week_strategies, labelledby: 'league-wizard-missed'}, with_context = false) }}
                 <p class="form-text mt-3 mb-0" data-league-wizard-make-ups><b>{{ 'league_wizard.scoring.make_up_title'|trans }}</b> {{ 'league_wizard.scoring.make_up_help'|trans }}</p>
-            </div>
-        </section>
+            {% endblock %}
+        {% endembed %}
 
-        <section class="mng-card wz-q wz-q--wide">
-            <div class="wz-q-head"><h2 class="wz-q-title">{{ 'league_wizard.scoring.unfinished'|trans }}</h2></div>
-            <div class="wz-q-body"><div class="mng-field-narrow">{{ form_row(form.penaltySecondsPerPiece, {row_attr: {class: 'mb-0'}}) }}</div></div>
-        </section>
+        {% embed 'form/_section.html.twig' with {title: 'league_wizard.scoring.unfinished'|trans} %}
+            {% block fields %}<div class="mng-field-narrow">{{ form_row(form.penaltySecondsPerPiece) }}</div>{% endblock %}
+        {% endembed %}
 
         {{ include('event_wizard/_bar.html.twig', {back: path('league_wizard_places', {leagueId: state.leagueId}), review: path('league_wizard_review', {leagueId: state.leagueId})}, with_context = false) }}
     {{ form_end(form) }}

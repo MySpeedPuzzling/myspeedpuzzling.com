@@ -94,6 +94,8 @@ export class FarRows {
             emptyPlace: (isAsked) => this.emptyPlace(isAsked),
         });
         places.rows.setAttribute('role', 'list');
+        // The room above the rows around the place has to be there at once, also with less motion (rows_window.js)
+        places.rows.style.transitionProperty = 'none';
 
         this.onStream = (event) => this.streamed(event.target);
         this.onLeave = () => this.keepPlace();

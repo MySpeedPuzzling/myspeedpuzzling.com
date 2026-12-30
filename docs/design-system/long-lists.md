@@ -81,6 +81,9 @@ words above the list are the same code as on a page with every row (`collection_
     list with `data-keeps-place` alone. At the end of the page the browser moves it back by itself when it gets shorter: that much is
     not moved again (`RowsWindow::movedBack`). `node tests/far-rows-browser.mjs` measures all of it in a real browser: run it after
     every change of these scripts.
+  - The empty places and the room above the rows (`padding-top` on Back) never have a transition: with less motion asked for
+    (`_reduced-motion.scss`) every change of a style is one, and a height measured right after it was set is still the old one.
+    The page froze (`withLessMotion` in `tests/far-rows-browser.mjs`).
   - Rows go and come by whole lines: two stand beside each other on a computer.
   - The row with the focus or an open menu stays, with its neighbours, so Tab goes on from there. A tick is an id; Shift and a tap tick
     the rows between also when they are not in the page.

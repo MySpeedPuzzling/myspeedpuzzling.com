@@ -241,7 +241,7 @@
 {%- elseif n.isEventReminderNotification -%}
     {#- The reader's round soon, their event tomorrow (docs/features/event-reminders.md) -#}
     {%- set testid = 'event-reminder-notification' -%}
-    {%- set who = {name: null, icon: n.notificationType.value == 'EventTomorrow' ? 'bi-calendar-event' : 'bi-alarm'} -%}
+    {%- set who = {name: null, icon: n.notificationType.value == 'EventTomorrow' ? 'event' : 'bi-alarm'} -%}
     {%- if n.participantLinkCompetitionSlug is null -%}
         {%- set event_url = path('events') -%}
     {%- else -%}

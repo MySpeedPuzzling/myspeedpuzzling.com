@@ -45,11 +45,9 @@
        canonicalized to the clean URL anyway. #}
     {# Whoever is signed in can have it open the way they left it (docs/design-system/filters.md "Remember my filters") #}
     {% if logged_user.profile is not null %}<div data-controller="remembered-list">{% endif %}
-    {% if app.request.query.keys|filter(key => key != 'period')|length > 0 %}
-        <twig:PuzzleSearch loading="defer" />
-    {% else %}
-        <twig:PuzzleSearch />
-    {% endif %}
+    {# One tag with an id of its own: the library makes one from the file and the line. The apps' refresh of a page after Back finds
+       the component by it - the filters are in the address by then, so with another id the list went and came back from its start #}
+    <twig:PuzzleSearch id="puzzle-search" :loading="app.request.query.keys|filter(key => key != 'period')|length > 0 ? 'defer' : null" />
     {% if logged_user.profile is not null %}</div>{% endif %}
 
     {# The database in numbers, then plain links into the catalogue pages - the most solved brands, the A–Z

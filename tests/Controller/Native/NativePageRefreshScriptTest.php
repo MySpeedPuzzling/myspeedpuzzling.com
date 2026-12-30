@@ -628,6 +628,26 @@ final class NativePageRefreshScriptTest extends TestCase
     }
 
     /**
+     * The puzzle database with a filter in its address comes with its list as a placeholder. Under the id of the copy's list
+     * (PuzzlesPopularViewTest) the rows stay where they are over the refresh; under another one, a copy from before a deploy,
+     * the list is loaded anew, never left empty
+     */
+    public function testAListTheFreshPageHasOnlyAsAPlaceholderKeepsItsRows(): void
+    {
+        $list = '<ul><li data-row="alice" id="r-alice">Alice</li><li data-row="bob" id="r-bob">Bob</li></ul>';
+        $start = ['scenario' => 'placeholder', 'start' => 'live', 'real' => true, 'list' => $list];
+
+        self::assertSame(
+            ['fewest' => 2, 'rows' => 2, 'sameRow' => true, 'times' => 'times v3', 'page' => 'puzzle v2', 'components' => 1],
+            $this->harness([...$start, 'freshId' => 'live-1'])['placeholder'],
+        );
+        self::assertSame(
+            ['fewest' => 0, 'rows' => 2, 'sameRow' => false, 'times' => 'times v3', 'page' => 'puzzle v2', 'components' => 1],
+            $this->harness([...$start, 'freshId' => 'puzzle-search'])['placeholder'],
+        );
+    }
+
+    /**
      * Why the B pages' rows carry ids (RefreshedPageRowIdsTest pins that they do): a row that arrives above is inserted,
      * and the row the player looked at keeps its node and its content - without ids Idiomorph (Turbo's outside a
      * component, the library's own inside one) rewrites every row by its position

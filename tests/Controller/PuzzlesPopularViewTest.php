@@ -167,6 +167,23 @@ final class PuzzlesPopularViewTest extends WebTestCase
         );
     }
 
+    /**
+     * The apps refresh the page after Back by its address: opened without a filter, it has one by then. The list is found by
+     * its id, so another one there emptied the list and lost the place (NativePageRefreshScriptTest)
+     */
+    public function testTheListHasOneIdWhateverTheAddressSays(): void
+    {
+        foreach (['' => false, '?period=month' => false, '?pieces=495-505' => true, '?search=Popular' => true] as $query => $comesLater) {
+            $crawler = $this->browser->request('GET', '/en/puzzle' . $query);
+            self::assertResponseIsSuccessful();
+            $list = $crawler->filter('[data-live-name-value="PuzzleSearch"]');
+
+            self::assertSame(['puzzle-search'], $list->extract(['id']), $query);
+            self::assertSame($comesLater, str_contains((string) $list->attr('data-action'), 'live:connect->live#$render'), $query);
+            self::assertCount(1, $crawler->filter('#puzzle-search'), $query);
+        }
+    }
+
     public function testAPickedWindowRendersWithThePageAndAllTimeIsTheMostSolvedList(): void
     {
         self::seedPopularWeek();

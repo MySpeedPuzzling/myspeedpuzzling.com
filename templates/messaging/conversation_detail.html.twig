@@ -63,7 +63,7 @@
                 {{ include('messaging/_puzzle.html.twig', {
                     puzzle_id: puzzle_context.id,
                     secret: puzzle_context.imageHidden,
-                    name: puzzle_context.name,
+                    name: puzzle_context.name ?? 'organization_collection.lend.secret_puzzle'|trans,
                     pieces: puzzle_context.piecesCount,
                     brand: puzzle_context.manufacturerName ?? null,
                     image: puzzle_context.image,

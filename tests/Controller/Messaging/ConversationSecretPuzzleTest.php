@@ -19,7 +19,8 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Two people write about a listing and a competition keeps the picture of its puzzle secret afterwards: the puzzle stays
- * named, its picture is in none of the answers and nothing leads to its page.
+ * named, its picture is in none of the answers and nothing leads to its page. When the whole puzzle is hidden, its listing's
+ * seller alone reads which one it is, as on the marketplace; the other side reads "Secret puzzle".
  */
 final class ConversationSecretPuzzleTest extends WebTestCase
 {
@@ -66,6 +67,51 @@ final class ConversationSecretPuzzleTest extends WebTestCase
         yield 'request' => ['pending', PlayerFixture::PLAYER_WITH_STRIPE, '/en/messages?tab=requests', '#request-' . $id];
         yield 'ignored request' => ['ignored', PlayerFixture::PLAYER_WITH_STRIPE, '/en/messages?tab=ignored', '#ignored-' . $id];
         yield 'writing about the listing' => ['accepted', PlayerFixture::PLAYER_REGULAR, self::NEW_MESSAGE, '#main-content', 0];
+    }
+
+    #[DataProvider('provideReaders')]
+    public function testAPuzzleHiddenAltogetherIsNamedToItsSellerAlone(string $status, string $reader, string $url, string $place, bool $isNamed, bool $isSold = false): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE conversation SET status = :status WHERE id = :id', ['status' => $status, 'id' => ConversationFixture::CONVERSATION_MARKETPLACE]);
+        $database->executeStatement(
+            "UPDATE puzzle SET name = 'Numbat Lighthouse', image = :image, approved = false, hide_until = '2099-01-01' WHERE id = :id",
+            ['image' => self::PICTURE, 'id' => PuzzleFixture::PUZZLE_500_01],
+        );
+
+        if ($isSold) {
+            // The listing is gone, so it is nobody's
+            $database->executeStatement('UPDATE conversation SET sell_swap_list_item_id = NULL WHERE id = :id', ['id' => ConversationFixture::CONVERSATION_MARKETPLACE]);
+        }
+
+        TestingLogin::asPlayer($browser, $reader);
+        $page = $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($isNamed ? 'Numbat Lighthouse' : 'Secret puzzle', $page->filter($place)->text());
+
+        if ($isNamed === false) {
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString('Numbat Lighthouse', $content);
+            self::assertStringNotContainsString(self::PICTURE, $content);
+            self::assertCount(0, $page->filter($place . ' a[href*="' . PuzzleFixture::PUZZLE_500_01 . '"]'));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: string, 2: string, 3: string, 4: bool, 5?: bool}>
+     */
+    public static function provideReaders(): iterable
+    {
+        $id = ConversationFixture::CONVERSATION_MARKETPLACE;
+
+        yield 'conversation, the seller' => ['accepted', PlayerFixture::PLAYER_WITH_STRIPE, self::CONVERSATION, '.conversation-context', true];
+        yield 'conversation, the buyer' => ['accepted', PlayerFixture::PLAYER_WITH_FAVORITES, self::CONVERSATION, '.conversation-context', false];
+        yield 'messages, the seller' => ['accepted', PlayerFixture::PLAYER_WITH_STRIPE, '/en/messages', '#conversation-' . $id, true];
+        yield 'messages, the buyer' => ['accepted', PlayerFixture::PLAYER_WITH_FAVORITES, '/en/messages', '#conversation-' . $id, false];
+        yield 'request, the seller' => ['pending', PlayerFixture::PLAYER_WITH_STRIPE, '/en/messages?tab=requests', '#request-' . $id, true];
+        yield 'request, the listing gone' => ['pending', PlayerFixture::PLAYER_WITH_STRIPE, '/en/messages?tab=requests', '#request-' . $id, false, true];
+        yield 'ignored request, the listing gone' => ['ignored', PlayerFixture::PLAYER_WITH_STRIPE, '/en/messages?tab=ignored', '#ignored-' . $id, false, true];
     }
 
     /**

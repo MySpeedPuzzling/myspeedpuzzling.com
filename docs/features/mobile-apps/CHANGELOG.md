@@ -15,6 +15,9 @@ request moves its item from here to the version's lines below when it merges; a 
 - **1.5.0 (probably January, earlier only for a critical fix - Jan, 2026-12-29):** the normal icon instead of the
   Santa hat (both; only in a January release, a fix in December keeps the hat), App Store keywords checked ("puzzle tracker" first)
 - **1.5.0:** the pages in the look just chosen (built, see below): tried on a real phone before the review
+- **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
+  there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
+  else the bar flashes; it stays in forms and for number pads, which close in no other way. Pictures to Jan first
 - **Later:** a scanner that reads several codes in a row inside the apps
 
 ## 1.5.0 - planned for January 2027, both stores

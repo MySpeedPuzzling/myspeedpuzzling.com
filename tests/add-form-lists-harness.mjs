@@ -170,6 +170,11 @@ globalThis.fetch = async (url, init = {}) => {
         };
     }
 
+    // The check of the time (first_try_check): the notice, its question answered or not
+    if (target.includes('/time-check')) {
+        return { ok: true, status: 200, text: async () => timeNotice(new URL(target, 'https://example.test').searchParams.get('pace_confirmed') !== '') };
+    }
+
     // The editions somebody types, where the scenario has `editionAnswers`: {status, delayMs, options, network}
     if (world.editionAnswers !== null && target.includes('competition-picker/editions')) {
         const answer = world.editionAnswers.shift() ?? {};
@@ -242,6 +247,7 @@ const { default: TimeFormAutocompleteController } = await import('../assets/cont
 const { default: CompetitionPickerController } = await import('../assets/controllers/competition_picker_controller.js');
 const { default: TypedBarcodeController } = await import('../assets/controllers/typed_barcode_controller.js');
 const { checkTypedBarcode } = await import('../assets/typed_barcode.js');
+const { default: FirstTryCheckController } = await import('../assets/controllers/first_try_check_controller.js');
 const { default: EventWizardPuzzlesController } = await import('../assets/controllers/event_wizard_puzzles_controller.js');
 
 // What Symfony UX Autocomplete does for an <input> with local options
@@ -291,11 +297,20 @@ function scannerParts(shared, typed) {
     };
 }
 
-function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false, typed = false, brandSearch = ['name', 'eanPrefix'], takesSameBrand = false, noFailedWords = false, noNewNames = false }) {
+// `timeCheck`: a refused save's question about the time (first_try/_notice.html.twig), `confirmed` = "Yes, it's right" given
+const TIME_KEY = 'key-of-this-time';
+const timeNotice = (confirmed) => `<div data-pace-checked>${confirmed ? 'Said right' : `<button type="button" id="yes" data-action="first-try-check#confirmPace" data-first-try-check-key-param="${TIME_KEY}">Yes</button>`}</div>`;
+const timeCheckParts = ({ confirmed }) => `<input type="hidden" name="first_try_resolution" value="" data-first-try-check-target="resolution">
+        <input type="hidden" name="pace_confirmed" value="${confirmed ? TIME_KEY : ''}" data-first-try-check-target="paceConfirmed">
+        <input type="hidden" value="0" data-first-try-check-target="hours"><input type="hidden" value="9" data-first-try-check-target="minutes"><input type="hidden" value="30" data-first-try-check-target="seconds">
+        <div data-first-try-check-target="notice">${timeNotice(confirmed)}</div>`;
+
+function page({ timeCheck = null, brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false, typed = false, brandSearch = ['name', 'eanPrefix'], takesSameBrand = false, noFailedWords = false, noNewNames = false }) {
     // `noNewNames`: the edit form - its brands are in the page, nothing is added, a search without a hit says so
     const nothing = 'data-list-nothing-found="Nothing for “%query%”"';
     const scan = scanner ? scannerParts(sharedCode, typed) : { values: '', markup: '', ean: '' };
-    return `<form data-ppm-validator-active-puzzle-pieces-value="500">
+    return `<form data-ppm-validator-active-puzzle-pieces-value="500"${timeCheck ? ' data-controller="first-try-check" data-first-try-check-url-value="/en/time-check" data-first-try-check-pace-value="true"' : ''}>
+        ${timeCheck ? timeCheckParts(timeCheck) : ''}
         <div data-controller="time-form-autocomplete"${noNewNames ? ' data-time-form-autocomplete-allow-new-value="false"' : ''}${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}${card ? ' data-time-form-autocomplete-options-on-demand-value="true"' : ''}${scan.values}>
             ${scan.markup}
             ${card ? '<div id="card" data-time-form-autocomplete-target="chosenCard"><button type="button" id="cross" data-action="click->time-form-autocomplete#replacePuzzle"></button></div><div id="pickers" class="hidden" data-time-form-autocomplete-target="pickerCard"></div>' : ''}
@@ -309,7 +324,7 @@ function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', 
                 data-controller="symfony--ux-autocomplete--autocomplete"
                 data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: !noNewNames, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: !noNewNames, searchField: ['name'] })}" ${noNewNames ? nothing : ''}
                 ${noFailedWords ? '' : 'data-list-failed="Not loaded." data-list-again="Again" data-list-loading="Loading"'}
-                data-time-form-autocomplete-target="puzzle">
+                data-time-form-autocomplete-target="puzzle" data-first-try-check-target="puzzle">
             <div class="d-none" data-time-form-autocomplete-target="newPuzzle">
                 <input type="text" id="pieces" name="puzzle_add_form[puzzlePiecesCount]">
                 <input type="text" name="puzzle_add_form[puzzleEans][0]">
@@ -663,6 +678,30 @@ async function keysScenario(item, form, application) {
     return facts;
 }
 
+// The puzzle picker watched while its brand's list comes: whether the shown puzzle stays the very same element, and what
+// the form hears meanwhile. `open`: the player opened the list before it was here
+function watchPicker(form, open) {
+    const input = form.querySelector('[name="puzzle_add_form[puzzle]"]');
+    const tom = input.tomselect;
+    const shown = tom.control.querySelector('.item');
+    const seen = { heard: [], pieces: [], emptied: 0, swaps: 0, list: [] };
+    new window.MutationObserver((changes) => { seen.swaps += changes.length; }).observe(tom.control, { childList: true });
+    for (const name of ['input', 'change']) { form.addEventListener(name, (event) => { if (event.target === input) { seen.heard.push(`${name} ${input.value}`); } }); }
+    form.addEventListener('ppm:piecesCountUpdated', (event) => { seen.pieces.push(event.detail.piecesCount); });
+    for (const name of ['clear', 'item_remove']) { tom.on(name, () => { seen.emptied++; }); }
+    for (const name of ['dropdown_open', 'dropdown_close']) { tom.on(name, () => { seen.list.push(name); }); }
+    if (open) { tom.focus(); }
+
+    return () => ({
+        ...seen,
+        sameElement: shown !== null && shown === tom.control.querySelector('.item'),
+        order: Object.values(tom.options).sort((a, b) => a.$order - b.$order).map((option) => option.value),
+        rows: tom.isOpen ? Array.from(tom.dropdown_content.querySelectorAll('.option')).map((row) => row.dataset.value) : [],
+        marked: tom.isOpen ? (tom.activeOption?.dataset.value ?? null) : null,
+        cursorInPuzzle: window.document.activeElement === tom.control_input,
+    });
+}
+
 async function scenario(item) {
     if (item.check) { return item.check.map((text) => checkTypedBarcode(text)); }
     freshWindow();
@@ -697,6 +736,7 @@ async function scenario(item) {
     const application = Application.start(window.document.documentElement);
     application.register('time-form-autocomplete', TimeFormAutocompleteController);
     application.register('typed-barcode', TypedBarcodeController);
+    application.register('first-try-check', FirstTryCheckController);
     application.register('competition-picker', CompetitionPickerController);
     application.register('event-wizard-puzzles', EventWizardPuzzlesController);
     await settle();
@@ -758,6 +798,7 @@ async function scenario(item) {
     facts.puzzleShownAtStart = puzzleTomAtStart?.control.querySelector('.item')?.textContent.trim() ?? null;
     facts.puzzleValueAtStart = puzzleTomAtStart?.getValue() ?? null;
     facts.sentAtStart = formValues(form);
+    const picker = item.watchPicker ? watchPicker(form, item.watchPicker === 'open') : null;
 
     if (item.typeBrand) {
         brandTom.focus();
@@ -854,12 +895,26 @@ async function scenario(item) {
         facts.competitionRowsWhileLoading = rows(competitionTom);
     }
 
+    // "Yes, it's right" about the time, while the brand's puzzles are on their way
+    if (item.sayTimeRight) {
+        form.querySelector('#yes').click();
+        await settle();
+    }
+
     // Saved before the lists arrived: what the request would carry
     facts.sentEarly = formValues(form);
 
     await wait(item.waitForListsMs ?? 200);
     await settle();
 
+    if (picker) { facts.picker = picker(); }
+    if (item.page?.timeCheck) {
+        facts.time = {
+            confirmed: form.querySelector('[name="pace_confirmed"]').value,
+            judged: form.querySelector('[data-pace-checked]') !== null,
+            asked: world.fetched.filter((url) => url.includes('/time-check')).length,
+        };
+    }
     if (item.reconnectAtMs) { brandTom = brandInput.tomselect; }
     facts.brandTextAfterList = brandTom.control_input.value;
     facts.brandOpenAfterList = brandTom.isOpen;

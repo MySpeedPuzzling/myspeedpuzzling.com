@@ -19,6 +19,6 @@
                 {{ form_row(form.description) }}
             {% endblock %}
         {% endembed %}
-        {{ include('form/_end.html.twig', {main: 'feature_requests.form.save'|trans, cancel: is_web() ? {href: path('feature_request_detail', {featureRequestId: feature_request.id})} : null, form: form}, with_context: false) }}
+        {{ include('form/_end.html.twig', {main: 'feature_requests.form.save'|trans, cancel: {href: path('feature_request_detail', {featureRequestId: feature_request.id})}, form: form}, with_context: false) }}
     {{ form_end(form) }}
 {% endblock %}

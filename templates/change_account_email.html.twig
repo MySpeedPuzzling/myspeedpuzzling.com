@@ -21,7 +21,7 @@
                         {% if form.currentPassword is defined %}{{ form_row(form.currentPassword) }}{% endif %}
                     {% endblock %}
                 {% endembed %}
-                {{ include('form/_end.html.twig', {main: 'edit_profile.change_email_button'|trans, cancel: is_web() ? {href: path('settings_security')} : null, form: form}, with_context: false) }}
+                {{ include('form/_end.html.twig', {main: 'edit_profile.change_email_button'|trans, cancel: {href: path('settings_security')}, form: form}, with_context: false) }}
             {{ form_end(form) }}
             </div>
         </div>

@@ -28,7 +28,7 @@
             {% embed 'form/_section.html.twig' with {title: 'request_api_access.redirect_uris_heading'|trans} %}
                 {% block fields %}{{ form_row(form.redirectUris, {attr: form.redirectUris.vars.attr|merge(keep)|merge({'data-kept-words-place-value': 'api-request-addresses'})}) }}{% endblock %}
             {% endembed %}
-            {{ include('form/_end.html.twig', {main: 'request_api_access.submit'|trans, cancel: is_web() ? {href: path('settings_developers')} : null, form: form}, with_context: false) }}
+            {{ include('form/_end.html.twig', {main: 'request_api_access.submit'|trans, cancel: {href: path('settings_developers')}, form: form}, with_context: false) }}
         {{ form_end(form) }}
     </div>
 {% endblock %}

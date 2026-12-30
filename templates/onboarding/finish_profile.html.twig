@@ -50,7 +50,7 @@
                 </div>
             </details>
 
-            {{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: {href: goes_back ? path('native_recede_historical_location') : path('hub'), words: 'onboarding.finish_profile.later'|trans, attributes: home_replaces ? {'data-turbo-action': 'replace'} : {}}, form: form}, with_context: false) }}
+            {{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: {href: goes_back ? path('native_recede_historical_location') : path('hub'), words: 'onboarding.finish_profile.later'|trans, stays: true, attributes: home_replaces ? {'data-turbo-action': 'replace'} : {}}, form: form}, with_context: false) }}
         {{ form_end(form) }}
 
         <p class="fs-sm text-muted mt-3 mb-0">

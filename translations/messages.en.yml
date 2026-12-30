@@ -401,6 +401,14 @@ filters:
       top25_percent: "Top 25%"
       bottom_half: "Bottom half"
       solo_only: "The rank on each puzzle's leaderboard - solo results only"
+    remembered:
+        switch: "Remember my filters"
+        switch_hint: "This list opens the way you left it."
+        opened: "Opened with your filters from last time."
+        still_on: "[0,1]It is on from last time.|]1,Inf[They are on from last time."
+        count_puzzles: "%found% of %count%[ puzzles]"
+        count_offers: "%found% of %count%[ offers]"
+        all_hidden: "[0,1]All %list% are hidden by your filter|]1,Inf[All %list% are hidden by your %count% filters"
 
 sorting:
     sort_by: "Sort by"

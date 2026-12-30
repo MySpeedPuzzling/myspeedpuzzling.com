@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
 const stubs = {
-    '@hotwired/turbo': 'export const session = { restorationIdentifier: "visit-1" };',
+    '@hotwired/turbo': 'export const session = { restorationIdentifier: "visit-1", navigator: { currentVisit: { action: "advance" } } };',
     'tom-select': `export default class TomSelect {
         constructor(select) { this.select = select; this.options = Object.fromEntries([...select.options].map((option) => [option.value, option])); }
         clear() { this.select.value = ''; }
@@ -187,7 +187,7 @@ globalThis.fetch = window.fetch = async (address, { signal }) => {
 
 const words = (message) => `data-filter-words='${JSON.stringify({ message, locale: 'en' })}'`;
 
-async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage = false, layout = {} } = {}) {
+async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage = false, layout = {}, remember = null } = {}) {
     application.stop();
     document.body.replaceChildren();
     await pause(1);
@@ -202,8 +202,9 @@ async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage =
     const template = document.createElement('template');
     template.innerHTML = `<div data-controller="collection-filter collection-selection" data-collection-filter-sort-key-value="sort" data-collection-filter-data-url-value="/en/collection-list/1/data.json" data-collection-filter-rows-url-value="/en/collection-list/1/rows?display=off">
         <form id="print" data-action="submit->collection-filter#listToPrint"><input type="hidden" name="puzzles"></form>
-        <div class="filter-place"><input id="list-search" data-collection-filter-target="search" data-action="input->collection-filter#typed">
-            <span data-collection-filter-target="visibleCount" ${words('%count% puzzle|%count% puzzles')}>${puzzles.length} puzzles</span></div>
+        <div class="filter-place"${remember === null ? '' : ' data-collection-filter-target="place"'}><div class="filter-bar"><button id="filter-all"><span class="filter-pill-count"></span><span data-filters-on ${words('%count% on')}></span></button></div><input id="list-search" data-collection-filter-target="search" data-action="input->collection-filter#typed">
+            <span data-collection-filter-target="visibleCount" ${words('%count% puzzle|%count% puzzles')} data-filter-words-of="%found% of %count%[ puzzles]">${puzzles.length} puzzles</span></div>
+        ${remember === null ? '' : `<input type="checkbox" data-remembers='${JSON.stringify(remember)}' data-collection-filter-target="remember">`}
         <select data-collection-filter-target="manufacturer" data-action="change->collection-filter#filter"><option value="">Any</option></select>
         ${['', '1', '0'].map((value) => `<input type="radio" name="solved" value="${value}" ${value === '' ? 'checked' : ''} data-collection-filter-target="solvedChip" data-filter-of="solved" data-url-param="solved" data-action="change->collection-filter#filter">`).join('')}
         ${['', 'name', 'easiest'].map((value, index) => `<button type="button" data-collection-filter-target="sortChoice" data-sort="${value}" data-action="collection-filter#sort"${index === 0 ? ' aria-current="true"' : ''}><span class="action-list-icon"></span>${value}</button>`).join('')}
@@ -216,7 +217,7 @@ async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage =
         <button type="button" id="select-all" data-action="collection-selection#selectAll"></button>
         <div hidden data-collection-selection-target="bar"><span data-collection-selection-target="count"></span><span data-collection-selection-target="inputs"></span></div>
     </div>`;
-    if (isHiddenByThePage) template.content.querySelector('#collection-list-container').style.visibility = 'hidden';
+    if (isHiddenByThePage) template.content.firstElementChild.classList.add('opens-later');
     document.body.append(template.content);
     await application.start();
     await Promise.resolve();
@@ -329,7 +330,7 @@ const scenarios = {
         makeList(400);
         answers.takes = 30;
         await page({ storage: { sort: 'name' }, isHiddenByThePage: true });
-        const before = { ...state(), listIsSeen: part('rows').parentElement.style.visibility === '' };
+        const before = { ...state(), listIsSeen: $('.opens-later') === null };
         const seen = new Set();
         const watch = setInterval(() => { if (!part('rows').hidden) seen.add(here()[0]); }, 1);
         await settle();
@@ -337,6 +338,39 @@ const scenarios = {
         const after = state();
 
         return { before, after, firstRowsSeen: [...seen] };
+    },
+
+    // "Remember my filters": they are in the address before the list is asked for, so the rest is as by a link
+    async remembered() {
+        makeList(400);
+        const key = 'msp-filters:ada:collection:1';
+        const seen = { newest: '2026-12-05T10:00:00', rows: 400 };
+        const storage = { [key]: JSON.stringify({ v: 1, at: 1, seen, chosen: 'brand=Trefl&solved=1' }) };
+        const remember = { player: 'ada', list: 'collection:1', seen };
+        const kept = () => JSON.parse(localStorage.getItem(key)).chosen;
+        answers.takes = 30;
+        await page({ storage, isHiddenByThePage: true, remember });
+        const before = { ...state(), listIsSeen: $('.opens-later') === null, address: location.search };
+        const firstRows = new Set();
+        const watch = setInterval(() => { if (!part('rows').hidden) firstRows.add(here().slice(0, 3).join()); }, 1);
+        await settle();
+        clearInterval(watch);
+        const after = { ...state(), brand: $('select').value, kept: kept() };
+
+        // A redirect: Turbo puts the page's own address back before the list is known
+        await page({ storage, remember });
+        window.history.replaceState(null, '', '/en/collection/1');
+        document.dispatchEvent(new Event('turbo:load'));
+        await settle();
+        const redirected = { brand: $('select').value, address: location.search, count: state().count };
+
+        // Something chosen before the list is known: the kept brand, not in its field yet, is not lost
+        await page({ storage, remember });
+        pick('0');
+        const early = kept();
+        await settle();
+
+        return { before, after, firstRowsSeen: [...firstRows], redirected, early, late: { kept: kept(), address: location.search } };
     },
 
     // The address has a filter whose choices only the data knows

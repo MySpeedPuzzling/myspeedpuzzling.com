@@ -374,6 +374,14 @@ sending:
     top25_percent: "上位25%"
     bottom_half: "下位半分"
     solo_only: "各パズルのランキングでの順位（ソロの結果のみ）"
+  "remembered":
+    "switch": "フィルターを記憶する"
+    "switch_hint": "前回のままの状態でこのリストが開きます。"
+    "opened": "前回のフィルターで開きました。"
+    "still_on": "前回のフィルターがオンのままです。"
+    "count_puzzles": "%count%件中%found%件[のパズル]"
+    "count_offers": "%count%件中%found%件[の出品]"
+    "all_hidden": "[0,1]フィルターでリスト全体が非表示になっています（%list%）|]1,Inf[%count%個のフィルターでリスト全体が非表示になっています（%list%）"
 "sorting":
   "sort_by": "並び順"
   "best_match": "関連度順"

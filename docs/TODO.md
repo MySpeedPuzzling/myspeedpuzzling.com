@@ -9,6 +9,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Forms that catch only `HandlerFailedException` still end on the 500 page when the database refuses at the flush or the commit: that
   error comes after the handler and is not wrapped (`doctrine_transaction`). The first message catches both; one answer for all forms is open.
 
+## Remember my filters (`docs/design-system/filters.md`, 2026-12-29)
+
+- [ ] Part 2: one's own results, the private filters (collections, own fields) as ids only and never in the address
+- [ ] Part 3: the marketplace and the puzzle database, only for whoever is signed in. The feature request is done when this is live
+- [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on
+
 ## Web base image (`docs/ci-pipeline.md` "Base image", 2026-12-29)
 
 - [ ] Hardening: Dependabot alerts of this repository are off, and no gate looks for known holes in PHP and JavaScript packages

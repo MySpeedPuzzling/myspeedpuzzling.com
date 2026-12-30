@@ -391,6 +391,14 @@ sending:
     top25_percent: "Top 25 %"
     bottom_half: "Moitié inférieure"
     solo_only: "Le rang au classement de chaque puzzle – résultats solo uniquement"
+  "remembered":
+    "switch": "Garder mes filtres"
+    "switch_hint": "Cette liste s’ouvre comme vous l’avez laissée."
+    "opened": "Ouverte avec vos filtres de la dernière fois."
+    "still_on": "[0,1]Il est resté actif depuis la dernière fois.|]1,Inf[Ils sont restés actifs depuis la dernière fois."
+    "count_puzzles": "%found%[ puzzles] sur %count%"
+    "count_offers": "%found%[ offres] sur %count%"
+    "all_hidden": "[0,1]Votre filtre masque toute la liste (%list%)|]1,Inf[Vos %count% filtres masquent toute la liste (%list%)"
 "sorting":
   "sort_by": "Trier par"
   "best_match": "Meilleure correspondance"

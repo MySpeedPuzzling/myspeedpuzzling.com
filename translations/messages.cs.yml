@@ -393,6 +393,14 @@ live_refresh:
     top25_percent: "Top 25 %"
     bottom_half: "Spodní polovina"
     solo_only: "Pořadí v žebříčku každého puzzle – jen sólo výsledky"
+  "remembered":
+    "switch": "Pamatovat si moje filtry"
+    "switch_hint": "Seznam se otevře tak, jak ho necháš."
+    "opened": "Otevřeno s tvými filtry z minula."
+    "still_on": "[0,1]Zůstal zapnutý z minula.|]1,Inf[Zůstaly zapnuté z minula."
+    "count_puzzles": "%found% z %count%[ puzzlí]"
+    "count_offers": "%found% z %count%[ nabídek]"
+    "all_hidden": "[0,1]Tvůj filtr skrývá celý seznam (%list%)|[2,4]Tvoje %count% filtry skrývají celý seznam (%list%)|]4,Inf[Tvých %count% filtrů skrývá celý seznam (%list%)"
 "sorting":
   "sort_by": "Řadit podle"
   "best_match": "Nejlepší shoda"

@@ -16,11 +16,14 @@
         translated, `target` is one of collection_filter_controller.js, `param` its name in the address
       - wishlist (null|WishlistAvailability): what of a wishlist can be bought or borrowed, yes or no each
       - price (null|bool): a list with prices, whether they differ
+      - remember (null|{player, list, seen}): the player's own list that can open the way they left it, see _remember.html.twig;
+        _remembered_rows.html.twig then stands before its rows
       - sorts (array<string, string>): '' = the page's own order, first. Translated; empty = no order to choose
 #}
 {%- set unit = unit|default('puzzles') -%}
 {%- set choices = choices|default([]) -%}
 {%- set price = price ?? null -%}
+{%- set remember = remember|default(null) -%}
 {%- set wishlist = wishlist|default(null) -%}
 {%- set listed_ids = listed_ids ?? items|map(item => item.puzzleId) -%}
 {%- set count = listed_ids|length -%}
@@ -82,7 +85,7 @@
     {% endset %}
     {{ include('filters/_row_end.html.twig', {
         count: count_key|trans({'%count%': count, '%formatted_count%': count|plain_number}),
-        count_attributes: {class: ['ls-list'], 'data-collection-filter-target': 'visibleCount', 'data-filter-words': browser_translation(count_key)|json_encode},
+        count_attributes: {class: ['ls-list'], 'data-collection-filter-target': 'visibleCount', 'data-filter-words': browser_translation(count_key)|json_encode, 'data-filter-words-of': remember is null ? null : (unit == 'offers' ? 'filters.remembered.count_offers' : 'filters.remembered.count_puzzles')|trans},
         script: 'collection-filter',
         after: order,
     }, with_context = false) }}
@@ -155,7 +158,18 @@
                 attributes: {value: switch.value, 'data-collection-filter-target': 'availability', 'data-filter-of': switch.key, 'data-action': 'change->collection-filter#filter'},
             }}, with_context = false) }}
         {% endfor %}
+
+        {% if remember is not null %}
+            {{ include('filters/_remember.html.twig', {
+                id: 'list-remember',
+                remember: remember,
+                attributes: {'data-collection-filter-target': 'remember', 'data-action': 'change->collection-filter#remember'},
+            }, with_context = false) }}
+        {% endif %}
     {% endset %}
+    {% if remember is not null %}
+        <p class="filter-note" role="status" hidden data-collection-filter-target="rememberedNote"><i class="bi bi-sliders" aria-hidden="true"></i><span>{{ 'filters.remembered.opened'|trans }}</span></p>
+    {% endif %}
     {{ include('filters/_sheet.html.twig', {
         id: sheet_id,
         parts: parts,

@@ -766,6 +766,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 - **What:** grey for somebody else, coral for you. **Why this one:** ours. Before, the red word meant "not for you", the
   opposite of everywhere else.
+- **With very large letters** (30 December, decided by the designer) "Reserved" and the price go under the name, on the right, as the price
+  does on every other card. Beside them a long name had less than half of the line and was cut after three.
 - **Turned down:** grey for both: calm, but you must read whether it is yours.
 
 ### The currency of a sold puzzle (`scur`, 26 December, live)

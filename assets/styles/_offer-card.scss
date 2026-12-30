@@ -176,6 +176,27 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
       word-spacing: normal;
     }
   }
+
+  // Letters so large that the name would get less than half of the line: "Reserved" and the price go under it, as the price does
+  // on every other card. An em here is the letter the browser is set to, so a 320 px phone (20em) is not among them
+  @media (max-width: 17em) {
+    display: flex;
+
+    .offer-name {
+      flex-basis: 100%;
+    }
+
+    .offer-price {
+      display: block;
+      order: 1;
+
+      > * {
+        float: none;
+        max-width: none;
+        margin-left: 0;
+      }
+    }
+  }
 }
 
 .offer-name {

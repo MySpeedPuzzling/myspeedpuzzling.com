@@ -230,7 +230,6 @@ On both phones with an app 1.4.0:
 - [ ] The page where an app asks for access (`oauth2/consent.html.twig`) has the device's typeface: it is a document of its own and never loads Rubik (`base.html.twig` does)
 - [ ] After 28 February 2027: no Cancel on the apps' pages of online events, the Results desk, the participants sheet, leagues and an event's own registration questions either: `staysAsBefore()` in `CancelOnPages` goes
 - [ ] A walk in both apps: a few forms without Cancel (edit a collection, lend, add a round), Back with something typed, "Later" on "Finish your profile"
-- [ ] "Same picture?" in "Report a duplicate" (`puzzle-report/_report_duplicate_form.html.twig`) gets `.two-answers`
 
 ## A refused form shows its topmost mistake (`docs/design-system/forms.md`, 2026-12-30)
 - [ ] A refused field keeps its red edge and the sentence under it while it is being filled in again, until the form is sent once more. The cards

@@ -236,7 +236,7 @@ final class PuzzleCardControllerTest extends WebTestCase
 
         $card = $this->card($browser, $nobody);
         self::assertCount(0, $card->filter('.puzzle-card-numbers dt'));
-        self::assertNotSame('', trim($card->filter('.puzzle-card-numbers.is-empty')->text()));
+        self::assertSame('Nobody has a time yet. Be the first.', trim($card->filter('.puzzle-card-numbers.is-empty')->text()));
 
         $card = $this->card($browser, $pairOnly);
         self::assertSame(['Fastest pair', 'Solved'], self::texts($card, '.puzzle-card-numbers dt'));
@@ -246,6 +246,26 @@ final class PuzzleCardControllerTest extends WebTestCase
 
         $this->card($browser, $waiting);
         self::assertStringNotContainsString('00:01:00', (string) $browser->getResponse()->getContent(), 'A time that waits for verification is nobody\'s record');
+    }
+
+    public function testUnderTheirOwnWaitingTimeItIsNobodyElse(): void
+    {
+        $browser = self::createClient();
+        [$untouched, $solo, $together] = [$this->puzzle('Untouched'), $this->puzzle('Waits'), $this->puzzle('Waits for two')];
+        $partner = $this->seedPlayer('One');
+        $this->solo(self::FREE, $solo, 60, suspicious: true);
+        $this->seedTime(self::FREE, $together, 80, new DateTimeImmutable('2025-03-01'), suspicious: true, teamId: $this->seedTeam([self::FREE, $partner]));
+        $this->countNumbers($untouched, $solo, $together);
+        $says = fn (string $puzzle): string => trim($this->card($browser, $puzzle)->filter('.puzzle-card-numbers.is-empty')->text());
+
+        TestingLogin::asPlayer($browser, self::FREE);
+        self::assertSame('Nobody else has a time yet.', $says($solo));
+        self::assertSame('Nobody else has a time yet.', $says($together));
+        self::assertSame('Nobody has a time yet. Be the first.', $says($untouched));
+
+        // Somebody else is told nothing of a time that waits
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertSame('Nobody has a time yet. Be the first.', $says($solo));
     }
 
     public function testAFreePlayerSeesTheLockAndNoTimeBehindIt(): void

@@ -155,7 +155,7 @@ sending:
 "facebook": "Facebook"
 "instagram": "Instagram"
 "search": "Hledat"
-"puzzle_waiting_for_approval": "Nově přidané puzzle čeká na kontrolu administrátorem. Může to chvíli trvat, ale děláme, co můžeme - děkujeme za trpělivost."
+"puzzle_waiting_for_approval": "Toto nové puzzle zkontroluje moderátor. Může to chvíli trvat."
 "puzzle_img_alt": "%puzzle% - obrázek puzzlí"
 "back_to_top": "Zpět nahoru"
 "loading": "Načítám"
@@ -4710,7 +4710,7 @@ recap_progress:
   "propose_changes":
     "description": "Co je špatně nebo chybí? Každý návrh kontroluje moderátor."
   "report_duplicate":
-    "description": "Nahlas, že toto puzzle je duplikátem jiného puzzle. Administrátor to zkontroluje a sloučí záznamy, pokud se potvrdí."
+    "description": "Nahlas, že toto puzzle je duplikátem jiného puzzle. Moderátor to zkontroluje a sloučí záznamy, pokud se potvrdí."
     "max_puzzles_info": "Můžeš najednou nahlásit až %max% puzzlí jako duplikáty."
   "scan":
     "button": "Naskenovat čárový kód druhého puzzle"

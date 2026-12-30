@@ -157,7 +157,7 @@ sending:
 "facebook": "Facebook"
 "instagram": "Instagram"
 "search": "Rechercher"
-"puzzle_waiting_for_approval": "Puzzle récemment ajouté, en attente de vérification par un administrateur. Cela peut prendre un peu de temps, mais nous faisons de notre mieux - merci pour votre patience."
+"puzzle_waiting_for_approval": "Un modérateur vérifiera ce nouveau puzzle. Cela peut prendre un peu de temps."
 "puzzle_img_alt": "%puzzle% - image du puzzle"
 "back_to_top": "Retour en haut"
 "loading": "Chargement"
@@ -4701,7 +4701,7 @@ competition_referees:
   "propose_changes":
     "description": "Qu'est-ce qui est faux ou manquant ? Un modérateur vérifie chaque suggestion."
   "report_duplicate":
-    "description": "Signalez que ce puzzle est un doublon d'un autre puzzle. Un administrateur examinera et fusionnera les entrées si confirmé."
+    "description": "Signalez que ce puzzle est un doublon d'un autre puzzle. Un modérateur examinera et fusionnera les entrées si confirmé."
     "max_puzzles_info": "Vous pouvez signaler jusqu'à %max% puzzles comme doublons à la fois."
   "scan":
     "button": "Scanner le code-barres de l'autre puzzle"

@@ -157,7 +157,7 @@ sending:
 "facebook": "Facebook"
 "instagram": "Instagram"
 "search": "検索"
-"puzzle_waiting_for_approval": "最近追加されたパズルで、管理者の確認を待っています。少し時間がかかることがありますが、できる限り対応しています。ご辛抱をお願いします。"
+"puzzle_waiting_for_approval": "この新しいパズルはモデレーターが確認します。少し時間がかかることがあります。"
 "puzzle_img_alt": "%puzzle% - パズル画像"
 "back_to_top": "トップに戻る"
 "loading": "読み込み中"
@@ -4620,7 +4620,7 @@ badges:
   "propose_changes":
     "description": "間違いや不足はありますか？すべての提案をモデレーターが確認します。"
   "report_duplicate":
-    "description": "このパズルが別のパズルの重複であることを報告してください。管理者が確認し、確認された場合はレコードを統合します。"
+    "description": "このパズルが別のパズルの重複であることを報告してください。モデレーターが確認し、確認された場合はレコードを統合します。"
     "max_puzzles_info": "一度に最大%max%件のパズルを重複として報告できます。"
   "scan":
     "button": "もう一方のパズルのバーコードをスキャン"

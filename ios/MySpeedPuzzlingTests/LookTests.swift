@@ -53,6 +53,18 @@ final class LookTests: XCTestCase {
         XCTAssertNil(Look.said(setting: nil, page: nil))
     }
 
+    /// Asked itself, when its message did not come. Android's LookTest has the same rows
+    func testWhatAPageAnswers() {
+        XCTAssertEqual(Look.answered("auto"), .said(.auto, staysLight: false))
+        XCTAssertEqual(Look.answered("dark"), .said(.dark, staysLight: false))
+        XCTAssertEqual(Look.answered("light"), .said(.light, staysLight: false), "chosen by hand")
+        XCTAssertEqual(Look.answered("dark light"), .said(.dark, staysLight: true), "this page never turns")
+        XCTAssertEqual(Look.answered("none"), .silent, "closed on the server")
+        for nothing in [nil, "", "null", "sepia", "none light", "dark dark", "dark light light", "auto ", 1] as [Any?] {
+            XCTAssertNil(Look.answered(nothing), "\(nothing ?? "nil")")
+        }
+    }
+
     /// The tab bar's icons: as big as drawn (they came back three times as big), and each look its own drawing
     func testAPictureWithTwoLooksKeepsItsSizeAndBothDrawings() throws {
         let size = CGSize(width: 4, height: 6)

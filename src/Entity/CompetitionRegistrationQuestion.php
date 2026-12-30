@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Value\RegistrationQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestionDraft;
 use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use SpeedPuzzling\Web\Value\RegistrationQuestionOption;
+use SpeedPuzzling\Web\Value\RegistrationQuestionOptionDraft;
 use SpeedPuzzling\Web\Value\RegistrationQuestionPreset;
 use SpeedPuzzling\Web\Value\RegistrationQuestionRound;
 
@@ -58,6 +59,11 @@ class CompetitionRegistrationQuestion
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::SMALLINT, nullable: true)]
     public null|int $maxPeople = null;
+
+    /** The highest number that can be answered - null: as high as any (RegistrationQuestion::NUMBER_MAX) */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(nullable: true)]
+    public null|int $maxNumber = null;
 
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(options: ['default' => false])]
@@ -119,6 +125,7 @@ class CompetitionRegistrationQuestion
         $this->isRequired = $draft->isRequired && $this->kind->mayHaveToBeAnswered();
         $this->mayStayOpen = $draft->mayStayOpen;
         $this->maxPeople = $this->kind === RegistrationQuestionKind::People ? $draft->maxPeople : null;
+        $this->maxNumber = $this->kind === RegistrationQuestionKind::Number ? $draft->maxNumber : null;
         $this->asksTeamName = $this->kind === RegistrationQuestionKind::PairOrTeam && $draft->asksTeamName;
         $this->asksPeople = $this->kind === RegistrationQuestionKind::PairOrTeam && $draft->asksPeople;
         $this->onlyChosenRounds = $draft->onlyChosenRounds || $this->kind->alwaysNamesItsRounds();
@@ -186,6 +193,7 @@ class CompetitionRegistrationQuestion
         $copy->isRequired = $this->isRequired;
         $copy->mayStayOpen = $this->mayStayOpen;
         $copy->maxPeople = $this->maxPeople;
+        $copy->maxNumber = $this->maxNumber;
         $copy->asksTeamName = $this->asksTeamName;
         $copy->asksPeople = $this->asksPeople;
         $copy->onlyChosenRounds = $this->onlyChosenRounds;
@@ -220,6 +228,7 @@ class CompetitionRegistrationQuestion
             isAside: $this->isAside(),
             preset: $this->preset,
             mayStayOpen: $this->mayStayOpen,
+            maxNumber: $this->maxNumber,
         );
     }
 
@@ -232,8 +241,8 @@ class CompetitionRegistrationQuestion
     }
 
     /**
-     * An option keeps its id when it is renamed, so the answers follow; a new one gets its id here, whatever was sent. One
-     * left out is put aside when somebody chose it, else it is gone.
+     * An option keeps its id when it is renamed, so the answers follow; a new one gets its id here, whatever was sent - or is
+     * the one of the same name that was left out or put aside before. One left out is put aside when somebody chose it, else it is gone.
      *
      * @param list<string> $chosenOptionIds
      *
@@ -242,10 +251,14 @@ class CompetitionRegistrationQuestion
     private function optionsAfter(RegistrationQuestionDraft $draft, array $chosenOptionIds): array
     {
         $left = array_column($this->options, null, 'id');
+        $sent = array_map(static fn (RegistrationQuestionOptionDraft $option): null|string => $option->id, $draft->options);
         $options = [];
 
         foreach ($draft->options as $option) {
-            $id = $option->id !== null && isset($left[$option->id]) ? $option->id : Uuid::uuid7()->toString();
+            $id = $option->id !== null && isset($left[$option->id])
+                ? $option->id
+                : array_find_key($left, static fn (array $one, string $id): bool => in_array($id, $sent, true) === false && mb_strtolower($one['label']) === mb_strtolower($option->label));
+            $id ??= Uuid::uuid7()->toString();
             unset($left[$id]);
             $options[] = new RegistrationQuestionOption($id, $option->label)->toStored();
         }

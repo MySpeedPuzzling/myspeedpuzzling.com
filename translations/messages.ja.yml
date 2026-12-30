@@ -6287,8 +6287,11 @@ registration_question:
     not_known_yet: "まだわかりません"
     added: "{1}下に質問が1つ増えました|[0,Inf[下に質問が%count%つ増えました"
     for_rounds: "対象: %rounds%"
+    at_most: "%limit%まで。"
     preset:
         shirt_size: "Tシャツのサイズ"
+        shirt_size_list: "サイズ"
+        shirt_size_change: "サイズを変更"
     pair:
         heading: "「%round%」のペア"
         add_name: "ペアの名前を追加"
@@ -6305,6 +6308,10 @@ registration_question:
         more: "さらに追加"
     # The organiser's pages
     kind:
+        one_of_list: "リストから1つ選ぶ"
+        several_of_list: "リストからいくつでも選ぶ"
+        yes_no: "はい・いいえ"
+        number: "数字"
         short_text: "短い文章"
         long_text: "長めの文章"
     form:
@@ -6330,6 +6337,22 @@ registration_question:
         save: "質問を保存"
         put_aside: "この質問をやめる"
         put_aside_help: "回答は残ります。後からまた尋ねることもできます。"
+        ready_made: "この質問は、それぞれの人の言語で表示されます。"
+        options: "選択肢のリスト"
+        option: "選択肢"
+        add_option: "選択肢を追加"
+        remove_option: "削除"
+        change_order: "順番を変える"
+        order_done: "完了"
+        option_moved: "「%option%」は%count%個中%position%番目になりました。"
+        option_chosen: "%count%人が選びました"
+        options_help: "削除した選択肢はもう選べませんが、回答は残ります。すでに選ばれている選択肢の名前を変えると、新しい名前の意味をお聞きします。"
+        options_aside: "現在は選べませんが、選んだ人がいます：%options%。同じ名前を追加すると、また選べるようになります。"
+        renamed: "%count%人が「%old%」を選びました。「%new%」はどういう意味ですか？"
+        renamed_same: "同じもの：「%old%」を選んだ人は全員「%new%」になります"
+        renamed_another: "新しい選択肢：選んだ人は「%old%」のままで、ほかの人はもう「%old%」を選べません"
+        max_number: "最大の数"
+        max_number_help: "どんな数でもよい場合は空欄にしてください。すでにある回答はそのまま残ります。"
     problem:
         label_missing: "質問を入力してください。"
         label_too_long: "質問が長すぎます。%limit%文字以内にしてください。"
@@ -6339,6 +6362,13 @@ registration_question:
         wrong_round: "このイベントのものではなくなったラウンドがあります。もう一度選んでください。"
         too_many_questions: "1つのイベントで尋ねられる質問は%limit%個までです。先にどれか1つをやめてください。"
         still_asked: "この質問は再び使われているため、削除しませんでした。"
+        too_few_options: "選択肢を%limit%つ以上入力してください。"
+        too_many_options: "選択肢は%limit%個までです。"
+        option_too_long: "長すぎる選択肢があります。%limit%文字までです。"
+        option_twice: "同じ名前の選択肢が2つあります。"
+        chosen_option_renamed: "すでに選ばれている選択肢の名前が変わりました。名前の下で意味を選んでください。"
+        number_limit_out_of_range: "1から%limit%までの数を入力してください。"
+        too_many_kept: "1つのイベントで保存できる質問は、もう尋ねていないものも含めて%limit%個までです。先にどれか1つを削除してください。"
     flash:
         added: "質問を登録フォームに追加しました。"
         saved: "質問を保存しました。"
@@ -6366,6 +6396,12 @@ registration_question:
         aside: "尋ねるのをやめた質問"
         aside_help: "これまでの回答は参加者シートに残っています。"
         ask_again: "再び尋ねる"
+        one_of_list: "リストから1つ"
+        several_of_list: "リストからいくつでも"
+        option_aside: "%option%（現在は選べません）"
+        together: "合計"
+        above_the_limit: "上限（%limit%）を超える回答"
+        on_waitlist: "キャンセル待ち（上の数には含まれません）："
     start:
         title: "何を尋ねますか？"
         help: "アイデアを選ぶと質問が入力されます。保存する前にすべて変更できます。"
@@ -6397,6 +6433,42 @@ registration_question:
         heard_about:
             label: "どこで私たちのことを知りましたか？"
             use: "次のイベントをどこで告知するかの参考に"
+        shirt_size:
+            label: "Tシャツのサイズ"
+            use: "サイズごとに必要な枚数がわかります"
+        first_competition:
+            label: "大会は初めてですか？"
+            use: "初めての人を歓迎するために"
+        lunch:
+            label: "昼食"
+            use: "正しい数を注文するために"
+            options:
+                no_lunch: "昼食なし"
+                with_meat: "肉あり"
+                vegetarian: "ベジタリアン"
+                vegan: "ヴィーガン"
+        age_group:
+            label: "年齢グループ"
+            use: "賞のために"
+            options:
+                junior: "ジュニア"
+                adult: "大人"
+                senior: "シニア"
+        spectators:
+            label: "一緒に観戦に来る人は何人ですか？"
+            use: "椅子の準備のために"
+        swap_or_sell:
+            label: "交換や販売するパズルを持ってきますか？"
+            use: "交換テーブルのために"
+        help_out:
+            label: "準備や審判を手伝えますか？"
+            use: "手伝ってくれる人を見つけるために"
+        parking:
+            label: "駐車場が必要ですか？"
+            use: "駐車場の準備のために"
+        photos:
+            label: "写真を撮ってもよいですか？"
+            use: "撮影する人に伝えるために"
     delete:
         question: "「%question%」を削除しますか？"
         with_answers: "{1}回答1件も削除されます。元に戻せません。|[0,Inf[回答%count%件も削除されます。元に戻せません。"
@@ -6425,6 +6497,7 @@ registration_question:
         text_invalid: "保存できない文字が含まれています。もう一度入力してください。"
         text_too_long: "回答が長すぎます。短くしてください。"
         number_invalid: "整数を入力してください。"
+        number_too_high: "数が大きすぎます。"
         choose_again: "リストから選んでください。"
         too_many_people: "ここに入力できる人数を超えています。"
         person_name_too_long: "長すぎる名前があります。"

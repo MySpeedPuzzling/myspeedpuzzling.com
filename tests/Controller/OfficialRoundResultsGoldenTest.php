@@ -26,6 +26,9 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
     use GoldenFile;
     use OverridesFeatureFlagEnv;
 
+    /** As the golden files call it */
+    private const string VENDOR_FILE = '/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f';
+
     protected function setUp(): void
     {
         // The entrant is an admin, whose pages carry the dark look, the bar of a phone and its lists down to the keyboard: the files guard the
@@ -116,6 +119,9 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
     private static function stable(string $html): string
     {
         $html = (string) preg_replace('~(/build/[^"\'\s]+?)\.[0-9a-f]{8,20}\.(js|css|svg|png|webp|woff2?)~', '$1.$2', $html);
+        // Webpack names the shared vendor file after what is in it: another library in the main script is no change of the page. One more
+        // file than before is still seen, for each keeps its place
+        $html = (string) preg_replace('~/build/vendors-[\w-]+-[0-9a-f]{6}\.(js|css)~', self::VENDOR_FILE . '.$1', $html);
         $html = (string) preg_replace('~(integrity=")[^"]*(")~', '$1$2', $html);
         $html = (string) preg_replace('~(nonce=")[^"]*(")~', '$1$2', $html);
         $html = (string) preg_replace('~(<meta name="msp-rendered-at" content=")\d+(")~', '$1$2', $html);

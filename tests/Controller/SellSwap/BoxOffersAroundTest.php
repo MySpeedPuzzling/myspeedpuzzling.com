@@ -37,8 +37,8 @@ final class BoxOffersAroundTest extends WebTestCase
     private const string BOX = 'Bandicoot Days';
     // The same for everybody, so for nobody while one of the puzzles is not out
     private const array NOBODY_READS_IT = ['Home', 'the live line', 'the buyer, line'];
-    // The hidden puzzle: its name, brand, picture and pieces
-    private const string OF_THE_HIDDEN_ONE = '/Numbat Lighthouse|Potoroo|numbat\.jpg|\b7753\b/';
+    // The hidden puzzle: its name, brand, picture and pieces (four such digits can also stand in a random id: that is not said of it)
+    private const string OF_THE_HIDDEN_ONE = '/Numbat Lighthouse|Potoroo|numbat\.jpg|\b7753\b(?!-(?:[0-9a-f]{4}-){0,2}[0-9a-f]{12})/';
 
     private KernelBrowser $browser;
     private int $people = 0;

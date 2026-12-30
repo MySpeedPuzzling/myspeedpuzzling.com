@@ -1,5 +1,6 @@
 {# What the page tells the apps' shell about the look (bridge component `appearance`, native_appearance_controller.js,
    docs/features/dark-mode.md "What the apps are told"): on every page while the dark look is open for this person. A page
    without it is light and makes the shell forget the choice - so every layout an app opens has this include, or its
-   address says `look: light` (NativePathConfiguration::LIGHT_LAYOUT_ROUTES; AppearanceLayoutsTest). -#}
+   address says `look: light` (NativePathConfiguration::LIGHT_LAYOUT_ROUTES; AppearanceLayoutsTest). The apps also read this
+   element themselves when they hear nothing: its attribute is part of installed versions (NativeLookQuestionTest). -#}
 {% if appearance_told_to_shell() %}<div hidden data-controller="native-appearance" data-native-appearance-page-value="{{ page_never_turns() ? 'light' }}"></div>{% endif %}

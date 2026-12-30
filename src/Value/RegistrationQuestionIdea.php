@@ -13,20 +13,54 @@ enum RegistrationQuestionIdea: string
 {
     case TeamOrPartner = 'team_or_partner';
     case Comment = 'comment';
+    case ShirtSize = 'shirt_size';
+    case FirstCompetition = 'first_competition';
+    case Lunch = 'lunch';
     case UsualTime = 'usual_time';
     case NameOnCertificate = 'name_on_certificate';
+    case AgeGroup = 'age_group';
     case SitNear = 'sit_near';
+    case Spectators = 'spectators';
+    case SwapOrSell = 'swap_or_sell';
+    case HelpOut = 'help_out';
+    case Parking = 'parking';
+    case Photos = 'photos';
     case HeardAbout = 'heard_about';
 
     /** The others are behind "More ideas" */
     public function isUsual(): bool
     {
-        return in_array($this, [self::TeamOrPartner, self::Comment, self::UsualTime], true);
+        return in_array($this, [self::TeamOrPartner, self::Comment, self::ShirtSize, self::FirstCompetition, self::Lunch, self::UsualTime], true);
     }
 
     public function kind(): RegistrationQuestionKind
     {
-        return RegistrationQuestionKind::ShortText;
+        return match ($this) {
+            self::ShirtSize, self::Lunch, self::AgeGroup => RegistrationQuestionKind::OneOfList,
+            self::FirstCompetition, self::SwapOrSell, self::HelpOut, self::Parking, self::Photos => RegistrationQuestionKind::YesNo,
+            self::Spectators => RegistrationQuestionKind::Number,
+            self::TeamOrPartner, self::Comment, self::UsualTime, self::NameOnCertificate, self::SitNear, self::HeardAbout => RegistrationQuestionKind::ShortText,
+        };
+    }
+
+    /** The one that asks everybody in their own language: there are no words to change */
+    public function preset(): null|RegistrationQuestionPreset
+    {
+        return $this === self::ShirtSize ? RegistrationQuestionPreset::ShirtSize : null;
+    }
+
+    /**
+     * What its list starts with. Food only as a menu: what somebody cannot eat is about their health
+     *
+     * @return list<string>
+     */
+    public function optionKeys(): array
+    {
+        return array_map(fn (string $option): string => 'registration_question.idea.' . $this->value . '.options.' . $option, match ($this) {
+            self::Lunch => ['no_lunch', 'with_meat', 'vegetarian', 'vegan'],
+            self::AgeGroup => ['junior', 'adult', 'senior'],
+            default => [],
+        });
     }
 
     /** The words of the question */
@@ -55,9 +89,18 @@ enum RegistrationQuestionIdea: string
         return match ($this) {
             self::TeamOrPartner => 'bi-people',
             self::Comment => 'comment',
+            self::ShirtSize => 'shirt',
+            self::FirstCompetition => 'bi-stars',
+            self::Lunch => 'bi-egg-fried',
             self::UsualTime => 'time',
             self::NameOnCertificate => 'nametag',
+            self::AgeGroup => 'bi-people',
             self::SitNear => 'bi-geo-alt',
+            self::Spectators => 'bi-eye',
+            self::SwapOrSell => 'swap',
+            self::HelpOut => 'bi-tools',
+            self::Parking => 'bi-p-square',
+            self::Photos => 'photo',
             self::HeardAbout => 'bi-megaphone',
         };
     }

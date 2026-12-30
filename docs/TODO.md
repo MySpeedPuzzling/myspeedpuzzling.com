@@ -143,6 +143,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
+- [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `with-the-keyboard` goes, the two pills are away while somebody types
+  on the pages of online events too
+- [ ] Android app: the two pills stay while the keyboard is up, nothing tells the page about it there
+- [ ] With "reduced motion" on the phone the two pills (Compare, "Your event is live") still slide away and back: there they should only fade
+  or be gone at once
 - [ ] At 200 % letters on 320 px a merge request's page scrolls sideways: the first line of "Always verify"
       (`templates/admin/_moderation_traps.html.twig`) does not wrap.
 - [ ] In a phone's browser at 200 % the header is wider than the screen, so the whole page scrolls sideways
@@ -3137,20 +3142,24 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 
 ## Own questions in the registration (`docs/features/competitions-management/registration.md` "Own questions")
 
-Built: tables, rules, messages, the forms with "I don't know yet", "Your registration", the organiser's pages for short and longer texts, and the privacy policy.
+Built: tables, rules, messages, the forms with "I don't know yet", "Your registration", the organiser's pages for every kind but the two with names of others, and the privacy policy.
 
 - [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
 - [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
 - [x] The organiser's settings: add, change, order, put aside, delete a short or longer text question; the last day for changes
 - [x] The organiser's settings: a list of ready-made questions to start from, and "See the form as people see it"
-- [ ] More ready-made questions with their kinds: T-shirt size, first competition, lunch, how many people come to watch, helping, a parking place, photos; "Name of your team or partner" becomes "Pair or team"
-- [ ] The organiser's settings: choices, numbers, people, "Pair or team"
+- [x] The organiser's settings: a list to choose from, yes or no, numbers with a highest one; ready-made questions with their kinds
+- [ ] The organiser's settings: names of people, "Pair or team" ("Name of your team or partner" in the ready-made ones becomes it)
 - [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
 - [x] The organiser corrects an answer in the sheet
 - [ ] The organiser corrects the names of people, and a pair or team, in the sheet: today only read
-- [ ] When the organiser can offer options: before an answer that is an option put aside is changed, the sheet says that it cannot be chosen again - an undo back to it is refused
+- [x] The sheet calls an option put aside "no longer offered" in its lists; an undo back to it is refused
 - [ ] After 28 February 2027: the participants sheet of online events gets the table's new ways too (an open edit comes into view and stays the only one, its reason as wide as its words, a note about a cell goes when the panel opens): `asBefore` in `ParticipantsSheetCompetition`, `sheet_grid.js` and `participants_sheet_controller.js`, `.sheet-scroller-notes` in `_core.scss`
-- [ ] The summary per question (how many of which size)
+- [ ] The question before an option is renamed: "Please choose one." in red right under its two marks, no red frame around the name and no red line at the end of the list; "Show me" at the top of the page lands at the marks
+- [ ] The counts: an option no longer offered that only somebody on the waitlist chose stands with a 0 among those who have a place; it belongs to the waitlist's line alone
+- [ ] The counts: the number of "28 answers" bold like the others. "Answers already given stay." under the highest number only when there are answers
+- [ ] The sheet's panel: a question no longer asked stands after those still asked
+- [x] The counts under each question in the settings (how many of which size, how many are missing)
 - [ ] The sheet: "Not asked" as hidden words in the empty cell of a question that is not about the person
 - [ ] "Put together" for pairs and teams from the names people gave
 - [ ] A named player gets a line in the bell with "This is not me"

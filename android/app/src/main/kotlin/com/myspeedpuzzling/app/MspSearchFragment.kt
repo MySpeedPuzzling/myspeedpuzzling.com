@@ -164,6 +164,7 @@ class MspSearchFragment : HotwireWebFragment(), HasPageLook {
 
     override fun onWebViewAttached(webView: HotwireWebView) {
         super.onWebViewAttached(webView)
+        pageLook.webView = webView
         (activity as? MainActivity)?.appLook?.tell(webView)
         KeyboardFocus.attach(webView)
         PageLoading.settle(webView)
@@ -171,6 +172,7 @@ class MspSearchFragment : HotwireWebFragment(), HasPageLook {
 
     override fun onWebViewDetached(webView: HotwireWebView) {
         super.onWebViewDetached(webView)
+        pageLook.webView = null
         PageLoading.dismiss(progressView)
     }
 

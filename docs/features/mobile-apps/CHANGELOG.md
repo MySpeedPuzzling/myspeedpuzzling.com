@@ -82,6 +82,9 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
   around it are light too. A copy of the server's, which reaches every installed version *(both)* - [dark-mode.md](dark-mode.md)
 - The bundled path configuration knows the page "Use at another event" of a display: light, as the other pages of the displays. A copy
   of the server's, which reaches every installed version *(both)*
+- A dark page no longer turns white when its word on the look comes late or gets lost (a slow line, a page that changes its address
+  right after loading): after 1.5 s without it the app looks into the page instead of taking it for a light one *(both)* -
+  [dark-mode.md](dark-mode.md) "A page that says nothing is asked"
 
 ## 1.4.0 - public 2026-12-29 in both stores: App Store build 1842, Google Play build 2158
 

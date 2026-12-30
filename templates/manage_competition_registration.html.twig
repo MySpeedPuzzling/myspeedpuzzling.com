@@ -115,7 +115,7 @@
                 </div>
             </section>
 
-            {{ include('registration_questions/_settings.html.twig', {competition: competition, form: form, questions: questions, answers: answers, here: here}, with_context: false) }}
+            {{ include('registration_questions/_settings.html.twig', {competition: competition, form: form, questions: questions, answers: answers, numbers: numbers, here: here}, with_context: false) }}
 
             <section class="mng-form-section">
                 {{ include('organizer/_section_head.html.twig', {title: 'registration_privacy.settings.title'|trans, help: 'registration_privacy.settings.help'|trans}, with_context: false) }}

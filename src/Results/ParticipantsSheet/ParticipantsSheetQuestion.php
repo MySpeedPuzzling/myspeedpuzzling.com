@@ -32,11 +32,13 @@ readonly final class ParticipantsSheetQuestion implements \JsonSerializable
         public bool $offersNotKnownYet = false,
         // Whom somebody named: only they can change it
         public bool $isTheirs = false,
+        // The highest number the organiser takes
+        public null|int $maxNumber = null,
     ) {
     }
 
     /**
-     * @return array{id: string, label: string, aside?: true, edit?: string, max?: int, options?: list<array{id: string, label: string, aside?: true}>, notKnownYet?: true, theirs?: true}
+     * @return array{id: string, label: string, aside?: true, edit?: string, max?: int, limit?: int, options?: list<array{id: string, label: string, aside?: true}>, notKnownYet?: true, theirs?: true}
      */
     public function jsonSerialize(): array
     {
@@ -46,6 +48,7 @@ readonly final class ParticipantsSheetQuestion implements \JsonSerializable
             ...($this->isAside ? ['aside' => true] : []),
             ...($this->edit !== null ? ['edit' => $this->edit] : []),
             ...($this->edit !== null && $this->maxLength !== null ? ['max' => $this->maxLength] : []),
+            ...($this->edit !== null && $this->maxNumber !== null ? ['limit' => $this->maxNumber] : []),
             ...($this->edit !== null && $this->options !== [] ? ['options' => array_map(
                 static fn (RegistrationQuestionOption $option): array => ['id' => $option->id, 'label' => $option->label, ...($option->isAside ? ['aside' => true] : [])],
                 $this->options,

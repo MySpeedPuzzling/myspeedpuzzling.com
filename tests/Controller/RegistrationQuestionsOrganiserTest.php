@@ -79,7 +79,7 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
         $crawler = $this->browser->click($crawler->filter('[data-add-own-question]')->link());
         $crawler = $this->browser->click($crawler->filter('[data-question-own]')->link());
         self::assertResponseIsSuccessful();
-        self::assertCount(2, $crawler->filter('[name="' . self::FIELD . '[kind]"]'), 'a short and a longer text');
+        self::assertCount(6, $crawler->filter('[name="' . self::FIELD . '[kind]"]'));
         self::assertSelectorNotExists('[name="' . self::FIELD . '[onlyChosenRounds]"]', 'nobody chooses rounds here');
         $form = $crawler->filter(self::FORM)->form([self::FIELD . '[label]' => ' Name of your team  or partner ', self::FIELD . '[help]' => 'More at https://example.com/teams', self::FIELD . '[isRequired]' => '1']);
         $form->remove(self::FIELD . '[mayStayOpen]');
@@ -87,7 +87,7 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
         self::assertResponseRedirects(self::LIST, 303);
         $question = $this->question('Name of your team or partner');
         $crawler = $this->browser->followRedirect();
-        self::assertSame(['A short text', 'Everybody', 'Has to be answered'], $crawler->filter("[data-own-question=\"$question\"] .mng-facts li")->each(static fn (Crawler $fact): string => $fact->text()));
+        self::assertSame(['A short text', 'Everybody', 'Has to be answered', 'Not answered yet 2'], $crawler->filter("[data-own-question=\"$question\"] .mng-facts li")->each(static fn (Crawler $fact): string => $fact->text()));
 
         // With an account: on the card and on their page. Their spot is as it was
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
@@ -183,7 +183,9 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
             'a round of another event' => [['roundIds' => [CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]], '#question-rounds .invalid-feedback'],
             'no words' => [['label' => '  ', 'roundIds' => [self::ROUND]], '#question-words .is-invalid'],
             'too many words' => [['label' => str_repeat('x', 121), 'roundIds' => [self::ROUND]], '#question-words .is-invalid'],
-            'another kind' => [['kind' => 'one_of_list', 'roundIds' => [self::ROUND]], '[data-organizer-refused]'],
+            'a kind the page does not offer' => [['kind' => 'people', 'roundIds' => [self::ROUND]], '[data-organizer-refused]'],
+            'a list of nothing' => [['kind' => 'one_of_list', 'roundIds' => [self::ROUND]], '#question-options .invalid-feedback'],
+            'a number nobody can reach' => [['kind' => 'number', 'maxNumber' => '0', 'roundIds' => [self::ROUND]], '.own-question-limit .invalid-feedback'],
             ] as $case => [$change, $error]
         ) {
             $this->browser->request('POST', self::ADD, [self::FIELD => $change + $typed]);
@@ -212,6 +214,78 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
         self::assertResponseRedirects(self::LIST, 303);
         self::assertSame(['long_text', false], array_values((array) $this->database()->fetchAssociative('SELECT kind, only_chosen_rounds FROM competition_registration_question WHERE label = ?', ['Who would you like to sit with?'])));
         self::assertSame(0, $this->database()->fetchOne('SELECT COUNT(*) FROM competition_registration_question_round'));
+    }
+
+    /**
+     * A list of their own: written, chosen from, put in another order, and never renamed by mistake
+     */
+    public function testAListToChooseFrom(): void
+    {
+        $this->settings();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $this->browser->request('GET', self::ADD . '?idea=lunch');
+        self::assertSelectorExists('[name="' . self::FIELD . '[kind]"][value="one_of_list"][checked]');
+        self::assertSame(['No lunch', 'With meat', 'Vegetarian', 'Vegan'], $this->options($crawler));
+        self::assertStringContainsString('[options][__name__][label]', $crawler->filter('[data-option-list-target="template"]')->html());
+        $token = (string) $crawler->filter('[name="' . self::FIELD . '[_token]"]')->attr('value');
+
+        // The lines count in the order they stand, whatever number they have
+        $typed = ['label' => 'Lunch', 'help' => '', 'mayStayOpen' => '1', 'isRequired' => '1', '_token' => $token];
+        $this->browser->request('POST', self::ADD, [self::FIELD => ['kind' => 'one_of_list', 'options' => [7 => ['label' => 'Soup'], 2 => ['label' => ' '], 3 => ['label' => 'Fish']]] + $typed]);
+        self::assertResponseRedirects(self::LIST, 303);
+        $lunch = $this->question('Lunch');
+        $crawler = $this->browser->request('GET', $page = self::SETTINGS . '/questions/' . $lunch);
+        self::assertSame(['Soup', 'Fish'], $this->options($crawler));
+        self::assertSelectorNotExists('[data-option-chosen]');
+        [$soup, $fish] = $crawler->filter('.own-options input[name$="[id]"]')->each(static fn (Crawler $id): string => (string) $id->attr('value'));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $this->browser->request('GET', self::JOIN);
+        self::assertCount(0, $crawler->filter("[name^=\"own[$lunch]\"][checked]"), 'nothing is ticked beforehand');
+        $form = $crawler->filter('[data-registration-confirm] form')->form();
+        $this->browser->request('POST', $form->getUri(), array_replace_recursive($form->getPhpValues(), ['own' => [$lunch => ['options' => [$fish]]]]));
+        self::assertResponseRedirects();
+
+        // Another name for what somebody chose: asked in its line, with none of the two chosen, beside whatever else is wrong
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', $page);
+        self::assertSelectorTextSame('[data-option-chosen]', '1 person chose this');
+        $renamed = ['options' => [['id' => $fish, 'label' => 'Fish & chips'], ['id' => $soup, 'label' => 'Soup']]] + $typed;
+        $crawler = $this->browser->request('POST', $page, [self::FIELD => ['label' => ''] + $renamed]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $crawler->filter('[data-option-renamed]'));
+        self::assertSelectorTextContains('[data-option-renamed]', '1 person chose “Fish”. What does “Fish & chips” mean?');
+        self::assertSelectorNotExists('[data-option-renamed] [checked]');
+        self::assertSelectorNotExists('[data-option-chosen]', 'nobody chose the new name');
+        self::assertSelectorExists('#' . $crawler->filter('.own-options input[name$="[0][label]"]')->attr('aria-describedby'));
+        self::assertSelectorTextContains('#question-options .invalid-feedback', 'People chose an option that you renamed.');
+        self::assertSelectorExists('#question-words .is-invalid[name="' . self::FIELD . '[label]"]');
+
+        $crawler = $this->browser->request('POST', $page, [self::FIELD => $renamed]);
+        self::assertResponseStatusCodeSame(422);
+        $this->browser->submit($crawler->filter(self::FORM)->form(), [self::FIELD . '[options][0][rename]' => 'another']);
+        self::assertResponseRedirects(self::LIST, 303);
+        $crawler = $this->browser->followRedirect();
+        self::assertSame(['Fish & chips 0', 'Soup 0', 'Fish (no longer offered) 1'], $crawler->filter("[data-own-question=\"$lunch\"] [data-numbers-going] li")->each(static fn (Crawler $line): string => $line->text()));
+        $crawler = $this->browser->request('GET', $page);
+        self::assertSame(['Fish & chips', 'Soup'], $this->options($crawler));
+        self::assertSelectorTextContains('[data-options-aside]', 'Fish');
+    }
+
+    /** The one ready-made question asks in everybody's own language, so there is nothing to write */
+    public function testTheReadyMadeShirtSize(): void
+    {
+        $this->settings();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $this->browser->request('GET', self::ADD . '?idea=shirt_size');
+        self::assertSelectorTextSame('[data-registration-question-form] h1, [data-registration-question-form] h2', 'T-shirt size');
+        self::assertSelectorNotExists('[name="' . self::FIELD . '[label]"], [name="' . self::FIELD . '[kind]"], [name="' . self::FIELD . '[maxNumber]"]');
+        self::assertSelectorTextContains('[data-question-sizes]', 'S, M, L');
+        $this->browser->submit($crawler->filter(self::FORM)->form());
+        self::assertResponseRedirects(self::LIST, 303);
+        self::assertSame(['one_of_list', 'shirt_size', null], array_values((array) $this->database()->fetchAssociative('SELECT kind, preset, label FROM competition_registration_question')));
+        $this->browser->request('GET', str_replace('/en/join-event/', '/de/event-beitreten/', self::JOIN));
+        self::assertSelectorTextContains('[data-registration-confirm]', 'T-Shirt-Größe');
     }
 
     public function testTheOrderAndWhatIsNoLongerAsked(): void
@@ -315,6 +389,14 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
     private function listed(Crawler $page): array
     {
         return $page->filter('[data-own-question]')->each(static fn (Crawler $row): string => (string) $row->attr('data-own-question'));
+    }
+
+    /**
+     * @return list<string> the names in the lines of the list
+     */
+    private function options(Crawler $page): array
+    {
+        return $page->filter('.own-options input[name$="[label]"]')->each(static fn (Crawler $line): string => (string) $line->attr('value'));
     }
 
     private function question(string $label): string

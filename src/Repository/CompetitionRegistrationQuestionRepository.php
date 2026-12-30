@@ -60,22 +60,6 @@ readonly final class CompetitionRegistrationQuestionRepository
     }
 
     /**
-     * Options somebody chose: they are never deleted, only put aside
-     *
-     * @return list<string>
-     */
-    public function chosenOptionIds(CompetitionRegistrationQuestion $question): array
-    {
-        /** @var list<string> $ids */
-        $ids = $this->entityManager->getConnection()->fetchFirstColumn(
-            'SELECT DISTINCT jsonb_array_elements_text(option_ids) FROM competition_registration_answer WHERE question_id = :id',
-            ['id' => $question->id->toString()],
-        );
-
-        return $ids;
-    }
-
-    /**
      * CompetitionParticipant::$ownRegistrationAnswers of many people in one statement, not one each
      *
      * @param list<string> $participantIds

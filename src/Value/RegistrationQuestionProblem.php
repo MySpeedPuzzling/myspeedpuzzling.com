@@ -17,6 +17,9 @@ enum RegistrationQuestionProblem: string
     case TooManyOptions = 'too_many_options';
     case OptionTooLong = 'option_too_long';
     case OptionTwice = 'option_twice';
+    // Another name for what somebody chose: the same thing in other words, or another option? (RegistrationQuestionOptionDraft::$confirmedLabel)
+    case ChosenOptionRenamed = 'chosen_option_renamed';
+    case NumberLimitOutOfRange = 'number_limit_out_of_range';
     case PeopleOutOfRange = 'people_out_of_range';
     // A pair or team question with neither the name nor the people
     case AsksNothing = 'asks_nothing';
@@ -28,6 +31,14 @@ enum RegistrationQuestionProblem: string
     case OneRoundOnly = 'one_round_only';
     case WrongPreset = 'wrong_preset';
     case TooManyQuestions = 'too_many_questions';
+    // With those put aside: one of them has to be deleted
+    case TooManyKept = 'too_many_kept';
     // Only a question put aside can be deleted
     case StillAsked = 'still_asked';
+
+    /** Of the list people choose from, or of a number */
+    public function isOfTheKind(): bool
+    {
+        return in_array($this, [self::TooFewOptions, self::TooManyOptions, self::OptionTooLong, self::OptionTwice, self::NumberLimitOutOfRange], true);
+    }
 }

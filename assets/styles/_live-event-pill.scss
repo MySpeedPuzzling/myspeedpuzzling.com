@@ -14,6 +14,13 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
 $live-event-pill-edge: #e3e6ec !default;
 $live-event-pill-word: #6c727f !default;
 
+@mixin live-event-pill-away {
+    transform: translateY(calc(100% + var(--live-event-pill-offset) + var(--live-event-pill-safe-bottom) + 8px));
+    opacity: 0;
+    visibility: hidden;
+    transition: transform .28s $comparison-launcher-ease, opacity .2s ease, visibility 0s linear .28s;
+}
+
 .live-event-pill {
     --live-event-pill-safe-bottom: var(--page-end);
     --live-event-pill-offset: #{$live-event-pill-offset};
@@ -66,10 +73,11 @@ $live-event-pill-word: #6c727f !default;
 
     // Scrolling down: under the screen's edge with the launcher, back on the way up (live_event_pill_controller.js)
     &.is-away {
-        transform: translateY(calc(100% + var(--live-event-pill-offset) + var(--live-event-pill-safe-bottom) + 8px));
-        opacity: 0;
-        visibility: hidden;
-        transition: transform .28s $comparison-launcher-ease, opacity .2s ease, visibility 0s linear .28s;
+        @include live-event-pill-away;
+    }
+
+    @include with-the-keyboard {
+        @include live-event-pill-away;
     }
 
     // A modal (Bootstrap or the dynamic one) and the global search take the whole screen - no pill over them

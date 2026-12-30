@@ -6858,8 +6858,11 @@ registration_question:
     not_known_yet: "I don't know yet"
     added: "{1}1 more question below|[0,Inf[%count% more questions below"
     for_rounds: "For: %rounds%."
+    at_most: "At most %limit%."
     preset:
         shirt_size: "T-shirt size"
+        shirt_size_list: "Sizes"
+        shirt_size_change: "Change the sizes"
     pair:
         heading: "Your pair in “%round%”"
         add_name: "Add a name for your pair"
@@ -6876,6 +6879,10 @@ registration_question:
         more: "Add more people"
     # The organiser's pages
     kind:
+        one_of_list: "Choose one from your list"
+        several_of_list: "Choose several from your list"
+        yes_no: "Yes or no"
+        number: "A number"
         short_text: "A short text"
         long_text: "A longer text"
     form:
@@ -6901,6 +6908,22 @@ registration_question:
         save: "Save the question"
         put_aside: "Do not ask this any more"
         put_aside_help: "The answers stay. You can ask it again later."
+        ready_made: "Everybody sees this question in their own language."
+        options: "Your list"
+        option: "Option"
+        add_option: "Add an option"
+        remove_option: "Remove"
+        change_order: "Change the order"
+        order_done: "Done"
+        option_moved: "“%option%” is now number %position% of %count%."
+        option_chosen: "{1}1 person chose this|[0,Inf[%count% people chose this"
+        options_help: "What you remove cannot be chosen any more, but the answers stay. If you rename something people chose, we ask you what the new name means."
+        options_aside: "No longer offered, but somebody chose it: %options%. Add the same name to offer it again."
+        renamed: "{1}1 person chose “%old%”. What does “%new%” mean?|[0,Inf[%count% people chose “%old%”. What does “%new%” mean?"
+        renamed_same: "The same thing: everybody who chose “%old%” has “%new%” now"
+        renamed_another: "A new option: they keep “%old%”, and nobody else can choose “%old%” any more"
+        max_number: "Highest number"
+        max_number_help: "Leave it empty if any number is fine. Answers already given stay."
     problem:
         label_missing: "Please write your question."
         label_too_long: "The question is too long: %limit% characters at most."
@@ -6910,6 +6933,13 @@ registration_question:
         wrong_round: "One of the rounds no longer belongs to this event. Please choose again."
         too_many_questions: "An event can ask at most %limit% questions. Stop asking one of them first."
         still_asked: "This question is being asked again, so it was not deleted."
+        too_few_options: "Please write at least %limit% options."
+        too_many_options: "A list can have at most %limit% options."
+        option_too_long: "One of the options is too long: %limit% characters at most."
+        option_twice: "Two options have the same name."
+        chosen_option_renamed: "People chose an option that you renamed. Please tell us below its name what you mean."
+        number_limit_out_of_range: "Please write a number from 1 to %limit%."
+        too_many_kept: "We keep at most %limit% questions for an event, with those you no longer ask. Delete one of them first."
     flash:
         added: "Your question is part of the registration now."
         saved: "The question is saved."
@@ -6937,6 +6967,12 @@ registration_question:
         aside: "No longer asked"
         aside_help: "The answers people gave are still in the participants sheet."
         ask_again: "Ask it again"
+        one_of_list: "One from a list"
+        several_of_list: "Several from a list"
+        option_aside: "%option% (no longer offered)"
+        together: "Together"
+        above_the_limit: "Above your limit (%limit%)"
+        on_waitlist: "On the waitlist, not counted above:"
     start:
         title: "What do you want to ask?"
         help: "An idea fills in the question for you. You can change everything before you save it."
@@ -6968,6 +7004,42 @@ registration_question:
         heard_about:
             label: "Where did you hear about us?"
             use: "So you know where to announce the next event"
+        shirt_size:
+            label: "T-shirt size"
+            use: "You see how many of each size you need"
+        first_competition:
+            label: "Is this your first competition?"
+            use: "To welcome new people"
+        lunch:
+            label: "Lunch"
+            use: "So you order the right number"
+            options:
+                no_lunch: "No lunch"
+                with_meat: "With meat"
+                vegetarian: "Vegetarian"
+                vegan: "Vegan"
+        age_group:
+            label: "Age group"
+            use: "For the prizes"
+            options:
+                junior: "Junior"
+                adult: "Adult"
+                senior: "Senior"
+        spectators:
+            label: "How many people are coming with you to watch?"
+            use: "For the chairs"
+        swap_or_sell:
+            label: "Will you bring puzzles to swap or sell?"
+            use: "For the swap table"
+        help_out:
+            label: "Can you help with setting up or judging?"
+            use: "To find helpers"
+        parking:
+            label: "Do you need a parking space?"
+            use: "For the car park"
+        photos:
+            label: "May we take photos of you?"
+            use: "So the photographer knows"
     delete:
         question: "Delete “%question%”?"
         with_answers: "{1}Its 1 answer is deleted too. This cannot be undone.|[0,Inf[Its %count% answers are deleted too. This cannot be undone."
@@ -6996,6 +7068,7 @@ registration_question:
         text_invalid: "Some characters in the answer cannot be saved. Please write it again."
         text_too_long: "The answer is too long. Please make it shorter."
         number_invalid: "Please write a whole number."
+        number_too_high: "That number is too high."
         choose_again: "Please choose from the list."
         too_many_people: "That is more people than you can name here."
         person_name_too_long: "One of the names is too long."

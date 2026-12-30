@@ -29,7 +29,11 @@ final class ChooseRegistrationQuestionController extends AbstractRegistrationQue
             'competition' => $event,
             'usual' => array_values(array_filter(RegistrationQuestionIdea::cases(), static fn (RegistrationQuestionIdea $idea): bool => $idea->isUsual())),
             'more' => array_values(array_filter(RegistrationQuestionIdea::cases(), static fn (RegistrationQuestionIdea $idea): bool => $idea->isUsual() === false)),
-            'takes_more' => count($asked) < RegistrationQuestion::MAX_IN_USE && count($questions) < RegistrationQuestion::MAX_KEPT,
+            'too_many' => match (true) {
+                count($asked) >= RegistrationQuestion::MAX_IN_USE => $this->translator->trans('registration_question.problem.too_many_questions', ['%limit%' => RegistrationQuestion::MAX_IN_USE]),
+                count($questions) >= RegistrationQuestion::MAX_KEPT => $this->translator->trans('registration_question.problem.too_many_kept', ['%limit%' => RegistrationQuestion::MAX_KEPT]),
+                default => null,
+            },
         ]);
     }
 }

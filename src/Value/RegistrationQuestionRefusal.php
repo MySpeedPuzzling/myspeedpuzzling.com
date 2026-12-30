@@ -17,6 +17,8 @@ enum RegistrationQuestionRefusal: string
     case TextInvalid = 'text_invalid';
     case TextTooLong = 'text_too_long';
     case NumberInvalid = 'number_invalid';
+    // Above the organiser's limit, which stands at the field
+    case NumberTooHigh = 'number_too_high';
     // An option that is not offered (any more), or two where one is asked
     case ChooseAgain = 'choose_again';
     case TooManyPeople = 'too_many_people';

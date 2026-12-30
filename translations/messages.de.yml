@@ -6297,8 +6297,11 @@ registration_question:
     not_known_yet: "Weiß ich noch nicht"
     added: "{1}Unten steht 1 weitere Frage|[0,Inf[Unten stehen %count% weitere Fragen"
     for_rounds: "Für: %rounds%."
+    at_most: "Höchstens %limit%."
     preset:
         shirt_size: "T-Shirt-Größe"
+        shirt_size_list: "Größen"
+        shirt_size_change: "Größen ändern"
     pair:
         heading: "Dein Paar in „%round%“"
         add_name: "Namen für euer Paar hinzufügen"
@@ -6315,6 +6318,10 @@ registration_question:
         more: "Weitere Personen hinzufügen"
     # The organiser's pages
     kind:
+        one_of_list: "Eine Antwort aus deiner Liste"
+        several_of_list: "Mehrere Antworten aus deiner Liste"
+        yes_no: "Ja oder Nein"
+        number: "Eine Zahl"
         short_text: "Ein kurzer Text"
         long_text: "Ein längerer Text"
     form:
@@ -6340,6 +6347,22 @@ registration_question:
         save: "Frage speichern"
         put_aside: "Nicht mehr fragen"
         put_aside_help: "Die Antworten bleiben. Du kannst sie später wieder stellen."
+        ready_made: "Alle sehen diese Frage in ihrer eigenen Sprache."
+        options: "Deine Liste"
+        option: "Antwort"
+        add_option: "Antwort hinzufügen"
+        remove_option: "Entfernen"
+        change_order: "Reihenfolge ändern"
+        order_done: "Fertig"
+        option_moved: "„%option%“ ist jetzt Nummer %position% von %count%."
+        option_chosen: "{1}1 Person hat das gewählt|[0,Inf[%count% Personen haben das gewählt"
+        options_help: "Was du entfernst, kann niemand mehr wählen, aber die Antworten bleiben. Benennst du etwas um, das schon gewählt wurde, fragen wir dich, was der neue Name bedeutet."
+        options_aside: "Nicht mehr angeboten, aber schon gewählt: %options%. Füge denselben Namen hinzu, um es wieder anzubieten."
+        renamed: "{1}1 Person hat „%old%“ gewählt. Was bedeutet „%new%“?|[0,Inf[%count% Personen haben „%old%“ gewählt. Was bedeutet „%new%“?"
+        renamed_same: "Dasselbe: Alle, die „%old%“ gewählt haben, haben jetzt „%new%“"
+        renamed_another: "Eine neue Antwort: Sie behalten „%old%“, und niemand sonst kann „%old%“ noch wählen"
+        max_number: "Höchste Zahl"
+        max_number_help: "Lass das Feld leer, wenn jede Zahl passt. Schon gegebene Antworten bleiben."
     problem:
         label_missing: "Bitte schreib deine Frage."
         label_too_long: "Die Frage ist zu lang: höchstens %limit% Zeichen."
@@ -6349,6 +6372,13 @@ registration_question:
         wrong_round: "Eine der Runden gehört nicht mehr zu dieser Veranstaltung. Bitte wähle noch einmal."
         too_many_questions: "Eine Veranstaltung kann höchstens %limit% Fragen stellen. Stell zuerst eine davon ein."
         still_asked: "Diese Frage wird wieder gestellt, deshalb wurde sie nicht gelöscht."
+        too_few_options: "Bitte schreib mindestens %limit% Antworten."
+        too_many_options: "Eine Liste kann höchstens %limit% Antworten haben."
+        option_too_long: "Eine der Antworten ist zu lang: höchstens %limit% Zeichen."
+        option_twice: "Zwei Antworten haben denselben Namen."
+        chosen_option_renamed: "Du hast eine Antwort umbenannt, die schon gewählt wurde. Bitte sag unter ihrem Namen, was du meinst."
+        number_limit_out_of_range: "Bitte schreib eine Zahl von 1 bis %limit%."
+        too_many_kept: "Wir bewahren höchstens %limit% Fragen pro Event auf, auch die, die du nicht mehr stellst. Lösche zuerst eine davon."
     flash:
         added: "Deine Frage gehört jetzt zur Anmeldung."
         saved: "Die Frage ist gespeichert."
@@ -6376,6 +6406,12 @@ registration_question:
         aside: "Nicht mehr gefragt"
         aside_help: "Die Antworten stehen weiter in der Teilnehmertabelle."
         ask_again: "Wieder fragen"
+        one_of_list: "Eine aus einer Liste"
+        several_of_list: "Mehrere aus einer Liste"
+        option_aside: "%option% (nicht mehr angeboten)"
+        together: "Zusammen"
+        above_the_limit: "Über deiner Grenze (%limit%)"
+        on_waitlist: "Auf der Warteliste, oben nicht mitgezählt:"
     start:
         title: "Was möchtest du fragen?"
         help: "Eine Idee füllt die Frage für dich aus. Du kannst alles ändern, bevor du speicherst."
@@ -6407,6 +6443,42 @@ registration_question:
         heard_about:
             label: "Wie hast du von uns erfahren?"
             use: "Damit du weißt, wo du die nächste Veranstaltung ankündigst"
+        shirt_size:
+            label: "T-Shirt-Größe"
+            use: "Du siehst, wie viele du von jeder Größe brauchst"
+        first_competition:
+            label: "Ist das dein erster Wettbewerb?"
+            use: "Um neue Leute zu begrüßen"
+        lunch:
+            label: "Mittagessen"
+            use: "Damit du die richtige Menge bestellst"
+            options:
+                no_lunch: "Kein Mittagessen"
+                with_meat: "Mit Fleisch"
+                vegetarian: "Vegetarisch"
+                vegan: "Vegan"
+        age_group:
+            label: "Altersgruppe"
+            use: "Für die Preise"
+            options:
+                junior: "Junioren"
+                adult: "Erwachsene"
+                senior: "Senioren"
+        spectators:
+            label: "Wie viele Leute kommen mit dir zum Zuschauen?"
+            use: "Für die Stühle"
+        swap_or_sell:
+            label: "Bringst du Puzzles zum Tauschen oder Verkaufen mit?"
+            use: "Für den Tauschtisch"
+        help_out:
+            label: "Kannst du beim Aufbau oder als Schiedsrichter helfen?"
+            use: "Um Helfer zu finden"
+        parking:
+            label: "Brauchst du einen Parkplatz?"
+            use: "Für die Parkplätze"
+        photos:
+            label: "Dürfen wir dich fotografieren?"
+            use: "Damit der Fotograf Bescheid weiß"
     delete:
         question: "„%question%“ löschen?"
         with_answers: "{1}Auch die 1 Antwort wird gelöscht. Das lässt sich nicht rückgängig machen.|[0,Inf[Auch die %count% Antworten werden gelöscht. Das lässt sich nicht rückgängig machen."
@@ -6435,6 +6507,7 @@ registration_question:
         text_invalid: "Einige Zeichen der Antwort lassen sich nicht speichern. Bitte schreib sie noch einmal."
         text_too_long: "Die Antwort ist zu lang. Bitte kürze sie."
         number_invalid: "Bitte gib eine ganze Zahl ein."
+        number_too_high: "Diese Zahl ist zu hoch."
         choose_again: "Bitte wähle etwas aus der Liste."
         too_many_people: "So viele Personen kannst du hier nicht nennen."
         person_name_too_long: "Einer der Namen ist zu lang."

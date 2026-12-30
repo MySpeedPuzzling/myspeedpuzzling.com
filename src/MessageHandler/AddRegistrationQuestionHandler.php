@@ -37,11 +37,15 @@ readonly final class AddRegistrationQuestionHandler
         $questions = $this->questionRepository->ofCompetition($message->competitionId);
         $asked = array_filter($questions, static fn (CompetitionRegistrationQuestion $question): bool => $question->isAside() === false);
         $rounds = $this->rounds->ofCompetition($competition);
-        $tooMany = count($asked) >= RegistrationQuestion::MAX_IN_USE || count($questions) >= RegistrationQuestion::MAX_KEPT;
+        $tooMany = match (true) {
+            count($asked) >= RegistrationQuestion::MAX_IN_USE => [RegistrationQuestionProblem::TooManyQuestions],
+            count($questions) >= RegistrationQuestion::MAX_KEPT => [RegistrationQuestionProblem::TooManyKept],
+            default => [],
+        };
 
         InvalidRegistrationQuestion::check([
             ...$message->draft->problems($message->kind, $message->preset, $this->rounds->forPairsAndTeams($rounds)),
-            ...($tooMany ? [RegistrationQuestionProblem::TooManyQuestions] : []),
+            ...$tooMany,
         ]);
 
         $question = new CompetitionRegistrationQuestion(

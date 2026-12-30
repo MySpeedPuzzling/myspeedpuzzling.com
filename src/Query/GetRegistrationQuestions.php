@@ -62,10 +62,10 @@ readonly final class GetRegistrationQuestions
      */
     public function ofCompetition(string $competitionId): array
     {
-        /** @var list<array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, may_stay_open: bool, options: string, max_people: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, rounds: string}> $rows */
+        /** @var list<array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, may_stay_open: bool, options: string, max_people: null|int, max_number: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, rounds: string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT q.id, q.kind, q.preset, q.label, q.help, q.is_required, q.may_stay_open, q.options, q.max_people, q.asks_team_name, q.asks_people,
+SELECT q.id, q.kind, q.preset, q.label, q.help, q.is_required, q.may_stay_open, q.options, q.max_people, q.max_number, q.asks_team_name, q.asks_people,
     q.only_chosen_rounds, q.put_aside_at IS NOT NULL AS is_aside,
     (
         SELECT COALESCE(json_agg(json_build_object('id', cr.id, 'name', cr.name, 'generated_name', cr.generated_name, 'category', cr.category, 'team_size', cr.team_size) ORDER BY cr.starts_at, cr.id), '[]')
@@ -108,6 +108,29 @@ SQL,
     }
 
     /**
+     * Options somebody chose, without whom: they are never deleted, only put aside
+     *
+     * @return array<string, int> option id => people registered now who chose it, 0 = only somebody who cancelled
+     */
+    public function peopleByChosenOption(string $questionId): array
+    {
+        /** @var array<string, int> $people */
+        $people = $this->database->fetchAllKeyValue(
+            <<<SQL
+SELECT chosen.id, COUNT(*) FILTER (WHERE p.deleted_at IS NULL)
+FROM competition_registration_answer a
+INNER JOIN competition_participant p ON p.id = a.participant_id
+CROSS JOIN LATERAL jsonb_array_elements_text(a.option_ids) AS chosen(id)
+WHERE a.question_id = :questionId
+GROUP BY chosen.id
+SQL,
+            ['questionId' => $questionId],
+        );
+
+        return $people;
+    }
+
+    /**
      * @param array<string, string> $parameters
      *
      * @return array<string, RegistrationOwnAnswers> by participant id
@@ -141,7 +164,7 @@ SQL,
     }
 
     /**
-     * @param array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, may_stay_open: bool, options: string, max_people: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, rounds: string} $row
+     * @param array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, may_stay_open: bool, options: string, max_people: null|int, max_number: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, rounds: string} $row
      */
     private static function asked(array $row): RegistrationQuestionAsked
     {
@@ -165,6 +188,7 @@ SQL,
             isAside: $row['is_aside'],
             preset: $row['preset'] !== null ? RegistrationQuestionPreset::from($row['preset']) : null,
             mayStayOpen: $row['may_stay_open'],
+            maxNumber: $row['max_number'],
         ), $rounds);
     }
 

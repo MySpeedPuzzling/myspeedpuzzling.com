@@ -8,6 +8,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\FormData\RegistrationQuestionFormData;
 use SpeedPuzzling\Web\Message\AddRegistrationQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestionIdea;
+use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -20,11 +21,14 @@ final class AddRegistrationQuestionController extends AbstractRegistrationQuesti
     public function __invoke(Request $request, string $competitionId): Response
     {
         $event = $this->event($competitionId);
-        $data = new RegistrationQuestionFormData();
         $idea = RegistrationQuestionIdea::tryFrom($request->query->getString('idea'));
+        $data = RegistrationQuestionFormData::start(
+            $idea?->kind() ?? RegistrationQuestionKind::ShortText,
+            $idea?->preset()?->options() ?? array_map($this->translator->trans(...), $idea?->optionKeys() ?? []),
+            $idea?->preset(),
+        );
 
-        if ($idea !== null) {
-            $data->kind = $idea->kind();
+        if ($idea !== null && $idea->preset() === null) {
             $data->label = $this->translator->trans($idea->labelKey());
             $data->help = $idea->helpKey() !== null ? $this->translator->trans($idea->helpKey()) : null;
         }
@@ -34,7 +38,7 @@ final class AddRegistrationQuestionController extends AbstractRegistrationQuesti
 
         if ($form->isSubmitted() && $form->isValid()) {
             assert($data->kind !== null);
-            $problems = $this->problemsOf(new AddRegistrationQuestion($event->id, Uuid::uuid7(), $data->kind, $data->draft()));
+            $problems = $this->problemsOf(new AddRegistrationQuestion($event->id, Uuid::uuid7(), $data->kind, $data->draft(), $data->preset));
 
             if ($problems === []) {
                 $this->addFlash('success', $this->translator->trans('registration_question.flash.added'));
@@ -43,6 +47,8 @@ final class AddRegistrationQuestionController extends AbstractRegistrationQuesti
             }
 
             $this->say($form, $problems);
+        } elseif ($form->isSubmitted()) {
+            $this->say($form, $data->problemsOfTheKind());
         }
 
         // A refused form answers 422 (render() sets it when handed the form itself)
@@ -51,6 +57,9 @@ final class AddRegistrationQuestionController extends AbstractRegistrationQuesti
             'form' => $form,
             'question' => null,
             'answers' => 0,
+            'preset' => $data->preset,
+            'chosen' => [],
+            'options' => [],
         ]);
     }
 }

@@ -76,9 +76,24 @@ export function boxWithRoom(field) {
 }
 
 /**
+ * The box of a field with what is said under it: its help or, after a refusal, what is wrong with it (`aria-describedby`,
+ * templates/form/_help.html.twig, _error.html.twig). The accessory bar cut that sentence in half
+ */
+export function boxWithWords(field) {
+    const { top, bottom } = field.getBoundingClientRect();
+    const ends = (field.getAttribute('aria-describedby') || '').split(/\s+/)
+        .map((id) => (id === '' ? null : field.ownerDocument.getElementById(id))?.getBoundingClientRect())
+        .filter((words) => words && words.bottom > words.top)
+        .map((words) => words.bottom);
+
+    return { top, bottom: Math.max(bottom, ...ends) };
+}
+
+/**
  * The focused field of a kept form: {field, submit} (submit = the form's first visible submit button, or null), else
- * null. In any other form a text of several lines is kept too, by itself: WebKit brings up only the caret's line, the
- * field's lower edge stayed under the accessory bar ("Additional info" of a result)
+ * null. In any other form a field is kept too, by itself. A text of several lines: WebKit brings up only the caret's line,
+ * the field's lower edge stayed under the accessory bar ("Additional info" of a result). A field of one line: WebKit brings
+ * it up unless the page ends too early (`onlyAtPageEnd`), and then only is it moved here
  */
 export function keptFieldOf(element) {
     if (!element || typeof element.closest !== 'function') {
@@ -92,7 +107,12 @@ export function keptFieldOf(element) {
     const form = element.closest(KEEP_FORMS);
 
     if (form === null) {
-        return element.tagName === 'TEXTAREA' && element.closest(STANDS_ITSELF) === null ? { field: element, submit: null } : null;
+        // A picker's field has its own care, and the page behind a <dialog> is not what holds its field
+        if (element.closest(`${STANDS_ITSELF}, ${PICKER}, dialog`) !== null) {
+            return null;
+        }
+
+        return { field: element, submit: null, onlyAtPageEnd: element.tagName !== 'TEXTAREA' };
     }
 
     const submit = [...form.querySelectorAll('button[type="submit"], input[type="submit"]')]
@@ -134,14 +154,15 @@ export function keepDelta(field, submit, visibleTop, visibleBottom, margin = MAR
  * already is the visual viewport's top (`scrollY === pageTop`) - while `offsetTop` still says how far it was panned. Added
  * on top, the composer counted as visible 246 px under the accessory bar (simulator, iOS 27.2: offsetTop 246, the field
  * 80 px under the bar, "nothing to do") - keyboard.md "After Post". Where boxes are measured from the layout viewport
- * (`pageTop = scrollY + offsetTop`) this is `offsetTop` again.
+ * (`pageTop = scrollY + offsetTop`) this is `offsetTop` again. Never above the window: right after a scroll of ours a busy phone
+ * still told the old `pageTop`, and the next look scrolled the same way a second time (175 px, simulator).
  *
  * @param {{offsetTop: number, pageTop?: number}} viewport  window.visualViewport
  * @param {number} scrollY  window.scrollY
  */
 export function visibleClientTop(viewport, scrollY) {
     if (typeof viewport.pageTop === 'number' && Number.isFinite(viewport.pageTop) && Number.isFinite(scrollY)) {
-        return viewport.pageTop - scrollY;
+        return Math.max(0, viewport.pageTop - scrollY);
     }
 
     return viewport.offsetTop;

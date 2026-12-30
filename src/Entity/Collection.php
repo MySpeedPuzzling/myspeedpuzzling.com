@@ -52,6 +52,14 @@ class Collection
     #[JoinColumn(nullable: true)]
     public null|Organization $organization = null;
 
+    /**
+     * An organization's collection only: its puzzles are named on the wishlists of the people who follow the organization
+     * (docs/features/collections/organization-collections.md O29). The team chooses it, off for every collection until then.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $shownToFollowers = false;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -105,6 +113,16 @@ class Collection
     public function detach(): void
     {
         $this->organization = null;
+        $this->shownToFollowers = false;
+    }
+
+    public function showToFollowers(bool $shown): void
+    {
+        if ($shown && $this->organization === null) {
+            throw new \LogicException('Only an organization\'s collection is shown to its followers.');
+        }
+
+        $this->shownToFollowers = $shown;
     }
 
     /**

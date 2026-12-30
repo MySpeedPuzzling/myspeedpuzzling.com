@@ -127,6 +127,30 @@ trait BorrowSeeding
         return $id;
     }
 
+    /**
+     * A collection of an organization, held by one of its team; $shown: on the wishlists of the people who follow it
+     */
+    protected function seedOrganizationShelf(string $organizationId, string $holderId, string $visibility, bool $shown): string
+    {
+        $id = $this->seedCustomCollection($holderId, true);
+        $this->borrowDatabase()->executeStatement(
+            'UPDATE collection SET organization_id = :organizationId, visibility = :visibility, shown_to_followers = :shown WHERE id = :id',
+            ['id' => $id, 'organizationId' => $organizationId, 'visibility' => $visibility, 'shown' => $shown ? 'true' : 'false'],
+        );
+
+        return $id;
+    }
+
+    protected function seedFollowed(string $playerId, string $organizationId): void
+    {
+        $now = TestClock::SQL_NOW;
+
+        $this->borrowDatabase()->executeStatement(
+            "INSERT INTO followed_competition (id, player_id, organization_id, created_at) VALUES (:id, :playerId, :organizationId, {$now})",
+            ['id' => Uuid::uuid7()->toString(), 'playerId' => $playerId, 'organizationId' => $organizationId],
+        );
+    }
+
     private function borrowDatabase(): Connection
     {
         return self::getContainer()->get(Connection::class);

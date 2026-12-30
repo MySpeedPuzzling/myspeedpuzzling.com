@@ -15151,10 +15151,14 @@ wishlist_availability:
     favorites_have_it: "%names%さんが持っています"
     favorites_have_it_more: "%names%さんほか%count%人が持っています"
     favorites_lent_out: "%names%さんが持っていますが、現在貸出中です"
+    organization_has_it: "%organization% のコレクションにあります"
+    organizations_more: "ほか%count%団体"
+    ask_organization_label: "%organization% に「%puzzle%」を借りたいと頼む"
     filter:
         offers: "マーケットプレイスにある"
         ships_to_me: "自分の国へ発送可"
         favorites: "フォロー中の人が持っている"
+        organizations: "団体から借りられる"
     banner:
         marketplace: "ウィッシュリストの<strong>%total%個中%count%個</strong>が今マーケットプレイスにあります。"
         marketplace_list: "このリストの<strong>%total%個中%count%個</strong>が今マーケットプレイスにあります。"
@@ -25868,6 +25872,13 @@ organization_collection:
             nobody: "チームにはまだほかに誰もいません。"
             confirm: "%collection% を引き継ぎますか？%name% さんがこれらのパズルに付けた自分用の項目と写真は完全に削除されます。パズル、コメント、追加した人の記録、貸出はそのまま残ります。"
             confirm_librarians: "{1}係もそのままです。|[0,Inf[係 %count% 人もそのままです。"
+        followers:
+            title: "ウィッシュリストでの表示"
+            switch: "私たちをフォローしている人のウィッシュリストに、このコレクションのパズルを表示する"
+            help: "フォロワーには自分のウィッシュリストでだけ表示され、借りたいと頼めます。"
+            private: "このコレクションは今チームにだけ見えるため、誰のウィッシュリストにも表示されません。"
+            private_choose: "先に、見える人を選ぶ"
+            shared: "このコレクションに選ばれた人のウィッシュリストにだけ表示されます。"
         detach:
             title: "団体から外す"
             lead: "コレクションは管理者自身のものに戻り、%organization% のページから消えます。"

@@ -160,6 +160,10 @@
      data-offers="{{ wishlist_offers is not null ? wishlist_offers.offers : 0 }}"
      data-ships-to-me="{{ wishlist_offers is not null ? (wishlist_offers.shipsToViewer ?? 0) : 0 }}"
      data-favorites="{{ wishlist_availability.lendableOwnersCount(item.puzzleId) }}"
+     {%- if wishlist_availability.isOwnList %}
+
+     data-organizations="{{ wishlist_availability.lendableOrganizationsCount(item.puzzleId) }}"
+     {%- endif %}
      {%- endif %}
      {%- if page_context == 'sell-swap' %}
      data-listing-type="{{ item.listingType.value }}"

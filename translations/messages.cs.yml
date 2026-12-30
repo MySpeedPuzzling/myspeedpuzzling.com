@@ -15159,10 +15159,14 @@ wishlist_availability:
     favorites_have_it: "Má ho: %names%"
     favorites_have_it_more: "Má ho: %names% a dalších %count%"
     favorites_lent_out: "Má ho: %names% - teď půjčené"
+    organization_has_it: "V kolekci: %organization%"
+    organizations_more: "{1}a 1 další|[2,4]a %count% další|[0,Inf[a %count% dalších"
+    ask_organization_label: "Požádat %organization% o půjčení: %puzzle%"
     filter:
         offers: "Na tržišti"
         ships_to_me: "Pošlou ke mně"
         favorites: "Má ho někdo, koho sleduješ"
+        organizations: "K půjčení od organizace"
     banner:
         marketplace: "{1}<strong>1 z tvých %total% puzzlí ze seznamu přání</strong> je teď na tržišti.|[2,4]<strong>%count% z tvých %total% puzzlí ze seznamu přání</strong> jsou teď na tržišti.|[0,Inf[<strong>%count% z tvých %total% puzzlí ze seznamu přání</strong> je teď na tržišti."
         marketplace_list: "{1}<strong>1 z %total% puzzlí na tomto seznamu</strong> je teď na tržišti.|[2,4]<strong>%count% z %total% puzzlí na tomto seznamu</strong> jsou teď na tržišti.|[0,Inf[<strong>%count% z %total% puzzlí na tomto seznamu</strong> je teď na tržišti."
@@ -25876,6 +25880,13 @@ organization_collection:
             nobody: "V týmu zatím nikdo další není."
             confirm: "Předat kolekci %collection%? Vlastní pole a fotky, které má u těchto kusů %name%, se nadobro smažou. Puzzle, komentáře k nim, údaj, kdo je přidal, i výpůjčky zůstanou."
             confirm_librarians: "{1}Zůstane i knihovník.|[2,4]Zůstanou i %count% knihovníci.|[0,Inf[Zůstane i %count% knihovníků."
+        followers:
+            title: "Na seznamech přání"
+            switch: "Ukazovat tato puzzle na seznamech přání lidí, kteří nás sledují"
+            help: "Sledující to vidí jen na vlastním seznamu přání a mohou požádat o půjčení."
+            private: "Tuhle kolekci teď vidí jen tým, takže ji na seznamu přání nikdo nenajde."
+            private_choose: "Nejdřív vyber, kdo ji uvidí"
+            shared: "Na seznamu přání ji najdou jen lidé vybraní pro tuhle kolekci."
         detach:
             title: "Vyjmout z organizace"
             lead: "Kolekce bude zase vlastní kolekcí svého držitele a zmizí ze stránky organizace %organization%."

@@ -15160,10 +15160,14 @@ wishlist_availability:
     favorites_have_it: "{1}Lo tiene %names%|[0,Inf[Lo tienen %names%"
     favorites_have_it_more: "Lo tienen %names% y %count% más"
     favorites_lent_out: "{1}Lo tiene %names%, prestado ahora mismo|[0,Inf[Lo tienen %names%, todos prestados ahora mismo"
+    organization_has_it: "En la colección de %organization%"
+    organizations_more: "{1}y 1 más|[0,Inf[y %count% más"
+    ask_organization_label: "Pedir prestado %puzzle% a %organization%"
     filter:
         offers: "En el mercado"
         ships_to_me: "Envían a mi país"
         favorites: "Lo tiene alguien que sigues"
+        organizations: "Para pedir prestado a una organización"
     banner:
         marketplace: "{1}<strong>1 de los %total% puzzles de tu lista de deseos</strong> está ahora en el mercado.|[0,Inf[<strong>%count% de los %total% puzzles de tu lista de deseos</strong> están ahora en el mercado."
         marketplace_list: "{1}<strong>1 de los %total% puzzles de esta lista</strong> está ahora en el mercado.|[0,Inf[<strong>%count% de los %total% puzzles de esta lista</strong> están ahora en el mercado."
@@ -25879,6 +25883,13 @@ organization_collection:
             nobody: "Todavía no hay nadie más en el equipo."
             confirm: "¿Entregar %collection%? Los campos propios y las fotos que %name% tiene de estos ejemplares se borran para siempre. Los puzzles, sus comentarios, quién los añadió y los préstamos se quedan."
             confirm_librarians: "{1}También sigue su responsable.|[0,Inf[También siguen sus %count% responsables."
+        followers:
+            title: "En las listas de deseos"
+            switch: "Mostrar estos puzzles en las listas de deseos de quienes nos siguen"
+            help: "Solo lo ven en su propia lista de deseos y pueden pedirlo prestado."
+            private: "Ahora esta colección solo la ve el equipo, así que nadie la encuentra en su lista de deseos."
+            private_choose: "Elige primero quién puede verla"
+            shared: "Solo las personas elegidas para esta colección la encuentran en su lista de deseos."
         detach:
             title: "Sacarla de la organización"
             lead: "La colección vuelve a ser de quien la guarda y deja la página de %organization%."

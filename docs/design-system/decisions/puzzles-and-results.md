@@ -266,6 +266,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   and from when to when); an end we would have to guess; red for "Lent 5 times" (on every card, louder than what can be done); a bin on
   each row (removing a name is rare and has no way back: behind ⋯, with a question).
 
+### An organization has a puzzle I wish for (30 December)
+
+- **What:** under a puzzle on my own wishlist a quiet line, "In the collection of <organization>", with "Ask to borrow" as a quiet
+  link, dark with a line under it: the only thing to tap there. Two organizations have a line each, from three on "and 2 more" opens the
+  others. Lent out is said, never to whom. After sending the list stays at the row.
+- **Close together, 44 px to tap:** on a phone the ask stands under the words, and its area reaches up over them (they are no link),
+  so two organizations are 8 px apart. With a mouse the ask stands beside the words, 4 px between the lines.
+- **The problem:** nobody walks through a list of hundreds of puzzles to find the one they wish for on it.
+- **Turned down:** a coral link (red under many rows pulls the eye from the puzzle, beside a time it is the second red); the name as a
+  link (whoever reads the line follows the organization already); a button on every card (the wishlist would be a column of buttons); a label like the one of an offer (borrowing
+  is a favour, not an offer); a line on a public wishlist for its visitors (it would tell whom the owner follows); on for every
+  organization (a team chooses whether it wants these requests).
+
 ### A box's names in other languages (28 December, ours)
 
 - **What:** the same as on a puzzle: the name in the reader's language small under the main one, all names under "Also known as"

@@ -11,7 +11,8 @@ namespace SpeedPuzzling\Web\Results;
 final readonly class OrganizationBorrowCandidate
 {
     /**
-     * @param list<string> $collectionIds the collections of the organization that hold it and that the asker may see
+     * @param non-empty-list<string> $collectionIds the collections of the organization that hold it and that the asker may see, in the
+     *     order of its page
      */
     public function __construct(
         public string $puzzleId,

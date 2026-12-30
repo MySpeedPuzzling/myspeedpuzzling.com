@@ -142,8 +142,8 @@ organisers' pages and the online events. A page that waits moves here when we wo
 states, the exceptions and what each platform does stand there, not here. The arrow at the end of a rule leads to it, all pages are in
 [docs/design-system/README.md](docs/design-system/README.md). Why, and what was turned down: [decisions.md](docs/design-system/decisions.md).
 
-**Not decided yet:** the menu, the top and bottom bar, and [a few more](docs/design-system/decisions.md#not-decided-yet).
-Nothing below decides them; they keep today's look.
+**Not decided yet:** how "Add event" explains an event, a series and a league ([the list](docs/design-system/decisions.md#not-decided-yet)).
+Nothing below decides it; it keeps today's look.
 
 **The Familiar Rule.** People know our pages by heart. The names, the order and the places of the main things stay, unless
 one sentence says what gets easier. Calm a page down; do not reinvent it.

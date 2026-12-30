@@ -785,9 +785,8 @@ On both phones with an app 1.4.0:
 
 ## App icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
 
-- [ ] **Every build of both apps has the hat until Jan says otherwise** (2026-12-17; some release in January, no version picked).
-  Then both apps in one pull request: `build_icons.py --install prism --ios-only` and `--android-only`, compared with the icons
-  before 046ed0157 (iPhone) and in `5686477de` (Android), a CHANGELOG line, and the normal Play icon by hand in the Console.
+- [x] The normal icon again in both apps, for 1.5.0 (Jan, 2026-12-30: no need to wait for January)
+- [ ] With the release of 1.5.0: the normal Play icon by hand in the Console (`android/fastlane/metadata/android/en-US/images/icon.png`)
 
 ## Apps 1.2.1: one release for both stores (docs/features/mobile-apps/releasing.md)
 

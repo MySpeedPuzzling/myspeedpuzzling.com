@@ -68,9 +68,9 @@ $PY -B tools/store-assets/icon/build_icons.py --install prism --android-only    
 
 Android: logo and hat together are fitted into the same 34 dp circle as the normal icon, so no launcher shape cuts the
 bobble; the themed (one-colour) icon has the hat's lines too. It came out with build 1577
-(branch `android-1-2-0-santa`) and is in main since 1.2.1. **Every build of both apps has the hat until Jan says otherwise**
-(2026-12-17). Then the normal icon comes back in both apps together, with the two commands without `--santa`; the Play listing icon is changed by
-hand in the Console.
+(branch `android-1-2-0-santa`) and is in main since 1.2.1. The normal icon is back in both apps
+from 1.5.0 on (Jan, 2026-12-30), made with the two commands without `--santa`; the Play listing icon is changed by hand in the
+Console with that release.
 
 ## Launch / splash screen - `icon/build_splash.py`
 

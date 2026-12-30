@@ -782,7 +782,14 @@ dialog.sheet-cell-menu {
 
     @media (pointer: coarse) {
         display: block;
-        padding-block: .625rem;
+        padding-block: .75rem;
+    }
+}
+
+// Beside the first line of its words, also with the room for a finger around them
+.sheet-person-questions .form-check-input {
+    @media (pointer: coarse) {
+        margin-top: .875rem;
     }
 }
 

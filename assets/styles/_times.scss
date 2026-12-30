@@ -652,6 +652,11 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     background-image: none;
 }
 
+// The first row a tap brought has the focus
+.times-table .times-row:focus-visible {
+    @include focus-ring($inside: true);
+}
+
 .times-section {
     display: block;
     padding: .75rem var(--times-side) .35rem;
@@ -1269,10 +1274,6 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
 
         @media (min-width: 992px) {
             scroll-margin-top: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + var(--times-tabs) + 4rem);
-        }
-
-        &:focus-visible {
-            @include focus-ring($inside: true);
         }
     }
 

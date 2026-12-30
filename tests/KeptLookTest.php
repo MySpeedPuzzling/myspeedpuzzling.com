@@ -66,7 +66,8 @@ final class KeptLookTest extends WebTestCase
         $browser->setServerParameter('HTTP_USER_AGENT', self::APP);
         $page = $this->page($browser, '/en/faq', 'light');
 
-        self::assertStringContainsString('/build/dark.test.css', $page);
+        // An app from before the purple bars: the dark look in coral
+        self::assertStringContainsString('/build/dark-coral.test.css', $page);
         self::assertStringNotContainsString(self::SCRIPT, $page);
     }
 
@@ -80,9 +81,11 @@ final class KeptLookTest extends WebTestCase
         file_put_contents($file, json_encode(['entrypoints' => [
             'app' => ['css' => ['/build/app.test.css'], 'js' => ['/build/app.test.js']],
             'dark' => ['css' => ['/build/dark.test.css']],
+            'dark-coral' => ['css' => ['/build/dark-coral.test.css']],
         ]], JSON_THROW_ON_ERROR));
         $sheets = new EntrypointLookup($file);
         $sheets->getCssFiles('dark');
+        $sheets->getCssFiles('dark-coral');
         $sheets->reset();
         unlink($file);
         self::getContainer()->set('webpack_encore.entrypoint_lookup[_default]', $sheets);

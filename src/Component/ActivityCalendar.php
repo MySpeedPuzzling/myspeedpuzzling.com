@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\ActivityCalendarStreakCalculator;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\ChartColour;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\ShowAll;
@@ -409,8 +410,8 @@ final class ActivityCalendar
             'datasets' => [
                 [
                     'data' => $data,
-                    'backgroundColor' => 'rgba(254, 64, 66, 0.6)',
-                    'borderColor' => '#fe4042',
+                    'backgroundColor' => ChartColour::OwnSoft->value,
+                    'borderColor' => ChartColour::Own->value,
                     'borderWidth' => 1,
                     'borderRadius' => 2,
                 ],

@@ -579,7 +579,7 @@ a.wz-step-line {
         }
 
         &:has(:checked) {
-            background: $mng-coral-soft;
+            background: $chosen-ground;
         }
 
         @include media-breakpoint-down(sm) {
@@ -693,7 +693,7 @@ a.wz-step-line {
 
     > .bi {
         flex: none;
-        color: $primary;
+        color: $icon-quiet;
         font-size: 1.125rem;
     }
 }

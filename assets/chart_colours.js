@@ -8,7 +8,8 @@
 // Installed by app.js for the charts of ux-chartjs. A controller that builds its own chart asks chartColour() and gives
 // itself to onLookTurned().
 
-const NAME = /^var\((--chart-[a-z0-9-]+)\)$/;
+// With a colour behind the comma for the looks whose sheet does not have the name
+const NAME = /^var\((--chart-[a-z0-9-]+)(?:, (.+))?\)$/;
 
 export function chartColour(name) {
     return getComputedStyle(document.documentElement).getPropertyValue(`--chart-${name}`).trim();
@@ -20,7 +21,8 @@ export function putColoursIn(part, style = getComputedStyle(document.documentEle
         if (typeof value === 'object') {
             putColoursIn(value, style);
         } else if (typeof value === 'string' && NAME.test(value)) {
-            const colour = style.getPropertyValue(NAME.exec(value)[1]).trim();
+            const [, name, otherwise = ''] = NAME.exec(value);
+            const colour = style.getPropertyValue(name).trim() || otherwise;
 
             // An old stylesheet beside a new page: better Chart.js's own colour than none
             if (colour === '') {

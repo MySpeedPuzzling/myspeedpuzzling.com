@@ -95,9 +95,21 @@ The rule: **the moment of the tap is the time**, and the screen never waits for 
 - Not done: a reload while offline shows the site's offline page (the stopwatch page is not kept offline by the service
   worker) - the taps are safe in the outbox and sent when the page is opened again online.
 
+## Still running
+
+"Your stopwatch passed 12 hours. Still puzzling?" - a line in the bell and a push with a switch of its own
+(`PushCategory::StopwatchRunning`, on by default). `myspeedpuzzling:send-reminders`, every five minutes, `GetForgottenStopwatches`:
+
+- **Running for 12 hours without a pause**, told once per stopwatch. A paused one is never told.
+- **Nobody is woken up**: between 8 and 22 by the player's own clock (`player.timezone`). When we do not know it: 24 hours after
+  the start, the time of day at which they pressed Start.
+- **Only up to 30 hours after the start.** Those forgotten weeks ago, before this was built, are never told.
+- Named by the player's own name of it, never by its puzzle (it may be secret). The tap opens the stopwatch.
+- A line nobody opened is marked read once the stopwatch is paused or saved. It goes with the stopwatch when that is deleted.
+
 ## Pins
 
-`StopwatchTest` (assign while running/stopped, refused when finished), `ApiStopwatchControllersTest` (assign, take off,
+`RemindOfRunningStopwatchesTest` (still running), `StopwatchTest` (assign while running/stopped, refused when finished), `ApiStopwatchControllersTest` (assign, take off,
 somebody else's = 404, invalid id = 400), `GetStopwatchTest` (picture/brand/first start, last activity),
 `StopwatchControllerTest::testTitlePuzzleRowAndShelf` / `testNewStopwatchWhileAnotherRuns` (steady block, row Stop and
 labels, the live region, web "device" / app "phone", sheet on the web / full-screen dialog in the Android app), `StopwatchSyncScriptTest`

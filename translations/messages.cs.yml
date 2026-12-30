@@ -570,6 +570,10 @@ puzzle_result:
       "distribution": "Rozložení časů"
       "ranking": "Pořadí"
 "stopwatch":
+  # The bell and the phone, after twelve hours
+  still_running:
+    unnamed: "Tvoje stopky běží už přes 12 hodin. Pořád skládáš?"
+    named: "Tvoje stopky „%name%“ běží už přes 12 hodin. Pořád skládáš?"
   "meta":
     "title": "Stopky"
   "title": "Stopky"
@@ -20701,6 +20705,7 @@ native_app:
             waitlist: "Máš místo!"
             round_soon: "Tvoje kolo brzy začíná"
             event_tomorrow: "Zítra máš akci"
+            stopwatch_running: "Tvoje stopky pořád běží"
         categories:
             messages:
                 label: "Zprávy"
@@ -20741,6 +20746,9 @@ native_app:
             event_tomorrow:
                 label: "Zítra máš akci"
                 help: "Odpoledne předem, s časem a tvým stolem"
+            stopwatch_running:
+                label: "Tvoje stopky pořád běží"
+                help: "Po 12 hodinách, kdyby se na ně zapomnělo"
         settings:
             save: "Uložit"
             saved: "Nastavení push notifikací je uložené."

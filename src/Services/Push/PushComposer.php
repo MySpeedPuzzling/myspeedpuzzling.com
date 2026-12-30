@@ -364,6 +364,10 @@ final readonly class PushComposer
                 $this->eventReminderWords->of($n),
                 $this->eventPath($n->participantLinkCompetitionSlug, $n->participantLinkSeriesSlug),
             ],
+            NotificationType::StopwatchStillRunning => [
+                $this->trans('stopwatch.still_running.' . ($n->stopwatch?->name === null ? 'unnamed' : 'named'), ['%name%' => $n->stopwatch->name ?? '']),
+                $n->stopwatch !== null ? $this->path('stopwatch', ['stopwatchId' => $n->stopwatch->id]) : $notifications,
+            ],
             // Never composed, see forNotification()
             NotificationType::TeammateLeft, NotificationType::NamedAsTeammate => ['', $notifications],
             NotificationType::EventCommunityPhotosAdded => [

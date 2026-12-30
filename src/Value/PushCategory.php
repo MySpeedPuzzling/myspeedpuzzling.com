@@ -21,6 +21,8 @@ enum PushCategory: string
     // Reminders of the player's own round and event (docs/features/event-reminders.md)
     case RoundSoon = 'round_soon';
     case EventTomorrow = 'event_tomorrow';
+    // The player's stopwatch passed twelve hours (docs/features/stopwatch.md "Still running")
+    case StopwatchRunning = 'stopwatch_running';
     case Catalogue = 'catalogue';
     // "A puzzler you follow added a time" - 99.7 % of all notifications, so off until the player turns it on
     case Followed = 'followed';
@@ -64,7 +66,7 @@ enum PushCategory: string
     {
         return match ($this) {
             self::Messages, self::Marketplace, self::Together, self::Followed => 'community',
-            self::Events, self::Waitlist, self::RoundSoon, self::EventTomorrow, self::Reactions, self::Faster, self::Comments, self::Questions => 'home',
+            self::Events, self::Waitlist, self::RoundSoon, self::EventTomorrow, self::StopwatchRunning, self::Reactions, self::Faster, self::Comments, self::Questions => 'home',
             self::Catalogue => 'puzzles',
         };
     }
@@ -76,7 +78,7 @@ enum PushCategory: string
     public function androidChannel(): string
     {
         return match ($this) {
-            self::Waitlist, self::RoundSoon, self::EventTomorrow => self::Events->value,
+            self::Waitlist, self::RoundSoon, self::EventTomorrow, self::StopwatchRunning => self::Events->value,
             default => $this->value,
         };
     }
@@ -158,6 +160,7 @@ enum PushCategory: string
             NotificationType::SpotGiven => self::Waitlist,
             NotificationType::RoundStartsSoon => self::RoundSoon,
             NotificationType::EventTomorrow => self::EventTomorrow,
+            NotificationType::StopwatchStillRunning => self::StopwatchRunning,
 
             NotificationType::PuzzleChangeRequestApproved,
             NotificationType::PuzzleChangeRequestPictureIsBox,

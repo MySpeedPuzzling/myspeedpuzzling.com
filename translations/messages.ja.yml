@@ -521,6 +521,10 @@ sending:
       "distribution": "分布"
       "ranking": "ランキング"
 "stopwatch":
+  # The bell and the phone, after twelve hours
+  still_running:
+    unnamed: "ストップウォッチが12時間を超えました。まだパズル中ですか？"
+    named: "ストップウォッチ「%name%」が12時間を超えました。まだパズル中ですか？"
   "meta":
     "title": "ストップウォッチ"
   "title": "ストップウォッチ"
@@ -20694,6 +20698,7 @@ native_app:
             waitlist: "枠が取れました！"
             round_soon: "あなたのラウンドがまもなく始まります"
             event_tomorrow: "明日はイベントです"
+            stopwatch_running: "ストップウォッチがまだ動いています"
         categories:
             messages:
                 label: "メッセージ"
@@ -20734,6 +20739,9 @@ native_app:
             event_tomorrow:
                 label: "明日はイベントです"
                 help: "前日の午後に、時間とテーブルをお知らせします"
+            stopwatch_running:
+                label: "ストップウォッチがまだ動いています"
+                help: "12時間後に、止め忘れのお知らせをします"
         settings:
             save: "保存"
             saved: "プッシュ通知の設定を保存しました。"

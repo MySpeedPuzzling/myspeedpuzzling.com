@@ -99,6 +99,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetExportableSoldSwapped' => self::BILATERAL,
         'GetExportableSolvingTimes' => self::OWN_DATA,
         'GetFeatureRequestVoters' => self::BACKGROUND,
+        'GetForgottenStopwatches' => 'The job that reminds of a running stopwatch (docs/features/stopwatch.md "Still running"): the player row is the owner of the stopwatch, for their time zone, and only the owner is told.',
         'GetFreeTrialsEndingSoon' => self::BACKGROUND,
         'GetFreeTrialStatistics' => self::ADMIN,
         'GetGettingStartedProgress' => self::OWN_DATA,

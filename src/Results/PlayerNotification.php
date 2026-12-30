@@ -183,6 +183,8 @@ readonly final class PlayerNotification
         public null|BoxSuggestionNews $boxSuggestion = null,
         // RoundStartsSoon, EventTomorrow: the time and the table
         public null|EventReminderFacts $reminder = null,
+        // StopwatchStillRunning
+        public null|NotifiedStopwatch $stopwatch = null,
     ) {
     }
 
@@ -368,6 +370,7 @@ readonly final class PlayerNotification
             puzzleIsSecret: ($row['puzzle_is_secret'] ?? null) === true,
             id: is_string($row['notification_id'] ?? null) ? $row['notification_id'] : null,
             reminder: ($row['reminder'] ?? null) instanceof EventReminderFacts ? $row['reminder'] : null,
+            stopwatch: ($row['stopwatch'] ?? null) instanceof NotifiedStopwatch ? $row['stopwatch'] : null,
         );
     }
 

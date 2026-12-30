@@ -175,6 +175,10 @@ enum NotificationType: string
     case RoundStartsSoon = 'RoundStartsSoon';
     case EventTomorrow = 'EventTomorrow';
 
+    // The reader's stopwatch has been running for twelve hours (docs/features/stopwatch.md "Still running"), once per
+    // stopwatch. Target = the stopwatch; no actor
+    case StopwatchStillRunning = 'StopwatchStillRunning';
+
     // Players added photos to the Community tab of an event the reader organises (docs/features/galleries.md §4.8, Q 9):
     // one while unread per organiser and event, in-app only (no push), naming no uploader - no actor. Target = the event
     case EventCommunityPhotosAdded = 'EventCommunityPhotosAdded';

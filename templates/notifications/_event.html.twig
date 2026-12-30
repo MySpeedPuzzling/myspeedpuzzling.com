@@ -238,6 +238,11 @@
         {{ m.sentence(path('my_registration', {competitionId: n.participantLinkCompetitionId}), sentence) }}
         <span class="ntf-about ntf-muted">{{ [n.participantLinkCompetitionName, n.roundName is null ? null : round_name(n.roundName, n.roundGeneratedName)]|filter(part => part)|join(', ') }}</span>
     {%- endset -%}
+{%- elseif n.stopwatch is not null -%}
+    {#- Their stopwatch passed twelve hours (docs/features/stopwatch.md "Still running") -#}
+    {%- set testid = 'stopwatch-running-notification' -%}
+    {%- set who = {name: null, icon: 'time'} -%}
+    {%- set text = m.sentence(path('stopwatch', {stopwatchId: n.stopwatch.id}), ('stopwatch.still_running.' ~ (n.stopwatch.name is null ? 'unnamed' : 'named'))|trans({'%name%': n.stopwatch.name})) -%}
 {%- elseif n.isEventReminderNotification -%}
     {#- The reader's round soon, their event tomorrow (docs/features/event-reminders.md) -#}
     {%- set testid = 'event-reminder-notification' -%}

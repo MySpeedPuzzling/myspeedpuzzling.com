@@ -521,6 +521,10 @@ sending:
       "distribution": "Distribución"
       "ranking": "Clasificación"
 "stopwatch":
+  # The bell and the phone, after twelve hours
+  still_running:
+    unnamed: "Tu cronómetro ha superado las 12 horas. ¿Sigues con el puzzle?"
+    named: "Tu cronómetro «%name%» ha superado las 12 horas. ¿Sigues con el puzzle?"
   "meta":
     "title": "Cronómetro"
   "title": "Cronómetro"
@@ -20705,6 +20709,7 @@ native_app:
             waitlist: "¡Tienes plaza!"
             round_soon: "Tu ronda empieza pronto"
             event_tomorrow: "Tu evento es mañana"
+            stopwatch_running: "Tu cronómetro sigue en marcha"
         categories:
             messages:
                 label: "Mensajes"
@@ -20745,6 +20750,9 @@ native_app:
             event_tomorrow:
                 label: "Tu evento es mañana"
                 help: "La tarde anterior, con la hora y tu mesa"
+            stopwatch_running:
+                label: "Tu cronómetro sigue en marcha"
+                help: "Después de 12 horas, por si se te olvidó"
         settings:
             save: "Guardar"
             saved: "Tus ajustes de notificaciones push se han guardado."

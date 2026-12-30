@@ -479,6 +479,8 @@ function createCustomIndexes(): void
         'target_box_change_request_id' => 'idx_bf5476ca9694bb59',
         // Answers to "Same box" (Version20261230170803)
         'target_box_suggestion_id' => 'idx_bf5476caca6cb217',
+        // "Your stopwatch is still running" (Version20261230204912)
+        'target_stopwatch_id' => 'idx_bf5476caf400a53f',
     ];
 
     foreach ($notificationPartialIndexes as $column => $replacedIndex) {

@@ -519,6 +519,10 @@ sending:
       "distribution": "Verteilung"
       "ranking": "Rangliste"
 "stopwatch":
+  # The bell and the phone, after twelve hours
+  still_running:
+    unnamed: "Deine Stoppuhr läuft schon über 12 Stunden. Puzzelst du noch?"
+    named: "Deine Stoppuhr „%name%“ läuft schon über 12 Stunden. Puzzelst du noch?"
   "meta":
     "title": "Stoppuhr"
   "title": "Stoppuhr"
@@ -20702,6 +20706,7 @@ native_app:
             waitlist: "Du hast einen Platz!"
             round_soon: "Deine Runde beginnt bald"
             event_tomorrow: "Deine Veranstaltung ist morgen"
+            stopwatch_running: "Deine Stoppuhr läuft noch"
         categories:
             messages:
                 label: "Nachrichten"
@@ -20742,6 +20747,9 @@ native_app:
             event_tomorrow:
                 label: "Deine Veranstaltung ist morgen"
                 help: "Am Nachmittag davor, mit Uhrzeit und deinem Tisch"
+            stopwatch_running:
+                label: "Deine Stoppuhr läuft noch"
+                help: "Nach 12 Stunden, falls du sie vergessen hast"
         settings:
             save: "Speichern"
             saved: "Deine Einstellungen für Push-Benachrichtigungen sind gespeichert."

@@ -38,11 +38,12 @@
                                 {% endblock %}
                             {% endembed %}
                         </div>
-                    {% else %}
+                    {% elseif registration.choice is null %}
                         <div class="mb-3" role="status" data-registration-release="{{ registration.isWaitlisted ? 'waitlisted' : 'reserved' }}">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: (registration.isWaitlisted ? 'competition_registration.join.releases_waitlist' : 'competition_registration.join.releases_own')|trans}, with_context = false) }}</div>
                     {% endif %}
                 {% endif %}
             {% endif %}
+            {{ component('RoundsGivenBack', {competitionId: competition_id}) }}
             <button type="submit" class="btn btn-primary w-100" style="min-height: 44px;" data-participant-claim-yes>
                 <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'participant_linking.find.card_yes'|trans }}
             </button>

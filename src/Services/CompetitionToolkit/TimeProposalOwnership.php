@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
+use SpeedPuzzling\Web\Repository\CompetitionTimeProposalRepository;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -35,6 +36,7 @@ final readonly class TimeProposalOwnership
     public function __construct(
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private CompetitionTeamRepository $teamRepository,
+        private CompetitionTimeProposalRepository $timeProposalRepository,
     ) {
     }
 
@@ -84,7 +86,11 @@ final readonly class TimeProposalOwnership
             // during the pause would pass (P1F)
             $startedAt = $round->stopwatchOriginalStartAt();
 
-            if ($startedAt !== null && $participant->connectedAt !== null && $participant->connectedAt >= $startedAt && self::lateLinkIsAClaim($participant)) {
+            if (
+                $startedAt !== null && $participant->connectedAt !== null && $participant->connectedAt >= $startedAt && self::lateLinkIsAClaim($participant)
+                // They sent a time for this very entry before they took over the name (RoundsGoingAlong): it is theirs
+                && $this->timeProposalRepository->hasSentBefore($entry->entryRef(), $playerId, $startedAt) === false
+            ) {
                 $linkedLate = true;
 
                 continue;

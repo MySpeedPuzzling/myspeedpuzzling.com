@@ -145,6 +145,29 @@ name above the field is in sight, a fold opens, the focus goes into the field, n
 that cannot be seen or is not there gives way to the first mistake that can. Without scripts it is the browser's own jump. A field a script
 finds wrong by itself is shown the same way (`showThisField()`).
 
+**A refused form shows its topmost mistake by itself**, everywhere, and no form has to ask for it (`assets/refused_form.js`, installed
+once in `app.js`; what is shown and how: `assets/first_wrong_field.js`). After every refusal, on a page, in a window, in a frame or by a stream:
+
+- Topmost as it is **seen**, not as it stands in the code. A sentence about the whole form (`.alert-danger`, `role="alert"`) counts too, one
+  that stood there before the form was sent does not. A closed fold opens; what cannot be seen gives way to the next one.
+- The field, its name and the sentence are in sight, at once: a glide ends where a phone's keyboard comes up. What is in sight already is not
+  moved, and a refused form without a mistake to see moves nothing. While the page is being finished (a picker is built, a picture comes in)
+  the mistake keeps its place until they are there (three seconds at most). A touch, the wheel, a key, a page that scrolls,
+  the focus going to another field or the keyboard opening ends it at once (`holdInPlace()` in `assets/keep_place.js`; while
+  it holds, `holdStill()` next to it does not).
+- With a mouse the focus goes into the field, with a finger around it: the keyboard would cover the other mistakes. It is given once; where a
+  page has given it itself (`autofocus`), it stays there. Who tapped another field before the script's turn keeps it: neither the focus nor
+  the page moves.
+- Nothing happens while somebody types, on a page that is only opened, or on Back.
+- A form the browser itself refuses (an empty `required` field) is not sent. The browser goes to its first field and says why, at once too:
+  `refused_form.js` takes the site's glide away for that moment.
+- A script that refuses by itself calls `showThisField()`, or `moveIntoSight()` for what is no field. Never a `scrollIntoView` of its own.
+- A form with `data-turbo="false"` is heard of by the line at its end only (`form/_end.html.twig`), so it needs that line.
+
+The windows of lending, borrowing and passing on take the marks off while somebody corrects them (`refused_field_controller.js`): frame,
+sentence and the line at the end go together with the first letter in that field, never when another one is changed. They are Live
+Components that draw nothing anew on a change (`norender|*`): what a controller refused ("Player not found") is unknown to the component.
+
 Its buttons are the family's (44px, 48 on Android, round ends).
 
 On a phone the main button takes the whole width, Cancel stands below, Delete after a line. Anything wider has one row on the right,

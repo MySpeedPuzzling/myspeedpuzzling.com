@@ -15,7 +15,9 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\RegistrationQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestionDraft;
+use SpeedPuzzling\Web\Value\RegistrationQuestionIdea;
 use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use SpeedPuzzling\Web\Value\RoundChoiceSettings;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -75,6 +77,7 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
         $crawler = $this->browser->request('GET', self::SETTINGS);
         self::assertSelectorNotExists('[data-own-question], [name$="[answersUntil]"]');
         $crawler = $this->browser->click($crawler->filter('[data-add-own-question]')->link());
+        $crawler = $this->browser->click($crawler->filter('[data-question-own]')->link());
         self::assertResponseIsSuccessful();
         self::assertCount(2, $crawler->filter('[name="' . self::FIELD . '[kind]"]'), 'a short and a longer text');
         self::assertSelectorNotExists('[name="' . self::FIELD . '[onlyChosenRounds]"]', 'nobody chooses rounds here');
@@ -125,6 +128,44 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
     }
 
     /**
+     * An idea fills in the form in the organiser's language and is nothing else; the preview is the form people meet
+     */
+    public function testReadyMadeQuestionsAndTheFormAsPeopleSeeIt(): void
+    {
+        $this->settings();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $this->browser->request('GET', self::SETTINGS . '/questions/new');
+        self::assertResponseIsSuccessful();
+        self::assertCount(count(RegistrationQuestionIdea::cases()), $crawler->filter('[data-question-idea]'));
+        self::assertSelectorNotExists('[data-preview-own-questions]');
+        $crawler = $this->browser->click($crawler->filter('[data-question-idea]')->first()->link());
+        self::assertInputValueSame(self::FIELD . '[label]', 'Name of your team or partner');
+        $this->browser->submit($crawler->filter(self::FORM)->form());
+        self::assertResponseRedirects(self::LIST, 303);
+        $question = $this->question('Name of your team or partner');
+
+        $crawler = $this->browser->click($this->browser->followRedirect()->filter('[data-preview-own-questions]')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains("[data-question-preview] #own-$question-help", 'So we know who belongs together.');
+        self::assertCount(0, $crawler->filter('[data-question-preview] form, form [data-question-preview]'), 'nothing to send');
+
+        $this->browser->request('GET', str_replace('/en/', '/de/', self::ADD) . '?idea=comment');
+        self::assertInputValueSame(self::FIELD . '[label]', 'Eine Nachricht an die Organisatoren');
+        $this->browser->request('GET', self::ADD . '?idea=forged');
+        self::assertInputValueSame(self::FIELD . '[label]', '');
+
+        foreach (range(2, RegistrationQuestion::MAX_IN_USE) as $number) {
+            $this->ask('Question ' . $number);
+        }
+
+        $this->browser->request('GET', self::SETTINGS . '/questions/new');
+        self::assertSelectorNotExists('[data-question-idea], [data-question-own]');
+        self::assertSelectorTextContains('.mng-narrow', 'at most 10 questions');
+        $this->browser->request('GET', self::SETTINGS);
+        self::assertSelectorNotExists('[data-add-own-question]');
+    }
+
+    /**
      * Nothing typed is lost, and what the page does not offer is refused
      */
     public function testARefusedQuestionKeepsWhatWasTyped(): void
@@ -138,8 +179,8 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
 
         foreach (
             [
-            'no round chosen' => [[], '#question-rounds .invalid-feedback, #question-rounds .field-error'],
-            'a round of another event' => [['roundIds' => [CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]], '#question-rounds .invalid-feedback, #question-rounds .field-error'],
+            'no round chosen' => [[], '#question-rounds .invalid-feedback'],
+            'a round of another event' => [['roundIds' => [CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]], '#question-rounds .invalid-feedback'],
             'no words' => [['label' => '  ', 'roundIds' => [self::ROUND]], '#question-words .is-invalid'],
             'too many words' => [['label' => str_repeat('x', 121), 'roundIds' => [self::ROUND]], '#question-words .is-invalid'],
             'another kind' => [['kind' => 'one_of_list', 'roundIds' => [self::ROUND]], '[data-organizer-refused]'],
@@ -152,6 +193,10 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
             self::assertSelectorExists('[name="' . self::FIELD . '[isRequired]"][checked]', $case);
         }
 
+        // Everything that is missing is said at once
+        $this->browser->request('POST', self::ADD, [self::FIELD => ['label' => ''] + $typed]);
+        self::assertSelectorExists('#question-words .is-invalid');
+        self::assertSelectorTextContains('#question-rounds .invalid-feedback', 'Please choose at least one round.');
         self::assertSame(0, $this->database()->fetchOne('SELECT COUNT(*) FROM competition_registration_question'));
 
         $this->browser->request('POST', self::ADD, [self::FIELD => ['roundIds' => [self::ROUND], 'mayStayOpen' => '1'] + $typed]);
@@ -198,7 +243,7 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
 
         $this->browser->request('POST', self::SETTINGS . "/questions/$first/aside", $token + ['aside' => '1']);
         $crawler = $this->browser->followRedirect();
-        $this->browser->submit($crawler->filter("[data-own-question-aside=\"$first\"] .mng-delete form")->form());
+        $this->browser->submit($crawler->filter("[data-own-question-aside=\"$first\"] .mng-delete [type=\"submit\"]")->form());
         self::assertResponseRedirects(self::LIST, 303);
         $crawler = $this->browser->followRedirect();
         self::assertSame([$second], $this->listed($crawler));

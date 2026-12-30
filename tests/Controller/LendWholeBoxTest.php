@@ -284,11 +284,14 @@ final class LendWholeBoxTest extends WebTestCase
         $borrowed = $this->box([self::FOREIGN_1, self::FOREIGN_2]);
         $before = $this->holders();
 
-        self::assertSame([$lent], $picked($this->lend(self::HOME_1, $lent, '#ZZZZZZ', self::STREAM)));
-        self::assertResponseStatusCodeSame(422);
+        foreach (['the window' => self::STREAM, 'the page' => []] as $where => $server) {
+            self::assertSame([$lent], $picked($this->lend(self::HOME_1, $lent, '#ZZZZZZ', $server)), $where);
+            self::assertResponseStatusCodeSame(422);
 
-        self::assertSame([$borrowed], $picked($this->browser->request('POST', '/en/borrow/' . self::FOREIGN_1, ['borrow_puzzle_form' => ['ownerCode' => '#ZZZZZZ', '_token' => 'csrf-token'], 'box' => $borrowed], server: self::STREAM + self::ORIGIN)));
-        self::assertResponseStatusCodeSame(422);
+            self::assertSame([$borrowed], $picked($this->browser->request('POST', '/en/borrow/' . self::FOREIGN_1, ['borrow_puzzle_form' => ['ownerCode' => '#ZZZZZZ', '_token' => 'csrf-token'], 'box' => $borrowed], server: $server + self::ORIGIN)), $where);
+            self::assertResponseStatusCodeSame(422);
+        }
+
         self::assertSame($before, $this->holders());
     }
 

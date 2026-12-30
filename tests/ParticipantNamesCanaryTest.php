@@ -81,7 +81,10 @@ final class ParticipantNamesCanaryTest extends WebTestCase
             }
             $this->clearAnalyticsStudioCache();
 
-            foreach ($surfaces as $url => $shortNames) {
+            // Anna's own list names her partner - signed in only
+            $ofViewer = $viewer !== null ? ['/en/your-official-times/' . F::COMPETITION_RESULTS_CUP => ['Ben St.']] : [];
+
+            foreach ([...$surfaces, ...$ofViewer] as $url => $shortNames) {
                 $content = html_entity_decode($this->get($browser, $url), ENT_QUOTES | ENT_HTML5);
 
                 foreach ($shortNames as $shortName) {

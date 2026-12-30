@@ -237,6 +237,22 @@ live_refresh:
     connect_link: "Propoj ho se svým profilem"
     league_night: "Tento večer se počítá do ligy %league% podle jejích pravidel."
     league_table: "Zobrazit tabulku ligy"
+    own:
+      title: "Tvoje oficiální časy"
+      card: "{1}1 tvůj čas ještě není na tvém profilu.|[2,4]%count% tvoje časy ještě nejsou na tvém profilu.|[0,Inf[%count% tvých časů ještě není na tvém profilu."
+      card_action: "Zobrazit moje časy"
+      line_time: "Tvůj oficiální čas:"
+      line_result: "Tvůj oficiální výsledek:"
+      line_several: "Tvoje oficiální časy:"
+      not_listed: "Časy, které už jsou na tvém profilu a mají přiřazené kolo, tu nejsou."
+      maybe_same: "Ze dnů této události už máš u těchto puzzlí čas %time%. Pokud jde o stejné složení, propoj ho."
+      maybe_same_untimed: "Ze dnů této události už máš u těchto puzzlí výsledek bez času. Pokud jde o stejné složení, propoj ho."
+      link: "Propojit"
+      all_added: "Všechny tvoje časy už jsou na tvém profilu"
+      none: "Zatím tu nejsou žádné tvoje oficiální časy"
+      none_text: "Objeví se tu, až pořadatel zveřejní výsledky a tvůj účet bude propojený se jménem v seznamu."
+      event_page: "Otevřít stránku události"
+      with: "s %names%"
   challenge:
     nav_label: "Pořadí"
     overall: "Celé kolo"
@@ -6413,16 +6429,47 @@ registration_question:
         nobody: "Nikdo: její kola už nejsou"
         answers: "{1}1 odpověď|[2,4]%count% odpovědi|[0,Inf[%count% odpovědí"
         no_answers: "Žádné odpovědi"
+        preview: "Podívat se na formulář očima účastníků"
         see_answers: "Zobrazit odpovědi"
         move_up: "Posunout nahoru"
         move_down: "Posunout dolů"
         needs_date: "Tvoje událost ještě nemá datum. Na tvoje otázky se začneme ptát, až ho bude mít, protože odpovědi mažeme 60 dní po události."
         until: "Odpovědi jde měnit do"
-        until_empty: "Den začátku události"
         until_help: "Prázdné: dokud událost nezačne."
         aside: "Už se neptáme"
         aside_help: "Odpovědi, které lidé dali, jsou pořád v tabulce účastníků."
         ask_again: "Znovu se ptát"
+    start:
+        title: "Na co se chceš zeptat?"
+        help: "Nápad ti otázku předvyplní. Než ji uložíš, můžeš všechno změnit."
+        own: "Otázka vlastními slovy"
+        own_help: "Začít s prázdným formulářem"
+        more: "Další nápady"
+    preview:
+        help: "Takhle lidé uvidí tvoje otázky, když se registrují. Nic z toho, co tu napíšeš, se neodešle."
+        nothing: "Teď se nikoho na nic neptáme."
+        back: "Zpět na tvoje otázky"
+    idea:
+        team_or_partner:
+            label: "Jméno týmu nebo parťáka"
+            help: "Ať víme, kdo k sobě patří."
+            use: "Pro složení dvojic a týmů"
+        comment:
+            label: "Vzkaz pro organizátory"
+            use: "Místo na cokoli, co ti lidé chtějí říct"
+        usual_time:
+            label: "Tvůj obvyklý čas na 500 dílků"
+            help: "Stačí odhad, třeba 1 hodina 30 minut."
+            use: "Pro rozdělení do startovních skupin"
+        name_on_certificate:
+            label: "Jméno na diplom nebo visačku"
+            use: "Když se liší od jména na webu"
+        sit_near:
+            label: "Vedle koho chceš sedět?"
+            use: "Pro zasedací pořádek"
+        heard_about:
+            label: "Odkud nás znáš?"
+            use: "Ať víš, kde příště událost oznámit"
     delete:
         question: "Smazat „%question%“?"
         with_answers: "{1}Smaže se i 1 odpověď na ni. Nejde to vrátit.|[2,4]Smažou se i %count% odpovědi na ni. Nejde to vrátit.|[0,Inf[Smaže se i %count% odpovědí na ni. Nejde to vrátit."
@@ -10144,6 +10191,7 @@ participants_sheet_server:
         team_size_off: "{1}%team% má 1 člověka - kolo %round% počítá s %expected% členy na dvojici/tým.|[2,4]%team% má %count% lidi - kolo %round% počítá s %expected% členy na dvojici/tým.|[0,Inf[%team% má %count% lidí - kolo %round% počítá s %expected% členy na dvojici/tým."
         waitlisted_member: "%name% je na čekací listině - zařazení do kola %round% platí, až dostane místo."
         waiting_gets_place: "Z čekací listiny do kola: %name% má teď místo v %round%. Žádný e-mail neodejde."
+        place_not_moved_back: "Propojení je zrušené. Místo, které s ním přešlo, zůstává, kde je - přesuň ho ručně."
     invalid:
         not_a_list: "Tyto změny se nepodařilo přečíst - načti stránku znovu a proveď je ještě jednou."
         too_many_groups: "Příliš mnoho změn najednou - proveď je po menších krocích."
@@ -19783,6 +19831,7 @@ participant_claim_link:
         other_paid: "Tvoje zaplacená registrace jako %other% bude uvolněna."
         release_paid_confirm: "Ano, uvolnit mou zaplacenou registraci, jakmile organizátor potvrdí, že toto jméno je moje"
         switch: "Přepnout na %name%"
+        stay: "Zůstat jako %name%"
     flash:
         linked: "Propojeno – toto jméno na seznamu účastníků jsi teď ty."
         already_yours: "Toto jméno už je propojené s tebou."
@@ -19838,7 +19887,16 @@ participant_linking:
         approved: "schváleno"
         join_link: "odkaz pro přihlášení"
         join_invite: "přijal(a) žádost do týmu"
+    rounds:
+        gives_back: "{1}Vrátíš kolo, které tě ještě čeká: %rounds%.|[0,Inf[Vrátíš kola, která tě ještě čekají: %rounds%."
+        gives_back_once_confirmed: "{1}Jakmile to pořadatel potvrdí, vrátíš kolo, které tě ještě čeká: %rounds%.|[0,Inf[Jakmile to pořadatel potvrdí, vrátíš kola, která tě ještě čekají: %rounds%."
+        others_keep_theirs: "Kdo hraje s tebou, o místo nepřijde."
+        choose_again: "Pod novým jménem si můžeš kola znovu vybrat, dokud je registrace otevřená."
+        choose_again_if_free: "Pod novým jménem si můžeš kola znovu vybrat, dokud je registrace otevřená a je volné místo."
+        only_the_organiser: "{1}Tohle kolo si už znovu nevybereš, vrátit tě může jen pořadatel.|[0,Inf[Tahle kola si už znovu nevybereš, vrátit tě může jen pořadatel."
+        referee_enters: "{1}%rounds% právě běží: když teď změníš jméno, zapíše tvůj čas rozhodčí.|[0,Inf[%rounds% právě běží: když teď změníš jméno, zapíše tvoje časy rozhodčí."
     flash:
+        rounds_changed: "Od otevření stránky se tvoje kola změnila. Podívej se, co vracíš, a potvrď to znovu."
         requested: "Odesláno – organizátor to potvrdí."
         dispute_sent: "Toto jméno je propojené s jiným profilem. Požádali jsme organizátora, aby to zkontroloval."
         ask_organiser: "Požádej prosím organizátora, aby tě propojil."

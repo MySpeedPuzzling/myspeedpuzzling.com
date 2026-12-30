@@ -168,7 +168,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetProfileNumbers.php' => self::OWN,
         'Query/GetProfilePeople.php' => self::MEMBERS,
         'Query/GetProfileCardFacts.php' => self::SOLO,
-        'Query/GetPublishedRoundResults.php' => self::OWN,
+        'Query/OfficialEntryProfileStates.php' => self::OWN,
         'Query/GetPuzzleIdsForSitemap.php' => self::BACKGROUND,
         'Query/GetPuzzleMergeReviewQueue.php' => self::ADMIN,
         'Query/GetPuzzlePickerSuggestions.php' => self::OWN,

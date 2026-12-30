@@ -21,12 +21,17 @@
             {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
 
             <div class="mng-card mng-form-card" id="question-words">
-                {{ form_row(form.label, {help_stays: true}) }}
-                {{ include('form/_help.html.twig', {words: 'registration_question.form.never_ask'|trans, class: 'mt-n3', attributes: {'data-never-ask': ''}}, with_context: false) }}
+                {{ form_row(form.label, {help_stays: true, help: 'registration_question.form.label_help'|trans ~ ' ' ~ 'registration_question.form.never_ask'|trans}) }}
                 {{ form_row(form.help) }}
                 {% if form.kind is defined %}
-                    {{ form_row(form.kind) }}
-                    {{ include('form/_help.html.twig', {words: 'registration_question.form.kind_help'|trans, class: 'mt-n3'}, with_context: false) }}
+                    {# What cannot be changed later is read before choosing #}
+                    <fieldset class="field" aria-describedby="question-kind-help">
+                        {{ form_label(form.kind) }}
+                        {{ include('form/_help.html.twig', {words: 'registration_question.form.kind_help'|trans, id: 'question-kind-help'}, with_context: false) }}
+                        {{ form_widget(form.kind) }}
+                        {{ form_errors(form.kind) }}
+                        {% do form.kind.setRendered %}
+                    </fieldset>
                 {% else %}
                     <div class="field" data-question-kind>
                         {{ include('form/_label.html.twig', {words: 'registration_question.form.kind'|trans, tag: 'div'}, with_context: false) }}

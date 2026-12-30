@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{# "Your official times" of one event (docs/features/competitions-management/official-results.md): the signed-in player's own
+   published results that are not on their profile yet, those to add first. Variables: times (OwnOfficialTimesOfEvent), reference
+   (CompetitionReference), event_url #}
+
+{% block title %}{{ 'round_results.official.own.title'|trans }} – {{ reference.displayName }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_back_button.html.twig', {url: event_url, title: reference.displayName}, with_context = false) }}
+
+    {% set event_link %}<a href="{{ event_url }}">{{ reference.displayName }}</a>{% endset %}
+    {{ include('_page_head.html.twig', {title: 'round_results.official.own.title'|trans, facts: [event_link]}, with_context = false) }}
+
+    {% if times.open is empty %}
+        {% set all_added = times.times is not empty %}
+        {{ include('_nothing_here.html.twig', {
+            icon: 'time',
+            title: ('round_results.official.own.' ~ (all_added ? 'all_added' : 'none'))|trans,
+            text: all_added ? null : 'round_results.official.own.none_text'|trans,
+            button: {url: event_url, label: 'round_results.official.own.event_page'|trans},
+            test_id: 'own-official-times-none',
+        }, with_context = false) }}
+    {% else %}
+        <p class="small text-muted">{{ 'round_results.official.own.not_listed'|trans }}</p>
+        <ul class="result-rows result-rows-small list-unstyled mb-4" data-own-official-times-list>
+            {% for time in times.open %}
+                {{ include('own_official_times/_row.html.twig', {time: time, reference: reference, competition_id: times.event.id, position: loop.index}, with_context = false) }}
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

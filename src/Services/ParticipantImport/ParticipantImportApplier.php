@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Results\ParticipantImportPlan;
 use SpeedPuzzling\Web\Results\ParticipantImportResult;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantImportOperations;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
+use SpeedPuzzling\Web\Services\ParticipantLinking\RoundsGoingAlong;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
@@ -54,6 +55,7 @@ readonly final class ParticipantImportApplier
         private LeagueEntryLinkRepository $leagueEntryLinkRepository,
         private RoundRegistrations $roundRegistrations,
         private CompetitionRegistrationQuestionRepository $questionRepository,
+        private RoundsGoingAlong $roundsGoingAlong,
     ) {
     }
 
@@ -249,6 +251,12 @@ readonly final class ParticipantImportApplier
             }
         }
 
+        foreach ($operations->movedEntries as $operation) {
+            $entryIds[$operation['entryId']] = true;
+            $participantIds[$operation['from']] = true;
+            $participantIds[$operation['to']] = true;
+        }
+
         $divisionIds = [];
         foreach ([...$operations->entryDivisions, ...$operations->teamDivisions] as $operation) {
             if ($operation['division'] !== null) {
@@ -283,6 +291,19 @@ readonly final class ParticipantImportApplier
         $questions = $this->questionsAnswered($competitionId, $operations);
 
         // 2. The changes
+
+        // First: what the old row still has decides what is given back with it
+        $moved = [];
+        foreach ($operations->movedEntries as $operation) {
+            $moved[$operation['from'] . '|' . $operation['to']][] = $operation;
+        }
+        foreach ($moved as $together) {
+            $this->roundsGoingAlong->move(
+                $existing[$together[0]['from']],
+                $existing[$together[0]['to']],
+                array_map(static fn (array $operation): CompetitionParticipantRound => $entries[$operation['entryId']], $together),
+            );
+        }
 
         /** @var array<string, CompetitionParticipant> $participants key => participant */
         $participants = $existing;

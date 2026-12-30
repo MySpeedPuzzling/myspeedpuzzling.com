@@ -871,6 +871,58 @@ final class AddFormListsScriptTest extends TestCase
         }
     }
 
+    /**
+     * A refused form comes back with its puzzle and is scrolled to the mistake below it. Its picker is built empty first: the
+     * page held still then moved 46 px off the mistake as soon as the puzzle's picture was in
+     */
+    public function testAPickerThatIsBuiltHoldsNoPageStill(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'built-above',
+            'pickersAbove' => true,
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE],
+        ]);
+
+        self::assertSame(self::PUZZLE, $facts['puzzleValueAtStart']);
+        self::assertSame(0, $facts['held']);
+    }
+
+    /**
+     * The chosen brand's puzzles come a moment later, on a slow server seconds later. A puzzle the list does not have (a typed
+     * new one) is taken out and put back: Safari made up only for the half in which the picker grew, and the page slid
+     */
+    public function testThePickerKeepsItsHeightWhileTheListOfItsBrandComes(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'list-above',
+            'pickersAbove' => true,
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 600,
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => 'My new one'],
+        ]);
+
+        self::assertSame([96, 96], $facts['pickerHeights'], 'emptied, filled');
+        self::assertTrue($facts['pickerFreed']);
+        self::assertSame(0, $facts['heldForTheList'], 'nothing changed');
+    }
+
+    /** The chosen puzzle is not in the list that comes: the picker is lower for good, and what is read under it stays all the same */
+    public function testAPickerThatEndsEmptyGivesItsHeightBackWithoutAJump(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'list-above-empty',
+            'pickersAbove' => true,
+            'puzzleDelayMs' => 300,
+            'puzzleResults' => [],
+            'waitForListsMs' => 600,
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE],
+        ]);
+
+        self::assertSame([96], $facts['pickerHeights'], 'emptied');
+        self::assertTrue($facts['pickerFreed']);
+        self::assertSame(1, $facts['heldForTheList'], 'keep_place.js holds the page while the height goes');
+    }
+
     public function testTheEventListArrivesBesideTheChosenEventAndIsKept(): void
     {
         $facts = $this->scenario([

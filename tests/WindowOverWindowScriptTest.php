@@ -73,6 +73,31 @@ final class WindowOverWindowScriptTest extends TestCase
     }
 
     /**
+     * Two scripts look after a refused form in a window: refused_form.js shows the topmost mistake, the window itself goes to a
+     * sentence about the whole form. They must not pull it to and fro
+     */
+    public function testARefusedFormInAWindowStaysAtItsTopmostMistake(): void
+    {
+        $kinds = ['fieldUnderWhatAlwaysStood', 'fieldAboveTheSentence', 'sentenceAboveTheField', 'fieldWithoutALineAtTheEnd', 'sentenceAlone', 'onlyWhatAlwaysStood'];
+        /** @var list<list<array{shownAt: int, scrolled: int, focus: string}>> $answers */
+        $answers = $this->answersOf(array_map(static fn (string $kind): array => ['refused', $kind], $kinds));
+        $answers = array_combine($kinds, $answers);
+
+        $field = ['shownAt' => 300, 'scrolled' => 300, 'focus' => 'wrong'];
+        self::assertSame([$field, $field], $answers['fieldUnderWhatAlwaysStood'], 'a sentence that stood there before is no reason, the second time neither');
+        self::assertSame([$field], $answers['fieldAboveTheSentence']);
+        self::assertSame([['shownAt' => 300, 'scrolled' => 300, 'focus' => 'about']], $answers['sentenceAboveTheField']);
+        self::assertSame([$field], $answers['fieldWithoutALineAtTheEnd']);
+
+        foreach ($answers['sentenceAlone'] as $time => $answer) {
+            self::assertSame([0, 'about'], [$answer['scrolled'], $answer['focus']], 'refused as a whole, time ' . $time + 1);
+        }
+
+        self::assertCount(2, $answers['sentenceAlone']);
+        self::assertSame([0, 'dynamic-modal-container'], [$answers['onlyWhatAlwaysStood'][0]['scrolled'], $answers['onlyWhatAlwaysStood'][0]['focus']]);
+    }
+
+    /**
      * @param Facts $facts
      */
     private function assertAllClosed(array $facts): void
@@ -90,6 +115,17 @@ final class WindowOverWindowScriptTest extends TestCase
      */
     private function scenarios(array $scenarios): array
     {
+        /** @var list<array<string, Facts>> $facts */
+        $facts = $this->answersOf($scenarios);
+
+        return $facts;
+    }
+
+    /**
+     * @param list<array{string, string}> $scenarios
+     */
+    private function answersOf(array $scenarios): mixed
+    {
         $node = new ExecutableFinder()->find('node');
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
@@ -98,9 +134,6 @@ final class WindowOverWindowScriptTest extends TestCase
         $process->setTimeout(60);
         $process->mustRun();
 
-        /** @var list<array<string, Facts>> $facts */
-        $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
-
-        return $facts;
+        return json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
     }
 }

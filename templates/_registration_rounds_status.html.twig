@@ -18,7 +18,7 @@
     <div class="grey-tile small mb-2" data-round-owed>
         <strong>{{ 'round_registration.card.to_pay'|trans({'%rounds%': owed|join(', ')}) }}</strong>
         {% if registration.paymentInstructions %}
-            <div class="mt-1 text-break" data-registration-payment-instructions>{{ 'competition_registration.card.payment_instructions'|trans }}<br>{{ registration.paymentInstructions|chat_links(new_tab: true)|nl2br }}</div>
+            <p class="mt-1 mb-0 text-break" data-registration-payment-instructions>{{ 'competition_registration.card.payment_instructions'|trans }}<br>{{ registration.paymentInstructions|chat_links(new_tab: true)|nl2br }}</p>
         {% endif %}
     </div>
     <p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>

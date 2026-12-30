@@ -110,6 +110,66 @@ readonly final class OfficialEntrantsView
     }
 
     /**
+     * The signed-in player's own entries of these rounds - the ones the organiser linked to them, nobody else's row is read
+     * at all (a player's own list over a whole event, OwnOfficialTimes: reading every entry of 60 rounds for a handful of
+     * rows took ten times as long). Published, with a result, people shown by the same rule as everywhere. A place needs
+     * every entry, so these have none (PublishedRoundEntry::NO_RANK), nor one in their division.
+     *
+     * @param array<string, RoundCategory> $rounds round id => its category
+     * @return array<string, OfficialRoundEntrants> the rounds with an entry of theirs only
+     */
+    public function ofViewer(array $rounds, string $viewerPlayerId): array
+    {
+        $viewerPlayerId = strtolower($viewerPlayerId);
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('player');
+        $soloIds = array_map(strval(...), array_keys(array_filter($rounds, static fn (RoundCategory $category): bool => $category === RoundCategory::Solo)));
+        $teamIds = array_map(strval(...), array_keys(array_filter($rounds, static fn (RoundCategory $category): bool => $category !== RoundCategory::Solo)));
+        $result = [];
+
+        foreach ([...$this->people($soloIds, $viewerPlayerId, $isPrivate, onlyViewers: true), ...$this->teams($teamIds, $viewerPlayerId, $isPrivate, onlyViewers: true)] as $row) {
+            $entries = $result[$row['round_id']]->entries ?? [];
+            $entries[] = self::entry($row, PublishedRoundEntry::NO_RANK, $viewerPlayerId);
+
+            $result[$row['round_id']] = new OfficialRoundEntrants(
+                roundId: $row['round_id'],
+                entries: $entries,
+                rankedCount: count($entries),
+                roundPuzzlesCount: $row['round_puzzles_count'],
+                viewerHasEntry: true,
+                viewerName: $row['viewer_name'],
+                viewerCountry: $row['viewer_country'],
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param Row $row
+     */
+    private static function entry(array $row, int $rank, null|string $viewerPlayerId, bool $hidden = false, null|RoundDivision $division = null, null|int $divisionRank = null): PublishedRoundEntry
+    {
+        return new PublishedRoundEntry(
+            ref: $row['ref'],
+            rank: $rank,
+            result: $row['result'],
+            qualified: $row['qualified'],
+            isTeam: $row['ref']->isTeam(),
+            teamName: $row['team_name'],
+            entrants: $row['entrants'],
+            isViewers: self::isViewers($row['entrants'], $viewerPlayerId),
+            puzzles: $row['puzzles'],
+            participantIds: $row['participant_ids'],
+            hiddenFromViewer: $hidden,
+            missingPieces: $row['missing_pieces'],
+            division: $division,
+            divisionRank: $divisionRank,
+            lineUp: $row['line_up'],
+            solvedOffline: $row['solved_offline'],
+        );
+    }
+
+    /**
      * @param list<Row> $rows
      */
     private function round(string $roundId, array $rows, null|string $viewerPlayerId, bool $keepHidden, bool $asGuest): OfficialRoundEntrants
@@ -163,24 +223,7 @@ readonly final class OfficialEntrantsView
                 continue;
             }
 
-            $entries[] = new PublishedRoundEntry(
-                ref: $row['ref'],
-                rank: $rank,
-                result: $row['result'],
-                qualified: $row['qualified'],
-                isTeam: $row['ref']->isTeam(),
-                teamName: $row['team_name'],
-                entrants: $row['entrants'],
-                isViewers: self::isViewers($row['entrants'], $viewerPlayerId),
-                puzzles: $row['puzzles'],
-                participantIds: $row['participant_ids'],
-                hiddenFromViewer: $hidden,
-                missingPieces: $row['missing_pieces'],
-                division: $divisionOf[$index],
-                divisionRank: $divisionRanks[$index] ?? null,
-                lineUp: $row['line_up'],
-                solvedOffline: $row['solved_offline'],
-            );
+            $entries[] = self::entry($row, $rank, $viewerPlayerId, $hidden, $divisionOf[$index], $divisionRanks[$index] ?? null);
         }
 
         usort($entries, static fn (PublishedRoundEntry $a, PublishedRoundEntry $b): int => $a->rank <=> $b->rank
@@ -204,7 +247,7 @@ readonly final class OfficialEntrantsView
      * @param list<string> $roundIds
      * @return list<Row>
      */
-    private function people(array $roundIds, null|string $viewerPlayerId, string $isPrivate): array
+    private function people(array $roundIds, null|string $viewerPlayerId, string $isPrivate, bool $onlyViewers = false): array
     {
         if ($roundIds === []) {
             return [];
@@ -212,6 +255,7 @@ readonly final class OfficialEntrantsView
 
         $roundDivisions = RoundDivisionsJson::sql('official_round.id');
         $namesShown = GetPublicParticipantNames::sqlColumn('entrant_event');
+        $ofViewer = $onlyViewers ? 'AND cp.player_id = CAST(:viewerId AS UUID)' : '';
         $rows = $this->database->executeQuery(
             <<<SQL
 SELECT
@@ -246,6 +290,7 @@ INNER JOIN competition_participant cp ON cp.id = cpr.participant_id AND cp.delet
 LEFT JOIN player ON player.id = cp.player_id
 WHERE cpr.round_id IN (:roundIds)
     AND (cpr.result_seconds IS NOT NULL OR cpr.result_pieces_placed IS NOT NULL)
+    {$ofViewer}
 SQL,
             ['roundIds' => $roundIds, 'viewerId' => $viewerPlayerId],
             ['roundIds' => ArrayParameterType::STRING],
@@ -284,7 +329,7 @@ SQL,
      * @param list<string> $roundIds
      * @return list<Row>
      */
-    private function teams(array $roundIds, null|string $viewerPlayerId, string $isPrivate): array
+    private function teams(array $roundIds, null|string $viewerPlayerId, string $isPrivate, bool $onlyViewers = false): array
     {
         if ($roundIds === []) {
             return [];
@@ -292,6 +337,9 @@ SQL,
 
         $roundDivisions = RoundDivisionsJson::sql('official_round.id');
         $namesShown = GetPublicParticipantNames::sqlColumn('entrant_event');
+        $ofViewer = $onlyViewers
+            ? 'AND EXISTS (SELECT 1 FROM competition_participant_round own_entry INNER JOIN competition_participant own_participant ON own_participant.id = own_entry.participant_id AND own_participant.deleted_at IS NULL WHERE own_entry.team_id = ct.id AND own_participant.player_id = CAST(:viewerId AS UUID))'
+            : '';
         $rows = $this->database->executeQuery(
             <<<SQL
 SELECT
@@ -334,6 +382,7 @@ INNER JOIN competition_round official_round ON official_round.id = ct.round_id A
 INNER JOIN competition entrant_event ON entrant_event.id = official_round.competition_id
 WHERE ct.round_id IN (:roundIds)
     AND (ct.result_seconds IS NOT NULL OR ct.result_pieces_placed IS NOT NULL)
+    {$ofViewer}
 SQL,
             ['roundIds' => $roundIds, 'viewerId' => $viewerPlayerId],
             ['roundIds' => ArrayParameterType::STRING],

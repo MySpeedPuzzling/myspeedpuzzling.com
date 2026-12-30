@@ -16,6 +16,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.appcompat.app.AlertDialog
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dev.hotwire.core.config.Hotwire
@@ -307,6 +308,7 @@ object ErrorScreen {
                 .setMessage(context.getString(R.string.msp_blocked_mail_failed_message, SupportMail.ADDRESS))
                 .setPositiveButton(R.string.msp_blocked_mail_failed_ok, null)
                 .show()
+                .getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Palette.color(context, R.attr.mspBarTint))
         }
     }
 }

@@ -851,6 +851,18 @@ $lb-part-gap: 1.1em;
     }
 }
 
+// "Hidden for now" in the place of the button (round_results/_waiting_result.html.twig): a size of its own, the row's small letters
+// would make it smaller than the gaps beside it, and as high as a finger needs
+.official-waiting-result {
+    display: inline-flex;
+    align-items: center;
+    font-size: .875rem;
+
+    @include media-breakpoint-down(lg) {
+        min-height: 44px;
+    }
+}
+
 // A pick round's chosen puzzles on the public round page (competition toolkit A5, round_results/_entry_puzzles.html.twig)
 .lb-table .official-entry-puzzles {
     margin: 4px 0 2px $lb-indent;

@@ -144,6 +144,21 @@ class CompetitionRoundRegistration
         $old->giveBack();
     }
 
+    /** As it was before the organiser's yes that they take back (ApprovalUndo) */
+    public function goBackTo(
+        null|DateTimeImmutable $registeredAt,
+        null|DateTimeImmutable $waitingSince,
+        null|DateTimeImmutable $paidAt,
+        null|DateTimeImmutable $checkedInAt,
+        null|CompetitionDivision $division,
+    ): void {
+        $this->registeredAt = $registeredAt;
+        $this->waitingSince = $waitingSince;
+        $this->paidAt = $paidAt;
+        $this->checkedInAt = $checkedInAt;
+        $this->division = $division;
+    }
+
     /** The round is being deleted: only the payment is left */
     public function letGoOfTheRound(): void
     {

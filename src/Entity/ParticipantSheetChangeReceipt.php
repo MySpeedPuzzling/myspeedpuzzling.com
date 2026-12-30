@@ -28,7 +28,9 @@ use Ramsey\Uuid\UuidInterface;
  *
  * The receipts are the sheet's change trail too: who sent the change set (`actingPlayer`, gone with their account) and
  * what it asked for (`changes` - the request's groups as SheetChangesParser read them, SheetChangeGroup::toArray()), so
- * "who changed what" can be answered for 90 days - the raw material of the change log D11 leaves for later.
+ * "who changed what" can be answered for 90 days - the raw material of the change log D11 leaves for later. A group that
+ * approved a link request keeps there what it wrote too (`approval`, Services\ParticipantsSheet\Undo\ApprovalUndo): its
+ * undo brings back exactly that. Never sent to a page - `outcomes` is.
  */
 #[Entity]
 #[Index(columns: ['received_at'])]
@@ -36,7 +38,7 @@ class ParticipantSheetChangeReceipt
 {
     /**
      * @param list<array<string, mixed>> $outcomes
-     * @param list<array{id: string, changes: list<array<string, null|string|int|bool>>}> $changes
+     * @param list<array{id: string, changes: list<array<string, null|string|int|bool>>, undoes?: array{changeset: string, group: string}, approval?: null|array<string, mixed>}> $changes
      */
     public function __construct(
         // The page's changesetId

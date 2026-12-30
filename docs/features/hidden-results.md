@@ -165,6 +165,8 @@ The owner gets a bell notification "Your result for X is now shown" (D5).
   one button (a refused first try: "Show it as not a first try"), **Change time**, **Edit** and **Delete** in its ⋯.
   A `needs_attention` row says why and offers the fix.
 - **Co-puzzlers** (D2): the same row in their own block, read-only, "Added by Jan, hidden until …".
+- **An event's published results:** the viewer's own row says "Hidden for now" and leads to the block, in the place of
+  "Add to my profile" - adding the time there would save the same solve twice (official-results.md "Add to my profile").
 - **Not counted yet:** a line in the block says "It counts in your stats from then." (D1)
 - **Later phase (built in P4, §17):** "My attempts" on the puzzle page as a row of its own (like `relax` /
   `unfinished`), so the organiser sees where the time would stand. Editing a waiting result's values.

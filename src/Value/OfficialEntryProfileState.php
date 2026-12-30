@@ -21,4 +21,8 @@ enum OfficialEntryProfileState: string
     // holds yet (a puzzle several rounds share) - linking it beats adding the same solve twice
     // (shared-puzzles-and-divisions.md §2.4 row 15)
     case LinkToRound = 'link_to_round';
+
+    // "Hidden for now": the viewer's own result of the round waits to be shown ("Don't show this result yet",
+    // docs/features/hidden-results.md) - it comes by itself, adding it here would save the same solve twice
+    case Waiting = 'waiting';
 }

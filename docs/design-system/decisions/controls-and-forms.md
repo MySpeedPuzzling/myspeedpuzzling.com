@@ -358,6 +358,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** reason not recorded; it stays as today. We had suggested saying it once.
 - **Turned down:** one sentence above them; no word at all (a star would mark what is needed, and there is none).
 
+### A refused form shows its topmost mistake (30 December, being built)
+
+- **What:** after every refusal the page or the window goes to the topmost mistake by itself. [forms.md](../forms.md)
+- **The problem:** only the organisers' forms did it. Elsewhere you had to look for the mistake or tap "Go there", and the add form without a
+  brand showed a keyboard on the iPhone and no reason.
+- **Why this one:** Jan's rule: "any failed validation should scroll if possible to the first (top most) failure in the form for great UX".
+  Ours for the rest: at once instead of a glide, because a keyboard ends a glide; no keyboard by itself on a phone, because it would
+  hide the other mistakes.
+- **"Go there" stays:** it helps after scrolling away.
+
 ### The end of a form (`fend`, `dfend`, 23 December, live)
 
 - **What:** a phone: the main button over the whole width, Cancel as words below. A computer: one row on the right, Delete

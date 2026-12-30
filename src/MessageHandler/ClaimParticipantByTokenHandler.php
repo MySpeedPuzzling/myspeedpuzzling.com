@@ -9,12 +9,13 @@ use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Message\ClaimParticipantByToken;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
-use SpeedPuzzling\Web\Query\GetOwnPaidRegistration;
+use SpeedPuzzling\Web\Query\GetRoundsUnderAnotherName;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
+use SpeedPuzzling\Web\Services\ParticipantLinking\RoundsGoingAlong;
 use SpeedPuzzling\Web\Value\ClaimLinkOutcome;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -42,7 +43,8 @@ readonly final class ClaimParticipantByTokenHandler
         private PlayerRepository $playerRepository,
         private IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
         private GetCompetitionParticipants $getCompetitionParticipants,
-        private GetOwnPaidRegistration $getOwnPaidRegistration,
+        private GetRoundsUnderAnotherName $getRoundsUnderAnotherName,
+        private RoundsGoingAlong $roundsGoingAlong,
         private CompetitionSelfJoin $competitionSelfJoin,
         private ParticipantLinks $participantLinks,
         private ClockInterface $clock,
@@ -87,11 +89,17 @@ readonly final class ClaimParticipantByTokenHandler
             return ClaimLinkOutcome::IsOtherParticipant;
         }
 
+        $rounds = $this->getRoundsUnderAnotherName->ofPlayer($competitionId, $player->id->toString());
+
+        if ($rounds->isWhatWasTold($message->toldRoundIds) === false) {
+            return ClaimLinkOutcome::RoundsChanged;
+        }
+
         // The switch lets go of the player's own rows - a paid registration of their own only on their explicit yes,
         // read now under the lock (it may have become paid after the page was shown)
         if (
             $message->releasesOwnRegistration === false
-            && $this->getOwnPaidRegistration->isHeldBy($player->id->toString(), $competitionId, $participant->id->toString())
+            && $this->roundsGoingAlong->leavesAPaymentBehind($competitionId, $player->id->toString(), $participant->id->toString(), $rounds)
         ) {
             return ClaimLinkOutcome::ReleaseNotConfirmed;
         }

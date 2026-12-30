@@ -20,6 +20,9 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  */
 readonly final class PublishedRoundEntry
 {
+    // Only the viewer's own entries were read (OfficialEntrantsView::ofViewer()) - their place is not known, never shown
+    public const int NO_RANK = 0;
+
     /**
      * @param list<PublishedRoundEntrant> $entrants the person, or the members of the pair/team (by name)
      * @param list<PublishedEntryPuzzle> $puzzleChips the chosen puzzles in solving order (pick rounds on the round page)

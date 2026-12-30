@@ -17,6 +17,7 @@
 // - The pages of online events stay as they are until after 28 February 2027 (docs/TODO.md).
 
 import { idOf } from './fold_address.js';
+import { endOfBars } from './keep_place.js';
 import { messagesOf, RIGHT_AFTER_MS, sameList } from './native_handed_message.js';
 import { goWatched } from './native_new_page_at_top.js';
 import { cacheKeyOf } from './native_page_cache.js';
@@ -34,14 +35,6 @@ const ROOM = 12;
 const MUST_BE_READ = '[data-flash]:not([data-flash="success"]):not([data-flash="info"])';
 
 const isAsBefore = (doc) => doc.body.classList.contains('links-as-before');
-
-/** Where the page's own bars end, 0 where it has none */
-function endOfBars(win) {
-    const root = win.getComputedStyle(win.document.documentElement);
-    const height = (name) => Number.parseFloat(root.getPropertyValue(name)) || 0;
-
-    return height('--header-height') + height('--compact-bar-height');
-}
 
 function goTo(place, win) {
     const target = win.document.getElementById(place);

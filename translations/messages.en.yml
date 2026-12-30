@@ -240,6 +240,22 @@ round_results:
         league_night: "This night counts in %league% by the league's own rules."
         league_table: "See the league table"
         meta_description: "Official results of %round% at %event%: the organiser's ranking of %count% entrant, with times and pieces placed.|Official results of %round% at %event%: the organiser's ranking of %count% entrants, with times and pieces placed."
+        own:
+            title: "Your official times"
+            card: "{1}1 of your times is not on your profile yet.|[0,Inf[%count% of your times are not on your profile yet."
+            card_action: "See your times"
+            line_time: "Your official time:"
+            line_result: "Your official result:"
+            line_several: "Your official times:"
+            not_listed: "Times that are already on your profile and linked to their round are not listed here."
+            maybe_same: "You already have %time% on this puzzle from the days of this event. If it is the same solve, link it."
+            maybe_same_untimed: "You already have a result without a time on this puzzle from the days of this event. If it is the same solve, link it."
+            link: "Link it"
+            all_added: "All your times are on your profile"
+            none: "No official times of yours here yet"
+            none_text: "They show here once the organiser publishes the results and you are connected to your name."
+            event_page: "Open the event page"
+            with: "with %names%"
     challenge:
         nav_label: "Ranking"
         overall: "Whole round"
@@ -6894,16 +6910,47 @@ registration_question:
         nobody: "Nobody: its rounds are gone"
         answers: "{1}1 answer|[0,Inf[%count% answers"
         no_answers: "No answers"
+        preview: "See the form as people see it"
         see_answers: "See the answers"
         move_up: "Move up"
         move_down: "Move down"
         needs_date: "Your event has no date yet. We ask your questions once it has one, because we delete the answers 60 days after the event."
         until: "People can change their answers until"
-        until_empty: "The day the event begins"
         until_help: "Empty: until the event begins."
         aside: "No longer asked"
         aside_help: "The answers people gave are still in the participants sheet."
         ask_again: "Ask it again"
+    start:
+        title: "What do you want to ask?"
+        help: "An idea fills in the question for you. You can change everything before you save it."
+        own: "A question in your own words"
+        own_help: "Start with an empty form"
+        more: "More ideas"
+    preview:
+        help: "This is how people see your questions when they register. Nothing you write here is sent."
+        nothing: "Nobody is asked anything right now."
+        back: "Back to your questions"
+    idea:
+        team_or_partner:
+            label: "Name of your team or partner"
+            help: "So we know who belongs together."
+            use: "To put pairs and teams together"
+        comment:
+            label: "A comment for the organisers"
+            use: "Room for anything people want to tell you"
+        usual_time:
+            label: "Your usual time for 500 pieces"
+            help: "A rough guess is enough, for example 1 hour 30 minutes."
+            use: "For the starting groups"
+        name_on_certificate:
+            label: "Name on the certificate or badge"
+            use: "When it differs from the name on the site"
+        sit_near:
+            label: "Who would you like to sit near?"
+            use: "For the seating plan"
+        heard_about:
+            label: "Where did you hear about us?"
+            use: "So you know where to announce the next event"
     delete:
         question: "Delete “%question%”?"
         with_answers: "{1}Its 1 answer is deleted too. This cannot be undone.|[0,Inf[Its %count% answers are deleted too. This cannot be undone."
@@ -10663,6 +10710,7 @@ participants_sheet_server:
         team_size_off: "%team% has 1 person - %round% expects %expected% per pair/team.|%team% has %count% people - %round% expects %expected% per pair/team."
         waitlisted_member: "%name% is on the waitlist - placed in %round% for when they get a spot."
         waiting_gets_place: "%name% was waiting for a spot and has one in %round% now. No e-mail goes out."
+        place_not_moved_back: "The link is taken back. A place that had gone along with it stays where it is - move it by hand."
     invalid:
         not_a_list: "These changes could not be read - reload the page and make them again."
         too_many_groups: "Too many changes at once - make them in smaller steps."
@@ -20037,6 +20085,7 @@ participant_claim_link:
         other_paid: "Your paid registration as %other% will be let go of."
         release_paid_confirm: "Yes, let go of my paid registration once the organiser confirms this name is mine"
         switch: "Switch to %name%"
+        stay: "Stay %name%"
     flash:
         linked: "Linked - this name on the participant list is you now."
         already_yours: "You are linked to this name already."
@@ -20093,7 +20142,16 @@ participant_linking:
         approved: "approved"
         join_link: "join link"
         join_invite: "accepted a team request"
+    rounds:
+        gives_back: "{1}You give back your round still ahead: %rounds%.|[0,Inf[You give back your rounds still ahead: %rounds%."
+        gives_back_once_confirmed: "{1}Once the organiser confirms, you give back your round still ahead: %rounds%.|[0,Inf[Once the organiser confirms, you give back your rounds still ahead: %rounds%."
+        others_keep_theirs: "Whoever you play with keeps their spot."
+        choose_again: "You can choose rounds again under the new name while registration is open."
+        choose_again_if_free: "You can choose rounds again under the new name while registration is open and there is a free spot."
+        only_the_organiser: "{1}You can't choose this round again yourself, only the organiser can put you back.|[0,Inf[You can't choose these rounds again yourself, only the organiser can put you back."
+        referee_enters: "{1}%rounds% is running: if you change now, the referee enters your time.|[0,Inf[%rounds% are running: if you change now, the referee enters your times."
     flash:
+        rounds_changed: "Your rounds have changed since you opened the page. Check what you give back, then confirm again."
         requested: "Sent - the organiser will confirm it."
         dispute_sent: "This name is linked to another profile. We asked the organiser to check it."
         ask_organiser: "Please ask the organiser to link you."

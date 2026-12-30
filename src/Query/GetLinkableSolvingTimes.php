@@ -7,8 +7,10 @@ namespace SpeedPuzzling\Web\Query;
 use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Result;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\LinkableSolvingTime;
+use SpeedPuzzling\Web\Results\LooseSolvingTime;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 
 /**
@@ -48,13 +50,46 @@ readonly final class GetLinkableSolvingTimes
             return 0;
         }
 
+        $count = $this->likelyFromEvent('COUNT(*)', $playerId, $eventPuzzleIds, $dayFrom, $dayTo)->fetchOne();
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
+
+    /**
+     * The results countLikelyFromEvent() counts on these puzzles of the event, latest first - a player's own list of
+     * official times (OwnOfficialTimes) offers to link such a result instead of adding the official one beside it.
+     *
+     * @param non-empty-list<string> $eventPuzzleIds
+     * @return list<LooseSolvingTime>
+     */
+    public function likelyOnPuzzles(string $playerId, array $eventPuzzleIds, DateTimeImmutable $dayFrom, DateTimeImmutable $dayTo): array
+    {
+        if (Uuid::isValid($playerId) === false) {
+            return [];
+        }
+
+        /** @var list<array{puzzle_id: string, puzzling_type: string, seconds_to_solve: null|int|string}> $rows */
+        $rows = $this->likelyFromEvent('pst.puzzle_id, pst.puzzling_type, pst.seconds_to_solve', $playerId, $eventPuzzleIds, $dayFrom, $dayTo, 'ORDER BY COALESCE(pst.finished_at, pst.tracked_at) DESC, pst.id DESC')->fetchAllAssociative();
+
+        return array_map(static fn (array $row): LooseSolvingTime => new LooseSolvingTime(
+            puzzleId: strtolower($row['puzzle_id']),
+            puzzlingType: PuzzlingType::from($row['puzzling_type']),
+            seconds: $row['seconds_to_solve'] !== null ? (int) $row['seconds_to_solve'] : null,
+        ), $rows);
+    }
+
+    /**
+     * @param list<string> $eventPuzzleIds
+     */
+    private function likelyFromEvent(string $columns, string $playerId, array $eventPuzzleIds, DateTimeImmutable $dayFrom, DateTimeImmutable $dayTo, string $order = ''): Result
+    {
         $days = self::DAYS;
         $solvedDay = 'CAST(COALESCE(pst.finished_at, pst.tracked_at) AS DATE)';
         $window = $eventPuzzleIds !== []
             ? "pst.puzzle_id IN (:puzzleIds) AND {$solvedDay} BETWEEN CAST(:dayFrom AS DATE) AND CAST(:dayTo AS DATE) + {$days}"
             : "{$solvedDay} BETWEEN CAST(:dayFrom AS DATE) AND CAST(:dayTo AS DATE)";
 
-        $count = $this->database->fetchOne(<<<SQL
+        return $this->database->executeQuery(<<<SQL
 WITH mine AS (
     SELECT pst.id
     FROM puzzle_solving_time pst
@@ -66,7 +101,7 @@ WITH mine AS (
     INNER JOIN puzzle_solving_time pst ON pst.puzzling_team_id = member.team_id
     WHERE member.player_id = :playerId
 )
-SELECT COUNT(*)
+SELECT {$columns}
 FROM mine
 INNER JOIN puzzle_solving_time pst ON pst.id = mine.id
 WHERE pst.created_via IS DISTINCT FROM 'event_import'
@@ -76,14 +111,13 @@ WHERE pst.created_via IS DISTINCT FROM 'event_import'
     AND pst.finished_at_precision IS NULL
     AND {$window}
     AND NOT EXISTS (SELECT 1 FROM waiting_event_link w WHERE w.puzzle_solving_time_id = pst.id)
+{$order}
 SQL, [
             'playerId' => $playerId,
             'puzzleIds' => $eventPuzzleIds !== [] ? $eventPuzzleIds : ['00000000-0000-0000-0000-000000000000'],
             'dayFrom' => $dayFrom->format('Y-m-d'),
             'dayTo' => $dayTo->format('Y-m-d'),
         ], ['puzzleIds' => ArrayParameterType::STRING]);
-
-        return is_numeric($count) ? (int) $count : 0;
     }
 
     /**

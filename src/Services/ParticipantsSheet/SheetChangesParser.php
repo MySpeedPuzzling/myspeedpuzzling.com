@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Value\SheetChange;
 use SpeedPuzzling\Web\Value\SheetChangeField;
 use SpeedPuzzling\Web\Value\SheetChangeGroup;
 use SpeedPuzzling\Web\Value\SheetChangeOp;
+use SpeedPuzzling\Web\Value\SheetUndoneGroup;
 
 /**
  * Reads a participants sheet change set (ApplyParticipantSheetChangesController) into values:
@@ -107,7 +108,7 @@ final readonly class SheetChangesParser
                 $parsedChanges[] = self::change($change);
             }
 
-            $parsed[] = new SheetChangeGroup($groupId, $parsedChanges);
+            $parsed[] = new SheetChangeGroup($groupId, $parsedChanges, self::undoes($group));
         }
 
         return [
@@ -115,6 +116,22 @@ final readonly class SheetChangesParser
             'dryRun' => $dryRun,
             'groups' => $parsed,
         ];
+    }
+
+    /**
+     * The step an undo takes back (`{changeset, group}`) - left out by every other group, and by pages opened before there was one
+     *
+     * @param array<mixed> $group
+     */
+    private static function undoes(array $group): null|SheetUndoneGroup
+    {
+        $undoes = $group['undoes'] ?? null;
+
+        if (!is_array($undoes) || !is_string($undoes['changeset'] ?? null) || !Uuid::isValid($undoes['changeset']) || !is_string($undoes['group'] ?? null)) {
+            return null;
+        }
+
+        return new SheetUndoneGroup(strtolower($undoes['changeset']), $undoes['group']);
     }
 
     /**

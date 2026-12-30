@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\RegistrationQuestions;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\FormData\RegistrationQuestionFormData;
 use SpeedPuzzling\Web\Message\AddRegistrationQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestionIdea;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -20,6 +21,14 @@ final class AddRegistrationQuestionController extends AbstractRegistrationQuesti
     {
         $event = $this->event($competitionId);
         $data = new RegistrationQuestionFormData();
+        $idea = RegistrationQuestionIdea::tryFrom($request->query->getString('idea'));
+
+        if ($idea !== null) {
+            $data->kind = $idea->kind();
+            $data->label = $this->translator->trans($idea->labelKey());
+            $data->help = $idea->helpKey() !== null ? $this->translator->trans($idea->helpKey()) : null;
+        }
+
         $form = $this->form($event, $data, isNew: true);
         $form->handleRequest($request);
 

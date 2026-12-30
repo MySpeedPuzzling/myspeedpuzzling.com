@@ -815,6 +815,20 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   the same day). Once in each part of the page is enough, and the card is the place to act. An event's own page did not change.
 - **Why this one:** ours; reason not recorded. **Lost:** on a long event you go to the round, or tap its name, to see its date.
 
+### "Your official times" of an event (30 December, decided by the coordinator, being built)
+
+- **What:** a card on the event's page says how many of your official times are not on your profile yet and opens a list of them,
+  each with "Add to my profile". After connecting to a name you land on that list. On a round's page your own time stands above
+  the puzzles, with the same button.
+- **The problem:** somebody connected weeks after the first round had to open each round's page to find the button. On a round
+  with ten puzzles ten buttons "Add my time" stood above their own row, and people tapped one of those and typed the time by hand.
+- **Beside "Link my results":** two cards, each only when it has something to show. One is about the event's times, the other
+  about yours, and one card for both would need two numbers and two buttons.
+- **A time that may be the same solve** says "Link it" first and "Add to my profile" second and white: adding it again would put
+  one solve on the profile twice. The seconds do not decide, because people time themselves a little differently.
+- **Turned down:** the place in each row (it needs everybody's results for a handful of rows); a time that only carries your name
+  (you judge that better on the round's page, where the whole table is).
+
 ### An online event's Overview, for its host (`onover`, 28 December, being built)
 
 - **What:** two cards under the tabs. The control room, with the time of the next round big; and the join link with how many

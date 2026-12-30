@@ -42,13 +42,16 @@
                     {% endfor %}
                 </ul>
             {% endif %}
-            <div class="mng-card-foot">
+            <div class="mng-card-foot mng-card-foot--links">
                 {% if not competition.registrationManaged %}
                     <p class="mb-0 mng-card-sub" data-own-questions-later>{{ 'registration_question.settings.save_first'|trans }}</p>
                 {% elseif asked|length >= most %}
                     <p class="mb-0 mng-card-sub">{{ 'registration_question.settings.enough'|trans({'%limit%': most}) }}</p>
                 {% else %}
-                    <a href="{{ path('add_registration_question', {competitionId: competition.id}) }}" class="mng-quiet" data-add-own-question>{{ own_icon('plus', 'line', 'bi') }}{{ 'registration_question.settings.add'|trans }}</a>
+                    <a href="{{ path('choose_registration_question', {competitionId: competition.id}) }}" class="mng-quiet" data-add-own-question>{{ own_icon('plus', 'line', 'bi') }}{{ 'registration_question.settings.add'|trans }}</a>
+                {% endif %}
+                {% if asked is not empty and competition.asksOwnRegistrationQuestions %}
+                    <a href="{{ path('preview_registration_questions', {competitionId: competition.id}) }}" class="mng-quiet" data-preview-own-questions><i class="bi bi-eye" aria-hidden="true"></i>{{ 'registration_question.settings.preview'|trans }}</a>
                 {% endif %}
                 {% if competition.registrationManaged and answers is not empty %}
                     <a href="{{ path('participants_sheet', {competitionId: competition.id}|merge(here)) }}" class="mng-quiet">{{ own_icon('participants', 'line', 'bi') }}{{ 'registration_question.settings.see_answers'|trans }}</a>
@@ -59,11 +62,41 @@
             {% set needs_date %}{{ 'registration_question.settings.needs_date'|trans }} <a href="{{ path('edit_competition', {competitionId: competition.id}|merge(here)) }}">{{ 'guest_registration.settings.add_date'|trans }}</a>{% endset %}
             {{ include('organizer/_form_fact.html.twig', {words: needs_date, attributes: {'data-own-questions-need-date': ''}}, with_context: false) }}
         {% endif %}
+        {% set aside = questions|filter(one => one.question.isAside) %}
+        {% if aside is not empty %}
+            <div class="mng-card mng-card--list mt-3" id="registration-questions-aside">
+                <div class="mng-card-head"><div><h3 class="mng-card-title">{{ 'registration_question.settings.aside'|trans }}</h3><p class="mng-card-sub mb-0">{{ 'registration_question.settings.aside_help'|trans }}</p></div></div>
+                <ul class="mng-list">
+                    {% for one in aside %}
+                        {% set count = answers[one.question.id]|default(0) %}
+                        {% set words = registration_question_label(one) %}
+                        {% set ids = {competitionId: competition.id, questionId: one.question.id} %}
+                        <li class="mng-row" data-own-question-aside="{{ one.question.id }}">
+                            <div class="mng-row-main">
+                                <div class="mng-row-title">{{ words }}</div>
+                                <ul class="mng-facts mng-facts--small"><li>{{ count > 0 ? 'registration_question.settings.answers'|trans({'%count%': count}) : 'registration_question.settings.no_answers'|trans }}</li></ul>
+                            </div>
+                            <div class="mng-row-aside">
+                                <button type="submit" form="own-question-order" formaction="{{ path('put_registration_question_aside', ids) }}" class="mng-quiet" name="aside" value="0">{{ 'registration_question.settings.ask_again'|trans }}<span class="visually-hidden">: {{ words }}</span></button>
+                                {{ include('organizer/_delete.html.twig', {
+                                    form: 'own-question-order',
+                                    action: path('delete_registration_question', ids),
+                                    question: 'registration_question.delete.question'|trans({'%question%': words}),
+                                    text: count > 0 ? 'registration_question.delete.with_answers'|trans({'%count%': count}) : 'registration_question.delete.without_answers'|trans,
+                                    label: 'registration_question.delete.button'|trans,
+                                    button_class: 'mng-quiet mng-quiet--danger',
+                                }, with_context: false) }}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
         {% if form.answersUntil is defined %}
             <div class="mng-card mng-form-card mt-3" id="registration-answers-until">
                 <div class="field">
                     {{ form_label(form.answersUntil) }}
-                    {{ form_widget(form.answersUntil, {attr: {class: 'form-control date-picker', placeholder: 'registration_question.settings.until_empty'|trans, 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y"}'}}) }}
+                    {{ form_widget(form.answersUntil, {attr: {class: 'form-control date-picker', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y"}'}}) }}
                     {{ form_help(form.answersUntil) }}
                     {{ form_errors(form.answersUntil) }}
                 </div>

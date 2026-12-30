@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Query\GetEditionRounds;
 use SpeedPuzzling\Web\Query\GetPublishedRoundResults;
 use SpeedPuzzling\Web\Results\EditionRoundDetail;
@@ -358,6 +359,61 @@ final class GetPublishedRoundResultsTest extends KernelTestCase
         ], self::states($this->results(OfficialResultsFixture::ROUND_GROUP_A)));
     }
 
+    /**
+     * An unfinished result is the player's result of the round as well: nothing is offered beside it, whatever the
+     * organiser wrote down
+     */
+    public function testAnUnfinishedResultInTheRoundIsOnTheProfile(): void
+    {
+        $this->viewAs(PlayerFixture::PLAYER_ADMIN);
+        $this->addUnfinished(self::ADMIN_USER_ID, 700);
+
+        self::assertSame([
+            OfficialResultsFixture::ENTRY_A_ANNA => OfficialEntryProfileState::OnProfile,
+            OfficialResultsFixture::ENTRY_A_BEN => null,
+            OfficialResultsFixture::ENTRY_A_CARA => null,
+            OfficialResultsFixture::ENTRY_A_DAN => null,
+        ], self::states($this->results(OfficialResultsFixture::ROUND_GROUP_A)));
+    }
+
+    /**
+     * Two unfinished rows of the viewer's name nobody is linked to: theirs is the one with their pieces placed
+     */
+    public function testAnUnfinishedResultMarksTheEntryWithItsPieces(): void
+    {
+        foreach ([OfficialResultsFixture::PARTICIPANT_CARA, OfficialResultsFixture::PARTICIPANT_DAN] as $participantId) {
+            $this->renameParticipant($participantId, 'Michael Johnson');
+            $this->database->executeStatement("UPDATE competition_participant SET country = 'de' WHERE id = :id", ['id' => $participantId]);
+        }
+
+        $this->database->executeStatement(
+            'UPDATE competition_participant_round SET result_seconds = NULL, result_pieces_placed = 700 WHERE id = :id',
+            ['id' => OfficialResultsFixture::ENTRY_A_CARA],
+        );
+        $this->viewAs(PlayerFixture::PLAYER_WITH_FAVORITES);
+        $states = fn (): array => array_intersect_key(
+            self::states($this->results(OfficialResultsFixture::ROUND_GROUP_A)),
+            [OfficialResultsFixture::ENTRY_A_CARA => true, OfficialResultsFixture::ENTRY_A_DAN => true],
+        );
+        self::assertEquals([
+            OfficialResultsFixture::ENTRY_A_CARA => OfficialEntryProfileState::Offer,
+            OfficialResultsFixture::ENTRY_A_DAN => OfficialEntryProfileState::Offer,
+        ], $states());
+
+        $timeId = $this->addUnfinished(PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID, 850);
+        self::assertEquals([
+            OfficialResultsFixture::ENTRY_A_CARA => null,
+            OfficialResultsFixture::ENTRY_A_DAN => OfficialEntryProfileState::OnProfile,
+        ], $states());
+
+        // Of the event, in no round: the row with its pieces links it, never adds it a second time
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET competition_round_id = NULL WHERE id = :id', ['id' => $timeId]);
+        self::assertEquals([
+            OfficialResultsFixture::ENTRY_A_CARA => OfficialEntryProfileState::Offer,
+            OfficialResultsFixture::ENTRY_A_DAN => OfficialEntryProfileState::LinkToRound,
+        ], $states());
+    }
+
     public function testATimeTheViewerTookPartInCountsToo(): void
     {
         $this->publish(OfficialResultsFixture::ROUND_PAIRS);
@@ -496,6 +552,27 @@ final class GetPublishedRoundResultsTest extends KernelTestCase
             firstAttempt: false,
             unboxed: false,
         ));
+    }
+
+    private function addUnfinished(string $userId, int $piecesPlaced): string
+    {
+        $timeId = Uuid::uuid7();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddUnfinishedPuzzleSolvingTime(
+            timeId: $timeId,
+            userId: $userId,
+            puzzleId: PuzzleFixture::PUZZLE_1000_05,
+            competitionId: OfficialResultsFixture::COMPETITION_RESULTS_CUP,
+            piecesPlaced: $piecesPlaced,
+            totalTime: null,
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: [],
+            finishedAt: null,
+            firstAttempt: false,
+            unboxed: false,
+        ));
+
+        return $timeId->toString();
     }
 
     /**

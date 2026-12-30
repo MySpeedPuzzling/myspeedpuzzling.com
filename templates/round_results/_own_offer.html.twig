@@ -1,0 +1,32 @@
+{#-
+    The first thing of a round's page for somebody whose own result is not on their profile: that result, with the button of
+    their row below. Above the puzzles, each of which has "Add my time" for a time typed by hand - on a round of many
+    puzzles those stood first and people typed a time the page already knew. One card: a row for each puzzle of a `pick` round.
+    Where they have typed that solve themselves already, the row says so and links first, as on the list "Your official times".
+
+    Prints nothing for everybody else, on the event's page (inline results: the card "Your official times" is there) and on
+    an online event, whose pages stay as they are until March 2027 (docs/TODO.md). Expects event and own_offers
+    (list<OwnOfficialTime>, OwnOfficialTimes::onRoundPage(), from the round page's controllers only)
+-#}
+{%- set offers = own_offers ?? [] -%}
+{%- if offers is not empty -%}
+<div class="card px-3 py-2 mb-3" data-official-own-offers>
+    {% if offers|length > 1 %}<div class="text-muted">{{ 'round_results.official.own.line_several'|trans }}</div>{% endif %}
+    {% for own in offers %}
+        <div class="d-flex flex-wrap align-items-center gap-2{{ offers|length > 1 ? ' py-2' }}{{ loop.first ? '' : ' border-top' }}" data-official-own-offer>
+            <span class="d-flex flex-grow-1 align-items-baseline justify-content-between gap-3" style="flex-basis: 15rem;">
+                <span>
+                    {%- if offers|length == 1 %}<span class="text-muted">{{ ('round_results.official.own.' ~ (own.seconds is not null ? 'line_time' : 'line_result'))|trans }}</span> {% endif -%}
+                    <span class="fw-semibold">{{ own.puzzleName }}</span>
+                </span>
+                <span class="fw-semibold text-nowrap">{{ include('own_official_times/_result.html.twig', {time: own}, with_context = false) }}</span>
+            </span>
+            {% if own.maybeTheSame is not null -%}
+                <span class="w-100 small text-muted" data-maybe-the-same>{{ include('own_official_times/_maybe_same.html.twig', {time: own}, with_context = false) }}</span>
+                {{ include('own_official_times/_link_button.html.twig', {competition_id: event.id}, with_context = false) }}
+            {% endif -%}
+            {{ include('own_official_times/_add_button.html.twig', {time: own, competition_id: event.id, second: own.maybeTheSame is not null, mark: 'data-official-own-offer-action'}, with_context = false) }}
+        </div>
+    {% endfor %}
+</div>
+{%- endif -%}

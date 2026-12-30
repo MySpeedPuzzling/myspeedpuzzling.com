@@ -115,4 +115,7 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   (`RegistrationAnswersOfEvent::of()`). What it adds to the sheet's state or version stays away at an event without questions.
   They correct them by the sheet's change `answer` (`SheetAnswerValue` and its twin `answer_values.js`: change both): `RegistrationQuestion::read()` decides
   as on the person's page, a new kind of question says how it is edited in `ParticipantsSheetQuestion`, and no receipt, log or message keeps the answer.
+- **Taking over another name of the event** (`participant-linking.md` "Rounds when somebody takes over another name"): rounds ahead are given
+  back, the place in a begun round goes along as the same entry (`RoundsGoingAlong`), a recorded result never moves. Which round is which says
+  only `GetRoundsUnderAnotherName`; a new way to take over a name shows `Component\RoundsGivenBack` in its form and passes `ToldRounds` on.
 - A new form that registers somebody: its path into `RegistrationSentryScrubber`, its message into `GenericObjectSerializer`.

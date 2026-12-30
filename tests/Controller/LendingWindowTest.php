@@ -51,8 +51,15 @@ final class LendingWindowTest extends WebTestCase
 
     /**
      * A code nobody has and one's own: said under the field, on the page as in the window. A flash is lost behind the window,
-     * it closed without a word and nothing was saved
+     * it closed without a word and nothing was saved. Nothing is checked while somebody types, so all of it is refused here,
+     * and nothing typed is lost
      */
+    #[TestWith(['/en/lend/' . PuzzleFixture::PUZZLE_500_02, 'lend_puzzle_form[borrowerCode]', '', 'Write who you lend to: a player code or a name.'], 'lend, nobody')]
+    #[TestWith(['/en/lend/' . PuzzleFixture::PUZZLE_500_02, 'lend_puzzle_form[borrowerCode]', 'A', 'Write who you lend to: a player code or a name.'], 'lend, one letter')]
+    #[TestWith(['/en/borrow/' . PuzzleFixture::PUZZLE_500_02, 'borrow_puzzle_form[ownerCode]', '', 'Write who lends it to you: a player code or a name.'], 'borrow, nobody')]
+    #[TestWith(['/en/borrow/' . PuzzleFixture::PUZZLE_500_02, 'borrow_puzzle_form[ownerCode]', 'A', 'Write who lends it to you: a player code or a name.'], 'borrow, one letter')]
+    #[TestWith(['/en/pass-puzzle/' . LentPuzzleFixture::LENT_02, 'pass_lent_puzzle_form[newHolderCode]', '', 'Write who gets it next: a player code or a name.'], 'pass on, nobody')]
+    #[TestWith(['/en/pass-puzzle/' . LentPuzzleFixture::LENT_02, 'pass_lent_puzzle_form[newHolderCode]', 'A', 'Write who gets it next: a player code or a name.'], 'pass on, one letter')]
     #[TestWith(['/en/lend/' . PuzzleFixture::PUZZLE_500_02, 'lend_puzzle_form[borrowerCode]', '#ZZZZZZ', self::NOBODY], 'lend, a code nobody has')]
     #[TestWith(['/en/lend/' . PuzzleFixture::PUZZLE_500_02, 'lend_puzzle_form[borrowerCode]', self::OWN_CODE, 'You cannot lend a puzzle to yourself.'], 'lend, own code')]
     #[TestWith(['/en/borrow/' . PuzzleFixture::PUZZLE_500_02, 'borrow_puzzle_form[ownerCode]', '#ZZZZZZ', self::NOBODY], 'borrow, a code nobody has')]
@@ -76,9 +83,10 @@ final class LendingWindowTest extends WebTestCase
             $crawler = $browser->submit($form, [], $server);
             self::assertResponseStatusCodeSame(422);
             self::assertSame($why, $crawler->filter('.field .invalid-feedback')->text());
-            self::assertSame($code, $crawler->filter("input[name=\"{$field}\"]")->attr('value'), 'what was typed stays');
+            self::assertSame($code, (string) $crawler->filter("input[name=\"{$field}\"]")->attr('value'), 'what was typed stays');
             $form->has("{$formName}[notes]") && self::assertSame('Two corners are bent', $crawler->filter("textarea[name=\"{$formName}[notes]\"]")->text());
-            $server !== [] && self::assertCount(1, $crawler->filter('turbo-frame#modal-frame form'), 'the window stays');
+            // A changed field draws nothing anew: the server would forget the refused code, whose marks go with their own field
+            $server !== [] && self::assertCount(1, $crawler->filter('turbo-frame#modal-frame form[data-model="norender|*"][data-controller="refused-field"]'), 'the window stays');
         }
 
         self::assertSame($before, $loans());

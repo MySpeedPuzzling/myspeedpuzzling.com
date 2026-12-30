@@ -378,7 +378,7 @@ for what only tells something. "On" always has a second sign, and the word stays
 - **Labels** say what a thing is, in one or two words: a grey line is a fact, a coral line is about you, solid coral is new for you. No
   green, orange or blue; only a result's 1st try and Unboxed keep a colour. → [labels.md](docs/design-system/labels.md)
 - **Form fields:** the name above, a white box with a `field-edge` line, a star or "optional" only where a form has both. The error says
-  what to do. A form ends with the main button, the way out beside or below it and Delete apart; on a page no bar that stays.
+  what to do; a refused form shows its topmost mistake by itself. A form ends with the main button, the way out beside or below it and Delete apart; on a page no bar that stays.
   → [forms.md](docs/design-system/forms.md)
 - **Numbers** before a list are one white card, yours first on pale coral. → [numbers.md](docs/design-system/numbers.md)
 - **Progress** is one bar with its number beside it, coral when it is about you, else grey. → [progress.md](docs/design-system/progress.md)

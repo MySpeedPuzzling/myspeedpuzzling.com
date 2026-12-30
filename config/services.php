@@ -424,6 +424,8 @@ return static function (ContainerConfigurator $configurator): void {
             __DIR__ . '/../src/Services/ParticipantImport/Plan/',
             // one planning run of SheetChangesPlanner / RoundPeopleCopyPlanner and their results - not services
             __DIR__ . '/../src/Services/ParticipantsSheet/Plan/',
+            // what an approval in the sheet left behind, read for its undo by ApprovalUndo - not services
+            __DIR__ . '/../src/Services/ParticipantsSheet/Undo/{ApprovalBefore,KeptApproval}.php',
             // what a prediction reconstruction makes, built by ReconstructionScopeProvider - not a service
             __DIR__ . '/../src/Services/PuzzleIntelligence/ReconstructionScope.php',
             // the counters of one suspicious time scan, created per run by its handler - not a service

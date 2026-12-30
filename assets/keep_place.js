@@ -2,6 +2,8 @@
 // boxes that scroll inside it (`data-keep-scroll`) and the focus. Everything is found again by its id.
 // The frame needs `overflow-anchor: none`: else Chrome holds on to a line that is gone and moves the page by hundreds of pixels.
 
+import { KEYBOARD_UP } from './native_keyboard_keep.js';
+
 /**
  * @param {Element} frame
  * @param {string|null} changed the id of the control changed last
@@ -51,7 +53,19 @@ export function putBack(frame, place) {
     }
 }
 
+/** Where the page's own bars end, 0 where it has none */
+export function endOfBars(win) {
+    const root = win.getComputedStyle(win.document.documentElement);
+    const height = (name) => Number.parseFloat(root.getPropertyValue(name)) || 0;
+
+    return height('--header-height') + height('--compact-bar-height');
+}
+
 const LATE_PICTURE_MS = 3000;
+
+// Only one of the two below holds the page: what is held by holdInPlace(), and the end of what holdStill() still watches
+let held = null;
+let stopWatching = () => {};
 
 const scrollerOf = (element) => {
     const { ownerDocument: page } = element;
@@ -85,7 +99,10 @@ export function holdStill(place, change) {
         seen = bottom > 0 && top < view.innerHeight ? focused : null;
     }
 
-    if (seen === null && place.getBoundingClientRect().bottom < 0) {
+    const scroller = scrollerOf(place);
+
+    // Behind the page's header nobody sees it either
+    if (seen === null && place.getBoundingClientRect().bottom < (scroller === page.scrollingElement ? endOfBars(view) : 0)) {
         const middle = page.elementFromPoint(view.innerWidth / 2, view.innerHeight / 2);
         seen = isBelow(middle) ? middle : null;
     }
@@ -96,7 +113,14 @@ export function holdStill(place, change) {
         return;
     }
 
-    const scroller = scrollerOf(place);
+    // A refused form is being finished: its mistake keeps its place, and with it what is here
+    if (held !== null && scroller === page.scrollingElement) {
+        change();
+
+        return;
+    }
+
+    stopWatching();
     const before = seen.getBoundingClientRect().top;
     scroller.style.setProperty('overflow-anchor', 'none');
     change();
@@ -125,6 +149,101 @@ export function holdStill(place, change) {
     });
     watcher.observe(place);
     view.setTimeout(() => watcher.disconnect(), LATE_PICTURE_MS);
+    stopWatching = () => watcher.disconnect();
 
-    view.requestAnimationFrame(() => view.requestAnimationFrame(() => scroller.style.removeProperty('overflow-anchor')));
+    view.requestAnimationFrame(() => view.requestAnimationFrame(() => {
+        if (held === null || scroller !== page.scrollingElement) {
+            scroller.style.removeProperty('overflow-anchor');
+        }
+    }));
+}
+
+const BY_A_PERSON = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
+const PICKER = '[data-controller~="symfony--ux-autocomplete--autocomplete"]';
+
+/** The limit. Most pages are finished long before */
+const HELD_MS = 3000;
+
+/** Finished, and nothing has moved for this long: a built picker gets its first values and their picture a moment later */
+const STANDS_MS = 200;
+
+/** What stands above `place` is still being built: a picker without its list or waiting for it, a picture on its way */
+const isBeingFinished = (place) => {
+    const isAbove = (element) => (place.compareDocumentPosition(element) & 2) !== 0 && !element.contains(place);
+    const isOpen = (element) => (element.matches(PICKER) ? !element.tomselect : element.matches('.ts-wrapper') || (!element.complete && element.getClientRects().length > 0));
+
+    return [...(place.closest('form') ?? place.ownerDocument).querySelectorAll(`${PICKER}, .ts-wrapper.loading, img`)]
+        .some((element) => isAbove(element) && isOpen(element));
+};
+
+/**
+ * The page was just moved to `place` (the mistake of a refused form) and is not finished yet: `place` keeps its height on
+ * the screen until it is. Not left to the browser: Safari 27 holds on to a line only while what is above it grows, not while
+ * it shrinks. It ends at once, and moves nothing any more, when
+ * - somebody touches the page, turns the wheel or presses a key,
+ * - the page scrolls by itself: on the iPhone it rolls on long after the finger is gone,
+ * - the focus goes to something else, or the keyboard opens.
+ *
+ * @param {Element} place
+ */
+export function holdInPlace(place) {
+    letGo();
+    stopWatching();
+
+    const { ownerDocument: page } = place;
+    const view = page.defaultView;
+    const { style } = page.documentElement;
+    const heightSeen = () => view.visualViewport?.height ?? view.innerHeight;
+    const { top } = place.getBoundingClientRect();
+    const height = heightSeen();
+    const until = Date.now() + HELD_MS;
+    let left = view.scrollY;
+    let stands = Date.now();
+    let frame = null;
+
+    const look = () => {
+        const isTaken = Math.abs(view.scrollY - left) > 1 || height - heightSeen() > KEYBOARD_UP;
+
+        if (isTaken || !place.isConnected || Date.now() > until) {
+            letGo();
+
+            return;
+        }
+
+        const moved = place.getBoundingClientRect().top - top;
+
+        if (Math.abs(moved) >= 1) {
+            // To a position, not by a distance: WebKit on iOS 26 moves twice with scrollBy
+            view.scrollTo({ top: view.scrollY + moved, left: 0, behavior: 'instant' });
+            left = view.scrollY;
+            stands = Date.now();
+        } else if (isBeingFinished(place)) {
+            stands = Date.now();
+        } else if (Date.now() - stands > STANDS_MS) {
+            letGo();
+
+            return;
+        }
+
+        frame = view.requestAnimationFrame(look);
+    };
+    const onFocus = ({ target }) => place.contains(target) || letGo();
+
+    held = () => {
+        view.cancelAnimationFrame(frame);
+        style.overflowAnchor = '';
+        BY_A_PERSON.forEach((name) => view.removeEventListener(name, letGo, true));
+        page.removeEventListener('focusin', onFocus);
+    };
+    style.overflowAnchor = 'none';
+    BY_A_PERSON.forEach((name) => view.addEventListener(name, letGo, { capture: true, passive: true }));
+    page.addEventListener('focusin', onFocus);
+    frame = view.requestAnimationFrame(look);
+}
+
+/** Nothing is held any more */
+export function letGo() {
+    const end = held;
+    held = null;
+    end?.();
 }

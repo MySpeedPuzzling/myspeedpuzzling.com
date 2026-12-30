@@ -349,7 +349,7 @@
 .ss-row {
     display: flex;
     align-items: center;
-    gap: .75rem;
+    gap: 1rem;
     min-height: 3.25rem;
     padding: .5rem 0;
     color: var(--ss-ink);
@@ -361,7 +361,7 @@
 
     .lb-avatar {
         flex: none;
-        margin-right: 0;
+        margin: 0 calc((2.75rem - 34px) / 2); // in the middle of the other rows' picture, so the names stand in one line
     }
 
     .search-highlight {
@@ -377,7 +377,7 @@
 .ss-row > .puzzle-row.puzzle-row-compact {
     flex: 1;
     min-width: 0;
-    column-gap: .5rem;
+    column-gap: calc(3.75rem - 48px); // the other rows' picture (2.75rem) and gap (1rem), the puzzle's picture is 48 px
     padding: 0;
 
     .puzzle-row-name {
@@ -395,8 +395,8 @@
     }
 
     .box-choice-picture {
-        width: 3rem;
-        height: 3rem;
+        width: 48px;
+        height: 48px;
     }
 }
 
@@ -412,7 +412,7 @@
     align-items: center;
     column-gap: .375rem;
     min-height: 2.75rem;
-    margin: -.375rem 0 .25rem 3.5rem; // the picture (3rem) and the gap
+    margin: -.375rem 0 .25rem 3.75rem; // the picture and the gap
     color: var(--ss-muted);
     font-size: .8125rem;
     text-decoration: none;
@@ -495,8 +495,7 @@
     color: var(--ss-faint);
     font-size: 1.15rem;
 
-    img,
-    .ss-thumb-img {
+    img {
         width: 100%;
         height: 100%;
         object-fit: cover;

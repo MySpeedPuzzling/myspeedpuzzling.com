@@ -16,8 +16,9 @@ Related: [social-sign-in.md](social-sign-in.md) (the verified https callback use
   one redirect to the Hub or a guest's welcome page - the App Store's in-app event "Puzzled 2026" links there,
   2026-12-19; Android from 1.3.0, iPhone every version through the server's AASA), and "Your registration" of an event
   (`my_registration`, linked by the registration e-mails; Android from 1.5.0, iPhone every version; the personal link of
-  somebody without an account stays in the browser, its address is the secret). Every other link keeps opening in the
-  browser.
+  somebody without an account stays in the browser, its address is the secret), and a player's Results
+  (`player_results`, tab Community like the profile) and a box with several puzzles (`puzzle_box`, tab Puzzles; both Android from
+  1.5.0, iPhone every version). Every other link keeps opening in the browser.
 - **Quick actions** (long press on the app icon): Add time, Stopwatch, Scan, Search. The **quick-add widget** triggers
   the first three the same way (widget.md "Quick-add widget", 2026-12-15).
 - Both open on the app's own site, in a tab the server names.

@@ -939,6 +939,37 @@ async function run(input) {
             out.order = [...w.document.querySelectorAll('[data-row]')].map((row) => row.textContent.trim());
             break;
         }
+        // The fresh page has the component as a placeholder that loads itself (`loading="defer"`), under the copy's id or, as after a
+        // deploy, under another one (`freshId`)
+        case 'placeholder': {
+            const withId = (html) => html.replace('id="live-1"', `id="${input.freshId}"`);
+            answer = (path) => ({ status: 200, body: path === '/en/puzzle/1'
+                ? livePage('v2').replace(/<div id="live-1".*(?=<p id="anchor">)/s, `<div id="${input.freshId}" data-controller="live" data-live-name-value="PuzzleTimes" `
+                    + `data-live-url-value="/en/_components/PuzzleTimes" data-live-props-value='{"category":"solo","@checksum":"c1"}' data-action="live:connect->live#$render"></div>`)
+                : otherPage(`${path} fetched`) });
+            componentAnswer = () => ({ status: 200, body: withId(liveRoot('v3', { list: input.list })) });
+            await settle(50);
+            await leave();
+            const counts = [];
+            let copied = null;
+            new w.MutationObserver(() => {
+                if (text('text')?.startsWith('puzzle')) {
+                    copied ??= w.document.querySelector('[data-row]');
+                    counts.push(w.document.querySelectorAll('[data-row]').length);
+                }
+            }).observe(w.document.documentElement, { childList: true, subtree: true });
+            await back();
+            await settle(600);
+            out.placeholder = {
+                fewest: Math.min(...counts),
+                rows: w.document.querySelectorAll('[data-row]').length,
+                sameRow: copied !== null && copied === w.document.querySelector('[data-row]'),
+                times: text('times-text'),
+                page: text('text'),
+                components: w.document.querySelectorAll('[data-live-name-value="PuzzleTimes"]').length,
+            };
+            break;
+        }
         // The puzzle list's grid (`data-skip-morph`): the library replaces it as a whole on the refresh's re-render - its pictures
         // are new nodes of the same pictures, shown at once (`loaded` given back), never faded in again
         case 'grid-pictures': {

@@ -28,10 +28,11 @@ const hasLeft = () => left === document.body;
 let said = { page: null, held: false };
 const isPageAsBefore = () => document.querySelector('body.links-as-before') !== null;
 
-const say = (speaker, held, onBack) => {
+const say = (speaker, held, onBack, covered = false) => {
     const wasHeld = said.held && said.page === document.body;
     said = { page: document.body, held };
-    speaker.send('change', { held }, onBack);
+    // The iPhone alone: with something open over the page, a tap on its top bar must not scroll the page behind to its top
+    speaker.send('change', window.nativePlatform === 'ios' ? { held, covered } : { held }, onBack);
 
     if (wasHeld && !held && !isPageAsBefore()) {
         visitsWaitUntilBackIsFree();
@@ -188,7 +189,7 @@ export default class extends BridgeComponent {
     tell() {
         const top = hasLeft() ? null : (together() ? onTop() : (this.heldValue ? this : null));
         const speaker = top ?? this;
-        say(speaker, top !== null, () => speaker.back());
+        say(speaker, top !== null, () => speaker.back(), top?.overlays?.isOpen() ?? false);
     }
 
     back() {

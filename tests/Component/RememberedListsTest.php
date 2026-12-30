@@ -112,7 +112,7 @@ final class RememberedListsTest extends WebTestCase
             self::assertSame($rows, $this->rows($name, $back), $name);
             self::assertCount(1, $back->filter('[data-testid="remembered-note"]'), $name);
             self::assertCount(0, $this->back($name, $opened, 'pieces=1000&piecesMin=1000&piecesMax=1000')->filter('[data-testid="remembered-note"]'), 'Another list than the one that was left');
-            self::assertCount(0, $left->filter('[data-kept-rows]'), 'Nothing to say of a list they filtered themselves');
+            self::assertStringNotContainsString('asLastTime', (string) $left->filter('[data-live-name-value]')->attr('data-kept-rows'), 'No line for a list they filtered themselves');
 
             // Changed, and changed back: the person's own now
             [$order, $picked] = [array_key_last($models), $models[array_key_last($models)]];
@@ -255,15 +255,14 @@ final class RememberedListsTest extends WebTestCase
     }
 
     /**
-     * As kept_rows.js asks. The puzzle database with a filter in its address comes in two steps: the page, then its rows
+     * As kept_rows.js asks: the rows come with the page
      */
     private function back(string $name, Crawler $left, string $query): Crawler
     {
         $kept = (string) $left->attr('data-kept-rows');
         self::assertNotSame('', $kept, $name);
-        $page = $this->list($name, $this->client->request('GET', self::LISTS[$name][0] . '?' . $query, server: self::header([json_decode($kept, true, flags: JSON_THROW_ON_ERROR)])));
 
-        return $name === 'puzzles' ? $this->list($name, $this->browserLiveRequest($this->client, $page)) : $page;
+        return $this->list($name, $this->client->request('GET', self::LISTS[$name][0] . '?' . $query, server: self::header([json_decode($kept, true, flags: JSON_THROW_ON_ERROR)])));
     }
 
     /**

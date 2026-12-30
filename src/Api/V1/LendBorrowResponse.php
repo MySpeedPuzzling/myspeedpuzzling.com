@@ -41,7 +41,8 @@ use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
                 description: 'The puzzles a player lent out and is borrowing - when the player made the list public '
                     . '(otherwise, and for a private profile, count 0 and no items; the player behind an '
                     . 'authorization-code token sees their own list in full). The counterparty is what the website '
-                    . 'shows on the list: the other player\'s id and display name, or the free-text name. Every item '
+                    . 'shows on the list: the other player\'s id and display name - on somebody else\'s list null and "" '
+                    . 'for a name typed by hand and for a player the token\'s player may not see. Every item '
                     . 'carries the puzzle\'s public statistics, its difficulty (the token owner is a member), the token '
                     . 'owner\'s own time prediction (member, not opted out, results:read) and the list owner\'s solves '
                     . 'of the puzzle (results:read) - null when not available to this token.',

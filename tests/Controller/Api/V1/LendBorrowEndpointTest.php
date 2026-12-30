@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Api\V1;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\LentPuzzle;
 use SpeedPuzzling\Web\Entity\Player;
@@ -192,9 +193,24 @@ final class LendBorrowEndpointTest extends WebTestCase
         // the counterparty is what the website prints on the public list - id and display name, nothing more
         $this->assertSame(['player_id' => PlayerFixture::PLAYER_WITH_FAVORITES, 'name' => 'Michael Johnson'], $items[0]['counterparty']);
 
+        // a name typed by hand is the owner's alone
+        $this->assertSame(['player_id' => null, 'name' => ''], $items[1]['counterparty']);
+
+        // nor is somebody named whose profile is private to the token's player
+        self::getContainer()->get(Connection::class)->update('player', ['is_private' => true], ['id' => PlayerFixture::PLAYER_WITH_FAVORITES]);
+        $browser->request('GET', $this->playerPath(PlayerFixture::PLAYER_WITH_STRIPE));
+        $this->assertSame(['player_id' => null, 'name' => ''], $this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 6)[0]['counterparty']);
+
         $this->authenticateClientCredentials($browser, ['collections:read']);
         $browser->request('GET', $this->playerPath(PlayerFixture::PLAYER_WITH_STRIPE));
-        $this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 6);
+        $this->assertSame(['player_id' => null, 'name' => ''], $this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 6)[0]['counterparty']);
+
+        // the owner's own token under the same address reads everybody
+        $this->authenticateOAuth2($browser, PlayerFixture::PLAYER_WITH_STRIPE, ['collections:read']);
+        $browser->request('GET', $this->playerPath(PlayerFixture::PLAYER_WITH_STRIPE));
+        $items = $this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 6);
+        $this->assertSame(['player_id' => PlayerFixture::PLAYER_WITH_FAVORITES, 'name' => 'Michael Johnson'], $items[0]['counterparty']);
+        $this->assertSame(['player_id' => null, 'name' => 'Jane Doe'], $items[1]['counterparty']);
     }
 
     public function testInsightsOnAnotherPlayersList(): void

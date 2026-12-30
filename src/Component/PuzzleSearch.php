@@ -71,7 +71,7 @@ final class PuzzleSearch
     public const string FILTER_PIECES = 'pieces';
     public const string FILTER_DIFFICULTY = 'difficulty';
 
-    private const string REMEMBERED_AS = 'puzzles';
+    public const string REMEMBERED_AS = 'puzzles';
 
     /** Rows of a popular window rendered with the page - "Show more" appends PuzzleSearchCriteria::PAGE_SIZE at a time */
     public const int POPULAR_FIRST_PAGE = 10;
@@ -314,6 +314,7 @@ final class PuzzleSearch
      * nothing) and the deferred live request triggers PreReRender instead.
      *
      * What the viewer's browser remembers comes with the request of an address without filters, so nothing is deferred then.
+     * Nor on Back: the old place has to be in the page's first answer (PuzzlesController).
      */
     #[PostMount]
     public function loadInitialData(): void
@@ -327,7 +328,7 @@ final class PuzzleSearch
         // A list makes the view non-default, so its ownership check can wait for the deferred render
         $this->normalizeState(checkListOwnership: false);
 
-        if ($this->opensAsLastTime || $this->criteria->isDefault()) {
+        if ($this->opensAsLastTime || $kept !== null || $this->criteria->isDefault()) {
             $this->loadData();
         }
     }
@@ -410,11 +411,13 @@ final class PuzzleSearch
     }
 
     /**
-     * For Back, only while the line about last time stands there (assets/kept_rows.js)
+     * For Back (assets/kept_rows.js): a list with a filter comes with its rows then, and with the line about last time where it stood
      */
     public function getKeptRows(): null|string
     {
-        return $this->isAsLastTime() ? new KeptRows($this->listNow(), 0, asLastTime: true)->attribute(self::REMEMBERED_AS) : null;
+        return $this->criteria->isDefault() && !$this->isAsLastTime()
+            ? null
+            : new KeptRows($this->listNow(), 0, asLastTime: $this->isAsLastTime())->attribute(self::REMEMBERED_AS);
     }
 
     private function normalizeState(bool $checkListOwnership = true): void

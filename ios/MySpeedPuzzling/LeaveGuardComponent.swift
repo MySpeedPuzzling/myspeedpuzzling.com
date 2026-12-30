@@ -17,13 +17,19 @@ final class LeaveGuardComponent: BridgeComponent {
     /// What was changed, to give it back also once the screen is out of its stack (a second tap on Me pops it first)
     @MainActor private weak var heldStack: UINavigationController?
     @MainActor private weak var heldBelow: UINavigationItem?
+    /// A window, a card or a photo lies over the page (1.5.0, the page's word)
+    @MainActor private var covered = false
+    @MainActor private weak var deafScrollView: UIScrollView?
 
     override func onReceive(message: Message) {
-        let held = (message.data() as ChangeData?)?.held ?? false
+        let change: ChangeData? = message.data()
+        let held = change?.held ?? false
+        let covered = change?.covered ?? false
         Task { @MainActor in
             switch message.event {
             case "change":
                 self.state.held = held
+                self.covered = covered
                 // The page is there and speaks: a question still waiting belongs to a page that went away
                 self.state.answered()
                 self.apply()
@@ -47,6 +53,7 @@ final class LeaveGuardComponent: BridgeComponent {
         Task { @MainActor in
             self.holdSwipe(false)
             self.holdBelow(false)
+            self.keepPlace(false)
         }
     }
 
@@ -54,6 +61,9 @@ final class LeaveGuardComponent: BridgeComponent {
 
     @MainActor private func apply() {
         guard let screen, let stack = screen.navigationController else { return }
+        if stack.topViewController === screen, screen.viewIfLoaded?.window != nil {
+            keepPlace(covered)
+        }
         let holds = state.held && stack.viewControllers.count > 1
         if holds != (screen.navigationItem.backAction != nil) {
             screen.navigationItem.backAction = holds ? UIAction { [weak self] _ in self?.ask() } : nil
@@ -82,6 +92,19 @@ final class LeaveGuardComponent: BridgeComponent {
             below.backBarButtonItem = BackWithoutMenu()
         }
         heldBelow = below
+    }
+
+    /// A tap on the top bar or the clock scrolls the page to its top, also under an open card: the place in the list was lost.
+    /// The stack's screens share the web view, so it listens again as soon as this one goes
+    @MainActor private func keepPlace(_ keeps: Bool) {
+        if !keeps {
+            deafScrollView?.scrollsToTop = true
+            deafScrollView = nil
+            return
+        }
+        guard deafScrollView == nil, let scrollView = (screen as? Visitable)?.visitableView.webView?.scrollView, scrollView.scrollsToTop else { return }
+        scrollView.scrollsToTop = false
+        deafScrollView = scrollView
     }
 
     /// The stack's own swipe would take the page along before it can ask; ours only asks
@@ -125,6 +148,7 @@ final class LeaveGuardComponent: BridgeComponent {
         // Another screen stands over it: the text stays guarded
         guard let screen, let stack = screen.navigationController, stack.topViewController === screen else { return }
         state = LeaveGuardState()
+        covered = false
         apply()
         stack.popViewController(animated: true)
     }
@@ -139,6 +163,7 @@ final class LeaveGuardComponent: BridgeComponent {
 
     private struct ChangeData: Decodable {
         let held: Bool?
+        let covered: Bool?
     }
 }
 

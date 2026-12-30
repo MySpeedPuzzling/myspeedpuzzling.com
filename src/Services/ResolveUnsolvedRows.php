@@ -48,7 +48,7 @@ readonly final class ResolveUnsolvedRows
             'isOwnProfile' => $isOwn,
             // Members tick rows on their own page
             'can_select' => $isOwn && $viewer->activeMembership,
-            'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($owner->playerId),
+            'puzzle_statuses' => $this->getUserPuzzleStatuses->ofOwnerFor($owner, $viewer?->playerId),
             ...$this->resolvePuzzleListInsights->forRows($viewer, $puzzleIds)->templateParameters(),
             // The viewer's own time on each puzzle - null while Insights are hidden from them (docs/features/insights/estimates.md)
             'estimates' => $this->resolveListEstimates->forViewer($viewer, $puzzleIds),

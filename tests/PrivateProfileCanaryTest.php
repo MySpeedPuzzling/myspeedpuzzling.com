@@ -37,6 +37,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\FeatureRequestFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
@@ -5358,6 +5359,46 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringContainsString('We are checking whether this is the same puzzle', $form, 'The form does not say that a report waits - no canary.');
             self::assertStringNotContainsString(self::OWNER_NAME, $form);
             self::assertStringNotContainsString(self::OWNER, $form);
+        }
+    }
+
+    /**
+     * Whom a player lent a puzzle to and borrowed one from (docs/features/collections/loan-names.md): with her on the other side
+     * the row and the lending list say "Lent" and "Borrowed", as of somebody who deleted their account
+     */
+    public function testSomebodyElsesLoansNameHerToTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $lender = PlayerFixture::PLAYER_WITH_STRIPE;
+        $database->update('player', ['lend_borrow_list_visibility' => 'public', 'unsolved_puzzles_visibility' => 'public'], ['id' => $lender]);
+        $database->update('lent_puzzle', ['current_holder_player_id' => self::OWNER, 'puzzle_id' => PuzzleFixture::PUZZLE_1000_03], ['id' => LentPuzzleFixture::LENT_04]);
+        $database->update('lent_puzzle', ['owner_player_id' => self::OWNER, 'puzzle_id' => PuzzleFixture::PUZZLE_300], ['id' => LentPuzzleFixture::LENT_06]);
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+        $pages = ['/en/collection/' . CollectionFixture::COLLECTION_PUBLIC, '/en/unsolved-puzzles/' . $lender, '/en/lend-borrow-list/' . $lender];
+
+        foreach (['guest' => null, 'member' => PlayerFixture::PLAYER_ADMIN, 'player' => PlayerFixture::PLAYER_REGULAR] as $who => $viewer) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ($pages as $url) {
+                $content = $this->get($browser, $url);
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$who}, {$url}");
+                self::assertStringNotContainsString(self::OWNER, $content, "{$who}, {$url}");
+                self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, "{$who}, {$url}");
+            }
+        }
+
+        foreach (['friend' => self::FRIEND, 'the lender' => $lender] as $who => $viewer) {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            foreach ($pages as $url) {
+                $content = $this->get($browser, $url);
+                self::assertStringContainsString('Lent to ' . self::OWNER_NAME, $content, "No canary: {$who}, {$url}");
+                self::assertStringContainsString('From ' . self::OWNER_NAME, $content, "No canary: {$who}, {$url}");
+            }
         }
     }
 }

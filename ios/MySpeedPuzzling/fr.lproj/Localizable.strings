@@ -25,13 +25,13 @@
 
 /* Store billing failures (store-subscription bridge component), a fallback text for the page */
 "store_billing.error.not_allowed" = "Les achats ne sont pas autorisés sur cet appareil.";
-"store_billing.error.network" = "Pas de connexion à l’App Store. Vérifie ta connexion internet et réessaie.";
-"store_billing.error.store_unavailable" = "L’App Store n’est pas disponible pour le moment. Réessaie plus tard.";
-"store_billing.error.product_unavailable" = "Cette adhésion n’est pas disponible pour le moment sur l’App Store de ton pays.";
-"store_billing.error.already_owned" = "Ton compte Apple a déjà cette adhésion.";
-"store_billing.error.eligibility_required" = "L’offre n’a pas pu être vérifiée. Réessaie.";
-"store_billing.error.invalid_request" = "Une erreur s’est produite. Recharge la page et réessaie.";
-"store_billing.error.unknown" = "L’achat n’a pas pu être finalisé. Réessaie.";
+"store_billing.error.network" = "Pas de connexion à l’App Store. Vérifiez votre connexion internet et réessayez.";
+"store_billing.error.store_unavailable" = "L’App Store n’est pas disponible pour le moment. Réessayez plus tard.";
+"store_billing.error.product_unavailable" = "Cette adhésion n’est pas disponible pour le moment sur l’App Store de votre pays.";
+"store_billing.error.already_owned" = "Votre compte Apple a déjà cette adhésion.";
+"store_billing.error.eligibility_required" = "L’offre n’a pas pu être vérifiée. Réessayez.";
+"store_billing.error.invalid_request" = "Une erreur s’est produite. Rechargez la page et réessayez.";
+"store_billing.error.unknown" = "L’achat n’a pas pu être finalisé. Réessayez.";
 
 /* Blocked by the site's protection (BlockCheck.swift, docs/features/mobile-apps/native-chrome.md) */
 "blocked.title" = "Votre réseau est temporairement limité";

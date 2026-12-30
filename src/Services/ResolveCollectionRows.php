@@ -63,7 +63,7 @@ readonly final class ResolveCollectionRows
         $looksAfter = $this->collectionAccess->looksAfter($collection->collectionId, $organizationId);
         $asksClub = $organizationId !== null && $viewer !== null && $looksAfter === false;
         $ownerStatuses = $organizationId === null
-            ? $this->getUserPuzzleStatuses->byPlayerId($owner->playerId)
+            ? $this->getUserPuzzleStatuses->ofOwnerFor($owner, $viewer?->playerId)
             : GetOrganizationCollectionLoans::noStatuses();
 
         return new CollectionRowFacts(

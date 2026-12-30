@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\LentPuzzleOverview;
+use SpeedPuzzling\Web\Services\LoanNames;
 use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
@@ -18,21 +19,26 @@ readonly final class GetLentPuzzles
         private Connection $database,
         private ClockInterface $clock,
         private SecretPuzzlesOnLists $secretPuzzlesOnLists,
+        private LoanNames $loanNames,
     ) {
     }
 
     /**
+     * @param bool $toThemselves the list is told to the player whose it is: everybody is named. To anybody else only whom LoanNames
+     *     names, the others without name, id and picture
      * @return array<LentPuzzleOverview>
      */
-    public function byOwnerId(string $ownerId): array
+    public function byOwnerId(string $ownerId, bool $toThemselves = false): array
     {
         $shown = $this->secretPuzzlesOnLists->sqlOnListOf($ownerId, 'lp.puzzle_id');
+        $typedName = $toThemselves ? 'lp.current_holder_name' : 'NULL::text';
+        $onlyNamed = $toThemselves ? '' : $this->loanNames->sqlOnlyNamed('holder');
         $query = <<<SQL
 SELECT
     lp.id as lent_puzzle_id,
     lp.notes,
     lp.lent_at,
-    lp.current_holder_name as holder_text_name,
+    {$typedName} as holder_text_name,
     p.id as puzzle_id,
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
@@ -47,7 +53,7 @@ SELECT
 FROM lent_puzzle lp
 JOIN puzzle p ON lp.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
-LEFT JOIN player holder ON lp.current_holder_player_id = holder.id
+LEFT JOIN player holder ON lp.current_holder_player_id = holder.id{$onlyNamed}
 WHERE lp.owner_player_id = :ownerId{$shown}
 ORDER BY lp.lent_at DESC
 SQL;

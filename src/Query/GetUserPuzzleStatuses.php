@@ -8,7 +8,9 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Results\LoansTogether;
+use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
+use SpeedPuzzling\Web\Services\LoanNames;
 use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\ItemContents;
@@ -23,27 +25,48 @@ final class GetUserPuzzleStatuses implements ResetInterface
     /** @var array<string, UserPuzzleStatuses> */
     private array $cache = [];
 
+    /** @var array<string, UserPuzzleStatuses> */
+    private array $cacheForOthers = [];
+
     public function __construct(
         private readonly Connection $database,
         private readonly ClockInterface $clock,
+        private readonly LoanNames $loanNames,
     ) {
     }
 
     public function reset(): void
     {
-        $this->cache = [];
+        $this->cache = $this->cacheForOthers = [];
     }
 
+    /**
+     * The player's own, told to themselves: their loans name everybody. For a page of theirs that others open: ofOwnerFor()
+     */
     public function byPlayerId(null|string $playerId): UserPuzzleStatuses
     {
         if ($playerId === null) {
             return UserPuzzleStatuses::empty();
         }
 
-        if (isset($this->cache[$playerId])) {
-            return $this->cache[$playerId];
+        return $this->cache[$playerId] ??= $this->read($playerId);
+    }
+
+    /**
+     * The owner's, on a page this viewer looks at (null = a guest). Their loans name people to others only while the viewer may open
+     * the owner's lending list, and then only whom that list names to them (LoanNames)
+     */
+    public function ofOwnerFor(PlayerProfile $owner, null|string $viewerId): UserPuzzleStatuses
+    {
+        if ($owner->playerId === $viewerId) {
+            return $this->byPlayerId($owner->playerId);
         }
 
+        return $this->cacheForOthers[$owner->playerId] ??= $this->read($owner->playerId, forOthers: true, namesPeople: $owner->showsLendBorrowListTo($viewerId));
+    }
+
+    private function read(string $playerId, bool $forOthers = false, bool $namesPeople = true): UserPuzzleStatuses
+    {
         // Fetch all statuses in one query using UNION ALL
         // Includes holder/owner names for lent/borrowed and listing type for sell/swap
         // Team membership is a jsonb containment test so it can use custom_pst_team_puzzlers_gin -
@@ -68,6 +91,18 @@ final class GetUserPuzzleStatuses implements ResetInterface
 SQL;
         $owner = "COALESCE(lp.owner_player_id::text, 'club ' || lp.organization_id::text, 'name ' || NULLIF(LOWER(BTRIM(lp.owner_name)), ''))";
         $holder = "COALESCE(lp.current_holder_player_id::text, 'name ' || NULLIF(LOWER(BTRIM(lp.current_holder_name)), ''))";
+        $ownerName = "COALESCE(NULLIF(BTRIM(owner.name), ''), '#' || UPPER(owner.code), lp.owner_name, lending_club.name, '')";
+        $holderName = "COALESCE(NULLIF(BTRIM(holder.name), ''), '#' || UPPER(holder.code), lp.current_holder_name, '')";
+        $onlyNamedOwner = $onlyNamedHolder = '';
+
+        if ($forOthers) {
+            $club = LoanNames::SQL_CLUB;
+            $ownerName = $namesPeople ? "COALESCE(NULLIF(BTRIM(owner.name), ''), '#' || UPPER(owner.code), {$club}, '')" : "''";
+            $holderName = $namesPeople ? "COALESCE(NULLIF(BTRIM(holder.name), ''), '#' || UPPER(holder.code), '')" : "''";
+            $onlyNamedOwner = $this->loanNames->sqlOnlyNamed('owner');
+            $onlyNamedHolder = $this->loanNames->sqlOnlyNamed('holder');
+        }
+
         $query = <<<SQL
 SELECT puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULL::text as contents, {$kindOfTime} as kind_of_time, {$pictureIsSecret} as picture_is_secret, NULL::text as loan_with, NULL::text as loan_boxes, 'solved' as status FROM puzzle_solving_time WHERE (player_id = :playerId OR (team IS NOT NULL AND (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID))))) AND {$countsAsSolve}
 UNION ALL
@@ -78,16 +113,16 @@ FROM collection_item ci
 LEFT JOIN collection c ON c.id = ci.collection_id
 WHERE ci.player_id = :playerId AND {$open}
 UNION ALL
-SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(NULLIF(BTRIM(owner.name), ''), '#' || UPPER(owner.code), lp.owner_name, lending_club.name, '') as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULLIF(BTRIM(lp.notes), '') as contents, NULL::text as kind_of_time, NULL::boolean as picture_is_secret, {$owner} as loan_with, {$boxesOfLoan} as loan_boxes, 'borrowed' as status
+SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, {$ownerName} as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULLIF(BTRIM(lp.notes), '') as contents, NULL::text as kind_of_time, NULL::boolean as picture_is_secret, {$owner} as loan_with, {$boxesOfLoan} as loan_boxes, 'borrowed' as status
 FROM lent_puzzle lp
-LEFT JOIN player owner ON lp.owner_player_id = owner.id
+LEFT JOIN player owner ON lp.owner_player_id = owner.id{$onlyNamedOwner}
 LEFT JOIN organization lending_club ON lending_club.id = lp.organization_id
 WHERE lp.current_holder_player_id = :playerId
 AND (lp.owner_player_id IS NULL OR lp.owner_player_id != :playerId)
 UNION ALL
-SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, COALESCE(NULLIF(BTRIM(holder.name), ''), '#' || UPPER(holder.code), lp.current_holder_name, '') as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULLIF(BTRIM(lp.notes), '') as contents, NULL::text as kind_of_time, NULL::boolean as picture_is_secret, {$holder} as loan_with, {$boxesOfLoan} as loan_boxes, 'lent' as status
+SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, {$holderName} as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULLIF(BTRIM(lp.notes), '') as contents, NULL::text as kind_of_time, NULL::boolean as picture_is_secret, {$holder} as loan_with, {$boxesOfLoan} as loan_boxes, 'lent' as status
 FROM lent_puzzle lp
-LEFT JOIN player holder ON lp.current_holder_player_id = holder.id
+LEFT JOIN player holder ON lp.current_holder_player_id = holder.id{$onlyNamedHolder}
 WHERE lp.owner_player_id = :playerId
 UNION ALL
 SELECT offered.puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, ssli.box_name::text as collection_name, ssli.id::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(rp.name, '#' || UPPER(rp.code), ssli.reserved_for_name, '') as owner_name, ssli.listing_type, ssli.reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULL::text as contents, NULL::text as kind_of_time, NULL::boolean as picture_is_secret, NULL::text as loan_with, NULL::text as loan_boxes, CASE WHEN offered.of_box THEN 'sell_swap_box' ELSE 'sell_swap' END as status FROM sell_swap_list_item ssli JOIN {$offeredPuzzles} offered ON offered.listing_id = ssli.id LEFT JOIN player rp ON ssli.reserved_for_player_id = rp.id WHERE ssli.player_id = :playerId
@@ -278,7 +313,7 @@ SQL;
         }
         unset($held);
 
-        $result = new UserPuzzleStatuses(
+        return new UserPuzzleStatuses(
             solved: array_keys($solved),
             wishlist: array_keys($wishlist),
             unsolved: array_keys($unsolved),
@@ -304,10 +339,6 @@ SQL;
             itemContents: $itemContents,
             puzzleCardLines: array_combine(array_keys($kindsOfTimes), array_map(PuzzleCardLines::of(...), $kindsOfTimes, $secretPictures)),
         );
-
-        $this->cache[$playerId] = $result;
-
-        return $result;
     }
 
     /**

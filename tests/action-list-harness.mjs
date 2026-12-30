@@ -386,7 +386,7 @@ const scenarios = {
         window.document.body.classList.remove('links-as-before');
         delete edit.dataset.turboFrame;
     },
-    async 'the iPhone app: the list is gone before the page it opens is asked for'() {
+    async 'in the apps the list is gone before the page it opens is asked for'() {
         const visits = [];
         const adapter = Object.create({ visitProposedToLocation: (url) => visits.push([url, $('.action-list-shade') === null && !list.hasAttribute('popover')]) });
         const edit = $('#edit');
@@ -404,18 +404,20 @@ const scenarios = {
 
         try {
             pick();
-            assert.equal(list.hasAttribute('popover'), true, 'the website and Android: it goes down as before');
+            assert.equal(list.hasAttribute('popover'), true, 'the website: it goes down as before');
             assert.equal(visits.splice(0).length, 1);
             await wait(CLOSING_MS + 50);
 
-            window.nativePlatform = 'ios';
-            framesAfter = 20;
-            pick();
-            assert.equal(list.hasAttribute('popover') || $('.action-list-shade') !== null, false, 'gone at once');
-            assert.deepEqual(visits, [], 'not before that is drawn');
-            await wait(150);
-            assert.deepEqual(visits.splice(0), [['/edit', true]]);
-            assert.equal(Object.hasOwn(adapter, 'visitProposedToLocation'), false, 'the app\'s own way is back');
+            for (const app of ['ios', 'android']) {
+                window.nativePlatform = app;
+                framesAfter = 20;
+                pick();
+                assert.equal(list.hasAttribute('popover') || $('.action-list-shade') !== null, false, `${app}: gone at once`);
+                assert.deepEqual(visits, [], `${app}: not before that is drawn`);
+                await wait(150);
+                assert.deepEqual(visits.splice(0), [['/edit', true]]);
+                assert.equal(Object.hasOwn(adapter, 'visitProposedToLocation'), false, 'the app\'s own way is back');
+            }
 
             framesAfter = 70;
             pick();

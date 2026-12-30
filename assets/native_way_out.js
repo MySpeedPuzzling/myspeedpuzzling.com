@@ -4,7 +4,7 @@ import { askNative } from './native_bridge.js';
  * "Back is free" and "open the next page" said in one moment: the iPhone may open the page first, then gives its swipe back
  * in the middle of the change of screens, and the swipe stays dead on the new one (docs/features/mobile-apps/native-chrome.md
  * "Leaving a page that held Back"). So a visit proposed right after "Back is free" waits for the answer to a question asked in
- * between - the app takes both in turn. The website and Android never wait.
+ * between - the app takes both in turn. The website and Android never wait for that.
  */
 
 // No answer: the visit goes anyway, a link is never dead. As long as the app itself waits for a page (LeaveGuardState.patience)
@@ -51,24 +51,33 @@ const drawn = () => new Promise((resolve) => {
     requestAnimationFrame(frame);
 });
 
+/** The apps show their own picture of a page on the way back to it */
+export const isInApp = () => window.nativePlatform === 'ios' || window.nativePlatform === 'android';
+
 /** A visit that has not begun yet: the page is on its way out */
 export const isVisitWaiting = () => asking?.hasVisit() === true;
 
 /** Called by the leave guard once it has said that Back is free */
 export function visitsWaitUntilBackIsFree() {
+    if (window.nativePlatform !== 'ios') {
+        return;
+    }
+
     // Copies nothing: without a picture the app only answers. No answer: the limit
     visitsWait(() => askNative('image-actions', 'copy', {}, PATIENCE_MS));
 }
 
-/** What was taken off the page is off the screen too: the app makes its picture of the page in the moment it is asked for the next one */
+/** What was taken off the page is off the screen too: both apps make their picture of the page in the moment they are asked for the next one */
 export function visitsWaitUntilDrawn() {
-    visitsWait(drawn);
+    if (isInApp()) {
+        visitsWait(drawn);
+    }
 }
 
 function visitsWait(until) {
     const adapter = window.Turbo?.session?.adapter;
 
-    if (window.nativePlatform !== 'ios' || typeof adapter?.visitProposedToLocation !== 'function') {
+    if (typeof adapter?.visitProposedToLocation !== 'function') {
         return;
     }
 

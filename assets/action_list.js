@@ -19,7 +19,7 @@ import { afterClosing } from './after_closing.js';
 import { ignoreSecondClick } from './question.js';
 import { giveFocus } from './give_focus.js';
 import { dropKeptDim, keepDim } from './list_dim.js';
-import { visitsWaitUntilDrawn } from './native_way_out.js';
+import { isInApp, visitsWaitUntilDrawn } from './native_way_out.js';
 import { fillRowMenu } from './row_menu.js';
 import { isPageAsBefore } from './sheet_pull.js';
 
@@ -232,7 +232,7 @@ class ActionList {
         // Somebody on the way up here may have stopped the tap
         const next = this.tap === null || this.tap.defaultPrevented || isPageAsBefore() ? null : opens(this.tap.target.closest(LINE));
 
-        if (next === 'page' && window.nativePlatform === 'ios') {
+        if (next === 'page' && isInApp()) {
             this.end();
             visitsWaitUntilDrawn();
 

@@ -12,6 +12,7 @@ import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.RelativeLayout
+import android.widget.TextView
 
 /**
  * The loading state of a web screen (Jan's F6/F7 and F13, 2026-12-05 - docs/features/mobile-apps/native-chrome.md
@@ -149,6 +150,19 @@ object PageLoading {
         })
 
         return view
+    }
+
+    /** The app's look changed while the loading screen was made or up: its ground, its words and a logo already there follow */
+    fun repaint(progressView: View?) {
+        val view = progressView ?: return
+        val screen = view.getTag(R.id.msp_progress_indicator) as? Screen ?: return
+        val context = Palette.host(view.context)
+        view.setBackgroundColor(Palette.color(context, R.attr.mspPage))
+        view.findViewById<TextView>(R.id.msp_progress_slow).setTextColor(context.getColorStateList(R.color.msp_words_second))
+        if (screen.logo.drawable == null) return
+        (screen.logo.drawable as? AnimatedImageDrawable)?.stop()
+        screen.logo.setImageDrawable(logoDrawable(screen.logo))
+        (screen.logo.drawable as? AnimatedImageDrawable)?.start()
     }
 
     /**

@@ -78,7 +78,8 @@ object NavBarPrefill {
 
     fun show(toolbar: Toolbar, tab: String, atTabRoot: Boolean, onMenuTap: () -> Unit = {}, onTabTap: (String) -> Unit) {
         val plan = NavButtons.prefill(buttonsFor(tab) ?: return, atTabRoot, inAdd = tab == "add") ?: return
-        drop(toolbar)
+        // Drawn once more (the app's look changed): a tap on the ones before still waits for the page
+        val tapped = take(toolbar)?.also { it.remove(toolbar) }?.pendingTap
         val context = toolbar.context
 
         plan.logo?.let { logo ->
@@ -112,7 +113,7 @@ object NavBarPrefill {
             items[button.id] = item
             if (button.badge != null) badges[button.id] = ToolbarBadge(toolbar)
         }
-        state = Shown(plan.actions, items, badges, plan.leading)
+        state = Shown(plan.actions, items, badges, plan.leading).apply { pendingTap = tapped }
         shown[toolbar] = state
 
         // The counts known now (another tab's page may have changed them since)
@@ -125,6 +126,9 @@ object NavBarPrefill {
             badge.show(NavButtons.badgeText(count), label, dot)
         }
     }
+
+    /** Still waiting for its page to connect */
+    fun isShown(toolbar: Toolbar): Boolean = shown.containsKey(toolbar)
 
     /** The page connected: what was pre-filled on this toolbar, now the component's to keep or remove */
     fun take(toolbar: Toolbar): Shown? = shown.remove(toolbar)

@@ -26,6 +26,8 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
 - The lists behind ⋯ and the order of a list as each phone shows them: Apple's own menu at the button, Google's sheet from the
   bottom over the whole screen *(both)* - [action-lists.md](../../design-system/action-lists.md) "In the apps"
 - Sheets from the bottom stand on the raised colour in the dark look, so their edge is seen *(Android)* - the same page
+- A page still loading when the look changes changes too: the ground, the logo and the words of the loading screen and the buttons
+  of the bar stayed in the old look until the page was there *(Android)* - [dark-mode.md](dark-mode.md)
 - The normal icon again instead of the Santa hat *(both)*
 - A dark icon for people whose home screen shows dark icons (iOS 18+; Customize, "Dark", which only the person can
   choose). Android has no dark icon of an app's own, only the one-colour one we have *(iOS)* - [dark-mode.md](dark-mode.md) "As built on the iPhone"

@@ -162,6 +162,8 @@ Agreed between the app side and the website side. Names become final when the fi
 
 While a page is still loading, rule 2 does not count yet: the shell keeps the ground of the look it expects, from the setting it
 stored last. A dark app then never blinks white between two dark pages, and an online event page starts light at once.
+When the look changes meanwhile, Android paints the loading screen (`PageLoading.repaint`) and the bar's buttons from the page before
+(`NavBarPrefill`) again; until 1.5.0 they stayed in the old look until the page was there.
 
 **A page that says nothing is asked** (1.5.0). `connect` can come late (a slow line, a deploy) or get lost: Hotwire drops a message whose
 address is not the web view's any more, and some pages rewrite theirs right after loading. So 1.5 s after the page has rendered without

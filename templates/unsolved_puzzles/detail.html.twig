@@ -10,6 +10,8 @@
     {% set total = listed_ids|length %}
     <twig:PlayerHeader player="{{ player }}" tab="library" />
 
+{# "Select all" and the bar mean the whole list, not a part of it #}
+{% if part > 1 %}{% set can_select = false %}{% endif %}
 <div data-controller="collection-filter{{ can_select ? ' collection-selection' }}"
      {%- if fetches_rows %}
      data-collection-filter-data-url-value="{{ path('unsolved_list_data', {playerId: player.playerId}) }}"

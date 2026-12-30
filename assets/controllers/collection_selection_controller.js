@@ -140,9 +140,11 @@ export default class extends Controller {
         this.set(changed, checkbox.checked);
     }
 
-    // Its puzzle, or its box
+    // What its row is called, or its box
     rowOf(checkbox) {
-        return checkbox.closest('[data-box-id]')?.dataset.boxId ?? checkbox.value;
+        const row = checkbox.closest('[data-box-id], [data-row-key]')?.dataset;
+
+        return row?.boxId ?? row?.rowKey ?? checkbox.value;
     }
 
     // The whole box at once

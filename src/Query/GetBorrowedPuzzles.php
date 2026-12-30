@@ -134,7 +134,7 @@ SQL;
 
     /**
      * @param null|string $puzzleId Only the loans of this puzzle
-     * @return array<UnsolvedPuzzleItem>
+     * @return list<UnsolvedPuzzleItem>
      */
     public function unsolvedByHolderId(string $holderId, null|string $puzzleId = null): array
     {

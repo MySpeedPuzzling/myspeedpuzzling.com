@@ -61,10 +61,6 @@ final class ReturnPuzzleController extends AbstractController
         $lentPuzzle = $this->lentPuzzleRepository->get($lentPuzzleId);
         $puzzleId = $lentPuzzle->puzzle->id->toString();
 
-        // Determine if user is the owner (before action modifies state)
-        $isOwner = $lentPuzzle->ownerPlayer !== null
-            && $lentPuzzle->ownerPlayer->id->toString() === $loggedPlayer->playerId;
-
         try {
             $this->messageBus->dispatch(new ReturnLentPuzzle(
                 lentPuzzleId: $lentPuzzleId,

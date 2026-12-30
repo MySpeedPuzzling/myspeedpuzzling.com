@@ -157,8 +157,8 @@
      data-people="{{ [puzzle_statuses.lentToNames[item.puzzleId] ?? null, puzzle_statuses.borrowedFromNames[item.puzzleId] ?? null]|search_lines }}"
      {%- endif %}
      {%- endif %}
-     {#- "Lent to …" and "Borrowed from …" stand on the owner's solved puzzles too: their search finds them there as well #}
-     {%- if page_context == 'solved' and isOwnProfile %}
+     {#- "Lent to …" and "Borrowed from …" stand on the owner's solved and unsolved puzzles too: their search finds them there as well #}
+     {%- if page_context in ['solved', 'unsolved'] and isOwnProfile %}
      data-people="{{ [puzzle_statuses.lentToNames[item.puzzleId] ?? null, puzzle_statuses.borrowedFromNames[item.puzzleId] ?? null]|search_lines }}"
      {%- endif %}
      {%- if wishlist_availability|default(null) is not null %}

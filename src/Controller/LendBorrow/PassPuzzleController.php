@@ -70,10 +70,6 @@ final class PassPuzzleController extends AbstractController
         $lentPuzzle = $this->lentPuzzleRepository->get($lentPuzzleId);
         $puzzleId = $lentPuzzle->puzzle->id->toString();
 
-        // Determine if user is the owner (before action modifies state)
-        $isOwner = $lentPuzzle->ownerPlayer !== null
-            && $lentPuzzle->ownerPlayer->id->toString() === $loggedPlayer->playerId;
-
         $formData = new PassLentPuzzleFormData();
         $form = $this->createForm(PassLentPuzzleFormType::class, $formData);
         $form->handleRequest($request);

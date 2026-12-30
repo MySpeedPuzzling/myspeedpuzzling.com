@@ -11,12 +11,12 @@ use Symfony\Component\HttpFoundation\Response;
  * The rows the page of a collection or of another list comes with (Services\ListWindow): all of them, or a part while the script
  * fetches the rest
  *
- * @template-covariant TItem of CollectionItemOverview|SolvedPuzzleOverview
+ * @template-covariant TItem of CollectionItemOverview|SolvedPuzzleOverview|UnsolvedPuzzleItem
  */
 readonly final class CollectionPageRows
 {
     /**
-     * @param list<string> $listedIds The puzzles of the whole list, in the page's order
+     * @param list<string> $listedIds The puzzles of the whole list (of "Unsolved puzzles" UnsolvedPuzzleItem::rowKey()), in the page's order
      * @param array<TItem> $items The rows in the page
      * @param bool $fetchesRows The page has the first rows alone, its script knows the rest
      * @param int $part 1 = the page itself; 2 and up only by the plain link of a page without its script

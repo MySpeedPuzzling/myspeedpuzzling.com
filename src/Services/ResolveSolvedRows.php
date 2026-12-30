@@ -6,14 +6,13 @@ namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Results\CollectionOverview;
-use SpeedPuzzling\Web\Results\CollectionRowFacts;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SolvedPuzzleOverview;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Everything the rows of "Solved puzzles" need (templates/solved_puzzles/_rows.html.twig), for the page and for some of its rows
- * asked for later: a row says the same whichever of the two brings it. The other answers are the owner's alone.
+ * asked for later: a row says the same whichever of the two brings it. The list as data: CollectionRowFacts::ofOwnList().
  */
 readonly final class ResolveSolvedRows
 {
@@ -22,28 +21,6 @@ readonly final class ResolveSolvedRows
         private ResolvePuzzleListInsights $resolvePuzzleListInsights,
         private TranslatorInterface $translator,
     ) {
-    }
-
-    /**
-     * What the list as data says beside the puzzles, to its owner. The rows know of no boxes
-     */
-    public function ownersFacts(PlayerProfile $owner): CollectionRowFacts
-    {
-        return new CollectionRowFacts(
-            isOwn: true,
-            isTeam: false,
-            looksAfter: false,
-            asksClub: false,
-            fullBoxes: [],
-            ownerStatuses: $this->getUserPuzzleStatuses->byPlayerId($owner->playerId),
-            viewerStatuses: null,
-            ownerSolved: null,
-            practiceTimes: null,
-            wishlistAvailability: null,
-            clubLoans: [],
-            clubLent: [],
-            clubTimes: [],
-        );
     }
 
     /**

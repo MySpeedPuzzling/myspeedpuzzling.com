@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use PHPUnit\Framework\Attributes\Override;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -31,7 +30,6 @@ final class UnsolvedBorrowedAndOwnedTest extends WebTestCase
     private KernelBrowser $browser;
     private Connection $database;
 
-    #[Override]
     protected function setUp(): void
     {
         $this->browser = self::createClient();
@@ -51,7 +49,7 @@ final class UnsolvedBorrowedAndOwnedTest extends WebTestCase
         $ids = $page->filter('[data-collection-filter-target="item"]')->extract(['id']);
 
         self::assertCount(2, $page->filter('[data-collection-filter-target="item"][data-puzzle-id="' . self::BOTH . '"]'));
-        self::assertSame(array_values(array_unique($ids)), $ids, 'No two rows with one id');
+        self::assertCount(count($ids), array_flip(array_filter($ids, is_string(...))), 'No two rows with one id');
     }
 
     public function testTheBorrowedOneIsReturned(): void

@@ -6,6 +6,7 @@ import { holdRow } from '../held_row.js';
 import { brandAndRest, choicesOf, inOrder, inRange, searchedIn, stays } from '../list_rows.js';
 import { chosenSort, markSort } from '../list_sort.js';
 import { RememberedFilters, isLeftHere, saidLastTime, saysLastTime, showRows } from '../remembered_filters.js';
+import { keyOfRow } from '../row_data.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from '../rows_in_steps.js';
 import { searchKeyMatcher } from '../search_fold.js';
 
@@ -94,8 +95,8 @@ export default class extends Controller {
 
         this.away = new Map();
 
-        // The page's own order, for "Default order" - by puzzle id, so an item a turbo stream replaced keeps its place
-        this.defaultPositions = new Map(this.itemTargets.map((item, index) => [item.dataset.puzzleId, index]));
+        // The page's own order, for "Default order" - by the row's key, so an item a turbo stream replaced keeps its place
+        this.defaultPositions = new Map(this.itemTargets.map((item, index) => [keyOfRow(item.dataset), index]));
 
         this.steps = null;
         this.artistNames = new Map();
@@ -208,14 +209,14 @@ export default class extends Controller {
         if (this.far?.known) return this.far.rows();
 
         return [
-            ...this.itemTargets.map((card) => ({ id: card.dataset.puzzleId, card, data: card.dataset, hidden: card.style.display === 'none' })),
+            ...this.itemTargets.map((card) => ({ id: keyOfRow(card.dataset), card, data: card.dataset, hidden: card.style.display === 'none' })),
             ...(this.away?.values() ?? []),
         ];
     }
 
     /** The puzzles that fit the filters and have no card in the page now, for "Select all" (collection_selection_controller.js) */
     fittingAway() {
-        return (this.far?.known ? this.far.rows() : [...this.away.values()]).filter(({ hidden }) => !hidden).map(({ id }) => id);
+        return (this.far?.known ? this.far.rows() : [...this.away.values()]).filter(({ hidden }) => !hidden).map(({ data }) => data.puzzleId);
     }
 
     /** From one ticked row or box to another, also over rows that are not in the page (Shift and a tap); null = every row is */
@@ -299,13 +300,13 @@ export default class extends Controller {
     }
 
     itemTargetConnected(card) {
-        this.away?.delete(card.dataset.puzzleId);
+        this.away?.delete(keyOfRow(card.dataset));
         this.boxesMayHaveChanged();
     }
 
     itemTargetDisconnected(card) {
         if (card.dataset.letGo !== undefined && !this.fetchesRows && !this.element.contains(card)) {
-            const { puzzleId: id } = card.dataset;
+            const id = keyOfRow(card.dataset);
             this.away?.set(id, { id, card: null, data: { ...card.dataset }, hidden: card.style.display === 'none' });
         }
 

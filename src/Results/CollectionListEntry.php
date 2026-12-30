@@ -21,6 +21,8 @@ readonly final class CollectionListEntry
         public null|string $ean,
         // Read for the owner alone, null also when there is none
         public null|string $comment = null,
+        // What its row is called when that is not the puzzle (UnsolvedPuzzleItem::rowKey())
+        public null|string $rowKey = null,
     ) {
     }
 }

@@ -6,30 +6,24 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
-use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
-use SpeedPuzzling\Web\Results\CollectionOverview;
-use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
-use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
+use SpeedPuzzling\Web\Services\ResolveUnsolvedRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Services\UnsolvedRows;
+use SpeedPuzzling\Web\Services\UnsolvedWindow;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\User\UserInterface;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class UnsolvedPuzzlesDetailController extends AbstractController
 {
     public function __construct(
         readonly private GetPlayerProfile $getPlayerProfile,
-        readonly private UnsolvedRows $unsolvedRows,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private TranslatorInterface $translator,
-        readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
-        readonly private ResolvePuzzleListInsights $resolvePuzzleListInsights,
-        readonly private ResolveListEstimates $resolveListEstimates,
+        readonly private UnsolvedWindow $unsolvedWindow,
+        readonly private ResolveUnsolvedRows $resolveUnsolvedRows,
     ) {
     }
 
@@ -47,7 +41,7 @@ final class UnsolvedPuzzlesDetailController extends AbstractController
         ],
         name: 'unsolved_puzzles_detail',
     )]
-    public function __invoke(string $playerId, #[CurrentUser] null|UserInterface $user): Response
+    public function __invoke(Request $request, string $playerId): Response
     {
         try {
             $player = $this->getPlayerProfile->byId($playerId);
@@ -68,25 +62,11 @@ final class UnsolvedPuzzlesDetailController extends AbstractController
             ]);
         }
 
-        $items = $this->unsolvedRows->all($player->playerId);
-
-        $collectionOverview = new CollectionOverview(
-            playerId: $playerId,
-            collectionId: null,
-            name: $collectionName,
-            // It says "you": the owner's page only
-            description: $playerId === $loggedPlayerProfile?->playerId ? $this->translator->trans('unsolved_puzzles.description') : null,
-            visibility: $visibility,
-        );
+        $rows = $this->unsolvedWindow->rowsOf($player->playerId, $player->playerId === $loggedPlayerProfile?->playerId, $request);
 
         return $this->render('unsolved_puzzles/detail.html.twig', [
-            'collection' => $collectionOverview,
-            'items' => $items,
-            'player' => $player,
-            'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($player->playerId),
-            ...$this->resolvePuzzleListInsights->forRows($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),
-            // The viewer's own time on each puzzle - null while Insights are hidden from them (docs/features/insights/estimates.md)
-            'estimates' => $this->resolveListEstimates->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId')),
-        ]);
+            ...$this->resolveUnsolvedRows->templateParameters($player, $loggedPlayerProfile, $rows->items),
+            ...$rows->templateParameters(),
+        ], $rows->answer());
     }
 }

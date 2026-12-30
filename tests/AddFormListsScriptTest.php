@@ -125,6 +125,50 @@ final class AddFormListsScriptTest extends TestCase
             'page' => ['brandSearch' => BrandChoicesBuilder::SEARCH_FIELDS, 'takesSameBrand' => !$organiser], 'brandAnswers' => [['status' => 200, 'body' => ['options' => $options]]]]);
 
         self::assertSame($expected, $facts['brandValue']);
+        self::assertIsArray($facts['rowsWhileLoading']);
+        self::assertSame($expected === $typed, in_array('+' . $typed, $facts['rowsWhileLoading'], true), 'offered to add only when it would be added');
+    }
+
+    /**
+     * "Add as a new brand: Harbour" beside a Harbour Lane added nothing: the longer one was taken, and Harbour could not be added at
+     * all. Only a field that is left with half a word in it still takes the one brand that begins so
+     *
+     * @param list<array<string, mixed>> $choose
+     */
+    #[DataProvider('provideWaysToLeaveABrandAnotherOneBeginsWith')]
+    public function testTheOfferAddsExactlyTheNameItSays(array $choose, string $expected, string $typed = 'Harbour'): void
+    {
+        $options = [['value' => self::RAVENSBURGER, 'text' => 'Harbour Lane', 'name' => 'Harbour Lane', 'eanPrefix' => '', 'loose' => '']];
+        $facts = $this->scenario(['name' => 'offer', 'keysAfterBrand' => true, 'steps' => [['into' => 'brand'], ['keys' => $typed, 'wait' => 350], ...$choose],
+            'page' => ['brandSearch' => BrandChoicesBuilder::SEARCH_FIELDS, 'takesSameBrand' => true], 'brandAnswers' => [['status' => 200, 'body' => ['options' => $options]]]]);
+
+        self::assertIsArray($facts['steps']);
+        $last = end($facts['steps']);
+        self::assertIsArray($last);
+        self::assertSame($expected, $last['brand']);
+        self::assertSame($expected === $typed, $last['newPuzzleShown'], 'a new brand has no puzzles yet');
+    }
+
+    /**
+     * @return iterable<string, array{0: list<array<string, mixed>>, 1: string, 2?: string}>
+     */
+    public static function provideWaysToLeaveABrandAnotherOneBeginsWith(): iterable
+    {
+        yield 'the offer tapped' => [[['tapOffer' => true]], 'Harbour'];
+        yield 'the offer taken with Enter' => [[['press' => 'ArrowDown'], ['press' => 'Enter']], 'Harbour'];
+        yield 'the field left' => [[['leave' => true, 'wait' => 200]], 'Harbour Lane'];
+        yield 'the field left with Tab' => [[['press' => 'Tab']], 'Harbour Lane'];
+        yield 'Enter on the brand itself' => [[['press' => 'Enter']], 'Harbour Lane'];
+    }
+
+    /**
+     * A brand that is only like the typed one hides nothing, though leaving the field takes the only one that begins so
+     */
+    public function testABrandThatIsOnlyLikeTheTypedOneKeepsTheOffer(): void
+    {
+        $facts = $this->scenario(['name' => 'like', 'brandDelayMs' => 0, 'typeBrand' => 'Tref', 'waitForListsMs' => 900, 'page' => ['takesSameBrand' => true]]);
+
+        self::assertSame(['Trefl (10)', '+Tref'], $facts['rowsWhileLoading']);
     }
 
     /**
@@ -138,7 +182,9 @@ final class AddFormListsScriptTest extends TestCase
         yield 'an apostrophe left out' => ['petes', ['Trefl', "Pete's"], "id of Pete's"];
         yield 'the exact name before all others' => ['dtoys', ['D-Toys', 'DToys'], 'id of DToys'];
         yield 'two of them' => ['D.Toys', ['D-Toys', 'DToys'], 'D.Toys'];
-        yield 'a space is no punctuation' => ['cobblehill', ['Trefl', 'Cobble Hill'], 'cobblehill'];
+        yield 'a space left out' => ['cobblehill', ['Trefl', 'Cobble Hill'], 'id of Cobble Hill'];
+        yield 'an accent left out' => ['cech', ['Trefl', 'Čech'], 'id of Čech'];
+        yield 'two of them and a longer name' => ['cobblehill', ['Cobble Hill', 'Cobble-Hill', 'Cobblehill Deluxe'], 'cobblehill'];
         yield 'the organiser forms only find it' => ['dtoys', ['Trefl', 'D-Toys'], 'dtoys', true];
     }
 

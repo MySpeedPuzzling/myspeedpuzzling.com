@@ -18,6 +18,10 @@ use SpeedPuzzling\Web\Repository\ManufacturerRepository;
  * brand as text goes through here: AddPuzzleHandler (add form, its correction, multiscan quick-add),
  * AddPuzzleToCompetitionRoundHandler and SubmitPuzzleChangeRequestHandler ("Suggest a change").
  *
+ * Accents, punctuation and spaces inside a name ("Moon Harbour"/"Moonharbour") stay different here, unlike in the
+ * pickers (assets/same_brand_name.js), on purpose: "Suggest a change" must be able to put a brand's name right, and
+ * what comes without a picker (the API) would be swapped with nobody there to see it.
+ *
  * Not race-safe: two players typing the same new brand in the same second still get two brands.
  */
 readonly final class ManufacturerResolver

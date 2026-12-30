@@ -30,24 +30,6 @@ export function scoreWithoutPunctuation(typed, scoreOf = (text) => this.getScore
     };
 }
 
-const writings = (name) => [name, ...punctuationVariants(name)].filter((writing) => writing !== '');
-
-/**
- * The only name that is the typed one but for its punctuation ("D.Toys" and "dtoys" for D-Toys): so a brand is not added a
- * second time. With two of them nobody can know which one is meant. Names as the picker compares them (case, accents or not).
- *
- * @template T
- * @param {string} typed
- * @param {Array<[T, string]>} names [what stands for it, the name]
- * @returns {T|null}
- */
-export function onlySameName(typed, names) {
-    const wanted = new Set(writings(typed));
-    const same = names.filter(([, name]) => writings(name).some((writing) => wanted.has(writing)));
-
-    return same.length === 1 ? same[0][0] : null;
-}
-
 export const installPunctuationSearch = (root = document) => {
     root.addEventListener('autocomplete:pre-connect', ({ detail }) => {
         const options = detail?.options;

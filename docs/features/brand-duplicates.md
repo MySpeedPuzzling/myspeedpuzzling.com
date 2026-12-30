@@ -150,9 +150,13 @@ a puzzle merge → approve the remaining genuine new brands.
 
 5. **Other punctuation (2026-12-28):** every brand picker finds a brand whatever punctuation is typed
    (`BrandChoicesBuilder::SEARCH_FIELDS`, the options' `loose`, `assets/tom_select_punctuation.js` - the puzzle pickers' own
-   folding). In the add form (`data-takes-same-brand`) and the multiscan quick-add "Add as a new brand" then takes the only brand
-   whose name differs just in punctuation (`onlySameName()`, after the exact name and before the single prefix); with two it adds
-   what was typed. "Suggest a change", the catalogue form and the forms with `RoundPuzzleFormType` (a round's puzzles, the
+   folding). In the add form (`data-takes-same-brand`) and the multiscan quick-add a typed name is the brand of that name also
+   with other capitals, accents, punctuation or spaces (since 2026-12-30; `sameBrandName()` in `assets/same_brand_name.js`, the one place for
+   both forms, before the single prefix): the name spelled exactly so, else the only one. That brand is then the first row and
+   highlighted, also when the search left it out or the list ends before it, and "Add as a new brand" is not offered; a field that is
+   left takes it (so no `createFilter`: Tom Select would drop what was typed). With two of that name both stand first, the offer stays and
+   adds what was typed. "Add as a new brand: Harbour", tapped or taken with Enter, adds exactly that name also beside a "Harbour Lane"; the
+   single prefix is for a field that is left, and for a name chosen before the list was there. "Suggest a change", the catalogue form and the forms with `RoundPuzzleFormType` (a round's puzzles, the
    wizards) only find more: what is added as new there stays new. `ManufacturerResolver` still compares case and spacing only,
    on purpose - "D Toys" → "D-Toys" must stay a rename: a name that comes without a picker (import, API), or before the
    brand list arrived with something resting on it, goes as typed.

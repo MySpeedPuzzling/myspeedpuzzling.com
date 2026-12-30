@@ -33,7 +33,8 @@ export const unpackRows = (answer) => {
             ...(lent === undefined ? {} : { lent: lent[at] }),
             ...(ownerSolved === undefined ? {} : { ownerSolved: ownerSolved[at] }),
             ...(tiers === undefined ? {} : { difficultyTier: tiers[at], difficultyScore: scores[at] }),
-            ...(comments === undefined ? {} : { comment: comments[at] ?? '', people: people[at] ?? '' }),
+            ...(comments === undefined ? {} : { comment: comments[at] ?? '' }),
+            ...(people === undefined ? {} : { people: people[at] ?? '' }),
             ...(wishes === undefined ? {} : { offers: String(wishes[at][0]), shipsToMe: String(wishes[at][1]), favorites: String(wishes[at][2]), organizations: String(wishes[at][3] ?? 0) }),
         };
     });

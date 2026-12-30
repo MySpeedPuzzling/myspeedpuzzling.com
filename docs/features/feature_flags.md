@@ -841,11 +841,20 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## A big collection's page with a part of its rows (`COLLECTION_WINDOW`)
 
 - **Feature:** the page of a player's **own** collection with 300 puzzles or more comes with its first 50 rows; the list comes as data, the other rows when they are to be seen (`docs/design-system/long-lists.md` "A collection with a part of its rows in the page")
-- **Switch:** `CollectionWindow::rowsOf()` - `COLLECTION_WINDOW` (`config/services.php`, default `everybody`): `nobody`, `admins` or `everybody`; any other word means `nobody`. Only the owner's own page asks it: a guest, a visitor and an organization's collection have every row in the page whatever it says
+- **Switch:** `CollectionWindow::rowsOf()` - `COLLECTION_WINDOW` (`config/services.php`, default `everybody`): `nobody`, `admins` or `everybody`; any other word means `nobody`. Only the owner's own page asks it; everybody else's page asks `VISITOR_COLLECTION_WINDOW`
 - **Why 300** (`CollectionWindow::FROM`): a row is about 44 elements and 5 KB, so 300 rows are some 13,000 elements and 1.5 MB, and a phone begins to feel it. Below that the page needs no second request, prints whole, and the browser's own search finds every row
 - **Status: everybody** (30 December 2026; from 29 December for admins). The two answers it asks (`collection_list_data`, `collection_list_rows` and the main collection's) are there for whoever may open the page, switch or not
 - **Kill switch:** `COLLECTION_WINDOW=nobody`; the next page has every row again
 - **What had to be there before `everybody`:** the whole list can be printed ("Print the list"), the search finds the owner's comments and the names of the people a puzzle is lent to, and Back comes to the same row
+- **Remove when:** it has been open for everybody for a few weeks
+
+## A big collection of somebody else with a part of its rows (`VISITOR_COLLECTION_WINDOW`)
+
+- **Feature:** the same for everybody but the owner: guests, players, the people a collection is shared with, and everybody on an organization's collection (`docs/design-system/long-lists.md` "Somebody else's collection the same way")
+- **Switch:** `CollectionWindow::rowsOf()` - `VISITOR_COLLECTION_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. It says who looks, not whose collection it is
+- **Why a switch of its own:** a guest's page may be kept by a cache for everybody and is what search engines read, so it is looked at on production before it follows `COLLECTION_WINDOW`
+- **Kill switch:** `VISITOR_COLLECTION_WINDOW=nobody`; the next page has every row again (a guest's within a minute)
+- **Not behind the switch:** the list on paper (`collection_print`, `main_collection_print`) is there for whoever may see the collection; only a page with a part of its rows offers it
 - **Remove when:** it has been open for everybody for a few weeks
 
 ## A big list of solved puzzles with a part of its rows (`SOLVED_WINDOW`)

@@ -94,7 +94,8 @@ words above the list are the same code as on a page with every row (`collection_
 - **Printing:** a browser does not wait for rows that are still to come. "Print the list" behind the collection's ⋯ (web only, only
   where the page has not every row) opens `collection_print`: small rows with picture, name, brand, pieces and comment, some 45 to 50
   on a sheet, two beside each other. The page posts the puzzles its search and filters leave, in its order; nothing chosen = the
-  whole list. A part of it says so under the name ("212 of 1593 puzzles"), else a sheet found later looks like all of them. Owner only, `private, no-store`, `noindex`. The page itself printed says where the whole list is.
+  whole list. A part of it says so under the name ("212 of 1593 puzzles"), else a sheet found later looks like all of them. For whoever
+  may see the collection, the comments on the owner's paper alone; `private, no-store`, `noindex`. The page itself printed says where the whole list is.
 - **When something does not come:**
   - no connection, or the server fails: "This did not load. Try again" under the rows that are there; what was typed or chosen stays;
   - the collection is closed or not theirs any more, or somebody signed out: "This page is out of date. Load it again";
@@ -147,6 +148,29 @@ words above the list are the same code as on a page with every row (`collection_
 
 Tests: `CollectionWindowTest` (who gets it, what the page says, Back), `FarRowsScriptTest` (the script), `tests/far-rows-browser.mjs` (what
 stands still, Back picture by picture).
+
+## Somebody else's collection the same way
+
+A collection of 300 puzzles or more that somebody else looks at - a guest, a player, a chosen person, everybody on a club's collection
+(it is nobody's own) - behind a switch of its own, `VISITOR_COLLECTION_WINDOW`. The same page, scripts and answers; the answers tell
+each of them what their page tells (`OpenCollection`, `CollectionListAnswersTest`). What is different:
+
+- **A guest's page may be kept for others for a minute** (`AnonymousCacheHeadersSubscriber`). It says nothing of a viewer; the data and
+  the rows are `private, no-store`, and so is the page Back asks for with a reader's place
+  (`CollectionWindowTest::testNothingOfAViewerIsKeptForTheNext`).
+- **Search engines are guests.** The plain links to the other parts carry no `nofollow` here, so they lead to every puzzle; the parts are
+  `noindex, follow`, the collection's page stays the one address. On one's own page the links are `nofollow`: nobody else gets there.
+- **The search finds the people a row names** to whoever reads them there: "Added by …" for the people a collection is shared with, the
+  borrower and the note for whoever lends for the club (`CollectionRowFacts::namesPeople`). It finds the owner's comments as well, for
+  everybody: they stand on the rows. **Why:** with every row in the page the browser's own search found them, and nobody may lose that.
+  The data says only what the row draws for the same viewer; one test compares the two for the owner, a visitor and a guest.
+- **"Print the list"** stands behind a ⋯ that only such a page has. Without the comments: they are the owner's words beside a puzzle, the
+  paper is somebody else's.
+- **A club's loan** is written into the list as well as on the card (`_loan_changed_stream`: `set_data`), so "Free now" and the search are
+  right for a row that is not in the page, and the list is asked for once more.
+
+Tests: `CollectionWindowTest`, `PrintCollectionTest`; every canary that opens a collection reads the data, a row and the paper
+(`CollectionListAnswers::everything()`).
 
 ## The solved puzzles the same way
 

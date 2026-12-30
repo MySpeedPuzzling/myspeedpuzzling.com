@@ -25,6 +25,7 @@
     - my_times: map puzzle id => PlayerPuzzleTimes (collection context, only when the viewer's
       display mode shows times - see collections/_display_mode.html.twig)
     - who_added: map collection item id => WhoAddedPuzzle, only for a viewer who may know (collection context, "Added by …")
+    - names_people: its rows name people to this viewer, so the search finds them (CollectionRowFacts)
     - adds_here / removes_any: the viewer may add to somebody else's collection - and so take off what they added - / take
       off anything (CollectionAccess)
     - practice_times: map puzzle id => PlayerPuzzleTimes, the owner's own page of a Practice list only
@@ -97,6 +98,8 @@
 {%- set is_own_list_page = isOwnProfile and list_type is not null and item.collectionItemId is defined %}
 
 {%- set own_item_parts = page_context == 'collection' and item.collectionItemId is defined %}
+{#- The one place that says who reads the comment of a collection's puzzle: everybody who sees the row. The search finds what is drawn #}
+{%- set shown_comment = own_item_parts ? item.comment : null %}
 {%- set added_by = own_item_parts and item.addedBySomeoneElse ? (who_added[item.collectionItemId] ?? null) : null %}
 {%- set removes_here = not isOwnProfile and own_item_parts and adds_here|default(false) and (removes_any|default(false) or (added_by is not null and added_by.isViewer)) %}
 {%- set collection_page_url = currentCollectionId is null or logged_user.profile is null ? null : (currentCollectionId == '__system_collection__' ? path('system_collection_detail', {playerId: logged_user.profile.playerId}) : path('collection_detail', {collectionId: currentCollectionId})) %}
@@ -115,8 +118,8 @@
     or (estimates|default(null) is not null and estimates.of(item.puzzleId).leadsWithOwnBest ?? false) %}
 {%- set has_wish_button = not isOwnProfile and viewer_puzzle_statuses|default(null) is not null %}
 
-{#- Said to the owner alone, for their search (CollectionRowFacts::peopleOf()) #}
-{%- set people_named = isOwnProfile ? [puzzle_statuses.lentToNames[item.puzzleId] ?? null, puzzle_statuses.borrowedFromNames[item.puzzleId] ?? null]|merge(wishlist_availability|default(null) is null ? [] : wishlist_availability.namesOn(item.puzzleId)) : [] %}
+{#- For the search of whoever reads them on the row (Results\PeopleOnRow) #}
+{%- set people_named = people_on_row(item.puzzleId, isOwnProfile ? puzzle_statuses : null, isOwnProfile ? wishlist_availability|default(null) : null, club_loan, added_by) %}
 
 <div class="col-12 col-lg-6{{ in_box|default(false) ? ' collection-in-box' }}"
      id="{{ container_id }}"
@@ -153,10 +156,11 @@
      data-brand="{{ (item.manufacturerName ?? '')|search_fold }}"
      data-ean="{{ item.firstEan ?? '' }}"
      data-copies="{{ item.copies }}"
-     {#- What the owner's search finds besides (CollectionRowFacts::peopleOf()): their comment, and the people the row names. Said to
-        nobody else, and empty when there is none: a card drawn anew tells that it has gone #}
-     {%- if isOwnProfile %}
-     data-comment="{{ [item.comment]|search_lines }}"
+     {#- What a search finds besides, and only what this row shows to this viewer: the comment, and the people it names
+        (PeopleOnRow). Empty when there is none: a card drawn anew tells that it has gone #}
+
+     data-comment="{{ [shown_comment]|search_lines }}"
+     {%- if isOwnProfile or names_people|default(false) %}
      data-people="{{ people_named|search_lines }}"
      {%- endif %}
      {%- endif %}
@@ -377,7 +381,7 @@
 
                 {#- Expandable comment for collection context #}
                 {%- if own_item_parts %}
-                    {{ include('collections/_item_comment.html.twig', {item_id: item.collectionItemId, comment: item.comment}, with_context = false) }}
+                    {{ include('collections/_item_comment.html.twig', {item_id: item.collectionItemId, comment: shown_comment}, with_context = false) }}
                 {%- endif %}
             </div>
 

@@ -328,6 +328,7 @@ final class SharedCollectionCanaryTest extends WebTestCase
 
         foreach ([self::OWNER, self::CHOSEN] as $viewer) {
             self::assertSame(['Added by ' . PlayerFixture::PLAYER_REGULAR_NAME], $this->addedBy($browser, $viewer), 'No canary: the name is not there.');
+            self::assertStringContainsString(mb_strtolower(PlayerFixture::PLAYER_REGULAR_NAME), $this->fetched($browser), 'No canary: nor in the data.');
             self::assertSame([self::ADDER, false], $this->apiAddedBy($browser, $viewer));
         }
 
@@ -344,6 +345,7 @@ final class SharedCollectionCanaryTest extends WebTestCase
 
                 self::assertSame(['Added by Hidden Puzzler'], $this->addedBy($browser, $viewer), $how);
                 $this->assertNoTraceOfTheAdder((string) $browser->getResponse()->getContent(), $how);
+                $this->assertNoTraceOfTheAdder($this->fetched($browser), $how . ', what the page fetches');
                 self::assertSame([null, false], $this->apiAddedBy($browser, $viewer), $how);
                 $this->assertNoTraceOfTheAdder((string) $browser->getResponse()->getContent(), $how);
             }
@@ -360,6 +362,7 @@ final class SharedCollectionCanaryTest extends WebTestCase
 
             if ($viewer !== self::ADDER) {
                 $this->assertNoTraceOfTheAdder((string) $browser->getResponse()->getContent(), 'public');
+                $this->assertNoTraceOfTheAdder($this->fetched($browser), 'public, what the page fetches');
             }
 
             if ($viewer !== null) {
@@ -372,6 +375,11 @@ final class SharedCollectionCanaryTest extends WebTestCase
         $database->executeStatement('UPDATE collection_item SET added_by_id = NULL WHERE collection_id = :list', ['list' => self::SHARED_COLLECTION]);
         self::assertSame(['Added by a former player'], $this->addedBy($browser, self::CHOSEN));
         self::assertSame([null, true], $this->apiAddedBy($browser, self::CHOSEN));
+    }
+
+    private function fetched(KernelBrowser $browser): string
+    {
+        return CollectionListAnswers::everything($browser, self::CUSTOM_URL, [self::CUSTOM_SENTINEL]);
     }
 
     private function share(): void
@@ -436,7 +444,8 @@ final class SharedCollectionCanaryTest extends WebTestCase
     private function assertNoTraceOfTheAdder(string $content, string $why): void
     {
         self::assertStringNotContainsString(self::ADDER, $content, $why);
-        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, $why);
+        // The data of a list holds names in small letters
+        self::assertStringNotContainsStringIgnoringCase(PlayerFixture::PLAYER_REGULAR_NAME, $content, $why);
     }
 
     private function assertVisible(KernelBrowser $browser, string $viewer): void

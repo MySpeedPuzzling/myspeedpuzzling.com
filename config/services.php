@@ -259,6 +259,10 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(COLLECTION_WINDOW)', 'everybody');
     $parameters->set('collectionWindow', '%env(string:COLLECTION_WINDOW)%');
 
+    // The same collection's page for everybody but its owner (docs/features/feature_flags.md "VISITOR_COLLECTION_WINDOW")
+    $parameters->set('env(VISITOR_COLLECTION_WINDOW)', 'admins');
+    $parameters->set('visitorCollectionWindow', '%env(string:VISITOR_COLLECTION_WINDOW)%');
+
     // The same for "Solved puzzles" (docs/features/feature_flags.md "SOLVED_WINDOW")
     $parameters->set('env(SOLVED_WINDOW)', 'admins');
     $parameters->set('solvedWindow', '%env(string:SOLVED_WINDOW)%');
@@ -343,6 +347,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$feedQa', '%feedQa%')
         ->bind('$darkMode', '%darkMode%')
         ->bind('$collectionWindowAudience', '%collectionWindow%')
+        ->bind('$visitorCollectionWindowAudience', '%visitorCollectionWindow%')
         ->bind('$solvedWindowAudience', '%solvedWindow%')
         ->bind('$unsolvedWindowAudience', '%unsolvedWindow%')
         ->bind('$wishlistWindowAudience', '%wishlistWindow%')

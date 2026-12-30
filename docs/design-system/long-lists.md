@@ -132,6 +132,12 @@ words above the list are the same code as on a page with every row (`collection_
   - Rows that reach the end of the list keep no room below them: the page ends where it will end, so nothing slides once the list is there.
   - Whoever scrolls while the list is on its way stays where they are, also with the scroll bar or on a page that still glides: both tell
     of nothing but the scroll. The row they see then holds for the one step in which the list comes, nothing pulls them back after it.
+  - The late list does not move the page. The rows that came with it tell how high a row is, and the empty place above takes the rest;
+    its own height it gets once the page stands. **Why:** laid out by a guess first, the page went there and back, and an iPhone did only
+    the first of the two: a swipe right after Back ended dozens of rows further up (`swipedWhileTheListComes`).
+- **When a list's page stands** (`rows_window.js`): only then a script may move it. No finger is on the screen, no scroll was heard for a
+  moment, and two pictures later it is still at the same place - a resting finger scrolls nothing, and a busy phone hears nothing of a
+  glide that goes on (`heldOrBusyWhileTheListComes`).
   - **Why ids and not a position:** another device may have changed the list; an id is the same puzzle, the 700th is not. In a header, never
     in the address: nobody shares it.
 - **The grey shapes stand where somebody looks** (`.ls-far`): the room they wait in can be many screens high.

@@ -543,6 +543,123 @@ const inThePage = async () => {
                 server = {};
             }
         },
+        // One hard swipe right after Back, the list on its way for long: it comes while the page glides, after that, or once somebody is
+        // past the rows that came with the page. The room above takes what was guessed wrong. A script that moves the page there and
+        // back again leaves an iPhone at the wrong end: of two moves in one step it does only the first, and a glide shows both
+        async swipedWhileTheListComes() {
+            const really = window.scrollBy.bind(window);
+            const swipe = 'swipe';
+
+            for (const [far, lasts] of [[1600, 500], [1600, 5000], [6000, 3000]]) {
+                const name = `${far} px in ${lasts} ms`;
+                await open();
+                await more(Infinity);
+                await toRow(700, 300);
+                server = { wait: 1200 };
+                const old = it;
+                goBack('Back', 700).catch(() => {});
+                while (it === old || it.far.state !== 'asking') await pause(1);
+                await pause(300);
+                window.dispatchEvent(new Event('touchstart'));
+                window.dispatchEvent(new Event('touchend'));
+
+                const moved = [];
+                const wrong = [];
+                window.scrollBy = (how) => {
+                    if (how.behavior !== swipe) moved.push({ by: Math.round(how.top), glides });
+                    really({ ...how, behavior: 'instant' });
+                };
+                const begins = performance.now();
+                let glides = true;
+                let done = 0;
+                let before = null;
+
+                while (done < far || it.far.state === 'asking' || performance.now() - begins < 3500) {
+                    const part = Math.min(1, (performance.now() - begins) / lasts);
+                    const way = far * (1 - (1 - part) ** 3);
+                    const by = way - done;
+                    if (part < 1) window.scrollBy({ top: by, behavior: swipe });
+                    // Its last pixels are too slow to be told from standing
+                    glides = far - way > 20;
+                    done = way;
+                    const [seen] = cards().filter((card) => card.getBoundingClientRect().bottom > 0 && card.getBoundingClientRect().top < window.innerHeight);
+                    // Only what was there in the picture before can have gone another way
+                    const at = before === null ? null : topOf(before.number);
+                    if (before !== null && at === null) wrong.push(`${before.number} gone`);
+                    if (at !== null && Math.abs(before.top - at - (part < 1 ? by : 0)) > 3) wrong.push(`${before.number} by ${Math.round(at - before.top)}`);
+                    await frames(1);
+                    before = seen?.isConnected ? { number: numberOf(seen), top: topOf(numberOf(seen)) } : null;
+                }
+
+                await still();
+                window.scrollBy = really;
+                server = {};
+                if (wrong.length > 0) throw new Error(`${name}, rows that went another way: ${wrong.slice(0, 5).join(', ')}`);
+                if (moved.some(({ glides: then }) => then)) throw new Error(`${name}, moved by a script while it glides: ${JSON.stringify(moved)}`);
+                // Standing, the guessed room above may get its real height: one small step, never there and back
+                if (moved.length > 1 || moved.some(({ by }) => Math.abs(by) > 3000)) throw new Error(`${name}, moved by a script: ${JSON.stringify(moved)}`);
+                if (atTop() === undefined) throw new Error(`${name}: no rows`);
+            }
+        },
+        // A finger that rests on the screen scrolls nothing, and a glide goes on while the page is busy: in neither is the page still
+        async heldOrBusyWhileTheListComes() {
+            const really = window.scrollBy.bind(window);
+
+            for (const [name, far, isHeld] of [['held', 300, true], ['held, its row is gone', 6000, true], ['busy', 2500, false]]) {
+                await open();
+                await more(Infinity);
+                await toRow(700, 300);
+                server = { wait: 700 };
+                const old = it;
+                goBack('Back', 700).catch(() => {});
+                while (it === old || it.far.state !== 'asking') await pause(1);
+                await pause(200);
+
+                const { far: list } = it;
+                const touched = atTop();
+                let moved = [];
+                window.scrollBy = (how) => {
+                    if (how.behavior !== 'hand') moved.push(Math.round(how.top));
+                    really({ ...how, behavior: 'instant' });
+                };
+                touched.dispatchEvent(new Event('touchstart', { bubbles: true }));
+
+                if (!isHeld) touched.dispatchEvent(new Event('touchend', { bubbles: true }));
+
+                const steps = isHeld ? 20 : 150;
+                const unheard = (event) => event.stopPropagation();
+                for (let step = 0; step < steps; step++) {
+                    window.scrollBy({ top: far / steps, behavior: 'hand' });
+                    await frames(1);
+
+                    if (isHeld) continue;
+
+                    // The page is busy, several times, also after the rows came. And it scrolls on for longer than STANDS_STILL unheard
+                    if (step % 50 === 24) for (const begins = performance.now(); performance.now() - begins < 300;);
+                    if (step % 50 === 25) document.addEventListener('scroll', unheard);
+                    if (step % 50 === 45) document.removeEventListener('scroll', unheard);
+                }
+
+                if (isHeld) {
+                    while (!list.known || list.window.records.length === 0 || part('rows').getAttribute('aria-busy') === 'true') await pause(20);
+                    await pause(800);
+                    if (far === 6000 && touched.isConnected) throw new Error(`${name}: the row that was touched is still there`);
+                }
+
+                if (!list.known) throw new Error(`${name}: the list came too late for this test`);
+                if (moved.length > 0) throw new Error(`${name}: moved by a script: ${moved}`);
+
+                const number = numberOf(atTop());
+                const before = topOf(number);
+                if (isHeld) touched.dispatchEvent(new Event('touchend', { bubbles: true }));
+                await still();
+                window.scrollBy = really;
+                server = {};
+                stands(before, name, number);
+                if (moved.length > 1) throw new Error(`${name}: moved more than once: ${moved}`);
+                if (list.window.moves) throw new Error(`${name}: never stands again`);
+            }
+        },
         async backAfterShowMore() {
             await more(100);
             await more(150);

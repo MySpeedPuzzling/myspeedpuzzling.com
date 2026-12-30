@@ -537,6 +537,7 @@ export class FarRows {
         const shown = this.lines.slice(0, this.steps.limit).flatMap(({ cards }) => cards);
 
         all.forEach((record, index) => { record.place = [index + 1, all.length]; });
+        if (this.isAround) this.window.startWith(shown);
         this.window.show(shown, { around: this.placeIn(shown), isNew: isAnotherList });
         this.failed = null;
         this.onTheWay = null;
@@ -726,12 +727,16 @@ export class FarRows {
         window.clearTimeout(this.late);
         rows.hidden = false;
         rows.removeAttribute('aria-busy');
+        // Read before anything goes: without the room around these rows the page may be too short for where the reader is. A row they
+        // only pass is the window's from here on: held here, it would pull a page back that still glides
+        if (this.isAround) {
+            this.window.takeOver();
+            if (this.place?.isPassed && this.window.edge) this.letPlaceGo();
+        }
         outOfDate.hidden = true;
         waits.classList.remove('ls-now');
         waits.style.minHeight = '';
         waits.hidden = true;
-        // Whoever moves on right now: the row they see now keeps its height for this one step, their next one lets go (`moved`)
-        if (this.isAround) this.takeEdge();
         // The empty places keep the room above from here on
         this.endAround();
         this.window.paint();
@@ -966,7 +971,7 @@ export class FarRows {
         // The list's own upper edge is on the screen: its first rows come there. Without the room above it is the edge of these rows
         if (edge === undefined || edge.box.top > window.innerHeight || (rows.style.paddingTop !== '' && rows.getBoundingClientRect().top >= 0)) return;
 
-        this.takePlace({ row: idOf(edge.card), top: edge.box.top });
+        this.takePlace({ row: idOf(edge.card), top: edge.box.top, isPassed: true });
     }
 
     findPlace() {

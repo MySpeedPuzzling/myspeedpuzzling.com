@@ -156,3 +156,6 @@ Now it is kept in `sell_swap_list_item.reserved_for_name`, beside `reserved_for_
 - It goes with the reservation (removed, given to somebody else, sold, taken off the list, account deleted). A merge of two puzzles
   leaves it on its offer.
 - The seller's own data export has it in `reserved_for_name`, the column that held a player's name.
+
+The help under "Reserved for" says who sees what: a written name only the seller, a chosen player "Reserved for you" (the words of the
+label on their card, `reserved_for_you`: change both together).

@@ -240,8 +240,8 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
             self::assertSelectorExists($who . '[value="0"][checked]');
         }
 
-        $form = $crawler->filter(self::FORM)->form([self::FIELD . '[onlyChosenRounds]' => '1']);
-        $this->browser->request('POST', $form->getUri(), [self::FIELD => ['roundIds' => [self::ROUND]] + $form->getPhpValues()[self::FIELD]]);
+        $token = $crawler->filter('[name="' . self::FIELD . '[_token]"]')->attr('value');
+        $this->browser->request('POST', self::SETTINGS . '/questions/' . $this->question('From an old page'), [self::FIELD => ['label' => 'From an old page', 'onlyChosenRounds' => '1', 'roundIds' => [self::ROUND], '_token' => $token]]);
         self::assertResponseRedirects(self::LIST, 303);
 
         // One round again: what was chosen stays, and is there to be changed
@@ -356,7 +356,7 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
 
         // Nothing asked, in no round: both are said, and nothing is saved
         $form = $crawler->filter(self::FORM)->form();
-        $this->browser->request('POST', $page, ['pair_or_team_question_form' => ['_token' => $form['pair_or_team_question_form[_token]']->getValue()]]);
+        $this->browser->request('POST', $page, ['pair_or_team_question_form' => ['_token' => $crawler->filter('[name="pair_or_team_question_form[_token]"]')->attr('value')]]);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('#question-words', 'Please choose at least one of the two.');
         self::assertSelectorTextContains('#question-words', 'Please choose at least one round.');

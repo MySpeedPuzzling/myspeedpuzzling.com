@@ -3161,6 +3161,7 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 - [x] The counts under each question in the settings (how many of which size, how many are missing)
 - [ ] The sheet: "Not asked" as hidden words in the empty cell of a question that is not about the person
 - [x] Whoever is in a pair or team sees it on "Your registration" and changes its name
+- [ ] With "Put together": in the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
 - [ ] "Put together" for pairs and teams from the names people gave
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser

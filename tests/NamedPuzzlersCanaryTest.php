@@ -74,12 +74,14 @@ final class NamedPuzzlersCanaryTest extends WebTestCase
                 TestingLogin::asPlayer($browser, $viewer);
             }
 
-            foreach ([
+            foreach (
+                [
                 '/en/events/czech-nationals-2024',
                 '/en/events',
                 '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR,
-                ...($viewer !== null ? ['/en/my-registration/' . self::EVENT, '/en/join-event/' . self::EVENT, '/en/notifications', '/en/home'] : ['/en/register-without-account/' . self::EVENT]),
-            ] as $url) {
+                ...($viewer !== null ? ['/en/my-registration/' . self::EVENT, '/en/join-event/' . self::EVENT, '/en/notifications', '/en/hub'] : ['/en/register-without-account/' . self::EVENT]),
+                ] as $url
+            ) {
                 $this->assertNamesNobody($this->page($browser, $url), $url . ' for ' . ($viewer ?? 'a guest'));
             }
         }
@@ -87,7 +89,7 @@ final class NamedPuzzlersCanaryTest extends WebTestCase
         $token = PatTestHelper::createToken($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
 
         foreach (['/api/v1/competitions', '/api/v1/competitions/' . self::EVENT] as $url) {
-            $browser->request('GET', $url, server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+            $browser->request('GET', $url, server: ['HTTP_AUTHORIZATION' => 'Token ' . $token]);
             self::assertResponseIsSuccessful($url);
             $this->assertNamesNobody((string) $browser->getResponse()->getContent(), $url);
         }

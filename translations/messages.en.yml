@@ -7102,7 +7102,7 @@ registration_question:
         too_many_people: "That is more people than you can name here."
         person_name_too_long: "One of the names is too long."
         team_name_changed: "Somebody else changed this name in the meantime. Save again to use yours."
-        team_name_closed: "The name can't be changed any more."
+        team_name_closed: "The name can't be changed here any more. The organisers can still correct it."
 
 leave_part:
     title: "Another part is not saved yet"

@@ -20,6 +20,15 @@ final class PairOrTeamQuestionFormData
     /** @var array<string> */
     public array $roundIds = [];
 
+    /** @param list<string> $roundIds all of them ticked at first */
+    public static function start(array $roundIds): self
+    {
+        $data = new self();
+        $data->roundIds = $roundIds;
+
+        return $data;
+    }
+
     public static function fromQuestion(RegistrationQuestion $question): self
     {
         $data = new self();

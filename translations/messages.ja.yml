@@ -6531,7 +6531,7 @@ registration_question:
         too_many_people: "ここに入力できる人数を超えています。"
         person_name_too_long: "長すぎる名前があります。"
         team_name_changed: "この間にほかの人が名前を変更しました。自分の名前にする場合は、もう一度保存してください。"
-        team_name_closed: "名前はもう変更できません。"
+        team_name_closed: "名前はここではもう変更できません。主催者はまだ修正できます。"
 
 leave_part:
     title: "別の部分がまだ保存されていません"

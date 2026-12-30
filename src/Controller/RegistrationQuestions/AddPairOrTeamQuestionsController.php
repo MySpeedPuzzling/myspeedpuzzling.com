@@ -33,8 +33,7 @@ final class AddPairOrTeamQuestionsController extends AbstractRegistrationQuestio
             throw new RegistrationQuestionNotFound();
         }
 
-        $data = new PairOrTeamQuestionFormData();
-        $data->roundIds = array_keys($rounds);
+        $data = PairOrTeamQuestionFormData::start(array_keys($rounds));
         $form = $this->createForm(PairOrTeamQuestionFormType::class, $data, [
             'rounds' => array_map(static fn (RegistrationQuestionRound $round): string => $roundNames->shown($round->name, $round->generatedName), $rounds),
         ]);

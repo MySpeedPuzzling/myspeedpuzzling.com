@@ -6621,7 +6621,7 @@ registration_question:
         too_many_people: "Tolik lidí tu uvést nejde."
         person_name_too_long: "Jedno ze jmen je moc dlouhé."
         team_name_changed: "Název mezitím změnil někdo jiný. Ulož znovu, pokud má platit ten tvůj."
-        team_name_closed: "Název už nejde změnit."
+        team_name_closed: "Název už tady nejde změnit. Opravit ho ještě můžou organizátoři."
 
 leave_part:
     title: "Jiná část ještě není uložená"

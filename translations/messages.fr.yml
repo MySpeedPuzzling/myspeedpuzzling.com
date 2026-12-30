@@ -6612,7 +6612,7 @@ registration_question:
         too_many_people: "Vous ne pouvez pas nommer autant de personnes ici."
         person_name_too_long: "L'un des noms est trop long."
         team_name_changed: "Quelqu'un d'autre a changé ce nom entre-temps. Enregistrez à nouveau pour garder le vôtre."
-        team_name_closed: "Le nom ne peut plus être changé."
+        team_name_closed: "Le nom ne peut plus être changé ici. Les organisateurs peuvent encore le corriger."
 
 leave_part:
     title: "Une autre partie n'est pas encore enregistrée"

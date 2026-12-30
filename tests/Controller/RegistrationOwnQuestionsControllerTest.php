@@ -607,6 +607,13 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         $this->browser->submit($crawler->filter(self::ANSWERS_FORM)->form());
         self::assertResponseRedirects(self::ANSWERS, 303);
         self::assertSame('Mine', $this->text('SELECT name FROM competition_team WHERE id = ?', $team));
+
+        // Next to a result the name is only there to read
+        $this->database()->executeStatement('UPDATE competition_team SET result_seconds = 3600 WHERE id = ?', [$team]);
+        $this->browser->request('GET', self::ANSWERS);
+        self::assertSelectorNotExists("[name=\"own[$question][text]\"]");
+        self::assertSelectorTextContains("#own-$question [data-team-name]", 'Mine');
+        self::assertSelectorTextContains("#own-$question [data-team-name-closed]", 'The organisers can still correct it.');
     }
 
     /**
@@ -624,7 +631,8 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         $block(PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES);
         $pages = [];
 
-        foreach ([
+        foreach (
+            [
             'they may be found' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR_NAME, true],
             'they blocked the person' => [PlayerFixture::PLAYER_ADMIN, 'Admin User', false],
             'the person blocked them' => [PlayerFixture::PLAYER_WITH_FAVORITES, 'Michael Johnson', false],
@@ -632,7 +640,8 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
             'private, by their code' => [PlayerFixture::PLAYER_PRIVATE, '#PLAYER2', true],
             'nobody' => [Uuid::uuid7()->toString(), 'Nobody', false],
             'no id at all' => ["' OR true --", 'Forged', false],
-        ] as $case => [$playerId, $name, $isKept]) {
+            ] as $case => [$playerId, $name, $isKept]
+        ) {
             $form = $this->browser->request('GET', self::ANSWERS)->filter(self::ANSWERS_FORM);
             $this->post(self::ANSWERS, $form, ['own' => [$people => ['asked' => '1', 'people' => [3 => $name], 'players' => [3 => $playerId]]], 'had_own' => [$people => ['text' => '']]]);
             self::assertResponseRedirects(self::ANSWERS, 303, $case);

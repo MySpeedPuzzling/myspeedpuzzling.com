@@ -6541,7 +6541,7 @@ registration_question:
         too_many_people: "So viele Personen kannst du hier nicht nennen."
         person_name_too_long: "Einer der Namen ist zu lang."
         team_name_changed: "Jemand anderes hat den Namen inzwischen geändert. Speichere noch einmal, wenn deiner gelten soll."
-        team_name_closed: "Der Name lässt sich nicht mehr ändern."
+        team_name_closed: "Der Name lässt sich hier nicht mehr ändern. Die Organisation kann ihn noch korrigieren."
 
 leave_part:
     title: "Ein anderer Teil ist noch nicht gespeichert"

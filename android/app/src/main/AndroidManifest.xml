@@ -78,7 +78,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- Links that open the app (App Links, docs/features/mobile-apps/links-and-quick-actions.md): exactly the
-                 shapes of NativeAppLinks::ROUTES on the server - a puzzle, a result, a player profile (each id = a UUID; its short link /@code of 3-8 characters,
+                 shapes of NativeAppLinks::ROUTES on the server - a puzzle, a box, a result, a player's profile and Results (each id = a UUID; its short link /@code of 3-8 characters,
                  nothing below it) and the e-mailed sign-in, address confirmation, password reset and account deletion
                  links (the reset and deletion tokens = 64 hex characters, so /password-reset/sent stays in the browser),
                  /app/home (the Home tab - the App Store's in-app event links there) and "Your registration" of an event.
@@ -109,6 +109,18 @@
                 <data android:pathPattern="/profil-hrace/........-....-....-....-............" />
                 <data android:pathPattern="/puzzle/........-....-....-....-............" />
                 <data android:pathPattern="/vysledek/........-....-....-....-............" />
+                <data android:pathPattern="/de/schachtel/........-....-....-....-............" />
+                <data android:pathPattern="/en/box/........-....-....-....-............" />
+                <data android:pathPattern="/es/caja/........-....-....-....-............" />
+                <data android:pathPattern="/fr/boite/........-....-....-....-............" />
+                <data android:pathPattern="/ja/box/........-....-....-....-............" />
+                <data android:pathPattern="/krabice/........-....-....-....-............" />
+                <data android:pathPattern="/de/spieler-ergebnisse/........-....-....-....-............" />
+                <data android:pathPattern="/en/player-results/........-....-....-....-............" />
+                <data android:pathPattern="/es/resultados-jugador/........-....-....-....-............" />
+                <data android:pathPattern="/fr/resultats-joueur/........-....-....-....-............" />
+                <data android:pathPattern="/ja/プレイヤー記録/........-....-....-....-............" />
+                <data android:pathPattern="/vysledky-hrace/........-....-....-....-............" />
                 <data android:pathPattern="/@..." />
                 <data android:pathPattern="/@...." />
                 <data android:pathPattern="/@....." />

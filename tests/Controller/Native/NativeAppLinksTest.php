@@ -222,6 +222,8 @@ final class NativeAppLinksTest extends WebTestCase
         };
 
         self::assertSame('puzzles', $tabOf('/en/puzzle/' . self::SAMPLE_ID));
+        self::assertSame('puzzles', $tabOf('/krabice/' . self::SAMPLE_ID));
+        self::assertSame('community', $tabOf('/en/player-results/' . self::SAMPLE_ID . '?pieces=500'));
         self::assertSame('home', $tabOf('/app/home'));
         self::assertSame('home', $tabOf('/en/my-registration/' . self::SAMPLE_ID));
         self::assertSame('home', $tabOf('/moje-registrace/' . self::SAMPLE_ID));

@@ -16,7 +16,7 @@
     <string name="widget_most_solved">Le plus assemblé du jour</string>
     <string name="widget_solved_times">%1$d× assemblé</string>
     <!-- The personal widgets (widget.md "Personal widget", "My puzzling") -->
-    <string name="widget_config_sign_in_note">Connecte-toi dans l’app et le widget affichera tes chiffres.</string>
+    <string name="widget_config_sign_in_note">Connectez-vous dans l’app et le widget affichera vos chiffres.</string>
     <string name="widget_config_done">OK</string>
     <string name="widget_this_month">Ce mois-ci</string>
     <string name="widget_level">Niveau %1$d</string>
@@ -25,19 +25,19 @@
     <string name="widget_rating">MSP Rating</string>
     <string name="widget_rating_rank">#%1$s sur %2$s</string>
     <string name="widget_rating_none">Pas encore de rating</string>
-    <string name="widget_following">Personnes que tu suis</string>
-    <string name="widget_following_empty">Pas encore de nouveaux résultats des personnes que tu suis.</string>
-    <string name="widget_sign_in">Ouvre l’app et connecte-toi pour voir ici tes chiffres.</string>
-    <string name="widget_loading">Tes chiffres arrivent…</string>
+    <string name="widget_following">Personnes que vous suivez</string>
+    <string name="widget_following_empty">Pas encore de nouveaux résultats des personnes que vous suivez.</string>
+    <string name="widget_sign_in">Ouvrez l’app et connectez-vous pour voir ici vos chiffres.</string>
+    <string name="widget_loading">Vos chiffres arrivent…</string>
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">Ajout rapide</string>
-    <string name="quick_add_widget_description">Ajoute un temps en un seul geste. Élargis-le pour avoir aussi le chrono et le scanner.</string>
+    <string name="quick_add_widget_description">Ajoutez un temps en un seul geste. Élargissez-le pour avoir aussi le chrono et le scanner.</string>
     <!-- "People you follow" in the widget picker -->
-    <string name="following_widget_name">Personnes que tu suis</string>
-    <string name="following_widget_description">Les derniers résultats des personnes que tu suis.</string>
+    <string name="following_widget_name">Personnes que vous suivez</string>
+    <string name="following_widget_description">Les derniers résultats des personnes que vous suivez.</string>
     <!-- "My puzzling" (widget.md "My puzzling"); the number stands before or over stats_solved -->
     <string name="stats_widget_name">Mes puzzles</string>
-    <string name="stats_widget_description">Tes puzzles de ce mois-ci ou de cette année : combien, avec combien de pièces et en combien de temps. Agrandis-le pour en voir plus.</string>
+    <string name="stats_widget_description">Vos puzzles de ce mois-ci ou de cette année : combien, avec combien de pièces et en combien de temps. Agrandissez-le pour en voir plus.</string>
     <string name="stats_config_title">Quels puzzles le widget doit-il afficher ?</string>
     <string name="stats_this_month">Ce mois-ci</string>
     <string name="stats_this_year">Cette année</string>

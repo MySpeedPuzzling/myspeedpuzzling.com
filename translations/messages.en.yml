@@ -6873,6 +6873,7 @@ round_registration:
         release_paid_rounds: "You paid for %rounds%. The spot is released; ask the organiser about a refund."
         release_paid_event: "You paid already, and without a round your registration ends. Ask the organiser about a refund."
     flash:
+        began_stays: "A round that has begun stays yours. The rounds still ahead are given back."
         saved: "Saved."
         saved_places: "{1}Saved. You have a spot in 1 round.|[0,Inf[Saved. You have a spot in %count% rounds."
         saved_waits: "{1}Saved. You wait for 1 round.|[0,Inf[Saved. You wait for %count% rounds."
@@ -6903,7 +6904,10 @@ round_registration:
         to_pay: "To pay: %rounds%"
         earlier: "{1}1 earlier round|[0,Inf[%count% earlier rounds"
         leave:
-            includes: "That includes your pair or team: %rounds%."
+            began: "You give back every round still ahead. A round that has begun stays yours."
+            began_paid: "You give back every round still ahead, also what you paid for. A round that has begun stays yours. MySpeedPuzzling does not process payments - ask the organiser about a refund."
+            button_began: "Yes, give them back"
+            includes: "That includes your pair or team: %rounds%. Whoever you play with keeps their spot."
             reserved: "You give up all your rounds at once: your spots go to somebody else, and you lose your turn on the waitlists. If you register again later, you start over."
             paid: "You give up all your rounds at once, also what you paid for. MySpeedPuzzling does not process payments - ask the organiser about a refund. If you register again later, you start over."
             waitlisted: "You leave the waitlists of all your rounds and lose your turn on them."

@@ -209,6 +209,12 @@ abstract class RoundRegistrationTestCase extends KernelTestCase
         $entityManager->flush();
     }
 
+    protected function startsAt(string $roundId, string $when): void
+    {
+        $this->database->executeStatement('UPDATE competition_round SET starts_at = ? WHERE id = ?', [$this->now()->modify($when)->format('Y-m-d H:i:s'), $roundId]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+    }
+
     protected function now(): DateTimeImmutable
     {
         return self::getContainer()->get(ClockInterface::class)->now();

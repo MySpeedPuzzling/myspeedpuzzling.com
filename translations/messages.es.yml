@@ -6313,6 +6313,7 @@ round_registration:
         release_paid_rounds: "Pagaste por %rounds%. La plaza queda libre; pregunta al organizador por el reembolso."
         release_paid_event: "Ya pagaste, y sin ninguna ronda tu inscripción termina. Pregunta al organizador por el reembolso."
     flash:
+        began_stays: "La ronda que ya ha empezado sigue siendo tuya. Las rondas que faltaban quedan liberadas."
         saved: "Guardado."
         saved_places: "{1}Guardado. Tienes plaza en 1 ronda.|[0,Inf[Guardado. Tienes plaza en %count% rondas."
         saved_waits: "{1}Guardado. Esperas plaza en 1 ronda.|[0,Inf[Guardado. Esperas plaza en %count% rondas."
@@ -6343,7 +6344,10 @@ round_registration:
         to_pay: "Por pagar: %rounds%"
         earlier: "{1}1 ronda anterior|[0,Inf[%count% rondas anteriores"
         leave:
-            includes: "Eso incluye tu pareja o equipo: %rounds%."
+            began: "Renuncias a todas las rondas que aún no han empezado. La que ya ha empezado sigue siendo tuya."
+            began_paid: "Renuncias a todas las rondas que aún no han empezado, también a lo que pagaste por ellas. La que ya ha empezado sigue siendo tuya. MySpeedPuzzling no gestiona pagos: pregunta al organizador por el reembolso."
+            button_began: "Sí, renunciar a ellas"
+            includes: "Eso incluye tu pareja o equipo: %rounds%. Quien juega contigo conserva su plaza."
             reserved: "Devuelves todas tus rondas a la vez: tus plazas pasan a otra persona y pierdes tu turno en las listas de espera. Si vuelves a inscribirte, empiezas de nuevo."
             paid: "Devuelves todas tus rondas a la vez, también lo que pagaste. MySpeedPuzzling no gestiona pagos: pregunta al organizador por el reembolso. Si vuelves a inscribirte, empiezas de nuevo."
             waitlisted: "Sales de las listas de espera de todas tus rondas y pierdes tu turno."

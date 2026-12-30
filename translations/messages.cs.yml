@@ -6392,6 +6392,7 @@ round_registration:
         release_paid_rounds: "Máš zaplaceno: %rounds%. Místo se uvolní; na vrácení peněz se zeptej organizátora."
         release_paid_event: "Máš už zaplaceno a bez kola tvoje registrace skončí. Na vrácení peněz se zeptej organizátora."
     flash:
+        began_stays: "Kolo, které už začalo, ti zůstává. Místa v ostatních kolech jsou uvolněná."
         saved: "Uloženo."
         saved_places: "{1}Uloženo. Máš místo v 1 kole.|[0,Inf[Uloženo. Máš místo v %count% kolech."
         saved_waits: "{1}Uloženo. Čekáš na místo v 1 kole.|[0,Inf[Uloženo. Čekáš na místo v %count% kolech."
@@ -6422,7 +6423,10 @@ round_registration:
         to_pay: "K zaplacení: %rounds%"
         earlier: "{1}1 dřívější kolo|[2,4]%count% dřívější kola|[0,Inf[%count% dřívějších kol"
         leave:
-            includes: "Přijdeš i o místo ve dvojici nebo týmu: %rounds%."
+            began: "Vzdáš se všech kol, která ještě nezačala. Kolo, které už začalo, ti zůstane."
+            began_paid: "Vzdáš se všech kol, která ještě nezačala, i toho, co v nich máš zaplacené. Kolo, které už začalo, ti zůstane. MySpeedPuzzling platby nezpracovává - na vrácení peněz se zeptej organizátora."
+            button_began: "Ano, uvolnit místa"
+            includes: "Přijdeš i o místo ve dvojici nebo týmu: %rounds%. Kdo hraje s tebou, o místo nepřijde."
             reserved: "Vracíš všechna kola najednou: místa dostane někdo jiný a přijdeš o pořadí na čekacích listinách. Když se později zaregistruješ znovu, začínáš od začátku."
             paid: "Vracíš všechna kola najednou, i to, co máš zaplacené. MySpeedPuzzling platby nezpracovává - na vrácení peněz se zeptej organizátora. Když se později zaregistruješ znovu, začínáš od začátku."
             waitlisted: "Odejdeš z čekacích listin všech svých kol a přijdeš o pořadí na nich."

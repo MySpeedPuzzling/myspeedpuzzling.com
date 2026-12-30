@@ -6312,6 +6312,7 @@ round_registration:
         release_paid_rounds: "Du hast für %rounds% bezahlt. Der Platz wird frei; frage den Veranstalter nach einer Erstattung."
         release_paid_event: "Du hast schon bezahlt, und ohne Runde endet deine Anmeldung. Frage den Veranstalter nach einer Erstattung."
     flash:
+        began_stays: "Eine Runde, die schon begonnen hat, bleibt deine. Die übrigen Runden sind zurückgegeben."
         saved: "Gespeichert."
         saved_places: "{1}Gespeichert. Du hast einen Platz in 1 Runde.|[0,Inf[Gespeichert. Du hast einen Platz in %count% Runden."
         saved_waits: "{1}Gespeichert. Du wartest auf 1 Runde.|[0,Inf[Gespeichert. Du wartest auf %count% Runden."
@@ -6342,7 +6343,10 @@ round_registration:
         to_pay: "Noch zu bezahlen: %rounds%"
         earlier: "{1}1 frühere Runde|[0,Inf[%count% frühere Runden"
         leave:
-            includes: "Dazu gehört auch dein Paar oder Team: %rounds%."
+            began: "Du gibst alle Runden zurück, die noch nicht begonnen haben. Eine Runde, die schon begonnen hat, bleibt deine."
+            began_paid: "Du gibst alle Runden zurück, die noch nicht begonnen haben, auch das, wofür du bezahlt hast. Eine Runde, die schon begonnen hat, bleibt deine. MySpeedPuzzling wickelt keine Zahlungen ab - frage den Veranstalter nach einer Erstattung."
+            button_began: "Ja, zurückgeben"
+            includes: "Dazu gehört auch dein Paar oder Team: %rounds%. Wer mit dir spielt, behält seinen Platz."
             reserved: "Du gibst alle Runden auf einmal zurück: Deine Plätze bekommt jemand anderes, und du verlierst deinen Rang auf den Wartelisten. Wenn du dich später wieder anmeldest, fängst du neu an."
             paid: "Du gibst alle Runden auf einmal zurück, auch das, wofür du bezahlt hast. MySpeedPuzzling wickelt keine Zahlungen ab - frage den Veranstalter nach einer Erstattung. Wenn du dich später wieder anmeldest, fängst du neu an."
             waitlisted: "Du verlässt die Wartelisten aller deiner Runden und verlierst deinen Rang."

@@ -36,7 +36,7 @@
                 {% set choice = registration.choice %}
                 {% set began = choice and choice.hasRoundsOver %}
                 {% if change.isOpen %}
-                    {{ include('_registration_actions.html.twig', {competition_id: competition.id, attendance: attendance, registration: registration, may_leave: not began}, with_context: false) }}
+                    {{ include('_registration_actions.html.twig', {competition_id: competition.id, attendance: attendance, registration: registration}, with_context: false) }}
                 {% endif %}
                 {# Until when, and what is closed #}
                 <p class="small text-muted mt-2 mb-0" data-registration-until>

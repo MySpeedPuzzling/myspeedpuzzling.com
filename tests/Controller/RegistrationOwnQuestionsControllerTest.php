@@ -150,7 +150,15 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-my-registration-status]', 'spot');
         self::assertSelectorNotExists('.rr-page form, .rr-page button');
 
+        // From a page opened before: the round that began stays theirs, and the registration with it
+        $this->browser->submit($page->filter('[data-registration-leave] form')->form());
+        self::assertResponseRedirects(self::EVENT_PAGE);
+        $this->browser->request('GET', self::ANSWERS);
+        self::assertSelectorExists('[data-my-team]');
+
         $this->database()->executeStatement("UPDATE competition SET date_from = '2026-10-15' WHERE id = ?", [self::EVENT]);
+        $this->database()->executeStatement("UPDATE competition_round SET starts_at = '2026-10-15 09:00:00' WHERE id = ?", [self::ROUND]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
         $this->browser->submit($page->filter('[data-registration-leave] form')->form());
         self::assertResponseRedirects(self::EVENT_PAGE);
         $this->browser->request('GET', self::ANSWERS);
@@ -204,6 +212,29 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         $this->browser->request('GET', self::ANSWERS);
         self::assertSelectorTextSame('[data-registration-until]', 'Your registration can no longer be changed here.');
         self::assertSelectorNotExists('.rr-page form, .rr-page .btn');
+    }
+
+    /**
+     * The card was open when the first round began: the yes gives back what is ahead, the round that began stays - and is said
+     */
+    public function testAnOpenPageGivesBackOnlyWhatIsStillAhead(): void
+    {
+        $this->settings(byRound: true);
+        $this->database()->executeStatement("UPDATE competition SET date_to = '2026-12-14' WHERE id = ?", [self::EVENT]);
+        $this->database()->executeStatement("UPDATE competition_round SET starts_at = '2026-12-13 09:00:00' WHERE id = ?", [self::ROUND]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ChooseRegistrationRounds(self::EVENT, PlayerFixture::PLAYER_ADMIN, [self::ROUND, self::PAIRS]));
+        $yes = $this->browser->request('GET', self::EVENT_PAGE)->filter('[data-registration-leave="reserved"] form')->form();
+
+        $this->database()->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 09:00:00' WHERE id = ?", [self::ROUND]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->browser->submit($yes);
+        self::assertResponseRedirects(self::EVENT_PAGE);
+        $page = $this->browser->followRedirect();
+        self::assertStringContainsString('A round that has begun stays yours. The rounds still ahead are given back.', $page->html());
+        self::assertSame([self::ROUND], $this->database()->fetchFirstColumn('SELECT round_id FROM competition_participant_round cpr JOIN competition_participant cp ON cp.id = cpr.participant_id WHERE cp.player_id = ? AND cp.competition_id = ? AND cp.deleted_at IS NULL', [PlayerFixture::PLAYER_ADMIN, self::EVENT]));
+        self::assertSelectorNotExists('[data-registration-leave]', 'Nothing is left to give back');
     }
 
     public function testJoiningWithAnAccountAsksAndARefusedFormKeepsEveryAnswer(): void

@@ -125,10 +125,15 @@ readonly final class RoundChoice
         return $this->paymentIds() !== [];
     }
 
-    /** A round of theirs is over: giving back the others does not end the registration */
     public function hasRoundsAhead(): bool
     {
         return array_any($this->mine, fn (RoundRegistrant $registrant): bool => $this->rounds[$registrant->roundId]->isAhead);
+    }
+
+    /** Something they paid for goes when they give back every round still ahead */
+    public function hasPaidRoundsAhead(): bool
+    {
+        return array_any($this->mine, fn (RoundRegistrant $registrant): bool => $registrant->isPaid() && $this->rounds[$registrant->roundId]->isAhead);
     }
 
     /**
@@ -151,6 +156,7 @@ readonly final class RoundChoice
         return array_values(array_map(fn (RoundRegistrant $registrant): RegistrationRound => $this->rounds[$registrant->roundId], $theirs));
     }
 
+    /** A round of theirs is over: giving back the others does not end the registration */
     public function hasRoundsOver(): bool
     {
         return array_any($this->mine, fn (RoundRegistrant $registrant): bool => $this->rounds[$registrant->roundId]->isAhead === false);

@@ -10,7 +10,7 @@ before you design something new or change something that is there: the reason te
 - [Not decided yet](#not-decided-yet): never use these as an example
 
 **How to read an entry.** The words in brackets are the question's key in the design lab, the day, and whether it is `live`
-or `being built` (seen on 26 December 2026). Every choice was drawn beside today's look, with a sentence for and against, and
+or `being built` (seen on 30 December 2026). Every choice was drawn beside today's look, with a sentence for and against, and
 Jan picked. "Why" says whose reason it is:
 
 - **Jan:** his own reason, in our words.

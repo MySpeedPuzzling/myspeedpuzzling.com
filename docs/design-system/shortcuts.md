@@ -1,7 +1,7 @@
 # Shortcuts
 
 Part of the design system: the rule is in [`DESIGN.md`](../../DESIGN.md#components), this page has the sizes, the states and the exceptions.
-The rule: "The Shortcuts Rule". Why: [decisions](decisions/controls-and-forms.md#shortcuts-of-a-tab-mshell-27-december-being-built).
+The rule: "The Shortcuts Rule". Why: [decisions](decisions/controls-and-forms.md#shortcuts-of-a-tab-mshell-27-december-live).
 
 The places that belong to a tab, on its first screen: one row under the page's name, icon above the word, that slides sideways. **One
 template, `templates/_shortcuts.html.twig`** (inputs in its head comment), one stylesheet, `assets/styles/_shortcuts.scss`; `scroll-tabs` fades

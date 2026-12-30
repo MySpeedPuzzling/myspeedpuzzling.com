@@ -1,7 +1,7 @@
 # The bar on a phone
 
 Part of the design system: the rule is in [`DESIGN.md`](../../DESIGN.md#components) ("The Phone Bar Rule"), this page has the sizes, the
-places and the exceptions. Why: [decisions](decisions/controls-and-forms.md#the-websites-bar-on-a-phone-bar-mshell-26-and-27-december-being-built).
+places and the exceptions. Why: [decisions](decisions/controls-and-forms.md#the-websites-bar-on-a-phone-bar-mshell-26-and-27-december-live-for-admins).
 
 **Where:** the website up to 575.98 px, behind `PHONE_BAR_WEB` (`docs/features/feature_flags.md`). Tablets and computers keep their header,
 the apps have a native bar with the same places. **Not** on the pages of online events, the displays, the Results desk and the

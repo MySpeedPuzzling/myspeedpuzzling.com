@@ -70,7 +70,7 @@ something:
 - **Why this one:** ours: Events, a calendar with a star, stands right above it in the same bar, and an organiser adds events.
   The three lines are what people know as "there is more". The phones take the calendar with their new menu.
 
-### The edge of a flag (`sms`, 26 December, live; being built: organisers' pages and live rounds, after 28 February)
+### The edge of a flag (`sms`, 26 December, live; organisers' pages and live rounds after 28 February)
 
 - **What:** a thin quiet line. **Why this one:** ours: the white part of a flag needs an end; the soft shadow had none and
   looked dirty when small.
@@ -120,7 +120,7 @@ something:
 - **Android** keeps its bar: Jan likes it. Numbers and how it is made:
   [native-chrome.md](../../features/mobile-apps/native-chrome.md) "Tab bar look".
 
-### The panel around a picture you share (27 December, being built)
+### The panel around a picture you share (27 December, live)
 
 - **What:** its coral words, pale coral, greys, green ticks and the dim behind "straighten" are the shared ones. The month's carousel has the same panel.
 - **Why this one:** ours: the panel is a page like any other, a word there is as readable as elsewhere. Jan said yes to it, his own reason is
@@ -140,7 +140,7 @@ something:
   readable contrast ([PRODUCT.md](../../../PRODUCT.md)); the tier colours act like a second one that is not written there
   yet.
 
-### No coral shadows (`sms`, 26 December, live; being built: pages of a live round, after 28 February)
+### No coral shadows (`sms`, 26 December, live; pages of a live round after 28 February)
 
 - **What:** every shadow is our dark blue, also under "New" in the feed. **Why this one:** ours: it looked older than the
   rest of the site.
@@ -168,7 +168,7 @@ something:
   disagrees one day.
 - **Turned down:** the pattern once more in the path configuration; a mark on each controller: about two hundred, and a new one forgets it.
 
-### Dark: who chooses, and how a page turns (27 December, closed, being built)
+### Dark: who chooses, and how a page turns (27 December, live)
 
 - **What:** dark blue. It follows the device by itself; Automatic, Light and Dark are kept on each phone or browser. The
   server decides per page and links the dark sheet, or does not ([dark-mode.md](../../features/dark-mode.md)).
@@ -192,7 +192,7 @@ something:
   bright ones. A black ring between two pale lines: the way to the next level is not seen, and small it is a white ring.
 - **The medal of "Level up"** is white in every look and keeps the colours for white: the pale ring would not be seen on it.
 
-### Purple in the dark (`dlook`, `dtab`, `dbar`, 30 December, being built)
+### Purple in the dark (`dlook`, `dtab`, `dbar`, 30 December, live on the website; in the apps with version 1.5.0)
 
 - **What:** in the dark look the main colour is purple: the button, links, your own row and what is chosen. The quiet icons are light blue
   inside. In a chart you are purple and the other one is yellow. The light look stays coral.
@@ -211,7 +211,7 @@ something:
   the notifications stay coral as well: they lie on the phone's own ground beside our coral icon.
 - **Older apps stay coral altogether,** page and bars: a purple page between coral bars would look broken ([dark.md](../dark.md#two-dark-sheets)).
 
-### The menu under the page in the dark (`mdim`, 28 December, being built, from the app version after 1.4.0)
+### The menu under the page in the dark (`mdim`, 28 December, in the apps with version 1.5.0)
 
 - **What:** the menu's ground and its cards are each one step lighter than on a page, and the page beside it is dimmed more, with a
   fine line along its round side. In the light only the dimming changes.

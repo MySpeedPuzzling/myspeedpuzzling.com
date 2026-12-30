@@ -13,7 +13,7 @@ What goes into which coming version, so every change to `ios/` or `android/` kno
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
 - **1.5.0 (probably January, earlier only for a critical fix - Jan, 2026-12-29):** the normal icon instead of the
-  Santa hat (both; only in a January release, a fix in December keeps the hat), App Store keywords checked ("puzzle tracker" first)
+  Santa hat (both; only in a January release, a fix in December keeps the hat)
 - **1.5.0:** the pages in the look just chosen (built, see below): tried on a real phone before the review
 - **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
   there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
@@ -27,6 +27,8 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
 - The lists behind ⋯ and the order of a list as each phone shows them: Apple's own menu at the button, Google's sheet from the
   bottom over the whole screen *(both)* - [action-lists.md](../../design-system/action-lists.md) "In the apps"
 - Sheets from the bottom stand on the raised colour in the dark look, so their edge is seen *(Android)* - the same page
+- App Store keywords: "organizer", "diary" (en), "zeiten", "tagebuch" (de), "journal" (fr) for words that brought nothing *(iOS)* -
+  [D-store-marketing.md](research/D-store-marketing.md) §13
 - Never a comma between the thousands in what the apps write themselves, as on the site: the widgets print "18380", from 100000 on
   "610 000" (`PlainNumber.swift`, `PlainNumber.kt`). The store texts too: "49000", "610 000+"; the store pictures get it when they are
   made anew *(both)* - [updating-listings.md](store/updating-listings.md)

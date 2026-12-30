@@ -45,8 +45,9 @@
                             <div class="card card-body p-3">
                                 {{ include('messaging/_puzzle.html.twig', {
                                     puzzle_id: item.puzzleId,
+                                    secret: item.isSecret,
                                     link: false,
-                                    name: item.puzzleName,
+                                    name: item.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans,
                                     name_id: 'request-puzzle-' ~ item.itemId,
                                     pieces: item.piecesCount,
                                     brand: item.manufacturerName,
@@ -59,7 +60,9 @@
                                         {% if item.clubsAnswer is not null %}
                                             {{ include('borrow_requests/_answered_by.html.twig', {answer: item.clubsAnswer}, with_context = false) }}
                                         {% endif %}
-                                        {% if item.lendFromCollectionId is not null %}
+                                        {% if item.isSecret %}
+                                            {# Nobody lends it before the reveal, and the window would lead to the puzzle #}
+                                        {% elseif item.lendFromCollectionId is not null %}
                                             <a class="btn btn-sm btn-outline-primary btn-hit" data-turbo-frame="modal-frame" rel="nofollow" data-testid="borrow-request-lend"
                                                href="{{ path('organization_collection_lend', {collectionId: item.lendFromCollectionId, puzzleId: item.puzzleId, request: request_overview.requestId}) }}">{{ 'borrow_request.detail.lend_to'|trans({'%name%': name}) }}</a>
                                         {% elseif item.status.value == 'yes' and club %}
@@ -121,8 +124,9 @@
                         <div class="card card-body p-3">
                             {{ include('messaging/_puzzle.html.twig', {
                                 puzzle_id: item.puzzleId,
+                                secret: item.isSecret,
                                 link: false,
-                                name: item.puzzleName,
+                                name: item.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans,
                                 pieces: item.piecesCount,
                                 brand: item.manufacturerName,
                                 image: item.image,
@@ -130,7 +134,7 @@
                             }, with_context = false) }}
                             <div class="d-flex flex-wrap align-items-center gap-2 btn-hit-row">
                                 {{ include('borrow_requests/_status_badge.html.twig', {status: item.status, lender: false}) }}
-                                {% if item.status.value == 'yes' and not club %}
+                                {% if item.status.value == 'yes' and not club and not item.isSecret %}
                                     {% if has_membership %}
                                         <a class="btn btn-sm btn-outline-primary btn-hit" data-turbo-frame="modal-frame"
                                            href="{{ path('borrow_puzzle', {puzzleId: item.puzzleId, owner: request_overview.counterpartCode}) }}">{{ 'wishlist_availability.got_it'|trans }}</a>

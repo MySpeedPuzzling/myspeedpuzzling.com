@@ -57,6 +57,12 @@ collection (it has its own ask). Whatever keeps the viewer from asking gets one 
 ("Anna would like to borrow this puzzle", link to the request) - `GetBorrowRequests::openAsksOfPuzzle()`, whoever the owner
 blocks left out. It is a notice only; nothing stops the sale.
 
+**Kept secret after it was asked for**: a request follows the reveal like the other lists. While a round hides the puzzle,
+its row reads "Secret puzzle" for whoever may not see it, the lender too - no name, brand, pieces, picture or link
+(`GetBorrowRequests` asks `SecretPuzzleAccess::hiddenFromPlayerAmong()` once for all puzzles of the page) - and the request is
+answered and withdrawn as always; lending waits for the reveal. The same in an e-mail sent late and in the first message of
+the chat; what a chat already says stays. Whoever may see the puzzle (its organisers, admins, who added it) reads all of it.
+
 **Flow**
 
 1. The owner of the list ticks puzzles (the collection pages' selection bar - for free players too, with "Ask to

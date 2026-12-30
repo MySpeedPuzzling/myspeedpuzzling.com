@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\BorrowRequest\BorrowRequestEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Services\EmailPreferencesLinkGenerator;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -45,6 +46,7 @@ readonly final class SendBorrowRequestEmailHandler
         private MailerInterface $mailer,
         private TranslatorInterface $translator,
         private ClockInterface $clock,
+        private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
     }
 
@@ -85,8 +87,14 @@ readonly final class SendBorrowRequestEmailHandler
         $ownerId = $owner->id->toString();
         $unsubscribeUrl = $this->unsubscribeUrl->forPlayer($ownerId, $locale);
 
-        // The thumbnails: never the picture of a puzzle still kept secret
+        // The thumbnails: never the picture of a puzzle still kept secret - and nothing at all of one a round has hidden since it
+        // was asked for, unless the reader may see it
         $now = $this->clock->now();
+        $secret = $this->secretPuzzleAccess->hiddenFromPlayerAmong(
+            array_map(static fn (BorrowRequestItem $item): string => $item->puzzle->id->toString(), $waiting),
+            $ownerId,
+        );
+        $secretPuzzle = ['image' => null, 'name' => $this->translator->trans('organization_collection.lend.secret_puzzle', locale: $locale), 'pieces' => null, 'brand' => null];
 
         $email = (new TemplatedEmail())
             ->from(new Address('notify@notify.myspeedpuzzling.com', 'MySpeedPuzzling'))
@@ -103,7 +111,7 @@ readonly final class SendBorrowRequestEmailHandler
                 'ownerName' => PlayerDisplayName::of($owner->name, $owner->code),
                 'askerName' => $askerName,
                 'organizationName' => $request->organization?->name,
-                'puzzles' => array_map(static fn (BorrowRequestItem $item): array => [
+                'puzzles' => array_map(static fn (BorrowRequestItem $item): array => isset($secret[$item->puzzle->id->toString()]) ? $secretPuzzle : [
                     'image' => $item->puzzle->isImageHiddenAt($now) ? null : $item->puzzle->image,
                     'name' => $item->puzzle->name,
                     'pieces' => $item->puzzle->piecesCount,

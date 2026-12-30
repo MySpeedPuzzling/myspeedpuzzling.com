@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -54,6 +55,7 @@ readonly final class AnswerBorrowRequestHandler
         private ClockInterface $clock,
         private CollectionAccess $collectionAccess,
         private PlayerRepository $playerRepository,
+        private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
     }
 
@@ -173,10 +175,13 @@ readonly final class AnswerBorrowRequestHandler
         }
 
         $locale = ListmonkNewsletterLists::normalizeLocale($locale ?? $owner->locale);
-        $yes = array_values(array_map(
-            static fn (BorrowRequestItem $item): string => $item->puzzle->name,
-            array_filter($items, static fn (BorrowRequestItem $item): bool => $item->status === BorrowRequestItemStatus::Yes),
-        ));
+        $lendable = array_values(array_filter($items, static fn (BorrowRequestItem $item): bool => $item->status === BorrowRequestItemStatus::Yes));
+        // Both read the message: a puzzle a round has hidden since it was asked for is named to neither
+        $puzzleIds = array_map(static fn (BorrowRequestItem $item): string => $item->puzzle->id->toString(), $lendable);
+        $secret = $this->secretPuzzleAccess->hiddenFromPlayerAmong($puzzleIds, $asker->id->toString())
+            + $this->secretPuzzleAccess->hiddenFromPlayerAmong($puzzleIds, $owner->id->toString());
+        $secretPuzzle = $this->translator->trans('organization_collection.lend.secret_puzzle', locale: $locale);
+        $yes = array_map(static fn (BorrowRequestItem $item): string => isset($secret[$item->puzzle->id->toString()]) ? $secretPuzzle : $item->puzzle->name, $lendable);
         $askerName = PlayerDisplayName::of($asker->name, $asker->code);
         $organizationName = $request->organization?->name;
 

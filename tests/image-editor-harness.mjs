@@ -26,8 +26,9 @@ const fakes = {
         }`,
     cropperjs: `
         export default class {
-            constructor() { world.croppers += 1; }
-            destroy() {}
+            constructor() { world.croppers += 1; this.ready = false; world.cropper = this; }
+            destroy() { world.cropper = null; }
+            resize() { world.resized += 1; }
             getCroppedCanvas() { return world.notReady ? null : { toBlob: (done) => world.blobs.push(done) }; }
         }`,
     'cropperjs/dist/cropper.min.css': 'export default null;',
@@ -54,6 +55,11 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
     globalThis[name] = window[name] ?? globalThis[name];
 }
 
+globalThis.ResizeObserver = class {
+    constructor(told) { this.told = told; }
+    observe(box) { world.boxes.push({ name: box.className, told: this.told, observer: this }); }
+    disconnect() { world.boxes = world.boxes.filter(({ observer }) => observer !== this); }
+};
 globalThis.DataTransfer = class {
     files = [];
     items = { add: (file) => this.files.push(file) };
@@ -73,10 +79,11 @@ const applyButton = () => document.querySelector('#imageEditorModal .js-apply');
 const facts = {};
 
 async function scenario(name, fields, run) {
-    globalThis.world = { croppers: 0, blobs: [], fades: [], notReady: false };
+    globalThis.world = { croppers: 0, blobs: [], fades: [], notReady: false, cropper: null, resized: 0, boxes: [] };
     errors.length = 0;
     document.body.innerHTML = Array.from({ length: fields }, () => `
-        <div data-controller="image-editor"><div class="file-drop-area">
+        <div data-controller="image-editor" data-image-editor-close-value="Zu" data-image-editor-rotate-left-value="Links"
+             data-image-editor-rotate-right-value="Rechts"><div class="file-drop-area">
             <input type="text" class="file-drop-input"><button type="button" data-action="image-editor#openEditor">Edit</button>
         </div></div>`).join('');
     const inputs = [...document.querySelectorAll('.file-drop-input')];
@@ -180,6 +187,33 @@ await scenario('cancelledMeanwhile', 1, async ({ openFor, tap, picture, faded })
     tap();
     await picture();
     await faded();
+});
+
+// What has only a sign says its name, in the page's language
+await scenario('names', 1, async ({ openFor }) => {
+    await openFor('row');
+
+    return {
+        names: ['.btn-close', '.js-rotate-left', '.js-rotate-right']
+            .map((button) => document.querySelector(`#imageEditorModal ${button}`).getAttribute('aria-label')),
+    };
+});
+
+// The phone is turned, the letters grow: the picture follows its box, once it is built and as long as the window is open
+await scenario('boxGrows', 1, async ({ openFor, tap, picture, faded }) => {
+    await openFor('row');
+    const boxes = world.boxes.map(({ name }) => name);
+    const told = () => world.boxes.forEach((box) => box.told());
+    told();
+    const beforeItIsBuilt = world.resized;
+    world.cropper.ready = true;
+    told();
+    const after = world.resized;
+    tap();
+    await picture();
+    await faded();
+
+    return { boxes, beforeItIsBuilt, after, watchedWhenClosed: world.boxes.length };
 });
 
 // Two fields of one page share the window

@@ -23,6 +23,10 @@ Until 28 February 2027 the pages of online events, the results desk and the part
   A window with one list to choose from (`.window-list-room`) keeps them there too, and its list gets lower.
   A question keeps its buttons in view there too: it has no ×, so a text that ends at its lower edge would show no way out.
   A form folded away in a `<details data-holds-the-form>` takes the buttons with it until it is opened.
+- **The window that crops a photo** (`image_editor_controller.js`, `_image-editor.scss`) has a picture of a fixed height. With large
+  letters the picture gives way instead, down to 120px, and title and buttons stay: the turn signs do not grow, "Apply" stands
+  under them over the whole width. Lower than that the window scrolls and the buttons stay, on a phone on its side they come
+  after the picture. A phone turned while it is open: the picture follows its box (a `ResizeObserver`).
 - Where only the content scrolls, a line shows under the title as soon as something lies under it, and one above the buttons.
 - Over one of the iPhone app's own sheets (sign-in, sign-up) a finger that moves down on the head or on the dimmed page stays in
   the window: a pull moves only what lies on top, never the sheet under it ([polish.md](../features/mobile-apps/polish.md#a-pull-on-a-window-over-the-apps-own-sheet-2026-12-28)).

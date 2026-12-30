@@ -846,7 +846,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **After saving** the added times stay where they stood and say "On your profile", so you see what happened to each. What became
   of them is said once, above the rows, and the page goes there after either button. "9 of your times are on your profile now",
   because "9 times were added" can be read as "nine times over". The button says "Add these 9 times" for the same reason (English only,
-  the other languages have two words). A time that could not be added stands nine rows further down: "Show me" goes there.
+  the other languages have two words). A time that could not be added stands below all the added ones: "Show me" goes there.
 - **Turned down:** a bar with the button that floats over the list (the button above the first row is seen without scrolling); a
   reason beside a time without a tick (the heading says how to add it, that is enough); "Choose none" (it would cost a line).
 

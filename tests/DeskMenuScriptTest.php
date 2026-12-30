@@ -73,6 +73,7 @@ final class DeskMenuScriptTest extends TestCase
             'escaped' => ['none', 'word-me'],
             'tabbedOut' => ['none', 'field'],
         ], self::$facts['theKeyboard']);
+        self::assertSame(['first' => 'more-2', 'back' => 'word-more'], self::$facts['aWordThatIsInTheBarIsNoLineOfMore']);
         self::assertSame(['after' => ['none', 'field']], self::$facts['escapeAfterHover'], 'The field somebody types in keeps the keyboard');
     }
 

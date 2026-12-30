@@ -12,7 +12,7 @@ the edge that hides more.
 | Puzzles | What next?, Marketplace, Scanning, Brands, Puzzle artists, Improve puzzles |
 | Community | Events, Leaderboards, Compare, Partner finder, Latest times, WJPC, All achievements |
 
-- **Where:** in the apps, and on the website wherever the computer's top bar does not stand (narrower than 992 px, or letters too large for
+- **Where:** in the apps, and on the website wherever the computer's top bar does not stand (narrower than 576 px, or letters too large for
   it). The top bar has these places in its words and in More, so a computer does not get them twice. On Puzzles the row takes
   the place of the buttons beside the page's name.
 - **Not on a country's page of Community in the apps:** that one lies on top of the first screen, Back leads to the row.

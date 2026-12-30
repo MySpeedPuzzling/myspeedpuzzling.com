@@ -316,8 +316,8 @@ a coral edge. *Sister pages* are tabs, *less of a list* is a filter, *many optio
 **The Tabs Rule.** A tab leads to a sister page: dark words, a coral line under the open one, no icons. What shows the *same* page in
 another way is the switch, right over what it changes; the two never look alike. → [switches-and-tabs.md](docs/design-system/switches-and-tabs.md#tabs)
 
-**The Top Bar Rule.** On a computer the site's sections are words with an icon, everything of yours is in *Me* and the rest in *More*. Both
-open on hover and on a click, never as a panel from the side, and the open page has its word lit.
+**The Top Bar Rule.** On a computer and a tablet the site's sections are words with an icon, everything of yours is in *Me* and the rest in *More*. Both
+open on hover and on a click, never as a panel from the side, and the open page has its word lit. A word without room stands at the top of *More*.
 → [top-bar.md](docs/design-system/top-bar.md)
 
 **The Phone Bar Rule.** On a phone the website has the apps' five places at the bottom: Home, Puzzles, Add, Community, Me. The bar never

@@ -234,6 +234,16 @@ const scenarios = {
 
         return { up, first, last, backOnWord, escaped, tabbedOut: [opened(), focused()] };
     },
+    async aWordThatIsInTheBarIsNoLineOfMore() {
+        // jsdom has no layout: the first line stands for a word that has room in the bar
+        $('more-1').getClientRects = () => [];
+        $('word-more').focus();
+        key('ArrowDown');
+        const first = focused();
+        key('ArrowUp');
+
+        return { first, back: focused() };
+    },
     async escapeAfterHover() {
         $('field').focus();
         enter('word-more');

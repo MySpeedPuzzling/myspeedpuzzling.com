@@ -3,8 +3,11 @@
 Part of the design system: the rule is in [`DESIGN.md`](../../DESIGN.md#components) ("The Top Bar Rule"), this page has the sizes,
 the lines and the exceptions. Why: [decisions](decisions/controls-and-forms.md#the-computers-top-bar-with-two-menus-more-and-me-menu-27-december).
 
-**Where:** the website from 992 px. Phones, narrow tablets and the apps keep the header around it, byte for byte
-(`is_web()`; `DeskBarTest::testTheAppsKeepTheirHeader`).
+**Where:** the website from 576 px, so a tablet has the same bar upright and on its side, only shorter. Phones have
+[their own](phone-bar.md); the apps keep the header around it, byte for byte (`is_web()`; `DeskBarTest::testTheAppsKeepTheirHeader`).
+
+**Not yet between 576 and 991 px:** the pages of online events, the displays, the Results desk and the participants sheet. Until the events of
+February 2027 are over they keep the header of before there (`has-tablet-bar` is missing on their header, `tablet_bar_is_on()`).
 
 **The phone's strip on top** (Feedback, Membership, the languages) fits with larger letters as it is, measured with the browser's own
 setting up to twice the size, 320 to 390 px, all six languages: where there is no room its words take a second line. A `font-size` written on
@@ -41,6 +44,8 @@ An address no route knows: nobody knows who is there (`viewer_is_known()`), so a
   the end of the line, where it looks like a button.
 - **Buttons** are the site's own ([buttons.md](buttons.md)), 40 px high like the search: Add and Create an account coral, Sign in white
   with a grey line. Add as its plus alone is a circle.
+- **A word that has moved into More** (see "When it gets narrow") is a grey tile at the top of that menu, 52 px high, in the bar's order. When it is the open
+  page, More is lit in the bar and the tile's icon is filled.
 - An open menu, a hovered word: a grey field (`$fill`). No line in a menu has a colour of its own.
 
 ## How a menu opens
@@ -61,7 +66,7 @@ to print them ([icons.md](icons.md)).
 
 ## Sizes
 
-64 px high at every width. Nothing changes up to 1240 px, from there everything grows evenly until 1480 px and then stays, from one number:
+64 px high at every width. Nothing changes from 992 to 1240 px, from there everything grows evenly until 1480 px and then stays, from one number:
 `--u: clamp(0px, 100vw - 1240px, 240px)`.
 
 | | to 1240 | from 1480 |
@@ -73,12 +78,26 @@ to print them ([icons.md](icons.md)).
 | stopwatch, messages, bell | 42 | 48 |
 | between the columns of a menu | 14 | 26 |
 
-What stands in the bar is at most 1480 px wide, in the middle. A menu's line is 36 px high, its words 15 px; a heading 13 px in soft grey.
+What stands in the bar is at most 1480 px wide, in the middle. A menu's line is 36 px high, below 992 px and
+wherever a finger is what points (a tablet on its side) 44 px; its words 15 px; a heading 13 px in soft grey.
 
-**When it gets narrow** the bar gives things up one after the other: the search's field (always under 1200 px), the word Add, a size
-of the letters and some space. `fitDeskBar` measures it right after the header, before anything is drawn, so nothing moves while the
-page loads. Letters so large that even that is too wide: the header of before (`html.desk-off`), so its
-parts stay in `base.html.twig`.
+### When it gets narrow
+
+The bar gives things up one after the other, only as many as it has to:
+
+1. the search's field (always under 1200 px), then the word Add;
+2. below 992 px: Events, then Leaderboards. They stand at the top of More;
+3. a size of the letters and some space (from 992 px before any word goes, so at normal letters a computer keeps all its words);
+4. Marketplace, then the stopwatch - for a guest the globe, whose languages are then at the foot of More as a player's always are;
+5. Community, the very last. Home, Puzzles, search, Add, messages, bell and Me stay, and so do a guest's Sign in and Create an account;
+6. the header of before (`html.desk-off`), for letters so large that even that is too wide. So its parts stay in `base.html.twig`.
+
+An upright tablet of 768 px misses Events and Leaderboards, one of 600 px Marketplace as well. `fitDeskBar` measures it right after the header, before
+anything is drawn, so nothing moves while the page loads; it asks again when the window turns. A moved word is in the page twice and shown
+once, so a screen reader and the keyboard meet it once.
+
+**The menus** are never wider than the window: under 700 px (or with letters as much larger) the three columns are two, then one, and in a low window
+they scroll inside.
 
 `--header-height` is 64 px from the first moment and then what `header_height_controller.js` measures. Whatever sticks to the top or is
 jumped to counts with it, never with a number of its own.

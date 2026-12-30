@@ -681,7 +681,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The menus are in every page** (3 to 5 KB more, compressed), not loaded when they open: the first hover answers at once, and the
   menus work without JavaScript.
 - **Its buttons are round** like every button here, which is what Jan chose; the drawing had soft corners.
-- **Large letters** that do not fit: the header of before, until the phones have their new one.
+- **Large letters** that do not fit: words move into More, then the header of before.
+
+### The computer's top bar on a tablet, shorter (`tabhead` a, 30 December)
+
+- **What:** from 576 to 991 px the computer's bar, one row of 64 px. Words without room stand at the top of More, in the bar's order.
+- **The problem:** an upright tablet was the last one with the header of before: 98 px high, Home, Puzzles and Community nowhere to be seen, and 21
+  lines behind the face.
+- **Why this one:** turn the tablet and it is still the same bar. The price is one tap more for Leaderboards and Events, on the
+  narrowest tablets for Marketplace and the stopwatch too.
+- **Community goes last,** and a guest's globe before it: Sign in and Create an account always stay in view.
+- **Lines of 44 px** in the menus under a finger, also on a tablet on its side.
+- **The rows of shortcuts** on Puzzles and Community go there, as on a computer: the bar and More have the same places.
+- **On a computer with very large letters** words move too, before the header of before comes back: else a tablet would change its header when turned.
+- **Turned down:** the phone's bar at the bottom (it jumps to the top when the tablet is turned, and Leaderboards, Events and Marketplace are all
+  hidden); two rows (116 px on every page, three with the tabs of a page).
 
 ### The website's bar on a phone (`bar`, `mshell`, 26 and 27 December, live for admins)
 

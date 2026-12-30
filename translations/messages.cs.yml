@@ -20099,6 +20099,8 @@ native_app:
     # Push notifications (docs/features/mobile-apps/push-notifications.md)
     push:
         someone: "Skládač"
+        suggestions_approved: "%count% tvůj návrh byl schválen|%count% tvoje návrhy byly schváleny|%count% tvých návrhů bylo schváleno"
+        suggestions_decided: "%count% tvůj návrh byl posouzen|%count% tvoje návrhy byly posouzeny|%count% tvých návrhů bylo posouzeno"
         followed_time: "%player% přidal/a čas: %puzzle%"
         rate_transaction: "Ohodnoť transakci s %player% za %puzzle%"
         title:

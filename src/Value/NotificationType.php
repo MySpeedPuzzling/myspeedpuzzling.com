@@ -188,4 +188,27 @@ enum NotificationType: string
     // co-puzzler no longer possible) - target = the waiting row, so the row goes once it is fixed, shown or deleted
     case HiddenResultShown = 'HiddenResultShown';
     case HiddenResultNeedsAttention = 'HiddenResultNeedsAttention';
+
+    /**
+     * A moderator decided something the player suggested. Many are often decided in a row, so their pushes come together
+     * (PushCatalogueDecisions).
+     */
+    public function isCatalogueDecision(): bool
+    {
+        return $this->isCatalogueApproval() || in_array($this, [
+            self::PuzzleChangeRequestRejected,
+            self::PuzzleMergeRequestRejected,
+            self::PuzzleBoxChangeDeclined,
+        ], true);
+    }
+
+    public function isCatalogueApproval(): bool
+    {
+        return in_array($this, [
+            self::PuzzleChangeRequestApproved,
+            self::PuzzleChangeRequestPictureIsBox,
+            self::PuzzleMergeRequestApproved,
+            self::PuzzleBoxChangeApproved,
+        ], true);
+    }
 }

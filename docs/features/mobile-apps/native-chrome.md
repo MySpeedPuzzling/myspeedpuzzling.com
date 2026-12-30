@@ -1363,6 +1363,10 @@ name in the user agent nothing is rendered, so installed apps and the web stay a
 - **The name is read from the heading and from nowhere else** (`assets/page_name.js`): the first `<h1>` that can be seen, on one
   line, not cut (the app cuts it). So a private player stays masked as on the page. Labels beside the name ("Pairs", "In
   progress"), a picture's letter and words only for screen readers are left out.
+- **A heading too long for the bar gets a short name** (`{% set bar_name = … %}` beside the page's blocks, mostly the words of its
+  tab or menu line): "Your puzzling, explained" says "Insights". An ordinary Android phone has room for about 195 dp of
+  `TitleLarge`, some 17 letters. The heading still decides when. `native_title` never reaches the bar's label. Never on a page
+  whose heading is a player's name.
 - **It follows a live page**: other words, a replaced heading, one that comes later. A heading that is taken away says
   `gone: false`, so no name stays behind.
 - **Pages that send nothing**: a tab's first page (logo and ☰ stand there), sheets, the search screen, pages without a heading

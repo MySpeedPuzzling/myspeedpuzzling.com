@@ -17,6 +17,7 @@
     href="{{ path(link.route, link.params) }}"{% if not filter.indexable %} rel="nofollow"{% endif %}
 {%- endmacro %}
 
+{% set bar_name = 'ladder.board.records'|trans %}
 {% block title %}{{ records_title }}{% endblock %}
 {# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
 {% block native_title %}{{ 'ladder.board.records'|trans }}{% endblock %}

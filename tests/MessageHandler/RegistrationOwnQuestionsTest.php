@@ -152,6 +152,50 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         self::assertSame(['Somebody else' => null, 'Me' => null], $this->accountsBehind($people));
     }
 
+    /** Once the organisers put a pair or team together, its name belongs to everybody in it, and nobody writes over somebody else's */
+    public function testAnybodyInAPairOrTeamChangesItsName(): void
+    {
+        $this->byRound();
+        $this->pairs(self::SECOND);
+        $pair = $this->ask(Kind::PairOrTeam, new RegistrationQuestionDraft(asksTeamName: true, asksPeople: true, roundIds: [self::SECOND]));
+        $mine = new RegistrationOwnAnswer('Edge Pieces', people: RegistrationNamedPerson::typed('Kim'));
+        $this->messageBus->dispatch($this->choosing(self::ADMIN, [self::SECOND], [$pair => $mine]));
+        $this->messageBus->dispatch($this->choosing(self::FAVORITES, [self::SECOND], []));
+        $team = $this->team(self::SECOND, 'Edge Pieces', self::ADMIN, self::FAVORITES);
+        $name = fn (): mixed => $this->database->fetchOne('SELECT name FROM competition_team WHERE id = ?', [$team]);
+        $told = $this->number('SELECT COUNT(*) FROM notification');
+
+        // Somebody who never answered: the organiser reads the new name with whoever wrote one
+        $this->change(self::FAVORITES, [$pair => new RegistrationOwnAnswer(' Corner  Club ')], [$pair => new RegistrationOwnAnswer('Edge Pieces')]);
+        self::assertSame('Corner Club', $name());
+        self::assertEquals([$pair => $mine->withText('Corner Club')], $this->answersOf(self::ADMIN), 'Whom they named stays');
+        self::assertSame([], $this->answersOf(self::FAVORITES));
+
+        // A page from before that: said, not written over - and nothing at all when they left it alone
+        $this->assertMissing([$pair => Refusal::TeamNameChanged], new ChangeRegistrationAnswers(self::EVENT, self::ADMIN, new RegistrationOwnAnswers([$pair => new RegistrationOwnAnswer('Mine')]), new RegistrationOwnAnswers([$pair => new RegistrationOwnAnswer('Edge Pieces')])));
+        $this->change(self::ADMIN, [$pair => new RegistrationOwnAnswer('Edge Pieces')], [$pair => new RegistrationOwnAnswer('Edge Pieces')]);
+        self::assertSame('Corner Club', $name());
+        $this->assertMissing([$pair => Refusal::TextTooLong], new ChangeRegistrationAnswers(self::EVENT, self::ADMIN, new RegistrationOwnAnswers([$pair => new RegistrationOwnAnswer(str_repeat('a', 101))]), new RegistrationOwnAnswers([$pair => new RegistrationOwnAnswer('Corner Club')])));
+
+        // Opened before the team was there: whom they name now is not lost
+        $this->change(self::FAVORITES, [$pair => new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed('Sam'))], [$pair => new RegistrationOwnAnswer()]);
+        self::assertEquals([$pair => new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed('Sam'))], $this->answersOf(self::FAVORITES));
+
+        // Nobody else, and nobody where the organiser does not ask for a name
+        $this->messageBus->dispatch($this->choosing(self::REGULAR, [self::SECOND], []));
+        $this->change(self::REGULAR, [$pair => new RegistrationOwnAnswer('Theirs')], []);
+        self::assertSame('Corner Club', $name());
+        $this->messageBus->dispatch(new EditRegistrationQuestion(self::EVENT, $pair, new RegistrationQuestionDraft(asksPeople: true, roundIds: [self::SECOND])));
+        $this->change(self::ADMIN, [$pair => new RegistrationOwnAnswer('Forged')], [$pair => new RegistrationOwnAnswer('Corner Club')]);
+        self::assertSame('Corner Club', $name());
+
+        // No name is a name taken away
+        $this->messageBus->dispatch(new EditRegistrationQuestion(self::EVENT, $pair, new RegistrationQuestionDraft(asksTeamName: true, roundIds: [self::SECOND])));
+        $this->change(self::ADMIN, [$pair => new RegistrationOwnAnswer()], [$pair => new RegistrationOwnAnswer('Corner Club')]);
+        self::assertNull($name());
+        self::assertSame($told, $this->number('SELECT COUNT(*) FROM notification'), 'Nobody is told');
+    }
+
     public function testARegistrationIsAskedAndARefusedOneChangesNothing(): void
     {
         $this->byRound(on: false);
@@ -603,6 +647,20 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
     }
 
     /** The person says that the organiser's row is them */
+    private function team(string $roundId, string $name, string ...$playerIds): string
+    {
+        $id = Uuid::uuid7()->toString();
+        $this->database->insert('competition_team', ['id' => $id, 'round_id' => $roundId, 'name' => $name]);
+
+        foreach ($playerIds as $playerId) {
+            $this->database->executeStatement('UPDATE competition_participant_round SET team_id = ? WHERE round_id = ? AND participant_id = ?', [$id, $roundId, $this->rowOf($playerId)]);
+        }
+
+        $this->forget();
+
+        return $id;
+    }
+
     private function asksForTheRow(string $kind): void
     {
         $this->database->insert('participant_link_request', [

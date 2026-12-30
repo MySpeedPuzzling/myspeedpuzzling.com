@@ -628,6 +628,17 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
+.own-question-mates {
+    margin: 0 0 .5rem;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        padding: .125rem 0;
+        overflow-wrap: anywhere;
+    }
+}
+
 .own-question-person + .own-question-person {
     margin-top: .5rem;
 }

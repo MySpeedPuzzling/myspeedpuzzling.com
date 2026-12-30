@@ -6867,10 +6867,15 @@ registration_question:
         heading: "Your pair in “%round%”"
         add_name: "Add a name for your pair"
         name: "Your pair's name"
+        free_place: "Your partner: not known yet"
+        name_is_public: "Everybody can see the name. Either of you can change it."
     team:
         heading: "Your team in “%round%”"
         name: "Your team's name"
+        free_place: "Teammate %number%: not known yet"
+        name_is_public: "Everybody can see the name. Anybody in the team can change it."
     leave_empty: "Leave it empty if you do not know yet."
+    to_add_somebody: "To add somebody, %write%."
     with_whom: "Who do you puzzle with?"
     holds_no_place: "This does not hold a spot for them. Everybody registers for themselves."
     people:
@@ -7094,6 +7099,7 @@ registration_question:
         choose_again: "Please choose from the list."
         too_many_people: "That is more people than you can name here."
         person_name_too_long: "One of the names is too long."
+        team_name_changed: "Somebody else changed this name in the meantime. Save again to use yours."
 
 leave_part:
     title: "Another part is not saved yet"

@@ -570,6 +570,46 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
     }
 
     /**
+     * Put together by the organisers: who is in it, what is still free, and the name - nothing is open any more
+     */
+    public function testSomebodyInATeamSeesItAndChangesItsName(): void
+    {
+        $this->settings(byRound: true);
+        $this->database()->executeStatement("UPDATE competition_round SET category = 'team', team_size = 3 WHERE id = ?", [self::PAIRS]);
+        $question = $this->ask(Kind::PairOrTeam, new Draft(asksTeamName: true, asksPeople: true, roundIds: [self::PAIRS]));
+
+        foreach ([PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR] as $player) {
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new ChooseRegistrationRounds(self::EVENT, $player, [self::PAIRS]));
+        }
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', self::ANSWERS);
+        self::assertSelectorExists("[data-own-answers=\"open\"] #own-$question [data-controller=\"named-puzzlers\"]");
+        $team = Uuid::uuid7()->toString();
+        $this->database()->insert('competition_team', ['id' => $team, 'round_id' => self::PAIRS, 'name' => 'Edge <Pieces>']);
+        $this->database()->executeStatement('UPDATE competition_participant_round SET team_id = ? WHERE round_id = ?', [$team, self::PAIRS]);
+
+        $crawler = $this->browser->request('GET', self::ANSWERS);
+        self::assertSelectorNotExists('[data-own-answers="open"], [data-controller="named-puzzlers"]');
+        self::assertSame([PlayerFixture::PLAYER_REGULAR_NAME, 'Teammate 2: not known yet'], $crawler->filter("#own-$question .own-question-mates li")->each(static fn (Crawler $line): string => $line->text()));
+        self::assertSelectorTextContains("#own-$question", 'To add somebody, write to the organisers.');
+        $this->browser->submit($crawler->filter(self::ANSWERS_FORM)->form(), ["own[$question][text]" => 'Corner & Club']);
+        self::assertResponseRedirects(self::ANSWERS, 303);
+        self::assertSame('Corner & Club', $this->text('SELECT name FROM competition_team WHERE id = ?', $team));
+
+        // Renamed by the other one meanwhile: said once, the second save is on purpose
+        $crawler = $this->browser->request('GET', self::ANSWERS);
+        $this->database()->executeStatement("UPDATE competition_team SET name = 'Theirs' WHERE id = ?", [$team]);
+        $crawler = $this->browser->submit($crawler->filter(self::ANSWERS_FORM)->form(), ["own[$question][text]" => 'Mine']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains("#own-$question-error", 'Somebody else changed this name in the meantime.');
+        self::assertInputValueSame("own[$question][text]", 'Mine');
+        $this->browser->submit($crawler->filter(self::ANSWERS_FORM)->form());
+        self::assertResponseRedirects(self::ANSWERS, 303);
+        self::assertSame('Mine', $this->text('SELECT name FROM competition_team WHERE id = ?', $team));
+    }
+
+    /**
      * Naming somebody never tells anything about them: not that they blocked the person, not that they are private. The words stay,
      * the page after it is the same one.
      */

@@ -11,15 +11,19 @@ use SpeedPuzzling\Web\Entity\CompetitionRegistrationQuestion;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\RegistrationAnswersClosed;
 use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
+use SpeedPuzzling\Web\Query\GetPersonsTeams;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Query\SearchPlayers;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRegistrationQuestionRepository;
+use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Value\RegistrationNamedPerson;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswersRead;
 use SpeedPuzzling\Web\Value\RegistrationQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use SpeedPuzzling\Web\Value\RegistrationQuestionRefusal;
 
 /**
@@ -33,6 +37,9 @@ readonly final class RegistrationOwnQuestions
         private GetRoundRegistrations $getRoundRegistrations,
         private SearchPlayers $searchPlayers,
         private PlayerRepository $playerRepository,
+        private GetPersonsTeams $getPersonsTeams,
+        private CompetitionTeamRepository $teamRepository,
+        private CompetitionParticipantRoundRepository $participantRoundRepository,
     ) {
     }
 
@@ -157,7 +164,9 @@ readonly final class RegistrationOwnQuestions
             : [];
         $offered = $this->offered($sent, $askerId);
         $changed = [];
+        $renamed = [];
         $refusals = [];
+        $teams = null;
 
         foreach ($this->questionRepository->ofCompetition($competition->id->toString()) as $id => $entity) {
             $question = $entity->question();
@@ -169,6 +178,29 @@ readonly final class RegistrationOwnQuestions
             // Left alone: also one the question would refuse by now (fewer people in a team since then)
             if ($sent->to($id)->equals($shown->to($id))) {
                 continue;
+            }
+
+            // Names come only from a page opened before the organisers put the team together: they stay what the person wrote
+            if ($question->kind === RegistrationQuestionKind::PairOrTeam && $sent->to($id)->people === []) {
+                $teams ??= $this->getPersonsTeams->ofParticipant($competition->id->toString(), $participant->id->toString());
+                $team = $teams[$question->roundIds[0]] ?? null;
+
+                // In a pair or team already: whom they named stays as it was, only its name is theirs to change
+                if ($team !== null) {
+                    $name = $question->asksTeamName ? $question->readTeamName($sent->to($id)->text) : $team->nameToChange;
+
+                    if ($name instanceof RegistrationQuestionRefusal) {
+                        $refusals[$id] = $name;
+                    } elseif ($name !== $team->nameToChange && $sent->to($id)->text !== $shown->to($id)->text) {
+                        if ($shown->to($id)->text !== $team->nameToChange) {
+                            $refusals[$id] = RegistrationQuestionRefusal::TeamNameChanged;
+                        }
+
+                        $renamed[$id] = [$entity, $team->id, $name];
+                    }
+
+                    continue;
+                }
             }
 
             $current = $participant->ownAnswerTo($entity);
@@ -197,6 +229,28 @@ readonly final class RegistrationOwnQuestions
 
         foreach ($changed as [$entity, $answer]) {
             $participant->answerOwnQuestion($entity, $answer, $now, $this->playersIn($answer));
+        }
+
+        foreach ($renamed as [$entity, $teamId, $name]) {
+            $this->renameTeam($entity, $teamId, $name, $now);
+        }
+    }
+
+    /**
+     * The name everybody sees, and in the answers of all who are in it: the organiser reads one name, not what each of them wrote once.
+     * Nobody is told of it.
+     */
+    private function renameTeam(CompetitionRegistrationQuestion $question, string $teamId, string $name, DateTimeImmutable $now): void
+    {
+        $team = $this->teamRepository->get($teamId);
+        $team->rename($name);
+
+        foreach ($this->participantRoundRepository->findByTeam($team) as $entry) {
+            $answer = $entry->participant->ownAnswerTo($question);
+
+            if ($answer->text !== '') {
+                $entry->participant->answerOwnQuestion($question, $answer->withText($name), $now);
+            }
         }
     }
 

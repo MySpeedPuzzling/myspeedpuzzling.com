@@ -6386,10 +6386,15 @@ registration_question:
         heading: "Tvoje dvojice v kole „%round%“"
         add_name: "Přidat název dvojice"
         name: "Název vaší dvojice"
+        free_place: "Partner: zatím neznámý"
+        name_is_public: "Název vidí všichni. Změnit ho může kdokoli z vás dvou."
     team:
         heading: "Tvůj tým v kole „%round%“"
         name: "Název vašeho týmu"
+        free_place: "Spoluhráč %number%: zatím neznámý"
+        name_is_public: "Název vidí všichni. Změnit ho může kdokoli z týmu."
     leave_empty: "Pokud to ještě nevíš, nech to prázdné."
+    to_add_somebody: "Pro přidání dalšího člověka %write%."
     with_whom: "S kým budeš skládat?"
     holds_no_place: "Místo jim to nedrží. Každý se registruje sám."
     people:
@@ -6613,6 +6618,7 @@ registration_question:
         choose_again: "Vyber prosím ze seznamu."
         too_many_people: "Tolik lidí tu uvést nejde."
         person_name_too_long: "Jedno ze jmen je moc dlouhé."
+        team_name_changed: "Název mezitím změnil někdo jiný. Ulož znovu, pokud má platit ten tvůj."
 
 leave_part:
     title: "Jiná část ještě není uložená"

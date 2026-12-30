@@ -6296,10 +6296,15 @@ registration_question:
         heading: "「%round%」のペア"
         add_name: "ペアの名前を追加"
         name: "ペアの名前"
+        free_place: "パートナー：まだ決まっていません"
+        name_is_public: "名前はすべての人に表示されます。どちらでも変更できます。"
     team:
         heading: "「%round%」のチーム"
         name: "チームの名前"
+        free_place: "チームメンバー%number%：まだ決まっていません"
+        name_is_public: "名前はすべての人に表示されます。チームの誰でも変更できます。"
     leave_empty: "まだ決まっていない場合は、空欄のままにしてください。"
+    to_add_somebody: "人を追加するには、%write%。"
     with_whom: "一緒に組む人"
     holds_no_place: "相手の枠は確保されません。それぞれご自身で登録してください。"
     people:
@@ -6523,6 +6528,7 @@ registration_question:
         choose_again: "リストから選んでください。"
         too_many_people: "ここに入力できる人数を超えています。"
         person_name_too_long: "長すぎる名前があります。"
+        team_name_changed: "この間にほかの人が名前を変更しました。自分の名前にする場合は、もう一度保存してください。"
 
 leave_part:
     title: "別の部分がまだ保存されていません"

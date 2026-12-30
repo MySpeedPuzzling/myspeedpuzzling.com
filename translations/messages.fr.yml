@@ -6377,10 +6377,15 @@ registration_question:
         heading: "Votre duo dans « %round% »"
         add_name: "Ajouter un nom pour votre duo"
         name: "Nom de votre duo"
+        free_place: "Votre partenaire : pas encore connu"
+        name_is_public: "Tout le monde voit ce nom. Chacun de vous deux peut le changer."
     team:
         heading: "Votre équipe dans « %round% »"
         name: "Nom de votre équipe"
+        free_place: "Coéquipier %number% : pas encore connu"
+        name_is_public: "Tout le monde voit ce nom. Chacun dans l'équipe peut le changer."
     leave_empty: "Laissez vide si vous ne savez pas encore."
+    to_add_somebody: "Pour ajouter quelqu'un, %write%."
     with_whom: "Avec qui faites-vous le puzzle ?"
     holds_no_place: "Cela ne leur réserve pas de place. Chaque personne s'inscrit elle-même."
     people:
@@ -6604,6 +6609,7 @@ registration_question:
         choose_again: "Veuillez choisir dans la liste."
         too_many_people: "Vous ne pouvez pas nommer autant de personnes ici."
         person_name_too_long: "L'un des noms est trop long."
+        team_name_changed: "Quelqu'un d'autre a changé ce nom entre-temps. Enregistrez à nouveau pour garder le vôtre."
 
 leave_part:
     title: "Une autre partie n'est pas encore enregistrée"

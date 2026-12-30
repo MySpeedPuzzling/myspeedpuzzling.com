@@ -6,6 +6,7 @@
     - field: SpeedPuzzling\Web\Results\RegistrationQuestionField
     - marks (bool): the star and "optional" (default true)
     - in_rounds (bool): it comes and goes with the ticked rounds (round_choice_controller.js)
+    - contact_url (null|string): where the organisers can be written to, if they said
     - suggests (bool): somebody signed in, who picks others from suggestions (_named_puzzlers.html.twig); else names are only typed
 #}
 {% set question = field.asked.question %}
@@ -52,7 +53,7 @@
     {% endif %}
 {% endmacro %}
 {% macro team_name(field, name, id, label) %}
-    <input type="text" class="form-control{{ field.error and not field.asked.question.asksPeople ? ' is-invalid' }}" id="{{ id }}-name" name="{{ name }}[text]" value="{{ field.answer.text }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::TEAM_NAME_MAX_LENGTH') }}" autocomplete="off"{% if label %} aria-label="{{ label }}"{% endif %}>
+    <input type="text" class="form-control{{ field.error and (field.team or not field.asked.question.asksPeople) ? ' is-invalid' }}" id="{{ id }}-name" name="{{ name }}[text]" value="{{ field.answer.text }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::TEAM_NAME_MAX_LENGTH') }}" autocomplete="off"{% if label %} aria-label="{{ label }}"{% endif %}>
 {% endmacro %}
 
 {# What the page showed them: within the field, so that the last one of a card stays its last child #}
@@ -87,21 +88,38 @@
         {{ _self.people(field, name, id, suggests|default(false)) }}
     {% elseif kind == 'pair_or_team' %}
         {% set part = field.isPair ? 'pair' : 'team' %}
-        <div class="form-text mt-0 mb-2">{{ 'registration_question.leave_empty'|trans }}</div>
-        {% if question.asksPeople %}
-            {{ include('form/_label.html.twig', {words: 'registration_question.with_whom'|trans, for: id ~ (suggests|default(false) ? '-search' : '-person-1')}, with_context: false) }}
-            {{ _self.people(field, name, id, suggests|default(false)) }}
-            <div class="form-text">{{ 'registration_question.holds_no_place'|trans }}</div>
-        {% endif %}
-        {% if question.asksTeamName and question.asksPeople and field.isPair %}
-            <details class="own-question-more"{{ field.answer.text != '' ? ' open' }}>
-                <summary data-action="click->registration-question#reveal">{{ own_icon('plus') }} {{ 'registration_question.pair.add_name'|trans }}</summary>
-                {{ include('form/_label.html.twig', {words: 'registration_question.pair.name'|trans, for: id ~ '-name', class: 'mt-3'}, with_context: false) }}
+        {% if field.team %}
+            {# The organisers put it together: only the name is theirs to change #}
+            <ul class="own-question-mates">
+                {% for mate in field.team.mates %}<li>{{ mate }}</li>{% endfor %}
+                {% for place in field.freePlaces %}<li class="text-muted" data-free-place>{{ ('registration_question.' ~ part ~ '.free_place')|trans({'%number%': place}) }}</li>{% endfor %}
+            </ul>
+            {% if field.freePlaces %}
+                {% set organisers %}{% if contact_url|default(null) %}<a href="{{ contact_url }}" class="link-underline text-reset"{% if contact_url starts with 'http' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'registration_answers.write_to_organisers'|trans }}</a>{% else %}{{ 'registration_answers.write_to_organisers'|trans }}{% endif %}{% endset %}
+                <div class="form-text mt-0 mb-2">{{ 'registration_question.to_add_somebody'|trans|e|replace({'%write%': organisers})|raw }}</div>
+            {% endif %}
+            {% if question.asksTeamName %}
+                {{ include('form/_label.html.twig', {words: ('registration_question.' ~ part ~ '.name')|trans, for: id ~ '-name'}, with_context: false) }}
                 {{ _self.team_name(field, name, id, null) }}
-            </details>
-        {% elseif question.asksTeamName %}
-            {{ include('form/_label.html.twig', {words: ('registration_question.' ~ part ~ '.name')|trans, for: id ~ '-name', class: question.asksPeople ? 'mt-3' : ''}, with_context: false) }}
-            {{ _self.team_name(field, name, id, null) }}
+                <div class="form-text">{{ ('registration_question.' ~ part ~ '.name_is_public')|trans }}</div>
+            {% endif %}
+        {% else %}
+            <div class="form-text mt-0 mb-2">{{ 'registration_question.leave_empty'|trans }}</div>
+            {% if question.asksPeople %}
+                {{ include('form/_label.html.twig', {words: 'registration_question.with_whom'|trans, for: id ~ (suggests|default(false) ? '-search' : '-person-1')}, with_context: false) }}
+                {{ _self.people(field, name, id, suggests|default(false)) }}
+                <div class="form-text">{{ 'registration_question.holds_no_place'|trans }}</div>
+            {% endif %}
+            {% if question.asksTeamName and question.asksPeople and field.isPair %}
+                <details class="own-question-more"{{ field.answer.text != '' ? ' open' }}>
+                    <summary data-action="click->registration-question#reveal">{{ own_icon('plus') }} {{ 'registration_question.pair.add_name'|trans }}</summary>
+                    {{ include('form/_label.html.twig', {words: 'registration_question.pair.name'|trans, for: id ~ '-name', class: 'mt-3'}, with_context: false) }}
+                    {{ _self.team_name(field, name, id, null) }}
+                </details>
+            {% elseif question.asksTeamName %}
+                {{ include('form/_label.html.twig', {words: ('registration_question.' ~ part ~ '.name')|trans, for: id ~ '-name', class: question.asksPeople ? 'mt-3' : ''}, with_context: false) }}
+                {{ _self.team_name(field, name, id, null) }}
+            {% endif %}
         {% endif %}
     {% else %}
         <div class="own-question-marks{{ kind == 'yes_no' or field.standsBesideEachOther ? ' own-question-marks--grid' }}">

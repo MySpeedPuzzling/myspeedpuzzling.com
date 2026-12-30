@@ -29,6 +29,7 @@ readonly final class GetRegistrationQuestions
 {
     public function __construct(
         private Connection $database,
+        private GetPersonsTeams $getPersonsTeams,
     ) {
     }
 
@@ -47,15 +48,21 @@ readonly final class GetRegistrationQuestions
      */
     public function forParticipant(CompetitionEvent $event, string $participantId, PersonsRounds $rounds = new PersonsRounds()): null|PersonsRegistrationQuestions
     {
-        return $event->asksOwnRegistrationQuestions()
-            ? new PersonsRegistrationQuestions(
-                $this->ofCompetition($event->id),
-                $event->registrationByRound,
-                $this->answersOf($participantId),
-                array_keys($rounds->rounds),
-                isFirstTime: $event->registrationByRound && $rounds->rounds === [],
-            )
-            : null;
+        if ($event->asksOwnRegistrationQuestions() === false) {
+            return null;
+        }
+
+        $questions = $this->ofCompetition($event->id);
+        $asksPairsAndTeams = array_any($questions, static fn (RegistrationQuestionAsked $asked): bool => $asked->question->kind === RegistrationQuestionKind::PairOrTeam && $asked->question->isAside === false);
+
+        return new PersonsRegistrationQuestions(
+            $questions,
+            $event->registrationByRound,
+            $this->answersOf($participantId),
+            array_keys($rounds->rounds),
+            isFirstTime: $event->registrationByRound && $rounds->rounds === [],
+            teams: $asksPairsAndTeams ? $this->getPersonsTeams->ofParticipant($event->id, $participantId) : [],
+        );
     }
 
     /**

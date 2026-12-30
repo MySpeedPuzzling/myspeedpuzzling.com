@@ -6307,10 +6307,15 @@ registration_question:
         heading: "Tu pareja en «%round%»"
         add_name: "Añadir un nombre para la pareja"
         name: "Nombre de la pareja"
+        free_place: "Tu pareja: aún no se sabe"
+        name_is_public: "Todo el mundo ve el nombre. Cualquiera de los dos puede cambiarlo."
     team:
         heading: "Tu equipo en «%round%»"
         name: "Nombre del equipo"
+        free_place: "Compañero %number%: aún no se sabe"
+        name_is_public: "Todo el mundo ve el nombre. Cualquiera del equipo puede cambiarlo."
     leave_empty: "Déjalo vacío si aún no lo sabes."
+    to_add_somebody: "Para añadir a alguien, %write%."
     with_whom: "¿Con quién armas?"
     holds_no_place: "Esto no les reserva plaza. Cada persona se inscribe por su cuenta."
     people:
@@ -6534,6 +6539,7 @@ registration_question:
         choose_again: "Elige de la lista."
         too_many_people: "Son más personas de las que se pueden nombrar aquí."
         person_name_too_long: "Uno de los nombres es demasiado largo."
+        team_name_changed: "Alguien cambió este nombre mientras tanto. Guarda otra vez para usar el tuyo."
 
 leave_part:
     title: "Otra parte aún no está guardada"

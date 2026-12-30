@@ -52,6 +52,7 @@ SELECT event.participant_names,
     round.id AS round_id,
     round.name AS round_name,
     round.generated_name,
+    team.id AS team_id,
     team.name,
     COALESCE(json_agg(person.name ORDER BY person.name, person.id) FILTER (WHERE person.id IS NOT NULL), '[]') AS mates
 FROM competition_participant participant
@@ -69,7 +70,7 @@ HAVING team.name IS NOT NULL OR COUNT(person.id) > 0
 ORDER BY round.starts_at, round.id
 SQL;
 
-        /** @var list<array{participant_names: null|string, round_id: string, round_name: string, generated_name: null|string, name: null|string, mates: string}> $rows */
+        /** @var list<array{participant_names: null|string, round_id: string, round_name: string, generated_name: null|string, team_id: string, name: null|string, mates: string}> $rows */
         $rows = $this->database
             ->executeQuery($query, ['competitionId' => $competitionId, 'personId' => $personId])
             ->fetchAllAssociative();
@@ -80,9 +81,11 @@ SQL;
             /** @var list<string> $mates */
             $mates = json_decode($row['mates'], true, flags: JSON_THROW_ON_ERROR);
             $teams[$row['round_id']] = new PersonsTeam(
+                $row['team_id'],
                 $row['round_name'],
                 GeneratedRoundName::fromJson($row['generated_name']),
                 $names->teamName($row['name']),
+                $row['name'] ?? '',
                 array_map($names->name(...), $mates),
             );
         }

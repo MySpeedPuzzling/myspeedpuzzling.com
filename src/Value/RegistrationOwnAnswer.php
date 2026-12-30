@@ -45,6 +45,11 @@ readonly final class RegistrationOwnAnswer
             && array_all($this->people, static fn (RegistrationNamedPerson $person, int $position): bool => $person->equals($other->people[$position]));
     }
 
+    public function withText(string $text): self
+    {
+        return new self($text, $this->optionIds, $this->people, $this->isNotKnownYet);
+    }
+
     /**
      * @param callable(RegistrationNamedPerson): RegistrationNamedPerson $change
      */

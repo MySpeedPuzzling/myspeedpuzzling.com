@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
+use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 
 /**
  * The organiser's own questions of an event as one person meets them (docs/features/competitions-management/registration.md
@@ -22,6 +23,8 @@ readonly final class PersonsRegistrationQuestions
         private array $roundIds = [],
         // Nothing of theirs at the event yet
         private bool $isFirstTime = true,
+        /** @var array<string, PersonsTeam> round id => the pair or team they are in already */
+        private array $teams = [],
     ) {
     }
 
@@ -78,12 +81,20 @@ readonly final class PersonsRegistrationQuestions
         return array_any($this->theirs(), fn (RegistrationQuestionAsked $asked): bool => $this->answers->to($asked->question->id)->isEmpty() === false);
     }
 
+    /** The pair or team this question is about, once the organisers put it together */
+    public function teamOf(RegistrationQuestionAsked $asked): null|PersonsTeam
+    {
+        return $asked->question->kind === RegistrationQuestionKind::PairOrTeam ? $this->teams[$asked->question->roundIds[0] ?? ''] ?? null : null;
+    }
+
     /**
+     * Whoever is in a pair or team has nothing left to say about it
+     *
      * @return array<string, RegistrationQuestionAsked>
      */
     public function answered(): array
     {
-        return array_filter($this->theirs(), fn (RegistrationQuestionAsked $asked): bool => $this->answers->to($asked->question->id)->isOpen() === false);
+        return array_filter($this->theirs(), fn (RegistrationQuestionAsked $asked): bool => $this->teamOf($asked) !== null || $this->answers->to($asked->question->id)->isOpen() === false);
     }
 
     /**

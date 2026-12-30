@@ -279,6 +279,14 @@ readonly final class RegistrationQuestion
         return count($people) > $this->maxPeople ? RegistrationQuestionRefusal::TooManyPeople : new RegistrationOwnAnswer(people: $people);
     }
 
+    /** A name for the pair or team somebody is in already */
+    public function readTeamName(string $sent): string|RegistrationQuestionRefusal
+    {
+        $read = self::readText($sent, self::TEAM_NAME_MAX_LENGTH, multiline: false);
+
+        return $read instanceof RegistrationQuestionRefusal ? $read : $read->text;
+    }
+
     private function readPairOrTeam(RegistrationOwnAnswer $sent): RegistrationOwnAnswer|RegistrationQuestionRefusal
     {
         $name = self::readText($this->asksTeamName ? $sent->text : '', self::TEAM_NAME_MAX_LENGTH, multiline: false);

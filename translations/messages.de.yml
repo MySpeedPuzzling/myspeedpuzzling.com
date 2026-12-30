@@ -6306,10 +6306,15 @@ registration_question:
         heading: "Dein Paar in „%round%“"
         add_name: "Namen für euer Paar hinzufügen"
         name: "Name eures Paars"
+        free_place: "Partner: noch nicht bekannt"
+        name_is_public: "Alle können den Namen sehen. Ihr könnt ihn beide ändern."
     team:
         heading: "Dein Team in „%round%“"
         name: "Name eures Teams"
+        free_place: "Teammitglied %number%: noch nicht bekannt"
+        name_is_public: "Alle können den Namen sehen. Jeder im Team kann ihn ändern."
     leave_empty: "Lass es leer, wenn du es noch nicht weißt."
+    to_add_somebody: "Um jemanden hinzuzufügen, %write%."
     with_whom: "Mit wem puzzelst du?"
     holds_no_place: "Damit ist noch kein Platz reserviert. Alle melden sich selbst an."
     people:
@@ -6533,6 +6538,7 @@ registration_question:
         choose_again: "Bitte wähle etwas aus der Liste."
         too_many_people: "So viele Personen kannst du hier nicht nennen."
         person_name_too_long: "Einer der Namen ist zu lang."
+        team_name_changed: "Jemand anderes hat den Namen inzwischen geändert. Speichere noch einmal, wenn deiner gelten soll."
 
 leave_part:
     title: "Ein anderer Teil ist noch nicht gespeichert"

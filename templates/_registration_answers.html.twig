@@ -5,7 +5,7 @@
     - answers: SpeedPuzzling\Web\Results\OwnRegistrationAnswers
     - action (url), csrf_id, hidden (name => value): of the form
     - suggests (bool): with an account, others are picked from suggestions
-    - contact_url: where the organisers can be written to (OrganisersContactUrl)
+    - contact_url: where the organisers can be written to (OrganisersContactUrl); known_contact_url: null where they left no address
     - inside (bool): it stands in a fold - no cards
     - refused (null|bool): on a page with several forms, whether this one came back
 #}
@@ -14,7 +14,8 @@
     <dl class="own-answers">
         {% for field in form.fields %}
             {% set kind = field.asked.question.kind.value %}
-            {% set said = kind == 'yes_no' and field.answer.text ? [('registration_question.' ~ field.answer.text)|trans]
+            {% set said = field.team ? [field.team.name, field.team.mates ? 'registration_answers.together_with'|trans({'%names%': field.team.mates|join(', ')})]|filter(part => part)
+                : kind == 'yes_no' and field.answer.text ? [('registration_question.' ~ field.answer.text)|trans]
                 : (field.answer.text ? [field.answer.text] : [])|merge(field.chosenWords)|merge(field.answer.people) %}
             <div data-own-answer="{{ kind }}">
                 <dt class="field-label mb-0">{{ registration_question_label(field.asked) }}</dt>
@@ -35,7 +36,7 @@
                 <div class="{{ is_inside ? 'mb-4' : 'card mb-3' }} own-questions" data-own-answers="{{ part }}">
                     <div{% if not is_inside %} class="card-body"{% endif %}>
                         {{ include('_part_head.html.twig', {title: ('registration_answers.' ~ part)|trans, level: is_inside ? 3 : 2}, with_context: false) }}
-                        {% for field in form.fields %}{{ include('_registration_question.html.twig', {field: field, suggests: suggests|default(false)}, with_context: false) }}{% endfor %}
+                        {% for field in form.fields %}{{ include('_registration_question.html.twig', {field: field, suggests: suggests|default(false), contact_url: known_contact_url|default(null)}, with_context: false) }}{% endfor %}
                     </div>
                 </div>
             {% endif %}

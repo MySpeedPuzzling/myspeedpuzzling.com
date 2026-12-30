@@ -6,7 +6,7 @@ import { keepsPlace } from './scroll_anchoring.js';
  * at most MOST. The room of the others is kept by empty places of their height, so what the page holds grows neither with the
  * list nor with the scrolling, and the scroll bar tells the truth.
  *
- * - A place is of whole lines: on a computer two rows stand beside each other, and one of them alone would push the rest over.
+ * - A place is of whole lines: on a tablet and a computer two rows stand beside each other, and one of them alone would push the rest over.
  * - The height of a row that was here is known, of the others the average is taken. Where that was wrong the row at the upper edge
  *   stays where it is (`edge`), and the difference goes into the empty place above it: a page that is moved by a script while a
  *   finger's fling still runs stops on an iPhone. Once it stands still the place gets its own height, and the page moves with it.
@@ -22,8 +22,8 @@ const NEAR = 2;
 const STANDS_STILL = 160;
 const RELEASES = ['touchend', 'touchcancel'];
 const GUESS = 110;
-// Bootstrap's `lg`: the rows are `col-lg-6`
-const TWO_IN_A_LINE = '(min-width: 992px)';
+// $puzzle-rows-two in assets/styles/_variables.scss
+const TWO_IN_A_LINE = '(min-width: 744px)';
 
 const IN_USE = '.dropdown-menu.show, [data-bs-toggle="dropdown"][aria-expanded="true"]';
 

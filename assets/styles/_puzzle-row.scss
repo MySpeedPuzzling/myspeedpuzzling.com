@@ -625,8 +625,25 @@ $puzzle-rows-compact-narrow: 312px;
 
 }
 
+// Two plain rows beside each other, from $puzzle-rows-two up to the white cards. Both are as high as the higher one, so their lines
+// meet; the columns are Bootstrap's `col-lg-6`, a last odd row keeps its half
+@mixin two-plain-puzzle-rows {
+    @media (min-width: $puzzle-rows-two) and (max-width: 991.98px) {
+        > .col-lg-6 {
+            flex: 0 0 auto;
+            width: 50%;
+
+            > .puzzle-row {
+                height: 100%;
+            }
+        }
+
+        @content;
+    }
+}
+
 // The results of a search, a brand, a piece count, an artist, an event's puzzles (_puzzle_item.html.twig): plain rows
-// with a line below lg, two columns of white cards from lg
+// with a line below lg - two columns of them on a tablet held upright -, two columns of white cards from lg
 .puzzle-rows {
     --#{$prefix}gutter-x: .5rem;
     --#{$prefix}gutter-y: 0;
@@ -654,6 +671,15 @@ $puzzle-rows-compact-narrow: 312px;
         // A whole box among the rows stays a card (collections/_box_card.html.twig)
         > .collection-box {
             padding-block: .75rem;
+        }
+    }
+
+    @include two-plain-puzzle-rows {
+        --#{$prefix}gutter-x: 1.25rem;
+
+        // The library's picture stands at the top beside the name, as in the cards from lg
+        > * > .puzzle-row:has(> .puzzle-row-cover) {
+            align-content: start;
         }
     }
 

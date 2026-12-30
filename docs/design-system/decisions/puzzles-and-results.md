@@ -239,6 +239,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   flame for popular (Jan: nobody would know what it means).
 - **Use something else when:** people choose by the picture alone, as in a photo wall.
 
+### Two puzzles beside each other on a tablet held upright (30 December, decided by the coordinator)
+
+- **What:** from 744 px (`$puzzle-rows-two`, the smallest iPad) up to the computer's page the plain rows with their line stand in two
+  columns, 20 px apart, the picture stays 84 px. From 992 px two columns of white cards, as before.
+- **The problem:** one column on 768 px left more than half of each row empty, 500 pieces were 6.3 screens long. Now 4.
+- **Turned down:** the white cards already there (their edges take 24 px of a column, names broke into three lines where a phone needs
+  two); two columns from 720 px (the same, for three names of a hard page); a smaller picture to make room.
+- **Not in it:** the small rows inside a card or a window (`puzzle/_row_compact`). They have one column on a computer too, or stand in
+  columns of their own.
+
 ### A puzzle found by the name of its box (28 December, decided by the coordinator and the designer)
 
 - **What:** a quiet line in the row with the box sign and the box's name, and the box's own card once above the puzzles. In a

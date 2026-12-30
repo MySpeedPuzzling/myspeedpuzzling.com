@@ -225,6 +225,10 @@ $grid-breakpoints: (
   xxl: 1400px
 ) !default;
 
+// From here two puzzles of a list stand beside each other (_puzzle-row.scss): the smallest iPad held upright. Narrower no column has the
+// room for a name that a phone has. The same number in assets/rows_window.js
+$puzzle-rows-two: 744px;
+
 
 // Grid containers
 //

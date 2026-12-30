@@ -249,7 +249,8 @@ extension MspTabBarController {
     private func images(at index: Int, strategy: TabIcons.Strategy) -> (idle: UIImage?, selected: UIImage?) {
         let name = HotwireTab.all[index].url.lastPathComponent
         if name == "profile", let profileImages {
-            return (profileImages.idle, strategy == .tintOnly ? nil : LookPicture.of(profileImages.selected, look: Appearance.shared.bars))
+            let look = Appearance.shared.bars
+            return (LookPicture.of(profileImages.idle, look: look), strategy == .tintOnly ? nil : LookPicture.of(profileImages.selected, look: look))
         }
         return TabIcons.images(tab: name, strategy: strategy, look: Appearance.shared.bars)
     }

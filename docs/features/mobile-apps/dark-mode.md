@@ -115,7 +115,8 @@ the bars go with it from the version that names `appearance-purple`.
 | Role | iPhone `Palette.swift` | Android `palette.xml` | Dark |
 |---|---|---|---|
 | under white words: buttons, round initials, Add, a chosen day | `coral` | `mspCoral` | `#7457E0` |
-| as a word or a sign: Cancel, "Try again", a dialog's buttons, the cursor, the tick and "New" in Android's list behind ⋯ | `barTint`, `AccentColor` | `mspBarTint`, `mspCoralWords` | `#BCAEFF` |
+| as a word or a sign: Cancel, "Try again", a dialog's buttons, the cursor, the tick and "New" in Android's list behind ⋯ | `barTint` | `mspBarTint`, `mspCoralWords` | `#BCAEFF` |
+| the iPhone's own windows: the calendar of a date field, the tick above the keyboard | `AccentColor` | - | `#8A74F0`, between the two: the calendar paints it under white numbers and also draws a small arrow with it |
 | the chosen tab: ground, icon, name | `tabMarker`, `tabSelected`, `tabSelectedName` | `mspTabTile`, `mspTabSelected`, `mspTabSelectedName` | `#43388A`, `#DDD5FF`, white |
 | the line round the chosen tab | `tabMarkerLine` | none, Android's tile has no line | `#9D8BFF` |
 | an unread count | `badge` | `mspBadge` | `#D23C40`, coral: something waits |
@@ -129,6 +130,8 @@ the bars go with it from the version that names `appearance-purple`.
   is the widgets', and the start picture's ground and logo.
 - **The page and the bars change together.** The app says `appearance-purple` beside `appearance`. 1.4.0 says only `appearance` and gets the
   coral page for its coral bars ([dark.md](../../design-system/dark.md#two-dark-sheets)).
+- **The round initial on Me** is a picture for each look too (`ProfileTabAvatar.states(initials:)`). Drawn once, it kept the colour of the
+  look it was drawn in when the phone turned.
 - **The iPhone's Add** is a picture for each look (`TabAdd`, `TabAddDark`, `build_tab_icons.py`): the glass bar shows a picture that holds both
   looks always in its light one.
 

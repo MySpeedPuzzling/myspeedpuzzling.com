@@ -45,13 +45,17 @@ final class PaletteTests: XCTestCase {
         XCTAssertTrue(words.contains("appearance-purple"), "the site's dark look is purple only with purple bars")
     }
 
-    /// The system's own windows (a question's buttons, a cursor) take the asset catalog's accent
-    func testTheAccentIsTheBarsTintInBothLooks() throws {
+    /// The system's own windows take the asset catalog's accent. The calendar of a date field paints it under white (the chosen
+    /// day, the tick) and also draws the arrow beside the month with it: in the dark `coral` is too dark for the arrow and
+    /// `barTint` too light under white (2:1), so it is a purple between them, 3:1 both ways
+    func testTheAccentCanBeReadInTheSystemsWindows() throws {
         let accent = try XCTUnwrap(UIColor(named: "AccentColor"))
-        for style in [UIUserInterfaceStyle.light, .dark] {
-            let look = UITraitCollection(userInterfaceStyle: style)
-            XCTAssertEqual(hexOf(accent.resolvedColor(with: look)), hexOf(Palette.barTint.resolvedColor(with: look)))
-        }
+        let light = UITraitCollection(userInterfaceStyle: .light), dark = UITraitCollection(userInterfaceStyle: .dark)
+        XCTAssertEqual(hexOf(accent.resolvedColor(with: light)), "#FE696A")
+        XCTAssertEqual(hexOf(accent.resolvedColor(with: dark)), "#8A74F0")
+        let purple = accent.resolvedColor(with: dark)
+        XCTAssertGreaterThanOrEqual(contrast(purple, .white), 3.5)
+        XCTAssertGreaterThanOrEqual(contrast(purple, Palette.menuGround.resolvedColor(with: dark)), 3.5)
     }
 
     /// Pictures drawn in code are drawn once for each look, whatever the phone says
@@ -64,6 +68,16 @@ final class PaletteTests: XCTestCase {
             }
         }
         XCTAssertEqual(drawnFor, [.dark, .light])
+    }
+
+    private func contrast(_ one: UIColor, _ other: UIColor) -> CGFloat {
+        let light = [one, other].map { colour in
+            var (red, green, blue, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            colour.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            let parts = [red, green, blue].map { $0 <= 0.03928 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+            return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+        }
+        return (max(light[0], light[1]) + 0.05) / (min(light[0], light[1]) + 0.05)
     }
 
     private func hexOf(_ colour: UIColor) -> String {

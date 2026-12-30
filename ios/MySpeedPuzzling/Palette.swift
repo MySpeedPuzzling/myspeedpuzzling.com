@@ -25,7 +25,8 @@ enum Palette {
     static let coral = colour(0xFE696A, dark: 0x7457E0)
     /// Words and signs on coral
     static let onCoral = colour(0xFFFFFF, dark: 0xFFFFFF)
-    /// Words and signs in the bars and on the page in it: Cancel, "Try again". AccentColor has the same two values, for the system's own windows
+    /// Words and signs in the bars and on the page in it: Cancel, "Try again". The system's own windows take AccentColor,
+    /// which in the dark is a middle purple: the calendar paints it under white numbers and also draws small signs with it
     static let barTint = colour(0xFE696A, dark: 0xBCAEFF)
     /// The ground of an unread count: coral in both looks, it says that something waits ($stays-coral of the site)
     static let badge = colour(0xFE696A, dark: 0xD23C40)

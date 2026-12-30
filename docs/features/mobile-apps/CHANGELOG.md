@@ -67,6 +67,8 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
   together: an older app keeps the coral dark look in both *(both)* - [dark-mode.md](dark-mode.md) "The main colour is purple in the dark"
 - In the dark, words without a ground (the buttons of a date's and a time's window, "Contact support" on the error screen), the
   cursor in the search field and the tick in a list behind ⋯ have their own light colour, not the one of the filled buttons *(Android)* - [dark-mode.md](dark-mode.md)
+- In the dark, the chosen day in the iPhone's own calendar can be read: white on a purple of its own (`AccentColor`), and the round
+  initial on "Me" changes colour together with the bar when the phone's look changes *(iOS)* - [dark-mode.md](dark-mode.md)
 - The bundled path configuration knows the page "Suggest a change" of a box: pulling down does not reload it and lose what was
   typed, as on the same page of a puzzle. A copy of the server's, which reaches every installed version *(both)*
 - The bundled path configuration knows "Your registration" of an event: pulling down does not reload it and lose what was typed. A

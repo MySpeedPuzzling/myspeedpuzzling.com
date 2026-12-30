@@ -118,6 +118,22 @@ final class TabBarTests: XCTestCase {
         XCTAssertEqual(states.selected.renderingMode, .alwaysOriginal)
     }
 
+    /// The initial is drawn once, the bar turns with the phone: coral in the light, purple in the dark, whichever came first
+    func testTheInitialHasTheColourOfEachLook() throws {
+        let states = ProfileTabAvatar.states(initials: "S")
+        for image in [states.idle, states.selected] {
+            // Beside the letter
+            let ground = CGPoint(x: 5.5, y: ProfileTabAvatar.size / 2)
+            let light = try XCTUnwrap(color(at: ground, in: LookPicture.of(image, look: .light)))
+            XCTAssertEqual(light.red, 0xFE / 255, accuracy: 0.05)
+            XCTAssertEqual(light.blue, 0x6A / 255, accuracy: 0.05)
+            let dark = try XCTUnwrap(color(at: ground, in: LookPicture.of(image, look: .dark)))
+            XCTAssertEqual(dark.red, 0x74 / 255, accuracy: 0.05)
+            XCTAssertEqual(dark.blue, 0xE0 / 255, accuracy: 0.05)
+            XCTAssertEqual(LookPicture.of(image, look: .dark).size, image.size)
+        }
+    }
+
     /// A wide and a tall picture fill the circle in their own proportions, centred (they were pressed into a square)
     func testAPictureThatIsNoSquareKeepsItsProportions() throws {
         let side = ProfileTabAvatar.size

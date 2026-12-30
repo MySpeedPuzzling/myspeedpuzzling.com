@@ -31,7 +31,7 @@
             </div>
         </div>
         {% if removable %}
-            <button type="button" class="mng-quiet mng-quiet--danger" data-action="optional-rows#remove">{{ 'league_wizard.places.remove_place'|trans }}</button>
+            <button type="button" class="mng-quiet mng-quiet--danger mng-quiet--edge" data-action="optional-rows#remove">{{ 'league_wizard.places.remove_place'|trans }}</button>
         {% endif %}
     </div>
 {% endmacro %}
@@ -117,8 +117,8 @@
                 </div>
             </div>
         </section>
-    {% elseif form.vars.submitted and not form.vars.valid %}
-        {{ include('organizer/_notice.html.twig', {tone: 'error', title: 'league_wizard.places.check_answers'|trans, attr: 'data-league-wizard-check'}, with_context = false) }}
+    {% else %}
+        {{ include('league_wizard/_refused.html.twig', {form: form}, with_context = false) }}
     {% endif %}
 
     {{ form_start(form, {attr: {

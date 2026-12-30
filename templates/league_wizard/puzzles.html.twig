@@ -36,6 +36,7 @@
             'data-league-wizard-puzzles': '',
         }}) }}
             <button type="submit" class="d-none" tabindex="-1" aria-hidden="true"></button>
+            {{ include('league_wizard/_refused.html.twig', {form: form}, with_context = false) }}
             {{ form_errors(form) }}
             {{ include('form/_fill_in.html.twig', {form: form}, with_context = false) }}
 
@@ -51,7 +52,7 @@
                     {% block fields %}
                         {% import 'league_wizard/puzzles.html.twig' as macros %}
                         {% if group.differs %}<p class="field-legend" data-league-wizard-nights-differ>{{ 'league_wizard.puzzles.differs'|trans }}</p>{% endif %}
-                        {{ include('event_wizard/_choices.html.twig', {field: group_form.mode, labelledby: mode_id, without: group.differs ? [] : ['keep']}, with_context = false) }}
+                        {{ include('event_wizard/_choices.html.twig', {field: group_form.mode, labelledby: mode_id, without: group.differs ? [] : ['keep'], class: 'wz-choices--column'}, with_context = false) }}
 
                         {% if group.differs %}
                             <div class="wz-part" data-organizer-form-target="part" data-show-field="mode" data-show-values="keep"{{ group_form.mode.vars.value == 'keep' ? '' : ' hidden' }}>

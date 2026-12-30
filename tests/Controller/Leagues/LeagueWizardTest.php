@@ -909,6 +909,7 @@ final class LeagueWizardTest extends WebTestCase
         $this->post($scoring, $this->fill($this->values($crawler, 'form[data-league-wizard-scoring]'), ['scoring' => PointsTableScoring::KEY, 'bestOf' => '9', 'penaltySecondsPerPiece' => '0']));
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('At most 3', (string) $this->browser->getResponse()->getContent());
+        self::assertSelectorCount(1, '[data-league-wizard-check]');
 
         $rules = $this->rules($leagueId);
         self::assertSame(PointsTableScoring::KEY, $rules['scoring']['key']);
@@ -967,6 +968,8 @@ SQL, ['player' => self::ORGANISER]);
         $this->post('/en/league-wizard', $form);
         self::assertResponseStatusCodeSame(422);
         $crawler = $this->browser->getCrawler();
+        // Every step says first that it was refused
+        self::assertCount(1, $crawler->filter('[data-league-wizard-check]'));
         self::assertNotNull($crawler->filter('[data-league-wizard-more-homes]')->attr('open'));
         self::assertSame($last, $crawler->filter('[data-league-wizard-home] input[checked]')->attr('value'));
 

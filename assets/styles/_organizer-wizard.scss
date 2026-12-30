@@ -409,7 +409,7 @@ a.wz-step-line {
 }
 
 // Narrow cards beside each other: the line under the title over the whole card, not in a column of a word
-.wz-choices .mng-option-label:has(> .wz-icon):has(.mng-option-text) {
+.wz-choices:not(.wz-choices--column) .mng-option-label:has(> .wz-icon):has(.mng-option-text) {
     @include media-breakpoint-up(md) {
         display: grid;
         grid-template-columns: auto auto minmax(0, 1fr);
@@ -429,6 +429,11 @@ a.wz-step-line {
             margin-top: 0;
         }
     }
+}
+
+// Three or more: one under another, two columns would leave a hole
+.wz-choices--column {
+    grid-template-columns: minmax(0, 1fr);
 }
 
 // A word or two each
@@ -1431,9 +1436,11 @@ html.platform-android .wz-main--form {
 }
 
 .wz-slot {
-    margin-bottom: 1rem;
-    padding-bottom: .75rem;
-    border-bottom: 1px solid $mng-line;
+    &:not(:last-child) {
+        margin-bottom: 1rem;
+        padding-bottom: .75rem;
+        border-bottom: 1px solid $mng-line;
+    }
 }
 
 .wz-slot-label {

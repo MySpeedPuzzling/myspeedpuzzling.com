@@ -12,6 +12,7 @@
         'data-wizard-step-refused-value': form.vars.submitted ? 'true' : 'false',
         'data-league-wizard-scoring': '',
     }}) }}
+        {{ include('league_wizard/_refused.html.twig', {form: form}, with_context = false) }}
         {{ form_errors(form) }}
 
         {{ include('form/_fill_in.html.twig', {form: form}, with_context = false) }}
@@ -56,7 +57,7 @@
                         </div>
                     </div>
                     {{ include('form/_label.html.twig', {words: form.dropTiming.vars.label|trans, tag: 'div', class: 'mt-3', attributes: {id: 'league-wizard-dropped'}}, with_context = false) }}
-                    {{ include('event_wizard/_choices.html.twig', {field: form.dropTiming, labelledby: 'league-wizard-dropped', class: 'wz-choices--wide'}, with_context = false) }}
+                    {{ include('event_wizard/_choices.html.twig', {field: form.dropTiming, labelledby: 'league-wizard-dropped'}, with_context = false) }}
                 {% else %}
                     {#- Another way to count, chosen on the settings page - kept, changed there -#}
                     <p data-league-wizard-count-elsewhere>{{ 'league_wizard.scoring.count_elsewhere'|trans }} <a class="wz-link" href="{{ path('league_settings', {leagueId: state.leagueId}) }}">{{ 'league_wizard.scoring.other_ways'|trans }}</a></p>

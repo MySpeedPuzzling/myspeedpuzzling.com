@@ -21,6 +21,7 @@
         'data-wizard-step-refused-value': form.vars.submitted ? 'true' : 'false',
         'data-league-wizard-basics': '',
     }}) }}
+        {{ include('league_wizard/_refused.html.twig', {form: form}, with_context = false) }}
         {{ form_errors(form) }}
 
         {{ include('form/_fill_in.html.twig', {form: form}, with_context = false) }}
@@ -32,6 +33,7 @@
             {% block fields %}
                 {{ include('event_wizard/_choices.html.twig', {
                     field: form.category,
+                    class: 'wz-choices--column',
                     labelledby: 'league-wizard-category',
                     icons: {solo: 'bi-person', duo: 'bi-people', team: 'bi-people-fill'},
                     texts: {solo: 'league_wizard.basics.category_help.solo'|trans, duo: 'league_wizard.basics.category_help.duo'|trans, team: 'league_wizard.basics.category_help.team'|trans},

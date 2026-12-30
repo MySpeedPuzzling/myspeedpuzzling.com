@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\ParticipantImport\Plan;
 
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
+
 /**
  * What ParticipantImportApplier writes - made by the import's planner (ParticipantImportPlan::$operations) or the
  * participants sheet's (SheetChangesPlanner), opaque to everybody else.
@@ -20,7 +22,8 @@ namespace SpeedPuzzling\Web\Services\ParticipantImport\Plan;
  * `notThem` (the cleared link is the organiser's "Not this person", participant-linking.md D11), `givesUpPaid` (removed or
  * unlinked by the claim of its own player, who said yes to losing what they paid - registration.md) and `declinedRequests`
  * (link requests the organiser declined, §5.3). `email` (present = set to that address, null clears) is the import's too
- * (its Email column) and the sheet's (participant-linking.md §7.1, §7.3).
+ * (its Email column) and the sheet's (participant-linking.md §7.1, §7.3). `ownAnswers` the sheet's corrected answers to the
+ * organiser's own questions by question id, an empty one takes it away (registration.md "Own questions").
  *
  * Divisions (shared-puzzles-and-divisions.md §3) - both planners, only for rounds that use divisions, so nothing changes
  * for an event without them: `entryDivisions` a solo entry's own (an existing entry by `entryId`, one these operations
@@ -30,7 +33,7 @@ namespace SpeedPuzzling\Web\Services\ParticipantImport\Plan;
 readonly final class ParticipantImportOperations
 {
     /**
-     * @param list<array{key: string, name: string, country: null|string, externalId: null|string, connectPlayerId: null|string, markAsImported: bool, restore: bool, softDelete: bool, changed: bool, id?: string, source?: string, reserve?: bool, disconnect?: bool, notThem?: bool, givesUpPaid?: bool, organizerNote?: null|string, email?: null|string, phone?: null|string, leaveWaitlist?: bool}> $participants
+     * @param list<array{key: string, name: string, country: null|string, externalId: null|string, connectPlayerId: null|string, markAsImported: bool, restore: bool, softDelete: bool, changed: bool, id?: string, source?: string, reserve?: bool, disconnect?: bool, notThem?: bool, givesUpPaid?: bool, organizerNote?: null|string, email?: null|string, phone?: null|string, ownAnswers?: array<string, RegistrationOwnAnswer>, leaveWaitlist?: bool}> $participants
      *        created (key "new:…") or changed (key = participant id) participants; values are the state after the write,
      *        `changed` = a value the organiser sees changes (not only markAsImported())
      * @param list<array{key: string, roundId: string, name: null|string, id?: string}> $newTeams
@@ -42,6 +45,8 @@ readonly final class ParticipantImportOperations
      * @param list<string> $declinedRequests ids of pending link requests the organiser declined (the sheet)
      * @param list<array{entryId?: string, participantKey?: string, roundId: string, division: null|string}> $entryDivisions
      * @param list<array{team: string, division: null|string}> $teamDivisions
+     * @param list<array{entryId: string, from: string, to: string}> $movedEntries places in rounds that have begun, going
+     *        along to the name whose claim the organiser approved (the sheet, RoundsGoingAlong) - by participant ids
      */
     public function __construct(
         public array $participants = [],
@@ -60,6 +65,7 @@ readonly final class ParticipantImportOperations
         public array $declinedRequests = [],
         public array $entryDivisions = [],
         public array $teamDivisions = [],
+        public array $movedEntries = [],
     ) {
     }
 
@@ -74,7 +80,8 @@ readonly final class ParticipantImportOperations
             && $this->renamedTeams === []
             && $this->declinedRequests === []
             && $this->entryDivisions === []
-            && $this->teamDivisions === [];
+            && $this->teamDivisions === []
+            && $this->movedEntries === [];
     }
 
     /**
@@ -97,6 +104,7 @@ readonly final class ParticipantImportOperations
             && $this->renamedTeams === []
             && $this->declinedRequests === []
             && $this->entryDivisions === []
-            && $this->teamDivisions === [];
+            && $this->teamDivisions === []
+            && $this->movedEntries === [];
     }
 }

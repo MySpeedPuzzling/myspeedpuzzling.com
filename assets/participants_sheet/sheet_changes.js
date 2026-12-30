@@ -46,9 +46,10 @@ import {
     textLength,
     Working,
 } from './sheet_model.js';
+import { answerValue, cleanAnswer } from './answer_values.js';
 import { NO_DIVISION, divisionMarkerKey, divisionValue, roundDivisions } from './sheet_divisions.js';
 
-export const OPS = ['newParticipant', 'field', 'player', 'place', 'newTeam', 'renameTeam', 'deleteTeam', 'remove', 'restore', 'teamSize', 'division'];
+export const OPS = ['newParticipant', 'field', 'player', 'place', 'newTeam', 'renameTeam', 'deleteTeam', 'remove', 'restore', 'teamSize', 'division', 'answer'];
 export const FIELDS = ['name', 'country', 'externalId', 'note', 'email', 'phone'];
 // Request limits of the endpoint (contract §3.1)
 export const MAX_GROUPS = 1000;
@@ -91,7 +92,7 @@ export function wireChange(change) {
 }
 
 export function wireGroups(groups) {
-    return groups.map((group) => ({ id: group.id, changes: group.changes.map(wireChange) }));
+    return groups.map((group) => ({ id: group.id, changes: group.changes.map(wireChange), ...(group.undoes ? { undoes: group.undoes } : {}) }));
 }
 
 /** A field's value cleaned like the server cleans it (what the server stores and later compares `from` with). */
@@ -135,6 +136,10 @@ export function looksLikePhone(phone) {
     return phone.length <= PHONE_MAX_LENGTH && /^[0-9+ ()./-]+$/.test(phone) && digits >= 6 && digits <= 18;
 }
 
+export function answerMarkerKey(personId, questionId) {
+    return `person:${personId}:question:${questionId}`;
+}
+
 /**
  * Where a change shows: its marker key and the entities whose cells re-render when the marker changes.
  *
@@ -146,6 +151,8 @@ export function changeTarget(change, model = null) {
             return { key: `person:${change.id}:name`, people: [change.id], teams: [], rounds: [] };
         case 'field':
             return { key: `person:${change.participant}:${change.field}`, people: [change.participant], teams: [], rounds: [] };
+        case 'answer':
+            return { key: answerMarkerKey(change.participant, change.question), people: [change.participant], teams: [], rounds: [] };
         case 'player':
             return { key: `person:${change.participant}:player`, people: [change.participant], teams: [], rounds: [] };
         case 'remove':
@@ -263,6 +270,27 @@ export function checkChange(change, state, { countries = null } = {}) {
                 default:
                     return 'invalid_change';
             }
+        }
+
+        case 'answer': {
+            if (person(change.participant) === null) {
+                return 'participant_not_found';
+            }
+
+            if (removed(change.participant)) {
+                return 'participant_removed';
+            }
+
+            const question = (state.questions ?? []).find((candidate) => candidate.id === change.question);
+
+            if (question === undefined) {
+                return 'question_not_found';
+            }
+
+            const answer = person(change.participant).answers?.[question.id] ?? null;
+
+            // Whoever is not asked has no answer at all (registration_answers.js)
+            return question.edit === undefined || answer === null ? 'question_not_asked' : (cleanAnswer(question, change.to ?? null, answerValue(answer)).reason ?? null);
         }
 
         case 'player': {
@@ -516,6 +544,7 @@ export function refusalDetails(error, state) {
     const name = personOf(change.participant ?? change.id)?.name ?? (typeof change.name === 'string' ? cleanName(change.name) : '');
 
     switch (reason) {
+        case 'question_not_asked':
         case 'participant_removed':
             return { key: reason, params: { name } };
         case 'name_too_long':
@@ -607,6 +636,14 @@ function officialDataInRound(state, personId, roundId) {
 
 // ---------------------------------------------------------------- inverting
 
+/** What an answer is once the change went through - as the server keeps it. */
+function cleanedAnswer(state, change) {
+    const question = (state.questions ?? []).find((candidate) => candidate.id === change.question);
+    const cleaned = question === undefined ? {} : cleanAnswer(question, change.to ?? null, answerValue(state.person(change.participant)?.answers?.[change.question] ?? null));
+
+    return 'value' in cleaned ? cleaned.value : change.to;
+}
+
 /**
  * One change undone, read against the state right before it.
  */
@@ -616,6 +653,8 @@ function invertChange(change, before) {
             return before.person(change.id) === null ? [{ op: 'remove', participant: change.id }] : [];
         case 'field':
             return [{ op: 'field', participant: change.participant, field: change.field, from: cleanFieldValue(change.field, change.to), to: change.from }];
+        case 'answer':
+            return [{ ...change, from: cleanedAnswer(before, change), to: change.from }];
         case 'declineLinkRequest':
             // Never undone - a refused pair stays on the record (participant-linking.md D11); the step says so (irreversible)
             return [];
@@ -681,7 +720,7 @@ export function invertGroups(groups, model, newId = newClientId) {
         const changes = [...recreated, ...parts.reverse().flat()];
 
         if (changes.length > 0) {
-            inverse.unshift({ id: newId(), inverseOf: group.id, changes });
+            inverse.unshift({ id: newId(), inverseOf: group.id, changes, ...(group.alone ? { alone: true } : {}) });
         }
     }
 
@@ -885,6 +924,36 @@ export function setFields(model, field, values, options = {}) {
 }
 
 /**
+ * What people answered to one of the organiser's own questions, corrected (registration.md "Own questions") - a group per person, one
+ * undo step. Only where the person is asked; a value like the one shown is no change.
+ *
+ * @param {Array<{personId: string, value: string|null, from?: string|null}>} values answer_values.js; `from` = what the organiser saw
+ */
+export function setAnswers(model, questionId, values, options = {}) {
+    const question = model.questions.find((candidate) => candidate.id === questionId);
+    const groups = [];
+
+    for (const { personId, value, from: seen } of values) {
+        const answer = model.person(personId)?.answers?.[questionId] ?? null;
+
+        if (question === undefined || answer === null) {
+            continue;
+        }
+
+        const shown = answerValue(answer);
+        const cleaned = cleanAnswer(question, value, shown);
+        const to = 'value' in cleaned ? cleaned.value : value;
+        const from = seen !== undefined ? seen : fromFor(options, personId, shown);
+
+        if (to !== shown && to !== from) {
+            groups.push([{ op: 'answer', participant: personId, question: questionId, from, to }]);
+        }
+    }
+
+    return buildAction(model, groups, { label: { key: 'answer' }, ...actionOptions(options) });
+}
+
+/**
  * Link a person to an MSP profile (`player` = {id, name, code, avatar, country, profileUrl, visible?} from the player
  * search - `visible: false` for a profile hidden from this organiser, O9) or unlink it (null). `options.from` = the
  * player id the cell showed (or null).
@@ -918,9 +987,12 @@ export function linkProfile(model, personId, player, options = {}) {
     return change.notThem ? { ...action, irreversible: action.groups.length > 0 } : action;
 }
 
+const alone = (group) => ({ ...group, alone: true });
+
 /**
  * Approve a pending link request (participant-linking.md §5.3): the `player` change to the claimant - `from` the
- * row's current player (a dispute) or null. The server lets go of the claimant's other rows first (R1).
+ * row's current player (a dispute) or null. The server lets go of the claimant's other rows first (R1), and keeps what it
+ * wrote for the undo: the group and its undo each go in a change set of their own (sheet_save_queue.js).
  */
 export function approveRequest(model, request, options = {}) {
     const person = model.person(request.participantId);
@@ -937,7 +1009,9 @@ export function approveRequest(model, request, options = {}) {
         _player: { id: request.playerId, visible: true, name: request.playerName, code: request.playerCode, country: null, avatar: null, profileUrl: null },
     };
 
-    return buildAction(model, [[change]], { label: { key: 'approve' }, ...actionOptions(options) });
+    const action = buildAction(model, [[change]], { label: { key: 'approve' }, ...actionOptions(options) });
+
+    return { ...action, groups: action.groups.map(alone), inverse: action.inverse.map(alone) };
 }
 
 /**

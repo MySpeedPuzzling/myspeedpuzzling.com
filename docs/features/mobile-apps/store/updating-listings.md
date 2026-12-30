@@ -145,12 +145,12 @@ here). Every other player visible in a frame must have consented too or be cropp
 notifications with other people's names (storyboard.md "Rules for every picture").
 
 ```sh
-PY=tools/store-assets/.venv/bin/python          # setup once: tools/store-assets/README.md
-# 1. capture on both platforms, every locale (tools/store-assets/README.md), outside the repo: <lab>/cap/<locale>/<name>.png
+# 1. capture on both platforms, every locale, into tools/store-assets/captures (gitignored): tools/store-assets/README.md
+#    "The store pictures on a new computer" - setup.sh --capture, then capture/capture.py
 # 2. draw and install, as JPEG (quality 93, 4:4:4 - half the size of PNG in the repo)
-$PY tools/store-assets/slides.py --captures <lab>/cap --out <lab>/out --install ios/fastlane/screenshots
-$PY tools/store-assets/play.py --captures <lab>/cap-android --out <lab>/out-play --install    # + the banner
-$PY tools/store-assets/play.py --out <lab>/out-play --install                                 # only the banner
+tools/store-assets/build.sh --install
+tools/store-assets/build.sh --banners --install                 # only the Google Play banners, needs no captures
+PY=tools/store-assets/.venv/bin/python
 # 3. the Play icon (chosen candidate prism)
 $PY -B tools/store-assets/icon/build_icons.py --install prism   # also rewrites the app icons: a new build for those
 # 4. check: sizes, alpha, and a full set in every locale

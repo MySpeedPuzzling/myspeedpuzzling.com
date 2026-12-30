@@ -117,15 +117,15 @@ class ActionListComponent(
 
         if (line.chosen) {
             icon.setImageResource(R.drawable.ic_action_list_chosen)
-            icon.setColorFilter(MaterialColors.getColor(icon, R.attr.mspCoral))
+            icon.setColorFilter(MaterialColors.getColor(icon, R.attr.mspBarTint))
         } else {
             icon.setImageBitmap(pictureOf(line.icon))
         }
 
         if (line.danger) {
-            val coral = MaterialColors.getColor(label, R.attr.mspCoralWords)
-            label.setTextColor(coral)
-            icon.setColorFilter(coral)
+            val red = MaterialColors.getColor(label, R.attr.mspDanger)
+            label.setTextColor(red)
+            icon.setColorFilter(red)
         }
 
         row.isSelected = line.chosen

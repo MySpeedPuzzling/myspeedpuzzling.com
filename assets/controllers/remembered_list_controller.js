@@ -1,15 +1,18 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { session } from '@hotwired/turbo';
 import { QUIET_RENDER } from '../native_page_refresh.js';
-import { RememberedFilters, isLeftHere, isLoadedAgain, showRows } from '../remembered_filters.js';
-import { filtersIn, forTheServer, withFilters } from '../remembered_results.js';
+import { RememberedFilters, isLeftHere, isLoadedAgain, isPulled, showRows } from '../remembered_filters.js';
+import { filtersIn, forTheServer, withFilters } from '../remembered_lists.js';
 
 // Not a word from the server: the whole list, as without the switch
 const NO_ANSWER_AFTER = 5000;
 
+const isSame = (one, other) => one.chosen === other.chosen && JSON.stringify(one.private) === JSON.stringify(other.private);
+
 /**
- * "Remember my filters" on the player's own results (docs/design-system/filters.md), around their Live component. On a visit inside
- * the site the page's own request said what was kept (remembered_results.js), so the list is here as it was left. A page the
+ * "Remember my filters" on a list the server filters (docs/design-system/filters.md), around its Live component. On a visit inside
+ * the site the page's own request said what was kept (remembered_lists.js), so the list is here as it was left. A page the
  * browser loaded itself has the whole list: its rows wait (_remembered_rows.html.twig) and the component is told now.
  */
 export default class extends Controller {
@@ -45,7 +48,11 @@ export default class extends Controller {
         component.on('render:finished', this.onRendered);
         component.on('response:error', this.onFailed);
 
-        if (this.kept !== null) component.set('toOpen', this.kept, true);
+        this.ask();
+    }
+
+    ask() {
+        if (this.kept !== null) this.component?.set('toOpen', this.kept, true);
     }
 
     // What the list is now: `chosen` as the address says it, `private` never for the address, `opened` = with the filters from last time
@@ -53,8 +60,13 @@ export default class extends Controller {
         return this.hasStateTarget ? JSON.parse(this.stateTarget.dataset.state) : null;
     }
 
+    // Which list it is and whose
+    about() {
+        return JSON.parse(this.switchTarget.dataset.remembers);
+    }
+
     remembered() {
-        return this.hasSwitchTarget ? new RememberedFilters(JSON.parse(this.switchTarget.dataset.remembers)) : null;
+        return this.hasSwitchTarget ? new RememberedFilters(this.about()) : null;
     }
 
     open() {
@@ -79,24 +91,36 @@ export default class extends Controller {
 
         const { search } = window.location;
         const entry = remembered.read();
-        // The address of a page loaded again says all but what is private
-        const lacksPrivate = isLoadedAgain() && Boolean(entry?.private) && this.said.private === null && entry.chosen === this.said.chosen;
+        const pulled = isPulled();
+        const again = pulled || isLoadedAgain() || session.navigator?.currentVisit?.action === 'replace';
 
-        if (!lacksPrivate && remembered.opens({ address: search, names: filtersIn(search), asLeft: isLeftHere() }) === null) {
+        // The page's own request brought them already (remembered_lists.js)
+        if (again && entry !== null && isSame(entry, this.said)) {
+            this.show();
+            this.putInAddress();
+
+            return;
+        }
+
+        // The address of a page loaded again says all but what is private
+        const lacksPrivate = again && Boolean(entry?.private) && this.said.private === null && entry.chosen === this.said.chosen;
+
+        if (!lacksPrivate && remembered.opens({ address: search, names: filtersIn(this.about().list, search), asLeft: isLeftHere() }) === null) {
             this.show();
 
             return;
         }
 
-        this.kept = JSON.stringify({ ...forTheServer(entry), again: lacksPrivate });
+        this.kept = JSON.stringify({ ...forTheServer(this.about(), entry), again: lacksPrivate || pulled });
         this.noAnswer = window.setTimeout(this.onFailed, NO_ANSWER_AFTER);
         this.element.dataset.asks = '';
     }
 
     rendered() {
         const before = this.said;
-        // Neither our own question nor the apps' refresh behind the scenes is a change by the person
-        const asked = this.kept !== null || this.component.element?.hasAttribute(QUIET_RENDER);
+        // Neither our own question nor the apps' refresh behind the scenes is a change by the person. The puzzle database's window
+        // comes without a wheel too, but by a tap (popular_period_controller.js)
+        const asked = this.kept !== null || this.component.element?.getAttribute(QUIET_RENDER) === '';
         const remembered = this.remembered();
         this.said = this.state();
         this.show();
@@ -106,8 +130,17 @@ export default class extends Controller {
         // The render brings the switch as the server knows it: off
         this.switchTarget.checked = remembered.isOn;
 
-        // Written only when the person changed something: a brand that is gone, or a membership, may come back
-        if (!asked && !this.said.opened && (before?.chosen !== this.said.chosen || JSON.stringify(before?.private) !== JSON.stringify(this.said.private))) {
+        // The page came with an address that has filters, its list only now (puzzles.html.twig)
+        if (before === null) {
+            this.open();
+            this.ask();
+
+            return;
+        }
+
+        // Written only when the person changed something: a brand that is gone, or a membership, may come back. A search that came
+        // or went took the puzzle database's window with it
+        if (!asked && !this.said.opened && before.typed === this.said.typed && !isSame(before, this.said)) {
             remembered.changed(this.said.chosen, this.more());
         }
     }
@@ -121,7 +154,7 @@ export default class extends Controller {
     }
 
     putInAddress() {
-        const href = withFilters(window.location.href, this.said.chosen);
+        const href = withFilters(this.about().list, window.location.href, this.said.chosen);
 
         if (href !== window.location.href) window.history.replaceState(window.history.state, '', href);
     }

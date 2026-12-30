@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { chooseTranslation } from '../translation_choice.js';
 import { SheetModel } from '../participants_sheet/sheet_model.js';
+import { NOT_KNOWN_YET_VALUE, valueText } from '../participants_sheet/answer_values.js';
 import { changeTarget, isEmpty, refusalDetails } from '../participants_sheet/sheet_changes.js';
 import { SheetSaveQueue } from '../participants_sheet/sheet_save_queue.js';
 import { SheetUndo } from '../participants_sheet/sheet_undo.js';
@@ -681,6 +682,7 @@ export default class extends Controller {
     createGrid(options) {
         const grid = new SheetGrid({
             texts: this.texts.core,
+            asBefore: this.model.competition.asBefore === true,
             announce: (text) => this.announce(text),
             notify: (text, options) => this.notify(text, options),
             undo: () => this.undo(),
@@ -784,6 +786,10 @@ export default class extends Controller {
 
         if (!this.personEditor) {
             this.personEditor = factory(this.viewContext({ kind: 'person', round: null }));
+        }
+
+        if (this.model.competition.asBefore !== true) {
+            this.toasts?.dismissNotesOfCells();
         }
 
         this.personEditor.open?.(personId, options);
@@ -1461,7 +1467,8 @@ export default class extends Controller {
             parts.push(this.model.round(change.round)?.name ?? '');
         }
 
-        parts.push(core.t(change.op === 'field' ? `field_${change.field}` : `op_${change.op}`));
+        // An answer is named by its question
+        parts.push(change.op === 'answer' ? this.questionOf(change)?.label : core.t(change.op === 'field' ? `field_${change.field}` : `op_${change.op}`));
 
         let text = parts.filter(Boolean).join(' · ');
 
@@ -1470,6 +1477,10 @@ export default class extends Controller {
         }
 
         return text;
+    }
+
+    questionOf(change) {
+        return this.model.questions.find((question) => question.id === change.question) ?? null;
     }
 
     formatValue(change, value) {
@@ -1485,6 +1496,10 @@ export default class extends Controller {
 
         if (change.op === 'division') {
             return (this.model.round(change.round)?.divisions ?? []).find((division) => division.id === value)?.name ?? String(value);
+        }
+
+        if (change.op === 'answer') {
+            return value === NOT_KNOWN_YET_VALUE ? core.t('answer_not_known_yet') : valueText(this.questionOf(change), value);
         }
 
         if (change.op === 'place') {

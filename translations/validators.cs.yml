@@ -150,3 +150,6 @@ form_message:
     puzzle_brand: "Napiš značku puzzle."
     artist_name: "Napiš jméno autora."
     artist_note: "Napiš nám pár slov o tom, kdo jsi."
+registration_question_label_missing: "Napiš prosím svou otázku."
+registration_question_kind_missing: "Vyber prosím, jak lidé odpovídají."
+registration_question_no_round: "Vyber prosím aspoň jedno kolo."

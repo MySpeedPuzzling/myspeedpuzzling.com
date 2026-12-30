@@ -20,10 +20,13 @@ use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
+use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
 use SpeedPuzzling\Web\Services\ArtistProposals;
 use SpeedPuzzling\Web\Results\FiledPuzzleSuggestions;
 use SpeedPuzzling\Web\Services\PuzzlePictures\BoxPictureToSuggest;
+use SpeedPuzzling\Web\Services\OtherPuzzlesWithBarcode;
+use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\WaitingSuggestionWords;
 use SpeedPuzzling\Web\Value\ArtistChoices;
@@ -55,6 +58,8 @@ final class ProposeChangesController extends AbstractController
         private readonly ArtistProposals $artistProposals,
         private readonly WaitingSuggestionWords $waitingSuggestionWords,
         private readonly BoxPictureToSuggest $boxPictureToSuggest,
+        private readonly OtherPuzzlesWithBarcode $otherPuzzlesWithBarcode,
+        private readonly PuzzleChoicesBuilder $puzzleChoicesBuilder,
     ) {
     }
 
@@ -99,9 +104,22 @@ final class ProposeChangesController extends AbstractController
         $proposeForm = $this->createForm(ProposePuzzleChangesFormType::class, $proposeFormData, ['with_box_photo' => $boxPictureNow !== null]);
 
         // Create report form for display (handled by ReportDuplicatePuzzleController on POST)
-        $reportForm = $this->createForm(ReportDuplicatePuzzleFormType::class, new ReportDuplicatePuzzleFormData());
-
         $activeTab = $request->query->getString('tab', 'propose');
+        $picked = null;
+
+        // "Is it the same puzzle?" after a scanned barcode: the other puzzle that has it is picked already
+        if ($activeTab === 'report' && $request->query->getString('ean') !== '') {
+            $other = strtolower($request->query->getString('other'));
+            $picked = array_find(
+                $this->otherPuzzlesWithBarcode->than($puzzleId, $request->query->getString('ean')),
+                static fn (PuzzleOverview $puzzle): bool => $puzzle->puzzleId === $other,
+            );
+        }
+
+        $reportFormData = new ReportDuplicatePuzzleFormData();
+        $reportFormData->selectedManufacturerId = $picked?->manufacturerId;
+        $reportFormData->selectedPuzzleId = $picked?->puzzleId;
+        $reportForm = $this->createForm(ReportDuplicatePuzzleFormType::class, $reportFormData);
 
         // A photo kept from a refused submit comes back as an upload (FormPhotoStash)
         $restoredPhotos = $this->formPhotoStash->restore($request, $proposeForm, $loggedPlayer->playerId);
@@ -196,6 +214,7 @@ final class ProposeChangesController extends AbstractController
             'active_tab' => $activeTab,
             // The puzzle page asks for one thing: the form opens at its field
             'opens_at' => in_array($request->query->getString('field'), ['ean', 'photo'], true) ? $request->query->getString('field') : null,
+            'selected_duplicate_option' => $picked === null ? null : ($this->puzzleChoicesBuilder->build([$picked], $request->getLocale())[0] ?? null),
             'locks' => $locks,
             'suggestions' => $this->waitingSuggestionWords->forForm($locks, $loggedPlayer->playerId),
             // Not filed, and nothing is wrong with the form

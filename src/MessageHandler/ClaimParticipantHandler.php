@@ -43,6 +43,7 @@ readonly final class ClaimParticipantHandler
             $this->playerRepository->get($message->playerId),
             $this->participantRepository->get($message->participantId),
             $message->releasesOwnRegistration,
+            $message->toldRoundIds,
         );
     }
 }

@@ -23,7 +23,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
  * Live Component for borrow puzzle form UI.
- * Provides favorite player selection and form validation.
+ * Provides favorite player selection. Nothing is checked while somebody types, only when the form is sent.
  * Form submission is handled by BorrowPuzzleController which returns Turbo Streams.
  */
 #[AsLiveComponent]
@@ -87,6 +87,15 @@ final class BorrowPuzzleForm extends AbstractController
         $formData = new BorrowPuzzleFormData();
 
         return $this->createForm(BorrowPuzzleFormType::class, $formData);
+    }
+
+    /**
+     * Nothing in this form is drawn anew when a field changes: the server would forget what the controller refused
+     * ("Player not found"). The marks go with the field they belong to (refused_field_controller.js)
+     */
+    private function getDataModelValue(): string
+    {
+        return 'norender|*';
     }
 
     public function isLoggedIn(): bool

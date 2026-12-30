@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Query;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Results\UnsolvedPuzzleItem;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -46,6 +47,29 @@ final class GetUnsolvedPuzzlesTest extends KernelTestCase
             $puzzleIds,
             'Puzzles solved as a team member should not appear in unsolved list',
         );
+    }
+
+    /**
+     * The page of a big list asks for the ids and for some of the rows (Services\UnsolvedWindow)
+     */
+    public function testEveryShapeOfTheListTellsTheSame(): void
+    {
+        /** @var list<string> $playerIds */
+        $playerIds = self::getContainer()->get(Connection::class)->fetchFirstColumn('SELECT DISTINCT player_id FROM collection_item');
+        $longest = 0;
+
+        foreach ($playerIds as $playerId) {
+            $rows = $this->getUnsolvedPuzzles->byPlayerId($playerId);
+            self::assertSame(array_column($rows, 'puzzleId'), $this->getUnsolvedPuzzles->puzzleIdsOf($playerId));
+
+            // Every other one, asked for the other way round, and one that is not on the list
+            $some = array_values(array_filter($rows, static fn (int $at): bool => $at % 2 === 0, ARRAY_FILTER_USE_KEY));
+            self::assertEquals($some, $this->getUnsolvedPuzzles->byPlayerId($playerId, [...array_reverse(array_column($some, 'puzzleId')), Uuid::uuid7()->toString()]));
+            self::assertSame([], $this->getUnsolvedPuzzles->byPlayerId($playerId, []));
+            $longest = max($longest, count($rows));
+        }
+
+        self::assertGreaterThan(3, $longest);
     }
 
     public function testCountByPlayerIdExcludesTeamSolves(): void

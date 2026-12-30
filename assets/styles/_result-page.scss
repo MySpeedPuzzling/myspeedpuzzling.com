@@ -315,7 +315,7 @@
   .btn-outline-secondary:not(:hover) {
     background: $card;
 
-    i { color: $primary; }
+    i { color: $icon-quiet; }
   }
 }
 
@@ -474,7 +474,8 @@
     }
 
     > .rp-next,
-    .puzzle-misses {
+    .puzzle-misses,
+    .same-puzzle {
       grid-column: 1 / -1;
       order: -1;
     }
@@ -950,7 +951,7 @@
   line-height: 1.25;
   text-align: left;
 
-  i { color: $primary; }
+  i { color: $icon-quiet; }
 
   &:hover { background: ground-tint($primary, 92%); }
 
@@ -974,8 +975,17 @@
   @media (min-width: 992px) { margin-top: -1.75rem; }
 }
 
-// The page after a relax or an unfinished one is no grid: the same room above the line there
+// The grid's own room is enough above the card "Is it the same puzzle?"
+.rp-misses .same-puzzle > .card { margin-top: 0; }
+
+// The page after a relax or an unfinished one is no grid: the same room above the line and the card there
 .rp-saved .puzzle-misses { margin-top: .75rem; }
+
+.rp-saved .same-puzzle > .card {
+  margin-top: 2rem;
+
+  @media (min-width: 992px) { margin-top: 2.5rem; }
+}
 
 // "Add to my collection" has a little more room behind its wide icon, but not in a column with the others
 .rp-next > span .own-icon {

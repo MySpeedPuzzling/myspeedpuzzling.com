@@ -118,6 +118,7 @@ export class SheetToasts {
             text: message,
             actions: actions ?? [],
             anchor: null,
+            isOfACell: anchor !== null && anchor !== undefined,
             timer: null,
             remaining: duration ?? TOAST_DURATIONS[level],
             startedAt: 0,
@@ -159,6 +160,13 @@ export class SheetToasts {
 
         if (toast) {
             this.remove(toast, { refocus: true });
+        }
+    }
+
+    /** The person's panel opens over the table: what was only said about one of its cells is over. Problems and offers stay. */
+    dismissNotesOfCells() {
+        for (const toast of this.toasts.filter((shown) => shown.isOfACell && shown.kind === 'info' && shown.actions.length === 0)) {
+            this.remove(toast, { refocus: false });
         }
     }
 

@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use Closure;
-use SpeedPuzzling\Web\Results\CollectionItemOverview;
 use SpeedPuzzling\Web\Results\CollectionPageRows;
-use SpeedPuzzling\Web\Results\SolvedPuzzleOverview;
+use SpeedPuzzling\Web\Results\PuzzleListRow;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Value\CollectionWindowAudience;
 use SpeedPuzzling\Web\Value\ShowAll;
@@ -17,7 +16,8 @@ use Symfony\Component\HttpFoundation\Request;
 /**
  * Which rows the page of one's own list comes with: every one, or - of a big list - the first ones, while assets/far_rows.js gets
  * the list as data and the other rows when they are needed (docs/design-system/long-lists.md). Back brings the rows around the
- * reader's place instead of the first ones, with the same statements. Which list, and for whom: CollectionWindow, SolvedWindow.
+ * reader's place instead of the first ones, with the same statements. Which list, and for whom: CollectionWindow, SolvedWindow,
+ * UnsolvedWindow, WishlistWindow.
  */
 readonly final class ListWindow
 {
@@ -46,8 +46,8 @@ readonly final class ListWindow
     }
 
     /**
-     * @template TItem of CollectionItemOverview|SolvedPuzzleOverview
-     * @param list<string> $ids The whole list, in the page's order
+     * @template TItem of PuzzleListRow
+     * @param list<string> $ids The whole list by the names of its rows, in the page's order
      * @param Closure(list<string>): array<TItem> $rowsOf These rows of it, in the page's order
      * @return null|CollectionPageRows<TItem> null = no big list: its page has every row
      */
@@ -66,7 +66,7 @@ readonly final class ListWindow
         if ($around !== null && $kept !== []) {
             $inOrder = array_flip($kept);
             $items = array_values($rowsOf($kept));
-            usort($items, static fn (CollectionItemOverview|SolvedPuzzleOverview $a, CollectionItemOverview|SolvedPuzzleOverview $b): int => $inOrder[$a->puzzleId] <=> $inOrder[$b->puzzleId]);
+            usort($items, static fn (PuzzleListRow $a, PuzzleListRow $b): int => $inOrder[$a->rowKey()] <=> $inOrder[$b->rowKey()]);
 
             return new CollectionPageRows(
                 listedIds: $ids,

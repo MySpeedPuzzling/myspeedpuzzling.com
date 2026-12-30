@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Message\UpdateOnlineVenue;
 use SpeedPuzzling\Web\Message\WithdrawVenueCheckIn;
 use SpeedPuzzling\Web\Results\CustomFieldsForm;
 use SpeedPuzzling\Web\Results\Export\OwnCustomColumns;
+use SpeedPuzzling\Web\Results\SheetChangeOutcome;
 use SpeedPuzzling\Web\Value\CustomValues;
 use SpeedPuzzling\Web\Value\GuestRegistrationForm;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
@@ -103,6 +104,7 @@ final class GenericObjectSerializer
         GuestRegistration::class => ['name', 'email', 'phone'],
         // The organisers' participants sheet: names, addresses and phone numbers as typed into its cells
         SheetChange::class => ['name', 'from', 'to'],
+        SheetChangeOutcome::class => ['current', 'parameters'],
     ];
 
     /**

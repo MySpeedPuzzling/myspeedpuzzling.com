@@ -237,6 +237,22 @@ live_refresh:
     connect_link: "Propoj ho se svým profilem"
     league_night: "Tento večer se počítá do ligy %league% podle jejích pravidel."
     league_table: "Zobrazit tabulku ligy"
+    own:
+      title: "Tvoje oficiální časy"
+      card: "{1}1 tvůj čas ještě není na tvém profilu.|[2,4]%count% tvoje časy ještě nejsou na tvém profilu.|[0,Inf[%count% tvých časů ještě není na tvém profilu."
+      card_action: "Zobrazit moje časy"
+      line_time: "Tvůj oficiální čas:"
+      line_result: "Tvůj oficiální výsledek:"
+      line_several: "Tvoje oficiální časy:"
+      not_listed: "Časy, které už jsou na tvém profilu a mají přiřazené kolo, tu nejsou."
+      maybe_same: "Ze dnů této události už máš u těchto puzzlí čas %time%. Pokud jde o stejné složení, propoj ho."
+      maybe_same_untimed: "Ze dnů této události už máš u těchto puzzlí výsledek bez času. Pokud jde o stejné složení, propoj ho."
+      link: "Propojit"
+      all_added: "Všechny tvoje časy už jsou na tvém profilu"
+      none: "Zatím tu nejsou žádné tvoje oficiální časy"
+      none_text: "Objeví se tu, až pořadatel zveřejní výsledky a tvůj účet bude propojený se jménem v seznamu."
+      event_page: "Otevřít stránku události"
+      with: "s %names%"
   challenge:
     nav_label: "Pořadí"
     overall: "Celé kolo"
@@ -1544,6 +1560,8 @@ competition_referees:
     "remove_question": "Odebrat krabici %box% ze seznamu k prodeji/výměně, i se všemi puzzlemi v ní? Cena, stav i fotky nabídky zmizí s ní. Otevřené žádosti se uzavřou a kdo se ptal nebo psal, dostane zprávu."
     "removed": "Krabice byla odebrána z tvého seznamu k prodeji/výměně."
     "available_again": "Krabice už není rezervovaná a je znovu k mání."
+    "whole_box": "celá krabice %box%"
+    "whole_box_for": "%price% za celou krabici %box%"
     "sold":
       "remove": "Odebrat její puzzle i z mé sbírky"
       "remove_help": "Komentáře, tvoje vlastní pole a fotky zůstanou v části Dříve vlastněné (Moje data). Vypni to, pokud ta puzzle pořád máš."
@@ -1575,6 +1593,15 @@ competition_referees:
     "check":
       "text": "Je to správný obrázek?"
       "go": "Zkontrolovat"
+    "same":
+      "taken": "Tenhle čárový kód už má jiné puzzle."
+      "taken_several": "Tenhle čárový kód už mají jiná puzzle."
+      "ask": "Je to stejné puzzle?"
+      "ask_several": "Je to některé z těchto?"
+      "yes": "Ano, stejné"
+      "no": "Ne, jiné"
+      "no_several": "Ne, žádné z nich"
+      "scan_again": "Naskenovat znovu"
   "moderation":
     "heading": "Moderování"
     "edit": "Upravit puzzle"
@@ -3618,7 +3645,7 @@ recap_progress:
     <ul>
         <li><strong>Účastníci:</strong> k akci se můžete přihlásit sami, nebo vás přidají organizátoři – i když u nás účet nemáte, například ze svého seznamu přihlášek. Zadávají vaše jméno a zemi, kola, dvojice nebo týmy, ve kterých jste, váš stůl a stav vaší registrace (registrován, na čekací listině, zaplaceno – podle potvrzení organizátora, odbaven na místě). Startovné nikdy nezpracováváme.</li>
         <li><strong>Registrace bez účtu:</strong> pokud to organizátoři dovolí, můžete se zaregistrovat jménem a e-mailovou adresou; země je nepovinná. Pošleme vám odkaz a zaregistrováni jste, až ho otevřete a registraci potvrdíte. Žádost, kterou nikdo do 24 hodin nepotvrdí, smažeme. Adresu používáme jen pro e-maily o této registraci (také pro pozvánku organizátorů k jejímu propojení s účtem), k tomu, abychom poznali, že jde o stejnou osobu, když se akce počítá do ligy nebo žebříčku (adresa se tam nikdy nezobrazuje), a pokud máte účet se stejnou ověřenou adresou, abychom vám v něm propojení nabídli. Adresu vidí organizátoři akce a můžeme ji vidět i my jako provozovatel webu; nikdo jiný. Jakmile máte místo, jsou vaše jméno a země ve veřejném seznamu účastníků akce; dokud na místo jen čekáte, nejsou v něm. Kdo má odkaz, může registraci vidět, změnit a zrušit, nebo ji propojit s účtem. Odkazem už ji nejde změnit, když zápis převezmou organizátoři, když má výsledek nebo když ji spravuje účet. Když registraci zrušíte, adresu z ní hned odebereme; organizátoři dál vidí vaše jméno, zemi a datum případné platby. Jinak adresu odebereme 60 dní po posledním dni akce. Pokud akce už nemá datum, odebereme ji 12 měsíců po vašem potvrzení, nebo 60 dní po jejím posledním kole, pokud je to později. Kopie e-mailů, které jsme vám poslali a ve kterých je vaše adresa, uchováváme ve všech případech 90 dní (oddíl 23). Pokud e-mail s odkazem označíte jako spam, necháme si adresu na seznamu, abychom na ni takové e-maily už neposílali.</li>
-        <li><strong>Na co se organizátoři mohou ještě ptát:</strong> u některých akcí se registrace ptá i na telefonní číslo, s účtem i bez něj. Vidí ho organizátoři akce a můžeme ho vidět i my jako provozovatel webu; na stránkách akce se nezobrazuje. Když registraci zrušíte, odebereme ho hned, jinak 60 dní po posledním dni akce. Pokud akce už nemá datum, odebereme ho 12 měsíců po vaší registraci, nebo 60 dní po jejím posledním kole, pokud je to později. Organizátoři mohou přidat vlastní text o tom, co s vašimi údaji dělají, a při registraci s účtem i bez něj vás nechat zaškrtnout, že jste ho četli; ukládáme, kdy jste to zaškrtli.</li>
+        <li><strong>Na co se organizátoři mohou ještě ptát:</strong> u některých akcí se registrace ptá i na telefonní číslo, s účtem i bez něj. Vidí ho organizátoři akce a můžeme ho vidět i my jako provozovatel webu; na stránkách akce se nezobrazuje. Když registraci zrušíte, odebereme ho hned, jinak 60 dní po posledním dni akce. Pokud akce už nemá datum, odebereme ho 12 měsíců po vaší registraci, nebo 60 dní po jejím posledním kole, pokud je to později. U některých akcí se organizátoři ptají i na vlastní otázky, například na jméno vašeho týmu nebo partnera. Vaše odpovědi vidí jen organizátoři akce a můžeme je vidět i my jako provozovatel webu. Pokud v odpovědi uvedete někoho dalšího, uvidí organizátoři i jeho jméno. Odpovědi můžete měnit na stránce své registrace do dne, který organizátoři určí, nejpozději do začátku akce. Odpovědi odebíráme podle stejného pravidla jako telefonní číslo. Organizátoři mohou přidat vlastní text o tom, co s vašimi údaji dělají, a při registraci s účtem i bez něj vás nechat zaškrtnout, že jste ho četli; ukládáme, kdy jste to zaškrtli.</li>
         <li><strong>Veřejné:</strong> jakmile je akce zveřejněná, zobrazují se na jejích stránkách její účastníci (jméno, země a kola) a oficiální výsledky jejích kol; organizátoři je mohou ukazovat i na obrazovkách na místě a v grafice svého vlastního přenosu. Veřejné analytické stránky akce, určené pro komentátory, mohou ukazovat také statistiky, hodnocení a předpokládané časy účastníka – nikdy u soukromého profilu a předpokládané časy ne, pokud jste si je v nastavení vypnuli.</li>
         <li><strong>Ligy:</strong> organizátor může akce spojit do ligy. Jakmile je zveřejněná, její stránka ukazuje všem týmy, jejich členy a pořadí a stejná tabulka se může zobrazovat i na jiných webech.</li>
         <li><strong>Jen organizátoři vidí:</strong> svou soukromou poznámku k účastníkovi a e-mailovou adresu, kterou k účastníkovi zadají. Tu používáme jen k tomu, abychom dotyčného pozvali k propojení záznamu s účtem na MySpeedPuzzling – nejvýše jednou denně, s odkazem, kterým další pozvánky k této akci odmítne – a abychom poznali, že jde o stejnou osobu, když se akce počítá do ligy nebo žebříčku (adresa se tam nikdy nezobrazuje). Automaticky ji smažeme 60 dní po posledním dni akce (kopie odeslaných pozvánek uchováváme 90 dní, bod 23). Když požádáte o propojení se záznamem, organizátoři uvidí vaše veřejné jméno a hráčský kód, i když máte soukromý profil.</li>
@@ -4429,7 +4456,7 @@ recap_progress:
     "button": "Označit jako rezervované"
     "confirm": "Potvrdit rezervaci"
     "reserved_for_input": "Rezervováno pro"
-    "reserved_for_input_help": "Zadej kód hráče (např. #ABC123) nebo jméno. Nech prázdné, pokud neznáš."
+    "reserved_for_input_help": "Zadej kód hráče (např. #ABC123) nebo jméno. Nech prázdné, pokud neznáš. Jméno, které sem napíšeš, vidíš jen ty. Vybraný hráč uvidí „Rezervováno pro tebe“."
     "reserved_for_input_placeholder": "#ABC123 nebo jméno..."
     "title": "Označit jako rezervované"
   "on_marketplace": "Na tržišti"
@@ -4789,6 +4816,7 @@ recap_progress:
   "ignored_notice": "Tato žádost o konverzaci byla ignorována."
   "ignored_status": "Ignorováno"
   "interested_in_puzzle": "%name% má zájem o tvoje puzzle"
+  "interested_in_box": "%name% má zájem o tvoji krabici"
   "jump_to_latest": "Přejít na nejnovější zprávu"
   "max_characters": "Maximálně 2000 znaků."
   "message_empty": "Zpráva nemůže být prázdná."
@@ -4840,6 +4868,20 @@ recap_progress:
     "listing_sold_to_this_puzzler": "Prodáno/vyměněno tomuto puzzlerovi."
     "listing_sold_to_you": "Prodáno/vyměněno: toto puzzle je teď tvoje."
     "listing_removed": "Tato nabídka byla odstraněna prodejcem."
+    "box":
+      "listing_reserved_for_you": "Tato krabice je rezervovaná pro tebe."
+      "listing_reserved_for_this_puzzler": "Tato krabice byla rezervována pro tohoto puzzlera."
+      "listing_reserved_for_someone_else": "Tato krabice byla rezervována pro někoho jiného."
+      "listing_reserved": "Tato krabice byla rezervována."
+      "listing_reservation_removed": "Tato krabice již není rezervovaná a je opět dostupná."
+      "listing_sold_to_you": "Prodáno/vyměněno: tato krabice je teď tvoje."
+      "listing_sold_to_this_puzzler": "Prodáno/vyměněno tomuto puzzlerovi."
+      "listing_sold_to_someone_else": "Tato krabice byla prodána/vyměněna někomu jinému."
+      "listing_sold": "Tato krabice byla prodána/vyměněna někomu jinému."
+      "preview":
+        "listing_reserved": "Krabice byla rezervována"
+        "listing_reservation_removed": "Krabice je opět dostupná"
+        "listing_sold": "Krabice byla prodána/vyměněna"
     "preview":
       "listing_reservation_removed": "Puzzle je opět dostupné"
       "listing_reserved": "Puzzle bylo rezervováno"
@@ -6335,8 +6377,11 @@ registration_question:
     not_known_yet: "Ještě nevím"
     added: "{1}Níže je 1 další otázka|[2,4]Níže jsou %count% další otázky|[0,Inf[Níže je %count% dalších otázek"
     for_rounds: "Týká se: %rounds%."
+    at_most: "Nejvýš %limit%."
     preset:
         shirt_size: "Velikost trička"
+        shirt_size_list: "Velikosti"
+        shirt_size_change: "Změnit velikosti"
     pair:
         heading: "Tvoje dvojice v kole „%round%“"
         add_name: "Přidat název dvojice"
@@ -6351,6 +6396,174 @@ registration_question:
         placeholder: "Jméno a příjmení"
         number: "Osoba %number%"
         more: "Přidat další lidi"
+    # The organiser's pages
+    kind:
+        one_of_list: "Výběr jedné možnosti z tvého seznamu"
+        several_of_list: "Výběr několika možností z tvého seznamu"
+        yes_no: "Ano nebo ne"
+        number: "Číslo"
+        short_text: "Krátký text"
+        long_text: "Delší text"
+    form:
+        title_new: "Nová otázka"
+        title_edit: "Tvoje otázka"
+        label: "Tvoje otázka"
+        label_help: "Napiš ji v jazyce svých účastníků. Nepřekládáme ji."
+        never_ask: "Neptej se prosím na zdraví, alergie ani čísla dokladů. O tom ti lidé mohou napsat."
+        help: "Vysvětlení"
+        help_help: "Zobrazí se pod políčkem."
+        kind: "Jak lidé odpovídají?"
+        kind_help: "Po uložení otázky už to nejde změnit."
+        who: "Koho se ptáme?"
+        everybody: "Každého, kdo se registruje"
+        some_rounds: "Jen lidí v některých kolech"
+        which_rounds: "Kola"
+        required: "Musí se zodpovědět"
+        required_help: "Bez odpovědi se nikdo nezaregistruje. Kdo už je zaregistrovaný, o místo nepřijde."
+        may_stay_open: "Lidé mohou odpovědět „Ještě nevím“"
+        may_stay_open_help: "Odpověď mohou napsat později na stránce své registrace."
+        answered: "{1}1 člověk už odpověděl.|[2,4]%count% lidé už odpověděli.|[0,Inf[Už odpovědělo %count% lidí."
+        answered_help: "Měň jen formulaci, ne smysl."
+        save: "Uložit otázku"
+        put_aside: "Už se na to neptat"
+        put_aside_help: "Odpovědi zůstanou. Později se můžeš zeptat znovu."
+        ready_made: "Tuto otázku vidí každý ve svém jazyce."
+        options: "Tvůj seznam"
+        option: "Možnost"
+        add_option: "Přidat možnost"
+        remove_option: "Odebrat"
+        change_order: "Změnit pořadí"
+        order_done: "Hotovo"
+        option_moved: "„%option%“ je teď %position%. z %count%."
+        option_chosen: "{1}Vybral si to 1 člověk|[2,4]Vybrali si to %count% lidé|[0,Inf[Vybralo si to %count% lidí"
+        options_help: "Co odebereš, už si nikdo nevybere, ale odpovědi zůstanou. Když přejmenuješ něco, co si lidé vybrali, zeptáme se, co nový název znamená."
+        options_aside: "Už nenabízíš, ale někdo si to vybral: %options%. Když přidáš stejný název, budeš to nabízet znovu."
+        renamed: "{1}„%old%“ si vybral 1 člověk. Co znamená „%new%“?|[2,4]„%old%“ si vybrali %count% lidé. Co znamená „%new%“?|[0,Inf[„%old%“ si vybralo %count% lidí. Co znamená „%new%“?"
+        renamed_same: "Totéž: všichni, kdo si vybrali „%old%“, teď mají „%new%“"
+        renamed_another: "Novou možnost: jim zůstane „%old%“ a nikdo další si „%old%“ už nevybere"
+        max_number: "Nejvyšší číslo"
+        max_number_help: "Nech prázdné, pokud je v pořádku jakékoli číslo. Odpovědi, které už máš, zůstanou."
+    problem:
+        label_missing: "Napiš prosím svou otázku."
+        label_too_long: "Otázka je moc dlouhá: nejvýš %limit% znaků."
+        help_too_long: "Vysvětlení je moc dlouhé: nejvýš %limit% znaků."
+        text_invalid: "Některé znaky nejdou uložit. Napiš to prosím znovu."
+        no_round: "Vyber prosím aspoň jedno kolo."
+        wrong_round: "Jedno z kol už k téhle události nepatří. Vyber prosím znovu."
+        too_many_questions: "Událost může mít nejvýš %limit% otázek. Nejdřív se na jednu z nich přestaň ptát."
+        still_asked: "Na tuhle otázku se zase ptáš, proto jsme ji nesmazali."
+        too_few_options: "Napiš aspoň %limit% možnosti."
+        too_many_options: "Seznam může mít nejvýš %limit% možností."
+        option_too_long: "Jedna z možností je moc dlouhá: nejvýš %limit% znaků."
+        option_twice: "Dvě možnosti mají stejný název."
+        chosen_option_renamed: "Možnost, kterou si už lidé vybrali, má jiný název. Pod názvem vyber, co tím myslíš."
+        number_limit_out_of_range: "Napiš číslo od 1 do %limit%."
+        too_many_kept: "U události uchováváme nejvýš %limit% otázek, i s těmi, na které se už neptáš. Nejdřív jednu z nich smaž."
+    flash:
+        added: "Tvoje otázka je teď součástí registrace."
+        saved: "Otázka je uložená."
+        aside: "Na otázku se už neptáme. Odpovědi zůstaly."
+        asked_again: "Na otázku se zase ptáme."
+        deleted: "Otázka i odpovědi na ni jsou smazané."
+    settings:
+        title: "Vlastní otázky"
+        help: "Třeba jméno týmu nebo parťáka. Odpovědi vidíš jen ty a ostatní organizátoři. Smažeme je 60 dní po události."
+        saved_at_once: "Otázky i jejich pořadí se ukládají hned."
+        add: "Přidat otázku"
+        save_first: "Nejdřív registraci ulož, pak sem můžeš přidat svoje otázky."
+        enough: "Ptáš se na %limit% otázek, víc jich být nemůže."
+        everybody: "Všichni"
+        nobody: "Nikdo: její kola už nejsou"
+        answers: "{1}1 odpověď|[2,4]%count% odpovědi|[0,Inf[%count% odpovědí"
+        no_answers: "Žádné odpovědi"
+        preview: "Podívat se na formulář očima účastníků"
+        see_answers: "Zobrazit odpovědi"
+        move_up: "Posunout nahoru"
+        move_down: "Posunout dolů"
+        needs_date: "Tvoje událost ještě nemá datum. Na tvoje otázky se začneme ptát, až ho bude mít, protože odpovědi mažeme 60 dní po události."
+        until: "Odpovědi jde měnit do"
+        until_help: "Prázdné: dokud událost nezačne."
+        aside: "Už se neptáme"
+        aside_help: "Odpovědi, které lidé dali, jsou pořád v tabulce účastníků."
+        ask_again: "Znovu se ptát"
+        one_of_list: "Jedna ze seznamu"
+        several_of_list: "Několik ze seznamu"
+        option_aside: "%option% (už se nenabízí)"
+        together: "Dohromady"
+        above_the_limit: "Nad tvým limitem (%limit%)"
+        on_waitlist: "Na čekací listině, nahoře nepočítáno:"
+    start:
+        title: "Na co se chceš zeptat?"
+        help: "Nápad ti otázku předvyplní. Než ji uložíš, můžeš všechno změnit."
+        own: "Otázka vlastními slovy"
+        own_help: "Začít s prázdným formulářem"
+        more: "Další nápady"
+    preview:
+        help: "Takhle lidé uvidí tvoje otázky, když se registrují. Nic z toho, co tu napíšeš, se neodešle."
+        nothing: "Teď se nikoho na nic neptáme."
+        back: "Zpět na tvoje otázky"
+    idea:
+        team_or_partner:
+            label: "Jméno týmu nebo parťáka"
+            help: "Ať víme, kdo k sobě patří."
+            use: "Pro složení dvojic a týmů"
+        comment:
+            label: "Vzkaz pro organizátory"
+            use: "Místo na cokoli, co ti lidé chtějí říct"
+        usual_time:
+            label: "Tvůj obvyklý čas na 500 dílků"
+            help: "Stačí odhad, třeba 1 hodina 30 minut."
+            use: "Pro rozdělení do startovních skupin"
+        name_on_certificate:
+            label: "Jméno na diplom nebo visačku"
+            use: "Když se liší od jména na webu"
+        sit_near:
+            label: "Vedle koho chceš sedět?"
+            use: "Pro zasedací pořádek"
+        heard_about:
+            label: "Odkud nás znáš?"
+            use: "Ať víš, kde příště událost oznámit"
+        shirt_size:
+            label: "Velikost trička"
+            use: "Uvidíš, kolik jakých velikostí potřebuješ"
+        first_competition:
+            label: "Je to tvoje první soutěž?"
+            use: "Abyste přivítali nováčky"
+        lunch:
+            label: "Oběd"
+            use: "Ať objednáš správný počet"
+            options:
+                no_lunch: "Bez oběda"
+                with_meat: "S masem"
+                vegetarian: "Vegetariánský"
+                vegan: "Veganský"
+        age_group:
+            label: "Věková skupina"
+            use: "Pro vyhlášení cen"
+            options:
+                junior: "Junioři"
+                adult: "Dospělí"
+                senior: "Senioři"
+        spectators:
+            label: "Kolik lidí se s tebou přijde dívat?"
+            use: "Kvůli židlím"
+        swap_or_sell:
+            label: "Přivezeš puzzle na výměnu nebo prodej?"
+            use: "Pro stůl na výměnu"
+        help_out:
+            label: "Můžeš pomoct s přípravou nebo rozhodováním?"
+            use: "Ať najdeš pomocníky"
+        parking:
+            label: "Potřebuješ parkovací místo?"
+            use: "Kvůli parkovišti"
+        photos:
+            label: "Můžeme tě fotit?"
+            use: "Ať to ví fotograf"
+    delete:
+        question: "Smazat „%question%“?"
+        with_answers: "{1}Smaže se i 1 odpověď na ni. Nejde to vrátit.|[2,4]Smažou se i %count% odpovědi na ni. Nejde to vrátit.|[0,Inf[Smaže se i %count% odpovědí na ni. Nejde to vrátit."
+        without_answers: "Nejde to vrátit."
+        button: "Smazat"
     # The organisers' participants sheet
     sheet:
         answered: "Odpovězeno"
@@ -6360,13 +6573,22 @@ registration_question:
         filter_any: "Jakákoli odpověď"
         aside: "%question% (už se neptáte)"
         title: "Odpovědi na vaše otázky"
+        theirs: "Uvedená jména může změnit jen ten, kdo je napsal."
+        kept: "Tyhle odpovědi už nejde změnit."
+        after_name: "Nejdřív přidej člověka, pak napiš jeho odpověď."
+        action: "odpověď"
+        reason:
+            question_not_found: "Tato otázka už neexistuje."
+            question_not_asked: "Tohoto člověka se na tuto otázku neptáte."
+            question_changed: "Otázka se mezitím změnila. Zkontroluj prosím odpověď znovu."
     refusal:
         missing: "Odpověz prosím na tuto otázku."
         missing_or_not_known: "Odpověz prosím, nebo zaškrtni „Ještě nevím“."
         text_invalid: "Některé znaky v odpovědi nejde uložit. Napiš ji prosím znovu."
         text_too_long: "Odpověď je moc dlouhá. Zkrať ji prosím."
         number_invalid: "Napiš prosím celé číslo."
-        choose_again: "Vyber prosím znovu ze seznamu."
+        number_too_high: "Tohle číslo je moc vysoké."
+        choose_again: "Vyber prosím ze seznamu."
         too_many_people: "Tolik lidí tu uvést nejde."
         person_name_too_long: "Jedno ze jmen je moc dlouhé."
 
@@ -6403,6 +6625,13 @@ registration_answers:
     closed_meanwhile: "Poslední den pro změny už uplynul. Nic se nezměnilo."
 
 round_registration:
+    # The bell, when somebody gives their place in the pair or team back
+    teammate_left:
+        who: "%name%"
+        pair: "%name% už není ve tvé dvojici: %round%, %event%"
+        team: "%name% už není ve tvém týmu: %round%, %event%"
+        event: "%name% už ve více kolech není ve tvé dvojici nebo týmu: %event%"
+        somebody: "Někdo"
     category:
         duo: "Dvojice - registruje se každý sám"
         team: "Týmy - registruje se každý sám"
@@ -10059,6 +10288,7 @@ participants_sheet_server:
         team_size_off: "{1}%team% má 1 člověka - kolo %round% počítá s %expected% členy na dvojici/tým.|[2,4]%team% má %count% lidi - kolo %round% počítá s %expected% členy na dvojici/tým.|[0,Inf[%team% má %count% lidí - kolo %round% počítá s %expected% členy na dvojici/tým."
         waitlisted_member: "%name% je na čekací listině - zařazení do kola %round% platí, až dostane místo."
         waiting_gets_place: "Z čekací listiny do kola: %name% má teď místo v %round%. Žádný e-mail neodejde."
+        place_not_moved_back: "Propojení je zrušené. Místo, které s ním přešlo, zůstává, kde je - přesuň ho ručně."
     invalid:
         not_a_list: "Tyto změny se nepodařilo přečíst - načti stránku znovu a proveď je ještě jednou."
         too_many_groups: "Příliš mnoho změn najednou - proveď je po menších krocích."
@@ -15144,6 +15374,11 @@ borrow_request:
         move: "Požádat někoho jiného"
         ask_instead: "Požádat raději %name%"
         leave_out: "Toto puzzle vynechat"
+        intro_organizations: "Každý člověk i každá organizace dostane jednu žádost se svými puzzle. Puzzle můžeš přesunout k někomu jinému nebo vynechat."
+        note_label_organization: "Vzkaz pro %name%"
+        ask_organization_instead: "Požádat raději %name%"
+        read_by_team: "Tvou žádost si přečte tým organizace."
+        read_by_librarians: "Tvou žádost si přečte tým organizace a knihovníci její kolekce."
     skip:
         unavailable: "není koho požádat"
         already_asked: "už požádáno"
@@ -19693,6 +19928,7 @@ participant_claim_link:
         other_paid: "Tvoje zaplacená registrace jako %other% bude uvolněna."
         release_paid_confirm: "Ano, uvolnit mou zaplacenou registraci, jakmile organizátor potvrdí, že toto jméno je moje"
         switch: "Přepnout na %name%"
+        stay: "Zůstat jako %name%"
     flash:
         linked: "Propojeno – toto jméno na seznamu účastníků jsi teď ty."
         already_yours: "Toto jméno už je propojené s tebou."
@@ -19748,7 +19984,16 @@ participant_linking:
         approved: "schváleno"
         join_link: "odkaz pro přihlášení"
         join_invite: "přijal(a) žádost do týmu"
+    rounds:
+        gives_back: "{1}Vrátíš kolo, které tě ještě čeká: %rounds%.|[0,Inf[Vrátíš kola, která tě ještě čekají: %rounds%."
+        gives_back_once_confirmed: "{1}Jakmile to pořadatel potvrdí, vrátíš kolo, které tě ještě čeká: %rounds%.|[0,Inf[Jakmile to pořadatel potvrdí, vrátíš kola, která tě ještě čekají: %rounds%."
+        others_keep_theirs: "Kdo hraje s tebou, o místo nepřijde."
+        choose_again: "Pod novým jménem si můžeš kola znovu vybrat, dokud je registrace otevřená."
+        choose_again_if_free: "Pod novým jménem si můžeš kola znovu vybrat, dokud je registrace otevřená a je volné místo."
+        only_the_organiser: "{1}Tohle kolo si už znovu nevybereš, vrátit tě může jen pořadatel.|[0,Inf[Tahle kola si už znovu nevybereš, vrátit tě může jen pořadatel."
+        referee_enters: "{1}%rounds% právě běží: když teď změníš jméno, zapíše tvůj čas rozhodčí.|[0,Inf[%rounds% právě běží: když teď změníš jméno, zapíše tvoje časy rozhodčí."
     flash:
+        rounds_changed: "Od otevření stránky se tvoje kola změnila. Podívej se, co vracíš, a potvrď to znovu."
         requested: "Odesláno – organizátor to potvrdí."
         dispute_sent: "Toto jméno je propojené s jiným profilem. Požádali jsme organizátora, aby to zkontroloval."
         ask_organiser: "Požádej prosím organizátora, aby tě propojil."
@@ -19967,10 +20212,11 @@ artists:
     puzzle_line_many: "Autoři obrázku: %names%"
     picker:
         placeholder: "Napiš jméno autora"
-        create: "Přidat %name% jako nového autora"
+        create: "Přidat jako nového autora"
         no_results: "Autor tohoto jména tu zatím není - napiš celé jméno a přidej ho"
         full: "Nejvýš %count% autorů"
         remove: "Odebrat"
+        also: "Také: %name%"
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "Autor obrázku"
@@ -20782,6 +21028,7 @@ league_manage:
         set_up_weeks: "Nastavit týdny"
         preview: "Tabulka teď"
         preview_help: "Se všemi dosud zadanými výsledky, i nezveřejněnými. Ostatní vidí jen zveřejněné."
+        weeks_and_teams: "Týdny a týmy"
         weeks_counted: "Započítáno %counted% z %counting% týdnů"
         provisional: "zatím není konečné"
         table_empty: "Zatím žádné výsledky."
@@ -22850,8 +23097,8 @@ result_photos:
     make_cover: "Nastavit jako hlavní fotku"
     retry: "Klepni a zkus to znovu"
     waiting: "Čeká"
-    not_uploaded: "Nenahráno"
-    with_form: "Odešle se s formulářem"
+    not_uploaded: "Nahrání selhalo"
+    with_form: "Odešle se při uložení"
     help_touch: "Až %max% fotek. Klepnutím na fotku z ní uděláš hlavní."
     help_pointer: "Až %max% fotek. Přetažením je seřadíš - první je hlavní."
     left_out: "Fotku se nepodařilo načíst z tvého zařízení, a tak byla vynechána - vyber ji znovu.|%count% fotky se nepodařilo načíst z tvého zařízení, a tak byly vynechány - vyber je znovu.|%count% fotek se nepodařilo načíst z tvého zařízení, a tak byly vynechány - vyber je znovu."
@@ -22863,6 +23110,22 @@ result_photos:
         not_saved: "Výsledek je uložený, ale jednu fotku se nepodařilo nahrát - přidej ji znovu úpravou výsledku.|Výsledek je uložený, ale %count% fotky se nepodařilo nahrát - přidej je znovu úpravou výsledku.|Výsledek je uložený, ale %count% fotek se nepodařilo nahrát - přidej je znovu úpravou výsledku."
         save_failed: "Výsledek je uložený, ale jeho další fotky se nepodařilo uložit - přidej je znovu úpravou výsledku."
         switch_failed: "Výsledek je uložený, ale „Ukázat ostatním“ se nepodařilo změnit - zkus to znovu úpravou výsledku."
+    box:
+        both: "Fotky"
+        finished: "Složené puzzle"
+        finished_for: "K tvému výsledku"
+        title: "Krabice"
+        for: "Do databáze puzzle"
+        checked: "Fotku krabice uvidí všichni, jakmile ji zkontroluje moderátor."
+        help_touch: "Až %max% fotek složeného puzzle. Klepnutím na fotku z ní uděláš hlavní."
+        help_pointer: "Až %max% fotek složeného puzzle. Přetažením je seřadíš - první je hlavní."
+        uploading: "Nahrávám fotku krabice… %percent% %"
+        not_uploaded: "Fotka krabice se nenahrála. Výsledek se uloží bez ní, nebo ji vyber znovu."
+        one_is_enough: "Jedna fotka krabice stačí, ostatní byly vynechány."
+        not_needed: "Toto puzzle fotku krabice nepotřebuje, a tak se ta tvoje neodesílá."
+        with_hidden: "Dokud je výsledek skrytý, fotka krabice se neodesílá. Přidat ji můžeš později úpravou výsledku."
+        flash:
+            not_sent: "Výsledek je uložený, ale fotku krabice se nepodařilo odeslat - přidej ji znovu úpravou výsledku."
     public:
         label: "Ukázat ostatním"
         help: "Zapnuto: fotky uvidí každý, kdo vidí tento výsledek. Vypnuto: jen ty a ostatní z tohoto výsledku."
@@ -24859,6 +25122,7 @@ event_manage:
         preview: "Náhled stránky"
         more: "Další akce pro %name%"
         add_to_league: "Zařadit kola do ligy"
+        league_table: "{1}Tabulka ligy|[0,Inf[Tabulky lig"
     publish:
         question: "Zveřejnit „%name%“?"
         admin_checks: "Kdo má odkaz, otevře ji hned. V našich seznamech se objeví, až ji schválí administrátor, většinou do jednoho dne."
@@ -24989,6 +25253,7 @@ event_manage:
         displays: "1 obrazovka nebo grafika pro stream|%count% obrazovky a grafiky pro stream|%count% obrazovek a grafik pro stream"
         toolkit: "Obrazovky, grafika pro stream, pořadí, jmenovky"
         name_tags: "Jmenovky"
+        not_linked: "{1}1 osoba ještě není propojená|[2,4]%count% osoby ještě nejsou propojené|[0,Inf[%count% osob ještě není propojených"
     round_form:
         category:
             solo: "Každý sám za sebe"
@@ -25099,6 +25364,9 @@ event_manage:
         title: "{0,1}%rounds% je v den mimo událost|]1,Inf[Ve dnech mimo událost: %rounds%"
         text: "Událost je %dates%. Změň dny události v Podrobnostech, nebo den kola."
         button: "Otevřít Podrobnosti"
+    leagues:
+        title: "{1}Liga|[0,Inf[Ligy"
+        table_help: "Se všemi dosud zadanými výsledky"
     league_places:
         title: "Tohle jsou večery místa %places% v lize %league%."
         others: "{1}Druhé místo ligy je samostatná událost:|[0,Inf[Další místa ligy jsou samostatné události:"
@@ -25119,6 +25387,7 @@ series_manage:
     empty: "Každý termín série je samostatná událost se svými koly, lidmi a výsledky."
     more: "Další"
     leagues: "Body a tabulka přes více termínů"
+    leagues_count: "{1}1 liga|[2,4]%count% ligy|[0,Inf[%count% lig"
     add_existing: "Události, které už máš, se stanou jejími termíny"
     to_organization: "Pro klub, který pořádá víc než tuhle sérii"
     manage_date: "Spravovat"
@@ -25941,11 +26210,13 @@ organization_lending:
     answer: "Odpovědět"
     answer_name: "Odpovědět: %name%"
     open_request: "Otevřít žádost"
+    nobody_wrote: "Zatím jim nikdo nenapsal"
     for: "Půjčí si: %name%"
     asked_by: "Žádá o něj 1 člověk|Žádají o něj %count% lidé|Žádá o něj %count% lidí"
     older: "Zobrazit 1 starší|Zobrazit %count% starší|Zobrazit %count% starších"
     nothing: "Teď tu nejsou žádné žádosti"
     nothing_text: "Když někdo požádá vaši organizaci o půjčení puzzle, najdeš to tady."
+    nothing_text_librarian: "Když někdo požádá o puzzle z kolekce, o kterou se staráš, najdeš to tady."
     requests: "Žádosti"
     every_collection: "Vše"
     collections: "Kolekce"
@@ -26044,7 +26315,11 @@ organization_collection:
         stopped: "O kolekci %collection% se už nestaráš."
         library_title: "Kolekce, o které se staráš"
         lead_can: "Můžou přidávat a odebírat puzzle, půjčovat je, přijímat je zpátky a měnit název, popis i vzhled kolekce. Vidí ji, i když je jen pro tým."
-        lead_can_not: "Nemůžou měnit, kdo ji vidí, vybírat knihovníky, odpovídat na žádosti o půjčení ani spravovat nic dalšího, co patří pod %organization%."
+        lead_can_not: "Nemůžou měnit, kdo ji vidí, vybírat knihovníky ani spravovat nic dalšího, co patří pod %organization%."
+        answer:
+            switch: "Knihovníci odpovídají na žádosti o půjčení"
+            help_on: "Žádosti o puzzle z téhle kolekce čte tým i knihovníci, včetně vzkazu. Kdo žádá, dozví se to předem."
+            help_off: "Žádosti čte jen tým a jen ten na ně odpovídá."
         add_placeholder: "Jméno nebo #kód"
     refused:
         on_team_already: "%name% už v týmu je a stará se o všechny kolekce."
@@ -26103,11 +26378,17 @@ organization_collection:
         team_items: "Tahle puzzle jsou v kolekci organizace. Může si je %name% půjčit? Odpověz u každého puzzle - zatím se nic nepředává."
         not_owned: "Už v naší kolekci není"
         team_hint: "Ano otevře chat s hráčem %name%, kde se domluvíte na předání. Až puzzle předáš, zapiš to přes „Půjčit“ – půjčku uvidí celý tým."
+        librarian_hint: "Odpovídáš jménem %organization%. Až puzzle předáš, zapiš to přes „Půjčit“."
+        write_to: "Napsat hráči %name%"
+        sees_your_name: "Když napíšeš, %name% uvidí tvoje jméno."
+        write_to_agree: "Napiš a domluvte se na předání. %name% pak uvidí tvoje jméno."
+        in_touch: "%organization% se ti ozve, abyste se domluvili na předání."
         lent_out: "Právě je půjčené"
         button: "Požádat o půjčení"
         hint: "Chceš si nějaké půjčit? Požádej %organization%."
         title: "Požádat %organization%"
         lead: "Tvou žádost dostane tým organizace a odpoví ti v MySpeedPuzzling."
+        lead_librarians: "Tvou žádost si přečte tým a knihovníci téhle kolekce. Odpověď najdeš v MySpeedPuzzling."
         note: "Vzkaz"
         send: "Poslat žádost"
         team_explain: "%name% žádá %organization% – odpovídáš za organizaci."
@@ -26594,6 +26875,7 @@ league_round:
         night:
             awards_hint: "Vyhlášení je %date% večer. Aby vítězové zůstali překvapením, zveřejni výsledky posledního kola až pak."
         overview:
+            weeks_and_teams: "Kola a týmy"
             no_weeks: "Rozděl večery do kol a tady začne vznikat tabulka."
             in_no_week: "1 večer tvých akcí není v žádném kole|%count% večery tvých akcí nejsou v žádném kole|%count% večerů tvých akcí není v žádném kole"
             set_up_weeks: "Nastavit kola"

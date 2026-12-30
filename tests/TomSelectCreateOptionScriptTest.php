@@ -87,13 +87,68 @@ final class TomSelectCreateOptionScriptTest extends TestCase
      */
     public function testAddingSeveralAtOnceTakesTheSameBrand(): void
     {
-        $brands = array_map(static fn (string $name): array => ['value' => 'id of ' . $name, 'text' => $name, 'count' => 1, 'logo' => null, 'eanPrefix' => '', 'loose' => SearchText::withoutPunctuation([$name])], ['Trefl', 'D-Toys', 'Čech']);
-        $picker = ['groups' => [], 'brands' => true, 'found' => $brands, 'searchTakes' => 10];
+        $picker = self::scannerBrands(['Trefl', 'D-Toys', 'Čech']);
         [$enter, $left, $accent] = $this->answers([[...$picker, 'typed' => 'dtoys', 'keys' => ['Enter']], [...$picker, 'typed' => 'D.Toys', 'leave' => true], [...$picker, 'typed' => 'Cech', 'leave' => true]]);
 
-        self::assertSame(['*D-Toys', '+dtoys'], $enter['rows']);
+        self::assertSame(['*D-Toys'], $enter['rows'], 'it is there: nothing to add');
         self::assertSame(['id of D-Toys', 'id of D-Toys'], [$enter['value'], $left['value']]);
-        self::assertSame('Cech', $accent['value'], 'only the punctuation: another accent is another name here');
+        self::assertSame('id of Čech', $accent['value']);
+    }
+
+    /**
+     * No second brand is offered beside the one that is there, and leaving the field takes that one: with nothing offered, what was
+     * typed must not be lost
+     */
+    public function testABrandThatIsThereIsNotOfferedAsNew(): void
+    {
+        $many = array_map(static fn (int $number): string => 'Moonharbour ' . $number, range(1, 70));
+        [$capitals, $space, $like, $two, $exact, $new] = $this->answers([
+            [...self::scannerBrands(['Trefl Deluxe', 'Trefl']), 'typed' => 'TREFL', 'leave' => true],
+            [...self::scannerBrands([...$many, 'Moon Harbour']), 'typed' => 'moonharbour', 'leave' => true],
+            [...self::scannerBrands(['Trefl']), 'typed' => 'Tref', 'leave' => true],
+            [...self::scannerBrands(['Trefl', 'D-Toys', 'Toys d', 'DToys']), 'typed' => 'd. toys', 'leave' => true],
+            [...self::scannerBrands(['Cech', 'Čech']), 'typed' => 'čech', 'leave' => true],
+            [...self::scannerBrands(['Trefl', '???']), 'typed' => '!!!', 'leave' => true],
+        ]);
+
+        self::assertSame(['*Trefl', 'Trefl Deluxe'], $capitals['rows'], 'before the one with more puzzles');
+        self::assertSame('id of Trefl', $capitals['value']);
+        self::assertIsArray($space['rows']);
+        self::assertSame('*Moon Harbour', $space['rows'][0], 'the search does not find it at all, and the list is cut at 60');
+        self::assertNotContains('+moonharbour', $space['rows']);
+        self::assertSame('id of Moon Harbour', $space['value']);
+        self::assertSame([['*Trefl', '+Tref'], 'Tref'], [$like['rows'], $like['value']], 'only like it');
+        self::assertIsArray($two['rows']);
+        self::assertSame(['*D-Toys', 'DToys'], array_slice($two['rows'], 0, 2));
+        self::assertContains('+d. toys', $two['rows'], 'nobody can know which of the two is meant');
+        self::assertSame('d. toys', $two['value']);
+        self::assertIsArray($exact['rows']);
+        self::assertSame(['*Čech', 'id of Čech'], [$exact['rows'][0], $exact['value']], 'spelled exactly so before the other');
+        self::assertSame([['*+!!!'], '!!!'], [$new['rows'], $new['value']]);
+    }
+
+    /**
+     * Only signs and spaces are left out of a name, never the letters of another script: two Japanese brands are not both "nothing".
+     * A name of signs alone is only itself
+     */
+    public function testNamesInOtherScriptsStayDifferent(): void
+    {
+        $names = ['月の港', 'ハト工房', 'Лунная гавань', '???'];
+        $answers = $this->answers(array_map(static fn (string $typed): array => [...self::scannerBrands($names), 'typed' => $typed, 'leave' => true], ['星の港', 'バト工房', 'Лесная гавань', '月の 港', 'лунная-гавань', '???', '!!!']));
+
+        self::assertSame(['星の港', 'バト工房', 'Лесная гавань', 'id of 月の港', 'id of Лунная гавань', 'id of ???', '!!!'], array_column($answers, 'value'));
+        self::assertSame([['*+星の港'], ['*+バト工房'], ['*+Лесная гавань'], ['*月の港'], ['*Лунная гавань'], ['*???'], ['*+!!!']], array_column($answers, 'rows'));
+    }
+
+    /**
+     * @param list<string> $names
+     * @return array<string, mixed>
+     */
+    private static function scannerBrands(array $names): array
+    {
+        $brands = array_map(static fn (string $name): array => ['value' => 'id of ' . $name, 'text' => $name, 'count' => 1, 'logo' => null, 'eanPrefix' => '', 'loose' => SearchText::withoutPunctuation([$name])], $names);
+
+        return ['groups' => [], 'brands' => true, 'found' => $brands, 'searchTakes' => 10];
     }
 
     /**
@@ -132,18 +187,6 @@ final class TomSelectCreateOptionScriptTest extends TestCase
         self::assertSame('278px', $more['typed'], 'the third row is seen to its middle');
         self::assertSame('293px', $all['typed'], 'at most: with two rows the list is as low as they are');
         self::assertSame('246px', $lower['typed'], 'by the rows that are found, not by those the list began with');
-    }
-
-    /**
-     * The picture has its room before it is loaded: rows of 63 px became 75 px under the mouse. The style knows it by the size the
-     * list's HTML gives it
-     */
-    public function testThePictureOfAPuzzleHasItsRoomFromTheStart(): void
-    {
-        $size = 'max-width: 60px';
-
-        self::assertStringContainsString('style="' . $size . '; max-height: 60px;"', (string) file_get_contents(__DIR__ . '/../src/Services/PuzzleChoicesBuilder.php'));
-        self::assertStringContainsString('.option .icon > img[style*="' . $size . '"]', (string) file_get_contents(__DIR__ . '/../assets/styles/_tom-select.scss'));
     }
 
     public function testTheRowTheArrowsGoToIsNeverUnderTheCard(): void

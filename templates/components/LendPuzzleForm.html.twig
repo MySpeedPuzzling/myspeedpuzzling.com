@@ -10,7 +10,7 @@
         {% else %}
             {{ form_start(form, {
                 action: path('lend_puzzle', {puzzleId: this.puzzleId}),
-                attr: {id: 'lend-puzzle', 'data-turbo': 'true'}
+                attr: {id: 'lend-puzzle', 'data-turbo': 'true', 'data-controller': 'refused-field', 'data-action': 'input->refused-field#changed change->refused-field#changed'}
             }) }}
             <input type="hidden" name="context" value="{{ this.context }}">
             <input type="hidden" name="collection_id" value="{{ this.collectionId }}">

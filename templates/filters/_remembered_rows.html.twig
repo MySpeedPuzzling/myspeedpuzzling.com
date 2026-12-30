@@ -21,7 +21,7 @@
     if (document.readyState === 'loading') {
         ((shapes) => {
             const { kept, order, seen } = shapes.dataset;
-            const list = shapes.closest('[data-controller~="collection-filter"], [data-controller~="remembered-results"]');
+            const list = shapes.closest('[data-controller~="collection-filter"], [data-controller~="remembered-list"]');
             let waits = order !== undefined && location.search !== '';
             let told = false;
             try {
@@ -33,15 +33,14 @@
                 // As the scripts decide it: a new visit, the address says nothing, no puzzle was added - and more is kept than an order
                 const now = JSON.parse(seen ?? 'null');
                 const filters = new URLSearchParams(entry?.chosen ?? '');
-                filters.delete('sort');
-                filters.delete('category');
-                told = location.search === '' && !['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type)
+                ['sort', 'sortBy', 'category', 'period'].forEach((name) => filters.delete(name));
+                told = location.search === '' && sessionStorage.getItem('msp-last-page') !== location.pathname && !['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type)
                     && (filters.toString() !== '' || !!entry?.private) && now.newest <= entry.seen.newest && now.rows <= entry.seen.rows;
             } catch {}
             if (waits) {
                 list.classList.add('opens-later');
                 list.classList.toggle('opens-told', told);
-                // A list the server filters is asked for by then (remembered_results_controller.js) and takes the class away itself
+                // A list the server filters is asked for by then (remembered_list_controller.js) and takes the class away itself
                 setTimeout(() => 'asks' in list.dataset || list.classList.remove('opens-later'), 3000);
             }
         })(document.currentScript.previousElementSibling);

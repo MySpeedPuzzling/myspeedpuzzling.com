@@ -6,6 +6,7 @@ paths:
   - "templates/**/*competition_registration*"
   - "templates/round_registrations.html.twig"
   - "templates/guest_registration/**"
+  - "templates/registration_questions/**"
   - "templates/emails/guest_registration*"
   - "src/**/EventSpot*.php"
   - "templates/registrations_by_round.html.twig"
@@ -100,8 +101,9 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   registration - one condition, `RegistrationPageIsLinked` (an online event without own questions not before March 2027). What somebody can do with their
   registration is one template for the card and the page (`_registration_actions.html.twig`); the page closes what has begun and says so. Cancelling gives back only what is ahead: a round that
   began and the registration stay (`RoundRegistrations::keepWhatBegan()`, a guest's link too). One's own
-  pair or team is shown whole, also with somebody they blocked (`GetPersonsTeams`), by the event's public names.
-- **Own questions** (doc "Own questions"; `registration_has_own_questions`; the forms and "Your registration" are there, the organiser's pages not yet): all limits are constants
+  pair or team is shown whole, also with somebody they blocked (`GetPersonsTeams`), by the event's public names; the personal link shows it too.
+  Whoever gives their own place in a pair or team back is told of in the others' bell (`TeammateLeftNotifications`, asked before the entries go; across a block "Somebody"): a new way to leave calls it.
+- **Own questions** (doc "Own questions"; `registration_has_own_questions`; the organiser's pages, `Controller/RegistrationQuestions`, offer every kind but the two with names of others so far): all limits are constants
   of `RegistrationQuestion` and hold on the server; `RegistrationOwnQuestions` says who is asked and keeps the answers. "No answer" is no row, a row without
   content is "not known yet" (`RegistrationOwnAnswer`: `isEmpty()` = no row, `isOpen()` = either of the two): a reader tells the three states apart.
   "Pair or team" never has to be answered, a question whose rounds are gone asks nobody. Only the person and the organisers may see an answer:
@@ -112,4 +114,9 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   too, answers 422 with everything typed. What the page and the handler ask is one rule, `RegistrationQuestion::isAsked()`.
   The organisers read them through `RegistrationAnswersForOrganisers` only (sheet, export): four cases, the three states and "not about this person"
   (`RegistrationAnswersOfEvent::of()`). What it adds to the sheet's state or version stays away at an event without questions.
+  They correct them by the sheet's change `answer` (`SheetAnswerValue` and its twin `answer_values.js`: change both): `RegistrationQuestion::read()` decides
+  as on the person's page, a new kind of question says how it is edited in `ParticipantsSheetQuestion`, and no receipt, log or message keeps the answer.
+- **Taking over another name of the event** (`participant-linking.md` "Rounds when somebody takes over another name"): rounds ahead are given
+  back, the place in a begun round goes along as the same entry (`RoundsGoingAlong`), a recorded result never moves. Which round is which says
+  only `GetRoundsUnderAnotherName`; a new way to take over a name shows `Component\RoundsGivenBack` in its form and passes `ToldRounds` on.
 - A new form that registers somebody: its path into `RegistrationSentryScrubber`, its message into `GenericObjectSerializer`.

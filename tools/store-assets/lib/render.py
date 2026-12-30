@@ -44,6 +44,9 @@ def font_css() -> str:
     return "\n".join(faces)
 
 
+SPARE = 400  # headless Chrome now and then leaves the lowest part of its window blank: drawn below the picture, cut off
+
+
 def render_html(html: str, out: Path, w: int, h: int, work: Path) -> Path:
     """Render an HTML string to an exact w x h PNG with no alpha channel (both stores refuse alpha)."""
     work.mkdir(parents=True, exist_ok=True)
@@ -55,14 +58,15 @@ def render_html(html: str, out: Path, w: int, h: int, work: Path) -> Path:
     # --virtual-time-budget lets web fonts and images finish before the shot; scale factor 1 = 1 CSS px per pixel.
     subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
                     "--allow-file-access-from-files", "--virtual-time-budget=4000",
-                    f"--window-size={w},{h}", f"--screenshot={raw.resolve()}", src.as_uri()],
+                    f"--window-size={w},{h + SPARE}", f"--screenshot={raw.resolve()}", src.as_uri()],
                    check=False, capture_output=True)
     # Chrome sometimes exits non-zero after writing the shot ("Teardown watchdog expired") - the file decides
     if not raw.exists():
         raise SystemExit(f"{out}: Chrome wrote no screenshot")
     im = Image.open(raw).convert("RGB")
-    if im.size != (w, h):
-        raise SystemExit(f"{out}: Chrome produced {im.size}, wanted {w}x{h}")
+    if im.size != (w, h + SPARE):
+        raise SystemExit(f"{out}: Chrome produced {im.size}, wanted {w}x{h + SPARE}")
+    im = im.crop((0, 0, w, h))
     im.save(out, optimize=True)
     raw.unlink()
     return out

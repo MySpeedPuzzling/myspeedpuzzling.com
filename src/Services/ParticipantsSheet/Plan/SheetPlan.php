@@ -17,11 +17,13 @@ readonly final class SheetPlan
     /**
      * @param list<SheetGroupOutcome> $groups
      * @param array<string, null|int> $teamSizes round id => its new expected team size
+     * @param array<string, SheetApproval> $approvals group id => the link request it says yes to
      */
     public function __construct(
         public array $groups,
         public ParticipantImportOperations $operations,
         public array $teamSizes,
+        public array $approvals = [],
     ) {
     }
 }

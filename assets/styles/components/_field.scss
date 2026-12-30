@@ -368,7 +368,7 @@ a.field-label-aside {
   }
 
   &:checked {
-    background-color: $primary;
+    background-color: $primary-fill;
     background-position: right center;
   }
 
@@ -415,7 +415,7 @@ a.field-label-aside {
   }
 
   &:checked {
-    background-color: $primary;
+    background-color: $primary-fill;
     box-shadow: none;
 
     &::after {
@@ -553,15 +553,15 @@ $form-end-on-a-page: ':where(:not(#{$form-end-later}))';
 
 // White with red words: it never looks like the main button. It asks first (data-turbo-confirm on its form)
 .form-end-delete .btn:where(:not(.btn-outline-secondary)) {
-  --#{$prefix}btn-color: #{$primary-ink};
+  --#{$prefix}btn-color: #{$stays-coral-ink};
   --#{$prefix}btn-bg: #{$button};
   --#{$prefix}btn-border-color: #{$edge};
-  --#{$prefix}btn-hover-color: #{$primary-ink};
+  --#{$prefix}btn-hover-color: #{$stays-coral-ink};
   --#{$prefix}btn-hover-bg: rgba(#{red($primary)}, #{green($primary)}, #{blue($primary)}, .08);
-  --#{$prefix}btn-hover-border-color: #{$primary-ink};
-  --#{$prefix}btn-active-color: #{$primary-ink};
+  --#{$prefix}btn-hover-border-color: #{$stays-coral-ink};
+  --#{$prefix}btn-active-color: #{$stays-coral-ink};
   --#{$prefix}btn-active-bg: rgba(#{red($primary)}, #{green($primary)}, #{blue($primary)}, .14);
-  --#{$prefix}btn-active-border-color: #{$primary-ink};
+  --#{$prefix}btn-active-border-color: #{$stays-coral-ink};
   font-weight: $font-weight-medium;
 }
 

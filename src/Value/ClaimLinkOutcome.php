@@ -22,4 +22,6 @@ enum ClaimLinkOutcome: string
     case IsOtherParticipant = 'is_other_participant';
     // The switch would let go of the player's own paid registration without their yes (`release_paid`) - nothing changed
     case ReleaseNotConfirmed = 'release_not_confirmed';
+    // Other rounds would be given back than the page said - nothing changed
+    case RoundsChanged = 'rounds_changed';
 }

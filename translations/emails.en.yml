@@ -625,6 +625,7 @@ borrow_request:
     club_title: "{1}%asker% would like to borrow a puzzle from %organization%|[0,Inf[%asker% would like to borrow %count% puzzles from %organization%"
     club_intro: "{1}%asker% saw it in the collection of %organization% and asks whether they could borrow it:|[0,Inf[%asker% saw them in the collection of %organization% and asks whether they could borrow them:"
     club_how_to_answer: "You get this because you are on the team. Answer for each puzzle - whoever on the team answers first answers for everybody. A yes opens a chat to agree on the hand-over."
+    librarian_how_to_answer: "You get this because you look after the collection. Answer for each puzzle - whoever answers first answers for everybody. You answer in the name of %organization%: %asker% sees your name only if you write to them."
     subject: "{1}%asker% would like to borrow a puzzle from you|[0,Inf[%asker% would like to borrow %count% puzzles from you"
     preheader: "Answer with one tap per puzzle on MySpeedPuzzling."
     title: "{1}%asker% would like to borrow a puzzle from you|[0,Inf[%asker% would like to borrow %count% puzzles from you"

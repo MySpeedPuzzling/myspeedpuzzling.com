@@ -23,7 +23,10 @@ use SpeedPuzzling\Web\Value\RegistrationPhone;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\SheetChange;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
+use SpeedPuzzling\Web\Value\SheetAnswerValue;
 use SpeedPuzzling\Web\Value\SheetChangeField;
+use SpeedPuzzling\Web\Results\RegistrationAnswersOfEvent;
 use SpeedPuzzling\Web\Value\SheetChangeGroup;
 use SpeedPuzzling\Web\Value\SheetChangeOp;
 use SpeedPuzzling\Web\Value\SheetChangeStatus;
@@ -64,12 +67,12 @@ use SpeedPuzzling\Web\Value\SheetChangeStatus;
  * The working state is plain arrays on purpose: saving and restoring it around a group is an assignment (copy on
  * write), whatever the group did.
  *
- * @phpstan-type Person array{name: string, country: null|string, externalId: null|string, playerId: null|string, note: null|string, email: null|string, phone: null|string, deleted: bool, selfJoined: bool, markAsImported: bool, waitlisted: bool, new: bool}
+ * @phpstan-type Person array{name: string, country: null|string, externalId: null|string, playerId: null|string, note: null|string, email: null|string, phone: null|string, answers: array<string, null|string>, deleted: bool, selfJoined: bool, markAsImported: bool, waitlisted: bool, new: bool}
  * @phpstan-type Entry array{id: null|string, present: bool, team: null|string, ownData: bool, division: null|string}
  * @phpstan-type Team array{roundId: string, name: null|string, new: bool, deleted: bool, division: null|string}
  * @phpstan-type Round array{name: string, category: RoundCategory, teamSize: null|int}
- * @phpstan-type Request array{participantId: string, playerId: string, status: string, releasesOwnRegistration: bool}
- * @phpstan-type State array{people: array<string, Person>, entries: array<string, array<string, Entry>>, teams: array<string, Team>, members: array<string, array<string, true>>, rounds: array<string, Round>, nameKeys: array<string, string>, requests: array<string, Request>, notThem: array<string, true>, givesUpPaid: array<string, true>}
+ * @phpstan-type Request array{participantId: string, playerId: string, status: string, releasesOwnRegistration: bool, goingAlong: array<string, string>, leavesAPayment: bool}
+ * @phpstan-type State array{people: array<string, Person>, entries: array<string, array<string, Entry>>, teams: array<string, Team>, members: array<string, array<string, true>>, rounds: array<string, Round>, nameKeys: array<string, string>, requests: array<string, Request>, notThem: array<string, true>, givesUpPaid: array<string, true>, movedEntries: array<string, array{from: string, to: string}>}
  */
 final class SheetPlanRun
 {
@@ -121,7 +124,15 @@ final class SheetPlanRun
     /** @var array<string, true> participants whose own paid registration goes only on their yes (GetOwnPaidRegistration) */
     private array $ownPaidRegistrations = [];
 
-    /** @var array<string, true> participants whose time, sent to the judge, waits for a yes */
+    /** @var array<string, SheetApproval> group id => the link request it says yes to */
+    private array $approvals = [];
+
+    private string $groupId = '';
+
+    /** @var array<string, array{from: string, to: string}> entry id => the name an approved claim takes the place along to */
+    private array $movedEntries = [];
+
+    /** @var array<string, array<string, true>> participant id => rounds where a time they sent to the judge waits for a yes */
     private array $timeWaits = [];
 
     /** @var State the event before the change set */
@@ -149,6 +160,8 @@ final class SheetPlanRun
      * @param array<string, true> $foreignParticipantIds ids of new participants that are participants of other events
      * @param array<string, true> $foreignTeamIds team ids the changes name that are pairs/teams of other events
      * @param array<string, Request> $requests link requests of the event: every pending one and every one the changes name
+     * @param null|RegistrationAnswersOfEvent $ownAnswers read only when a change is an answer to one of the organiser's own questions
+     * @param array<string, list<string>> $waitsIn participant id => rounds they wait for, read with the answers where people choose their rounds
      */
     public function __construct(
         private readonly SiteSnapshot $site,
@@ -157,6 +170,8 @@ final class SheetPlanRun
         private readonly array $foreignParticipantIds,
         private readonly array $foreignTeamIds,
         array $requests = [],
+        private readonly null|RegistrationAnswersOfEvent $ownAnswers = null,
+        private readonly array $waitsIn = [],
     ) {
         $this->requests = $requests;
 
@@ -173,6 +188,8 @@ final class SheetPlanRun
                 'note' => $participant['organizerNote'],
                 'email' => $participant['email'] ?? null,
                 'phone' => $participant['phone'] ?? null,
+                // Only those these changes wrote
+                'answers' => [],
                 'deleted' => $participant['deletedAt'] !== null,
                 'selfJoined' => $participant['selfJoined'],
                 'markAsImported' => false,
@@ -202,7 +219,7 @@ final class SheetPlanRun
             ];
 
             if ($entry['timeWaits'] ?? false) {
-                $this->timeWaits[$entry['participantId']] = true;
+                $this->timeWaits[$entry['participantId']][$entry['roundId']] = true;
             }
 
             if ($entry['teamId'] !== null) {
@@ -224,12 +241,13 @@ final class SheetPlanRun
             $outcomes[] = $this->group($group);
         }
 
-        return new SheetPlan($outcomes, $this->operations(), $this->teamSizes());
+        return new SheetPlan($outcomes, $this->operations(), $this->teamSizes(), $this->approvals);
     }
 
     private function group(SheetChangeGroup $group): SheetGroupOutcome
     {
         $before = $this->state();
+        $this->groupId = $group->id;
         $this->activeAtGroupStart = [];
         $this->goingAtGroupStart = [];
         $this->lostMember = [];
@@ -287,6 +305,7 @@ final class SheetPlanRun
 
         if (self::failed($outcomes)) {
             $this->restore($before);
+            unset($this->approvals[$group->id]);
 
             $status = SheetChangeStatus::Refused;
             foreach ($outcomes as $index => $outcome) {
@@ -355,6 +374,7 @@ final class SheetPlanRun
             SheetChangeOp::TeamSize => $this->teamSize($change, $index),
             SheetChangeOp::DeclineLinkRequest => $this->declineLinkRequest($change, $index),
             SheetChangeOp::Division => $this->division($change, $index),
+            SheetChangeOp::Answer => $this->answer($change, $index),
         };
     }
 
@@ -406,6 +426,7 @@ final class SheetPlanRun
             'note' => null,
             'email' => null,
             'phone' => null,
+            'answers' => [],
             'deleted' => false,
             'selfJoined' => false,
             'markAsImported' => false,
@@ -553,6 +574,102 @@ final class SheetPlanRun
         return $this->outcome($change, $index, SheetChangeStatus::Applied);
     }
 
+    /**
+     * The organiser corrects what somebody answered to one of their own questions (registration.md "Own questions"): by the rules
+     * of the person's own page, for whoever is asked, whether the last day for changes is over or not
+     */
+    private function answer(SheetChange $change, int $index): SheetChangeOutcome
+    {
+        $id = (string) $change->participantId;
+        $questionId = (string) $change->questionId;
+        $person = $this->people[$id] ?? null;
+        $question = $this->ownAnswers?->question($questionId);
+
+        if ($person === null) {
+            return $this->refused($change, $index, 'participant_not_found');
+        }
+
+        if ($person['deleted']) {
+            return $this->refused($change, $index, 'participant_removed', ['name' => $person['name']]);
+        }
+
+        if ($question === null) {
+            return $this->refused($change, $index, 'question_not_found');
+        }
+
+        if ($this->ownAnswers->canBeCorrected($id, $this->roundsOf($id), $questionId) === false) {
+            return $this->refused($change, $index, 'question_not_asked', ['name' => $person['name']]);
+        }
+
+        $current = $this->currentAnswer($change);
+        $sentFrom = is_string($change->from) ? $change->from : null;
+        $from = SheetAnswerValue::clean($question, $sentFrom, $sentFrom);
+        $to = SheetAnswerValue::clean($question, is_string($change->to) ? $change->to : null, $current);
+
+        if ($to['reason'] !== null) {
+            return $this->refused($change, $index, $to['reason']);
+        }
+
+        if ($current === $to['value']) {
+            return $this->outcome($change, $index, SheetChangeStatus::Unchanged);
+        }
+
+        // What the page showed and the question would not take any more is still what it showed
+        if ($current !== ($from['reason'] === null ? $from['value'] : $sentFrom)) {
+            return $this->outcome($change, $index, SheetChangeStatus::Conflict, 'changed_meanwhile');
+        }
+
+        $this->people[$id]['answers'][$questionId] = $to['value'];
+
+        return $this->outcome($change, $index, SheetChangeStatus::Applied);
+    }
+
+    private function currentAnswer(SheetChange $change): null|string
+    {
+        $written = $this->people[(string) $change->participantId]['answers'] ?? [];
+        $questionId = (string) $change->questionId;
+
+        if (array_key_exists($questionId, $written)) {
+            return $written[$questionId];
+        }
+
+        return $this->ownAnswers !== null ? SheetAnswerValue::of($this->ownAnswers->answerOf((string) $change->participantId, $questionId)) : null;
+    }
+
+    /**
+     * Their places as these changes leave them, and the rounds they wait for
+     *
+     * @return list<string>
+     */
+    private function roundsOf(string $participantId): array
+    {
+        $places = array_keys(array_filter($this->entries[$participantId] ?? [], static fn (array $entry): bool => $entry['present']));
+
+        return array_values(array_unique([...$places, ...($this->waitsIn[$participantId] ?? [])]));
+    }
+
+    /**
+     * @param array<string, null|string> $written
+     *
+     * @return array<string, RegistrationOwnAnswer> question id => what is kept, an empty one takes the answer away
+     */
+    private function writtenAnswers(string $participantId, array $written): array
+    {
+        $answers = [];
+
+        foreach ($written as $questionId => $value) {
+            $question = $this->ownAnswers?->question($questionId);
+            $answer = $question !== null ? SheetAnswerValue::read($question, $value) : null;
+
+            // Changed and changed back is nothing
+            if ($answer !== null && $this->ownAnswers->answerOf($participantId, $questionId)->equals($answer) === false) {
+                $answers[$questionId] = $answer;
+            }
+        }
+
+        return $answers;
+    }
+
     private function player(SheetChange $change, int $index): SheetChangeOutcome
     {
         $id = (string) $change->participantId;
@@ -589,10 +706,17 @@ final class SheetPlanRun
 
             // The import's rule: a player is linked to one active participant of the event at most
             $other = ParticipantRules::playerLinkedTo($to, $id, $this->people);
+            $request = $this->pendingRequestId($to, $id);
+
+            if ($request !== null) {
+                $this->approvals[$this->groupId] = new SheetApproval($id, $to, array_keys(array_filter(
+                    $this->people,
+                    static fn (array $row, string $rowId): bool => $rowId !== $id && $row['deleted'] === false && $row['playerId'] === $to,
+                    ARRAY_FILTER_USE_BOTH,
+                )));
+            }
 
             if ($other !== null) {
-                $request = $this->pendingRequestId($to, $id);
-
                 // Approving a claimant who is on the list already (they tapped "I'm going" before, or picked another
                 // name): their other rows are let go of first (R1) - anything else stays refused
                 if ($request === null) {
@@ -644,7 +768,7 @@ final class SheetPlanRun
                 continue;
             }
 
-            if (isset($this->ownPaidRegistrations[$otherId]) && $request['releasesOwnRegistration'] === false) {
+            if (isset($this->ownPaidRegistrations[$otherId]) && $request['releasesOwnRegistration'] === false && $request['leavesAPayment']) {
                 return $this->refused($change, $index, 'claimant_registration_paid', ['name' => $other['name']]);
             }
         }
@@ -660,9 +784,11 @@ final class SheetPlanRun
             $phone ??= $other['phone'];
             $other['phone'] = null;
 
-            if ($other['selfJoined'] && $this->keptInEventBy($otherId) === null && isset($this->timeWaits[$otherId]) === false) {
+            $this->recordTeamsOf($otherId);
+            $moved = $this->takeAlong($otherId, $keepId, $request['goingAlong']);
+
+            if ($other['selfJoined'] && $this->keptInEventBy($otherId, $moved) === null && array_diff_key($this->timeWaits[$otherId] ?? [], $moved) === []) {
                 // Their own "I left" record, as when they switch rows themselves - not made the organiser's
-                $this->recordTeamsOf($otherId);
                 $other['deleted'] = true;
                 $this->removedInGroup[$otherId] = true;
                 $this->removedForRequests($otherId);
@@ -683,6 +809,40 @@ final class SheetPlanRun
         $this->people[$keepId] = $keep;
 
         return null;
+    }
+
+    /**
+     * The claimant's places in rounds that have begun become the approved name's, unless it has one in the round
+     * (RoundsGoingAlong)
+     *
+     * @param array<string, string> $goingAlong entry id => round id, of every row of theirs
+     *
+     * @return array<string, true> the rounds whose place went
+     */
+    private function takeAlong(string $fromId, string $toId, array $goingAlong): array
+    {
+        $moved = [];
+
+        foreach ($this->entries[$fromId] ?? [] as $roundId => $entry) {
+            // One of the name's own that these changes took out counts too: there is one entry per person and round
+            if ($entry['id'] === null || $entry['present'] === false || isset($goingAlong[$entry['id']]) === false || isset($this->entries[$toId][$roundId])) {
+                continue;
+            }
+
+            $this->entries[$toId][$roundId] = $entry;
+            unset($this->entries[$fromId][$roundId]);
+
+            if ($entry['team'] !== null) {
+                unset($this->members[$entry['team']][$fromId]);
+                $this->members[$entry['team']][$toId] = true;
+                $this->touchedTeams[$entry['team']] = true;
+            }
+
+            $this->movedEntries[$entry['id']] = ['from' => $fromId, 'to' => $toId];
+            $moved[$roundId] = true;
+        }
+
+        return $moved;
     }
 
     /**
@@ -1352,14 +1512,15 @@ final class SheetPlanRun
      * (checked first - nobody but the player takes it away), else official data of their own entry or of their
      * pair/team. Null when nothing does.
      *
+     * @param array<string, true> $exceptRounds round id => their place there went along to another name
      * @return null|array{by: string, roundId: string}
      */
-    private function keptInEventBy(string $participantId): null|array
+    private function keptInEventBy(string $participantId, array $exceptRounds = []): null|array
     {
         $playerIds = $this->playersOf($participantId);
         $official = null;
 
-        foreach (array_keys($this->rounds) as $roundId) {
+        foreach (array_keys(array_diff_key($this->rounds, $exceptRounds)) as $roundId) {
             foreach ($playerIds as $playerId) {
                 if ($this->site->hasResult($playerId, $roundId)) {
                     return ['by' => ParticipantRules::KEPT_BY_OWN_TIME, 'roundId' => $roundId];
@@ -1538,6 +1699,7 @@ final class SheetPlanRun
             SheetChangeOp::TeamSize => $this->rounds[(string) $change->roundId]['teamSize'] ?? null,
             SheetChangeOp::DeclineLinkRequest => $this->requests[(string) $change->requestId]['status'] ?? null,
             SheetChangeOp::Division => $this->currentDivision($change),
+            SheetChangeOp::Answer => $this->currentAnswer($change),
             default => null,
         };
     }
@@ -1571,6 +1733,7 @@ final class SheetPlanRun
             'requests' => $this->requests,
             'notThem' => $this->notThem,
             'givesUpPaid' => $this->givesUpPaid,
+            'movedEntries' => $this->movedEntries,
         ];
     }
 
@@ -1588,6 +1751,7 @@ final class SheetPlanRun
         $this->requests = $state['requests'];
         $this->notThem = $state['notThem'];
         $this->givesUpPaid = $state['givesUpPaid'];
+        $this->movedEntries = $state['movedEntries'];
     }
 
     /**
@@ -1631,6 +1795,10 @@ final class SheetPlanRun
                     $operation['phone'] = $person['phone'];
                 }
 
+                if ($person['answers'] !== []) {
+                    $operation['ownAnswers'] = $this->writtenAnswers($id, $person['answers']);
+                }
+
                 $participants[] = $operation;
                 $added++;
 
@@ -1666,6 +1834,10 @@ final class SheetPlanRun
 
             if ($person['phone'] !== $before['phone']) {
                 $operation['phone'] = $person['phone'];
+            }
+
+            if ($person['answers'] !== []) {
+                $operation['ownAnswers'] = $this->writtenAnswers($id, $person['answers']);
             }
 
             if (isset($this->givesUpPaid[$id])) {
@@ -1716,11 +1888,14 @@ final class SheetPlanRun
                     continue;
                 }
 
-                if ($entry['team'] !== $start['entries'][$participantId][$roundId]['team']) {
+                // One that went along was the claimant's other row's
+                $before = $start['entries'][$this->movedEntries[$entry['id']]['from'] ?? $participantId][$roundId];
+
+                if ($entry['team'] !== $before['team']) {
                     $entryTeams[] = ['entryId' => $entry['id'], 'team' => $teamKey($entry['team'])];
                 }
 
-                if ($entry['division'] !== $start['entries'][$participantId][$roundId]['division']) {
+                if ($entry['division'] !== $before['division']) {
                     $entryDivisions[] = ['entryId' => $entry['id'], 'roundId' => $roundId, 'division' => $entry['division']];
                 }
             }
@@ -1785,6 +1960,11 @@ final class SheetPlanRun
             declinedRequests: $declinedRequests,
             entryDivisions: $entryDivisions,
             teamDivisions: $teamDivisions,
+            movedEntries: array_map(
+                static fn (string $entryId, array $names): array => ['entryId' => $entryId, ...$names],
+                array_keys($this->movedEntries),
+                array_values($this->movedEntries),
+            ),
         );
     }
 

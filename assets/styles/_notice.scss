@@ -70,8 +70,8 @@
     line-height: 1;
 
     .is-problem > & {
-        background: $primary-tint;
-        color: $primary-ink;
+        background: $stays-coral-tint;
+        color: $stays-coral-ink;
     }
 
     .is-waiting > & {
@@ -196,6 +196,48 @@
 
         > .notice-actions {
             margin-left: calc(-36px - .75rem);
+        }
+    }
+}
+
+// Large letters: words and buttons go under the icon as soon as the longest word of theirs has no room beside it, instead of
+// breaking in the middle ("Upco-ming"). The × stays in its corner, over the room the words leave for it; the buttons reach under
+// it. The card's own room at the sides does not grow with the letters
+@include media-breakpoint-down(md) {
+    .notice:has(> .notice-main):not(:has(.notice-form)) {
+        @include any-large-letters {
+            position: relative;
+            flex-wrap: wrap;
+            row-gap: .375rem;
+            padding-inline: 14px;
+            overflow-wrap: break-word;
+
+            > .notice-main {
+                flex-basis: min-content;
+
+                &:has(+ .notice-close) {
+                    margin-right: 34px;
+
+                    > .notice-actions {
+                        margin-right: -34px;
+                    }
+                }
+
+                &:has(> .notice-actions .btn:not([hidden])) > .notice-actions {
+                    margin-left: 0;
+
+                    .btn {
+                        padding-inline: 16px;
+                    }
+                }
+            }
+
+            > .notice-close {
+                position: absolute;
+                top: 6px;
+                right: 4px;
+                margin: 0;
+            }
         }
     }
 }

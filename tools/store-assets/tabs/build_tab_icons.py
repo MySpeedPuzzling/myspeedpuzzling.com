@@ -37,10 +37,12 @@ LUCIDE_GLYPHS = {
 LUCIDE_STROKE = 1.5
 
 CORAL = '#FE696A'  # brand ($primary), the Add disc
+PURPLE = '#7457E0'  # the Add disc in the dark (Palette.swift `coral`; TabBarTests compares them)
 IDLE = '#4B566B'  # $gray-700, 7.4:1 on white
 # Android takes its colours from the app's theme by name (res/values/palette.xml): idle $gray-700, selected a deeper coral
 AND_IDLE = '?attr/mspTabIdle'
 AND_SELECTED = '?attr/mspTabSelected'
+# The main colour and what stands on it: coral, purple in the dark
 AND_CORAL = '?attr/mspCoral'
 AND_ON_CORAL = '?attr/mspOnCoral'
 
@@ -108,14 +110,14 @@ def ios_glyph(name: str, glyph: str) -> str:
             f'<path fill="#000000" d="{path_of(name)}"/></svg>\n')
 
 
-def ios_disc() -> str:
+def ios_disc(ground: str) -> str:
     scale = IOS_PLUS / 256
     offset = (IOS_DISC - IOS_PLUS) / 2
     r = IOS_DISC / 2
     # Empty space under the disc: the bar centres the image, so the disc ends where the glyphs end
     height = IOS_DISC + (IOS_DISC - IOS_GLYPH)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{IOS_DISC}" height="{height:g}" viewBox="0 0 {IOS_DISC} {height:g}">'
-            f'<circle cx="{r}" cy="{r}" r="{r}" fill="{CORAL}"/>'
+            f'<circle cx="{r}" cy="{r}" r="{r}" fill="{ground}"/>'
             f'<path fill="#FFFFFF" transform="translate({offset} {offset}) scale({scale})" d="{path_of("plus-bold")}"/></svg>\n')
 
 
@@ -191,7 +193,8 @@ def main() -> None:
         write(ANDROID_RES / f'drawable/ic_tab_{tab}_outline.xml', android_lucide_glyph(glyph, AND_IDLE, filled=False))
         write(ANDROID_RES / f'drawable/ic_tab_{tab}_fill.xml', android_lucide_glyph(glyph, AND_SELECTED, filled=True))
         write(ANDROID_RES / f'drawable/ic_tab_{tab}.xml', android_selector(tab))
-    ios_imageset('TabAdd', ios_disc(), template=False)
+    ios_imageset('TabAdd', ios_disc(CORAL), template=False)
+    ios_imageset('TabAddDark', ios_disc(PURPLE), template=False)
     write(ANDROID_RES / 'drawable/ic_tab_add.xml', android_disc())
     print('written: iOS Tab*.imageset, Android ic_tab_*.xml')
 

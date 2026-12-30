@@ -72,7 +72,7 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame([32], $facts['scrolls']['longField'], 'a long field: up only until its top reaches the top of what is left');
     }
 
-    public function testOtherFormsAndWebModalsAreLeftAlone(): void
+    public function testAFieldWithMorePageBelowItAndWebModalsAreLeftAlone(): void
     {
         $facts = $this->scenario('ignored');
 
@@ -183,6 +183,19 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame(['calc(var(--header-height, 0px) + 8px)'], $facts['marginsOfAHighField'], 'a high field: the room goes to the list');
     }
 
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testWithTheSwitchTheListEndsInsideARowAndBothAppsKeepTheWordsWithAnX(bool $ios): void
+    {
+        $facts = $this->scenario('page-picker', keep: $ios, fills: true);
+
+        self::assertSame(['calc(var(--header-height, 0px) + 34px)'], $facts['margins']);
+        self::assertSame('249px', $facts['listHeight'], 'of 266 px: four rows and a bit less than half of the fifth');
+        self::assertSame(['Close'], $facts['closes'], 'one, however often the list is measured');
+        self::assertSame(0, $facts['closesOfAHighField'], 'without the words there is no place for it');
+        self::assertSame([], $this->scenario('page-picker', keep: $ios)['closes']);
+    }
+
     public function testTheBrandListOfASmallIPhoneIsShorterInsteadOfUnderTheKeyboard(): void
     {
         self::assertSame('111px', $this->scenario('page-picker', size: [510, 265], help: 58)['listHeight'], 'three rows over their help line');
@@ -256,6 +269,32 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame([22], $facts['scrolls'], '14 px under the bar and 8 px of air');
         self::assertSame([], $facts['docked'], 'a bar on the keyboard and a conversation stand there by themselves');
         self::assertSame([], $this->scenario('text', keep: false)['scrolls'], 'Android: its shell moves the field');
+    }
+
+    public function testTheLastFieldOfAPageComesUpWhereThePageEndsTooEarly(): void
+    {
+        $facts = $this->scenario('last-field');
+
+        // At 555-603 of the screen, 362 px are left: its end to 8 px above the bar
+        self::assertSame(['scrolls' => [249], 'bottom' => 354, 'room' => 313, 'glides' => [325], 'roomAfter' => null], $facts['last'], 'one move up, one glide back to the end of the page');
+        self::assertSame($facts['last'], $facts['wordsNotShown'], 'a sentence that is not shown takes no room');
+        self::assertIsArray($facts['words']);
+        self::assertSame([[274], 329], [$facts['words']['scrolls'], $facts['words']['bottom']], 'the sentence under it (21 px, 4 px below) comes up with it, in the same move');
+        self::assertSame($facts['words'], $facts['lateViewport'], 'the same way is not scrolled twice while the viewport still tells its old place');
+        self::assertIsArray($facts['longWords']);
+        self::assertSame([[307], 56], [$facts['longWords']['scrolls'], $facts['longWords']['bottom']], 'words longer than what is left: up only until the top of the field reaches the top');
+
+        self::assertIsArray($facts['higher']);
+        self::assertSame([[], null], [$facts['higher']['scrolls'], $facts['higher']['room']], 'the page goes on below: WebKit brings the field up');
+
+        foreach (['fixed', 'dialog'] as $notOfThePage) {
+            self::assertIsArray($facts[$notOfThePage]);
+            self::assertSame([[], null], [$facts[$notOfThePage]['scrolls'], $facts[$notOfThePage]['room']], $notOfThePage . ': the page behind it stays');
+        }
+
+        $android = $this->scenario('last-field', keep: false)['last'];
+        self::assertIsArray($android);
+        self::assertSame([[], null], [$android['scrolls'], $android['room']], 'Android: its shell moves the field');
     }
 
     public function testOnAndroidAPickerGoesToTheTopAsBefore(): void
@@ -353,14 +392,14 @@ final class NativeKeyboardKeepScriptTest extends TestCase
      * @param list<array{room: int, rows: int, card: bool}> $lists
      * @return array<string, mixed>
      */
-    private function scenario(string $scenario, bool $keep = true, null|array $size = null, int $help = 0, array $lists = []): array
+    private function scenario(string $scenario, bool $keep = true, null|array $size = null, int $help = 0, array $lists = [], bool $fills = false): array
     {
         $node = new ExecutableFinder()->find('node');
 
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/native-keyboard-keep-harness.mjs']);
-        $process->setInput(json_encode(['scenario' => $scenario, 'keep' => $keep, 'size' => $size, 'help' => $help, 'lists' => $lists], JSON_THROW_ON_ERROR));
+        $process->setInput(json_encode(['scenario' => $scenario, 'keep' => $keep, 'size' => $size, 'help' => $help, 'lists' => $lists, 'fills' => $fills], JSON_THROW_ON_ERROR));
         $process->setTimeout(90);
         $process->mustRun();
 

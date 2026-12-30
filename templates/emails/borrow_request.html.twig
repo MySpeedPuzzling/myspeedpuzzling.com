@@ -5,6 +5,8 @@
    The card layout (docs/features/transactional-emails.md "Card layout"): the ask with its puzzles, then the answer. #}
 {# A club's ask (organizationName set) goes to every member of the organization's team (organization-collections.md O14) #}
 {% set club = organizationName|default(null) %}
+{# Or to a librarian of its collection, with the puzzles asked for from it alone (O30) #}
+{% set as_librarian = asLibrarian|default(false) %}
 {% set preheader = 'borrow_request.preheader'|trans %}
 {% set header_link = answerUrl %}
 {% set header_link_label = 'borrow_request.answer'|trans %}
@@ -32,7 +34,7 @@
     {{ card_close }}
 
     {{ card_open }}
-        <p style="-webkit-hyphens: none; hyphens: none; margin: 0 0 18px 0; Margin: 0 0 18px 0; line-height: 1.5;">{{ (club is not null ? 'borrow_request.club_how_to_answer' : 'borrow_request.how_to_answer')|trans }}</p>
+        <p style="-webkit-hyphens: none; hyphens: none; margin: 0 0 18px 0; Margin: 0 0 18px 0; line-height: 1.5;">{{ (as_librarian ? 'borrow_request.librarian_how_to_answer' : (club is not null ? 'borrow_request.club_how_to_answer' : 'borrow_request.how_to_answer'))|trans({'%organization%': club, '%asker%': askerName}) }}</p>
         <center style="min-width: 0;">
             <button href="{{ answerUrl }}">{{ 'borrow_request.answer'|trans }}</button>
         </center>

@@ -17,7 +17,7 @@ A new chart takes the first row: the controller already does ticks, tooltips, th
 
 - **You are coral, the one you are compared with is indigo** (another player, all solvers, your usual), the rest of a line-up grey.
   On a puzzle's times you are the red bar with the word "You", first tries blue, repeats light coral, the median a dashed line.
-- **"You" is one coral in every chart**: `ChartColour::You` (`$chart-you` for a legend), 3.9 to 1 on white. The brand's own coral has 2.8, too
+- **"You" is one coral in every chart** (purple in the purple dark look; the soft ground of the same line is `ChartColour::ownArea()`): `ChartColour::You` (`$chart-you` for a legend), 3.9 to 1 on white. The brand's own coral has 2.8, too
   little for a thin line. It is for charts only: a button or a pill keeps the brand's coral.
 - Never the colour alone: a legend, a word at the line or a dashed line says it too.
 - A colour that is another one in the dark look is a name (`ChartColour::Grid->value`), never a typed grey: [dark.md](dark.md#charts).

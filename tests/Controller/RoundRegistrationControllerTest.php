@@ -457,7 +457,8 @@ final class RoundRegistrationControllerTest extends WebTestCase
         $form = $crawler->filter('select[name="participant_id"]')->closest('form')?->form() ?? self::fail('No form');
         $form['participant_id'] = '018d0005-0000-0000-0000-0000000000b2';
         $browser->submit($form);
-        self::assertResponseRedirects($join, 303);
+        // The page again with the name they picked: it says what taking over this one means
+        self::assertResponseRedirects($join . '?participant=018d0005-0000-0000-0000-0000000000b2', 303);
         $form['release_paid'] = '1';
         $browser->submit($form);
         self::assertSame(PlayerFixture::PLAYER_ADMIN, $database->fetchOne("SELECT player_id FROM competition_participant WHERE id = '018d0005-0000-0000-0000-0000000000b2'"));

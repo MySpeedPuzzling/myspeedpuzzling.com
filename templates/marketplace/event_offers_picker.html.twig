@@ -92,10 +92,14 @@
                                            data-action="change->event-offers-picker#update"
                                            {% if choice.bringing %}checked{% endif %}>
 
-                                    {% set count %}{{ 'pieces_count'|trans({'%count%': choice.piecesCount})|raw }}{% endset %}
+                                    {% set box = choice.box %}
+                                    {% set count %}{% if box is null %}{{ 'pieces_count'|trans({'%count%': choice.piecesCount})|raw }}{% endif %}{% endset %}
                                     <span class="puzzle-rows-compact puzzle-rows-compact-whole event-offers-picker-puzzle{{ choice.reserved ? ' event-offers-picker-puzzle--reserved' }}">
                                         {{ include('puzzle/_row_compact.html.twig', {
                                             puzzle_id: choice.puzzleId,
+                                            picture: box is null ? null : include('puzzle/_box_mini.html.twig', {box: box, whole: true}, with_context = false),
+                                            lead: box is null ? null : include('puzzle/_box_lead.html.twig'),
+                                            under_name: box is null ? null : include('marketplace/_offer_box_facts.html.twig', {box: box}, with_context = false),
                                             link: false,
                                             name: choice.puzzleName,
                                             image: choice.image,

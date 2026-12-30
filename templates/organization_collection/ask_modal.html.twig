@@ -1,7 +1,7 @@
 {#
     "Ask to borrow" a puzzle of an organization's collection (AskOrganizationToLendController, organization-collections.md
     O14). Sent from the window: it closes and the list under it stays at the row; what can not be asked for is said in the window. Variables: puzzle, collection_id,
-    organization_name, send_id, return_url (null|string: the wishlist it was opened from),
+    organization_name, librarians_read (bool: the collection's librarians read the request beside the team, O30), send_id, return_url (null|string: the wishlist it was opened from),
     note (what was typed), error (null|string: why it was not sent)
 #}
 <turbo-frame id="modal-frame">
@@ -12,11 +12,13 @@
 
     <div class="modal-body">
         <p class="fw-semibold mb-1">{{ puzzle.puzzleName }}</p>
-        <p class="small text-muted mb-3">{{ 'organization_collection.ask.lead'|trans({'%organization%': organization_name}) }}</p>
+        <p class="small text-muted mb-3">{{ (librarians_read ? 'organization_collection.ask.lead_librarians' : 'organization_collection.ask.lead')|trans({'%organization%': organization_name}) }}</p>
 
         <form method="post" action="{{ path('organization_collection_ask', {collectionId: collection_id, puzzleId: puzzle.puzzleId, return: return_url}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('organization_collection_ask') }}">
             <input type="hidden" name="sendId" value="{{ send_id }}">
+            {# What the sentence above told the asker #}
+            {% if librarians_read %}<input type="hidden" name="librariansRead" value="1">{% endif %}
             <div class="field">
                 {{ include('form/_label.html.twig', {words: 'organization_collection.ask.note'|trans, for: 'ask-note', mark: 'optional'}, with_context: false) }}
                 <textarea class="form-control" id="ask-note" name="note" rows="3" maxlength="200">{{ note }}</textarea>

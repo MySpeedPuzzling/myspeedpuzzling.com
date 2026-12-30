@@ -12,10 +12,11 @@ readonly final class SoldSwappedItemOverview
 {
     public function __construct(
         public string $soldSwappedItemId,
-        public string $puzzleId,
+        // Null = a whole box: `puzzleName` is its name, the rest is in `box`
+        public null|string $puzzleId,
         public string $puzzleName,
         public null|string $puzzleIdentificationNumber,
-        public int $piecesCount,
+        public null|int $piecesCount,
         public null|string $manufacturerName,
         public null|string $image,
         public null|float $imageRatio,
@@ -24,6 +25,7 @@ readonly final class SoldSwappedItemOverview
         public null|string $currency,
         public null|HistoryPerson $buyer,
         public DateTimeImmutable $soldAt,
+        public null|OfferedBox $box = null,
     ) {
     }
 

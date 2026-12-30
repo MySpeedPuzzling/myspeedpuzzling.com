@@ -163,7 +163,7 @@ readonly final class RegistrationOwnQuestions
             }
 
             $current = $participant->ownAnswerTo($entity);
-            $answer = $question->read($sent->to($id), $current->optionIds);
+            $answer = $question->read($sent->to($id), $current);
 
             if ($answer instanceof RegistrationQuestionRefusal) {
                 $refusals[$id] = $answer;
@@ -193,7 +193,7 @@ readonly final class RegistrationOwnQuestions
      */
     private static function asKept(RegistrationQuestion $question, RegistrationOwnAnswer $shown, RegistrationOwnAnswer $current): RegistrationOwnAnswer
     {
-        $read = $question->read($shown, $current->optionIds);
+        $read = $question->read($shown, $current);
 
         return $read instanceof RegistrationOwnAnswer ? $read : $shown;
     }

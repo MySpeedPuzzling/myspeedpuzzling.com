@@ -1,0 +1,28 @@
+{% extends 'registration_questions/_layout.html.twig' %}
+
+{# "What do you want to ask?" (ChooseRegistrationQuestionController): `usual`, `more` (list<RegistrationQuestionIdea>), `too_many` (string|null) = why there is no room for one more #}
+
+{% set page_title = 'registration_question.start.title'|trans %}
+
+{% macro ideas(ideas, competition) %}
+    {% for idea in ideas %}{{ include('event_manage/_link_row.html.twig', {icon: idea.icon, name: idea.labelKey|trans, value: idea.useKey|trans, unset: true, url: path('add_registration_question', {competitionId: competition.id, idea: idea.value}), attr: 'data-question-idea'}, with_context: false) }}{% endfor %}
+{% endmacro %}
+
+{% block event_content %}
+    <div class="mng-narrow">
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'registration_question.start.help'|trans}, with_context: false) }}
+        {% if too_many is null %}
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list">
+                    {{ _self.ideas(usual, competition) }}
+                    {{ include('event_manage/_link_row.html.twig', {icon: 'edit', label: 'registration_question.start.own', value: 'registration_question.start.own_help'|trans, unset: true, url: path('add_registration_question', {competitionId: competition.id}), attr: 'data-question-own'}, with_context: false) }}
+                </ul>
+            </div>
+            {% embed '_fold.html.twig' with {fold: {title: 'registration_question.start.more'|trans, count: more|length, card: true, wide: true, class: 'mng-card-fold mng-card-fold--list'}, more: more, competition: competition} only %}
+                {% block body %}<ul class="mng-list">{% from 'registration_questions/choose.html.twig' import ideas %}{{ ideas(more, competition) }}</ul>{% endblock %}
+            {% endembed %}
+        {% else %}
+            {{ include('organizer/_notice.html.twig', {title: too_many}, with_context: false) }}
+        {% endif %}
+    </div>
+{% endblock %}

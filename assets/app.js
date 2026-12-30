@@ -43,6 +43,7 @@ import './turbo-stream-actions.js'
 import { installQuestion } from './question.js';
 import { installWindowKeyboard } from './window_keyboard.js';
 import { installPhoneBar } from './phone_bar.js';
+import { installListOverKeyboard } from './list_over_keyboard.js';
 import { installPhoneMenu } from './phone_menu.js';
 import { installKeptWords } from './kept_words.js';
 import { installSending } from './sending.js';
@@ -63,13 +64,15 @@ installPunctuationSearch();
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
 import { leftLiveEntryCleanup } from './live_entry_device.js';
 import { installAnchorAfterForm } from './anchor_after_form.js';
+import { installRefusedForms } from './refused_form.js';
 import { installBackOnTheWeb } from './back_in_place.js';
 import { keepEntryOverReload } from './entry_over_reload.js';
 import { installErrorPage } from './error_page.js';
 import { installHeldRow } from './held_row.js';
 import { installKeptRows } from './kept_rows.js';
-import { installRememberedResults } from './remembered_results.js';
+import { installRememberedLists } from './remembered_lists.js';
 import { installStayInPlace } from './stay_in_place.js';
+import { installTrackedParts } from './tracked_parts.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativeBackAddress } from './native_back_address.js';
@@ -122,6 +125,8 @@ installQuestion(Turbo);
 // The end of a window above a phone browser's keyboard
 installWindowKeyboard();
 installPhoneBar();
+// The list under a field goes down to the keyboard, its field to the top of the page
+installListOverKeyboard();
 installPhoneMenu();
 // The lists behind ⋯: from the bottom on a phone (action_list.js)
 installActionLists(Dropdown);
@@ -148,7 +153,7 @@ installFormSetAside(Turbo.session, app);
 
 // A list opened with "Show more" comes back as long as it was, in the apps too: that tap drops their kept copy (kept_rows.js)
 installKeptRows(Turbo.session);
-installRememberedResults(Turbo.session);
+installRememberedLists(Turbo.session);
 
 // A page loaded again after a change in a window over it stays in its place (stay_in_place.js)
 installStayInPlace(Turbo.session);
@@ -156,6 +161,12 @@ installHeldRow();
 
 // A form that leads to a place on a page (`#hidden-results`) opens it there (anchor_after_form.js)
 installAnchorAfterForm();
+
+// A page that Turbo loads twice, because its sheets are other ones, keeps its one-time message (tracked_parts.js)
+installTrackedParts(Turbo.session);
+
+// A refused form shows its topmost mistake
+installRefusedForms();
 
 // After Turbo morph/render, cached images lose the "loaded" class.
 // Re-check all lazy images and mark already-complete ones as loaded.

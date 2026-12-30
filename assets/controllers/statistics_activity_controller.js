@@ -98,8 +98,8 @@ export default class extends Controller {
         if (this.chart) {
             this.chart.data.labels = data.labels;
             this.chart.data.datasets[0].data = values;
-            this.chart.data.datasets[0].backgroundColor = this.colors(CORAL);
-            this.chart.data.datasets[0].hoverBackgroundColor = this.colors(CORAL_HOVER);
+            this.chart.data.datasets[0].backgroundColor = this.colors(chartColour('own') || CORAL);
+            this.chart.data.datasets[0].hoverBackgroundColor = this.colors(chartColour('own-edge') || CORAL_HOVER);
             this.chart.options.scales.y.ticks.callback = this.tickFormatter();
             this.chart.update(prefersReducedMotion() ? 'none' : undefined);
 
@@ -112,8 +112,8 @@ export default class extends Controller {
                 labels: data.labels,
                 datasets: [{
                     data: values,
-                    backgroundColor: this.colors(CORAL),
-                    hoverBackgroundColor: this.colors(CORAL_HOVER),
+                    backgroundColor: this.colors(chartColour('own') || CORAL),
+                    hoverBackgroundColor: this.colors(chartColour('own-edge') || CORAL_HOVER),
                     borderRadius: { topLeft: 4, topRight: 4 },
                     borderSkipped: 'bottom',
                     maxBarThickness: 28,

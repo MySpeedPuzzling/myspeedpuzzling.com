@@ -1,8 +1,8 @@
 import { ownIconHtml } from './own_icon.js';
 
-// The "add it as new" row of the brand and puzzle pickers, Tom Select's `option_create`. A card of its own - it used to
+// The "add it as new" row of every picker that can add something, Tom Select's `option_create`. A card of its own - it used to
 // be a grey line that read like a hint, and players searched for a way to add a puzzle right past it. It stands below
-// the real matches (realMatchesFirst). `label` is "Add as a new puzzle" / "Add as a new brand", `input` what the player
+// the real matches (realMatchesFirst). `label` is "Add as a new puzzle" / "Add as a guest", `input` what the player
 // typed (escaped here).
 export const renderCreateOption = (label, input, escape) => `<div class="create create--new">`
     + `<span class="create__icon" aria-hidden="true">${ownIconHtml('plus')}</span>`
@@ -121,7 +121,44 @@ const fitToRoom = (tomSelect) => {
     tomSelect.hook('after', 'refreshOptions', fit);
 };
 
-// Every picker that can add something new (Jan, 2026-12-04, brands and puzzles; collections and people since): the real matches first, the first of them highlighted, so a tap at the
+// Before anything is measured: the list has its final rows
+const putSameNameFirst = (tomSelect, sameName) => {
+    let before = null;
+    let lastTyped = '';
+
+    tomSelect.hook('before', 'refreshOptions', () => {
+        before = tomSelect.activeOption;
+    });
+    tomSelect.hook('after', 'refreshOptions', () => {
+        const content = tomSelect.dropdown_content;
+        const typed = tomSelect.inputValue();
+        const isNewText = typed !== lastTyped;
+        lastTyped = typed;
+        const { brand, all } = sameName(typed);
+        // Also one the search left out, or one beyond the list's end
+        const rows = all.map((value) => tomSelect.getOption(value, true)).filter(Boolean);
+        tomSelect.dropdown.classList.toggle('has-that-name', brand !== null && rows.length > 0);
+
+        if (rows.length === 0) {
+            return;
+        }
+
+        content.querySelector(':scope > .no-results')?.remove();
+        content.prepend(...rows);
+
+        if (brand !== null) {
+            content.querySelector(':scope > .create')?.remove();
+        }
+
+        // Not under the arrows of somebody who went on to another row
+        if (isNewText || tomSelect.activeOption !== before || !content.contains(tomSelect.activeOption)) {
+            tomSelect.setActiveOption(rows[0]);
+            tomSelect.scroll(0, 'auto');
+        }
+    });
+};
+
+// Every picker that can add something new (Jan, 2026-12-04, brands and puzzles; collections, people and artists since): the real matches first, the first of them highlighted, so a tap at the
 // top or Enter picks an existing puzzle; "Add as a new …" is the last row - on top it was the easy tap that created a
 // duplicate. Without any match it stays the only row (and so the highlighted one). Tom Select always puts the row first
 // and highlights the row after it (`addPrecedence` false); this moves it to the end once the list is built, nothing
@@ -130,12 +167,21 @@ const fitToRoom = (tomSelect) => {
 // (`refreshThrottle`), and a quick "flower⏎" met the list from before the typing and picked its first puzzle. Only Enter
 // does it - building the list on every keystroke cost ~80 ms on a 6x slowed CPU for Ravensburger's 6,000 puzzles.
 // Covered by tests/TomSelectCreateOptionScriptTest.php.
-export const realMatchesFirst = (tomSelect) => {
+//
+// `sameName` (brands: sameBrandName()) = what is there under the typed name: {brand, all}. It stands first and highlighted, whatever the
+// search made of it, and with a `brand` nothing is offered to add. Only the row goes: `createFilter` would also keep a left field from
+// taking that brand, and what was typed would be lost.
+export const realMatchesFirst = (tomSelect, sameName = null) => {
     if (!tomSelect || tomSelect.realMatchesFirst === true) {
         return;
     }
 
     tomSelect.realMatchesFirst = true;
+
+    if (sameName !== null) {
+        putSameNameFirst(tomSelect, sameName);
+    }
+
     // The card sticks to the bottom of the list (_tom-select.scss, `ts-create-last`): always in view without scrolling
     tomSelect.wrapper?.classList.add('ts-create-last');
     fitToRoom(tomSelect);

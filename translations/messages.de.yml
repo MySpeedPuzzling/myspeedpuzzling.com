@@ -216,6 +216,22 @@ sending:
     connect_link: "Mit deinem Profil verknüpfen"
     league_night: "Dieser Abend zählt in %league% nach den Regeln der Liga."
     league_table: "Zur Ligatabelle"
+    own:
+      title: "Deine offiziellen Zeiten"
+      card: "{1}1 deiner Zeiten ist noch nicht in deinem Profil.|[0,Inf[%count% deiner Zeiten sind noch nicht in deinem Profil."
+      card_action: "Zeiten ansehen"
+      line_time: "Deine offizielle Zeit:"
+      line_result: "Dein offizielles Ergebnis:"
+      line_several: "Deine offiziellen Zeiten:"
+      not_listed: "Zeiten, die schon in deinem Profil und ihrer Runde zugeordnet sind, stehen hier nicht."
+      maybe_same: "Aus den Tagen dieser Veranstaltung hast du bei diesem Puzzle schon %time%. Ist es dasselbe Ergebnis, verknüpfe es."
+      maybe_same_untimed: "Aus den Tagen dieser Veranstaltung hast du bei diesem Puzzle schon ein Ergebnis ohne Zeit. Ist es dasselbe Ergebnis, verknüpfe es."
+      link: "Verknüpfen"
+      all_added: "Alle deine Zeiten sind in deinem Profil"
+      none: "Hier gibt es noch keine offiziellen Zeiten von dir"
+      none_text: "Sie erscheinen hier, sobald die Ergebnisse veröffentlicht sind und du mit deinem Namen verbunden bist."
+      event_page: "Zur Veranstaltungsseite"
+      with: "mit %names%"
   challenge:
     nav_label: "Rangliste"
     overall: "Ganze Runde"
@@ -1486,6 +1502,8 @@ competition_referees:
     "remove_question": "Die Schachtel %box% mit allen Puzzles darin von deiner Verkauf/Tausch-Liste entfernen? Preis, Zustand und Fotos des Angebots gehen mit. Offene Anfragen werden geschlossen; wer gefragt oder geschrieben hat, bekommt Bescheid."
     "removed": "Die Schachtel wurde von deiner Verkauf/Tausch-Liste entfernt."
     "available_again": "Die Schachtel ist nicht mehr reserviert und wieder verfügbar."
+    "whole_box": "die ganze Schachtel %box%"
+    "whole_box_for": "%price% für die ganze Schachtel %box%"
     "sold":
       "remove": "Puzzles auch aus meiner Sammlung entfernen"
       "remove_help": "Kommentare, deine eigenen Felder und Fotos bleiben in „Ehemalige Puzzles“ (Meine Daten) erhalten. Schalte es aus, wenn du die Puzzles noch hast."
@@ -1517,6 +1535,15 @@ competition_referees:
     "check":
       "text": "Ist das das richtige Bild?"
       "go": "Prüfen"
+    "same":
+      "taken": "Dieser Barcode gehört schon zu einem anderen Puzzle."
+      "taken_several": "Dieser Barcode gehört schon zu anderen Puzzles."
+      "ask": "Ist es dasselbe Puzzle?"
+      "ask_several": "Ist es eines davon?"
+      "yes": "Ja, dasselbe"
+      "no": "Nein, ein anderes"
+      "no_several": "Nein, keines davon"
+      "scan_again": "Noch einmal scannen"
   "moderation":
     "heading": "Moderation"
     "edit": "Puzzle bearbeiten"
@@ -3530,7 +3557,7 @@ badges:
     <ul>
         <li><strong>Teilnehmer:</strong> Sie können sich einer Veranstaltung selbst anschließen, oder die Veranstalter fügen Sie hinzu – auch wenn Sie kein Konto bei uns haben, zum Beispiel aus ihrer Liste der Anmeldungen. Sie tragen Ihren Namen und Ihr Land ein, die Runden, Paare oder Teams, in denen Sie sind, Ihren Tisch und den Stand Ihrer Anmeldung (angemeldet, auf der Warteliste, bezahlt – laut Bestätigung des Veranstalters, vor Ort eingecheckt). Startgebühren verarbeiten wir nie.</li>
         <li><strong>Anmeldung ohne Konto:</strong> Wenn die Veranstalter es erlauben, können Sie sich mit Ihrem Namen und Ihrer E-Mail-Adresse anmelden; Ihr Land ist freiwillig. Wir schicken Ihnen einen Link, und Sie sind angemeldet, sobald Sie ihn öffnen und bestätigen. Eine Anfrage, die niemand innerhalb von 24 Stunden bestätigt, wird gelöscht. Wir verwenden die Adresse nur für E-Mails zu dieser Anmeldung (auch für die Einladung der Veranstalter, sie mit einem Konto zu verbinden), um Sie als dieselbe Person zu erkennen, wenn die Veranstaltung für eine Liga oder Rangliste zählt (die Adresse wird dort nie angezeigt), und, wenn Sie ein Konto mit derselben bestätigten Adresse haben, um Ihnen dort die Verbindung anzubieten. Die Adresse sehen die Veranstalter, und auch wir als Betreiber der Website können sie sehen; sonst niemand. Sobald Sie einen Platz haben, stehen Ihr Name und Ihr Land in der öffentlichen Teilnehmerliste der Veranstaltung; solange Sie nur auf einen warten, nicht. Wer den Link hat, kann die Anmeldung ansehen, ändern und stornieren oder mit einem Konto verbinden. Über den Link lässt sie sich nicht mehr ändern, sobald die Veranstalter den Eintrag übernehmen, er ein Ergebnis hat oder ein Konto ihn verwaltet. Wenn Sie stornieren, entfernen wir Ihre Adresse sofort aus der Anmeldung; die Veranstalter sehen weiterhin Ihren Namen, Ihr Land und das Datum einer Zahlung. Sonst entfernen wir die Adresse 60 Tage nach dem letzten Tag der Veranstaltung. Hat die Veranstaltung kein Datum mehr, entfernen wir sie 12 Monate nach Ihrer Bestätigung oder 60 Tage nach ihrer letzten Runde, falls das später ist. In jedem Fall bewahren wir Kopien der E-Mails an Sie, in denen Ihre Adresse steht, 90 Tage auf (Abschnitt 23). Wenn Sie die E-Mail mit dem Link als Spam markieren, behalten wir die Adresse auf einer Liste, damit wir ihr keine solchen E-Mails mehr schicken.</li>
-        <li><strong>Was Veranstalter noch abfragen können:</strong> Bei manchen Veranstaltungen wird bei der Anmeldung auch nach einer Telefonnummer gefragt, mit oder ohne Konto. Die Veranstalter sehen sie, und auch wir als Betreiber der Website können sie sehen; auf den Seiten der Veranstaltung wird sie nicht angezeigt. Wir entfernen sie sofort, wenn Sie stornieren, sonst 60 Tage nach dem letzten Tag der Veranstaltung. Hat die Veranstaltung kein Datum mehr, entfernen wir sie 12 Monate nach Ihrer Anmeldung oder 60 Tage nach der letzten Runde, falls das später ist. Die Veranstalter können einen eigenen Text dazu ergänzen, was sie mit Ihren Daten machen, und Sie bei der Anmeldung mit oder ohne Konto bestätigen lassen, dass Sie ihn gelesen haben; wir speichern, wann Sie das bestätigt haben.</li>
+        <li><strong>Was Veranstalter noch abfragen können:</strong> Bei manchen Veranstaltungen wird bei der Anmeldung auch nach einer Telefonnummer gefragt, mit oder ohne Konto. Die Veranstalter sehen sie, und auch wir als Betreiber der Website können sie sehen; auf den Seiten der Veranstaltung wird sie nicht angezeigt. Wir entfernen sie sofort, wenn Sie stornieren, sonst 60 Tage nach dem letzten Tag der Veranstaltung. Hat die Veranstaltung kein Datum mehr, entfernen wir sie 12 Monate nach Ihrer Anmeldung oder 60 Tage nach der letzten Runde, falls das später ist. Bei manchen Veranstaltungen stellen die Veranstalter auch eigene Fragen, zum Beispiel nach dem Namen Ihres Teams oder Partners. Nur die Veranstalter sehen Ihre Antworten, und auch wir als Betreiber der Website können sie sehen. Nennen Sie in einer Antwort jemand anderen, sehen die Veranstalter auch diesen Namen. Sie können Ihre Antworten auf der Seite Ihrer Anmeldung bis zu dem Tag ändern, den die Veranstalter festlegen, spätestens bis zum Beginn der Veranstaltung. Wir entfernen die Antworten nach derselben Regel wie die Telefonnummer. Die Veranstalter können einen eigenen Text dazu ergänzen, was sie mit Ihren Daten machen, und Sie bei der Anmeldung mit oder ohne Konto bestätigen lassen, dass Sie ihn gelesen haben; wir speichern, wann Sie das bestätigt haben.</li>
         <li><strong>Öffentlich:</strong> Sobald die Veranstaltung veröffentlicht ist, werden ihre Teilnehmer (Name, Land und Runden) und die offiziellen Ergebnisse ihrer Runden auf ihren Seiten angezeigt; die Veranstalter können sie auch auf Bildschirmen vor Ort und in Einblendungen ihrer eigenen Übertragung zeigen. Die öffentlichen Analyseseiten der Veranstaltung, gedacht für Kommentatoren, können außerdem die Statistiken, die Wertung und die vorhergesagten Zeiten eines Teilnehmers zeigen – nie bei einem privaten Profil, und keine vorhergesagten Zeiten, wenn Sie diese in Ihren Einstellungen ausgeschaltet haben.</li>
         <li><strong>Ligen:</strong> Ein Veranstalter kann Veranstaltungen zu einer Liga verbinden. Sobald sie veröffentlicht ist, zeigt ihre Seite allen die Teams, ihre Mitglieder und die Tabelle, und dieselbe Tabelle kann auch auf anderen Websites angezeigt werden.</li>
         <li><strong>Nur die Veranstalter sehen:</strong> ihre private Notiz zu einem Teilnehmer und eine E-Mail-Adresse, die sie für einen Teilnehmer eintragen. Diese Adresse verwenden wir nur, um die Person einzuladen, den Eintrag mit einem Konto auf MySpeedPuzzling zu verbinden – höchstens einmal am Tag, mit einem Link, mit dem sie weitere Einladungen zu dieser Veranstaltung ablehnen kann – und um dieselbe Person zu erkennen, wenn die Veranstaltung für eine Liga oder Rangliste zählt (die Adresse wird dort nie angezeigt). Wir löschen sie automatisch 60 Tage nach dem letzten Tag der Veranstaltung (Kopien der gesendeten Einladungen bewahren wir 90 Tage auf, Abschnitt 23). Wenn Sie darum bitten, mit einem Eintrag verbunden zu werden, sehen die Veranstalter Ihren öffentlichen Namen und Ihren Spielercode, auch wenn Ihr Profil privat ist.</li>
@@ -4228,7 +4255,7 @@ badges:
     "button": "Als reserviert markieren"
     "confirm": "Reservierung bestätigen"
     "reserved_for_input": "Reserviert für"
-    "reserved_for_input_help": "Gib den Spielercode (z.B. #ABC123) oder Namen ein. Leer lassen, wenn unbekannt."
+    "reserved_for_input_help": "Gib den Spielercode (z.B. #ABC123) oder Namen ein. Leer lassen, wenn unbekannt. Einen Namen, den du hier einträgst, siehst nur du. Ein ausgewählter Spieler sieht „Für dich reserviert“."
     "reserved_for_input_placeholder": "#ABC123 oder Name..."
     "title": "Als reserviert markieren"
   "on_marketplace": "Auf dem Marktplatz"
@@ -4709,6 +4736,7 @@ badges:
   "ignored_notice": "Diese Konversationsanfrage wurde ignoriert."
   "ignored_status": "Ignoriert"
   "interested_in_puzzle": "%name% interessiert sich für dein Puzzle"
+  "interested_in_box": "%name% interessiert sich für deine Schachtel"
   "jump_to_latest": "Zur neuesten Nachricht"
   "max_characters": "Maximal 2000 Zeichen."
   "message_empty": "Die Nachricht darf nicht leer sein."
@@ -4760,6 +4788,20 @@ badges:
     "listing_sold_to_this_puzzler": "Du hast dieses Puzzle an diesen Puzzler verkauft/getauscht."
     "listing_sold_to_you": "Dieses Puzzle wurde an dich verkauft/getauscht."
     "listing_removed": "Dieses Angebot wurde vom Verkäufer entfernt."
+    "box":
+      "listing_reserved_for_you": "Diese Schachtel wurde für dich reserviert."
+      "listing_reserved_for_this_puzzler": "Diese Schachtel wurde für diesen Puzzler reserviert."
+      "listing_reserved_for_someone_else": "Diese Schachtel wurde für jemand anderen reserviert."
+      "listing_reserved": "Diese Schachtel wurde reserviert."
+      "listing_reservation_removed": "Diese Schachtel ist nicht mehr reserviert und wieder verfügbar."
+      "listing_sold_to_you": "Diese Schachtel wurde an dich verkauft/getauscht."
+      "listing_sold_to_this_puzzler": "Du hast diese Schachtel an diesen Puzzler verkauft/getauscht."
+      "listing_sold_to_someone_else": "Diese Schachtel wurde an jemand anderen verkauft/getauscht."
+      "listing_sold": "Diese Schachtel wurde an jemand anderen verkauft/getauscht."
+      "preview":
+        "listing_reserved": "Schachtel wurde reserviert"
+        "listing_reservation_removed": "Schachtel ist wieder verfügbar"
+        "listing_sold": "Schachtel wurde verkauft/getauscht"
     "preview":
       "listing_reservation_removed": "Puzzle ist wieder verfügbar"
       "listing_reserved": "Puzzle wurde reserviert"
@@ -6255,8 +6297,11 @@ registration_question:
     not_known_yet: "Weiß ich noch nicht"
     added: "{1}Unten steht 1 weitere Frage|[0,Inf[Unten stehen %count% weitere Fragen"
     for_rounds: "Für: %rounds%."
+    at_most: "Höchstens %limit%."
     preset:
         shirt_size: "T-Shirt-Größe"
+        shirt_size_list: "Größen"
+        shirt_size_change: "Größen ändern"
     pair:
         heading: "Dein Paar in „%round%“"
         add_name: "Namen für euer Paar hinzufügen"
@@ -6271,6 +6316,174 @@ registration_question:
         placeholder: "Vor- und Nachname"
         number: "Person %number%"
         more: "Weitere Personen hinzufügen"
+    # The organiser's pages
+    kind:
+        one_of_list: "Eine Antwort aus deiner Liste"
+        several_of_list: "Mehrere Antworten aus deiner Liste"
+        yes_no: "Ja oder Nein"
+        number: "Eine Zahl"
+        short_text: "Ein kurzer Text"
+        long_text: "Ein längerer Text"
+    form:
+        title_new: "Neue Frage"
+        title_edit: "Deine Frage"
+        label: "Deine Frage"
+        label_help: "Schreib sie in der Sprache deiner Teilnehmenden. Wir übersetzen sie nicht."
+        never_ask: "Bitte frag nicht nach Gesundheit, Allergien oder Ausweisnummern. Darüber können dir die Leute schreiben."
+        help: "Erklärung"
+        help_help: "Sie steht unter dem Feld."
+        kind: "Wie antworten die Leute?"
+        kind_help: "Das lässt sich nicht mehr ändern, wenn die Frage gespeichert ist."
+        who: "Wer wird gefragt?"
+        everybody: "Alle, die sich anmelden"
+        some_rounds: "Nur Leute in bestimmten Runden"
+        which_rounds: "Runden"
+        required: "Muss beantwortet werden"
+        required_help: "Ohne Antwort kann sich niemand anmelden. Wer schon angemeldet ist, behält den Platz."
+        may_stay_open: "„Weiß ich noch nicht“ ist auch eine Antwort"
+        may_stay_open_help: "Sie können die Antwort später auf der Seite ihrer Anmeldung nachtragen."
+        answered: "{1}1 Person hat schon geantwortet.|[0,Inf[%count% Personen haben schon geantwortet."
+        answered_help: "Ändere nur die Formulierung, nicht die Bedeutung."
+        save: "Frage speichern"
+        put_aside: "Nicht mehr fragen"
+        put_aside_help: "Die Antworten bleiben. Du kannst sie später wieder stellen."
+        ready_made: "Alle sehen diese Frage in ihrer eigenen Sprache."
+        options: "Deine Liste"
+        option: "Antwort"
+        add_option: "Antwort hinzufügen"
+        remove_option: "Entfernen"
+        change_order: "Reihenfolge ändern"
+        order_done: "Fertig"
+        option_moved: "„%option%“ ist jetzt Nummer %position% von %count%."
+        option_chosen: "{1}1 Person hat das gewählt|[0,Inf[%count% Personen haben das gewählt"
+        options_help: "Was du entfernst, kann niemand mehr wählen, aber die Antworten bleiben. Benennst du etwas um, das schon gewählt wurde, fragen wir dich, was der neue Name bedeutet."
+        options_aside: "Nicht mehr angeboten, aber schon gewählt: %options%. Füge denselben Namen hinzu, um es wieder anzubieten."
+        renamed: "{1}1 Person hat „%old%“ gewählt. Was bedeutet „%new%“?|[0,Inf[%count% Personen haben „%old%“ gewählt. Was bedeutet „%new%“?"
+        renamed_same: "Dasselbe: Alle, die „%old%“ gewählt haben, haben jetzt „%new%“"
+        renamed_another: "Eine neue Antwort: Sie behalten „%old%“, und niemand sonst kann „%old%“ noch wählen"
+        max_number: "Höchste Zahl"
+        max_number_help: "Lass das Feld leer, wenn jede Zahl passt. Schon gegebene Antworten bleiben."
+    problem:
+        label_missing: "Bitte schreib deine Frage."
+        label_too_long: "Die Frage ist zu lang: höchstens %limit% Zeichen."
+        help_too_long: "Die Erklärung ist zu lang: höchstens %limit% Zeichen."
+        text_invalid: "Einige Zeichen lassen sich nicht speichern. Bitte schreib es noch einmal."
+        no_round: "Bitte wähle mindestens eine Runde."
+        wrong_round: "Eine der Runden gehört nicht mehr zu dieser Veranstaltung. Bitte wähle noch einmal."
+        too_many_questions: "Eine Veranstaltung kann höchstens %limit% Fragen stellen. Stell zuerst eine davon ein."
+        still_asked: "Diese Frage wird wieder gestellt, deshalb wurde sie nicht gelöscht."
+        too_few_options: "Bitte schreib mindestens %limit% Antworten."
+        too_many_options: "Eine Liste kann höchstens %limit% Antworten haben."
+        option_too_long: "Eine der Antworten ist zu lang: höchstens %limit% Zeichen."
+        option_twice: "Zwei Antworten haben denselben Namen."
+        chosen_option_renamed: "Du hast eine Antwort umbenannt, die schon gewählt wurde. Bitte sag unter ihrem Namen, was du meinst."
+        number_limit_out_of_range: "Bitte schreib eine Zahl von 1 bis %limit%."
+        too_many_kept: "Wir bewahren höchstens %limit% Fragen pro Event auf, auch die, die du nicht mehr stellst. Lösche zuerst eine davon."
+    flash:
+        added: "Deine Frage gehört jetzt zur Anmeldung."
+        saved: "Die Frage ist gespeichert."
+        aside: "Die Frage wird nicht mehr gestellt. Die Antworten bleiben."
+        asked_again: "Die Frage wird wieder gestellt."
+        deleted: "Die Frage und ihre Antworten sind gelöscht."
+    settings:
+        title: "Deine eigenen Fragen"
+        help: "Zum Beispiel der Name eines Teams oder Partners. Nur du und dein Organisationsteam sehen die Antworten. Wir löschen sie 60 Tage nach der Veranstaltung."
+        saved_at_once: "Fragen und ihre Reihenfolge werden sofort gespeichert."
+        add: "Frage hinzufügen"
+        save_first: "Speichere zuerst die Anmeldung, dann kannst du hier deine Fragen hinzufügen."
+        enough: "Du stellst %limit% Fragen, mehr gehen nicht."
+        everybody: "Alle"
+        nobody: "Niemand: ihre Runden gibt es nicht mehr"
+        answers: "{1}1 Antwort|[0,Inf[%count% Antworten"
+        no_answers: "Keine Antworten"
+        preview: "Formular ansehen, wie es die Leute sehen"
+        see_answers: "Antworten ansehen"
+        move_up: "Nach oben"
+        move_down: "Nach unten"
+        needs_date: "Deine Veranstaltung hat noch kein Datum. Wir stellen deine Fragen, sobald sie eines hat, denn wir löschen die Antworten 60 Tage nach der Veranstaltung."
+        until: "Antworten lassen sich ändern bis"
+        until_help: "Leer: bis die Veranstaltung beginnt."
+        aside: "Nicht mehr gefragt"
+        aside_help: "Die Antworten stehen weiter in der Teilnehmertabelle."
+        ask_again: "Wieder fragen"
+        one_of_list: "Eine aus einer Liste"
+        several_of_list: "Mehrere aus einer Liste"
+        option_aside: "%option% (nicht mehr angeboten)"
+        together: "Zusammen"
+        above_the_limit: "Über deiner Grenze (%limit%)"
+        on_waitlist: "Auf der Warteliste, oben nicht mitgezählt:"
+    start:
+        title: "Was möchtest du fragen?"
+        help: "Eine Idee füllt die Frage für dich aus. Du kannst alles ändern, bevor du speicherst."
+        own: "Eine Frage in deinen eigenen Worten"
+        own_help: "Mit einem leeren Formular beginnen"
+        more: "Weitere Ideen"
+    preview:
+        help: "So sehen die Leute deine Fragen, wenn sie sich anmelden. Nichts, was du hier schreibst, wird gesendet."
+        nothing: "Im Moment wird niemand etwas gefragt."
+        back: "Zurück zu deinen Fragen"
+    idea:
+        team_or_partner:
+            label: "Name deines Teams oder Partners"
+            help: "Damit wir wissen, wer zusammengehört."
+            use: "Um Paare und Teams zusammenzustellen"
+        comment:
+            label: "Eine Nachricht an die Organisatoren"
+            use: "Platz für alles, was dir die Leute sagen möchten"
+        usual_time:
+            label: "Deine übliche Zeit für 500 Teile"
+            help: "Eine grobe Schätzung reicht, zum Beispiel 1 Stunde 30 Minuten."
+            use: "Für die Startgruppen"
+        name_on_certificate:
+            label: "Name auf Urkunde oder Namensschild"
+            use: "Wenn er anders ist als auf der Website"
+        sit_near:
+            label: "Neben wem möchtest du sitzen?"
+            use: "Für den Sitzplan"
+        heard_about:
+            label: "Wie hast du von uns erfahren?"
+            use: "Damit du weißt, wo du die nächste Veranstaltung ankündigst"
+        shirt_size:
+            label: "T-Shirt-Größe"
+            use: "Du siehst, wie viele du von jeder Größe brauchst"
+        first_competition:
+            label: "Ist das dein erster Wettbewerb?"
+            use: "Um neue Leute zu begrüßen"
+        lunch:
+            label: "Mittagessen"
+            use: "Damit du die richtige Menge bestellst"
+            options:
+                no_lunch: "Kein Mittagessen"
+                with_meat: "Mit Fleisch"
+                vegetarian: "Vegetarisch"
+                vegan: "Vegan"
+        age_group:
+            label: "Altersgruppe"
+            use: "Für die Preise"
+            options:
+                junior: "Junioren"
+                adult: "Erwachsene"
+                senior: "Senioren"
+        spectators:
+            label: "Wie viele Leute kommen mit dir zum Zuschauen?"
+            use: "Für die Stühle"
+        swap_or_sell:
+            label: "Bringst du Puzzles zum Tauschen oder Verkaufen mit?"
+            use: "Für den Tauschtisch"
+        help_out:
+            label: "Kannst du beim Aufbau oder als Schiedsrichter helfen?"
+            use: "Um Helfer zu finden"
+        parking:
+            label: "Brauchst du einen Parkplatz?"
+            use: "Für die Parkplätze"
+        photos:
+            label: "Dürfen wir dich fotografieren?"
+            use: "Damit der Fotograf Bescheid weiß"
+    delete:
+        question: "„%question%“ löschen?"
+        with_answers: "{1}Auch die 1 Antwort wird gelöscht. Das lässt sich nicht rückgängig machen.|[0,Inf[Auch die %count% Antworten werden gelöscht. Das lässt sich nicht rückgängig machen."
+        without_answers: "Das lässt sich nicht rückgängig machen."
+        button: "Löschen"
     # The organisers' participants sheet
     sheet:
         answered: "Beantwortet"
@@ -6280,13 +6493,22 @@ registration_question:
         filter_any: "Alle Antworten"
         aside: "%question% (wird nicht mehr gefragt)"
         title: "Antworten auf deine Fragen"
+        theirs: "Nur die Person selbst kann ändern, wen sie genannt hat."
+        kept: "Diese Antworten lassen sich nicht mehr ändern."
+        after_name: "Füge zuerst die Person hinzu, dann schreibe ihre Antwort."
+        action: "Antwort"
+        reason:
+            question_not_found: "Diese Frage gibt es nicht mehr."
+            question_not_asked: "Dieser Person wird diese Frage nicht gestellt."
+            question_changed: "Die Frage wurde inzwischen geändert. Bitte prüfe die Antwort noch einmal."
     refusal:
         missing: "Bitte beantworte diese Frage."
         missing_or_not_known: "Bitte beantworte die Frage oder wähle „Weiß ich noch nicht“."
         text_invalid: "Einige Zeichen der Antwort lassen sich nicht speichern. Bitte schreib sie noch einmal."
         text_too_long: "Die Antwort ist zu lang. Bitte kürze sie."
         number_invalid: "Bitte gib eine ganze Zahl ein."
-        choose_again: "Bitte wähle noch einmal aus der Liste."
+        number_too_high: "Diese Zahl ist zu hoch."
+        choose_again: "Bitte wähle etwas aus der Liste."
         too_many_people: "So viele Personen kannst du hier nicht nennen."
         person_name_too_long: "Einer der Namen ist zu lang."
 
@@ -6323,6 +6545,13 @@ registration_answers:
     closed_meanwhile: "Der letzte Tag für Änderungen ist vorbei. Es wurde nichts geändert."
 
 round_registration:
+    # The bell, when somebody gives their place in the pair or team back
+    teammate_left:
+        who: "%name%"
+        pair: "%name% ist nicht mehr in deinem Paar: %round%, %event%"
+        team: "%name% ist nicht mehr in deinem Team: %round%, %event%"
+        event: "%name% ist in mehreren Runden nicht mehr in deinem Paar oder Team: %event%"
+        somebody: "Jemand"
     category:
         duo: "Paare - jede Person meldet sich selbst an"
         team: "Teams - jedes Mitglied meldet sich selbst an"
@@ -9967,6 +10196,7 @@ participants_sheet_server:
     team_size_off: "%team% hat 1 Person – %round% sieht %expected% pro Paar/Team vor.|%team% hat %count% Personen – %round% sieht %expected% pro Paar/Team vor."
     waitlisted_member: "%name% steht auf der Warteliste – in %round% eingeteilt für den Fall, dass die Person einen Platz bekommt."
     waiting_gets_place: "%name% hat auf einen Platz gewartet und hat jetzt einen in %round%. Es geht keine E-Mail raus."
+    place_not_moved_back: "Die Verknüpfung ist aufgehoben. Ein Platz, der mitgegangen war, bleibt, wo er ist - verschiebe ihn von Hand."
   invalid:
     not_a_list: "Diese Änderungen konnten nicht gelesen werden – lade die Seite neu und nimm sie erneut vor."
     too_many_groups: "Zu viele Änderungen auf einmal – nimm sie in kleineren Schritten vor."
@@ -15145,6 +15375,11 @@ borrow_request:
         move: "Jemand anderen fragen"
         ask_instead: "Stattdessen %name% fragen"
         leave_out: "Dieses Puzzle weglassen"
+        intro_organizations: "Jede Person und jede Organisation bekommt eine Anfrage mit ihren Puzzles. Du kannst ein Puzzle jemand anderem zuordnen oder weglassen."
+        note_label_organization: "Notiz an %name%"
+        ask_organization_instead: "Stattdessen %name% fragen"
+        read_by_team: "Das Team der Organisation liest deine Anfrage."
+        read_by_librarians: "Das Team der Organisation und die Betreuung ihrer Sammlung lesen deine Anfrage."
     skip:
         unavailable: "niemand zum Fragen"
         already_asked: "schon angefragt"
@@ -19694,6 +19929,7 @@ participant_claim_link:
         other_paid: "Deine bezahlte Anmeldung als %other% wird freigegeben."
         release_paid_confirm: "Ja, meine bezahlte Anmeldung freigeben, sobald der Veranstalter bestätigt, dass dieser Name meiner ist"
         switch: "Zu %name% wechseln"
+        stay: "Bei %name% bleiben"
     flash:
         linked: "Verknüpft – dieser Name auf der Teilnehmerliste bist jetzt du."
         already_yours: "Du bist bereits mit diesem Namen verknüpft."
@@ -19749,7 +19985,16 @@ participant_linking:
         approved: "bestätigt"
         join_link: "Beitrittslink"
         join_invite: "Team-Anfrage angenommen"
+    rounds:
+        gives_back: "{1}Du gibst deine noch bevorstehende Runde zurück: %rounds%.|[0,Inf[Du gibst deine noch bevorstehenden Runden zurück: %rounds%."
+        gives_back_once_confirmed: "{1}Sobald der Veranstalter bestätigt, gibst du deine noch bevorstehende Runde zurück: %rounds%.|[0,Inf[Sobald der Veranstalter bestätigt, gibst du deine noch bevorstehenden Runden zurück: %rounds%."
+        others_keep_theirs: "Wer mit dir spielt, behält den Platz."
+        choose_again: "Unter dem neuen Namen kannst du wieder Runden wählen, solange die Anmeldung offen ist."
+        choose_again_if_free: "Unter dem neuen Namen kannst du wieder Runden wählen, solange die Anmeldung offen ist und es einen freien Platz gibt."
+        only_the_organiser: "{1}Du kannst diese Runde nicht selbst wieder wählen, nur der Veranstalter kann dich wieder eintragen.|[0,Inf[Du kannst diese Runden nicht selbst wieder wählen, nur der Veranstalter kann dich wieder eintragen."
+        referee_enters: "{1}%rounds% läuft gerade: Wenn du jetzt wechselst, trägt der Schiedsrichter deine Zeit ein.|[0,Inf[%rounds% laufen gerade: Wenn du jetzt wechselst, trägt der Schiedsrichter deine Zeiten ein."
     flash:
+        rounds_changed: "Deine Runden haben sich geändert, seit du die Seite geöffnet hast. Sieh nach, was du zurückgibst, und bestätige noch einmal."
         requested: "Gesendet – der Veranstalter bestätigt es."
         dispute_sent: "Dieser Name ist mit einem anderen Profil verknüpft. Wir haben den Veranstalter gebeten, das zu prüfen."
         ask_organiser: "Bitte den Veranstalter, dich zu verknüpfen."
@@ -19968,10 +20213,11 @@ artists:
     puzzle_line_many: "Künstler: %names%"
     picker:
         placeholder: "Namen des Künstlers eingeben"
-        create: "%name% als neuen Künstler hinzufügen"
+        create: "Als neuen Künstler hinzufügen"
         no_results: "Noch kein Künstler mit diesem Namen - gib den ganzen Namen ein, um ihn hinzuzufügen"
         full: "Höchstens %count% Künstler"
         remove: "Entfernen"
+        also: "Auch: %name%"
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "Künstler"
@@ -20783,6 +21029,7 @@ league_manage:
         set_up_weeks: "Wochen einrichten"
         preview: "Die Tabelle jetzt"
         preview_help: "Mit allen bisher eingetragenen Ergebnissen, auch unveröffentlichten. Alle anderen sehen nur veröffentlichte."
+        weeks_and_teams: "Wochen und Teams"
         weeks_counted: "%counted% von %counting% Wochen gezählt"
         provisional: "noch nicht endgültig"
         table_empty: "Noch keine Ergebnisse."
@@ -22849,10 +23096,10 @@ result_photos:
     take_photo: "Foto machen"
     cover: "Titelbild"
     make_cover: "Als Titelbild verwenden"
-    retry: "Tippen, um es erneut zu versuchen"
+    retry: "Tippen und neu versuchen"
     waiting: "Wartet"
-    not_uploaded: "Nicht hochgeladen"
-    with_form: "Wird mit dem Formular gesendet"
+    not_uploaded: "Nicht gesendet"
+    with_form: "Wird beim Speichern gesendet"
     help_touch: "Bis zu %max% Fotos. Tippe auf ein Foto, um es zum Titelbild zu machen."
     help_pointer: "Bis zu %max% Fotos. Ziehe sie in die gewünschte Reihenfolge - das erste ist das Titelbild."
     left_out: "Ein Foto konnte nicht von deinem Gerät gelesen werden und wurde weggelassen - wähle es erneut aus.|%count% Fotos konnten nicht von deinem Gerät gelesen werden und wurden weggelassen - wähle sie erneut aus."
@@ -22864,6 +23111,22 @@ result_photos:
         not_saved: "Dein Ergebnis ist gespeichert, aber ein Foto konnte nicht hochgeladen werden - füge es erneut hinzu, indem du das Ergebnis bearbeitest.|Dein Ergebnis ist gespeichert, aber %count% Fotos konnten nicht hochgeladen werden - füge sie erneut hinzu, indem du das Ergebnis bearbeitest."
         save_failed: "Dein Ergebnis ist gespeichert, aber seine weiteren Fotos konnten nicht gespeichert werden - füge sie erneut hinzu, indem du das Ergebnis bearbeitest."
         switch_failed: "Dein Ergebnis ist gespeichert, aber „Anderen zeigen“ konnte nicht geändert werden - versuche es erneut, indem du das Ergebnis bearbeitest."
+    box:
+        both: "Fotos"
+        finished: "Fertiges Puzzle"
+        finished_for: "Für dein Ergebnis"
+        title: "Die Schachtel"
+        for: "Für die Puzzle-Datenbank"
+        checked: "Das Foto der Schachtel sehen alle, sobald ein Moderator es geprüft hat."
+        help_touch: "Bis zu %max% Fotos des fertigen Puzzles. Tippe auf eins, um es zum Titelbild zu machen."
+        help_pointer: "Bis zu %max% Fotos des fertigen Puzzles. Ziehe sie in die gewünschte Reihenfolge - das erste ist das Titelbild."
+        uploading: "Foto der Schachtel wird hochgeladen… %percent% %"
+        not_uploaded: "Das Foto der Schachtel wurde nicht hochgeladen. Dein Ergebnis wird ohne das Foto gespeichert, oder wähle es noch einmal aus."
+        one_is_enough: "Ein Foto der Schachtel genügt, die anderen wurden weggelassen."
+        not_needed: "Dieses Puzzle braucht kein Foto der Schachtel, deshalb wird deines nicht gesendet."
+        with_hidden: "Solange dieses Ergebnis verborgen ist, wird das Foto der Schachtel nicht gesendet. Du kannst es später hinzufügen, indem du das Ergebnis bearbeitest."
+        flash:
+            not_sent: "Dein Ergebnis ist gespeichert, aber das Foto der Schachtel konnte nicht gesendet werden - füge es erneut hinzu, indem du das Ergebnis bearbeitest."
     public:
         label: "Anderen zeigen"
         help: "An: Alle, die dieses Ergebnis sehen können, sehen seine Fotos. Aus: nur du und die anderen in diesem Ergebnis."
@@ -24859,6 +25122,7 @@ event_manage:
         preview: "Vorschau der Seite"
         more: "Weitere Aktionen für %name%"
         add_to_league: "Runden in eine Liga aufnehmen"
+        league_table: "{1}Ligatabelle|[0,Inf[Ligatabellen"
     publish:
         question: "„%name%“ veröffentlichen?"
         admin_checks: "Wer den Link hat, kann sie sofort öffnen. In unseren Listen erscheint sie, sobald ein Administrator sie freigibt, meist innerhalb eines Tages."
@@ -24989,6 +25253,7 @@ event_manage:
         displays: "1 Bildschirm oder Stream-Overlay|%count% Bildschirme und Stream-Overlays"
         toolkit: "Bildschirme, Stream-Overlays, Wertungen, Namensschilder"
         name_tags: "Namensschilder"
+        not_linked: "{1}1 Person noch nicht verknüpft|[0,Inf[%count% Personen noch nicht verknüpft"
     round_form:
         category:
             solo: "Jeder für sich"
@@ -25099,6 +25364,9 @@ event_manage:
         title: "{0,1}%rounds% liegt an einem Tag außerhalb der Veranstaltung|]1,Inf[An Tagen außerhalb der Veranstaltung: %rounds%"
         text: "Die Veranstaltung ist am %dates%. Ändere ihre Tage unter Details oder den Tag der Runde."
         button: "Details öffnen"
+    leagues:
+        title: "{1}Liga|[0,Inf[Ligen"
+        table_help: "Mit allen bisher eingetragenen Ergebnissen"
     league_places:
         title: "Das sind die Abende in %places% der Liga %league%."
         others: "{1}Der andere Ort der Liga ist eine eigene Veranstaltung:|[0,Inf[Die anderen Orte der Liga sind eigene Veranstaltungen:"
@@ -25119,6 +25387,7 @@ series_manage:
     empty: "Jeder Termin der Serie ist eine eigene Veranstaltung mit Runden, Teilnehmern und Ergebnissen."
     more: "Mehr"
     leagues: "Punkte und Tabelle über mehrere Termine"
+    leagues_count: "{1}1 Liga|[0,Inf[%count% Ligen"
     add_existing: "Veranstaltungen, die du schon hast, werden zu ihren Terminen"
     to_organization: "Für einen Verein, der mehr als diese Serie veranstaltet"
     manage_date: "Verwalten"
@@ -25941,11 +26210,13 @@ organization_lending:
     answer: "Antworten"
     answer_name: "%name% antworten"
     open_request: "Anfrage öffnen"
+    nobody_wrote: "Noch niemand hat geschrieben"
     for: "Für %name%"
     asked_by: "1 Person fragt danach|%count% Personen fragen danach"
     older: "1 ältere anzeigen|%count% ältere anzeigen"
     nothing: "Gerade keine Anfragen"
     nothing_text: "Wenn jemand eure Organisation nach einem Puzzle fragt, findest du es hier."
+    nothing_text_librarian: "Wenn jemand nach einem Puzzle aus einer Sammlung fragt, die du betreust, findest du es hier."
     requests: "Anfragen"
     every_collection: "Alle"
     collections: "Sammlungen"
@@ -26044,7 +26315,11 @@ organization_collection:
         stopped: "Du betreust %collection% nicht mehr."
         library_title: "Sammlungen, die du betreust"
         lead_can: "Sie können Puzzles hinzufügen und entfernen, verleihen und zurücknehmen und Name, Beschreibung und Aussehen ändern. Sie sehen die Sammlung auch, wenn sie nur für das Team ist."
-        lead_can_not: "Sie können nicht ändern, wer sie sieht, keine Betreuung auswählen, keine Leihanfragen beantworten und nichts anderes von %organization% verwalten."
+        lead_can_not: "Sie können nicht ändern, wer sie sieht, keine Betreuung auswählen und nichts anderes von %organization% verwalten."
+        answer:
+            switch: "Betreuung beantwortet Ausleihanfragen"
+            help_on: "Team und Betreuung lesen die Anfragen zu dieser Sammlung, auch die Nachricht. Wer fragt, erfährt das vorher."
+            help_off: "Nur das Team liest und beantwortet Anfragen."
         add_placeholder: "Name oder #Code"
     refused:
         on_team_already: "%name% ist schon im Team und betreut alle Sammlungen."
@@ -26103,11 +26378,17 @@ organization_collection:
         team_items: "Diese Puzzles sind in der Sammlung der Organisation. Darf %name% sie ausleihen? Antworte für jedes Puzzle - noch wechselt nichts den Besitzer."
         not_owned: "Nicht mehr in unserer Sammlung"
         team_hint: "Ein Ja öffnet einen Chat mit %name%, um die Übergabe abzusprechen. Sobald das Puzzle übergeben ist, trage es mit „Verleihen“ ein – das ganze Team sieht den Verleih."
+        librarian_hint: "Du antwortest im Namen von %organization%. Sobald das Puzzle übergeben ist, trage es mit „Verleihen“ ein."
+        write_to: "%name% schreiben"
+        sees_your_name: "Wenn du schreibst, sieht %name% deinen Namen."
+        write_to_agree: "Schreib, um die Übergabe abzusprechen. %name% sieht dann deinen Namen."
+        in_touch: "%organization% meldet sich bei dir wegen der Übergabe."
         lent_out: "Gerade verliehen"
         button: "Ausleihen anfragen"
         hint: "Möchtest du eins? Frag %organization%, ob sie es verleiht."
         title: "%organization% fragen"
         lead: "Das Team der Organisation bekommt deine Anfrage und antwortet dir in MySpeedPuzzling."
+        lead_librarians: "Das Team und die Betreuung dieser Sammlung lesen deine Anfrage. Die Antwort findest du in MySpeedPuzzling."
         note: "Nachricht"
         send: "Anfrage senden"
         team_explain: "%name% fragt %organization% – du antwortest für die Organisation."
@@ -26594,6 +26875,7 @@ league_round:
         night:
             awards_hint: "Am %date% ist die Preisverleihung. Damit die Sieger eine Überraschung bleiben, veröffentliche die Ergebnisse des letzten Spieltags erst dann."
         overview:
+            weeks_and_teams: "Runden und Teams"
             no_weeks: "Ordne deine Abende in Spieltage ein, dann beginnt hier die Tabelle."
             in_no_week: "1 Abend deiner Events ist in keinem Spieltag|%count% Abende deiner Events sind in keinem Spieltag"
             set_up_weeks: "Spieltage einrichten"

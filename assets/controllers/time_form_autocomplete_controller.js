@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import * as bootstrap from 'bootstrap';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 import { holdStill } from '../keep_place.js';
-import { hideListFailed, showListFailed } from '../tom_select_list_failed.js';
+import { hideListFailed, isListFailedShown, showListFailed } from '../tom_select_list_failed.js';
 import { showListHelp } from '../tom_select_list_help.js';
 import { sayNothingFoundInList } from '../tom_select_nothing_found.js';
 import { ownIcon, ownIconHtml } from '../own_icon.js';
@@ -11,7 +11,7 @@ import { focusWithListShut, showThisField } from '../first_wrong_field.js';
 import { isTouchFirst } from '../datepicker_locale.js';
 import { KEYBOARD_UP } from '../native_keyboard_keep.js';
 import { checkTypedBarcode, typedDigits } from '../typed_barcode.js';
-import { onlySameName } from '../tom_select_punctuation.js';
+import { sameBrandName } from '../same_brand_name.js';
 
 // Brand and puzzle show an option's `text` as HTML (`options_as_html`): whatever a player typed is escaped first
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -124,6 +124,8 @@ export default class extends Controller {
     _missGeneration = 0;
     _pendingLink = null;
     _brandChanging = false;
+    // The brand's list joins the puzzle that is chosen already (_keepPuzzleInList()): nobody chose anything just now
+    _listJoinsPuzzle = false;
     // The last scan whose code the catalogue knows - {ean, puzzles, rejected}: the player can say the box is another one
     _sharedCode = null;
     // What the last lookup found - {ean, puzzles, boxes, separate}: the boxes its question is drawn with, and whether a new
@@ -221,8 +223,14 @@ export default class extends Controller {
 
     // Real matches first, "Add as a new brand / puzzle" last (assets/tom_select_create_option.js)
     _onTomSelectConnected(event) {
-        realMatchesFirst(event.detail?.tomSelect);
+        realMatchesFirst(event.detail?.tomSelect, event.target === this.brandTarget && this._takesSameBrand() ? (typed) => this._sameBrand(typed) : null);
         showListHelp(event.detail?.tomSelect);
+
+        // "Add as a new brand" itself was tapped, or taken with Enter: not the same as a field left with a word in it (_createBrand())
+        if (event.target === this.brandTarget) {
+            event.detail?.tomSelect?.hook('before', 'onOptionSelect', (by, row) => { this._newBrandChosen = row.classList.contains('create'); });
+            event.detail?.tomSelect?.hook('after', 'onOptionSelect', () => { this._newBrandChosen = false; });
+        }
 
         // Left within 300 ms of the last key: Tom Select's delayed list would open and take the cursor back
         event.detail?.tomSelect?.on('blur', () => {
@@ -445,8 +453,8 @@ export default class extends Controller {
         // A typed name that is an existing brand selects it instead of creating a new one. Compared with
         // the plain brand `name` - never `text`, which is the option's HTML incl. the logo and "(123)",
         // where "Pussel" was found inside "Sverigepussel". An exact name wins; otherwise the only
-        // brand of that name but for its punctuation ("D.Toys" → D-Toys, the add form only), then the only one whose name starts with the text
-        // ("ravensbur" → Ravensburger); otherwise a new brand.
+        // brand of that name written differently ("D.Toys" → D-Toys, sameBrandName(), the add form only), then the only one whose name starts with the text
+        // ("ravensbur" → Ravensburger; not when "Add as a new brand" itself was chosen); otherwise a new brand.
         // The server matches a typed name against every brand again (ManufacturerResolver).
         event.detail.options.create = (input) => {
             // Its change event comes before this task ends; a brand that was chosen already has none
@@ -495,10 +503,22 @@ export default class extends Controller {
         return options;
     }
 
+    /** The add form only: elsewhere what is typed may be the brand's name put right */
+    _takesSameBrand() {
+        return this.brandTarget.dataset.takesSameBrand === 'true';
+    }
+
+    _sameBrand(typed) {
+        // Options created from typed text carry no `name`
+        return sameBrandName(typed, Object.entries(this.brandTarget.tomselect?.options ?? {})
+            .filter(([, option]) => typeof option.name === 'string')
+            .map(([value, option]) => [value, option.name]));
+    }
+
     /**
-     * The existing brand a typed name names: an exact name, else the only brand starting with it - null for a new brand
+     * The existing brand a typed name names: a brand of that name, else (`begun`) the only brand starting with it - null for a new brand
      */
-    _matchingBrand(input) {
+    _matchingBrand(input, begun = true) {
         const tom = this.brandTarget.tomselect;
         const typed = this.normalizeBrandName(input);
 
@@ -506,9 +526,17 @@ export default class extends Controller {
             return null;
         }
 
+        if (this._takesSameBrand()) {
+            const { brand, all } = this._sameBrand(input);
+
+            // Several of that name: nobody can know which one is meant, and a longer name is not it either
+            if (all.length > 0) {
+                return brand;
+            }
+        }
+
         let exactMatch = null;
         const prefixMatches = [];
-        const names = [];
 
         for (const [value, optionData] of Object.entries(tom.options)) {
             // Options created from typed text carry no `name`
@@ -517,7 +545,6 @@ export default class extends Controller {
             }
 
             const name = this.normalizeBrandName(optionData.name);
-            names.push([value, name]);
 
             if (name === typed) {
                 exactMatch = value;
@@ -529,18 +556,16 @@ export default class extends Controller {
             }
         }
 
-        if (exactMatch === null && this.brandTarget.dataset.takesSameBrand === 'true') {
-            exactMatch = onlySameName(typed, names);
-        }
-
-        return exactMatch ?? (prefixMatches.length === 1 ? prefixMatches[0] : null);
+        return exactMatch ?? (begun && prefixMatches.length === 1 ? prefixMatches[0] : null);
     }
 
     /**
-     * What a typed brand name becomes: the existing brand it names (selected, false returned) or a new brand
+     * What a typed brand name becomes: the existing brand it names (selected, false returned) or a new brand. "Add as a new brand:
+     * Harbour" adds Harbour, also beside a Harbour Lane; a field that is left may have half a word in it. Before the list was here
+     * nobody could see the longer one: _replaceTypedBrand() looks for it as before
      */
     _createBrand(input) {
-        const match = this._matchingBrand(input);
+        const match = this._matchingBrand(input, this._newBrandChosen !== true);
 
         if (match !== null) {
             this.brandTarget.tomselect.addItem(match);
@@ -924,8 +949,15 @@ export default class extends Controller {
             return;
         }
 
+        const isFailed = this._puzzlesFailed && !this.uuidRegex.test(puzzleTom.getValue());
+
+        // Nothing comes and nothing goes: a page held still while the picker is only being built moves when it is done
+        if (!isFailed && !isListFailedShown(puzzleTom)) {
+            return;
+        }
+
         holdStill(puzzleTom.wrapper, () => {
-            if (this._puzzlesFailed && !this.uuidRegex.test(puzzleTom.getValue())) {
+            if (isFailed) {
                 showListFailed(puzzleTom, () => this._tryPuzzlesAgain(), busy);
             } else {
                 hideListFailed(puzzleTom);
@@ -1052,11 +1084,13 @@ export default class extends Controller {
 
         // Tom Select starts an input without options from a stand-in showing its value as is - the bare id of a puzzle
         // picked before a refused save, until fetchPuzzleOptions() brings the brand's list (seconds on a big brand). The
-        // page's option for exactly that value takes the stand-in's place; the list's row replaces it when it comes.
-        // Anything else (a typed new puzzle, a value the browser restored) starts as before
-        const chosen = this.chosenPuzzleValue;
+        // page's option for exactly that value takes the stand-in's place (the edit form's is its result's own puzzle);
+        // the list's row replaces it when it comes. Anything else (a typed new puzzle, a value the browser restored)
+        // starts as before
+        const chosen = [this.chosenPuzzleValue, this.ownPuzzleValue.option]
+            .find((option) => option?.value && option.value === this.puzzleTarget.value);
 
-        if (chosen.value && chosen.value === this.puzzleTarget.value) {
+        if (chosen) {
             const options = event.detail.options.options;
 
             if (options === undefined) {
@@ -1156,14 +1190,19 @@ export default class extends Controller {
             this.toggleNewPuzzle(false);
             // No puzzle selected - clear pieces count
             this.dispatchPiecesCountEvent(null);
+
+            // Taken out by the player: the name the form came back with does not return with the brand's list
+            if (!this._brandChanging) {
+                this.initialPuzzleValue = '';
+            }
         }
 
         const askedForName = this._sharedCodePuzzleChanged(value);
         this._missedCodePuzzleChanged(value);
         this.offerSameBox();
 
-        // The cross on a scanned puzzle opened the picker for the right name
-        if (!askedForName) {
+        // The cross on a scanned puzzle opened the picker for the right name; the list's coming leaves the cursor alone
+        if (!askedForName && !this._listJoinsPuzzle) {
             this.puzzleTarget.tomselect.blur();
         }
     }
@@ -1229,21 +1268,36 @@ export default class extends Controller {
                         this._takePuzzles(this.withOwnPuzzle(data, brandValue), wait);
                     } else if (data) {
                         const existingValue = this.puzzleTarget.tomselect.getValue();
+                        const list = this.withOwnPuzzle(data, brandValue);
 
-                        this.updatePuzzleSelectValues(this.withOwnPuzzle(data, brandValue), openDropdown);
+                        if (!this._keepPuzzleInList(existingValue, list)) {
+                            const { wrapper } = this.puzzleTarget.tomselect;
+                            // Emptied and filled again, the picker gets lower and higher in one go. Safari 27 makes up only for
+                            // the second: whoever is further down saw the page slide by the height of the puzzle's picture
+                            wrapper.style.minHeight = `${wrapper.offsetHeight}px`;
+                            this.updatePuzzleSelectValues(list, openDropdown);
 
-                        // In the data, never getOption(): that finds only the rows drawn (50 at most), so a puzzle further
-                        // down a big brand's list - picked before a refused save - was dropped
-                        if (existingValue && this.puzzleTarget.tomselect.options[existingValue]) {
-                            this.puzzleTarget.tomselect.setValue(existingValue);
-                        } else if (existingValue && !this.uuidRegex.test(existingValue)) {
-                            // User typed a new puzzle name while the options were being
-                            // fetched - recreate it instead of silently dropping the value
-                            this.puzzleTarget.tomselect.createItem(existingValue);
-                        }
+                            if (existingValue && this.puzzleTarget.tomselect.options[existingValue]) {
+                                // Not in the brand's list, but among the puzzles of a scanned code
+                                this.puzzleTarget.tomselect.setValue(existingValue);
+                            } else if (existingValue && !this.uuidRegex.test(existingValue)) {
+                                // User typed a new puzzle name while the options were being
+                                // fetched - recreate it instead of silently dropping the value
+                                this.puzzleTarget.tomselect.createItem(existingValue);
+                            }
 
-                        if (this.initialPuzzleValue && !this.puzzleTarget.tomselect.options[this.initialPuzzleValue] && !this.uuidRegex.test(this.initialPuzzleValue)) {
-                            this.puzzleTarget.tomselect.createItem(this.initialPuzzleValue);
+                            if (this.initialPuzzleValue && !this.puzzleTarget.tomselect.options[this.initialPuzzleValue] && !this.uuidRegex.test(this.initialPuzzleValue)) {
+                                this.puzzleTarget.tomselect.createItem(this.initialPuzzleValue);
+                            }
+
+                            const free = () => { wrapper.style.minHeight = ''; };
+
+                            // Not in the list: the picker stays empty and gets lower now, once
+                            if (existingValue && !this.puzzleTarget.tomselect.getValue()) {
+                                holdStill(wrapper, free);
+                            } else {
+                                free();
+                            }
                         }
 
                         this.initialPuzzleValue = '';
@@ -1298,6 +1352,66 @@ export default class extends Controller {
         }
 
         return { results: [...data.results, ownPuzzle.option] };
+    }
+
+    /**
+     * The chosen puzzle is in the brand's list, or it is a new one typed by its name: only the options around it change,
+     * the puzzle itself is never taken out and put back. The list comes on its own (after a refused save a moment after
+     * the page, on a slow line much later), and an iPhone drops the tap of a finger that is down while the picker's shown
+     * puzzle is swapped: the date or the hours did not open. False = nothing done: no puzzle, one the list does not have
+     */
+    _keepPuzzleInList(value, data) {
+        const puzzleTom = this.puzzleTarget.tomselect;
+        const typed = !this.uuidRegex.test(value);
+        const refused = this._sharedCode?.rejected && this._sharedCode.puzzles.some((puzzle) => puzzle.id === value);
+        const row = typed ? puzzleTom.options[value] : data.results.find((option) => option.value === value);
+
+        // A form that takes no new names (edit) drops a typed one, as Tom Select does
+        if (!row || refused || (typed && !puzzleTom.settings.create)) {
+            return false;
+        }
+
+        const shown = puzzleTom.options[value]?.text;
+
+        // Opened before it was here, the list shows the chosen puzzle alone: that row stays where it is, marked, and the
+        // others come under it - at its own place in the list another puzzle would be under the finger, or under Enter
+        if (!puzzleTom.isOpen) {
+            // Without the filter Tom Select keeps the chosen puzzle's old option, and the list's row would not get in
+            puzzleTom.clearOptions(() => false);
+            puzzleTom.clearActiveOption();
+        }
+
+        puzzleTom.addOptions(data.results);
+
+        if (typed) {
+            // After the brand's puzzles in a closed list, untouched in an open one. Marked as typed: taken out by its
+            // cross, it leaves the list as well
+            puzzleTom.addOption({ ...row, $order: undefined });
+            puzzleTom.userOptions[value] = true;
+        }
+
+        this._fitListToSharedCode();
+
+        // A stand-in (the bare id of a puzzle the browser restored) gets the name of the list's row
+        if (row.text !== shown) {
+            puzzleTom.updateOption(value, row);
+        } else if (!typed) {
+            Object.assign(puzzleTom.options[value], row);
+        }
+
+        // A closed list stays closed
+        puzzleTom.refreshOptions(false);
+
+        // Heard as before by the form's checks and hints: the page's start is silent, this is where they learn its pieces
+        this._listJoinsPuzzle = true;
+
+        try {
+            puzzleTom.trigger('change', value);
+        } finally {
+            this._listJoinsPuzzle = false;
+        }
+
+        return true;
     }
 
     updatePuzzleSelectValues(data, openDropdown) {

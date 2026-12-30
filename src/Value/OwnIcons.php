@@ -115,6 +115,7 @@ final class OwnIcons
         'league' => '<rect class="own-icon__tone" x="2.75" y="4.5" width="14.5" height="13.75" rx="2.25"/><path d="M19.5 8.25A1.75 1.75 0 0 1 21.25 10v7.75a3.5 3.5 0 0 1-3.5 3.5H7.5M6.5 2.5v3.75M13.5 2.5v3.75"/><path class="own-icon__in" d="M10 8.1l1.05 2.3 2.5.27-1.86 1.7.5 2.48L10 13.6l-2.19 1.25.5-2.48-1.86-1.7 2.5-.27z" stroke-width="1.25"/>',
         'referee' => '<path class="own-icon__tone" d="M14.25 8.5H4a1.25 1.25 0 0 0-1.25 1.25v2.25A1.25 1.25 0 0 0 4 13.25h4.6a5.75 5.75 0 1 0 5.65-4.75z"/><path d="M14.25 5.5V3M18.6 6.6l1.55-2"/><circle class="own-icon__in" cx="14.25" cy="14.25" r="2"/>',
         'nametag' => '<rect class="own-icon__tone" x="2.75" y="5" width="18.5" height="14" rx="2.5"/><circle class="own-icon__in" cx="8.25" cy="9.6" r="1.75"/><path class="own-icon__in" d="M5.25 16c.3-1.5 1.3-2.25 3-2.25s2.7.75 3 2.25M14.5 10.25h3.5M14.5 13.75h3.5"/>',
+        'shirt' => '<path class="own-icon__tone" d="M8.75 3.75L3 6.75l1.75 4.5 2.5-.9v9.15a.75.75 0 0 0 .75.75h8a.75.75 0 0 0 .75-.75v-9.15l2.5.9L21 6.75l-5.75-3a3.25 3.25 0 0 1-6.5 0z"/>',
         'checkin' => '<rect class="own-icon__tone" x="4.5" y="4.75" width="15" height="16.5" rx="2.25" stroke="none"/><path d="M9 4.75H6.75A2.25 2.25 0 0 0 4.5 7v12a2.25 2.25 0 0 0 2.25 2.25h10.5A2.25 2.25 0 0 0 19.5 19V7a2.25 2.25 0 0 0-2.25-2.25H15"/><rect x="9" y="2.75" width="6" height="4" rx="1.5"/><path class="own-icon__in" d="M8.5 13.75l2.4 2.4 4.6-5.2"/>',
         'participants' => '<rect class="own-icon__tone" x="3.75" y="2.75" width="16.5" height="18.5" rx="2.25"/><circle class="own-icon__in" cx="8.6" cy="6.75" r=".65" fill="currentColor" stroke-width="1.3"/><circle class="own-icon__in" cx="8.6" cy="14.25" r=".65" fill="currentColor" stroke-width="1.3"/><path class="own-icon__in" d="M6.4 11.4c.3-1 1.1-1.4 2.2-1.4s1.9.4 2.2 1.4M6.4 18.9c.3-1 1.1-1.4 2.2-1.4s1.9.4 2.2 1.4M13.5 8.5h3.25M13.5 16h3.25"/>',
         'lent' => '<rect class="own-icon__tone" x="2.75" y="11" width="10.5" height="9.75" rx="1.75"/><path d="M8 9.25a4.5 4.5 0 0 1 4.5-4h8M17.25 2.4l3.25 2.85-3.25 2.85"/><path class="own-icon__in" d="M2.75 14.25h10.5"/>',
@@ -152,5 +153,17 @@ final class OwnIcons
             self::SVG,
             $drawing,
         );
+    }
+
+    /**
+     * The drawing once for a page, for rows of which a list holds thousands: `<use href="#own-icon-brand"/>` (PickRow::sign())
+     */
+    public static function symbol(string $name): string
+    {
+        return str_replace(
+            ['<svg width="1em" height="1em"', ' style="vertical-align:-.125em" focusable="false"'],
+            ['<symbol id="own-icon-' . $name . '"', ''],
+            self::SVG,
+        ) . self::DRAWINGS[$name] . '</symbol>';
     }
 }

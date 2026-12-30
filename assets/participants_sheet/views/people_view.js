@@ -20,8 +20,8 @@
  *   per solo round, a read-only pair/team label per pair/team round (Enter or a double click opens that round's tab at the
  *   person), the personal link of an online event (read only - a link opening a new tab, Ctrl+C copies the address;
  *   only while a round uses online timing, docs/features/online-competitions/), external id, note (`field: note`,
- *   private to the organisers), the answers to the organiser's own registration questions (read only, a column each -
- *   registration_answers.js, only at an event with questions), the registration (Enter/Space opens the actions its state allows -
+ *   private to the organisers), the answers to the organiser's own registration questions (a column each, corrected in the cell
+ *   or, where one line does not do, in the person editor - registration_answers.js, only at an event with questions), the registration (Enter/Space opens the actions its state allows -
  *   registration_actions.js), registered, paid, checked in, the row actions (Edit, Remove / Restore);
  * - markers in text: "Joined by themselves", "On the waitlist", same names, "No round yet", removed rows struck through;
  * - the new-person row at the bottom (type a name, Enter, the next name) and **adding people by paste** (people_paste.js:
@@ -43,8 +43,10 @@ import { escapeHtml, listLineHtml } from '../sheet_grid.js';
 import { dateLocale } from '../../date_locale.js';
 import { iconHtml } from '../sheet_icon.js';
 import { searchFieldHtml } from '../sheet_search.js';
+import { NOT_KNOWN_YET_VALUE, answerOptions, answerValue, typedAnswer, valueText } from '../answer_values.js';
 import {
     addPerson,
+    answerMarkerKey,
     approveRequest,
     cleanFieldValue,
     combine,
@@ -55,6 +57,7 @@ import {
     refusalDetails,
     removePeople,
     restorePeople,
+    setAnswers,
     setField,
     setFields,
     setInRound,
@@ -137,6 +140,16 @@ const APPROVE_PREFIX = '__approve:';
 const DECLINE_PREFIX = '__decline:';
 const OPEN = '__open';
 const NO_COUNTRY = '__none';
+// How a question's column is corrected: by typing, by choosing, or in the person editor (several lines, several options)
+const ANSWER_EDITORS = {
+    words: { kind: 'text' },
+    // Typed freely, with "Not known yet" to choose
+    text: { kind: 'list', autoHighlight: false },
+    one: { kind: 'list', autoHighlight: 'exact' },
+    lines: { kind: 'action' },
+    several: { kind: 'action' },
+};
+const answerEditor = ({ edit, notKnownYet }) => ANSWER_EDITORS[edit === 'text' || edit === 'number' ? (notKnownYet === true ? 'text' : 'words') : edit];
 const SELECT = 'select';
 const ACTIONS = 'actions';
 const NAME_WIDTH = 240;
@@ -938,7 +951,8 @@ export class PeopleView {
         let col = 'name';
 
         if (kind === 'person') {
-            col = { country: 'country', player: 'player', externalId: 'externalId', note: 'note', email: 'email', phone: 'phone', registration: 'registration' }[rest] ?? 'name';
+            // An answer: `question:<id>`, as its column
+            col = rest === 'question' ? key.slice(`person:${id}:`.length) : { country: 'country', player: 'player', externalId: 'externalId', note: 'note', email: 'email', phone: 'phone', registration: 'registration' }[rest] ?? 'name';
         } else if (kind === 'place') {
             col = `round:${key.slice(`place:${id}:`.length)}`;
         } else {
@@ -1439,8 +1453,7 @@ export class PeopleView {
                 columns.push({
                     key,
                     label,
-                    // Read only: people answer themselves
-                    kind: 'readonly',
+                    ...(answerEditor(question) ?? { kind: 'readonly', readonlyText: this.say(question.theirs === true ? 'answer_theirs' : 'answer_kept') }),
                     width: 200,
                     className: 'sheet-col-question',
                     headerHtml: `<span class="sheet-question-head" title="${escapeHtml(label)}">${escapeHtml(label)}</span>`,
@@ -1574,7 +1587,8 @@ export class PeopleView {
                 return { text: '', html: `<span class="sheet-placeholder">${iconHtml('plus')} ${escapeHtml(this.t('people_new_row'))}</span>`, copy: '' };
             }
 
-            return { text: '', readonly: true, copy: '' };
+            // An answer is written once they are there, also one that opens the panel
+            return { text: '', readonly: true, copy: '', ...(questionOfColumn(this.competition, col) !== null ? { kind: 'readonly', readonlyText: this.say('answer_after_name') } : {}) };
         }
 
         const person = this.model.person(row);
@@ -1605,7 +1619,13 @@ export class PeopleView {
             const say = (key, params) => this.say(key, params);
             const answer = answerOf(person, question.id);
 
-            return { text: answerText(answer, say), html: answerHtml(answer, say) };
+            return {
+                text: answerText(answer, say),
+                html: answerHtml(answer, say),
+                marker: this.marker(answerMarkerKey(person.id, question.id)),
+                // Whoever is not asked has nothing to correct
+                ...(answer === null ? { kind: 'readonly', readonly: true, readonlyText: this.t('reason_question_not_asked') } : {}),
+            };
         }
 
         switch (col) {
@@ -2006,11 +2026,22 @@ export class PeopleView {
         };
     }
 
+    /** An answer in words, "Not known yet" too: typed back it means the same. */
+    answerWords(question, value) {
+        return value === NOT_KNOWN_YET_VALUE ? this.say('answer_not_known_yet') : valueText(question, value);
+    }
+
     editValue(row, col) {
         const person = this.model.person(row);
 
         if (person === null) {
             return '';
+        }
+
+        const question = questionOfColumn(this.competition, col);
+
+        if (question !== null) {
+            return this.answerWords(question, answerValue(answerOf(person, question.id)));
         }
 
         if (col === 'name') {
@@ -2048,7 +2079,9 @@ export class PeopleView {
             return person.player?.id ?? null;
         }
 
-        return undefined;
+        const question = questionOfColumn(this.competition, col);
+
+        return question !== null ? answerValue(answerOf(person, question.id)) : undefined;
     }
 
     /** The builders' options of a commit: `from` = what the organiser saw when the editor opened (one cell only). */
@@ -2082,7 +2115,8 @@ export class PeopleView {
         }
 
         const player = this.model.person(edit.row)?.player;
-        const shown = edit.col === 'country'
+        const question = questionOfColumn(this.competition, edit.col);
+        const shown = question !== null ? this.answerWords(question, now) : edit.col === 'country'
             ? (now === null ? this.t('people_no_country') : this.countryLabel(now))
             : (edit.col === 'player' ? (now === null ? '' : (player?.visible === true && player.id === now ? player.name : this.t('people_profile_hidden'))) : (now ?? ''));
         this.grid.editorNotice({
@@ -2111,7 +2145,9 @@ export class PeopleView {
             return this.playerOptions(query, person);
         }
 
-        return [];
+        const question = questionOfColumn(this.competition, col);
+
+        return question !== null ? answerOptions(question, query, this.say('answer_not_known_yet'), answerValue(answerOf(person, question.id)), (option) => this.say('answer_option_aside', { option })) : [];
     }
 
     async playerOptions(query, person) {
@@ -2202,6 +2238,24 @@ export class PeopleView {
             }
 
             return this.perform(setField(this.model, row, col, input.text, options));
+        }
+
+        const question = questionOfColumn(this.competition, col);
+
+        if (question !== null) {
+            const read = typeof input.option?.value === 'string'
+                ? { value: input.option.value }
+                : typedAnswer(question, input.text, this.say('answer_not_known_yet'), answerValue(answerOf(person, question.id)));
+
+            if ('reason' in read) {
+                return { error: reasonFor(this.context, { reason: read.reason, change: { op: 'answer', participant: row, question: question.id } }) };
+            }
+
+            if (options.from !== undefined && read.value === options.from) {
+                return undefined;
+            }
+
+            return this.perform(setAnswers(this.model, question.id, rows.length > 1 ? this.fillValues(rows, row, read.value, info) : [{ personId: row, value: read.value }], options));
         }
 
         if (col === 'country') {
@@ -2371,6 +2425,8 @@ export class PeopleView {
                 this.setSelected(rows, false);
             } else if (col === 'country' || col === 'externalId' || col === 'note' || col === 'email' || col === 'phone') {
                 actions.push(setFields(this.model, col, rows.map((personId) => ({ personId, value: null })), this.options()));
+            } else if (questionOfColumn(this.competition, col)?.edit !== undefined) {
+                actions.push(setAnswers(this.model, questionOfColumn(this.competition, col).id, rows.filter((personId) => answerOf(this.model.person(personId), questionOfColumn(this.competition, col).id) !== null).map((personId) => ({ personId, value: null })), this.options()));
             } else if (col === 'player') {
                 actions.push(...rows.map((personId) => linkProfile(this.model, personId, null, this.options())));
             } else if (col.startsWith('round:') && this.model.round(col.slice(6))?.category === 'solo') {
@@ -2456,6 +2512,14 @@ export class PeopleView {
 
         if (col === 'registration') {
             this.openRegistrationMenu(row, this.grid.cellElement(row, col));
+
+            return;
+        }
+
+        if (questionOfColumn(this.competition, col) !== null) {
+            if (answerOf(this.model.person(row), questionOfColumn(this.competition, col).id) !== null && !this.model.isRemoved(row)) {
+                this.openEditor(row, col);
+            }
 
             return;
         }
@@ -3355,12 +3419,14 @@ export class PeopleView {
 
     // ---------------------------------------------------------------- the person editor
 
-    openEditor(personId) {
+    /** @param {string|null} field the field to start in (a question's column that is not typed into the cell) */
+    openEditor(personId, field = null) {
         if (personId === NEW_ROW || this.model.person(personId) === null) {
             return;
         }
 
         this.context.openPersonEditor(personId, {
+            field,
             // Previous / next walk the rows as shown (filtered, sorted)
             list: () => (this.grid ? this.grid.rows.filter((row) => row !== NEW_ROW) : this.visibleIds()),
             onShow: (id) => this.panelShows(id),
@@ -3369,7 +3435,7 @@ export class PeopleView {
                     return;
                 }
 
-                if (!this.grid.focusCell(id, 'name')) {
+                if (!(field !== null && this.grid.colIndex(field) !== -1 && this.grid.focusCell(id, field)) && !this.grid.focusCell(id, 'name')) {
                     this.grid.focusActive();
                 }
             },
@@ -3487,6 +3553,7 @@ export class PeopleView {
         const problems = [];
         const fields = { name: [], country: [], externalId: [], note: [], email: [], phone: [] };
         const rounds = new Map();
+        const answers = new Map();
         let beyond = 0;
         let onSelection = 0;
         const touchedRows = new Set();
@@ -3521,8 +3588,18 @@ export class PeopleView {
             }
 
             touchedRows.add(row);
+            const question = questionOfColumn(this.competition, col);
 
-            if (col === 'name') {
+            if (question !== null && question.edit !== undefined) {
+                const answer = answerOf(person, question.id);
+                const read = answer === null ? { reason: 'question_not_asked' } : typedAnswer(question, value, this.say('answer_not_known_yet'), answerValue(answer));
+
+                if (!('reason' in read)) {
+                    answers.set(question.id, [...(answers.get(question.id) ?? []), { personId: row, value: read.value }]);
+                } else if (trimCell(value) !== '') {
+                    problems.push({ text: person.name, note: reasonFor(this.context, { reason: read.reason, change: { op: 'answer', participant: row, question: question.id } }), status: 'error' });
+                }
+            } else if (col === 'name') {
                 if (trimCell(value) === '') {
                     problems.push({ text: person.name, note: this.t('people_name_required'), status: 'error' });
                 } else {
@@ -3563,6 +3640,7 @@ export class PeopleView {
                 setInRound(this.model, lists.in, roundId, true, this.options()),
                 setInRound(this.model, lists.out, roundId, false, this.options()),
             ]),
+            ...[...answers].map(([questionId, values]) => setAnswers(this.model, questionId, values, this.options())),
         ];
 
         for (const action of actions) {
@@ -3892,6 +3970,13 @@ export class PeopleView {
 
         if (change.op === 'field') {
             return { text: name, note: this.t('people_change_name', { from: change.from ?? '', to: change.to ?? '' }) };
+        }
+
+        if (change.op === 'answer') {
+            const question = questionsOf(this.competition).find((candidate) => candidate.id === change.question);
+            const words = (value) => this.answerWords(question, value) || this.t('value_empty');
+
+            return { text: name, note: `${question?.label ?? ''}: ${words(change.from)} → ${words(change.to)}` };
         }
 
         if (change.op === 'place') {

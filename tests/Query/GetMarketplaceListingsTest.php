@@ -493,13 +493,13 @@ final class GetMarketplaceListingsTest extends KernelTestCase
     {
         $this->block(PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN);
 
-        self::assertSame(PlayerFixture::PLAYER_ADMIN, $this->query->byItemId(SellSwapListItemFixture::SELLSWAP_08)->sellerId);
+        self::assertSame(PlayerFixture::PLAYER_ADMIN, $this->query->byItemId(SellSwapListItemFixture::SELLSWAP_08, PlayerFixture::PLAYER_REGULAR)->sellerId);
 
         TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_REGULAR);
-        self::assertSame(SellSwapListItemFixture::SELLSWAP_01, $this->query->byItemId(SellSwapListItemFixture::SELLSWAP_01)->itemId);
+        self::assertSame(SellSwapListItemFixture::SELLSWAP_01, $this->query->byItemId(SellSwapListItemFixture::SELLSWAP_01, PlayerFixture::PLAYER_REGULAR)->itemId);
 
         $this->expectException(SellSwapListItemNotFound::class);
-        $this->query->byItemId(SellSwapListItemFixture::SELLSWAP_08);
+        $this->query->byItemId(SellSwapListItemFixture::SELLSWAP_08, PlayerFixture::PLAYER_REGULAR);
     }
 
     public function testShortNumberDoesNotMatchCodesAsAPart(): void

@@ -22,12 +22,12 @@ final class NavBadgesTests: XCTestCase {
 
     func testTheBadgeIsBrandCoralWithBoldWhiteText() {
         // Jan's pick (2026-12-03): brand coral, white bold number - 2.8:1, documented in native-chrome.md "Top bar"
-        // Two colours that follow the look are never equal themselves, only what they show in each look
-        for style in [UIUserInterfaceStyle.light, .dark] {
-            let look = UITraitCollection(userInterfaceStyle: style)
-            XCTAssertEqual(NavBadge.background.resolvedColor(with: look), Palette.coral.resolvedColor(with: look))
-        }
-        XCTAssertEqual(contrast(NavBadge.foreground, NavBadge.background), 2.8, accuracy: 0.05)
+        let light = UITraitCollection(userInterfaceStyle: .light), dark = UITraitCollection(userInterfaceStyle: .dark)
+        XCTAssertEqual(NavBadge.background.resolvedColor(with: light), Palette.coral.resolvedColor(with: light))
+        XCTAssertEqual(contrast(NavBadge.foreground.resolvedColor(with: light), NavBadge.background.resolvedColor(with: light)), 2.8, accuracy: 0.05)
+        // In the dark the main colour is purple, a count stays coral: it says that something waits
+        XCTAssertNotEqual(NavBadge.background.resolvedColor(with: dark), Palette.coral.resolvedColor(with: dark))
+        XCTAssertGreaterThanOrEqual(contrast(NavBadge.foreground.resolvedColor(with: dark), NavBadge.background.resolvedColor(with: dark)), 4.5)
         XCTAssertTrue(NavBadge.font.fontDescriptor.symbolicTraits.contains(.traitBold))
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\Export;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Results\OfferedBox;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
 
@@ -24,13 +25,15 @@ readonly final class ExportableSellSwapItem
         public null|DateTimeImmutable $reservedAt,
         public null|string $reservedForName,
         public null|ExportablePuzzle $puzzle,
+        public null|OfferedBox $box = null,
     ) {
     }
 
     /**
      * @param array<string, mixed> $row
+     * @param array<string, OfferedBox> $boxes by offer
      */
-    public static function fromDatabaseRow(array $row, string $uploadedAssetsBaseUrl): self
+    public static function fromDatabaseRow(array $row, string $uploadedAssetsBaseUrl, array $boxes = []): self
     {
         /**
          * @var array{
@@ -58,6 +61,7 @@ readonly final class ExportableSellSwapItem
             reservedAt: $row['reserved_at'] !== null ? new DateTimeImmutable($row['reserved_at']) : null,
             reservedForName: $row['reserved_for_name'],
             puzzle: ExportablePuzzle::fromDatabaseRow($row, $uploadedAssetsBaseUrl),
+            box: $boxes[$row['sell_swap_item_id']] ?? null,
         );
     }
 

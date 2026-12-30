@@ -288,6 +288,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
 
     override fun onWebViewAttached(webView: HotwireWebView) {
         super.onWebViewAttached(webView)
+        pageLook.webView = webView
         KeyboardFocus.attach(webView)
         (activity as? MainActivity)?.appLook?.tell(webView)
         liftBar = appBar?.also { TopBarLift.attach(it, webView) }
@@ -297,6 +298,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
 
     override fun onWebViewDetached(webView: HotwireWebView) {
         super.onWebViewDetached(webView)
+        pageLook.webView = null
         // The bar it attached - the view may be on its way out already
         liftBar?.let { TopBarLift.detach(it, webView) }
         liftBar = null
@@ -544,6 +546,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
 
     override fun onWebViewAttached(webView: HotwireWebView) {
         super.onWebViewAttached(webView)
+        pageLook.webView = webView
         (activity as? MainActivity)?.appLook?.tell(webView)
         KeyboardFocus.attach(webView)
         PageLoading.settle(webView)
@@ -551,6 +554,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
 
     override fun onWebViewDetached(webView: HotwireWebView) {
         super.onWebViewDetached(webView)
+        pageLook.webView = null
         PageLoading.dismiss(progressView)
     }
 

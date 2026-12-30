@@ -1,0 +1,6 @@
+{#
+    Below the settings' form: the one the buttons of the questions send, each to an address of its own (`formaction`) - a form
+    cannot stand in another.
+#}
+{% set token = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\RegistrationQuestions\\AbstractRegistrationQuestionsController::CSRF_TOKEN_ID')) %}
+<form method="post" id="own-question-order"><input type="hidden" name="_token" value="{{ token }}"></form>

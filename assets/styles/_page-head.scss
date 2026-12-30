@@ -167,7 +167,7 @@
     // The narrowest phones: beside two others the first button is its words alone ("Veranstaltung hinzufügen"). A lock
     // stays, it says something the words do not: then they take a second line ("Puzzle hinzufügen")
     @media (max-width: 359.98px) {
-        > .btn:first-child:nth-last-child(n + 3) {
+        &.page-head-buttons--three > .btn:first-child {
             &:not([data-bs-target='#membersExclusiveModal']) > i {
                 display: none;
             }
@@ -179,13 +179,60 @@
         }
     }
 
-    > .dropdown {
+    .dropdown {
         flex: none;
     }
 
     .btn-icon {
         padding: 0;
     }
+
+    // Large letters: where the first button has no room for its words beside the others as round ones, they go under it
+    // together (its words were "Re…")
+    @include media-breakpoint-down($title-wide-from) {
+        @include any-large-letters {
+            flex-wrap: wrap;
+
+            > .btn {
+                max-width: 100%;
+            }
+
+            > .btn:first-child {
+                @include button-of-two-lines;
+
+                // As wide as in a row: in the apps the drawing is wider than its place, and the button beside it lost its word
+                > :is(i, .own-icon) {
+                    display: inline-block;
+                    margin-right: .375rem !important;
+                }
+            }
+
+            > .page-head-rest {
+                display: flex;
+                flex: 1 0 calc(var(--rest) * (var(--btn-circle, 44px) + .375rem) - .375rem);
+                gap: inherit;
+                align-items: center;
+                min-width: 0;
+
+                > .dropdown {
+                    display: flex;
+                }
+
+                // Without its word a button is a circle, not an oval as high as large words
+                > .page-head-fold > .page-head-room > .btn {
+                    @container (max-width: .5px) {
+                        top: calc(50% - var(--btn-circle, 44px) / 2);
+                        height: var(--btn-circle, 44px);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// All buttons but the first
+.page-head-rest {
+    display: contents;
 }
 
 // ---- One of them in the title's own line on a phone -------------------------------------------------------------------------
@@ -202,6 +249,22 @@
             // They take the head's width and never widen a column
             width: 0;
             min-width: 100%;
+        }
+    }
+
+    // Large letters: under the title as soon as its words have no room beside it
+    @include media-breakpoint-down($title-wide-from) {
+        @include any-large-letters {
+            display: flex;
+
+            > .page-head-text {
+                flex-basis: min-content;
+            }
+
+            > .page-head-beside {
+                flex-shrink: 1;
+                max-width: 100%;
+            }
         }
     }
 
@@ -337,7 +400,8 @@
 
 // A browser that cannot ask for the room's width (Safari 15): every button keeps its word, and one without a place goes to the next line
 @supports not (container-type: inline-size) {
-    .page-head-buttons {
+    .page-head-buttons,
+    .page-head-buttons > .page-head-rest {
         flex-wrap: wrap;
     }
 

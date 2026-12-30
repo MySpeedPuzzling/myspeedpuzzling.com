@@ -121,10 +121,13 @@ const settle = async () => {
 
 const idOf = (number) => `01a00000-0000-7000-8000-${String(number).padStart(12, '0')}`;
 const numberOf = (id) => Number(id.slice(-12));
+const loanOf = (number) => idOf(number).replace('01a', '01c');
+const keyOf = ({ number, loan = false }) => (loan ? loanOf(number) : idOf(number));
 const BRANDS = ['Trefl', 'Ravensburger'];
 let puzzles;
 let box;
-// 'solved' = the page "Solved puzzles": other names of the rows, and no comments
+// 'solved' = the page "Solved puzzles": other names of the rows, and no comments. 'unsolved' = "Unsolved puzzles": a borrowed row is
+// called by its loan (`loan`), its puzzle may be on the list once more
 let kindOfList = 'collection';
 let asked;
 let answers;
@@ -151,10 +154,11 @@ const data = () => ({
     solved: puzzles.map(({ solved }) => solved).join(''),
     // The owner's own: only of the rows that have one, by their place
     ...(puzzles.some(({ comment }) => comment) ? { comments: Object.fromEntries(puzzles.flatMap(({ comment }, at) => (comment ? [[at, comment]] : []))), people: {} } : {}),
+    ...(puzzles.some(({ loan }) => loan) ? { rowKeys: Object.fromEntries(puzzles.flatMap((puzzle, at) => (puzzle.loan ? [[at, keyOf(puzzle)]] : []))) } : {}),
     boxes: box === null ? [] : [[box.id, box.name, `${box.name}\n`, box.puzzles.map((id) => puzzles.findIndex(({ number }) => number === numberOf(id)))]],
 });
 
-const row = ({ number, name, pieces, brand, solved, mark = '', comment = null, people = null }) => `<div class="col-12" id="library-${kindOfList}-${idOf(number)}"${people === null ? '' : ` data-people="${people}"`} data-collection-filter-target="item" data-puzzle-id="${idOf(number)}" data-pieces-count="${pieces}" data-search="${name}\n${BRANDS[brand].toLowerCase()}\n" data-manufacturer="${BRANDS[brand]}" data-brand="${BRANDS[brand].toLowerCase()}" data-solved="${solved}" data-name="${name}" data-ean=""${comment === null ? '' : ` data-comment="${comment}" data-people=""`}><input type="checkbox" value="${idOf(number)}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle"><a href="#" class="puzzle-row-name">${name}</a><span class="puzzle-row-mark puzzle-mark-${idOf(number)}">${mark}</span><ul data-lines="0 ${number % 2 + 1}"></ul></div>`;
+const row = ({ number, name, pieces, brand, solved, mark = '', comment = null, people = null, loan = false }) => `<div class="col-12" id="library-${kindOfList}-${keyOf({ number, loan })}"${loan ? ` data-row-key="${loanOf(number)}"` : ''}${people === null ? '' : ` data-people="${people}"`} data-collection-filter-target="item" data-puzzle-id="${idOf(number)}" data-pieces-count="${pieces}" data-search="${name}\n${BRANDS[brand].toLowerCase()}\n" data-manufacturer="${BRANDS[brand]}" data-brand="${BRANDS[brand].toLowerCase()}" data-solved="${solved}" data-name="${name}" data-ean=""${comment === null ? '' : ` data-comment="${comment}" data-people=""`}><input type="checkbox" value="${idOf(number)}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle"><a href="#" class="puzzle-row-name">${name}</a><span class="puzzle-row-mark puzzle-mark-${idOf(number)}">${mark}</span><ul data-lines="0 ${number % 2 + 1}"></ul></div>`;
 const boxCard = () => `<div class="collection-box" data-collection-filter-target="box" data-box-id="${box.id}" data-name="${box.name}" data-search="${box.name}\n" data-box-puzzles='${JSON.stringify(box.puzzles)}'><button type="button" class="opens" data-action="collection-filter#toggleBox">Show one by one</button></div>`;
 // Two answers number the same lines in another way, and write a token in another way
 const menuLines = (lines) => `<template id="row-menu-lines" data-close="Close">${lines.map((line) => `<li><form><input type="hidden" name="_token" value="${Math.random()}">${line}</form></li>`).join('')}</template>`;
@@ -169,7 +173,7 @@ globalThis.fetch = window.fetch = async (address, { signal }) => {
     const said = answers[kind]();
     // What the server knew when it was asked
     const list = kind === 'data' ? JSON.stringify(data()) : null;
-    const html = kind === 'data' ? null : boxes.map(boxCard).join('') + ids.map((id) => puzzles.find(({ number }) => number === numberOf(id))).filter(Boolean).map(row).join('') + menuLines(['one', 'two', 'zero']);
+    const html = kind === 'data' ? null : boxes.map(boxCard).join('') + ids.map((id) => puzzles.find((puzzle) => keyOf(puzzle) === id)).filter(Boolean).map(row).join('') + menuLines(['one', 'two', 'zero']);
     onTheWay++;
     await pause(answers[`${kind}Take`] ?? answers.takes ?? 1);
     onTheWay--;
@@ -480,6 +484,90 @@ const scenarios = {
         const again = $(`#library-solved-${idOf(400)}`)?.dataset.people ?? null;
 
         return { before, after, seen, again, count: state().count };
+    },
+
+    // A wish from far down the list, found by the search: it leaves, and comes back with Undo
+    async wishlist() {
+        kindOfList = 'wishlist';
+        makeList(400);
+        await page();
+        await settle();
+        const id = `library-wishlist-${idOf(300)}`;
+        const find = async () => { type('puzzle 0101'); await settle(); const found = here(); type(''); await settle(); return found; };
+        const all = puzzles;
+        const before = await find();
+        // Found by the search, removed there, and the whole list again
+        type('puzzle 0101');
+        await settle();
+        puzzles = all.filter(({ number }) => number !== 300);
+        await stream(`<turbo-stream action="take_off" target="${id}"><template></template></turbo-stream>`, () => takeOff(id));
+        type('');
+        await settle();
+        const gone = { count: state().count, found: await find() };
+        puzzles = all;
+        await stream(`<turbo-stream action="put_back" target="${id}"></turbo-stream>`, () => putBack(id));
+        await settle();
+
+        return { before, gone, back: { count: state().count, found: await find() } };
+    },
+
+    // Puzzle 300 is borrowed (the first row) and one's own (the 301st): two rows, one puzzle
+    async twoRowsOfOnePuzzle() {
+        kindOfList = 'unsolved';
+        const pair = `puzzle ${String(101).padStart(4, '0')}`;
+        const start = async () => {
+            makeList(400);
+            puzzles.unshift({ ...puzzles[299], loan: true, people: 'zoe lender\n' });
+            await page();
+            await settle();
+        };
+        const keys = () => [...part('rows').children].filter(({ dataset }) => dataset.puzzleId !== undefined).map(({ dataset }) => (dataset.rowKey === undefined ? 'own' : 'borrowed'));
+        const ticked = () => [...part('rows').querySelectorAll('input')].filter(({ checked }) => checked).length;
+        const find = async (word) => { type(word); await settle(); const found = { numbers: here(), keys: keys(), ticked: ticked(), count: state().count }; type(''); await settle(); return found; };
+        // What the site does with a row: by the name of the row
+        const drawn = async (puzzle) => {
+            const target = `library-unsolved-${keyOf(puzzle)}`;
+            await stream(`<turbo-stream action="replace" target="${target}"><template>${row(puzzle)}</template></turbo-stream>`, () => { const old = document.getElementById(target); if (old) old.outerHTML = row(puzzle); });
+        };
+        const removed = async (puzzle) => {
+            const target = `library-unsolved-${keyOf(puzzle)}`;
+            puzzles = puzzles.filter((one) => one !== puzzle);
+            await stream(`<turbo-stream action="remove" target="${target}"></turbo-stream>`, () => document.getElementById(target)?.remove());
+        };
+        const [loan, own] = [() => puzzles.find((one) => one.loan), () => puzzles.find((one) => one.number === 300 && !one.loan)];
+
+        await start();
+        const both = { first: here().slice(0, 3), count: state().count, ...await find(pair) };
+        $(`[data-row-key] input`).click();
+        const one = { selected: selected(), ...await find(pair) };
+        // Shift from the borrowed row three rows further: not from the other row of the puzzle
+        $(`input[value="${idOf(3)}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+        const range = selected();
+        click('#select-all');
+        const all = selected();
+
+        // Changed far away: one's own alone
+        await start();
+        Object.assign(own(), { people: 'adam\n' });
+        await drawn(own());
+        const changed = [(await find('adam')).keys, (await find('zoe')).keys];
+
+        // Given back: one's own stays, and stays ticked
+        $(`[data-row-key] input`).click();
+        await removed(loan());
+        const returned = { count: state().count, selected: selected(), ...await find(pair) };
+
+        // One's own gone, far away: the borrowed one stays where it is
+        await start();
+        await removed(own());
+        const kept = { count: state().count, first: here()[0], ...await find(pair) };
+
+        // Given back without a tick: nothing is ticked by that
+        await start();
+        await removed(loan());
+        const untouched = { selected: selected(), ...await find(pair) };
+
+        return { both, one, range, all, changed, returned, kept, untouched };
     },
 
     async changes() {

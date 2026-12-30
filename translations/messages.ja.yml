@@ -218,6 +218,22 @@ sending:
     connect_link: "プロフィールに紐付ける"
     league_night: "この夜は%league%でリーグのルールに従って集計されます。"
     league_table: "リーグ表を見る"
+    own:
+      title: "あなたの公式タイム"
+      card: "{1}あなたのタイム1件がまだプロフィールにありません。|[0,Inf[あなたのタイム%count%件がまだプロフィールにありません。"
+      card_action: "タイムを見る"
+      line_time: "あなたの公式タイム："
+      line_result: "あなたの公式結果："
+      line_several: "あなたの公式タイム："
+      not_listed: "すでにプロフィールにあり、ラウンドにリンクされているタイムは、ここには表示されません。"
+      maybe_same: "このイベントの期間に、このパズルで%time%の記録がすでにあります。同じ記録なら、リンクしてください。"
+      maybe_same_untimed: "このイベントの期間に、このパズルでタイムなしの記録がすでにあります。同じ記録なら、リンクしてください。"
+      link: "リンクする"
+      all_added: "すべてのタイムがプロフィールにあります"
+      none: "あなたの公式タイムはまだありません"
+      none_text: "結果が公開され、あなたの名前とつながると、ここに表示されます。"
+      event_page: "イベントページを開く"
+      with: "%names%と一緒に"
   challenge:
     nav_label: "順位"
     overall: "ラウンド全体"
@@ -1891,6 +1907,8 @@ competition_referees:
     "remove_question": "箱「%box%」を中のパズルごと売買・交換リストから削除しますか？価格、状態、写真も一緒に削除されます。受付中のリクエストは終了し、リクエストやメッセージをくれた人には通知されます。"
     "removed": "箱が売買・交換リストから削除されました。"
     "available_again": "箱の予約が解除され、再び受付中になりました。"
+    "whole_box": "箱「%box%」まるごと"
+    "whole_box_for": "箱「%box%」まるごとで%price%"
     "sold":
       "remove": "中のパズルをコレクションからも削除する"
       "remove_help": "コメント、自分の項目、写真は「手放したパズル」（マイデータ）に保管されます。まだパズルを持っている場合はオフにしてください。"
@@ -1922,6 +1940,15 @@ competition_referees:
     "check":
       "text": "この画像で合っていますか？"
       "go": "確認する"
+    "same":
+      "taken": "このバーコードは別のパズルに登録済みです。"
+      "taken_several": "このバーコードは他の複数のパズルに登録済みです。"
+      "ask": "同じパズルですか？"
+      "ask_several": "この中にありますか？"
+      "yes": "はい、同じです"
+      "no": "いいえ、別のパズルです"
+      "no_several": "いいえ、この中にはありません"
+      "scan_again": "もう一度スキャンする"
   "moderation":
     "heading": "モデレーション"
     "edit": "パズルを編集"
@@ -3533,7 +3560,7 @@ badges:
     <ul>
         <li><strong>参加者:</strong> あなた自身がイベントに参加登録することも、主催者があなたを追加することもあります。当サイトのアカウントをお持ちでない方も、たとえば主催者の申込者リストから追加されることがあります。主催者は、あなたの名前と国、参加するラウンド・ペア・チーム、テーブル、申し込みの状況（申込済み、キャンセル待ち、主催者が確認した支払い済み、当日の受付済み）を入力します。参加費の支払いを当サイトが処理することはありません。</li>
         <li><strong>アカウントなしの登録:</strong> 主催者が許可している場合、名前とメールアドレスで登録できます（国の入力は任意です）。リンクをお送りし、それを開いて確認していただいた時点で登録が成立します。24時間以内に確認されなかった申し込みは削除します。アドレスは、この登録に関するメール（主催者からのアカウント連携への招待を含みます）、イベントがリーグやランキングの対象になる場合に同じ方であることを確認するため（アドレスがそこに表示されることはありません）、および同じ確認済みアドレスのアカウントをお持ちの場合にそのアカウントで連携をご案内するためにのみ使用します。アドレスを見られるのはイベントの主催者と、サイトの運営者である私たちだけです。枠が確保されると、お名前と国がイベントの公開参加者一覧に表示されます。キャンセル待ちの間は表示されません。リンクを持っている人は、登録の確認、変更、取り消し、アカウントとの連携ができます。主催者が登録を引き継いだ場合、結果がある場合、またはアカウントが管理している場合は、リンクから変更できなくなります。登録を取り消した場合は、登録からアドレスをただちに削除します。主催者には、お名前、国、支払いがあった場合はその日付が引き続き表示されます。それ以外の場合は、イベント最終日の60日後にアドレスを削除します。イベントの日付がなくなった場合は、確認していただいた日の12か月後、または最後のラウンドの60日後のいずれか遅いほうに削除します。いずれの場合も、お送りしたメールの控え（アドレスを含みます）は90日間保管します（第23項）。リンクのメールを迷惑メールとして報告された場合は、今後同様のメールを送らないよう、アドレスをリストに残します。</li>
-        <li><strong>主催者がほかにお願いすること:</strong> イベントによっては、アカウントの有無にかかわらず、登録時に電話番号もお尋ねします。電話番号を見られるのはイベントの主催者と、サイトの運営者である私たちだけで、イベントのページには表示されません。登録を取り消した場合はただちに、それ以外の場合はイベント最終日の60日後に削除します。イベントの日付がなくなった場合は、登録の12か月後、または最後のラウンドの60日後のいずれか遅いほうに削除します。主催者は、データをどのように扱うかについて独自の説明を追加し、アカウントの有無にかかわらず、登録の際に読んだことのチェックをお願いする場合があります。チェックした日時を保存します。</li>
+        <li><strong>主催者がほかにお願いすること:</strong> イベントによっては、アカウントの有無にかかわらず、登録時に電話番号もお尋ねします。電話番号を見られるのはイベントの主催者と、サイトの運営者である私たちだけで、イベントのページには表示されません。登録を取り消した場合はただちに、それ以外の場合はイベント最終日の60日後に削除します。イベントの日付がなくなった場合は、登録の12か月後、または最後のラウンドの60日後のいずれか遅いほうに削除します。イベントによっては、チーム名やパートナーの名前など、主催者が独自の質問をすることもあります。回答を見られるのはイベントの主催者と、サイトの運営者である私たちだけです。回答の中でほかの人の名前を書いた場合、その名前も主催者に表示されます。回答は、主催者が決めた日まで、遅くともイベントが始まるまで、自分の登録ページで変更できます。回答は電話番号と同じ基準で削除します。主催者は、データをどのように扱うかについて独自の説明を追加し、アカウントの有無にかかわらず、登録の際に読んだことのチェックをお願いする場合があります。チェックした日時を保存します。</li>
         <li><strong>公開される情報:</strong> イベントが公開されると、参加者（名前、国、ラウンド）と各ラウンドの公式結果がイベントのページに表示されます。主催者は、会場のスクリーンや自身の配信のオーバーレイにもこれらを表示できます。また、実況者向けに作られたイベントの公開分析ページでは、参加者の統計、レーティング、予測タイムが表示されることがあります。非公開プロフィールの場合は表示されず、設定で予測タイムをオフにしている場合は予測タイムは表示されません。</li>
         <li><strong>リーグ:</strong> 主催者は複数のイベントを1つのリーグにまとめることができます。リーグが公開されると、チーム、そのメンバー、順位表がリーグのページで誰にでも表示され、同じ表をほかのウェブサイトに表示することもできます。</li>
         <li><strong>主催者だけが見られる情報:</strong> 参加者についての主催者の非公開メモと、主催者が参加者について入力したメールアドレス。このアドレスは、その方をMySpeedPuzzlingのアカウントとエントリーの連携に招待するため（多くて1日1回。そのイベントの今後の招待を断るリンク付き）と、イベントがリーグやランキングの対象になる場合に同じ方であることを確認するため（アドレスがそこに表示されることはありません）にのみ使用します。イベント最終日から60日後に自動的に削除します（送信した招待メールのコピーは90日間保存します。第23項）。あなたがエントリーとの連携を申請すると、プロフィールが非公開であっても、主催者にはあなたの公開名とプレイヤーコードが表示されます。</li>
@@ -4218,7 +4245,7 @@ badges:
     "button": "予約済みにする"
     "confirm": "予約を確認"
     "reserved_for_input": "予約先"
-    "reserved_for_input_help": "プレイヤーコード（例：#ABC123）または名前を入力してください。不明な場合は空欄にしてください。"
+    "reserved_for_input_help": "プレイヤーコード（例：#ABC123）または名前を入力してください。不明な場合は空欄にしてください。ここに書いた名前はあなただけに表示されます。選んだプレイヤーには「あなたに予約済み」と表示されます。"
     "reserved_for_input_placeholder": "#ABC123または名前..."
     "title": "予約済みにする"
   "on_marketplace": "マーケットプレイス上"
@@ -4699,6 +4726,7 @@ badges:
   "ignored_notice": "この会話リクエストは無視されました。"
   "ignored_status": "無視済み"
   "interested_in_puzzle": "%name%があなたのパズルに興味を持っています"
+  "interested_in_box": "%name%があなたの箱に興味を持っています"
   "jump_to_latest": "最新のメッセージへ移動"
   "max_characters": "最大2000文字。"
   "message_empty": "メッセージは空にできません。"
@@ -4750,6 +4778,20 @@ badges:
     "listing_sold_to_this_puzzler": "このパズルをこのパズラーに売却/交換しました。"
     "listing_sold_to_you": "このパズルはあなたに売却/交換されました。"
     "listing_removed": "この出品は出品者によって削除されました。"
+    "box":
+      "listing_reserved_for_you": "この箱はあなたに予約されました。"
+      "listing_reserved_for_this_puzzler": "この箱はこのパズラーに予約されました。"
+      "listing_reserved_for_someone_else": "この箱は他の人に予約されました。"
+      "listing_reserved": "この箱は予約されました。"
+      "listing_reservation_removed": "この箱の予約が解除され、再び利用可能になりました。"
+      "listing_sold_to_you": "この箱はあなたに売却/交換されました。"
+      "listing_sold_to_this_puzzler": "この箱をこのパズラーに売却/交換しました。"
+      "listing_sold_to_someone_else": "この箱は他の人に売却/交換されました。"
+      "listing_sold": "この箱は他の人に売却/交換されました。"
+      "preview":
+        "listing_reserved": "箱が予約されました"
+        "listing_reservation_removed": "箱が再び利用可能になりました"
+        "listing_sold": "箱が売却/交換されました"
     "preview":
       "listing_reservation_removed": "パズルが再び利用可能になりました"
       "listing_reserved": "パズルが予約されました"
@@ -6245,8 +6287,11 @@ registration_question:
     not_known_yet: "まだわかりません"
     added: "{1}下に質問が1つ増えました|[0,Inf[下に質問が%count%つ増えました"
     for_rounds: "対象: %rounds%"
+    at_most: "%limit%まで。"
     preset:
         shirt_size: "Tシャツのサイズ"
+        shirt_size_list: "サイズ"
+        shirt_size_change: "サイズを変更"
     pair:
         heading: "「%round%」のペア"
         add_name: "ペアの名前を追加"
@@ -6261,6 +6306,174 @@ registration_question:
         placeholder: "氏名"
         number: "%number%人目"
         more: "さらに追加"
+    # The organiser's pages
+    kind:
+        one_of_list: "リストから1つ選ぶ"
+        several_of_list: "リストからいくつでも選ぶ"
+        yes_no: "はい・いいえ"
+        number: "数字"
+        short_text: "短い文章"
+        long_text: "長めの文章"
+    form:
+        title_new: "新しい質問"
+        title_edit: "質問の編集"
+        label: "質問"
+        label_help: "参加者の言語で書いてください。翻訳はされません。"
+        never_ask: "健康、アレルギー、身分証番号については尋ねないでください。必要な場合は参加者から直接連絡してもらえます。"
+        help: "補足説明"
+        help_help: "入力欄の下に表示されます。"
+        kind: "回答の形式"
+        kind_help: "質問を保存した後は変更できません。"
+        who: "誰に尋ねますか？"
+        everybody: "登録する全員"
+        some_rounds: "一部のラウンドの参加者だけ"
+        which_rounds: "ラウンド"
+        required: "回答必須"
+        required_help: "回答しないと登録できません。すでに登録している人の枠はそのままです。"
+        may_stay_open: "「まだわかりません」と答えてもよい"
+        may_stay_open_help: "後から自分の登録ページで回答できます。"
+        answered: "{1}すでに1人が回答しています。|[0,Inf[すでに%count%人が回答しています。"
+        answered_help: "言い回しだけを変え、意味は変えないでください。"
+        save: "質問を保存"
+        put_aside: "この質問をやめる"
+        put_aside_help: "回答は残ります。後からまた尋ねることもできます。"
+        ready_made: "この質問は、それぞれの人の言語で表示されます。"
+        options: "選択肢のリスト"
+        option: "選択肢"
+        add_option: "選択肢を追加"
+        remove_option: "削除"
+        change_order: "順番を変える"
+        order_done: "完了"
+        option_moved: "「%option%」は%count%個中%position%番目になりました。"
+        option_chosen: "%count%人が選びました"
+        options_help: "削除した選択肢はもう選べませんが、回答は残ります。すでに選ばれている選択肢の名前を変えると、新しい名前の意味をお聞きします。"
+        options_aside: "現在は選べませんが、選んだ人がいます：%options%。同じ名前を追加すると、また選べるようになります。"
+        renamed: "%count%人が「%old%」を選びました。「%new%」はどういう意味ですか？"
+        renamed_same: "同じもの：「%old%」を選んだ人は全員「%new%」になります"
+        renamed_another: "新しい選択肢：選んだ人は「%old%」のままで、ほかの人はもう「%old%」を選べません"
+        max_number: "最大の数"
+        max_number_help: "どんな数でもよい場合は空欄にしてください。すでにある回答はそのまま残ります。"
+    problem:
+        label_missing: "質問を入力してください。"
+        label_too_long: "質問が長すぎます。%limit%文字以内にしてください。"
+        help_too_long: "補足説明が長すぎます。%limit%文字以内にしてください。"
+        text_invalid: "保存できない文字が含まれています。もう一度入力してください。"
+        no_round: "ラウンドを1つ以上選んでください。"
+        wrong_round: "このイベントのものではなくなったラウンドがあります。もう一度選んでください。"
+        too_many_questions: "1つのイベントで尋ねられる質問は%limit%個までです。先にどれか1つをやめてください。"
+        still_asked: "この質問は再び使われているため、削除しませんでした。"
+        too_few_options: "選択肢を%limit%つ以上入力してください。"
+        too_many_options: "選択肢は%limit%個までです。"
+        option_too_long: "長すぎる選択肢があります。%limit%文字までです。"
+        option_twice: "同じ名前の選択肢が2つあります。"
+        chosen_option_renamed: "すでに選ばれている選択肢の名前が変わりました。名前の下で意味を選んでください。"
+        number_limit_out_of_range: "1から%limit%までの数を入力してください。"
+        too_many_kept: "1つのイベントで保存できる質問は、もう尋ねていないものも含めて%limit%個までです。先にどれか1つを削除してください。"
+    flash:
+        added: "質問を登録フォームに追加しました。"
+        saved: "質問を保存しました。"
+        aside: "この質問は尋ねなくなりました。回答は残っています。"
+        asked_again: "この質問を再び尋ねるようにしました。"
+        deleted: "質問とその回答を削除しました。"
+    settings:
+        title: "独自の質問"
+        help: "たとえばチーム名やパートナーの名前などです。回答を見られるのはあなたと共同主催者だけです。イベントの60日後に削除します。"
+        saved_at_once: "質問とその順番はすぐに保存されます。"
+        add: "質問を追加"
+        save_first: "先に登録の設定を保存すると、ここで質問を追加できます。"
+        enough: "質問は%limit%個あり、これが上限です。"
+        everybody: "全員"
+        nobody: "対象のラウンドがなくなったため、誰にも尋ねません"
+        answers: "{1}回答1件|[0,Inf[回答%count%件"
+        no_answers: "回答なし"
+        preview: "参加者に見えるフォームを確認"
+        see_answers: "回答を見る"
+        move_up: "上へ"
+        move_down: "下へ"
+        needs_date: "イベントの日付がまだありません。回答はイベントの60日後に削除するため、日付が決まってから尋ねます。"
+        until: "回答を変更できる最終日"
+        until_help: "空欄の場合は、イベントが始まるまで変更できます。"
+        aside: "尋ねるのをやめた質問"
+        aside_help: "これまでの回答は参加者シートに残っています。"
+        ask_again: "再び尋ねる"
+        one_of_list: "リストから1つ"
+        several_of_list: "リストからいくつでも"
+        option_aside: "%option%（現在は選べません）"
+        together: "合計"
+        above_the_limit: "上限（%limit%）を超える回答"
+        on_waitlist: "キャンセル待ち（上の数には含まれません）："
+    start:
+        title: "何を尋ねますか？"
+        help: "アイデアを選ぶと質問が入力されます。保存する前にすべて変更できます。"
+        own: "自分の言葉で質問を作る"
+        own_help: "空のフォームから始める"
+        more: "ほかのアイデア"
+    preview:
+        help: "登録する人にはこのように質問が表示されます。ここに書いた内容は送信されません。"
+        nothing: "現在、尋ねている質問はありません。"
+        back: "質問の一覧に戻る"
+    idea:
+        team_or_partner:
+            label: "チーム名またはパートナーの名前"
+            help: "誰と誰が一緒に参加するかを知るためです。"
+            use: "ペアやチームを組むために"
+        comment:
+            label: "主催者へのひとこと"
+            use: "参加者が伝えたいことを自由に書けます"
+        usual_time:
+            label: "500ピースのいつものタイム"
+            help: "だいたいでかまいません。例：1時間30分"
+            use: "スタートグループを決めるために"
+        name_on_certificate:
+            label: "賞状や名札に載せる名前"
+            use: "サイト上の名前と違う場合に"
+        sit_near:
+            label: "誰の近くに座りたいですか？"
+            use: "座席を決めるために"
+        heard_about:
+            label: "どこで私たちのことを知りましたか？"
+            use: "次のイベントをどこで告知するかの参考に"
+        shirt_size:
+            label: "Tシャツのサイズ"
+            use: "サイズごとに必要な枚数がわかります"
+        first_competition:
+            label: "大会は初めてですか？"
+            use: "初めての人を歓迎するために"
+        lunch:
+            label: "昼食"
+            use: "正しい数を注文するために"
+            options:
+                no_lunch: "昼食なし"
+                with_meat: "肉あり"
+                vegetarian: "ベジタリアン"
+                vegan: "ヴィーガン"
+        age_group:
+            label: "年齢グループ"
+            use: "賞のために"
+            options:
+                junior: "ジュニア"
+                adult: "大人"
+                senior: "シニア"
+        spectators:
+            label: "一緒に観戦に来る人は何人ですか？"
+            use: "椅子の準備のために"
+        swap_or_sell:
+            label: "交換や販売するパズルを持ってきますか？"
+            use: "交換テーブルのために"
+        help_out:
+            label: "準備や審判を手伝えますか？"
+            use: "手伝ってくれる人を見つけるために"
+        parking:
+            label: "駐車場が必要ですか？"
+            use: "駐車場の準備のために"
+        photos:
+            label: "写真を撮ってもよいですか？"
+            use: "撮影する人に伝えるために"
+    delete:
+        question: "「%question%」を削除しますか？"
+        with_answers: "{1}回答1件も削除されます。元に戻せません。|[0,Inf[回答%count%件も削除されます。元に戻せません。"
+        without_answers: "元に戻せません。"
+        button: "削除"
     # The organisers' participants sheet
     sheet:
         answered: "回答済み"
@@ -6270,13 +6483,22 @@ registration_question:
         filter_any: "すべての回答"
         aside: "%question%（現在は質問していません）"
         title: "質問への回答"
+        theirs: "誰の名前を書いたかを変更できるのは、本人だけです。"
+        kept: "これらの回答はもう変更できません。"
+        after_name: "先に参加者を追加してから、回答を入力してください。"
+        action: "回答"
+        reason:
+            question_not_found: "この質問はもうありません。"
+            question_not_asked: "この人にはこの質問をしていません。"
+            question_changed: "その間に質問が変更されました。回答をもう一度確認してください。"
     refusal:
         missing: "この質問に回答してください。"
         missing_or_not_known: "質問に回答するか、「まだわかりません」にチェックを入れてください。"
         text_invalid: "保存できない文字が含まれています。もう一度入力してください。"
         text_too_long: "回答が長すぎます。短くしてください。"
         number_invalid: "整数を入力してください。"
-        choose_again: "リストからもう一度選んでください。"
+        number_too_high: "数が大きすぎます。"
+        choose_again: "リストから選んでください。"
         too_many_people: "ここに入力できる人数を超えています。"
         person_name_too_long: "長すぎる名前があります。"
 
@@ -6313,6 +6535,13 @@ registration_answers:
     closed_meanwhile: "変更できる期限が過ぎています。何も変更されていません。"
 
 round_registration:
+    # The bell, when somebody gives their place in the pair or team back
+    teammate_left:
+        who: "%name%さん"
+        pair: "%name%があなたのペアから抜けました：%event%「%round%」"
+        team: "%name%があなたのチームから抜けました：%event%「%round%」"
+        event: "%name%が複数のラウンドであなたのペアやチームから抜けました：%event%"
+        somebody: "だれか"
     category:
         duo: "ペア - それぞれが登録します"
         team: "チーム - メンバーそれぞれが登録します"
@@ -9958,6 +10187,7 @@ participants_sheet_server:
     team_size_off: "%team%は%count%人です。%round%ではペア/チームあたり%expected%人を想定しています。"
     waitlisted_member: "%name%はキャンセル待ちです。枠が割り当てられたときのために%round%に入れました。"
     waiting_gets_place: "%name%さんはキャンセル待ちでしたが、%round%に枠ができました。メールは送られません。"
+    place_not_moved_back: "リンクを取り消しました。一緒に移った枠はそのままです。手動で移してください。"
   invalid:
     not_a_list: "これらの変更を読み取れませんでした。ページを再読み込みして、もう一度変更してください。"
     too_many_groups: "一度に変更が多すぎます。少しずつ変更してください。"
@@ -15136,6 +15366,11 @@ borrow_request:
         move: "別の人にお願いする"
         ask_instead: "代わりに%name%さんにお願いする"
         leave_out: "このパズルを外す"
+        intro_organizations: "それぞれの人と団体に、そのパズルをまとめたお願いが1件届きます。パズルを別の相手に移したり、外したりできます。"
+        note_label_organization: "%name%へのメモ"
+        ask_organization_instead: "代わりに%name%にお願いする"
+        read_by_team: "団体のチームがあなたのお願いを読みます。"
+        read_by_librarians: "団体のチームとコレクションの係があなたのお願いを読みます。"
     skip:
         unavailable: "お願いできる人がいません"
         already_asked: "お願い済み"
@@ -19686,6 +19921,7 @@ participant_claim_link:
         other_paid: "%other% としての支払い済みの登録は手放されます。"
         release_paid_confirm: "はい、この名前が私のものだと主催者が確認したら、支払い済みの登録を手放します"
         switch: "%name% に切り替える"
+        stay: "%name% のままにする"
     flash:
         linked: "連携しました。参加者リストのこの名前があなたになりました。"
         already_yours: "この名前とはすでに連携しています。"
@@ -19741,7 +19977,16 @@ participant_linking:
         approved: "承認済み"
         join_link: "参加リンク"
         join_invite: "チームのリクエストを承認"
+    rounds:
+        gives_back: "{1}これから行われるラウンドの参加枠を返します：%rounds%。|[0,Inf[これから行われるラウンドの参加枠を返します：%rounds%。"
+        gives_back_once_confirmed: "{1}主催者が確認すると、これから行われるラウンドの参加枠を返すことになります：%rounds%。|[0,Inf[主催者が確認すると、これから行われるラウンドの参加枠を返すことになります：%rounds%。"
+        others_keep_theirs: "一緒にプレイする人の枠はそのまま残ります。"
+        choose_again: "登録の受付中は、新しい名前でもう一度ラウンドを選べます。"
+        choose_again_if_free: "登録の受付中で空きがあれば、新しい名前でもう一度ラウンドを選べます。"
+        only_the_organiser: "これらのラウンドを自分でもう一度選ぶことはできません。戻せるのは主催者だけです。"
+        referee_enters: "{1}%rounds%は進行中です。今切り替えると、審判がタイムを入力します。|[0,Inf[%rounds%は進行中です。今切り替えると、審判がタイムを入力します。"
     flash:
+        rounds_changed: "ページを開いた後にラウンドが変わりました。返す内容を確認して、もう一度確定してください。"
         requested: "送信しました。主催者が確認します。"
         dispute_sent: "この名前は別のプロフィールと連携しています。主催者に確認を依頼しました。"
         ask_organiser: "主催者に連携を依頼してください。"
@@ -19960,10 +20205,11 @@ artists:
     puzzle_line_many: "アーティスト: %names%"
     picker:
         placeholder: "アーティスト名を入力"
-        create: "%name% を新しいアーティストとして追加"
+        create: "新しいアーティストとして追加"
         no_results: "その名前のアーティストはまだいません。追加するにはフルネームを入力してください"
         full: "アーティストは最大 %count% 人まで"
         remove: "削除"
+        also: "別名: %name%"
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "アーティスト"
@@ -20775,6 +21021,7 @@ league_manage:
         set_up_weeks: "週を設定"
         preview: "現在の順位表"
         preview_help: "公開・未公開を問わず、入力済みのすべての結果を含みます。ほかの人には公開済みの結果だけが表示されます。"
+        weeks_and_teams: "週とチーム"
         weeks_counted: "%counting%週中%counted%週を集計"
         provisional: "未確定"
         table_empty: "まだ結果がありません。"
@@ -22844,7 +23091,7 @@ result_photos:
     retry: "タップして再試行"
     waiting: "待機中"
     not_uploaded: "未アップロード"
-    with_form: "フォームと一緒に送信されます"
+    with_form: "保存時に送信"
     help_touch: "写真は%max%枚まで。写真をタップするとカバーになります。"
     help_pointer: "写真は%max%枚まで。ドラッグして並べ替えられます。最初の写真がカバーです。"
     left_out: "%count%枚の写真をデバイスから読み込めなかったため、除外しました。もう一度選んでください。"
@@ -22856,6 +23103,22 @@ result_photos:
         not_saved: "結果は保存されましたが、%count%枚の写真をアップロードできませんでした。結果を編集して、もう一度追加してください。"
         save_failed: "結果は保存されましたが、他の写真を保存できませんでした。結果を編集して、もう一度追加してください。"
         switch_failed: "結果は保存されましたが、「他の人に表示」を変更できませんでした。結果を編集して、もう一度お試しください。"
+    box:
+        both: "写真"
+        finished: "完成したパズル"
+        finished_for: "あなたの記録用"
+        title: "箱"
+        for: "パズルデータベース用"
+        checked: "箱の写真は、モデレーターが確認すると全員に公開されます。"
+        help_touch: "完成したパズルの写真は%max%枚まで。写真をタップするとカバーになります。"
+        help_pointer: "完成したパズルの写真は%max%枚まで。ドラッグして並べ替えられます。最初の写真がカバーです。"
+        uploading: "箱の写真をアップロード中… %percent%%"
+        not_uploaded: "箱の写真をアップロードできませんでした。結果は箱の写真なしで保存されます。写真を選び直すこともできます。"
+        one_is_enough: "箱の写真は1枚で十分です。残りは除外しました。"
+        not_needed: "このパズルに箱の写真は必要ないため、あなたの写真は送信されません。"
+        with_hidden: "この結果が非表示の間、箱の写真は送信されません。あとで結果を編集して追加できます。"
+        flash:
+            not_sent: "結果は保存されましたが、箱の写真を送信できませんでした。結果を編集して、もう一度追加してください。"
     public:
         label: "他の人に表示"
         help: "オン：この結果を見られる人全員が写真を見られます。オフ：あなたとこの結果の他のメンバーだけです。"
@@ -24851,6 +25114,7 @@ event_manage:
         preview: "ページをプレビュー"
         more: "%name%のその他の操作"
         add_to_league: "ラウンドをリーグに入れる"
+        league_table: "リーグの順位表"
     publish:
         question: "「%name%」を公開しますか？"
         admin_checks: "リンクを知っている人はすぐに開けます。管理者が承認すると（通常1日以内）、一覧に表示されます。"
@@ -24981,6 +25245,7 @@ event_manage:
         displays: "画面・配信オーバーレイ%count%件"
         toolkit: "画面、配信オーバーレイ、順位表、名札"
         name_tags: "名札"
+        not_linked: "未連携の人：%count%人"
     round_form:
         category:
             solo: "1人ずつ"
@@ -25091,6 +25356,9 @@ event_manage:
         title: "イベントの期間外のラウンド：%rounds%"
         text: "イベントの日程は%dates%です。「詳細」でイベントの日程を変えるか、ラウンドの日を変更してください。"
         button: "「詳細」を開く"
+    leagues:
+        title: "リーグ"
+        table_help: "これまでに入力されたすべての結果"
     league_places:
         title: "これは%league%の%places%の夜です。"
         others: "リーグのほかの場所は、それぞれ別のイベントです："
@@ -25111,6 +25379,7 @@ series_manage:
     empty: "シリーズの各開催日は、ラウンド・参加者・結果を持つ個別のイベントです。"
     more: "その他"
     leagues: "複数の開催日にわたるポイントと順位表"
+    leagues_count: "%count%個のリーグ"
     add_existing: "登録済みのイベントを開催日にします"
     to_organization: "このシリーズ以外も主催する団体向け"
     manage_date: "管理"
@@ -25933,11 +26202,13 @@ organization_lending:
     answer: "返事する"
     answer_name: "%name%さんに返事する"
     open_request: "お願いを開く"
+    nobody_wrote: "まだ誰も連絡していません"
     for: "%name%さんへ"
     asked_by: "%count%人が希望しています"
     older: "以前の%count%件を表示"
     nothing: "今はお願いがありません"
     nothing_text: "団体のパズルを貸してほしいというお願いが届くと、ここに表示されます。"
+    nothing_text_librarian: "担当しているコレクションのパズルを貸してほしいというお願いが届くと、ここに表示されます。"
     requests: "お願い"
     every_collection: "すべて"
     collections: "コレクション"
@@ -26036,7 +26307,11 @@ organization_collection:
         stopped: "%collection% の係をやめました。"
         library_title: "担当しているコレクション"
         lead_can: "パズルの追加・削除、貸出、返却の記録、名前・説明・見た目の変更ができます。チームだけに公開中でも見えます。"
-        lead_can_not: "見られる人の変更、係の選択、借りたいという依頼への返事、%organization% のほかの管理はできません。"
+        lead_can_not: "見られる人の変更、係の選択、%organization% のほかの管理はできません。"
+        answer:
+            switch: "係も借りたいという依頼に返事をする"
+            help_on: "このコレクションへの依頼は、メッセージも含めてチームと係が読みます。依頼する人には送る前に知らせます。"
+            help_off: "依頼を読んで返事をするのはチームだけです。"
         add_placeholder: "名前または #コード"
     refused:
         on_team_already: "%name% さんはすでにチームにいて、すべてのコレクションを担当しています。"
@@ -26095,11 +26370,17 @@ organization_collection:
         team_items: "団体のコレクションにこれらのパズルがあります。%name%さんに貸しますか？パズルごとに答えてください。まだ何も受け渡されません。"
         not_owned: "もうコレクションにありません"
         team_hint: "「はい」と答えると%name%さんとのチャットが開き、受け渡しを相談できます。パズルを渡したら、「貸す」から記録してください。チーム全員に貸出が見えます。"
+        librarian_hint: "%organization% として返事をします。パズルを渡したら、「貸す」から記録してください。"
+        write_to: "%name%さんに書く"
+        sees_your_name: "書くと、%name%さんにあなたの名前が表示されます。"
+        write_to_agree: "受け渡しの相談のために書きましょう。%name%さんにあなたの名前が表示されます。"
+        in_touch: "受け渡しについて %organization% から連絡があります。"
         lent_out: "現在貸出中"
         button: "借りたいと頼む"
         hint: "借りたいものがあれば %organization% に頼んでください。"
         title: "%organization% に頼む"
         lead: "団体のチームがあなたの依頼を受け取り、MySpeedPuzzling で返事をします。"
+        lead_librarians: "このコレクションのチームと係があなたの依頼を読みます。返事は MySpeedPuzzling に届きます。"
         note: "メッセージ"
         send: "依頼を送る"
         team_explain: "%name% さんが %organization% に頼んでいます。団体として返事をしてください。"
@@ -26586,6 +26867,7 @@ league_round:
         night:
             awards_hint: "表彰式は%date%です。受賞者をサプライズにしておくには、最終節の結果はそのときに公開してください。"
         overview:
+            weeks_and_teams: "ラウンドとチーム"
             no_weeks: "夜を節に振り分けると、ここに表が表示されます。"
             in_no_week: "イベントの%count%つの夜がどの節にも入っていません"
             set_up_weeks: "節を設定"

@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { showDropIcon } from '../photo_drop_area.js';
+import { showDropIcon, showDropWords } from '../photo_drop_area.js';
 
 /**
  * A photo kept from a refused submit (FormPhotoStash): shown in its drop area and sent again as a token.
@@ -36,7 +36,7 @@ export default class extends Controller {
         }
 
         if (this.hasMessageTarget) {
-            this.messageTarget.textContent = this.dropTextValue;
+            showDropWords(this.messageTarget, this.dropTextValue);
         }
 
         // "kept-photo:removed" - for a form that reacts to its photo going (the change request review)

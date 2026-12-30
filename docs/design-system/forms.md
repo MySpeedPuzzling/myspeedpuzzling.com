@@ -110,6 +110,52 @@ beats the rules above. One exception: "Who can see this puzzle?" of a new puzzle
 Players' forms only, named one by one: the organisers' pages, the wizards and the moderators' tools keep their looks. `BigMarksTest`
 names the forms without big marks, so a new one is a decision.
 
+## The list under a field
+
+What is found under a field while somebody types (brand, puzzle, artist, event, player on the result form) is one row everywhere: `Value\PickRow`
+where the server builds it, `assets/pick_row.js` where a script does (`PickRowParityTest` holds them equal), the look in `_pick-row.scss`.
+
+- The picture (44 px; a person round), then the name, then the facts under it in soft grey. Without a logo stands the sign of the kind, so all
+  names begin at the same place; a kind that never has pictures (artists) has no place for one.
+- What was typed is **bold**, in every list of the site. No pink ground: that is the colour of something to tap or of trouble.
+- Facts are lists of lines: `[['1000 pieces', '14872', 'EAN …'], …]`. The dots between them are drawn; a line that is too long breaks between two
+  facts and never begins with a dot. No fact is cut off with "…".
+- Everything passed in is HTML: escape what a player typed. A word that is not part of the search ("pieces") goes into `<span class="no-highlight">`.
+- A row is at least 56 px high, with a thin line between two rows.
+- What can be added new is a dashed card with the red plus, always the last row (`renderCreateOption()`, `realMatchesFirst()`): "Add as a new brand", "... puzzle",
+  "... artist", "... collection", "Add as a guest". The first real match is marked, Enter takes it.
+- Chosen, the same HTML stands in the field; a brand's is put on one line there.
+- The markup is cached by browsers: a change raises `PuzzleChoicesBuilder::FORMAT_VERSION` and `AddFormBrandsController::FORMAT_VERSION`.
+
+### On a phone the list goes down to the keyboard
+
+Behind `LISTS_TO_KEYBOARD` (admins, 30 December 2026). A tap into the field moves the page once, before the keyboard is there: the field stands under the
+page's head with its words above it and an × beside them (`closeList()`: what was typed goes first, or leaving the field would add it). A link in that place
+("Change default") steps aside while the list is open. When the
+field is left the page is back where it was, unless somebody has scrolled or writes in another field already. From Brand the cursor
+goes on to Puzzle, and that one comes up in the same way.
+
+- **It ends inside a row**, a third to a half of it showing, whatever the rows' height (`listHeight()` in `assets/list_end.js`). So the end of the
+  list moves a little while somebody types.
+- "Add as a new …" stays in view. With little room it gets lower (`is-low`), in the lowest list it comes after the last row
+  (`is-lowest`). Where the card comes after the last row or stands alone it has only its dashed frame, no line around it.
+- **The help line** at the foot of the list (`.ts-list-help`) is left out when fewer than two whole rows would stand above it
+  (`roomBesideHelp()`): by the room, whatever the size of the letters. The card says the same as soon as somebody types.
+- **The words over the field and the ×** stay as long as one row and a third of the next fit under it (7 rem). With less they make
+  room; a field without a placeholder (Brand) then has its name inside until it is left (`nameInField()`). The list closes with a tap
+  beside it or the keyboard's own key.
+- **The website** (`assets/list_over_keyboard.js`): asks `visualViewport`, as Safari and Chrome lay the keyboard over the page. Until it is there the
+  list keeps clear of where the last one was. Less than 64 px of room: 200 px as before. The page moves with `bringUp()` of
+  `assets/search_to_top.js`: phones only, never in a window, a sheet or a box that scrolls by itself; there only the list's end changes.
+  The scanner's sheet grows to 12 px under the top of the screen, as in the apps, and its own part brings the field up
+  (`bringUpInSheet()`); the page behind stays. No × beside the words there: a sheet with an × of its own has no second one under it, one of them
+  closes everything (2026-12-30).
+- **The apps** (`native_keyboard_fields_controller.js`): they moved the field already. New are the end inside a row, up to 480 px, the words on Android
+  too, and the ×. After a choice the page stays where it is, as before.
+- With a mouse: `fitToRoom()` in `tom_select_create_option.js`, no switch.
+
+Tests: `ListOverKeyboardScriptTest`, `NativeKeyboardKeepScriptTest`, `ListsToKeyboardTest`.
+
 ## The end of a form
 
 `form/_end.html.twig`, on a page and in a window alike; it knows nothing about what is around it.
@@ -127,6 +173,29 @@ names the forms without big marks, so a new one is a decision.
 name above the field is in sight, a fold opens, the focus goes into the field, no list and no calendar opens over the words. A field
 that cannot be seen or is not there gives way to the first mistake that can. Without scripts it is the browser's own jump. A field a script
 finds wrong by itself is shown the same way (`showThisField()`).
+
+**A refused form shows its topmost mistake by itself**, everywhere, and no form has to ask for it (`assets/refused_form.js`, installed
+once in `app.js`; what is shown and how: `assets/first_wrong_field.js`). After every refusal, on a page, in a window, in a frame or by a stream:
+
+- Topmost as it is **seen**, not as it stands in the code. A sentence about the whole form (`.alert-danger`, `role="alert"`) counts too, one
+  that stood there before the form was sent does not. A closed fold opens; what cannot be seen gives way to the next one.
+- The field, its name and the sentence are in sight, at once: a glide ends where a phone's keyboard comes up. What is in sight already is not
+  moved, and a refused form without a mistake to see moves nothing. While the page is being finished (a picker is built, a picture comes in)
+  the mistake keeps its place until they are there (three seconds at most). A touch, the wheel, a key, a page that scrolls,
+  the focus going to another field or the keyboard opening ends it at once (`holdInPlace()` in `assets/keep_place.js`; while
+  it holds, `holdStill()` next to it does not).
+- With a mouse the focus goes into the field, with a finger around it: the keyboard would cover the other mistakes. It is given once; where a
+  page has given it itself (`autofocus`), it stays there. Who tapped another field before the script's turn keeps it: neither the focus nor
+  the page moves.
+- Nothing happens while somebody types, on a page that is only opened, or on Back.
+- A form the browser itself refuses (an empty `required` field) is not sent. The browser goes to its first field and says why, at once too:
+  `refused_form.js` takes the site's glide away for that moment.
+- A script that refuses by itself calls `showThisField()`, or `moveIntoSight()` for what is no field. Never a `scrollIntoView` of its own.
+- A form with `data-turbo="false"` is heard of by the line at its end only (`form/_end.html.twig`), so it needs that line.
+
+The windows of lending, borrowing and passing on take the marks off while somebody corrects them (`refused_field_controller.js`): frame,
+sentence and the line at the end go together with the first letter in that field, never when another one is changed. They are Live
+Components that draw nothing anew on a change (`norender|*`): what a controller refused ("Player not found") is unknown to the component.
 
 Its buttons are the family's (44px, 48 on Android, round ends).
 

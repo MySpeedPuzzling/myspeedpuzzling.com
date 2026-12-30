@@ -191,6 +191,7 @@ final class ReportDuplicatePuzzleController extends AbstractController
             return $this->render('puzzle-report/_stream.html.twig', [
                 'puzzle_id' => $puzzleId,
                 'message' => $this->translator->trans($message),
+                'reported_same' => true,
             ]);
         }
 

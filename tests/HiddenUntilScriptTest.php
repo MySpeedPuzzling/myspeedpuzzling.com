@@ -50,7 +50,7 @@ final class HiddenUntilScriptTest extends TestCase
         $listed = $this->scenario(['name' => 'kept', 'chosen' => self::ROUND_A, 'label' => 'old words']);
         self::assertSame(self::ROUND_A, $listed['value']);
         self::assertIsString($listed['itemHtml']);
-        self::assertStringContainsString('competition-option', $listed['itemHtml'], 'the list\'s card replaces the page\'s words');
+        self::assertStringContainsString('pick-row--event', $listed['itemHtml'], 'the list\'s card replaces the page\'s words');
         self::assertSame(2, $listed['optionCount']);
 
         $gone = $this->scenario(['name' => 'kept', 'chosen' => self::GONE, 'label' => '<b>Gone</b> round']);

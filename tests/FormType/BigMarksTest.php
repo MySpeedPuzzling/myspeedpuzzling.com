@@ -48,6 +48,8 @@ final class BigMarksTest extends KernelTestCase
         'ParticipantNamesFormType',
         'PastEventFormType',
         'RankingSettingsFormType',
+        'RegistrationQuestionFormType',
+        'RegistrationQuestionOptionFormType',
         'RoundPuzzleFormType',
         // Moderators and admins
         'AddCataloguePuzzleFormType',

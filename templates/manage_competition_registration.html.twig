@@ -2,7 +2,8 @@
 
 {# Registration on MySpeedPuzzling (ManageCompetitionRegistrationController): the switch first; places, dates and payment
    appear with it (`mng-switch-line`, all of them stay in the form). Variables: competition, form, counts, is_publicly_visible,
-   is_draft, without_round (people going who are in no round, asked only while people do not choose their rounds). #}
+   is_draft, without_round (people going who are in no round, asked only while people do not choose their rounds),
+   questions, answers (the organiser's own questions, how many people answered each). #}
 
 {% set competition_id = competition.id %}
 {% set active = 'more' %}
@@ -15,6 +16,7 @@
     'registration-places': ['capacity'],
     'registration-rounds': ['registrationByRound'],
     'registration-questions': ['phoneQuestion'],
+    'registration-answers-until': questions is empty ? [] : ['answersUntil'],
     'registration-privacy': ['privacyText'],
     'registration-dates': ['opensAt', 'closesAt', 'timezone'],
     'registration-payment': ['entryFeeText', 'paymentInstructions'],
@@ -113,6 +115,8 @@
                 </div>
             </section>
 
+            {{ include('registration_questions/_settings.html.twig', {competition: competition, form: form, questions: questions, answers: answers, numbers: numbers, here: here}, with_context: false) }}
+
             <section class="mng-form-section">
                 {{ include('organizer/_section_head.html.twig', {title: 'registration_privacy.settings.title'|trans, help: 'registration_privacy.settings.help'|trans}, with_context: false) }}
                 <div class="mng-card mng-form-card" id="registration-privacy">
@@ -158,4 +162,5 @@
         {{ form_rest(form) }}
         {{ include('organizer/_save_bar.html.twig', {label: 'competition.save_changes'|trans}, with_context: false) }}
     {{ form_end(form) }}
+    {{ include('registration_questions/_settings_forms.html.twig', with_context: false) }}
 {% endblock %}

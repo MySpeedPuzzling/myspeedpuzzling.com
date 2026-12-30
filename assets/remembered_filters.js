@@ -13,7 +13,7 @@ import { session } from '@hotwired/turbo';
 const PREFIX = 'msp-filters:';
 const VERSION = 1;
 const MOST = 50;
-// What was typed is no filter
+// What was typed is no filter; a list the server filters leaves it out itself
 const TYPED = 'q';
 
 const keyOf = (player, list) => `${PREFIX}${player}:${list}`;
@@ -39,6 +39,9 @@ const withoutTyped = (params) => {
 
 /** The newest day and the number of rows only ever go up when something was added: not by a removal, its Undo or an edit */
 const hasMore = (now, before) => now.newest > before.newest || now.rows > before.rows;
+
+/** After Back into the middle of a big list the page's first row is not the newest: the later day of the two is right */
+const withNewest = (now, before) => ({ ...now, newest: now.newest > before.newest ? now.newest : before.newest });
 
 export class RememberedFilters {
     /**
@@ -79,13 +82,13 @@ export class RememberedFilters {
 
     /**
      * The person changed a filter or the order. A switch turned off meanwhile, in another tab too, stays off.
-     * more: what a list the server filters keeps besides (remembered_results.js): its path, and the private filters, null = none
+     * more: what a list the server filters keeps besides (remembered_lists.js): its path, and the private filters, null = none
      */
     changed(params, more = {}) {
         const entry = this.read();
         const next = { ...entry, chosen: withoutTyped(params), ...more };
 
-        if (entry !== null && JSON.stringify(next) !== JSON.stringify(entry)) this.write({ ...next, seen: this.seen });
+        if (entry !== null && JSON.stringify(next) !== JSON.stringify(entry)) this.write({ ...next, seen: withNewest(this.seen, entry.seen) });
     }
 
     /** Where a list the server filters is: its request is known by the path. Not a choice of the person's, like `seen` */
@@ -151,6 +154,33 @@ export function isLeftHere() {
     const visit = session.navigator?.currentVisit;
 
     return visit ? visit.action === 'restore' || Boolean(visit.refresh?.scroll ?? visit.refresh?.method) : isLoadedAgain();
+}
+
+const LAST_PAGE = 'msp-last-page';
+
+/**
+ * A pull to refresh in the apps loads the page like a new one, on Android even at the address it was opened with, so without the
+ * filters. Only the page before it tells: each one says on its way out which it was, in its own tab of the app
+ */
+export function sayWhichPageGoes(win = window) {
+    if (win.isNativeApp !== true) return;
+
+    win.addEventListener('pagehide', () => {
+        try {
+            win.sessionStorage.setItem(LAST_PAGE, win.location.pathname);
+        } catch {
+            // Blocked storage: the line about last time comes once too often
+        }
+    });
+}
+
+/** Pulled to refresh in the apps: the kept filters are used as on a new visit, but nothing is said of last time */
+export function isPulled() {
+    try {
+        return !session.navigator?.currentVisit && window.sessionStorage.getItem(LAST_PAGE) === window.location.pathname;
+    } catch {
+        return false;
+    }
 }
 
 // The pages that stand with the line about last time, by their history entry: Turbo names them anew after a full load, so memory

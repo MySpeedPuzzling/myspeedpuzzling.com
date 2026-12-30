@@ -616,6 +616,7 @@ borrow_request:
     club_title: "%asker% さんが %organization% からパズル %count% 個を借りたいそうです"
     club_intro: "%asker% さんが %organization% のコレクションで見つけ、借りられるか尋ねています："
     club_how_to_answer: "チームのメンバーなのでこのメールが届いています。パズルごとに返事をしてください。チームで最初に返事をした人が全員の代わりに答えます。「はい」で受け渡しを相談するチャットが開きます。"
+    librarian_how_to_answer: "コレクションの係なのでこのメールが届いています。パズルごとに返事をしてください。最初に返事をした人が全員の代わりに答えます。%organization% として返事をするので、%asker%さんにあなたの名前が見えるのは、あなたがメッセージを書いたときだけです。"
     subject: "%asker%さんがあなたのパズル%count%個を借りたいそうです"
     preheader: "MySpeedPuzzlingでパズルごとにワンタップで返事できます。"
     title: "%asker%さんがあなたのパズル%count%個を借りたいそうです"

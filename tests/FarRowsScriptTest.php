@@ -71,6 +71,29 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame(['before' => [], 'after' => [5, 300], 'seen' => [400], 'again' => "adam\n", 'count' => '1 puzzle'], $this->scenario('solvedList'));
     }
 
+    /** The wishlist (Services\WishlistWindow): its rows have names of their own */
+    public function testAWishThatIsNotInThePageLeavesTheList(): void
+    {
+        $facts = $this->scenario('wishlist');
+        self::assertSame([[300], ['count' => '399 puzzles', 'found' => []]], [$facts['before'], $facts['gone']]);
+        self::assertSame(['count' => '400 puzzles', 'found' => [300]], $facts['back']);
+    }
+
+    /** "Unsolved puzzles" (Services\UnsolvedWindow): borrowed and one's own of the same puzzle, one of them far from the page */
+    public function testTwoRowsOfOnePuzzleAreTwoRows(): void
+    {
+        $facts = $this->scenario('twoRowsOfOnePuzzle');
+        $pair = static fn (int $ticked): array => ['numbers' => [300, 300], 'keys' => ['borrowed', 'own'], 'ticked' => $ticked, 'count' => '2 puzzles'];
+        self::assertSame(['first' => [300, 1, 2], 'count' => '2 puzzles', ...$pair(0)], $facts['both']);
+        // A tick is about the puzzle
+        self::assertSame(['selected' => 1, ...$pair(2)], $facts['one']);
+        self::assertSame([4, 400], [$facts['range'], $facts['all']]);
+        self::assertSame([['own'], ['borrowed']], $facts['changed']);
+        self::assertSame(['count' => '1 puzzle', 'selected' => 1, 'numbers' => [300], 'keys' => ['own'], 'ticked' => 1], $facts['returned']);
+        self::assertSame(['count' => '1 puzzle', 'first' => 300, 'numbers' => [300], 'keys' => ['borrowed'], 'ticked' => 0], $facts['kept']);
+        self::assertSame(['selected' => 0, 'numbers' => [300], 'keys' => ['own'], 'ticked' => 0, 'count' => '1 puzzle'], $facts['untouched']);
+    }
+
     /** "Remember my filters": the first picture is the filtered one, here too */
     public function testFiltersFromLastTimeAreThereBeforeTheFirstRows(): void
     {

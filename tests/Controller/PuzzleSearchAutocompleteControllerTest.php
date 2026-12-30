@@ -30,7 +30,7 @@ final class PuzzleSearchAutocompleteControllerTest extends WebTestCase
         self::assertSame(ManufacturerFixture::MANUFACTURER_RAVENSBURGER, $option['brand']);
         self::assertSame('Ravensburger', $option['brandName']);
         self::assertSame(500, $option['piecesCount']);
-        self::assertStringContainsString('data-puzzle-option-brand', $option['text']);
+        self::assertStringContainsString('<span>Ravensburger</span>', $option['text']);
         // The best match first: the whole name
         self::assertSame(PuzzleFixture::PUZZLE_500_01, self::search($browser, 'Puzzle 1')[0]['value']);
     }

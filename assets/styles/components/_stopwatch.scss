@@ -117,7 +117,7 @@
     }
 
     > .bi {
-        color: $primary;
+        color: $icon-quiet;
     }
 
     .bi-chevron-right {
@@ -393,7 +393,7 @@ $stopwatch-stop: $danger-button !default; // the sign and its ring, on a card
     width: 48px;
     height: 2rem;
     font-size: 1.25rem;
-    color: $primary;
+    color: $icon-quiet;
 }
 
 // "Which puzzle is this?": the results flow in the dialog under the field, never hanging out of it

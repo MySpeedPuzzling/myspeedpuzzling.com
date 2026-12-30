@@ -142,8 +142,8 @@ $ns-android-outline: #79747e !default;
     width: 2rem;
     height: 2rem;
     border-radius: .5rem;
-    background: ground-tint($primary, 88%);
-    color: $primary;
+    background: ground-tint($icon-quiet, 88%);
+    color: $icon-quiet;
     font-size: 1rem;
 }
 
@@ -361,7 +361,7 @@ body.ns-body-ios {
         width: 1.75rem;
         height: 1.75rem;
         border-radius: .4375rem;
-        background: $primary;
+        background: $primary-fill;
         color: $white;
     }
 
@@ -395,7 +395,7 @@ body.ns-body-ios {
         }
 
         &:checked {
-            background-color: $primary;
+            background-color: $primary-fill;
             background-image: none;
 
             &::after {
@@ -498,8 +498,8 @@ body.ns-body-ios {
         }
 
         &:checked {
-            border-color: $primary;
-            background-color: $primary;
+            border-color: $primary-fill;
+            background-color: $primary-fill;
             background-image: none;
 
             &::after {

@@ -16,10 +16,14 @@
             <p class="mb-1">{{ rating.reviewText }}</p>
         {% endif %}
         <div class="text-muted small">
-            {# _top: the card is also shown in the ratings modal, where a link without it closes the modal instead of opening the puzzle #}
-            <a href="{{ path('puzzle_detail', {puzzleId: rating.puzzleId}) }}" class="text-muted text-decoration-underline" data-turbo-frame="_top">
-                {{ rating.puzzleName }}{% if rating.puzzlePiecesCount %} ({{ 'pieces_count'|trans({'%count%': rating.puzzlePiecesCount})|raw }}){% endif %}
-            </a>
+            {% if rating.puzzleId is null %}
+                {{ include('puzzle/_box_lead.html.twig') }}{{ rating.puzzleName }}
+            {% else %}
+                {# _top: the card is also shown in the ratings modal, where a link without it closes the modal instead of opening the puzzle #}
+                <a href="{{ path('puzzle_detail', {puzzleId: rating.puzzleId}) }}" class="text-muted text-decoration-underline" data-turbo-frame="_top">
+                    {{ rating.puzzleName }}{% if rating.puzzlePiecesCount %} ({{ 'pieces_count'|trans({'%count%': rating.puzzlePiecesCount})|raw }}){% endif %}
+                </a>
+            {% endif %}
             &middot;
             {{ rating.ratedAt|ago }}
         </div>

@@ -43,11 +43,14 @@
        the initial HTML - in every window: `period` alone keeps it (docs/features/puzzle-overview/popular-puzzles.md).
        Filtered/search deep links keep loading="defer" for a fast first paint - those states are noindexed or
        canonicalized to the clean URL anyway. #}
+    {# Whoever is signed in can have it open the way they left it (docs/design-system/filters.md "Remember my filters") #}
+    {% if logged_user.profile is not null %}<div data-controller="remembered-list">{% endif %}
     {% if app.request.query.keys|filter(key => key != 'period')|length > 0 %}
         <twig:PuzzleSearch loading="defer" />
     {% else %}
         <twig:PuzzleSearch />
     {% endif %}
+    {% if logged_user.profile is not null %}</div>{% endif %}
 
     {# The database in numbers, then plain links into the catalogue pages - the most solved brands, the A–Z
        directory and every pieces hub (docs/features/seo/implementation-plan-2026-10.md, WS-F2). Under the list:

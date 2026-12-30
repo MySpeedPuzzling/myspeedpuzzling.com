@@ -47,6 +47,28 @@ readonly final class CollectionRowFacts
     }
 
     /**
+     * Of a list that is no collection ("Solved puzzles", "Unsolved puzzles", the wishlist), told to its owner: no boxes, nobody else's solves
+     */
+    public static function ofOwnList(UserPuzzleStatuses $statuses, null|WishlistAvailability $wishlistAvailability = null): self
+    {
+        return new self(
+            isOwn: true,
+            isTeam: false,
+            looksAfter: false,
+            asksClub: false,
+            fullBoxes: [],
+            ownerStatuses: $statuses,
+            viewerStatuses: null,
+            ownerSolved: null,
+            practiceTimes: null,
+            wishlistAvailability: $wishlistAvailability,
+            clubLoans: [],
+            clubLent: [],
+            clubTimes: [],
+        );
+    }
+
+    /**
      * The full boxes among these, each drawn as one card
      *
      * @param list<string> $boxIds
@@ -81,7 +103,8 @@ readonly final class CollectionRowFacts
     }
 
     /**
-     * The people the row names, for the search of the owner: who has the puzzle, or whose it is - nobody for anybody else
+     * The people the row names, for the search of the owner: who has the puzzle, whose it is, who could lend a wished one - nobody
+     * for anybody else
      *
      * @return list<null|string>
      */
@@ -90,6 +113,7 @@ readonly final class CollectionRowFacts
         return $this->isOwn ? [
             $this->ownerStatuses->lentToNames[$puzzleId] ?? null,
             $this->ownerStatuses->borrowedFromNames[$puzzleId] ?? null,
+            ...($this->wishlistAvailability?->namesOn($puzzleId) ?? []),
         ] : [];
     }
 

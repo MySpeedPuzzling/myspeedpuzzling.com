@@ -716,6 +716,11 @@ $sheet-cell-height: 2.25rem;
     }
 }
 
+// As wide as their words, beside a cell far to the right too (their max-width is set with their place)
+.sheet-scroller-notes > :is(.sheet-editor-error, .sheet-editor-notice) {
+    width: max-content;
+}
+
 // "Changed meanwhile to X · Keep mine / Use theirs" next to an open editor (a live change of the cell being edited)
 .sheet-editor-notice {
     position: absolute;

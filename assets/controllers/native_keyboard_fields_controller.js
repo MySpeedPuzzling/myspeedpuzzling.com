@@ -1,9 +1,20 @@
 import { Controller } from '@hotwired/stimulus';
-import { boxWithRoom, isTextField, keepDelta, keptFieldOf, keyboardOverlap, listEnd, OWN_SCROLLER, roomInUse, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
+import { boxWithRoom, boxWithWords, isTextField, keepDelta, keptFieldOf, keyboardOverlap, listEnd, OWN_SCROLLER, roomInUse, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
+import { fitList, LIST_AT_MOST, listsFillTheScreen, roomBesideHelp, WINDOW_FIELDS } from '../list_end.js';
+import { closeList, giveCloseButton, nameInField, takeCloseButton, wordsAbove } from '../list_words.js';
 import { scrollBehavior } from '../reduced_motion.js';
 
 // The page's glide back once its room is no longer needed, at most
 const ROOM_GLIDE_MS = 600;
+
+// A bar or a layer of its own: the page's scroll would only move what is behind it
+function standsFixed(element) {
+    for (let at = element; at !== null; at = at.parentElement) {
+        if (getComputedStyle(at).position === 'fixed') return true;
+    }
+
+    return false;
+}
 
 /**
  * The apps only (base.html.twig renders it for an app's user agent): a Tom Select picker - the add form's brand and
@@ -25,7 +36,8 @@ const ROOM_GLIDE_MS = 600;
  * the caret's line; on a short pushed page Post sat under the floating accessory bar and the page could not be
  * scrolled there (keyboard.md "Composers under the accessory bar"). When the page is too short for that scroll, a
  * spacer of the keyboard's height goes after the page while the keyboard is up. Android's shell already moves a
- * hidden field (KeyboardFocus), and the device walk found its composers fine. A picker near the end of a short page (the add
+ * hidden field (KeyboardFocus), and the device walk found its composers fine. The last field of any other page gets the same
+ * spacer where the page ends too early for it (keyboard.md "The last field of a page"). A picker near the end of a short page (the add
  * form's Collection) gets the same spacer, or its list stays under the keyboard (keyboard.md "A picker at the end of a short
  * page").
  *
@@ -286,18 +298,25 @@ export default class extends Controller {
 
             const visibleTop = visibleClientTop(this.viewport, window.scrollY);
             const delta = keepDelta(
-                kept.field.getBoundingClientRect(),
+                kept.onlyAtPageEnd ? boxWithWords(kept.field) : kept.field.getBoundingClientRect(),
                 kept.submit ? kept.submit.getBoundingClientRect() : null,
                 visibleTop,
                 visibleTop + this.viewport.height,
             );
-            if (delta === 0) return;
+            if (delta === 0 || (kept.onlyAtPageEnd && window.scrollY + delta <= this.pageEnd()) || standsFixed(kept.field)) return;
 
             this.ensureRoom(overlap);
             window.scrollBy({ top: delta, left: 0, behavior: 'instant' });
         } catch {
             // Only comfort: a field that cannot be measured stays where WebKit put it
         }
+    }
+
+    // How far the page scrolls by itself, without the room
+    pageEnd() {
+        const room = this.room?.isConnected ? parseInt(this.room.style.height, 10) : 0;
+
+        return Math.max(0, document.scrollingElement.scrollHeight - room - window.innerHeight);
     }
 
     // Room to scroll into: the page ends with a block of the keyboard's height while the keyboard is up (under the
@@ -431,15 +450,9 @@ export default class extends Controller {
         this.timers = [0, 150, 450].map((delay) => setTimeout(() => this.fit(), delay));
     }
 
-    // The iOS app: the words over a picker ("Artist") stay with it when it goes to the top, unless the list would be left
-    // with less than three rows. By the free part alone, never by the list: it must not move again when results come
-    labelAbove(field, room) {
-        if (!this.keepValue) return 0;
-
-        const label = [...(document.activeElement.labels ?? [])].find((words) => words.offsetHeight > 1);
-        const height = label ? Math.ceil(field.top - label.getBoundingClientRect().top) : 0;
-
-        return height > 0 && height <= 80 && room - height - (field.bottom - field.top) >= 160 ? height : 0;
+    // The words over a picker ("Artist") stay with it when it goes to the top: in the iOS app, and wherever the list fills the screen
+    labelAbove(wrapper, room) {
+        return this.keepValue || listsFillTheScreen() ? wordsAbove(document.activeElement, wrapper, room) : 0;
     }
 
     // Where a list's rows are, from its own top - none where "Add as a new …" sticks to its end
@@ -473,7 +486,8 @@ export default class extends Controller {
             let visibleBottom = sheetRect ? sheetRect.bottom : visibleTop + (this.viewport ? this.viewport.height : window.innerHeight);
             // A window whose title and buttons stay while its fields scroll: the list ends where the fields end, never behind
             // the buttons
-            const fields = wrapper.closest('.modal-dialog-scrollable .modal-body');
+            const fills = listsFillTheScreen();
+            const fields = wrapper.closest(fills ? WINDOW_FIELDS : '.modal-dialog-scrollable .modal-body');
             if (fields && getComputedStyle(fields).overflowY !== 'visible') {
                 const fieldsRect = fields.getBoundingClientRect();
                 visibleTop = Math.max(visibleTop, fieldsRect.top);
@@ -488,6 +502,13 @@ export default class extends Controller {
             if (dock) {
                 const below = dock.getBoundingClientRect().bottom - dropdown.getBoundingClientRect().bottom;
                 const up = Math.floor(this.viewport.height - below - margin);
+
+                if (up >= 120 && listsFillTheScreen()) {
+                    fitList(content, Math.min(up, LIST_AT_MOST));
+
+                    return;
+                }
+
                 content.style.maxHeight = up >= 120 ? `${Math.min(up, 480)}px` : '';
 
                 return;
@@ -497,9 +518,10 @@ export default class extends Controller {
             // The lines under and over the rows (tom_select_list_help.js, tom_select_list_failed.js) stay above the keyboard
             // with them
             const help = [...dropdown.querySelectorAll('.ts-list-help, .ts-list-failed')].reduce((sum, line) => sum + line.offsetHeight, 0);
-            const wanted = Math.min(content.scrollHeight, 320) + help;
+            const wanted = Math.min(content.scrollHeight, fills ? LIST_AT_MOST : 320) + help;
+            const words = this.labelAbove(wrapper, visibleBottom - visibleTop - 3 * margin);
             // Under a window's title a little less, or the lowest strokes of the words above the field show there
-            const above = (fields ? margin / 2 : margin) + this.labelAbove(wrapperRect, visibleBottom - visibleTop - 3 * margin);
+            const above = (fields ? margin / 2 : margin) + words;
 
             if (wrapperRect.bottom + wanted + margin > visibleBottom && wrapperRect.top > visibleTop + above) {
                 // The field to the top of what is left: room for the list below it. The page's own scroller (or a
@@ -511,13 +533,30 @@ export default class extends Controller {
                 wrapper.style.scrollMarginTop = '';
             }
 
+            if (fills && words > 0 && !wrapper.closest(OWN_SCROLLER)) {
+                giveCloseButton(wrapper, () => closeList(wrapper));
+            } else {
+                takeCloseButton(wrapper);
+                const head = sheet ? 0 : Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 0;
+                if (fills) nameInField(wrapper, document.activeElement, visibleTop + head);
+            }
+
             // The list down to the keyboard: more than Tom Select's two or three rows, never under the keyboard
             let room = Math.floor(visibleBottom - dropdown.getBoundingClientRect().top - margin - help);
-            // A low window: what follows looks out from below. Not where "Add as a new …" stays in view there itself
-            if (fields) room = listEnd(room, this.rowsOf(content));
+            if (fills) room = roomBesideHelp(content, room);
             // Two rows are enough to scroll in: an iPhone SE leaves the brands 111 px beside their help line, a phone on its
             // side a window hardly more
-            content.style.maxHeight = room >= (this.keepValue || fields ? 64 : 120) ? `${Math.min(room, 480)}px` : '';
+            const least = this.keepValue || fields ? 64 : 120;
+
+            if (fills && room >= least) {
+                fitList(content, Math.min(room, LIST_AT_MOST));
+
+                return;
+            }
+
+            // A low window: what follows looks out from below. Not where "Add as a new …" stays in view there itself
+            if (fields) room = listEnd(room, this.rowsOf(content));
+            content.style.maxHeight = room >= least ? `${Math.min(room, 480)}px` : '';
         } catch {
             // Only comfort: a picker that cannot be measured keeps working as before
         }

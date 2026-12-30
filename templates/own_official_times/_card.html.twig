@@ -1,0 +1,18 @@
+{#
+    "N of your times are not on your profile yet" (docs/features/competitions-management/official-results.md "Your official
+    times, all in one place"): on the one-time event and edition pages for somebody connected to a name there. The number
+    is the rows of the list that say "Add to my profile". The same built card as "Link my results", before it.
+    Variables: own_times_to_add (null|int, OwnOfficialTimes::countForEventPage() - null = nothing rendered), event
+#}
+{% if own_times_to_add|default(null) is not null %}
+    <div class="card flex-row flex-wrap align-items-center gap-2 px-3 py-2 mb-3" data-own-official-times>
+        {{ own_icon('time', 'line', 'bi text-primary') }}
+        <span class="flex-grow-1 small" style="min-width: 12rem;">
+            <span class="fw-semibold">{{ 'round_results.official.own.title'|trans }}</span>
+            <span class="text-muted">{{ 'round_results.official.own.card'|trans({'%count%': own_times_to_add}) }}</span>
+        </span>
+        <a href="{{ path('own_official_times', {competitionId: event.id}) }}" class="btn btn-sm btn-outline-primary text-wrap" data-own-official-times-action>
+            {{- 'round_results.official.own.card_action'|trans -}}
+        </a>
+    </div>
+{% endif %}

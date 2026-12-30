@@ -262,6 +262,11 @@ export default class extends Controller {
             return;
         }
 
+        // "Remember my filters" writes its filters into the address after this list is there; Back asks under that one
+        if (!this.restoring && !this.pages) {
+            this.restoreKey = this.keyForHere();
+        }
+
         this.loading = true;
         this.buttons().forEach((button) => {
             button.setAttribute('aria-busy', 'true');

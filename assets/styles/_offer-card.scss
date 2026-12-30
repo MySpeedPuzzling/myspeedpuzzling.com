@@ -10,7 +10,8 @@ $offer-picture:   84px;
 $offer-avatar:    28px; // _player_avatar in its default size
 $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the room of the paddings
 
-.offer-grid {
+.offer-grid,
+.offers-waiting {
   --#{$prefix}gutter-x: .75rem;
   --#{$prefix}gutter-y: .75rem;
 
@@ -19,7 +20,27 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
     --#{$prefix}gutter-y: 1.25rem;
   }
 
-  @include list-edge-to-edge('> * > .offer-card', $gap: true);
+  @include list-edge-to-edge('> * > .offer-card, > * > .offer-waiting', $gap: true);
+}
+
+// Grey shapes of offers (marketplace/_offers_waiting.html.twig)
+.offer-waiting {
+  display: grid;
+  gap: 1.5rem;
+  padding: .75rem;
+  border: 0;
+}
+
+.offer-waiting-puzzle {
+  display: grid;
+  grid-template-columns: $offer-picture minmax(0, 1fr);
+  gap: .875rem;
+}
+
+.offer-waiting-seller {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
 }
 
 // Stands next to .card, which brings the look. No overflow: hidden - the seller's menu reaches over the edge
@@ -155,6 +176,27 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
       word-spacing: normal;
     }
   }
+
+  // Letters so large that the name would get less than half of the line: "Reserved" and the price go under it, as the price does
+  // on every other card. An em here is the letter the browser is set to, so a 320 px phone (20em) is not among them
+  @media (max-width: 17em) {
+    display: flex;
+
+    .offer-name {
+      flex-basis: 100%;
+    }
+
+    .offer-price {
+      display: block;
+      order: 1;
+
+      > * {
+        float: none;
+        max-width: none;
+        margin-left: 0;
+      }
+    }
+  }
 }
 
 .offer-name {
@@ -236,6 +278,17 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   overflow-wrap: anywhere;
 }
 
+// In a list of small rows as small as the facts of one puzzle there
+.puzzle-rows-compact,
+.history-rows,
+.history-puzzle {
+  .offer-meta,
+  .offer-box-names {
+    font-size: .8125rem;
+    line-height: 1.5;
+  }
+}
+
 .offer-facts {
   display: flex;
   flex-wrap: wrap;
@@ -287,6 +340,11 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
     color: $offer-soft;
     font-size: 15px;
   }
+}
+
+// Somebody the seller wrote down by name: nobody to write to, so nothing to tap - the finger's room would lie over the card
+.offer-reserved-for--name::after {
+  content: none;
 }
 
 // ----- where the seller brings it: over the card's whole width. A phone gives the name all it needs, in a row of cards it

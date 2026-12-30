@@ -43,6 +43,26 @@ month's or Puzzled, never both).
   - The pages of online events, the Results desk and the participants sheet stay without it until March 2027 (`is-as-before`).
 - *A notice on the page*, when it must be read: money, the account, a page that is not there, anything over 120 characters.
 
+### When Turbo loads the page twice
+
+Turbo throws an answer away and loads the page once more when its sheets or scripts (`data-turbo-track="reload"`) are not those of the
+page on the screen: from a page that is only light to one that can be dark, to a page with a sheet of its own, after a release. The first
+answer had used up the message, so nobody saw it. Now:
+
+- Every request of Turbo for a whole page, a form too, says in eight digits what the page on the screen has (`X-Tracked-Parts`,
+  `assets/tracked_parts.js`; Turbo's own signature, no copy of its rule).
+- When the finished page used up a message and has other parts (`Value\TrackedParts`), `PageLoadedAgainSubscriber` puts the messages back
+  into the session, before it is written, and answers with an almost empty page that Turbo loads again (`no-store`). The full load has
+  no such header, so it is the last one.
+- All one-time messages of the session go this way, in their kind and order: the notices, Undo, "added to your comparison", a new
+  token, new voucher codes. `NotingFlashBag` notes what lay there before the page took the first one; `TakenMessages` forgets it after
+  every request (worker mode). They go back into the same session only, so nobody else sees them.
+- Without a message, with an unclear header, for a frame, a stream, a refused form (422) or a redirect nothing changes at all.
+- Left out: a page fetched early (Turbo's prefetch is switched off for the site; it would use up a message as before) and the apps' refresh
+  behind the scenes (`native_page_refresh.js`), which is no visit of Turbo's.
+
+Tests: `PageLoadedAgainSubscriberTest`, `TrackedPartsScriptTest` (fails when a new Turbo compares in another way).
+
 Nothing floats on a page used live during a round (compete, stage, studio, control room, screens, watch):
 `FlashMessageTwigExtension::OLD_LOOK_ROUTES`. Trouble floats only as "Couldn't save, try again". Never rely on the colour: the
 icon and the words say it.

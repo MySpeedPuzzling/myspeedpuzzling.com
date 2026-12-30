@@ -34,9 +34,9 @@
     <div class="conversation-row-text" id="conversation-text-{{ conversation.conversationId }}">
         {% if conversation.isAboutPuzzle %}
             <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
-                <span class="text-primary flex-shrink-0" style="font-size: 0.7rem;" title="{{ 'marketplace.title'|trans }}">{{ own_icon('offer', 'line', 'bi') }}</span>
+                <span class="flex-shrink-0" style="font-size: 0.7rem;" title="{{ 'marketplace.title'|trans }}">{{ own_icon('offer', 'line', 'bi text-primary') }}</span>
                 {# As wide as the name, down to 4rem: on a narrow phone the label then goes under it #}
-                <small class="text-muted text-truncate" style="flex: 1 1 4rem; max-width: max-content;">{{ conversation.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans }}</small>
+                <small class="text-muted text-truncate" style="flex: 1 1 4rem; max-width: max-content;">{% if conversation.box is not null %}{{ include('puzzle/_box_lead.html.twig') }}{% endif %}{{ conversation.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans }}</small>
                 {% if conversation.listingType %}
                     {{ include('_label.html.twig', {kind: conversation.listingType}, with_context = false) }}
                 {% endif %}
@@ -44,7 +44,7 @@
         {% endif %}
 
         {% if conversation.lastMessageSystemType %}
-            <div class="small text-truncate {{ conversation.unreadCount > 0 ? 'text-body fw-semibold' : 'text-muted' }}"{% if conversation.unreadCount > 0 and is_native_app() and conversation.status.value == 'accepted' %} data-unread="text-body fw-semibold" data-read="text-muted"{% endif %}>{{ own_icon('info', 'line', 'bi me-1') }}{{ ('messaging.system.preview.' ~ conversation.lastMessageSystemType)|trans }}</div>
+            <div class="small text-truncate {{ conversation.unreadCount > 0 ? 'text-body fw-semibold' : 'text-muted' }}"{% if conversation.unreadCount > 0 and is_native_app() and conversation.status.value == 'accepted' %} data-unread="text-body fw-semibold" data-read="text-muted"{% endif %}>{{ own_icon('info', 'line', 'bi me-1') }}{{ ('messaging.system.' ~ (conversation.isAboutBox and conversation.lastMessageSystemType != 'listing_removed' ? 'box.') ~ 'preview.' ~ conversation.lastMessageSystemType)|trans }}</div>
         {% elseif conversation.lastMessagePreview %}
             <div class="small text-truncate {{ conversation.unreadCount > 0 ? 'text-body fw-semibold' : 'text-muted' }}"{% if conversation.unreadCount > 0 and is_native_app() and conversation.status.value == 'accepted' %} data-unread="text-body fw-semibold" data-read="text-muted"{% endif %}>{% if conversation.lastMessageSentByMe %}<span class="text-muted fw-normal">{{ 'messaging.you_prefix'|trans }}</span> {% endif %}{{ conversation.lastMessagePreview }}</div>
         {% endif %}

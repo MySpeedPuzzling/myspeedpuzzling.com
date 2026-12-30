@@ -60,7 +60,7 @@
                 <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                     <input type="hidden" name="action" value="dispute">
-                    {% if page.viewerOtherPaid %}
+                    {% if leaves_a_payment %}
                         {# Approved, the dispute lets go of the viewer's own paid registration - only on their yes #}
                         <div class="mb-3" data-claim-release-paid>
                             {% embed '_notice.html.twig' with {kind: 'waiting', inside: true, text: 'participant_claim_link.page.other_paid'|trans({'%other%': page.viewerOtherName}), words: 'participant_claim_link.page.release_paid_confirm'|trans} only %}
@@ -70,21 +70,26 @@
                             {% endembed %}
                         </div>
                     {% endif %}
+                    {{ component('RoundsGivenBack', {competitionId: page.competitionId, isDispute: true}) }}
                     <button type="submit" class="btn btn-outline-primary" data-claim-dispute>{{ 'participant_claim_link.page.dispute'|trans }}</button>
                 </form>
             {% elseif state == 'other_participant' %}
                 <p data-claim-message>{{ 'participant_claim_link.page.other_participant'|trans({'%other%': page.viewerOtherName, '%name%': page.participantName}) }}</p>
-                {% if page.viewerOtherPaid %}
+                {% if leaves_a_payment %}
                     <p class="text-muted small" data-claim-paid-note>{{ 'participant_claim_link.page.other_paid'|trans({'%other%': page.viewerOtherName}) }}</p>
                 {% endif %}
                 <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                     <input type="hidden" name="switch" value="1">
-                    {% if page.viewerOtherPaid %}
+                    {% if leaves_a_payment %}
                         {# The note above said it: "Switch" is the yes to letting go of the paid registration #}
                         <input type="hidden" name="release_paid" value="1" data-claim-release-paid>
                     {% endif %}
+                    {{ component('RoundsGivenBack', {competitionId: page.competitionId, byLink: true}) }}
                     <button type="submit" class="btn btn-primary" data-claim-switch>{{ 'participant_claim_link.page.switch'|trans({'%name%': page.participantName}) }}</button>
+                    {% if not page.isOnline %}
+                        <a href="{{ event_url }}" class="btn btn-quiet" data-claim-stay>{{ 'participant_claim_link.page.stay'|trans({'%name%': page.viewerOtherName}) }}</a>
+                    {% endif %}
                 </form>
             {% endif %}
         </div>

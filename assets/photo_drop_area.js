@@ -15,6 +15,24 @@ export function showDropIcon(icon, glyph = 'bi-cloud-arrow-up') {
     icon.innerHTML = `<i class="bi ${glyph}" aria-hidden="true"></i>`;
 }
 
+// The words of an empty drop area. With words for a device without a mouse (data-touch-words) both stand there and the
+// styles show the one that fits (.drop-words-mouse / .drop-words-touch)
+export function showDropWords(message, text) {
+    message.textContent = text || '';
+
+    if (!message.dataset.touchWords) {
+        return;
+    }
+
+    message.replaceChildren(...[['mouse', text || ''], ['touch', message.dataset.touchWords]].map(([kind, words]) => {
+        const span = document.createElement('span');
+        span.className = `drop-words-${kind}`;
+        span.textContent = words;
+
+        return span;
+    }));
+}
+
 // Back to an empty drop area: no file, no kept photo, no crop button
 export function clearPhoto(area, dropText) {
     if (!hasPhoto(area)) {
@@ -37,5 +55,5 @@ export function clearPhoto(area, dropText) {
         showDropIcon(icon);
     }
 
-    area.querySelector('.file-drop-message').textContent = dropText || '';
+    showDropWords(area.querySelector('.file-drop-message'), dropText);
 }

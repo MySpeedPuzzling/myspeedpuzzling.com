@@ -802,6 +802,7 @@ final class ImportPairingScreensTest extends WebTestCase
         $crawler = $this->browser->request('GET', $url);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('noindex', (string) $this->browser->getResponse()->getContent());
+        self::assertCount(0, $crawler->filter('.form-end-wrong'), 'only opened');
 
         // Every mapped field, the file's own text beside its input
         self::assertSame(
@@ -819,6 +820,7 @@ final class ImportPairingScreensTest extends WebTestCase
         $crawler = $this->browser->request('POST', $url, ['_token' => $token, 'stamp' => $stamp, 'action' => 'save', 'answers' => ['pieces' => 'a few', 'puzzle_name' => 'Zq5b Fix Delta Renamed']]);
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('We could not read this for sure', $crawler->filter('[data-field="pieces"] [data-testid="import-row-error"]')->text());
+        self::assertSame('#row-field-pieces', $crawler->filter('.form-end-wrong a')->attr('href'), 'the browser sends this form itself: by this line the page goes to the field (assets/refused_form.js)');
         self::assertSame('a few', $crawler->filter('[data-field="pieces"] [data-testid="import-answer-input"]')->attr('value'));
         self::assertSame('Zq5b Fix Delta Renamed', $crawler->filter('[data-field="puzzle_name"] [data-testid="import-answer-input"]')->attr('value'));
         self::assertNull($this->database->fetchOne('SELECT answers FROM data_import_row WHERE id = :id', ['id' => $rowId]));

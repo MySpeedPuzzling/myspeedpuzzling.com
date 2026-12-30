@@ -155,7 +155,7 @@ unfinished>)` (relax included). *API v1:* `piecesPlaced` on create/update (`time
 violations, `UnfinishedResultViolation`); a `PUT` of an unfinished result without `pieces_placed` and `time` keeps it
 unfinished (an older client never turns it into a relax solve), with a `time` it becomes finished; the PUT refusal is gone.
 *Official results:* "Add to my profile" is offered for an unfinished entry of a round **with a limit**
-(`GetPublishedRoundResults::withProfileStates()`), `OfficialEntryTime::$piecesPlaced` opens the form with the switch on and
+(`OfficialEntryProfileStates`), `OfficialEntryTime::$piecesPlaced` opens the form with the switch on and
 the pieces filled. Kill switch `UNFINISHED_RESULTS_FORM` (`docs/features/feature_flags.md`). Tests:
 `SolvingTimeRoundHintControllerTest`, `PuzzleAddUnfinishedResultTest`, `EditTimeUnfinishedResultTest`,
 `UnfinishedSolvingTimeEndpointTest`, `PuzzleAddOfficialUnfinishedEntryTest`; every existing form test untouched. *Browser walk (Selenium, a fixtures clone):* found

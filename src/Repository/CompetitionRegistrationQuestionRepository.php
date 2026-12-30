@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationQuestion;
 use SpeedPuzzling\Web\Exceptions\RegistrationQuestionNotFound;
 
@@ -59,19 +60,25 @@ readonly final class CompetitionRegistrationQuestionRepository
     }
 
     /**
-     * Options somebody chose: they are never deleted, only put aside
+     * CompetitionParticipant::$ownRegistrationAnswers of many people in one statement, not one each
      *
-     * @return list<string>
+     * @param list<string> $participantIds
      */
-    public function chosenOptionIds(CompetitionRegistrationQuestion $question): array
+    public function readAnswersOf(array $participantIds): void
     {
-        /** @var list<string> $ids */
-        $ids = $this->entityManager->getConnection()->fetchFirstColumn(
-            'SELECT DISTINCT jsonb_array_elements_text(option_ids) FROM competition_registration_answer WHERE question_id = :id',
-            ['id' => $question->id->toString()],
-        );
+        if ($participantIds === []) {
+            return;
+        }
 
-        return $ids;
+        $this->entityManager->createQueryBuilder()
+            ->select('participant', 'answer', 'namedPuzzler')
+            ->from(CompetitionParticipant::class, 'participant')
+            ->leftJoin('participant.ownRegistrationAnswers', 'answer')
+            ->leftJoin('answer.namedPuzzlers', 'namedPuzzler')
+            ->where('participant.id IN (:participantIds)')
+            ->setParameter('participantIds', $participantIds)
+            ->getQuery()
+            ->getResult();
     }
 
     public function save(CompetitionRegistrationQuestion $question): void

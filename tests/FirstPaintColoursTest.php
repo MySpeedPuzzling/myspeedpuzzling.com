@@ -19,11 +19,9 @@ final class FirstPaintColoursTest extends TestCase
         '.placeholder background-color' => 'the colour of its words',
         '.custom-table-wrapper box-shadow' => 'a black shadow',
         '.shadow-sm box-shadow' => 'a black shadow',
-        '.topbar-link>i,.topbar-text>i color' => 'coral',
         '.navbar-tool-label background-color' => 'the red of a count, with white words',
         '.navbar-tool-label color' => 'white words on the red',
-        '.bg-primary background-color' => 'coral, with white words',
-        '.bg-primary color' => 'white words on coral',
+        '.bg-primary color' => 'white words in both',
     ];
 
     public function testEveryColourTurnsOrIsMeantToStay(): void
@@ -32,7 +30,8 @@ final class FirstPaintColoursTest extends TestCase
         preg_match('~<style media="\{\{ media }}">(.*?)</style>~s', (string) file_get_contents(self::TEMPLATES . '_dark_look.html.twig'), $dark);
 
         $light = $this->colours($light[1] ?? '');
-        $dark = $this->colours($dark[1] ?? '');
+        // Purple or coral, by the sheet the page links: the first is enough to see that the line is there
+        $dark = $this->colours((string) preg_replace("~\{\{ coral \? '(#[0-9a-f]{6})' : '#[0-9a-f]{6}' }}~", '$1', $dark[1] ?? ''));
 
         self::assertGreaterThan(15, count($light));
         self::assertSame(array_values(array_diff($light, array_keys(self::THE_SAME_IN_BOTH))), $dark, 'the same rules in the same order');

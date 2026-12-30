@@ -86,6 +86,10 @@ class SellSwapListItem implements EntityWithEvents
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: UuidType::NAME, nullable: true)]
         public null|UuidInterface $reservedForPlayerId = null,
+        // Somebody without an account, as the seller wrote them - shown to the seller alone, never beside a player
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(nullable: true)]
+        public null|string $reservedForName = null,
         // NULL for an offer of one puzzle, and once the box is undone (boxName still says it was a box)
         #[Immutable]
         #[ManyToOne]
@@ -143,11 +147,12 @@ class SellSwapListItem implements EntityWithEvents
         $this->publishedOnMarketplace = $publishedOnMarketplace;
     }
 
-    public function markAsReserved(DateTimeImmutable $now, null|UuidInterface $reservedForPlayerId = null): void
+    public function markAsReserved(DateTimeImmutable $now, null|UuidInterface $reservedForPlayerId = null, null|string $reservedForName = null): void
     {
         $this->reserved = true;
         $this->reservedAt = $now;
         $this->reservedForPlayerId = $reservedForPlayerId;
+        $this->reservedForName = $reservedForPlayerId === null ? $reservedForName : null;
     }
 
     public function removeReservation(): void
@@ -155,5 +160,6 @@ class SellSwapListItem implements EntityWithEvents
         $this->reserved = false;
         $this->reservedAt = null;
         $this->reservedForPlayerId = null;
+        $this->reservedForName = null;
     }
 }

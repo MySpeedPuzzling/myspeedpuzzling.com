@@ -346,7 +346,8 @@ variable; its WebView shrinks with the keyboard). Tests: `NativeKeyboardKeepScri
 too tall and ended under the keyboard (list 59-541, 345-362 px visible), "Add as a new puzzle" with it - `fit()` added
 `viewport.offsetTop` to client coordinates that already start at the visible part; it asks `visibleClientTop()` now, like
 `keep()`. In the iOS app the words over a picker ("Artist") also stay in view when it goes to the top (`labelAbove()`),
-unless the list would be left with less than 160 px.
+unless the list would be left with less than 160 px. With `LISTS_TO_KEYBOARD` (admins, 2026-12-30) also in the Android app, with an × beside
+them, and the list ends inside a row (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard"; the words need less room there, 7 rem for the list).
 
 **A picker at the end of a short page (2026-12-28, a player's report about the add form's Collection).** In Collection mode the
 page ends soon after the field, so `fit()` could not scroll it to the top: the list stayed under the keyboard, "Add as a new
@@ -393,6 +394,16 @@ window's head ("My fields"). It sets `scrollTop` now. **Never `scrollBy()` an el
 **A text of several lines on a page** ("Additional info" of a result): WebKit brings up the caret's line only, the field's lower
 edge stayed 14 px under the accessory bar. `keptFieldOf()` keeps every `<textarea>` of a page now, by itself, without the
 form's button; what stands on the keyboard by itself (a docked bar, a conversation) is left alone.
+
+**The last field of a page** (2026-12-30). WebKit brings a field of one line up by itself, but only as far as the page scrolls: where
+the page ends soon after the field, it stayed under the keyboard and could not be scrolled up by hand. Measured in the app (iPhone 17 Pro
+simulator): "Add to the puzzle database" ended its last field at 488 of the 343 px that are left, "Only a puzzle" its barcode at 568 of
+369. Such a page gets the composers' spacer now (`ensureRoom()`), and the field ends 8 px above the bar (`onlyAtPageEnd` of `keptFieldOf()`,
+`pageEnd()`). The sentence under the field, its help
+or what is wrong with it, comes up in the same move (`boxWithWords()`, by the field's `aria-describedby`): the bar cut it in half.
+Where the page is long enough nothing is moved: WebKit does it, and two scrolls would be two moves. Field and sentence come up,
+its form's button with it only by the class `keyboard-keep`. Not in a window, a `<dialog>`, a fixed bar or a picker; not on Android.
+Tests: `NativeKeyboardKeepScriptTest` (`last-field`).
 
 **The participants sheet's person** (a full-screen `<dialog>` without `.modal`) was not in `OWN_SCROLLER`: its lower fields stayed
 behind the keyboard. It is sized and filled like the windows now, and in this app only

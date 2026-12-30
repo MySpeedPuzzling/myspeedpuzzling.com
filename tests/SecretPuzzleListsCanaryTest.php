@@ -87,6 +87,18 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
                     $this->assertRows(CollectionListAnswers::everything($browser, $url, array_keys(self::WORDS)), $viewer === self::OWNER, true, "what {$url} fetches for {$who}");
                 }
             }
+
+            // What the page of a big list fetches is its owner's alone (Services\UnsolvedWindow, WishlistWindow), and so is the list on paper
+            foreach (['/en/unsolved-puzzles/' => '/en/unsolved-puzzles-print', '/en/wish-list/' => '/en/wish-list-print'] as $list => $print) {
+                $fetched = CollectionListAnswers::everything($browser, $list . self::OWNER, array_keys(self::WORDS));
+
+                if ($viewer === self::OWNER) {
+                    $this->assertRows($fetched, true, true, "what {$list} fetches");
+                    $this->assertRows($this->page($browser, $print), true, false, $print);
+                } else {
+                    self::assertSame('', $fetched, "{$list} for {$who}");
+                }
+            }
         }
 
         // The shelf labels are the owner's own - the codes of a hidden puzzle do not get onto paper either

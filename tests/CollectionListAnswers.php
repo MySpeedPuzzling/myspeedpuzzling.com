@@ -11,7 +11,7 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
- * What the page of a collection, or of the solved puzzles, fetches: the whole list as data and rows by their ids (docs/design-system/long-lists.md). A
+ * What the page of a collection, or of the solved or unsolved puzzles or a wishlist, fetches: the whole list as data and rows by their ids (docs/design-system/long-lists.md). A
  * canary that opens a collection's page asks these too - {@see self::everything()} - for whoever may open the page and whoever
  * may not. That the two say what the page says is CollectionListAnswersTest's.
  */
@@ -42,11 +42,11 @@ final class CollectionListAnswers
     }
 
     /**
-     * For a walk over many pages: is this one a collection's, or the solved puzzles?
+     * For a walk over many pages: is this one a collection's, or the solved or unsolved puzzles, a wishlist?
      */
     public static function areFetchedBy(string $pageUrl): bool
     {
-        return preg_match('~/((puzzle-)?collection|solved-puzzles)/[^/?]+$~', $pageUrl) === 1;
+        return preg_match('~/((puzzle-)?collection|(un)?solved-puzzles|wish-list)/[^/?]+$~', $pageUrl) === 1;
     }
 
     /**
@@ -66,7 +66,7 @@ final class CollectionListAnswers
 
     public static function address(string $pageUrl): string
     {
-        return str_replace(['/collection/', '/puzzle-collection/', '/solved-puzzles/'], ['/collection-list/', '/main-collection-list/', '/solved-puzzles-list/'], $pageUrl);
+        return str_replace(['/collection/', '/puzzle-collection/', '/solved-puzzles/', '/unsolved-puzzles/', '/wish-list/'], ['/collection-list/', '/main-collection-list/', '/solved-puzzles-list/', '/unsolved-puzzles-list/', '/wishlist-list/'], $pageUrl);
     }
 
     /**
@@ -78,7 +78,7 @@ final class CollectionListAnswers
 
         $page->filter('[data-puzzle-id][data-collection-filter-target], .collection-box')->each(static function (Crawler $row) use (&$rows): void {
             // The numbers count the lines of their own answer; opened they are the same lines. A form's token is written anew each time
-            $rows[$row->attr('data-puzzle-id') ?? (string) $row->attr('data-box-puzzles')] = (string) preg_replace(['~ data-lines="[^"]*"~', '~(name="_token" value=")[^"]*~'], ['', '$1'], $row->outerHtml());
+            $rows[$row->attr('data-row-key') ?? $row->attr('data-puzzle-id') ?? (string) $row->attr('data-box-puzzles')] = (string) preg_replace(['~ data-lines="[^"]*"~', '~(name="_token" value=")[^"]*~'], ['', '$1'], $row->outerHtml());
         });
 
         return $rows;

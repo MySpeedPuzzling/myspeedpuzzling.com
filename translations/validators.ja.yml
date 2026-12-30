@@ -150,3 +150,6 @@ form_message:
     puzzle_brand: "パズルのブランドを入力してください。"
     artist_name: "アーティスト名を入力してください。"
     artist_note: "あなたについて簡単に教えてください。"
+registration_question_label_missing: "質問を入力してください。"
+registration_question_kind_missing: "回答の形式を選んでください。"
+registration_question_no_round: "ラウンドを1つ以上選んでください。"

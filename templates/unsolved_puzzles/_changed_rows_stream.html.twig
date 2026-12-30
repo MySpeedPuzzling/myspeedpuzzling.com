@@ -1,0 +1,30 @@
+{#
+    "Unsolved puzzles" after something was done with one puzzle: its rows as they are now, and the ones that have gone. A puzzle can
+    be both borrowed and one's own - two rows, and what happens to one changes what the other says (Services\UnsolvedRows).
+
+    Parameters:
+    - puzzle_id, puzzle_statuses (UserPuzzleStatuses, read after the change), logged_user
+    - lent_puzzle_id: the loan that was returned or passed on - its row goes once the puzzle is not here by it any more
+    - only_borrowed: the caller has said what became of one's own (it left with Undo, collections/_removal_stream.html.twig)
+#}
+{% set now = unsolved_rows(puzzle_id) %}
+{% set keys = now.rows|map(row => row.rowKey) %}
+{% set only_borrowed = only_borrowed|default(false) %}
+{% for row in now.rows|filter(row => not only_borrowed or row.isBorrowed) %}
+    {{ include('_library_item_stream.html.twig', {
+        action: 'replace',
+        page_context: 'unsolved',
+        item: row,
+        puzzle_statuses: puzzle_statuses,
+        logged_user: logged_user,
+        isOwnProfile: true,
+    }) }}
+{% endfor %}
+{% for key in [only_borrowed ? null : puzzle_id, lent_puzzle_id|default(null)] %}
+    {% if key is not null and key not in keys %}
+        {{ include('_library_item_stream.html.twig', {action: 'remove', page_context: 'unsolved', puzzle_id: key}) }}
+    {% endif %}
+{% endfor %}
+<turbo-stream action="update" target="unsolved-count">
+    <template>{{ 'collections.items_count'|trans({'%count%': now.count}) }}</template>
+</turbo-stream>

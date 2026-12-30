@@ -6,12 +6,14 @@ namespace SpeedPuzzling\Web\Services;
 
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Services\Messaging\OffersInChats;
 use SpeedPuzzling\Web\Value\BellCount;
 use SpeedPuzzling\Web\Entity\ChatMessage;
 use SpeedPuzzling\Web\Entity\Conversation;
 use SpeedPuzzling\Web\Results\ChatPuzzle;
 use SpeedPuzzling\Web\Results\MessageView;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
+use SpeedPuzzling\Web\Value\ChatOffer;
 use SpeedPuzzling\Web\Value\SystemMessageType;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
@@ -27,6 +29,7 @@ final class MercureNotifier implements ResetInterface
         private readonly LoggerInterface $logger,
         private readonly LocaleSwitcher $localeSwitcher,
         private readonly ClockInterface $clock,
+        private readonly OffersInChats $offersInChats,
     ) {
     }
 
@@ -136,8 +139,15 @@ final class MercureNotifier implements ResetInterface
         $now = $this->clock->now();
         // A listing that is sold or removed leaves right after this: no price, as on the page from then on
         $leaving = in_array($chatMessage->systemMessageType, [SystemMessageType::ListingSold, SystemMessageType::ListingRemoved], true);
-        $puzzle = ChatPuzzle::fromPuzzle($conversation->puzzle, $leaving ? null : $conversation->sellSwapListItem, $now);
-        $puzzleId = $conversation->puzzle?->isHiddenAt($now) === false ? $conversation->puzzle->id->toString() : null;
+        $box = $conversation->boxName === null ? null : $this->offersInChats->inLine(new ChatOffer(
+            $conversation->sellSwapListItem?->id->toString(),
+            $conversation->puzzle?->id->toString(),
+            $conversation->boxName,
+        ));
+        $puzzle = $conversation->boxName !== null && $box === null
+            ? null
+            : ChatPuzzle::fromPuzzle($conversation->puzzle, $leaving ? null : $conversation->sellSwapListItem, $now, $box);
+        $puzzleId = $conversation->boxName === null && $conversation->puzzle?->isHiddenAt($now) === false ? $conversation->puzzle->id->toString() : null;
 
         foreach ([[$initiator, $recipient], [$recipient, $initiator]] as [$viewer, $otherParticipant]) {
             $viewerId = $viewer->id->toString();
@@ -147,6 +157,7 @@ final class MercureNotifier implements ResetInterface
                 $targetPlayerId,
                 $viewerId,
                 $otherParticipantId,
+                ofBox: $conversation->boxName !== null,
             );
 
             $messageView = new MessageView(

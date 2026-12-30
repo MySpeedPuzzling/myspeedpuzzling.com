@@ -7,7 +7,7 @@ After the prototype (same day): no × - it goes by itself after the event day; a
 A floating pill on the **bottom left** of every page with site chrome, on the web and in both apps, on the days an
 event of the player's happens. One tap takes them where they need to be that day. It is the comparison launcher's twin
 (`docs/features/player-comparison.md`): the same white pill, shadow, heights (44 px, 48 px from 576 px - the whole pill
-is the one tap target), offsets, safe-area room and slip-away on scroll. No native code, no app release.
+is the one tap target), offsets, safe-area room, slip-away on scroll and while the keyboard is up. No native code, no app release.
 
 The old one-off WJPC strip in the header is described in `live-event-strip.md` (removed 2026-10-23).
 

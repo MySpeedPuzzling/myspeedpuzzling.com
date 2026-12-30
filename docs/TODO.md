@@ -4,6 +4,14 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The list under a field on a phone (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard", 2026-12-30)
+
+- [ ] Walk the add form with `LISTS_TO_KEYBOARD` on real phones: Safari, Chrome, both apps; Brand → Puzzle → save, the ×, "Done" and Back
+- [ ] The brand field of the scanner's "Puzzle not found" sheet in a real Safari: the list above the keyboard, the page behind back in its place
+- [ ] Then `LISTS_TO_KEYBOARD=everybody`, a few weeks later the switch goes
+- [ ] After 28 February: the pink ground of typed letters on online events' pages (`.links-as-before` in `_tom-select.scss`) and
+  `staysAsItIs()` in `ListsToKeyboard` go
+
 ## "Offer a puzzle" from the list beside "Add..." (`docs/features/data-import/unlisted-puzzles.md` "Added by hand", 2026-12-30)
 
 - [ ] "Scan barcode" beside the search: who offers a puzzle often holds its box.
@@ -28,7 +36,6 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Remember my filters (`docs/design-system/filters.md`, 2026-12-29)
 
-- [ ] Part 3: the marketplace and the puzzle database, only for whoever is signed in. The feature request is done when this is live
 - [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on
 
 ## A search that finds nothing, above the keyboard (`docs/design-system/nothing-here.md`, 2026-12-29)
@@ -97,9 +104,16 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] A box of more than six puzzles names none on its card: found by a puzzle's name or by "On my wishlist", nothing says why. It
   should say that one puzzle ("With Lanterns on the River"); the query does not know which one it was
 - [ ] The puzzle page and the wishlist do not say that an offer of the puzzle is a whole box
-- [ ] Public API and chats, Home, history, ratings, exports: the box, not its first puzzle
 - [ ] Accepted: when an offer is gone, a request knows only its first puzzle. Another puzzle of the box that is still secret does not hide
   the box's name from the other side any more. The same kind as the rating of a finished sale and the text in the bell
+- [ ] Accepted: the same in a chat whose offer was sold or taken off. The box's name stays, only its first puzzle can still hide it
+- [ ] The buyer of a box gets no "Add to collection" in the chat (it adds one puzzle); a window for all of them would need to
+  know the puzzles of the sale
+
+## The box to tick on an event's Sell/Swap offers (`docs/features/marketplace/12-listing-requests.md`, 2026-12-29)
+
+- [ ] A player without a membership who came by an event's link (`?event_collection=`) can lose the box to tick on the one row an action
+  answers with: the answer does not know the page's address
 
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
@@ -128,6 +142,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
+- [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `with-the-keyboard` goes, the two pills are away while somebody types
+  on the pages of online events too
+- [ ] With "reduced motion" on the phone the two pills (Compare, "Your event is live") still slide away and back: there they should only fade
+  or be gone at once
 - [ ] At 200 % letters on 320 px a merge request's page scrolls sideways: the first line of "Always verify"
       (`templates/admin/_moderation_traps.html.twig`) does not wrap.
 - [ ] In a phone's browser at 200 % the header is wider than the screen, so the whole page scrolls sideways
@@ -186,6 +204,9 @@ On both phones with an app 1.4.0:
 
 ## A lock beside every name (`docs/features/list-of-times.md`, 2026-12-26)
 - [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
+
+## A refused form shows its topmost mistake (`docs/design-system/forms.md`, 2026-12-30)
+- [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet: `PAGES_AS_BEFORE` in `assets/refused_form.js` goes, with its scenario in `tests/first-mistake-harness.mjs`
 
 ## Back on the web (`.claude/rules/frontend.md` "Turbo Configuration", 2026-12-24)
 - [ ] After 28 February 2027: a form that leads to a place on a page opens it there on the pages of online events too: `isAsBefore` in `assets/anchor_after_form.js` and the cases `toOnline`, `fromOnline` in `AnchorAfterFormScriptTest` go
@@ -653,6 +674,8 @@ On both phones with an app 1.4.0:
 - [ ] The selection bar on an organization's collection for the team (Move to… / Remove / Lend to… several at once) -
       today one puzzle at a time from its card
 - [ ] The tab "History" of "Lending" has no search by puzzle and person, as "Lent out" has (60 rows a page)
+- [ ] A request to borrow in the bell of somebody who is no longer on the team, or no longer a librarian (O30), stays and leads to a 404:
+      say "This request is no longer yours to answer" there, the same for whoever never was one
 - [ ] Scanning into an organization's collection from multiscan (today: the adding page's scanner)
 - [ ] API v1: `organization` on the holder's collections (O19), the team's writes through the API
 - [ ] Lend/borrow history: a club loan's transfers show no owner name - "from <organization>" there too (Borrowed list and export have it)
@@ -762,9 +785,8 @@ On both phones with an app 1.4.0:
 
 ## App icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
 
-- [ ] **Every build of both apps has the hat until Jan says otherwise** (2026-12-17; some release in January, no version picked).
-  Then both apps in one pull request: `build_icons.py --install prism --ios-only` and `--android-only`, compared with the icons
-  before 046ed0157 (iPhone) and in `5686477de` (Android), a CHANGELOG line, and the normal Play icon by hand in the Console.
+- [x] The normal icon again in both apps, for 1.5.0 (Jan, 2026-12-30: no need to wait for January)
+- [ ] With the release of 1.5.0: the normal Play icon by hand in the Console (`android/fastlane/metadata/android/en-US/images/icon.png`)
 
 ## Apps 1.2.1: one release for both stores (docs/features/mobile-apps/releasing.md)
 
@@ -834,6 +856,8 @@ On both phones with an app 1.4.0:
 - [x] A dark theme on purpose, web + both apps, following the system setting (`prefers-color-scheme`; Android "Dark theme", iOS Appearance). Some iPhone players already get an accidental one through Smart Invert / high contrast. Plan per platform: the shells' bars and the Android drawer, the site's `--cz-*` colours and white cards with shadows, charts, puzzle pictures and the e-mail PNGs. Design first, then decide whether it needs a manual switch
 - [ ] After the colours got their names by job (`docs/design-system/colours-by-job.md`): the places in `tests/colours-left-for-a-person.json`,
   and what reads a grey while the page runs (`var(--cz-gray-…)`, `var(--cz-white)` in styles and templates)
+- [ ] When no app with coral bars is left (those that send `appearance` without `appearance-purple`): `dark-coral.scss`, its entry, `DarkSheet` and
+  the second word go, and with them the `!default` and the `@if` in `dark.scss` ([dark.md](design-system/dark.md#two-dark-sheets))
 
 ## Apps - memory, idle cost and the live stream (`docs/features/mobile-apps/performance.md`, 2026-12-12)
 
@@ -3115,20 +3139,32 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 
 ## Own questions in the registration (`docs/features/competitions-management/registration.md` "Own questions")
 
-Built: tables, rules, messages, the forms with "I don't know yet" and "Your registration". The privacy policy changes before the first organiser can add a question.
+Built: tables, rules, messages, the forms with "I don't know yet", "Your registration", the organiser's pages for every kind but the two with names of others, and the privacy policy.
 
 - [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
 - [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
-- [ ] The organiser's settings: add, change, order, put aside, delete; the last day for changes; "See the form as people see it"
+- [x] The organiser's settings: add, change, order, put aside, delete a short or longer text question; the last day for changes
+- [x] The organiser's settings: a list of ready-made questions to start from, and "See the form as people see it"
+- [x] The organiser's settings: a list to choose from, yes or no, numbers with a highest one; ready-made questions with their kinds
+- [ ] The organiser's settings: names of people, "Pair or team" ("Name of your team or partner" in the ready-made ones becomes it)
 - [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
-- [ ] The organiser corrects an answer in the sheet: before the settings make questions visible
-- [ ] The summary per question (how many of which size)
+- [x] The organiser corrects an answer in the sheet
+- [ ] The organiser corrects the names of people, and a pair or team, in the sheet: today only read
+- [x] The sheet calls an option put aside "no longer offered" in its lists; an undo back to it is refused
+- [ ] After 28 February 2027: the participants sheet of online events gets the table's new ways too (an open edit comes into view and stays the only one, its reason as wide as its words, a note about a cell goes when the panel opens): `asBefore` in `ParticipantsSheetCompetition`, `sheet_grid.js` and `participants_sheet_controller.js`, `.sheet-scroller-notes` in `_core.scss`
+- [ ] The question before an option is renamed: "Please choose one." in red right under its two marks, no red frame around the name and no red line at the end of the list; "Show me" at the top of the page lands at the marks
+- [ ] The counts: an option no longer offered that only somebody on the waitlist chose stands with a 0 among those who have a place; it belongs to the waitlist's line alone
+- [ ] The counts: the number of "28 answers" bold like the others. "Answers already given stay." under the highest number only when there are answers
+- [ ] The sheet's panel: a question no longer asked stands after those still asked
+- [x] The counts under each question in the settings (how many of which size, how many are missing)
 - [ ] The sheet: "Not asked" as hidden words in the empty cell of a question that is not about the person
 - [ ] "Put together" for pairs and teams from the names people gave
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser
 - [x] "Your registration" is linked at every event that manages registration
-- [ ] After 28 February 2027: also at online events that ask no questions of their own - `RegistrationPageIsLinked` goes, with its three uses and the "online" cases of `testWhereTheCardYourEventsAndTheMailLeadToThePage`
+- [ ] After 28 February 2027: also at online events that ask no questions of their own - `RegistrationPageIsLinked` goes, with its four uses (one is the bell's line about somebody who left a pair or team) and the "online" cases of `testWhereTheCardYourEventsAndTheMailLeadToThePage`
+- [x] Somebody leaves a pair or team: the others read it in the bell, and the personal link shows the pair or team
+- [ ] "Kim named you as a teammate" in the bell, once people can name their pair or team in the registration
 - [ ] "Your registration" with an account could change the phone number too; now it is below the rounds, and nowhere at an event without them
 - [ ] A round moved to another event leaves its questions behind: they stay with the old event, and one that was only about this round asks nobody any more. Taking them along would need the answers to move too
 
@@ -3157,6 +3193,12 @@ Built: tables, rules, messages, the forms with "I don't know yet" and "Your regi
 
 ## Official round results (`docs/features/competitions-management/official-results.md`)
 
+- [ ] Your official times: add several solo times at once (step 2), pairs and teams after a count (step 3), the card on a league's
+  public page across its events (step 4)
+- [ ] After 28 February 2027: "Your official times" (card, list, landing, the line at the top of a round's page) at online events too: the
+  online checks of `OwnOfficialTimes` and `online_event` of the two round results controllers go
+- [ ] After 28 February 2027: "Hidden for now" in the place of "Add to my profile" on the rounds of online events too: `is_online` in
+  `OfficialEntryProfileStates::timesInRounds()` goes, with its case in `HiddenResultOnOfficialResultsTest`
 - [ ] Unfinished (pieces placed) and did-not-start results onto players' profiles - after phase 1b of
       `unfinished-results-plan.md` (today only finished results are offered as "Add to my profile").
 - [ ] Rounds with several puzzles: one total result per entry today - a result per puzzle when organisers ask.
@@ -4256,6 +4298,9 @@ See `docs/features/event-results-import/results-import-page.md` "As built: PR 4"
 
 ## Participant linking (`docs/features/competitions-management/participant-linking.md`)
 
+- [ ] After 28 February 2027: at online events too the place in a begun round goes along to the new name, and the pages say what is given back
+      (`EventIsOnline` in `GetRoundsUnderAnotherName`), and the claim link gets its way out, "Stay …" (`isOnline` of `ParticipantClaimPage`)
+- [ ] "Not on the list?" on "Change name" makes a row of their own: a begun round stays with the old name there, and nothing is said about it
 - [ ] An organiser removes a person from the sheet while a time they sent waits for the judge (time proposals): neither the
       sheet nor the judge's page says that a time was waiting. "Restore" brings the person and the time back - say it at the
       removal.
@@ -4445,7 +4490,7 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] Walk the page in the iOS and Android apps (camera, photo, date field).
 
 ## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
-- [ ] Then somebody else's collection, unsolved, the wishlist
+- [ ] Then somebody else's collection
 - [ ] A reload in the browser after "Show all" of a list opened in steps can end below the list, at the page's foot: the browser scrolls
   before the rows are open again. Any length, older than the big lists; not in the apps
 - [ ] A gallery saved, "My fields" values saved and a Partner Finder listing saved still load the page again from its top (a plain

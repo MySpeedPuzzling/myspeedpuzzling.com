@@ -312,6 +312,7 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   `event_league_places()`, Overview + Details tab, and "For <place> only" under Location, Logo and Registration URL):
   "These are the <place> nights of <league>", other events linked only with `COMPETITION_EDIT` (else counted), the
   league with `LEAGUE_EDIT`; nothing when the event holds every place or its nights have no place (`LeagueWizardTest`).
+  Every other event and a series lead to the league and its table (`event_leagues()`, `LEAGUE_MANAGE`): organizer-pages.md.
 
 ## The way to a league (2026-12-16)
 - Public page: "Manage this league" for `LEAGUE_EDIT` only, outside the guest cache. "Your leagues" in the events header

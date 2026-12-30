@@ -8,7 +8,7 @@ use SpeedPuzzling\Web\Exceptions\OrganizationNotFound;
 use SpeedPuzzling\Web\Query\GetOrganization;
 use SpeedPuzzling\Web\Query\GetOrganizationAsks;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
-use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Services\OrganizationCollections\LoansDeskAccess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -16,8 +16,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * "Lending" of an organization (docs/features/collections/organization-collections.md O26): what people ask it for, in one
- * place for its whole team - to answer, to hand over, answered lately. Anybody else, admins and librarians too, gets the 404
- * of an organization that is not there: the page tells who is on the team, and who asks.
+ * place for its whole team - to answer, to hand over, answered lately. A librarian whose collection lets them answer gets what is
+ * asked for from it (O30). Anybody else, admins too, gets the 404 of an organization that is not there: the page tells who is on
+ * the team, and who asks.
  */
 final class OrganizationLendingController extends AbstractController
 {
@@ -25,7 +26,7 @@ final class OrganizationLendingController extends AbstractController
         readonly private GetOrganization $getOrganization,
         readonly private GetOrganizationAsks $getOrganizationAsks,
         readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
-        readonly private CollectionAccess $collectionAccess,
+        readonly private LoansDeskAccess $loansDeskAccess,
     ) {
     }
 
@@ -48,19 +49,24 @@ final class OrganizationLendingController extends AbstractController
     public function __invoke(string $slug): Response
     {
         $organization = $this->getOrganization->bySlug($slug);
-        $viewerId = $this->collectionAccess->viewerId();
+        $desk = $this->loansDeskAccess->of($organization);
+        $asLibrarian = $desk->isTeam() === false;
 
-        if ($viewerId === null || $this->collectionAccess->isTeam($organization->id) === false) {
+        // Where the team answers alone, the page is not there for a librarian: the same 404 as for somebody who never was one
+        if ($asLibrarian && $this->getOrganizationAsks->waitingFor($organization->id, $desk->playerId, asLibrarian: true) === null) {
             throw new OrganizationNotFound();
         }
 
-        $asks = $this->getOrganizationAsks->forTeamMember($organization->id, $viewerId);
+        $asks = $this->getOrganizationAsks->shownOn($organization->id, $desk->playerId, $asLibrarian);
         $response = $this->render('organization_lending/page.html.twig', [
             'organization' => $organization,
+            'desk' => $desk,
             'asks' => $asks,
             // As the number beside the links here counts them: requests, not puzzles
             'waiting' => count($asks->toAnswer),
-            'total' => count($this->getOrganizationCollectionLoans->lentOut($organization->id)),
+            'total' => $asLibrarian
+                ? $this->getOrganizationCollectionLoans->countOpen($organization->id, $desk->librarianId)
+                : count($this->getOrganizationCollectionLoans->lentOut($organization->id)),
         ]);
         $response->headers->addCacheControlDirective('no-store');
 

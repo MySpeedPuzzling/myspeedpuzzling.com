@@ -57,8 +57,8 @@ final class OrganizationLentOutController extends AbstractController
             'desk' => $desk,
             'chosen' => $chosen,
             'lent_out' => $lentOut,
-            // The numbers on the tabs; the requests are the team's
-            'waiting' => $desk->isTeam() ? $this->getOrganizationAsks->waitingFor($organization->id, $desk->playerId) : 0,
+            // The numbers on the tabs; null = a librarian who answers no requests
+            'waiting' => $this->getOrganizationAsks->waitingFor($organization->id, $desk->playerId, $desk->isTeam() === false),
             'total' => $chosen === null ? count($lentOut) : $this->getOrganizationCollectionLoans->countOpen($organization->id, $desk->librarianId),
         ]);
         $response->headers->addCacheControlDirective('no-store');

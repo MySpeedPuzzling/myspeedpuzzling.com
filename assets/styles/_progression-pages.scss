@@ -147,7 +147,7 @@ $progression-muted: $text-soft;
 }
 
 .method-overview-icon {
-    color: $primary;
+    color: $icon-quiet;
     font-size: 1.25rem;
 
     @include media-breakpoint-up(md) {

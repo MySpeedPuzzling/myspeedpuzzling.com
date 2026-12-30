@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetXpEntriesForSolve;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultBoxPhoto;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosForm;
 use SpeedPuzzling\Web\Services\CoPuzzlerPicker;
 use SpeedPuzzling\Web\Services\EditedResultInList;
@@ -69,6 +70,7 @@ final class EditTimeController extends AbstractController
         readonly private FirstTryFormCheck $firstTryFormCheck,
         readonly private FormPhotoStash $formPhotoStash,
         readonly private ResultPhotosForm $resultPhotosForm,
+        readonly private ResultBoxPhoto $resultBoxPhoto,
         readonly private EmptyPhotoParts $emptyPhotoParts,
         readonly private PuzzleChoicesBuilder $puzzleChoicesBuilder,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
@@ -357,6 +359,9 @@ final class EditTimeController extends AbstractController
                     offLeavesUndecided: $solvedPuzzle->photosPublic === null && $solvedPuzzle->finishedPuzzlePhoto !== null,
                 );
 
+                // The photo of the box, for the moderators - the last step, one that never throws either
+                $this->resultBoxPhoto->saveSubmitted($request, $activePuzzle->puzzleId, $player->playerId);
+
                 if ($isModalRequest && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                     $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
                     $this->addFlash(EditedResultInList::FLASH, $timeId);
@@ -432,6 +437,8 @@ final class EditTimeController extends AbstractController
                     ? ($solvedPuzzle->photosPublic ?? ($solvedPuzzle->finishedPuzzlePhoto === null && $player->showNewResultPhotos))
                     : null,
             ),
+            // "The box" beside it - null while switched off: the photo row as it is without
+            'box_photo' => $this->resultBoxPhoto->forForm($request, $player->playerId, $activePuzzle->puzzleId),
             // Delete dialog warning: how much XP disappears with this solve (0 = hide line). Only the tracker gets the
             // dialog (docs/features/group-time-editing.md), so a group member editing the time costs no query
             'xp_delete_warning' => $solvedPuzzle->playerId === $player->playerId && $this->xpFeatureGate->isVisibleFor($player)

@@ -1,0 +1,94 @@
+{#
+    "The box" beside the photos of the finished puzzle (docs/features/result-photos.md "The photo of the box",
+    box_photo_controller.js). box_photo = ResultBoxPhotoState.
+
+    One photo, uploaded in the background like the others and sent as its token only: the file fields have no name, so no
+    other script takes them for a field of the form and nothing of the box can stop a save. Without JavaScript nothing shows.
+#}
+{# "Take photo" where the picker has no camera - as in _form_row.html.twig #}
+{% set camera_tile = is_web() or (is_android() and native_bridge_component('photo-camera')) %}
+<div class="result-photos box-photo{{ is_native_app() ? ' result-photos-app' }}"
+     data-controller="box-photo"
+     data-testid="result-box-photo"
+     data-box-photo-max-value="1"
+     data-box-photo-asked-value="{{ box_photo.asked ? 'true' : 'false' }}"
+     data-box-photo-puzzle-value="{{ box_photo.puzzleId }}"
+     data-box-photo-asked-url-value="{{ path('box_photo_asked', {puzzleId: '00000000-0000-0000-0000-000000000000'}) }}"
+     data-box-photo-suggestion-id-value="{{ box_photo.suggestionId }}"
+     data-box-photo-camera-value="{{ is_native_app() and camera_tile ? 'true' : 'false' }}"
+     data-box-photo-max-file-bytes-value="{{ constant('SpeedPuzzling\\Web\\Value\\PhotoUploadLimits::MAX_PHOTO_BYTES') }}"
+     data-box-photo-upload-url-value="{{ path('photo_upload_start') }}"
+     data-box-photo-upload-csrf-token-value="{{ csrf_token('photo_upload') }}"
+     data-box-photo-report-url-value="{{ path('photo_upload_report') }}"
+     data-box-photo-texts-value="{{ {
+         cover: 'result_photos.box.title'|trans,
+         remove: 'photo_stash.remove'|trans,
+         retry: 'result_photos.retry'|trans,
+         waiting: 'result_photos.waiting'|trans,
+         not_uploaded: 'result_photos.not_uploaded'|trans,
+         failed: 'result_photos.box.not_uploaded'|trans,
+         with_form: 'result_photos.not_uploaded'|trans,
+         left_out: browser_translation('result_photos.left_out'),
+         too_many: browser_translation('result_photos.box.one_is_enough'),
+         not_image: 'result_photos.not_image'|trans,
+         too_large: 'result_photos.too_large'|trans,
+         uploading: 'result_photos.box.uploading'|trans,
+         uploading_slow: 'photo_upload.uploading_slow'|trans,
+         retrying: 'photo_upload.retrying'|trans,
+         photo_waiting: 'photo_upload.waiting'|trans,
+         preparing: 'forms.compressing_images'|trans,
+         edit: 'forms.edit'|trans,
+         not_needed: 'result_photos.box.not_needed'|trans,
+         with_hidden: 'result_photos.box.with_hidden'|trans,
+     }|json_encode }}"
+>
+    <div class="photo-part">
+        {{ include('result_photos/_part_name.html.twig', {controller: 'box-photo', icon: 'box', name: 'result_photos.box.title'|trans, for: 'result_photos.box.for'|trans}, with_context = false) }}
+        <template data-box-photo-target="photoIcon">{{ own_icon('photo', 'line', 'bi') }}</template>
+        <ul class="result-photos-tiles list-unstyled" data-box-photo-target="list" aria-label="{{ 'result_photos.box.title'|trans }}">
+            {% if box_photo.kept is not null %}
+                <li class="result-photos-tile" data-box-photo-target="tile" data-token="{{ box_photo.kept.token }}">
+                    <div class="result-photos-tile-body">
+                        {% if box_photo.kept.hasPreview %}
+                            <img alt="{{ 'result_photos.box.title'|trans }}" src="{{ path('photo_stash_preview', {token: box_photo.kept.token}) }}">
+                        {% else %}
+                            {{ own_icon('photo', 'line', 'bi') }}
+                        {% endif %}
+                    </div>
+                    <button type="button" class="result-photos-remove btn-close" data-action="box-photo#remove" aria-label="{{ 'photo_stash.remove'|trans }}"></button>
+                </li>
+            {% endif %}
+            {% if camera_tile %}
+                <li class="result-photos-add-tile d-none" data-box-photo-target="cameraTile">
+                    <button type="button" class="result-photos-add" data-action="box-photo#takePhoto">
+                        <i class="bi bi-camera" aria-hidden="true"></i>
+                        <span>{{ 'result_photos.take_photo'|trans }}</span>
+                    </button>
+                    <input type="file" class="d-none" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" data-box-photo-target="cameraInput">
+                </li>
+            {% endif %}
+            <li class="result-photos-add-tile d-none" data-box-photo-target="addTile">
+                <button type="button" class="result-photos-add" data-action="box-photo#choose">
+                    {% if is_ios() %}<i class="bi bi-camera" aria-hidden="true"></i>{% else %}{{ own_icon('plus', 'line', 'bi') }}{% endif %}
+                    <span>{{ 'result_photos.add'|trans }}</span>
+                </button>
+            </li>
+        </ul>
+        {# No accept in the Android app: _form_row.html.twig says why #}
+        <input type="file" class="d-none"{% if not is_android() %} accept="image/*"{% endif %} tabindex="-1" aria-hidden="true" data-box-photo-target="input">
+    </div>
+
+    {% if box_photo.lost %}
+        <div class="small text-warning-ink mb-2" role="alert">{{ 'result_photos.lost'|trans({'%count%': 1}) }}</div>
+    {% endif %}
+    <div class="small text-danger mb-1" role="alert" hidden data-box-photo-target="error"></div>
+    <div class="photo-words">
+        <div class="form-text box-photo-checked">{{ 'result_photos.box.checked'|trans }}</div>
+        <div class="photo-words-now small text-muted" role="status" aria-live="polite" data-box-photo-target="status"></div>
+        {# "Not uploaded" on the photo does not say what happens now #}
+        <div class="photo-words-now box-photo-failed" role="alert" data-box-photo-target="failed"></div>
+    </div>
+    {# A photo picked for a puzzle, or a result, it cannot go with - said while there is still time #}
+    <div class="form-text box-photo-stays" role="status" data-box-photo-target="stays"></div>
+    <div data-box-photo-target="refs" hidden></div>
+</div>

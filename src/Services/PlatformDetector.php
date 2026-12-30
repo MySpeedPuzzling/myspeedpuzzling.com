@@ -40,6 +40,12 @@ final readonly class PlatformDetector
     public const string APPEARANCE_COMPONENT = 'appearance';
 
     /**
+     * Sent beside `appearance` by an app whose dark bars are purple like the site's dark look; without it they are coral
+     * and so is the page (PageAppearance::darkSheet()).
+     */
+    public const string PURPLE_APPEARANCE_COMPONENT = 'appearance-purple';
+
+    /**
      * The first app version with the referral program (its code field on the paywall, its page and its menu item): new
      * business in an app comes with a reviewed version (D7). 1.3.1 went to testers only, the stores get it with 1.4.0,
      * whose notes for the reviewer describe it.

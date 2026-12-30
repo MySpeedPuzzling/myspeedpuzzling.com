@@ -373,6 +373,7 @@ final class CollectionFilterScriptTest extends TestCase
             'changed' => false,
             'backToTheChanged' => false,
         ], $facts['line'], 'Back brings the page as it was left, or its rows would move up by the height of the line');
+        self::assertSame([['p1'], ['filter-pieces-on', 'filter-solved-1'], '?pieces=1000&solved=1', false], $of('pulled', 'shown', 'pills', 'address', 'note'), 'A pull to refresh in the apps is no opening');
         self::assertSame([['p1', 'p2', 'p3', 'p4', 'p5'], [], true, false], $of('afterClear', 'shown', 'pills', 'isOn', 'note'));
 
         // They hide everything: that is said instead of the line
@@ -385,6 +386,16 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame('?pieces=1000', $facts['afterRedirect']);
         self::assertSame([0], $of('off', 'entries'));
         self::assertSame(['shown' => ['p1', 'p2', 'p3', 'p4', 'p5'], 'address' => '', 'count' => '5'], $facts['somebodyElses']);
+    }
+
+    /**
+     * The filters from last time bring the same rows as the ones chosen by hand, with an offer of a whole box among them
+     */
+    public function testTheFiltersFromLastTimeFindABox(): void
+    {
+        $facts = $this->scenarios(['rememberedWithABox'])['rememberedWithABox'];
+
+        self::assertSame(['byHand' => ['p1', 'p3', 'box'], 'remembered' => ['p1', 'p3', 'box'], 'note' => true], $facts);
     }
 
     public function testAListThatIsNoFlexRowMovesTheCardsAtOnce(): void

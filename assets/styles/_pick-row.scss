@@ -1,0 +1,162 @@
+// One found entry of a picker's list (Value\PickRow, assets/pick_row.js; docs/design-system/forms.md "The list under a field"):
+// the picture, the name, the facts under it. Every name starts at the same place
+
+.pick-row {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+  text-align: start;
+
+  // In the open list: 56 px with the row's own 3 px above and below
+  .ts-dropdown & {
+    position: relative;
+    min-height: 50px;
+    padding-block: 3px;
+
+    // A touch screen's list is 200 px high: two puzzles with three lines are whole above "Add as a new …", as they were before
+    @media (pointer: coarse) {
+      padding-block: 0;
+    }
+  }
+
+  // A thin line between two rows, over the row's own space at the sides
+  .ts-dropdown .option + .option &::before {
+    content: "";
+    position: absolute;
+    top: -3px;
+    inset-inline: -.75rem;
+    border-top: 1px solid $line;
+  }
+}
+
+.pick-row__picture {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: .5rem;
+  overflow: hidden;
+
+  // A tall box and a wide logo are whole in it, and the room is there before the picture
+  > img {
+    max-width: 100%;
+    max-height: 44px;
+    border-radius: .375rem;
+  }
+
+  .pick-row--player & {
+    border-radius: 50%;
+  }
+
+  // What stands beside a co-puzzler's name as a small picture fills the place here
+  > .copuzzler-avatar {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    object-fit: cover;
+  }
+
+  > .copuzzler-avatar--icon {
+    font-size: 1.375rem;
+
+    > .fi {
+      font-size: 1.75rem;
+    }
+  }
+}
+
+.pick-row__picture--sign {
+  background: $fill;
+  color: $text-soft;
+
+  > svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  // The marked row is grey itself
+  .ts-dropdown .active & {
+    background: $raised;
+  }
+}
+
+.pick-row__words {
+  flex: 1 1 auto;
+  min-width: 0;
+  // Takes the dot away that would stand at the start of a line
+  overflow: hidden;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.pick-row__live {
+  margin-left: .5rem;
+  font-size: .8125rem;
+}
+
+.pick-row__name {
+  color: $ink;
+  font-size: 1rem;
+}
+
+// One running line, "1000 pieces • 14872 • EAN 2001234567893". It breaks between two facts, never inside a code when there is room
+.pick-row__facts {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -1rem;
+  color: $text-soft;
+  font-size: .875rem;
+  line-height: 1.35;
+
+  > span {
+    position: relative;
+    min-width: 0;
+    padding-left: 1rem;
+
+    &::before {
+      content: "•";
+      position: absolute;
+      left: .3rem;
+    }
+  }
+}
+
+// Chosen, a brand stays on one line in its field: the logo, the name, the number of its puzzles
+.ts-control .pick-row--brand {
+  gap: .5rem;
+
+  .pick-row__picture {
+    width: 40px;
+    height: 28px;
+
+    > img {
+      max-height: 28px;
+    }
+  }
+
+  .pick-row__words {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: .5rem;
+  }
+
+  .pick-row__facts {
+    margin-left: 0;
+
+    > span {
+      padding-left: 0;
+
+      &::before {
+        content: none;
+      }
+    }
+  }
+
+  // The sign says nothing beside a name that stands alone
+  .pick-row__picture--sign {
+    display: none;
+  }
+}

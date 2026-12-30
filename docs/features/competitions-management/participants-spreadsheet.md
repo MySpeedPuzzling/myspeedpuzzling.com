@@ -447,6 +447,10 @@ changed, and from what.
   round?", "which team" and moves in one change, with one `from` to compare.
 - **Three-way check per change.** Current value == `from` → apply. Current value == `to` → already done (ok). Anything
   else → **conflict**: the group is not applied, and the response carries the current value.
+- **An answer to one of the organiser's own questions** (registration.md "Own questions") is `{op: "answer", participant, question, from, to}` with **one value**:
+  `null` = none, `"?"` = not known yet, else `"="` and the words, the digits, `yes` / `no`, or option ids with commas between them
+  (`SheetAnswerValue`). Its refusals: `question_not_found`, `question_not_asked` (nobody is asked, not this person, only read, or the answers are
+  deleted by now), `question_changed`, and `answer_…` in the words of the person's own page. A change set without such a change reads nothing of the answers.
 - **Rules are refusals per group**, with a text reason: the results guard (D11) on `out` and `remove`, the connect
   rule (a profile linked elsewhere in the event), a blank name, max lengths, a team of another round, a team of
   another event. Warnings (sizes, same names, probably the same person - the import's `ParticipantNameKey`) never
@@ -491,6 +495,16 @@ changed, and from what.
 - A **client-side stack of applied groups**: Ctrl+Z / Ctrl+Shift+Z (also Ctrl+Y), plus buttons in the top bar. Undo
   sends the inverse group (`from` ↔ `to`) as a new changeset, so it is checked like any edit. If someone changed the
   cell meanwhile, the undo is refused with "Can't undo - Kim's pair was changed by someone else".
+- **Undo of an approval** (a link request the organiser said yes to): the yes also removed or let go of the player's other rows,
+  gave rounds back and took places along, which the change turned round would not bring back. So the change set's receipt keeps what
+  the approval wrote (`changes[].approval`: rows before and after, by id - never a phone number, an answer or a claim token, and
+  never in the answer to the page), and the undo names that step (`undoes: {changeset, group}`). `ApprovalUndo` brings back exactly
+  that: rows, places with table and division, rounds and payments, the sender of a waiting time, the phone number and answers that went
+  along (as they are by now), and the request waits again. **Or nothing:** a result, a payment, a round or a link changed since, or a
+  free spot (of a round or of the whole event) that is somebody else's by now, is the usual "changed meanwhile". No receipt (90 days, another event's, a page from
+  before) → only the link is taken back, and a warning says that the place stays (`place_not_moved_back`). An approval and its undo each go in a change set
+  of their own (`alone` in `sheet_changes.js`). What does not come back: bells that went out; after a dispute the phone number
+  and answers of the person who was linked before. Online events: as before (`docs/TODO.md`).
 - A paste, a bulk action or "type a pair" is **one** undo step. The stack lives for the page view; a reload loses it
   (said in the help). A server-side history ("what changed today, by whom, restore") is a later stage (D11).
 
@@ -961,7 +975,7 @@ builders over several people a `Map` / function personId → value (`fromFor()`)
 `setField(personId, field, value)`, `setFields(field, [{personId, value, from?}])`, `linkProfile(personId, player|null)`
 (`player` = `{id, name, code, avatar, country, profileUrl, visible?}` - shown at once via the `_player` hint, stripped
 from the wire), `addPerson({name, country?,
-externalId?, id?})` (+ `personId`), `removePeople(ids)`, `restorePeople(ids)`, `setPlace(personId, roundId, to)`,
+externalId?, id?})` (+ `personId`), `setAnswers(questionId, [{personId, value, from?}])` (whoever is not asked is left out), `removePeople(ids)`, `restorePeople(ids)`, `setPlace(personId, roundId, to)`,
 `setInRound(ids, roundId, bool)`, `newTeamRow(roundId, {id?, name, members: [personId | {name, country}]})` (+ `teamId`;
 "type a pair into the new row" - one group: new people, the team, every member placed from wherever they are),
 `putInTeam(roundId, teamId, personId | {name, country})` (move / add, + `personId`), `clearMember(roundId, personId)`

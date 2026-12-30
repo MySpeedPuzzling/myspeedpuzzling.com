@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\SellSwap;
 
-use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\FormData\MarkAsReservedFormData;
 use SpeedPuzzling\Web\FormType\MarkAsReservedFormType;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
@@ -16,10 +15,10 @@ use SpeedPuzzling\Web\Query\GetMarketplaceListings;
 use SpeedPuzzling\Web\Query\GetOfferedBoxes;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
-use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Services\GoneListingAnswer;
+use SpeedPuzzling\Web\Services\Messaging\OffersInChats;
 use SpeedPuzzling\Web\Services\PlayerCodeField;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\WholeBoxOfferAnswer;
@@ -45,11 +44,10 @@ final class MarkAsReservedController extends AbstractController
         readonly private GetConversationPartnersForListing $getConversationPartnersForListing,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private GetCollectionItems $getCollectionItems,
-        readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetSellSwapListItems $getSellSwapListItems,
         readonly private GetMarketplaceListings $getMarketplaceListings,
-        readonly private ClockInterface $clock,
+        readonly private OffersInChats $offersInChats,
         readonly private GetOfferedBoxes $getOfferedBoxes,
         readonly private WholeBoxOfferAnswer $wholeBoxOfferAnswer,
     ) {
@@ -115,8 +113,8 @@ final class MarkAsReservedController extends AbstractController
                         'message' => $message,
                         'puzzle_context' => [
                             'itemId' => $itemId,
-                            'name' => $sellSwapListItem->puzzle->name,
-                            'image' => $sellSwapListItem->puzzle->isImageHiddenAt($this->clock->now()) ? null : $sellSwapListItem->puzzle->image,
+                            'name' => $sellSwapListItem->boxName ?? $sellSwapListItem->puzzle->name,
+                            'image' => $this->offersInChats->pictureOf($sellSwapListItem),
                             'reserved' => true,
                         ],
                         'other_player' => [
@@ -191,7 +189,7 @@ final class MarkAsReservedController extends AbstractController
 
                 // For marketplace page, replace the card with updated data
                 if ($context === 'marketplace') {
-                    $marketplaceItem = $this->getMarketplaceListings->byItemId($itemId);
+                    $marketplaceItem = $this->getMarketplaceListings->byItemId($itemId, $loggedPlayer->playerId);
 
                     return new Response(
                         $this->renderView('sell-swap/_mark_reserved_stream.html.twig', [
@@ -214,8 +212,8 @@ final class MarkAsReservedController extends AbstractController
                             'close_modal' => true,
                             'puzzle_context' => [
                                 'itemId' => $itemId,
-                                'name' => $sellSwapListItem->puzzle->name,
-                                'image' => $sellSwapListItem->puzzle->isImageHiddenAt($this->clock->now()) ? null : $sellSwapListItem->puzzle->image,
+                                'name' => $sellSwapListItem->boxName ?? $sellSwapListItem->puzzle->name,
+                                'image' => $this->offersInChats->pictureOf($sellSwapListItem),
                                 'reserved' => true,
                             ],
                             'other_player' => [
@@ -249,9 +247,6 @@ final class MarkAsReservedController extends AbstractController
 
                     $templateParams['item'] = $collectionItem;
                     $templateParams['collection_id'] = $collectionId;
-                } elseif ($context === 'unsolved-detail') {
-                    $unsolvedItem = $this->getUnsolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
-                    $templateParams['item'] = $unsolvedItem;
                 } elseif ($context === 'solved-detail') {
                     $solvedItem = $this->getPlayerSolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
                     $templateParams['item'] = $solvedItem;

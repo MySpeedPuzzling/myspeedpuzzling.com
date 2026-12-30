@@ -220,6 +220,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(ONLY_ME_IN_ADD_FORM)', '1');
     $parameters->set('onlyMeInAddForm', '%env(bool:ONLY_ME_IN_ADD_FORM)%');
 
+    // "The box" beside the photos of the finished puzzle in the add/edit form (docs/features/result-photos.md "The photo of
+    // the box") - 0 = the form asks for the finished puzzle only, as before
+    $parameters->set('env(BOX_PHOTO_IN_ADD_FORM)', '1');
+    $parameters->set('boxPhotoInAddForm', '%env(bool:BOX_PHOTO_IN_ADD_FORM)%');
+
     // Kill switch of "Back to the add form finds what was typed" (assets/form_set_aside.js,
     // .claude/rules/features/add-form.md): 0 = Back shows a fresh form, as before
     $parameters->set('env(ADD_FORM_KEEPS_TYPED)', '1');
@@ -251,12 +256,20 @@ return static function (ContainerConfigurator $configurator): void {
 
     // A big collection's page with a part of its rows (docs/features/feature_flags.md "COLLECTION_WINDOW"): nobody | admins |
     // everybody, any other word = nobody
-    $parameters->set('env(COLLECTION_WINDOW)', 'admins');
+    $parameters->set('env(COLLECTION_WINDOW)', 'everybody');
     $parameters->set('collectionWindow', '%env(string:COLLECTION_WINDOW)%');
 
     // The same for "Solved puzzles" (docs/features/feature_flags.md "SOLVED_WINDOW")
     $parameters->set('env(SOLVED_WINDOW)', 'admins');
     $parameters->set('solvedWindow', '%env(string:SOLVED_WINDOW)%');
+
+    // And for "Unsolved puzzles" (docs/features/feature_flags.md "UNSOLVED_WINDOW")
+    $parameters->set('env(UNSOLVED_WINDOW)', 'admins');
+    $parameters->set('unsolvedWindow', '%env(string:UNSOLVED_WINDOW)%');
+
+    // And for the wishlist (docs/features/feature_flags.md "WISHLIST_WINDOW")
+    $parameters->set('env(WISHLIST_WINDOW)', 'admins');
+    $parameters->set('wishlistWindow', '%env(string:WISHLIST_WINDOW)%');
 
     // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per
     // phone: nobody | admins | everybody, any other word = nobody
@@ -269,6 +282,11 @@ return static function (ContainerConfigurator $configurator): void {
     // everybody, any other word = nobody
     $parameters->set('env(PHONE_BAR_WEB)', 'admins');
     $parameters->set('phoneBarWeb', '%env(string:PHONE_BAR_WEB)%');
+
+    // The list under a field goes down to the keyboard on a phone (docs/features/feature_flags.md "LISTS_TO_KEYBOARD"): nobody |
+    // admins | everybody, any other word = nobody
+    $parameters->set('env(LISTS_TO_KEYBOARD)', 'admins');
+    $parameters->set('listsToKeyboard', '%env(string:LISTS_TO_KEYBOARD)%');
 
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
@@ -326,9 +344,12 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$darkMode', '%darkMode%')
         ->bind('$collectionWindowAudience', '%collectionWindow%')
         ->bind('$solvedWindowAudience', '%solvedWindow%')
+        ->bind('$unsolvedWindowAudience', '%unsolvedWindow%')
+        ->bind('$wishlistWindowAudience', '%wishlistWindow%')
         ->bind('$sideMenuIos', '%sideMenuIos%')
         ->bind('$sideMenuAndroid', '%sideMenuAndroid%')
         ->bind('$phoneBarWeb', '%phoneBarWeb%')
+        ->bind('$listsToKeyboardAudience', '%listsToKeyboard%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')
@@ -419,6 +440,8 @@ return static function (ContainerConfigurator $configurator): void {
             __DIR__ . '/../src/Services/ParticipantImport/Plan/',
             // one planning run of SheetChangesPlanner / RoundPeopleCopyPlanner and their results - not services
             __DIR__ . '/../src/Services/ParticipantsSheet/Plan/',
+            // what an approval in the sheet left behind, read for its undo by ApprovalUndo - not services
+            __DIR__ . '/../src/Services/ParticipantsSheet/Undo/{ApprovalBefore,KeptApproval}.php',
             // what a prediction reconstruction makes, built by ReconstructionScopeProvider - not a service
             __DIR__ . '/../src/Services/PuzzleIntelligence/ReconstructionScope.php',
             // the counters of one suspicious time scan, created per run by its handler - not a service

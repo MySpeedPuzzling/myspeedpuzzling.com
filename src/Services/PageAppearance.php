@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Value\AppearanceCookie;
 use SpeedPuzzling\Web\Value\AppearanceSetting;
 use SpeedPuzzling\Web\Value\DarkModeAudience;
+use SpeedPuzzling\Web\Value\DarkSheet;
 use SpeedPuzzling\Web\Value\PageLook;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -21,9 +22,6 @@ use Symfony\WebpackEncoreBundle\Asset\EntrypointLookupInterface;
  */
 final readonly class PageAppearance
 {
-    /** The Encore entry of the dark sheet; until a build has it nothing turns dark */
-    public const string SHEET = 'dark';
-
     public function __construct(
         private RequestStack $requestStack,
         private OnlineEventPages $onlineEventPages,
@@ -53,6 +51,14 @@ final readonly class PageAppearance
     }
 
     /**
+     * The sheet that makes this page dark, null on a page that stays light. Its link and the first-paint colours both ask here
+     */
+    public function darkSheet(): null|DarkSheet
+    {
+        return $this->look() === PageLook::Light ? null : $this->sheetOfThisDevice();
+    }
+
+    /**
      * Whether this person can have the dark look on this device at all. The cheap questions first: closed asks nothing
      * else, and only `admins` looks at who is signed in.
      */
@@ -69,8 +75,9 @@ final readonly class PageAppearance
             return false;
         }
 
-        // The interface does not know the question (Encore's own Twig function asks the same way)
-        if (!$this->entrypointLookup instanceof EntrypointLookup || !$this->entrypointLookup->entryExists(self::SHEET)) {
+        // Until a build has the sheet nothing turns dark. The interface does not know the question (Encore's own Twig function
+        // asks the same way)
+        if (!$this->entrypointLookup instanceof EntrypointLookup || !$this->entrypointLookup->entryExists($this->sheetOfThisDevice()->value)) {
             return false;
         }
 
@@ -125,5 +132,15 @@ final readonly class PageAppearance
         $request = $this->requestStack->getMainRequest();
 
         return $request === null ? AppearanceSetting::Auto : AppearanceCookie::settingOf($request);
+    }
+
+    /**
+     * Purple, but not under coral bars: an app paints those itself, and only one that says so has them in purple
+     */
+    private function sheetOfThisDevice(): DarkSheet
+    {
+        return $this->platformDetector->isWeb() || $this->platformDetector->hasBridgeComponent(PlatformDetector::PURPLE_APPEARANCE_COMPONENT)
+            ? DarkSheet::Purple
+            : DarkSheet::Coral;
     }
 }

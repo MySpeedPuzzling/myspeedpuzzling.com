@@ -11,9 +11,9 @@ enum SystemMessageType: string
     case ListingSold = 'listing_sold';
     case ListingRemoved = 'listing_removed';
 
-    public static function resolveTranslationKey(self $type, null|string $targetPlayerId, null|string $viewerId, null|string $otherParticipantId = null): string
+    public static function resolveTranslationKey(self $type, null|string $targetPlayerId, null|string $viewerId, null|string $otherParticipantId = null, bool $ofBox = false): string
     {
-        return match ($type) {
+        $key = match ($type) {
             self::ListingReserved => match (true) {
                 $targetPlayerId !== null && $targetPlayerId === $viewerId => 'messaging.system.listing_reserved_for_you',
                 $targetPlayerId !== null && $otherParticipantId !== null && $targetPlayerId === $otherParticipantId => 'messaging.system.listing_reserved_for_this_puzzler',
@@ -29,5 +29,8 @@ enum SystemMessageType: string
             },
             self::ListingRemoved => 'messaging.system.listing_removed',
         };
+
+        // "This box …"; the line about a removed offer names neither
+        return $ofBox && $type !== self::ListingRemoved ? str_replace('messaging.system.', 'messaging.system.box.', $key) : $key;
     }
 }

@@ -136,6 +136,9 @@ suggestion of its own too, without a photo: `puzzle_change_request.wrong_box_pic
 - The path in the request is only compared: no page, address or answer of an API names it. The removal's line in the history
   holds the path as every removal does.
 
+**The add and the edit form of a result ask for the box too** while the puzzle has no picture of it: the same suggestion, sent
+after the result is saved ([result-photos.md](result-photos.md) "The photo of the box").
+
 **The moderator** reads the label "Player's suggestion" at the answer the player meant (1 or 3; never on a crop of the image
 pipeline). Order and keys stay, nothing is chosen on a card by itself. The request's own page starts with that answer.
 

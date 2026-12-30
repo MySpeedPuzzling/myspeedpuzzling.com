@@ -1,4 +1,4 @@
-{# The top of the tabs "Lent out" and "History" of an organization's page "Lending" (organization-collections.md O27, O28): the way
+{# The top of the tabs of an organization's page "Lending" (organization-collections.md O27, O28): the way
    back, the name of the page, the tabs. The same on each, so nothing moves when the tab changes.
    Variables: organization (OrganizationDetail), desk (LoansDesk), chosen (null|OrganizationCollectionLink), tab, waiting, total
    (see _lending_tabs.html.twig) #}
@@ -8,4 +8,4 @@
     ? {url: path('organization_detail', {slug: organization.slug}), title: organization.name}
     : {url: path('collection_detail', {collectionId: from.id}), title: from.name}, with_context = false) }}
 {{ include('_page_head.html.twig', {title: 'organization_lending.title'|trans, facts: [organization.name]}, with_context = false) }}
-{{ include('organization_lending/_lending_tabs.html.twig', {slug: organization.slug, tab: tab, waiting: desk.isTeam ? waiting : null, total: total}, with_context = false) }}
+{{ include('organization_lending/_lending_tabs.html.twig', {slug: organization.slug, tab: tab, waiting: waiting, total: total}, with_context = false) }}

@@ -14,7 +14,7 @@ enum Look: String {
     enum Page: Equatable {
         /// Still on its way, or loaded a moment ago: nothing changes on the screen yet
         case loading
-        /// Loaded, and still silent after the wait: a page from before the dark look, or the look is closed on the server
+        /// Loaded, and its HTML has no word on the look: a page from before the dark look, or the look is closed on the server
         case silent
         /// Its `connect` came
         case said(Setting, staysLight: Bool)
@@ -43,6 +43,21 @@ enum Look: String {
     static func said(setting: String?, page: String?) -> Page? {
         guard let setting = setting.flatMap(Setting.init(rawValue:)) else { return nil }
         return .said(setting, staysLight: page == "light")
+    }
+
+    /// What a page of ours says of itself, read from its own HTML: `none` = no word in it, else the choice in the cookie and whether
+    /// the page stays light. The same as the bridge component says (native/_appearance.html.twig, native_appearance.js)
+    static let question = "(function(){var e=document.querySelector('[data-native-appearance-page-value]');if(!e)return 'none';"
+        + "var c=('; '+document.cookie).match(/; msp_look=(light|dark)(?:;|$)/);"
+        + "return (c?c[1]:'auto')+(e.getAttribute('data-native-appearance-page-value')==='light'?' light':'')})()"
+
+    /// The page's answer to `question`; nil for everything else: as if it had not answered
+    static func answered(_ answer: Any?) -> Page? {
+        guard let answer = answer as? String else { return nil }
+        if answer == "none" { return .silent }
+        let words = answer.components(separatedBy: " ")
+        guard words.count <= 2, words.count == 1 || words[1] == "light" else { return nil }
+        return said(setting: words[0], page: words.count == 2 ? words[1] : nil)
     }
 
     private static func resolve(_ setting: Setting, _ phoneIsDark: Bool) -> Look {

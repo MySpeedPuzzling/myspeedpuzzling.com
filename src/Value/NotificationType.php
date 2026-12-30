@@ -150,6 +150,11 @@ enum NotificationType: string
     // target = the member's participant row (the invite is found by it and the reader)
     case CompetitionJoinInvited = 'CompetitionJoinInvited';
 
+    // Somebody gave their place in the reader's pair or team back (docs/features/competitions-management/registration.md
+    // "Somebody leaves a pair or team"). Target = the leaver's participant, and the round when it is a single one; actor =
+    // the leaver's player, if they have an account - never named across a block, either way. In-app only (no push)
+    case TeammateLeft = 'TeammateLeft';
+
     // Players added photos to the Community tab of an event the reader organises (docs/features/galleries.md §4.8, Q 9):
     // one while unread per organiser and event, in-app only (no push), naming no uploader - no actor. Target = the event
     case EventCommunityPhotosAdded = 'EventCommunityPhotosAdded';

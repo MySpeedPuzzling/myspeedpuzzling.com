@@ -7,9 +7,15 @@ namespace SpeedPuzzling\Web\Services\ParticipantsSheet;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
+use SpeedPuzzling\Web\Query\GetRoundRegistrations;
+use SpeedPuzzling\Web\Results\PersonsRounds;
+use SpeedPuzzling\Web\Query\GetRoundsUnderAnotherName;
+use SpeedPuzzling\Web\Results\RoundsUnderAnotherName;
 use SpeedPuzzling\Web\Services\ParticipantImport\SiteSnapshotReader;
+use SpeedPuzzling\Web\Services\ParticipantLinking\RoundsGoingAlong;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\Plan\SheetPlan;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\Plan\SheetPlanRun;
+use SpeedPuzzling\Web\Services\RegistrationAnswersForOrganisers;
 use SpeedPuzzling\Web\Value\LinkRequestStatus;
 use SpeedPuzzling\Web\Value\SheetChange;
 use SpeedPuzzling\Web\Value\SheetChangeGroup;
@@ -27,6 +33,10 @@ readonly final class SheetChangesPlanner
     public function __construct(
         private SiteSnapshotReader $siteSnapshotReader,
         private Connection $database,
+        private RegistrationAnswersForOrganisers $registrationAnswers,
+        private GetRoundRegistrations $getRoundRegistrations,
+        private GetRoundsUnderAnotherName $getRoundsUnderAnotherName,
+        private RoundsGoingAlong $roundsGoingAlong,
     ) {
     }
 
@@ -53,12 +63,15 @@ readonly final class SheetChangesPlanner
         $newParticipantIds = [];
         $teamIds = [];
         $requestIds = [];
+        $namesAnswers = false;
 
         foreach ($groups as $group) {
             foreach ($group->changes as $change) {
                 if ($change->requestId !== null) {
                     $requestIds[$change->requestId] = true;
                 }
+
+                $namesAnswers = $namesAnswers || $change->op === SheetChangeOp::Answer;
 
                 if ($change->op === SheetChangeOp::Player && is_string($change->to)) {
                     $playerIds[$change->to] = true;
@@ -86,6 +99,12 @@ readonly final class SheetChangesPlanner
 
         $site = $this->siteSnapshotReader->read($competitionId, array_keys($playerIds), $stateVersion);
 
+        // Four statements more, only for a change of an answer
+        $ownAnswers = $namesAnswers ? $this->registrationAnswers->atEvent($competitionId) : null;
+        $waitsIn = $ownAnswers?->choosesRounds === true
+            ? array_map(static fn (PersonsRounds $rounds): array => array_keys($rounds->waits()), $this->getRoundRegistrations->ofCompetition($competitionId))
+            : [];
+
         $participantIdsOfEvent = array_fill_keys(array_column($site->participants, 'id'), true);
 
         $run = new SheetPlanRun(
@@ -96,10 +115,45 @@ readonly final class SheetChangesPlanner
             // another event is refused, one that does not exist at all was deleted already (deleteTeam: unchanged)
             foreignParticipantIds: $this->existing('competition_participant', array_keys(array_diff_key($newParticipantIds, $participantIdsOfEvent))),
             foreignTeamIds: $this->existing('competition_team', array_keys(array_diff_key($teamIds, $site->teams))),
-            requests: $this->requests($competitionId, array_keys($requestIds)),
+            requests: $this->withWhatGoesAlong($competitionId, $this->requests($competitionId, array_keys($requestIds)), $playerIds),
+            ownAnswers: $ownAnswers,
+            waitsIn: $waitsIn,
         );
 
         return $run->run($groups);
+    }
+
+    /**
+     * What an approval does with the rounds of the claimant's other rows (RoundsGoingAlong) - read only for the players these
+     * changes link
+     *
+     * @param array<string, array{participantId: string, playerId: string, status: string, releasesOwnRegistration: bool}> $requests
+     * @param array<string, true> $playerIds
+     *
+     * @return array<string, array{participantId: string, playerId: string, status: string, releasesOwnRegistration: bool, goingAlong: array<string, string>, leavesAPayment: bool}>
+     */
+    private function withWhatGoesAlong(string $competitionId, array $requests, array $playerIds): array
+    {
+        $playerIds = array_change_key_case($playerIds);
+        $claimants = array_values(array_unique(array_filter(array_column($requests, 'playerId'), static fn (string $playerId): bool => isset($playerIds[$playerId]))));
+        $rounds = $this->getRoundsUnderAnotherName->ofPlayers($competitionId, $claimants);
+
+        return array_map(function (array $request) use ($competitionId, $rounds, $playerIds): array {
+            $theirs = $rounds[$request['playerId']] ?? new RoundsUnderAnotherName();
+            $goingAlong = [];
+
+            foreach ($theirs->goingAlong as $round) {
+                $goingAlong[(string) $round->entryId] = $round->roundId;
+            }
+
+            return [
+                ...$request,
+                'goingAlong' => $goingAlong,
+                'leavesAPayment' => isset($playerIds[$request['playerId']])
+                    && $request['releasesOwnRegistration'] === false
+                    && $this->roundsGoingAlong->leavesAPaymentBehind($competitionId, $request['playerId'], $request['participantId'], $theirs),
+            ];
+        }, $requests);
     }
 
     /**

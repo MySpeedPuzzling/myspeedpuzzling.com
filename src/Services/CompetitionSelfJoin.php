@@ -11,10 +11,12 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
+use SpeedPuzzling\Web\Query\GetRoundsUnderAnotherName;
 use SpeedPuzzling\Web\Query\GetTimeProposals;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
+use SpeedPuzzling\Web\Services\ParticipantLinking\RoundsGoingAlong;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\ParticipantSource;
@@ -37,6 +39,9 @@ readonly final class CompetitionSelfJoin
         private ParticipantLinks $participantLinks,
         private RoundRegistrations $roundRegistrations,
         private GuestRegistrationAddress $guestRegistrationAddress,
+        private GetRoundsUnderAnotherName $getRoundsUnderAnotherName,
+        private RoundsGoingAlong $roundsGoingAlong,
+        private TeammateLeftNotifications $teammateLeft,
     ) {
     }
 
@@ -119,7 +124,8 @@ readonly final class CompetitionSelfJoin
     }
 
     /**
-     * A self-joined row is the player's own and goes away; an organizer's row stays on their list.
+     * A self-joined row is the player's own and goes away; an organizer's row stays on their list. When they take over
+     * another name, their places in rounds that have begun go along first (RoundsGoingAlong).
      *
      * Never removed, only unlinked: a row holding official results, a row whose phone has joined an online round (an
      * online entry - its clock, events and any time not yet confirmed stay for the organiser's review), and a row whose
@@ -134,6 +140,8 @@ readonly final class CompetitionSelfJoin
     {
         $connections = $this->getCompetitionParticipants->getPlayerConnections($competitionId, $player->id->toString());
         $letGo = [];
+        // A claim: what has begun goes along. Elsewhere rows in use stay as they are
+        $goingAlong = $keep !== null && $keepRowsInUse === false ? $this->getRoundsUnderAnotherName->ofPlayer($competitionId, $player->id->toString())->goingAlong : [];
 
         foreach ($connections as $participantId) {
             if ($keep !== null && $keep->id->toString() === $participantId) {
@@ -142,6 +150,10 @@ readonly final class CompetitionSelfJoin
 
             $participant = $this->participantRepository->get($participantId);
             $isByRound = $participant->competition->takesRegistrationsByRound();
+
+            if ($keep !== null) {
+                $this->roundsGoingAlong->take($participant, $keep, $goingAlong);
+            }
 
             if ($isByRound && $keep !== null && $keepRowsInUse) {
                 // Nobody asked them to give up a round: what they chose goes on with the row they go on with
@@ -160,6 +172,7 @@ readonly final class CompetitionSelfJoin
             if ($inUse === false && $participant->source === ParticipantSource::SelfJoined && $this->officialResultsGuard->participantHasOfficialData($participantId) === false) {
                 // They said yes to it before (`release_paid` of the claim flows), or it went on with the other row
                 $this->roundRegistrations->endPayments($participant);
+                $this->teammateLeft->leavesTheEvent($participant);
                 $participant->softDelete($this->clock->now());
                 $this->participantLinks->participantRemoved($participant, $this->clock->now());
                 $this->guestRegistrationAddress->forget($participant);

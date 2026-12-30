@@ -31,6 +31,8 @@ readonly final class OnlyAPuzzlePage
     public const string OFFER = 'offer';
     /** The puzzle just kept for the player alone: the list shows it first and says so, once */
     public const string SAVED_FLASH = 'only_a_puzzle.saved';
+    /** What the page is called when Back asks for its search again (RequestedKeptRows) */
+    public const string KEPT_AS = 'only-a-puzzle';
     private const string TYPED_KEY = 'only_a_puzzle.typed';
 
     public function __construct(

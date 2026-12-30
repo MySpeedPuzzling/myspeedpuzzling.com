@@ -12,7 +12,8 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
-- **1.5.0 (January, earlier only for a critical fix; the number is final - Jan, 2026-12-30):** the pages in the look just chosen (built, see below): tried on a real phone before the review
+- **1.5.0 (January, earlier only for a critical fix; the number is final - Jan, 2026-12-30):** the pages in the look just chosen (built, see
+  below): tried on a real phone before the review
 - **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
   there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
   else the bar flashes; it stays in forms and for number pads, which close in no other way. Pictures to Jan first
@@ -25,7 +26,7 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
 - The lists behind ⋯ and the order of a list as each phone shows them: Apple's own menu at the button, Google's sheet from the
   bottom over the whole screen *(both)* - [action-lists.md](../../design-system/action-lists.md) "In the apps"
 - Sheets from the bottom stand on the raised colour in the dark look, so their edge is seen *(Android)* - the same page
-- The normal icon again instead of the Santa hat; only in a January release, a fix in December keeps the hat *(both)*
+- The normal icon again instead of the Santa hat *(both)*
 - A dark icon for people whose home screen shows dark icons (iOS 18+; Customize, "Dark", which only the person can
   choose). Android has no dark icon of an app's own, only the one-colour one we have *(iOS)* - [dark-mode.md](dark-mode.md) "As built on the iPhone"
 - App Store keywords: "organizer", "diary" (en), "zeiten", "tagebuch" (de), "journal" (fr) for words that brought nothing *(iOS)* -
@@ -63,10 +64,19 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
 
 - The bundled path configuration knows the form of "Only a puzzle": pulling down does not reload it and lose what was typed. A copy of the
   server's, which reaches every installed version *(both)*
+- The dark look's main colour is purple, as on the website: the chosen tab, the round Add, buttons, "Cancel", the initials. Unread
+  counts and "Delete" stay red, the light look stays coral, and so do the widgets and the app's icon. The page and the bars turn
+  together: an older app keeps the coral dark look in both *(both)* - [dark-mode.md](dark-mode.md) "The main colour is purple in the dark"
+- In the dark, words without a ground (the buttons of a date's and a time's window, "Contact support" on the error screen), the
+  cursor in the search field and the tick in a list behind ⋯ have their own light colour, not the one of the filled buttons *(Android)* - [dark-mode.md](dark-mode.md)
+- In the dark, the chosen day in the iPhone's own calendar can be read: white on a purple of its own (`AccentColor`), and the round
+  initial on "Me" changes colour together with the bar when the phone's look changes *(iOS)* - [dark-mode.md](dark-mode.md)
 - The bundled path configuration knows the page "Suggest a change" of a box: pulling down does not reload it and lose what was
   typed, as on the same page of a puzzle. A copy of the server's, which reaches every installed version *(both)*
 - The bundled path configuration knows "Your registration" of an event: pulling down does not reload it and lose what was typed. A
   copy of the server's as well *(both)* - [registration.md](../competitions-management/registration.md) "Own questions"
+- The bundled path configuration knows the pages where an organiser writes a question of their own for the registration: pulling
+  down does not reload them and lose what was typed *(both)*
 - "Your registration" in the registration e-mails opens in the app, on the Home tab, in all six languages. Android needs this version
   (its list of links is part of the app); on the iPhone every installed version does it once the website is out *(both)* -
   [links-and-quick-actions.md](links-and-quick-actions.md)
@@ -74,6 +84,9 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
   around it are light too. A copy of the server's, which reaches every installed version *(both)* - [dark-mode.md](dark-mode.md)
 - The bundled path configuration knows the page "Use at another event" of a display: light, as the other pages of the displays. A copy
   of the server's, which reaches every installed version *(both)*
+- A dark page no longer turns white when its word on the look comes late or gets lost (a slow line, a page that changes its address
+  right after loading): after 1.5 s without it the app looks into the page instead of taking it for a light one *(both)* -
+  [dark-mode.md](dark-mode.md) "A page that says nothing is asked"
 
 ## 1.4.0 - public 2026-12-29 in both stores: App Store build 1842, Google Play build 2158
 

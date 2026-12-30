@@ -248,7 +248,7 @@ final class NativeContractTest extends WebTestCase
 
     /**
      * Names from 1.4.0 on that the server reads in PHP or an app registers by its constant: the menu under the page
-     * (`side-menu`), the dark look (`appearance`: `connect` {look}, dark-mode.md), and on the iPhone alone the number on the
+     * (`side-menu`), the dark look (`appearance`: `connect` {look}, dark-mode.md; `appearance-purple`, only a name), and on the iPhone alone the number on the
      * icon (`icon-number`, only a name: the app takes the number away again, push-notifications.md)
      */
     public function testBothAppsNameTheMenuAndTheLook(): void
@@ -256,7 +256,7 @@ final class NativeContractTest extends WebTestCase
         $android = self::ROOT . '/android/app/src/main/kotlin/com/myspeedpuzzling/app/';
         $application = (string) file_get_contents($android . 'MspApplication.kt');
 
-        foreach (['side-menu' => 'SideMenu', 'appearance' => 'AppearanceComponent'] as $name => $class) {
+        foreach (['side-menu' => 'SideMenu', 'appearance' => 'AppearanceComponent', 'appearance-purple' => 'PurpleAppearanceCapability'] as $name => $class) {
             $sources = implode('', array_map(file_get_contents(...), glob($android . '*.kt') ?: []));
             self::assertStringContainsString('const val NAME = "' . $name . '"', $sources, "Android renamed {$name}");
             self::assertStringContainsString("BridgeComponentFactory({$class}.NAME", $application, "Android lost {$name}");
@@ -264,7 +264,7 @@ final class NativeContractTest extends WebTestCase
 
         $ios = implode('', array_map(file_get_contents(...), glob(self::ROOT . '/ios/MySpeedPuzzling/*.swift') ?: []));
 
-        foreach (['side-menu', 'appearance', 'icon-number'] as $name) {
+        foreach (['side-menu', 'appearance', 'appearance-purple', 'icon-number'] as $name) {
             self::assertStringContainsString('override class var name: String { "' . $name . '" }', $ios, "iOS lost {$name}");
         }
     }

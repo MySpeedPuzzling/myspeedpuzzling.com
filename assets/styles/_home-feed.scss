@@ -1450,7 +1450,7 @@ $hf-chips-fade: 28px;
     height: 28px;
     border-radius: 50%;
     background: $hf-tint;
-    color: $primary;
+    color: $icon-quiet;
 }
 
 .hf-card-note {
@@ -1657,7 +1657,7 @@ $hf-chips-fade: 28px;
 
     .bi {
         display: none;
-        color: $primary;
+        color: $icon-quiet;
     }
 }
 
@@ -1710,6 +1710,21 @@ $hf-chips-fade: 28px;
 .hf-row-card > .hf-row-thumb > .diff-corner-host {
     display: block;
     width: 64px;
+}
+
+// A whole box (puzzle/_box_mini)
+.hf-row-thumb > .box-choice-picture {
+    width: 64px;
+    font-size: 2rem;
+
+    &:not(.is-whole) {
+        height: 64px;
+    }
+
+    img {
+        max-height: 64px;
+        object-fit: contain;
+    }
 }
 
 // "Pair" / "Team" under a multi-person result's picture: small, muted, centred on the 64 px column
@@ -2237,7 +2252,7 @@ $hf-moment-beside: 576px;
 
     .own-icon {
         flex: none;
-        color: $primary;
+        color: $icon-quiet;
         font-size: 1.125rem;
         line-height: 1;
     }
@@ -2350,7 +2365,7 @@ $hf-moment-beside: 576px;
 
         > .own-icon {
             margin-right: .1875rem;
-            color: $primary;
+            color: $icon-quiet;
         }
     }
 }

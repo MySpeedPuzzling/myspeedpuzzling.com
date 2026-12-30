@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\NotConnectedCompetitionParticipant;
 use SpeedPuzzling\Web\Results\CompetitionRoundInfo;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\RoundNames;
+use SpeedPuzzling\Web\Value\ChartColour;
 use SpeedPuzzling\Web\Value\FilterPill;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
@@ -188,11 +189,11 @@ final class CompetitionParticipants
             $chartData[] = $participant->averageTime;
 
             if ($participant->playerId !== null && $this->retrieveLoggedUserProfile->getProfile()?->playerId === $participant->playerId) {
-                $backgrounds[] = 'rgba(254, 64, 66, 1)';
+                $backgrounds[] = ChartColour::Own->value;
             } elseif ($this->firstTryOnly === true) {
                 $backgrounds[] = 'rgba(105, 179, 254, 0.6)';
             } else {
-                $backgrounds[] = 'rgba(254, 105, 106, 0.6)';
+                $backgrounds[] = ChartColour::Bars->value;
             }
         }
 

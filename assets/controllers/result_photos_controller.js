@@ -33,7 +33,7 @@ const SLOW_UPLOAD_AFTER_MS = 10000;
  * photo can be cropped / turned like the form's single photo always could (image_editor_controller.js, not in the modal).
  */
 export default class extends Controller {
-    static targets = ['list', 'tile', 'addTile', 'cameraTile', 'cameraInput', 'input', 'dropzone', 'status', 'error', 'refs', 'coverToken', 'help', 'publicSwitch', 'photoIcon'];
+    static targets = ['list', 'tile', 'addTile', 'cameraTile', 'cameraInput', 'input', 'dropzone', 'status', 'error', 'refs', 'coverToken', 'help', 'publicSwitch', 'photoIcon', 'emptyTile', 'partName'];
 
     static values = {
         max: { type: Number, default: 5 },
@@ -45,6 +45,11 @@ export default class extends Controller {
         reportUrl: { type: String, default: '' },
         texts: { type: Object, default: {} },
     };
+
+    /** What the upload's log calls these photos */
+    get uploadField() {
+        return 'resultPhotos';
+    }
 
     connect() {
         this.form = this.element.closest('form');
@@ -96,6 +101,7 @@ export default class extends Controller {
         this.onCollect = (event) => this.collect(event);
         this.onCommit = (event) => this.commit(event);
         this.onSubmit = () => this.commit();
+        this.onPairChanged = () => this.render();
         this.onDragOver = (event) => this.draggedOver(event);
         this.onDragLeave = (event) => this.draggedOut(event);
         this.onDrop = (event) => this.dropped(event);
@@ -112,6 +118,7 @@ export default class extends Controller {
             this.form.addEventListener('result-photos:collect', this.onCollect);
             this.form.addEventListener('result-photos:commit', this.onCommit);
             this.form.addEventListener('submit', this.onSubmit);
+            this.form.addEventListener('result-photos:pair-changed', this.onPairChanged);
         }
 
         this.render();
@@ -130,6 +137,7 @@ export default class extends Controller {
             this.form.removeEventListener('result-photos:collect', this.onCollect);
             this.form.removeEventListener('result-photos:commit', this.onCommit);
             this.form.removeEventListener('submit', this.onSubmit);
+            this.form.removeEventListener('result-photos:pair-changed', this.onPairChanged);
         }
 
         this.setAside = onlySetAside(this.element, () => this.forgetTiles());
@@ -223,14 +231,14 @@ export default class extends Controller {
     add(file) {
         const element = document.createElement('li');
         element.className = 'result-photos-tile is-preparing';
-        element.setAttribute('data-result-photos-target', 'tile');
+        element.setAttribute(`data-${this.identifier}-target`, 'tile');
 
         // Not a <button>: Firefox starts no drag on one (the tiles are dragged into order with a mouse)
         const body = document.createElement('div');
         body.className = 'result-photos-tile-body';
         body.setAttribute('role', 'button');
         body.tabIndex = 0;
-        body.setAttribute('data-action', 'click->result-photos#tapped keydown->result-photos#keyed');
+        body.setAttribute('data-action', `click->${this.identifier}#tapped keydown->${this.identifier}#keyed`);
 
         const cover = document.createElement('span');
         cover.className = 'label-pill result-photos-cover';
@@ -242,7 +250,7 @@ export default class extends Controller {
         remove.type = 'button';
         remove.className = 'result-photos-remove btn-close';
         remove.setAttribute('aria-label', this.textsValue.remove || '');
-        remove.setAttribute('data-action', 'result-photos#remove');
+        remove.setAttribute('data-action', `${this.identifier}#remove`);
 
         const state = document.createElement('span');
         state.className = 'result-photos-state';
@@ -255,7 +263,7 @@ export default class extends Controller {
             edit.className = 'result-photos-edit';
             edit.setAttribute('aria-label', this.textsValue.edit || '');
             edit.setAttribute('title', this.textsValue.edit || '');
-            edit.setAttribute('data-action', 'result-photos#edit');
+            edit.setAttribute('data-action', `${this.identifier}#edit`);
             edit.append(Object.assign(document.createElement('i'), { className: 'bi bi-crop' }));
             edit.firstChild.setAttribute('aria-hidden', 'true');
             element.append(edit);
@@ -352,7 +360,7 @@ export default class extends Controller {
             startUrl: this.uploadUrlValue,
             csrfToken: this.uploadCsrfTokenValue,
             reportUrl: this.reportUrlValue,
-            field: 'resultPhotos',
+            field: this.uploadField,
             metadata: photoMetadataOf(prepared),
             onChange: () => this.uploadChanged(tile),
         });
@@ -488,7 +496,7 @@ export default class extends Controller {
 
         if (reason !== '') {
             this.showError(reason);
-            reportPhotoUpload(this.reportUrlValue, { event: 'photo_dropped', reason: 'empty', detectedOn: 'pick', field: 'resultPhotos' });
+            reportPhotoUpload(this.reportUrlValue, { event: 'photo_dropped', reason: 'empty', detectedOn: 'pick', field: this.uploadField });
         }
 
         this.render();
@@ -509,6 +517,11 @@ export default class extends Controller {
         this.listTarget.insertBefore(tile.element, next);
 
         this.render();
+    }
+
+    /** Whether "The box" shows beside the finished puzzle (box_photo_controller.js) */
+    beside() {
+        return this.element.closest('.photo-pair')?.classList.contains('has-box') === true;
     }
 
     /** The photos end where "Take photo" (when there is one) and "Add photo" begin */
@@ -735,14 +748,23 @@ export default class extends Controller {
         this.tiles.forEach((tile, index) => this.renderTile(tile, index));
         // One way to add: a computer's wide place to drop while there is no photo, the tile from the first photo on
         // (photos are dropped anywhere on the row all the same)
-        const wide = this.pointer && this.tiles.length === 0;
-        const focused = [this.dropzoneTarget, this.addTileTarget].some((way) => way.contains(document.activeElement));
-        this.dropzoneTarget.classList.toggle('d-none', !wide);
-        this.addTileTarget.classList.toggle('d-none', wide || this.tiles.length >= this.maxValue);
+        // Beside another photo field (_photo_pair.html.twig) an empty one is a tile with its name in it - with a camera of
+        // its own ("Take photo") the name stands above both ways, as it does above photos
+        const empty = this.tiles.length === 0;
+        const beside = this.beside();
+        const named = beside && empty && !this.camera;
+        const wide = !beside && this.pointer && empty && this.hasDropzoneTarget;
+        const ways = [...this.dropzoneTargets, ...this.emptyTileTargets, this.addTileTarget];
+        const focused = ways.some((way) => way.contains(document.activeElement));
+        this.dropzoneTargets.forEach((dropzone) => dropzone.classList.toggle('d-none', !wide));
+        this.emptyTileTargets.forEach((tile) => tile.classList.toggle('d-none', !named));
+        this.partNameTargets.forEach((name) => name.classList.toggle('d-none', !beside || named));
+        this.addTileTarget.classList.toggle('d-none', wide || named || this.tiles.length >= this.maxValue);
 
         if (focused) {
             // The keyboard stays where photos are added when one way gives place to the other
-            (wide ? this.dropzoneTarget : this.addTileTarget).querySelector('button')?.focus({ preventScroll: true });
+            const way = ways.find((one) => !one.classList.contains('d-none'));
+            (way?.matches('button') ? way : way?.querySelector('button'))?.focus({ preventScroll: true });
         }
 
         if (this.hasCameraTileTarget) {
@@ -815,7 +837,7 @@ export default class extends Controller {
         }
     }
 
-    /** One line under the row - a tile is too small for words */
+    /** One line in the place of the help - a tile is too small for words */
     renderStatus() {
         const texts = this.textsValue;
         const uploads = this.tiles.map((tile) => tile.upload).filter(Boolean);
@@ -837,6 +859,38 @@ export default class extends Controller {
         }
 
         this.statusTarget.textContent = line;
+        this.keepRoom();
+    }
+
+    /** What may come to stand in the place of the help while a photo is uploaded: the element, its text and more classes */
+    wordsToCome() {
+        const texts = this.textsValue;
+
+        return [texts.preparing, texts.uploading, texts.uploading_slow, texts.retrying, texts.photo_waiting]
+            .map((text) => [this.statusTarget, (text || '').replace('%percent%', '99'), '']);
+    }
+
+    /** From the choice of a photo on there is room for all of them, so nothing below moves, whatever the upload does */
+    keepRoom() {
+        const words = this.statusTarget.closest('.photo-words');
+        const chosen = this.tiles.some((tile) => tile.kind === 'new');
+
+        if (words === null || chosen === (words.querySelector('.photo-words-room') !== null)) {
+            return;
+        }
+
+        words.querySelectorAll('.photo-words-room').forEach((room) => room.remove());
+
+        if (chosen) {
+            words.append(...this.wordsToCome().map(([element, text, classes]) => {
+                const room = document.createElement('div');
+                room.className = `${element.className} ${classes} photo-words-room`;
+                room.setAttribute('aria-hidden', 'true');
+                room.textContent = text;
+
+                return room;
+            }));
+        }
     }
 
     showError(message) {

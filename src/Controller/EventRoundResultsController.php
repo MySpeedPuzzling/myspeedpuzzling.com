@@ -6,9 +6,12 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Exceptions\DraftNotVisible;
+use SpeedPuzzling\Web\Query\EventIsOnline;
 use SpeedPuzzling\Web\Query\GetEventUrlRedirect;
 use SpeedPuzzling\Web\Results\DraftState;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\RoundResults\OwnOfficialTimes;
 use SpeedPuzzling\Web\Services\RoundResults\RoundResultsPageBuilder;
 use SpeedPuzzling\Web\Value\EventUrlPath;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -22,6 +25,8 @@ final class EventRoundResultsController extends AbstractController
     public function __construct(
         readonly private GetEventUrlRedirect $getEventUrlRedirect,
         readonly private RoundResultsPageBuilder $roundResultsPageBuilder,
+        readonly private OwnOfficialTimes $ownOfficialTimes,
+        readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -69,6 +74,8 @@ final class EventRoundResultsController extends AbstractController
 
         return $this->render('round_results.html.twig', [
             'page' => $page,
+            // The viewer's own results to add, above the puzzles. EventIsOnline reads flags that are loaded already
+            'own_offers' => $this->ownOfficialTimes->onRoundPage($page, EventIsOnline::of($competition), $this->retrieveLoggedUserProfile->getProfile()?->playerId),
             'draft_state' => $competition->isHiddenAsDraft()
                 ? new DraftState(
                     kind: DraftState::KIND_COMPETITION,

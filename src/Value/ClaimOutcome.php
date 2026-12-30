@@ -24,4 +24,6 @@ enum ClaimOutcome: string
     case NotAvailable = 'not_available';
     // The player's own paid registration would be let go of without their explicit yes (`release_paid`)
     case ReleaseNotConfirmed = 'release_not_confirmed';
+    // Other rounds would be given back than the page said - nothing changed
+    case RoundsChanged = 'rounds_changed';
 }

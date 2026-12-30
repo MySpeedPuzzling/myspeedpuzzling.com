@@ -125,6 +125,50 @@ final class AddFormListsScriptTest extends TestCase
             'page' => ['brandSearch' => BrandChoicesBuilder::SEARCH_FIELDS, 'takesSameBrand' => !$organiser], 'brandAnswers' => [['status' => 200, 'body' => ['options' => $options]]]]);
 
         self::assertSame($expected, $facts['brandValue']);
+        self::assertIsArray($facts['rowsWhileLoading']);
+        self::assertSame($expected === $typed, in_array('+' . $typed, $facts['rowsWhileLoading'], true), 'offered to add only when it would be added');
+    }
+
+    /**
+     * "Add as a new brand: Harbour" beside a Harbour Lane added nothing: the longer one was taken, and Harbour could not be added at
+     * all. Only a field that is left with half a word in it still takes the one brand that begins so
+     *
+     * @param list<array<string, mixed>> $choose
+     */
+    #[DataProvider('provideWaysToLeaveABrandAnotherOneBeginsWith')]
+    public function testTheOfferAddsExactlyTheNameItSays(array $choose, string $expected, string $typed = 'Harbour'): void
+    {
+        $options = [['value' => self::RAVENSBURGER, 'text' => 'Harbour Lane', 'name' => 'Harbour Lane', 'eanPrefix' => '', 'loose' => '']];
+        $facts = $this->scenario(['name' => 'offer', 'keysAfterBrand' => true, 'steps' => [['into' => 'brand'], ['keys' => $typed, 'wait' => 350], ...$choose],
+            'page' => ['brandSearch' => BrandChoicesBuilder::SEARCH_FIELDS, 'takesSameBrand' => true], 'brandAnswers' => [['status' => 200, 'body' => ['options' => $options]]]]);
+
+        self::assertIsArray($facts['steps']);
+        $last = end($facts['steps']);
+        self::assertIsArray($last);
+        self::assertSame($expected, $last['brand']);
+        self::assertSame($expected === $typed, $last['newPuzzleShown'], 'a new brand has no puzzles yet');
+    }
+
+    /**
+     * @return iterable<string, array{0: list<array<string, mixed>>, 1: string, 2?: string}>
+     */
+    public static function provideWaysToLeaveABrandAnotherOneBeginsWith(): iterable
+    {
+        yield 'the offer tapped' => [[['tapOffer' => true]], 'Harbour'];
+        yield 'the offer taken with Enter' => [[['press' => 'ArrowDown'], ['press' => 'Enter']], 'Harbour'];
+        yield 'the field left' => [[['leave' => true, 'wait' => 200]], 'Harbour Lane'];
+        yield 'the field left with Tab' => [[['press' => 'Tab']], 'Harbour Lane'];
+        yield 'Enter on the brand itself' => [[['press' => 'Enter']], 'Harbour Lane'];
+    }
+
+    /**
+     * A brand that is only like the typed one hides nothing, though leaving the field takes the only one that begins so
+     */
+    public function testABrandThatIsOnlyLikeTheTypedOneKeepsTheOffer(): void
+    {
+        $facts = $this->scenario(['name' => 'like', 'brandDelayMs' => 0, 'typeBrand' => 'Tref', 'waitForListsMs' => 900, 'page' => ['takesSameBrand' => true]]);
+
+        self::assertSame(['Trefl (10)', '+Tref'], $facts['rowsWhileLoading']);
     }
 
     /**
@@ -138,7 +182,9 @@ final class AddFormListsScriptTest extends TestCase
         yield 'an apostrophe left out' => ['petes', ['Trefl', "Pete's"], "id of Pete's"];
         yield 'the exact name before all others' => ['dtoys', ['D-Toys', 'DToys'], 'id of DToys'];
         yield 'two of them' => ['D.Toys', ['D-Toys', 'DToys'], 'D.Toys'];
-        yield 'a space is no punctuation' => ['cobblehill', ['Trefl', 'Cobble Hill'], 'cobblehill'];
+        yield 'a space left out' => ['cobblehill', ['Trefl', 'Cobble Hill'], 'id of Cobble Hill'];
+        yield 'an accent left out' => ['cech', ['Trefl', 'Čech'], 'id of Čech'];
+        yield 'two of them and a longer name' => ['cobblehill', ['Cobble Hill', 'Cobble-Hill', 'Cobblehill Deluxe'], 'cobblehill'];
         yield 'the organiser forms only find it' => ['dtoys', ['Trefl', 'D-Toys'], 'dtoys', true];
     }
 
@@ -295,6 +341,194 @@ final class AddFormListsScriptTest extends TestCase
         self::assertSame('Flower Shop', $failed['puzzleShown']);
         self::assertSame(['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE, 'competition' => ''], $failed['sent']);
         self::assertFalse($failed['newPuzzleShown']);
+    }
+
+    /**
+     * The list comes on its own, a moment after the refused page: the shown puzzle is never taken out and put back (an
+     * iPhone drops the tap of a finger that is down just then). The form hears of the puzzle once, with its pieces
+     */
+    public function testTheListLeavesTheChosenPuzzleAlone(): void
+    {
+        [$puzzles, $picked] = self::longList();
+        $page = ['brand' => self::RAVENSBURGER, 'puzzle' => $picked];
+        $list = ['puzzleResults' => $puzzles, 'puzzleDelayMs' => 300, 'waitForListsMs' => 600];
+
+        $picker = $this->watchedPicker([...$list, 'page' => [...$page, 'chosenPuzzle' => $puzzles[99]]]);
+
+        self::assertSame([0, true], [$picker['swaps'], $picker['sameElement']], 'the very same element, untouched');
+        self::assertSame(['input ' . $picked, 'change ' . $picked], $picker['heard'], 'never empty for a moment');
+        self::assertSame([[1000], 0], [$picker['pieces'], $picker['emptied']]);
+        self::assertSame(array_column($puzzles, 'value'), $picker['order'], 'the chosen puzzle at its place in the list');
+        self::assertSame([], $picker['list'], 'the list stays closed');
+
+        // Without the page's option its bare id stood there: the list's row gives it its name, the value stays
+        $standIn = $this->watchedPicker([...$list, 'page' => $page]);
+
+        self::assertGreaterThan(0, $standIn['swaps']);
+        self::assertSame([['input ' . $picked, 'change ' . $picked], [1000], 0], [$standIn['heard'], $standIn['pieces'], $standIn['emptied']]);
+        self::assertSame(array_column($puzzles, 'value'), $standIn['order']);
+    }
+
+    /**
+     * "Yes, it's right" about the time counts for one puzzle, time, day and group. None of them changes when the list comes:
+     * the answer stays, whether the refused page came with it or it was given while the list was on its way
+     */
+    #[DataProvider('provideTimeSaidRight')]
+    public function testTheListKeepsTheAnswerAboutTheTime(bool $before, int $asked): void
+    {
+        [$puzzles, $picked] = self::longList();
+        $facts = $this->scenario([
+            'name' => 'time-said-right',
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => $picked, 'chosenPuzzle' => $puzzles[99], 'timeCheck' => ['confirmed' => $before]],
+            'sayTimeRight' => !$before,
+            'puzzleResults' => $puzzles,
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 900,
+        ]);
+
+        self::assertSame(120, $facts['puzzleOptions']);
+        self::assertSame(['confirmed' => 'key-of-this-time', 'judged' => true, 'asked' => $asked], $facts['time']);
+    }
+
+    /**
+     * @return iterable<string, array{bool, int}>
+     */
+    public static function provideTimeSaidRight(): iterable
+    {
+        yield 'the page came with it' => [true, 0];
+        yield 'said while the list was on its way' => [false, 1];
+    }
+
+    /**
+     * A list the player opened before it was here grows and stays open, with the cursor in it. The chosen puzzle stays the
+     * first row and the marked one, however far down its brand's list it stands: nothing else gets under the finger or Enter
+     */
+    public function testAnOpenListGrowsAroundTheChosenPuzzle(): void
+    {
+        [$puzzles, $picked] = self::longList();
+        $list = ['puzzleResults' => $puzzles, 'puzzleDelayMs' => 300, 'waitForListsMs' => 600];
+        $page = ['brand' => self::RAVENSBURGER, 'puzzle' => $picked];
+        $picker = $this->watchedPicker([...$list, 'page' => [...$page, 'chosenPuzzle' => $puzzles[99]]], 'open');
+
+        self::assertSame(['dropdown_open'], $picker['list'], 'opened once by the player, never closed');
+        self::assertSame([$picked, ...array_slice(array_column($puzzles, 'value'), 0, 49)], $picker['rows'], 'the others come under it');
+        self::assertSame([$picked, true], [$picker['marked'], $picker['cursorInPuzzle']]);
+        self::assertSame([0, true, [1000]], [$picker['swaps'], $picker['sameElement'], $picker['pieces']]);
+
+        // The bare id as well: it gets its name where it stands
+        $standIn = $this->watchedPicker([...$list, 'page' => $page], 'open');
+
+        self::assertSame([$picked, 50, $picked, [1000]], [$standIn['marked'], count((array) $standIn['rows']), ((array) $standIn['rows'])[0], $standIn['pieces']]);
+    }
+
+    /**
+     * A name typed as a new puzzle stays the very same element too, and the new puzzle's fields never close for a moment
+     * (somebody may be typing in them). It is still somebody's own words: taken out, it is not left in the list
+     */
+    public function testTheListLeavesATypedPuzzleAlone(): void
+    {
+        [$puzzles] = self::longList();
+        $list = ['puzzleResults' => $puzzles, 'puzzleDelayMs' => 300, 'waitForListsMs' => 600, 'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => 'My new one']];
+        $inOrder = array_column($puzzles, 'value');
+
+        $facts = $this->scenario([...$list, 'name' => 'typed-puzzle', 'watchPicker' => true, 'takeOutPuzzle' => true]);
+        $picker = self::picker($facts);
+
+        self::assertSame([0, true, 0], [$picker['swaps'], $picker['sameElement'], $picker['emptied']], 'the very same element, untouched');
+        self::assertSame(['input My new one', 'change My new one'], $picker['heard'], 'never empty for a moment');
+        self::assertSame([[null], []], [$picker['pieces'], $picker['list']]);
+        self::assertSame([...$inOrder, 'My new one'], $picker['order'], 'after the puzzles of the brand');
+        self::assertSame($inOrder, $facts['optionsAfterTakingOut']);
+
+        $saved = $this->scenario([...$list, 'name' => 'typed-puzzle-saved']);
+
+        self::assertSame(['My new one', 'My new one', true], [self::field($saved, 'sent', 'puzzle'), $saved['puzzleShown'], $saved['newPuzzleShown']]);
+
+        $open = self::picker($this->scenario([...$list, 'name' => 'typed-puzzle-open', 'watchPicker' => 'open']));
+
+        self::assertSame([['dropdown_open'], 'My new one', true], [$open['list'], $open['marked'], $open['cursorInPuzzle']]);
+        self::assertSame(['My new one', ...array_slice($inOrder, 0, 49)], $open['rows'], 'the others come under it');
+        self::assertSame([0, true], [$open['swaps'], $open['sameElement']]);
+    }
+
+    /**
+     * What the player did with the name while the list was on its way counts: another one typed stays, and a name taken out
+     * by its cross does not come back
+     */
+    #[DataProvider('provideNamesAfterTheCross')]
+    public function testTheListKeepsWhatThePlayerMadeOfTheName(string $typed, null|string $shown): void
+    {
+        $facts = $this->scenario([
+            'name' => 'typed-again',
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => 'My new one'],
+            'retypePuzzle' => $typed,
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 600,
+        ]);
+
+        self::assertSame([$typed, $shown, $typed !== ''], [self::field($facts, 'sent', 'puzzle'), $facts['puzzleShown'], $facts['newPuzzleShown']]);
+    }
+
+    /**
+     * @return iterable<string, array{string, null|string}>
+     */
+    public static function provideNamesAfterTheCross(): iterable
+    {
+        yield 'another name' => ['My newer one', 'My newer one'];
+        yield 'nothing' => ['', null];
+    }
+
+    /**
+     * "Make this result my first try" counts for the puzzle, the time, the day and the group it was given for: neither the
+     * list nor a change of anything else takes it back, one of them does
+     */
+    public function testTheListKeepsTheAnswerAboutTheFirstTry(): void
+    {
+        [$puzzles, $picked] = self::longList();
+        $facts = $this->scenario([
+            'name' => 'first-try-moved',
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => $picked, 'chosenPuzzle' => $puzzles[99], 'timeCheck' => ['confirmed' => true, 'move' => true]],
+            'puzzleResults' => $puzzles,
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 900,
+        ]);
+
+        self::assertSame(['afterList' => 'move', 'afterAComment' => 'move', 'afterAnotherTime' => ''], $facts['move']);
+    }
+
+    /**
+     * The edit form knows its result's puzzle: its name stands there at once, not its bare id until the list is here
+     */
+    public function testTheEditFormShowsItsPuzzleBeforeTheList(): void
+    {
+        [$puzzles, $picked] = self::longList();
+        $facts = $this->scenario([
+            'name' => 'own-puzzle',
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => $picked, 'noNewNames' => true, 'ownPuzzle' => ['brand' => self::RAVENSBURGER, 'option' => $puzzles[99]]],
+            'watchPicker' => true,
+            'puzzleResults' => $puzzles,
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 600,
+        ]);
+        $picker = self::picker($facts);
+
+        self::assertSame(['Puzzle 100', $picked], [$facts['puzzleShownAtStart'], $facts['puzzleValueAtStart']]);
+        self::assertSame([0, true, [1000]], [$picker['swaps'], $picker['sameElement'], $picker['pieces']]);
+    }
+
+    /**
+     * A puzzle its brand's list does not have is emptied, as it always was
+     */
+    public function testAPuzzleTheListDoesNotHaveIsEmptied(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'not-in-the-list',
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE],
+            'puzzleResults' => [self::puzzle(self::OTHER_PUZZLE, 'Harbor', 1000)],
+            'waitForListsMs' => 300,
+        ]);
+
+        self::assertSame(['', 1], [self::field($facts, 'sent', 'puzzle'), $facts['puzzleOptions']]);
     }
 
     /**
@@ -776,6 +1010,59 @@ final class AddFormListsScriptTest extends TestCase
             self::assertTrue($facts['openAfterTap'], $case);
             self::assertSame(['', null, 0], $facts['heardAfterChoice'], $case);
         }
+    }
+
+    /**
+     * A refused form comes back with its puzzle and is scrolled to the mistake below it. Its picker is built empty first: the
+     * page held still then moved 46 px off the mistake as soon as the puzzle's picture was in
+     */
+    public function testAPickerThatIsBuiltHoldsNoPageStill(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'built-above',
+            'pickersAbove' => true,
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE],
+        ]);
+
+        self::assertSame(self::PUZZLE, $facts['puzzleValueAtStart']);
+        self::assertSame(0, $facts['held']);
+    }
+
+    /**
+     * The chosen brand's puzzles come a moment later, on a slow server seconds later. A puzzle the list does not have (a typed
+     * new one) was taken out and put back: Safari made up only for the half in which the picker grew, and the page slid. It is
+     * never taken out now
+     */
+    public function testThePickerKeepsItsHeightWhileTheListOfItsBrandComes(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'list-above',
+            'pickersAbove' => true,
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 600,
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => 'My new one'],
+        ]);
+
+        self::assertSame([], $facts['pickerHeights'], 'neither emptied nor filled');
+        self::assertTrue($facts['pickerFreed']);
+        self::assertSame(0, $facts['heldForTheList'], 'nothing changed');
+    }
+
+    /** The chosen puzzle is not in the list that comes: the picker is lower for good, and what is read under it stays all the same */
+    public function testAPickerThatEndsEmptyGivesItsHeightBackWithoutAJump(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'list-above-empty',
+            'pickersAbove' => true,
+            'puzzleDelayMs' => 300,
+            'puzzleResults' => [],
+            'waitForListsMs' => 600,
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE],
+        ]);
+
+        self::assertSame([96], $facts['pickerHeights'], 'emptied');
+        self::assertTrue($facts['pickerFreed']);
+        self::assertSame(1, $facts['heldForTheList'], 'keep_place.js holds the page while the height goes');
     }
 
     public function testTheEventListArrivesBesideTheChosenEventAndIsKept(): void
@@ -1337,6 +1624,42 @@ final class AddFormListsScriptTest extends TestCase
         self::assertCount(count($steps), $seen);
 
         return $seen;
+    }
+
+    /**
+     * @param array<string, mixed> $scenario
+     * @return array<mixed>
+     */
+    private function watchedPicker(array $scenario, bool|string $watch = true): array
+    {
+        return self::picker($this->scenario([...$scenario, 'name' => 'watched-picker', 'watchPicker' => $watch]));
+    }
+
+    /**
+     * @param array<string, mixed> $facts
+     * @return array<mixed>
+     */
+    private static function picker(array $facts): array
+    {
+        self::assertIsArray($facts['picker']);
+
+        return $facts['picker'];
+    }
+
+    /**
+     * A big brand's list, longer than what Tom Select draws (50 rows), and a puzzle far down it
+     *
+     * @return array{list<array<string, mixed>>, string}
+     */
+    private static function longList(): array
+    {
+        $puzzles = [];
+
+        for ($i = 1; $i <= 120; $i++) {
+            $puzzles[] = self::puzzle(sprintf('018d0003-0000-0000-0000-%012d', $i), sprintf('Puzzle %03d', $i), 1000);
+        }
+
+        return [$puzzles, '018d0003-0000-0000-0000-000000000100'];
     }
 
     /**

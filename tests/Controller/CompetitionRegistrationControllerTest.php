@@ -242,7 +242,7 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
         $token = $crawler->filter('input[name="_token"]')->first()->attr('value');
 
         $browser->request('POST', $join, ['participant_id' => CompetitionParticipantFixture::PARTICIPANT_UNCONNECTED, '_token' => $token]);
-        self::assertResponseRedirects($join);
+        self::assertResponseRedirects($join . '?participant=' . CompetitionParticipantFixture::PARTICIPANT_UNCONNECTED);
         self::assertSame($ownRowId, $this->rowIdOf(PlayerFixture::PLAYER_ADMIN, $wjpc), 'Still the own paid registration');
 
         $browser->request('POST', $join, ['participant_id' => CompetitionParticipantFixture::PARTICIPANT_UNCONNECTED, '_token' => $token, 'release_paid' => '1']);

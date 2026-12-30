@@ -5,7 +5,7 @@ import { inOrder, linesOf } from './list_rows.js';
 import { announce } from './live_region.js';
 import { headOf, seenRows } from './held_row.js';
 import { fromKeyboard, welcomeRow } from './new_rows.js';
-import { ofThoseSaid } from './row_data.js';
+import { keyOfRow, ofThoseSaid } from './row_data.js';
 import { showRows } from './remembered_filters.js';
 import { takeMenuLines } from './row_menu.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from './rows_in_steps.js';
@@ -59,13 +59,13 @@ const FIRST = 50;
 // One answer is several streams, each with its own frame
 const AFTER_THE_LAST_STREAM = 100;
 
-const ROW = /^library-(?:collection|solved)-([0-9a-f-]{36})$/;
+const ROW = /^library-(?:collection|solved|unsolved|wishlist)-([0-9a-f-]{36})$/;
 // puzzle/_row_mark_stream, _status_toggles_stream, _dropdown_actions_stream
 const LOOK = /\.puzzle-[a-z-]+-([0-9a-f]{8}-[0-9a-f-]{27})/;
 
 class OutOfDate extends Error {}
 
-const idOf = ({ dataset }) => dataset.puzzleId ?? dataset.boxId;
+const idOf = ({ dataset }) => keyOfRow(dataset) ?? dataset.boxId;
 const namesOf = (records) => records.map(({ id, puzzles }) => (puzzles === undefined ? [id] : [id, 1]));
 
 export class FarRows {
@@ -171,7 +171,7 @@ export class FarRows {
 
         if (!Array.isArray(wanted)) return null;
 
-        const here = new Set([...this.places.rows.children].map(({ dataset }) => dataset.boxId ?? dataset.puzzleId));
+        const here = new Set([...this.places.rows.children].map(idOf));
         const rows = wanted.filter(([id]) => !here.has(id));
 
         if (rows.length === 0) return null;
@@ -236,11 +236,11 @@ export class FarRows {
 
     /** What the list is now; a row that was known keeps its card, a box stays open */
     take({ rows, boxes }) {
-        this.records = new Map(rows.map((data, position) => [data.puzzleId, Object.assign(this.records.get(data.puzzleId) ?? { id: data.puzzleId, card: null, hidden: false }, { data, position })]));
+        this.records = new Map(rows.map((data, position) => [keyOfRow(data), Object.assign(this.records.get(keyOfRow(data)) ?? { id: keyOfRow(data), card: null, hidden: false }, { data, position })]));
         this.boxes = new Map(boxes.map((box) => [box.id, Object.assign(this.boxes.get(box.id) ?? { card: null, open: this.list.openBoxes.has(box.id) }, box)]));
-        rows.forEach(({ puzzleId }) => this.gone.delete(puzzleId));
+        this.records.forEach((record, id) => this.gone.delete(id));
         // The copy of a page may have rows that have left the list since
-        [...this.places.rows.children].filter((card) => card.dataset.puzzleId !== undefined && !this.records.has(card.dataset.puzzleId)).forEach((card) => card.remove());
+        [...this.places.rows.children].filter((card) => card.dataset.puzzleId !== undefined && !this.records.has(idOf(card))).forEach((card) => card.remove());
         this.adopt();
     }
 
@@ -390,7 +390,8 @@ export class FarRows {
         const { rows } = this.places;
 
         [...rows.children].forEach((card) => {
-            const { puzzleId, boxId } = card.dataset;
+            const { boxId } = card.dataset;
+            const id = keyOfRow(card.dataset);
 
             if (boxId !== undefined) {
                 const box = this.boxes.get(boxId);
@@ -399,13 +400,13 @@ export class FarRows {
                     box.card = card;
                     changed = true;
                 }
-            } else if (puzzleId !== undefined) {
-                const record = this.records.get(puzzleId) ?? this.gone.get(puzzleId);
+            } else if (id !== undefined) {
+                const record = this.records.get(id) ?? this.gone.get(id);
 
-                if (record === undefined || (record.card === card && this.records.has(puzzleId))) return;
+                if (record === undefined || (record.card === card && this.records.has(id))) return;
 
-                this.gone.delete(puzzleId);
-                this.records.set(puzzleId, record);
+                this.gone.delete(id);
+                this.records.set(id, record);
                 record.card = card;
                 // A card drawn by a stream says less than the data: what it does not say stays
                 record.data = { ...record.data, ...card.dataset };
@@ -443,6 +444,11 @@ export class FarRows {
         }
     }
 
+    // One that is only borrowed is not known under its own id
+    hasPuzzle(id) {
+        return id !== undefined && (this.records.has(id) || [...this.records.values()].some(({ data }) => data.puzzleId === id));
+    }
+
     // A change on rows that have no card in the page does nothing there: it is written down here
     streamed(stream) {
         const action = stream.getAttribute('action');
@@ -455,14 +461,12 @@ export class FarRows {
         this.changes++;
         // A card that is not in the page would come back as it was before: it is fetched anew
         this.shelf.forEach(({ card }, key) => {
-            const { puzzleId } = card.dataset;
-
-            if (ids.includes(puzzleId) || (look !== undefined && look === puzzleId)
+            if (ids.includes(idOf(card)) || (look !== undefined && look === card.dataset.puzzleId)
                 || (target && card.querySelector(`#${CSS.escape(target)}`) !== null)
                 || (targets && card.querySelector(targets) !== null)) this.shelf.delete(key);
         });
 
-        if (this.known && (this.isBehind || this.records.has(look))) this.renewSoon();
+        if (this.known && (this.isBehind || this.hasPuzzle(look))) this.renewSoon();
 
         // Its row in the page takes them itself (turbo-stream-actions.js)
         if (action === 'set_data') {
@@ -704,7 +708,7 @@ export class FarRows {
         answer.innerHTML = html;
         takeMenuLines(answer.content, this.list.element);
 
-        return new Map([...answer.content.children].map((card) => [card.dataset.boxId ?? card.dataset.puzzleId, card]));
+        return new Map([...answer.content.children].map((card) => [idOf(card), card]));
     }
 
     waitForRows(isAnotherList) {
@@ -792,8 +796,8 @@ export class FarRows {
     }
 
     letGo(card) {
-        const { boxId, puzzleId } = card.dataset;
-        const record = boxId === undefined ? this.records.get(puzzleId) : this.boxes.get(boxId);
+        const { boxId } = card.dataset;
+        const record = boxId === undefined ? this.records.get(idOf(card)) : this.boxes.get(boxId);
 
         if (record?.card === card) {
             record.card = null;
@@ -846,7 +850,7 @@ export class FarRows {
         const ids = this.window.records.map((record) => record.id);
         const [from, to] = [ids.indexOf(id), ids.indexOf(other)].sort((a, b) => a - b);
 
-        return from === -1 ? [] : [...new Set(this.window.records.slice(from, to + 1).flatMap(({ id: puzzle, puzzles }) => puzzles ?? [puzzle]))];
+        return from === -1 ? [] : [...new Set(this.window.records.slice(from, to + 1).flatMap(({ data, puzzles }) => puzzles ?? [data.puzzleId]))];
     }
 
     wheel(turns) {
@@ -874,7 +878,7 @@ export class FarRows {
         const edge = this.window.atEdge();
         // Loaded again after a change (stay_in_place.js): the row somebody acted on
         const [held] = session.navigator?.currentVisit?.refresh?.scroll === 'preserve' ? seenRows(this.list.element) : [];
-        const place = held === undefined ? edge && { row: edge.record.id, top: edge.top } : { row: held.puzzle ?? held.box, top: held.top };
+        const place = held === undefined ? edge && { row: edge.record.id, top: edge.top } : { row: held.key ?? held.box, top: held.top };
 
         try {
             sessionStorage.setItem(this.placeKey, JSON.stringify({

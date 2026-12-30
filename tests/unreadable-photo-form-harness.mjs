@@ -323,12 +323,18 @@ function look(form) {
 const save = (form) => form.requestSubmit();
 
 // The drop area as the page has it, with the scripts that draw it. `picture`: of a result saved before; `kept`: a photo kept
-// from a refused submit (photo_stash/)
-function liveArea(form, { picture = false, kept = false } = {}) {
+// from a refused submit (photo_stash/); `finger`: with words of their own for a device without a mouse
+function liveArea(form, { picture = false, kept = false, finger = false } = {}) {
     const area = form.querySelector('[data-field="finishedPuzzlesPhoto"] .file-drop-area');
     const shown = kept ? '<img alt="" data-kept-photo-target="preview" src="kept.jpg">' : (picture ? '<img alt="" src="stored.jpg">' : '') + '<i class="bi bi-cloud-arrow-up"></i>';
     area.querySelector('.file-drop-icon').innerHTML = shown;
     area.querySelector('.file-drop-message').textContent = kept ? 'kept.jpg' : 'FIRST WORDS';
+
+    if (finger) {
+        const message = area.querySelector('.file-drop-message');
+        message.dataset.touchWords = 'FINGER WORDS';
+        message.innerHTML = kept ? 'kept.jpg' : '<span class="drop-words-mouse">FIRST WORDS</span><span class="drop-words-touch">FINGER WORDS</span>';
+    }
 
     if (kept) {
         area.querySelector('.file-drop-message').setAttribute('data-kept-photo-target', 'message');
@@ -343,6 +349,7 @@ function liveArea(form, { picture = false, kept = false } = {}) {
         pictures: [...area.querySelectorAll('.file-drop-icon img, .file-drop-preview img')].map((image) => image.getAttribute('src').replace('data:image/jpeg,', '')),
         cloud: area.querySelector('.bi-cloud-arrow-up') !== null,
         words: area.querySelector('.file-drop-message').textContent,
+        ...(finger ? { spans: [...area.querySelectorAll('.file-drop-message > span')].map((span) => [span.className, span.textContent]) } : {}),
         tools: area.querySelectorAll('.file-drop-edit-btn').length,
         keptNote: area.querySelector('[data-kept-photo-target="note"]') !== null,
         status: look(form).statuses.finishedPuzzlesPhoto,
@@ -492,6 +499,25 @@ const scenarios = {
         await settle();
 
         return facts(form, { seen });
+    },
+
+    // Two words stand in the area, one of them shows: a chosen photo takes both away, the emptied field has both again
+    async 'field-emptied-with-words-for-a-finger'() {
+        const seen = [];
+
+        for (const kept of [false, true]) {
+            const { form, inputs } = buildForm();
+            const area = liveArea(form, { kept, finger: true });
+            await settle();
+            inputs.finishedPuzzlesPhoto.pick(named('first.jpg'));
+            await until(() => area().tools === 1);
+            seen.push([area().words, area().spans]);
+            inputs.finishedPuzzlesPhoto.empty();
+            await settle();
+            seen.push(area().spans);
+        }
+
+        return { seen };
     },
 
     async 'second-photo-read-faster'() {

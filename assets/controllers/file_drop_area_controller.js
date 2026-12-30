@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { showDropIcon } from '../photo_drop_area.js';
+import { showDropIcon, showDropWords } from '../photo_drop_area.js';
 
 /**
  * The photo drop areas (.file-drop-area): "Choose file" opens the picker, a chosen image shows as the preview.
@@ -25,7 +25,8 @@ export default class extends Controller {
             // What an empty area shows. A picture stored before (the edit form, an avatar) belongs to it, a photo kept from a
             // refused submit does not: it goes together with its token (kept_photo_controller.js)
             const keptPhotoWords = fileArea[i].dataset.keptPhotoDropTextValue,
-                emptyWords = keptPhotoWords ?? message.textContent,
+                // Of the words for a mouse and for a finger the first: showDropWords() puts both back
+                emptyWords = keptPhotoWords ?? (message.querySelector('.drop-words-mouse') ?? message).textContent,
                 emptyIcon = keptPhotoWords === undefined ? Array.from(icon.childNodes) : null;
             let choices = 0;
 
@@ -44,7 +45,7 @@ export default class extends Controller {
                         icon.replaceChildren(...emptyIcon);
                     }
 
-                    message.textContent = emptyWords;
+                    showDropWords(message, emptyWords);
                     removeEditButton(fileArea[i]);
                 } else {
                     let reader = new FileReader();

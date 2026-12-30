@@ -563,8 +563,8 @@ $xpl-indigo: $accent;
     @include focus-ring;
 
     &:not(:hover, :active) {
-      background-color: $primary;
-      border-color: $primary;
+      background-color: $primary-fill;
+      border-color: $primary-fill;
     }
   }
 }

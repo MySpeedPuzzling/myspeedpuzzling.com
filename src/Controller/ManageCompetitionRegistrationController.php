@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
+use SpeedPuzzling\Web\Query\GetRegistrationQuestions;
 use SpeedPuzzling\Web\Query\GetRegistrationRounds;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
@@ -19,6 +20,7 @@ use SpeedPuzzling\Web\Repository\CompetitionDivisionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Results\RegistrationRound;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Services\RegistrationAnswersForOrganisers;
 use SpeedPuzzling\Web\Value\RoundChoiceSettings;
 use SpeedPuzzling\Web\Value\RoundPlaces;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -48,6 +50,8 @@ final class ManageCompetitionRegistrationController extends AbstractController
         private readonly GetRegistrationRounds $getRegistrationRounds,
         private readonly GetRoundRegistrations $getRoundRegistrations,
         private readonly CompetitionDivisionRepository $competitionDivisionRepository,
+        private readonly GetRegistrationQuestions $getRegistrationQuestions,
+        private readonly RegistrationAnswersForOrganisers $answersForOrganisers,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
     ) {
@@ -74,6 +78,7 @@ final class ManageCompetitionRegistrationController extends AbstractController
         $rounds = $this->getRegistrationRounds->ofCompetition($competitionId);
         // Switched on, it can always be switched off - also with every round deleted
         $asksAboutRounds = $rounds !== [] || $competition->registrationByRound;
+        $questions = $this->getRegistrationQuestions->ofCompetition($competitionId);
         $formData = CompetitionRegistrationFormData::fromCompetition(
             $competition,
             $this->defaultTimezone($competitionId),
@@ -83,6 +88,7 @@ final class ManageCompetitionRegistrationController extends AbstractController
         $form = $this->createForm(CompetitionRegistrationFormType::class, $formData, [
             // Asked with the rounds only (_registration_rounds.html.twig)
             'has_divisions' => $asksAboutRounds && $this->competitionDivisionRepository->ofCompetition($this->competitionRepository->get($competitionId)) !== [],
+            'has_own_questions' => $questions !== [],
         ]);
         $form->handleRequest($request);
 
@@ -166,6 +172,9 @@ final class ManageCompetitionRegistrationController extends AbstractController
                 $rounds,
             ),
             'places_error' => $placesError,
+            'questions' => array_values($questions),
+            'answers' => $questions !== [] ? $this->answersForOrganisers->countAnswered($competitionId) : [],
+            'numbers' => $questions !== [] && $competition->registrationManaged ? $this->answersForOrganisers->numbersAt($competitionId) : [],
             'partly_paid' => $competition->registrationByRound ? $this->getRoundRegistrations->countPartlyPaid($competitionId) : 0,
             'counts' => $this->countCompetitionRegistrations->of($competitionId),
             // Switched on, they are asked to choose - the page says how many

@@ -29,7 +29,9 @@ Until 28 February 2027 the pages of online events, the results desk and the part
 - What does not work or was refused stands first, right under the head: above the buttons a tall window would hide it.
 - **A sent form that comes back refused as a whole** stands at its top, and the focus is on the sentence: seen by who pressed Save far
   down, read out by a screen reader. The shared window does it (`refusal()` in `dynamic_modal_controller.js`) for the error of a form and
-  for whatever has `role="alert"` in its place. A field that is wrong is not meant: there the end of the form says how many and leads there.
+  for whatever has `role="alert"` in its place. A sentence that stood in the window before the form was sent is not meant.
+- **A window with a wrong field** shows its topmost mistake by itself, like every refused form ([forms.md](forms.md), `refused_form.js`): the
+  field, or the sentence about the whole form when that stands higher. The shared window then leaves the scroll and the focus alone.
 
 ## A window that stands still
 

@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Exceptions\PartnerRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\SendMessage;
 use SpeedPuzzling\Web\Message\StartConversation;
+use SpeedPuzzling\Web\Query\GetLibrariansAsks;
 use SpeedPuzzling\Web\Repository\BorrowRequestRepository;
 use SpeedPuzzling\Web\Repository\ChatMessageRepository;
 use SpeedPuzzling\Web\Repository\ConversationRepository;
@@ -48,6 +49,7 @@ readonly final class StartConversationHandler
         private NotificationRepository $notificationRepository,
         private PartnerRequestRepository $partnerRequestRepository,
         private BorrowRequestRepository $borrowRequestRepository,
+        private GetLibrariansAsks $getLibrariansAsks,
         private ListingRequestRepository $listingRequestRepository,
         private MercureNotifier $mercureNotifier,
         private MessageBusInterface $messageBus,
@@ -111,9 +113,10 @@ readonly final class StartConversationHandler
         if ($message->borrowRequestId !== null) {
             $borrowRequest = $this->borrowRequestRepository->get($message->borrowRequestId);
 
-            // A club's ask: any member of its team answers (organization-collections.md O14)
+            // A club's ask: any member of its team answers (organization-collections.md O14), or a librarian what is theirs (O30)
             $answersIt = $borrowRequest->organization !== null
                 ? $this->collectionAccess->isTeamNow($borrowRequest->organization->id->toString(), $initiator->id->toString())
+                    || $this->getLibrariansAsks->itemIds($borrowRequest->id->toString(), $initiator->id->toString()) !== []
                 : $borrowRequest->owner?->id->equals($initiator->id) === true;
 
             if ($answersIt === false || $borrowRequest->asker->id->equals($recipient->id) === false) {

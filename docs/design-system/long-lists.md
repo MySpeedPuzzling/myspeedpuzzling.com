@@ -166,6 +166,38 @@ and `SolvedWindow` say which list and for whom. What is different:
 
 Tests: `SolvedWindowTest`, `FarRowsScriptTest`, the canaries of hidden results and of secret puzzles.
 
+## The unsolved puzzles the same way
+
+One's own page "Unsolved puzzles", behind `UNSOLVED_WINDOW`; `UnsolvedWindow` says which list and for whom, the answers
+(`unsolved_list_data`, `unsolved_list_rows`) and the list on paper (`unsolved_puzzles_print`) are as those of the solved puzzles. What is
+different:
+
+- **A borrowed row is called by its loan** (`UnsolvedPuzzleItem::rowKey()`, `data-row-key`), one's own by its puzzle: in the page, in the
+  data (`rowKeys`), in `?ids=`, for Back and for printing. **Why:** a puzzle that is borrowed and one's own as well has two rows. Under
+  one name the second took the first one's place, and "Return" drew one of them only.
+- **A tick is about the puzzle**: both rows are ticked together and count once, and what is posted stays the puzzles. The last of its rows
+  that leaves takes the tick along.
+- **An action draws every row the puzzle has now and takes the others away** (`unsolved_puzzles/_changed_rows_stream.html.twig`), the
+  number above the list with it.
+- **The borrowed ones are read whole, always**: they are few and stand first, and only they know which names are loans.
+
+Tests: `UnsolvedWindowTest`, `UnsolvedBorrowedAndOwnedTest` (the actions), `FarRowsScriptTest`, the canary of secret puzzles.
+
+## The wishlist the same way
+
+One's own wishlist, behind `WISHLIST_WINDOW`; `WishlistWindow` says which list and for whom, the answers (`wishlist_data`,
+`wishlist_rows`) and the list on paper (`wishlist_print`) are as those of the solved puzzles, one statement
+(`GetWishListItems::wishedList()`) gives every shape. What is different:
+
+- **Who could lend, the offers and "Ask to borrow" are worked out over the whole list**, also for the answer that brings a few rows
+  (`ResolveWishlistRows`). **Why:** whom to ask for what is a plan over all the wishes, and whether the rows can be ticked without a
+  membership hangs on there being somebody to ask at all. Worked out over the rows alone, a row fetched later could say something else
+  than the button above it. "Ask to borrow" ticks its puzzles wherever they are in the list.
+- **The search finds the people and organizations a row names** (`WishlistAvailability::namesOn()`), on a short wishlist and in a
+  Wishlist collection too: the favorites and organizations who could lend, and once somebody is asked that person alone, as the row does.
+
+Tests: `WishlistWindowTest`, `FarRowsScriptTest`, the canary of secret puzzles.
+
 ## The place in a list
 
 - **Back** brings the rows that were opened, the filters and the old place, on the web and in the apps (`data-kept-rows`, `Value\KeptRows`, `kept_rows.js`; the rule is in

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\InternalApi;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\InternalApi\AiExportController;
 use SpeedPuzzling\Web\Query\GetAiExportRows;
+use SpeedPuzzling\Web\Tests\BoxOfferSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\FeatureRequestFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleTransferFixture;
@@ -49,6 +51,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class AiExportsInternalApiTest extends WebTestCase
 {
+    use BoxOfferSeeding;
     use InternalApiRequests;
 
     private const string AI_TOKEN = 'test-internal-api-ai-token';
@@ -60,7 +63,7 @@ final class AiExportsInternalApiTest extends WebTestCase
         'wishes' => ['addedAt', 'playerId', 'puzzleId'],
         'lends' => ['at', 'fromPlayerId', 'id', 'puzzleId', 'toPlayerId', 'type'],
         'searches' => ['at', 'locale', 'platform', 'query', 'resultCount', 'signedIn', 'surface'],
-        'market' => ['buyerId', 'completedAt', 'condition', 'currency', 'id', 'kind', 'listedAt', 'listingType', 'price', 'puzzleId', 'sellerId', 'status'],
+        'market' => ['buyerId', 'completedAt', 'condition', 'currency', 'id', 'kind', 'listedAt', 'listingType', 'price', 'puzzleId', 'puzzleIds', 'sellerId', 'status'],
         'catalogue' => ['addedAt', 'approved', 'artistIds', 'brandId', 'difficultyConfidence', 'difficultyScore', 'difficultyTier', 'hasEan', 'id', 'piecesCount', 'tagIds'],
         'decisions' => ['createdAt', 'decidedAt', 'fields', 'id', 'kind', 'outcome', 'puzzleId', 'puzzleIds', 'source', 'subjectId'],
         'notifications' => ['createdAt', 'id', 'playerId', 'readAt', 'type'],
@@ -256,6 +259,33 @@ final class AiExportsInternalApiTest extends WebTestCase
         ], $byQuery['kočka v okně'] ?? null);
         self::assertArrayHasKey('wasgij christmas', $byQuery);
         self::assertStringNotContainsString(SearchQueryLogFixture::SEARCH_01, $this->export($browser, 'searches', self::AI_TOKEN));
+    }
+
+    /**
+     * docs/features/multi-box/README.md "Around an offer of a box": one price for all its puzzles, none at all with a secret one
+     */
+    public function testAWholeBoxIsOneRecordWithAllItsPuzzles(): void
+    {
+        $browser = self::createClient();
+        $cats = $this->seedPuzzle(1000, 'Wombat Meadow');
+        $dogs = $this->seedPuzzle(500, 'Bilby Station');
+        $secret = $this->seedPuzzle(500, 'Numbat Lighthouse', hideUntil: new DateTimeImmutable('2099-01-01'));
+        $offer = $this->seedBoxOffer(PlayerFixture::PLAYER_REGULAR, [$cats, $dogs], 'Bandicoot Days');
+        $sale = $this->seedBoxSale(PlayerFixture::PLAYER_REGULAR, [$dogs, $cats], boxName: 'Bandicoot Days');
+        $notYet = [
+            $this->seedBoxOffer(PlayerFixture::PLAYER_ADMIN, [$cats, $secret], 'Bandicoot Days'),
+            $this->seedBoxSale(PlayerFixture::PLAYER_ADMIN, [$cats, $secret], boxName: 'Bandicoot Days'),
+        ];
+
+        $body = $this->export($browser, 'market', self::AI_TOKEN);
+        self::assertStringNotContainsString('Bandicoot', $body, 'never the name a seller gave it');
+        $byId = array_column(self::records($body), null, 'id');
+
+        self::assertSame([$cats, $dogs], $byId[$offer]['puzzleIds'] ?? null);
+        self::assertSame($cats, $byId[$offer]['puzzleId']);
+        self::assertSame([$dogs, $cats], $byId[$sale]['puzzleIds'] ?? null);
+        self::assertNull($byId[SellSwapListItemFixture::SELLSWAP_01]['puzzleIds'] ?? null);
+        self::assertSame([], array_intersect_key($byId, array_flip($notYet)));
     }
 
     public function testMarketListingsAndSales(): void

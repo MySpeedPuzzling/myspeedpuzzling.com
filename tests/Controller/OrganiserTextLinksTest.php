@@ -74,15 +74,27 @@ final class OrganiserTextLinksTest extends WebTestCase
         $mail = quoted_printable_decode(array_last($mails)->toString());
         self::assertStringContainsString(self::ADDRESS, $mail);
         self::assertStringNotContainsString('href="' . self::ADDRESS, $mail, 'never a link of theirs in an e-mail of ours');
+        self::assertMatchesRegularExpression('~<p style="[^"]*overflow-wrap: ?anywhere[^"]*"><strong~', $mail, 'a long address does not make the mail wider than the phone');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         foreach (['/en/events/czech-nationals-2024', '/en/my-registration/' . self::EVENT] as $url) {
             $crawler = $browser->request('GET', $url);
-            self::assertStringContainsString($expected, $crawler->filter('[data-registration-payment-instructions]')->html(), $url);
+            self::assertStringContainsString($expected, $crawler->filter('p[data-registration-payment-instructions]')->html(), $url);
+            // Cancelled, its answer takes the page's place
+            self::assertCount(1, $crawler->filter('[data-registration-leave] form[data-turbo-action="replace"]'), $url);
         }
 
         // The same words stand in several places (rounds, a guest's link)
+        $boxes = 0;
+
+        foreach (new Finder()->files()->in(__DIR__ . '/../../templates')->name('*.twig')->contains('data-registration-payment-instructions') as $template) {
+            self::assertDoesNotMatchRegularExpression('~<(?!p )\w+ [^>]*data-registration-payment-instructions~', $template->getContents(), $template->getRelativePathname() . ': a link among words has a line only in a paragraph');
+            ++$boxes;
+        }
+
+        self::assertSame(3, $boxes);
+
         foreach (new Finder()->files()->in(__DIR__ . '/../../templates')->exclude('emails')->name('*.twig')->contains('/paymentInstructions\s*\|\s*nl2br/') as $template) {
             self::fail($template->getRelativePathname() . ' shows how to pay without links');
         }

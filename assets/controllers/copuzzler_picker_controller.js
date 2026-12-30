@@ -1,8 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
+import { pickRow } from '../pick_row.js';
 import { Modal } from 'bootstrap';
-import { renderCreateOption } from '../tom_select_create_option.js';
+import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 import { ownIconHtml } from '../own_icon.js';
-import { scrollBehavior } from '../reduced_motion.js';
+import { moveIntoSight } from '../first_wrong_field.js';
 import { DOUBLE_CLICK_MS } from '../question.js';
 import { disposeBootstrapInstance } from '../left_page_release.js';
 import { onlySetAside } from '../form_set_aside.js';
@@ -640,7 +641,7 @@ export default class extends Controller {
 
         this.collapsed = false;
         this.render();
-        this.pendingTarget.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+        moveIntoSight(this.pendingTarget);
         (this.blocked.typed ? this.pendingAddTarget : this.pendingTarget).focus({ preventScroll: true });
     }
 
@@ -1359,7 +1360,16 @@ export default class extends Controller {
                         .catch(() => callback());
                 },
                 render: {
-                    option: person => `<div class="d-flex align-items-center">${this.avatarElement(person).outerHTML}<span>${escapeHtml(person.label)}</span>${person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : ''}${person.code && person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : ''}${person.guest ? `<small class="text-muted ms-1">${escapeHtml(texts.guest)}</small>` : ''}</div>`,
+                    option: person => `<div>${pickRow({
+                        kind: 'player',
+                        picture: this.avatarElement(person).outerHTML,
+                        name: escapeHtml(person.label),
+                        after: person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : '',
+                        lines: [[
+                            person.code && person.label !== `#${person.code}` ? `#${escapeHtml(person.code)}` : '',
+                            person.guest ? escapeHtml(texts.guest) : '',
+                        ]],
+                    })}</div>`,
                     item: person => `<div>${escapeHtml(person.label)}</div>`,
                     option_create: data => {
                         const people = this.typedPeople(data.input);
@@ -1387,6 +1397,9 @@ export default class extends Controller {
                     this.refreshSearchOptions();
                 },
             });
+
+            // Real people first, "Add as a guest" last: a guest has no account and never sees the result
+            realMatchesFirst(this.tomSelect);
 
             this.tomSelect.on('type', text => {
                 this.typed = text;

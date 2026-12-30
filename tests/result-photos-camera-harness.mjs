@@ -8,6 +8,8 @@
 //
 // Input on stdin: a JSON list of {html, userAgent, flow} - `html` the rendered <form>; `flow` 'add' = also take a photo,
 // pick four more, save and take one out; 'edit' = take a photo beside the stored cover, make it the cover and save;
+// 'box' = "The box" beside the row (assets/controllers/box_photo_controller.js): shown for a puzzle without a picture of its
+// box, gone for another one, never with a hidden result - and what the form then sends;
 // 'computer' = with a mouse: drop photos, take them all out again (nothing picked: the wide place to drop, else the tile).
 // One object of observed facts per entry is printed; `order` = the row's items left to right.
 
@@ -63,7 +65,7 @@ registerHooks({
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/puzzle-add', pretendToBeVisual: true });
 const { window } = dom;
 
-for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLFormElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'File', 'Blob']) {
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLFormElement', 'HTMLInputElement', 'Node', 'Event', 'AbortController', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'File', 'Blob']) {
     globalThis[name] = window[name] ?? globalThis[name];
 }
 
@@ -75,13 +77,27 @@ window.URL.createObjectURL = (file) => 'blob:' + file.name;
 window.URL.revokeObjectURL = () => {};
 globalThis.URL = window.URL;
 
-const world = { uploads: [] };
+const world = { uploads: [], asked: [], answers: {} };
 globalThis.world = world;
 
 const { Application } = await import(stimulusUrl);
 const { default: ResultPhotosController } = await import('../assets/controllers/result_photos_controller.js');
 const application = Application.start(window.document.documentElement);
 application.register('result-photos', ResultPhotosController);
+const { default: BoxPhotoController } = await import('../assets/controllers/box_photo_controller.js');
+application.register('box-photo', BoxPhotoController);
+
+// box_photo_asked: the answers the scenario set, by puzzle; anything else is a lost connection
+globalThis.fetch = async (url) => {
+    world.asked.push(url);
+    const puzzle = Object.keys(world.answers).find((id) => url.includes(id));
+
+    if (puzzle === undefined) {
+        throw new TypeError('Failed to fetch');
+    }
+
+    return { ok: true, json: async () => ({ ask: world.answers[puzzle] }) };
+};
 
 const settle = async (ms = 0) => {
     for (let i = 0; i < 5; i++) {
@@ -127,12 +143,114 @@ async function onAComputer(row, now) {
     return facts;
 }
 
+async function withTheBox(row, form) {
+    const pair = row.closest('.photo-pair');
+    const box = pair.querySelector('[data-controller="box-photo"]');
+    const target = (field, name) => field.querySelector(`[data-${field.dataset.controller}-target="${name}"]`);
+    const shown = (element) => element !== null && !element.classList.contains('d-none');
+    const look = (field) => ['dropzone', 'emptyTile', 'partName', 'cameraTile', 'addTile'].filter((name) => shown(target(field, name)));
+    const now = () => ({
+        beside: pair.classList.contains('has-box'),
+        finished: look(row),
+        ...(pair.classList.contains('has-box') ? { box: look(box) } : {}),
+        said: target(box, 'stays').textContent,
+    });
+    const sent = () => {
+        form.dispatchEvent(new window.CustomEvent('result-photos:commit', { detail: {} }));
+
+        return [...new window.FormData(form)].filter(([name]) => name.startsWith('box_photo')).map(([name, value]) => name === 'box_photo[id]' ? 'id' : `${name}=${value}`);
+    };
+    const waitedFor = () => {
+        const detail = { pending: [], all: [] };
+        form.dispatchEvent(new window.CustomEvent('result-photos:collect', { detail }));
+
+        return detail.pending.length;
+    };
+    const changed = async (input, value) => {
+        input.value = value;
+        input.dispatchEvent(new window.Event('change', { bubbles: true }));
+        await settle();
+    };
+    const puzzle = [...form.elements].find((element) => element.name?.endsWith('[puzzle]'));
+    const own = puzzle.value;
+    const [has, alsoWithout, unreachable] = ['1', '2', '3'].map((digit) => own.slice(0, -1) + 'abc'[digit - 1]);
+    world.answers = { [has]: false, [alsoWithout]: true };
+    world.asked = [];
+
+    // The place of the words under the photos: the help and, in the same place, what an upload says - with room for each of it
+    const place = (field) => target(field, 'status').closest('.photo-words');
+    const room = () => [...place(box).querySelectorAll('.photo-words-room')].map((element) => element.textContent.replace(/\d+/, 'N'));
+    const says = (name) => target(box, name).textContent.replace(/\d+/, 'N');
+
+    const facts = { opened: now(), nothing: sent(), room: { opened: room(), withTheHelp: [row, box].map((field) => place(field).querySelector(':scope > .form-text') !== null) } };
+
+    // One photo and no more, uploaded like the others; Save waits for it
+    let formChanges = 0;
+    const heard = () => formChanges++;
+    form.addEventListener('change', heard);
+    pick(target(box, 'input'), ['box.jpg', 'second.jpg']);
+    await settle();
+    form.removeEventListener('change', heard);
+    facts.picked = { ...now(), uploads: world.uploads.map((upload) => upload.options.field), formChanges, waitedFor: waitedFor(), error: target(box, 'error').textContent, sentWithoutUpload: sent() };
+
+    const upload = world.uploads.at(-1);
+    const later = (state) => { Object.assign(upload, state); upload.options.onChange(upload); return says('status'); };
+    const heardLater = [says('status'), later({ waitingUntil: Date.now() + 1000 }), later({ waitingUntil: null, elapsedMs: 11000 })];
+    Object.assign(upload, { elapsedMs: 0 });
+
+    // It could not be uploaded: what happens now is said once, and goes again when a tap tries it again
+    const failed = (retryable) => { Object.assign(upload, { state: 'failed', retryable }); upload.options.onChange(upload); return target(box, 'failed').textContent; };
+    const signed = () => target(box, 'failed').classList.contains('invalid-feedback');
+    facts.failedSign = [signed()];
+    facts.failed = [failed(false)];
+    facts.failedSign.push(signed());
+    facts.failed.push(failed(true));
+    facts.failedSign.push(signed());
+    facts.room.words = [...heardLater, facts.failed[0]];
+    facts.room.missing = facts.room.words.filter((words) => !room().includes(words));
+    upload.finish('tok-box');
+    await settle();
+    facts.room.uploaded = room().length;
+    facts.failed.push(target(box, 'failed').textContent);
+    facts.sent = sent();
+    facts.finishedPhotos = [...form.querySelectorAll('input[name="result_photos[]"]')].length;
+
+    // Another puzzle: the photo goes with it when its box is asked for too, else it is said that it does not
+    await changed(puzzle, has);
+    facts.hasOne = { ...now(), sent: sent(), waitedFor: waitedFor() };
+    await changed(puzzle, alsoWithout);
+    facts.another = { ...now(), sent: sent() };
+    await changed(puzzle, unreachable);
+    facts.noAnswer = { beside: now().beside, sent: sent() };
+    await changed(puzzle, 'A new puzzle');
+    facts.typed = { beside: now().beside, sent: sent() };
+    await changed(puzzle, own);
+    facts.back = { beside: now().beside, sent: sent() };
+    facts.asked = world.asked.length;
+
+    // "Don't show this result yet"
+    const hidden = [...form.elements].find((element) => element.name === 'hidden_until[on]' && element.type === 'checkbox');
+    hidden.checked = true;
+    await changed(hidden, '1');
+    facts.hiddenResult = { ...now(), sent: sent() };
+    hidden.checked = false;
+    await changed(hidden, '1');
+    facts.shownAgain = { beside: now().beside, sent: sent() };
+
+    box.querySelector('.result-photos-remove').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+    await settle();
+    facts.removed = { ...now(), sent: sent() };
+    facts.room.removed = room();
+
+    return facts;
+}
+
 async function run({ html, userAgent: agent, flow }) {
     world.uploads = [];
     document.body.innerHTML = '';
     await settle();
     userAgent = agent;
-    window.matchMedia = (query) => ({ matches: flow === 'computer' && query === '(pointer: fine)' });
+    window.matchMedia = (query) => ({ matches: (flow === 'computer' || (flow === 'box' && !agent.includes('Android'))) && query === '(pointer: fine)' });
     document.body.innerHTML = html;
     await settle();
 
@@ -165,6 +283,10 @@ async function run({ html, userAgent: agent, flow }) {
 
     if (flow === 'computer') {
         return { ...facts, ...await onAComputer(row, () => ({ wide: shown(row.querySelector('[data-result-photos-target="dropzone"]')), order: order() })) };
+    }
+
+    if (flow === 'box') {
+        return withTheBox(row, form);
     }
 
     let formChanges = 0;

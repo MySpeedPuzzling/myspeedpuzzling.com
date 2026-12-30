@@ -5,7 +5,8 @@ import { FarRows } from '../far_rows.js';
 import { holdRow } from '../held_row.js';
 import { brandAndRest, choicesOf, inOrder, inRange, searchedIn, stays } from '../list_rows.js';
 import { chosenSort, markSort } from '../list_sort.js';
-import { RememberedFilters, isLeftHere, saidLastTime, saysLastTime, showRows } from '../remembered_filters.js';
+import { RememberedFilters, isLeftHere, isPulled, saidLastTime, saysLastTime, showRows } from '../remembered_filters.js';
+import { keyOfRow } from '../row_data.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from '../rows_in_steps.js';
 import { searchKeyMatcher } from '../search_fold.js';
 
@@ -94,8 +95,8 @@ export default class extends Controller {
 
         this.away = new Map();
 
-        // The page's own order, for "Default order" - by puzzle id, so an item a turbo stream replaced keeps its place
-        this.defaultPositions = new Map(this.itemTargets.map((item, index) => [item.dataset.puzzleId, index]));
+        // The page's own order, for "Default order" - by the row's key, so an item a turbo stream replaced keeps its place
+        this.defaultPositions = new Map(this.itemTargets.map((item, index) => [keyOfRow(item.dataset), index]));
 
         this.steps = null;
         this.artistNames = new Map();
@@ -208,19 +209,24 @@ export default class extends Controller {
         if (this.far?.known) return this.far.rows();
 
         return [
-            ...this.itemTargets.map((card) => ({ id: card.dataset.puzzleId, card, data: card.dataset, hidden: card.style.display === 'none' })),
+            ...this.itemTargets.map((card) => ({ id: keyOfRow(card.dataset), card, data: card.dataset, hidden: card.style.display === 'none' })),
             ...(this.away?.values() ?? []),
         ];
     }
 
     /** The puzzles that fit the filters and have no card in the page now, for "Select all" (collection_selection_controller.js) */
     fittingAway() {
-        return (this.far?.known ? this.far.rows() : [...this.away.values()]).filter(({ hidden }) => !hidden).map(({ id }) => id);
+        return (this.far?.known ? this.far.rows() : [...this.away.values()]).filter(({ hidden }) => !hidden).map(({ data }) => data.puzzleId);
     }
 
     /** From one ticked row or box to another, also over rows that are not in the page (Shift and a tap); null = every row is */
     between(id, other) {
         return this.far?.known ? this.far.between(id, other) : null;
+    }
+
+    /** Whether the puzzle has a row beside these (their names): borrowed and one's own it has two, and one may not be in the page */
+    hasAnotherRow(puzzleId, rows) {
+        return this.far?.known === true && [...this.far.records.values()].some(({ id, data }) => data.puzzleId === puzzleId && !rows.has(id));
     }
 
     isAway(id) {
@@ -299,13 +305,13 @@ export default class extends Controller {
     }
 
     itemTargetConnected(card) {
-        this.away?.delete(card.dataset.puzzleId);
+        this.away?.delete(keyOfRow(card.dataset));
         this.boxesMayHaveChanged();
     }
 
     itemTargetDisconnected(card) {
         if (card.dataset.letGo !== undefined && !this.fetchesRows && !this.element.contains(card)) {
-            const { puzzleId: id } = card.dataset;
+            const id = keyOfRow(card.dataset);
             this.away?.set(id, { id, card: null, data: { ...card.dataset }, hidden: card.style.display === 'none' });
         }
 
@@ -571,6 +577,7 @@ export default class extends Controller {
 
     openRemembered() {
         this.isAsRemembered = false;
+        this.tellsLastTime = false;
         this.changedEarly = false;
         this.remembered = this.hasRememberTarget ? new RememberedFilters(JSON.parse(this.rememberTarget.dataset.remembers)) : null;
 
@@ -581,20 +588,21 @@ export default class extends Controller {
 
         if (kept !== null) {
             this.isAsRemembered = true;
+            this.tellsLastTime = !isPulled();
             this.putInAddress(kept);
             // After a redirect Turbo puts the page's own address back once the page is there
             this.onLoad = () => { if (this.isAsRemembered) this.putInAddress(this.ready ? this.said() : kept); };
             document.addEventListener('turbo:load', this.onLoad, { once: true });
         } else {
-            this.isAsRemembered = this.remembered.isOn && saidLastTime();
+            this.isAsRemembered = this.tellsLastTime = this.remembered.isOn && saidLastTime();
         }
 
-        saysLastTime(this.isAsRemembered);
+        saysLastTime(this.tellsLastTime);
     }
 
     // The person changed something
     keepChosen() {
-        this.isAsRemembered = false;
+        this.isAsRemembered = this.tellsLastTime = false;
         if (this.remembered !== null) saysLastTime(false);
         this.changedEarly = !this.ready;
 
@@ -1044,7 +1052,7 @@ export default class extends Controller {
             on.length > 0 && this.remembered !== null ? writeCountOf(this.visibleCountTarget, counted(left), counted(this.rows())) : writeCount(this.visibleCountTarget, counted(left));
         }
 
-        if (this.hasRememberedNoteTarget) this.rememberedNoteTarget.hidden = !this.isAsRemembered || on.length === 0 || found === 0;
+        if (this.hasRememberedNoteTarget) this.rememberedNoteTarget.hidden = !this.tellsLastTime || on.length === 0 || found === 0;
 
         if (this.pills !== null) {
             const criteria = this.criteria();
@@ -1067,7 +1075,7 @@ export default class extends Controller {
             const nothing = found === 0 && (this.hasItemTarget || this.away.size > 0 || (this.far?.records.size ?? 0) > 0);
             this.noResultsTarget.classList.toggle('hidden', !nothing);
             const query = this.hasSearchTarget ? this.searchTarget.value.trim() : '';
-            if (nothing) sayWhyNothing(this.noResultsTarget, { filters: on.length, query, why: this.isAsRemembered && query === '' ? 'remembered' : null });
+            if (nothing) sayWhyNothing(this.noResultsTarget, { filters: on.length, query, why: this.tellsLastTime && query === '' ? 'remembered' : null });
         }
     }
 

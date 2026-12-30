@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OrganizationCollection;
 
+use Closure;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\Entity\Player;
@@ -12,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\OrganizationCollectionNotPossible;
 use SpeedPuzzling\Web\Message\AttachCollectionToOrganization;
 use SpeedPuzzling\Web\Message\DetachCollectionFromOrganization;
 use SpeedPuzzling\Web\Message\HandOverOrganizationCollection;
+use SpeedPuzzling\Web\Message\LetLibrariansAnswerRequests;
 use SpeedPuzzling\Web\Message\ShowCollectionToFollowers;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
 use SpeedPuzzling\Web\Query\GetOrganizations;
@@ -141,7 +143,11 @@ final class OrganizationCollectionController extends AbstractController
         $organizationSlug = $collection->organization?->slug;
 
         if ($action === 'followers') {
-            return $this->showToFollowers($request, $collectionId, $playerId);
+            return $this->saveSwitch($request, $collectionId, fn () => $this->messageBus->dispatch(new ShowCollectionToFollowers($playerId, $collectionId, $request->request->getBoolean('shownToFollowers'))));
+        }
+
+        if ($action === 'librarians_answer') {
+            return $this->saveSwitch($request, $collectionId, fn () => $this->messageBus->dispatch(new LetLibrariansAnswerRequests($playerId, $collectionId, $request->request->getBoolean('librariansAnswerRequests'))));
         }
 
         if (in_array($action, ['attach', 'detach', 'hand_over'], true) === false) {
@@ -178,14 +184,14 @@ final class OrganizationCollectionController extends AbstractController
     }
 
     /**
-     * The switch saves as it is flipped (settings_autosave_controller.js), without the script with its button
+     * A switch saves as it is flipped (settings_autosave_controller.js), without the script with its button
      */
-    private function showToFollowers(Request $request, string $collectionId, string $playerId): Response
+    private function saveSwitch(Request $request, string $collectionId, Closure $save): Response
     {
         $autosave = SettingsAutosave::isAskedBy($request);
 
         try {
-            $this->messageBus->dispatch(new ShowCollectionToFollowers($playerId, $collectionId, $request->request->getBoolean('shownToFollowers')));
+            $save();
         } catch (OrganizationCollectionNotPossible $refusal) {
             if ($autosave) {
                 return SettingsAutosave::answer(false);

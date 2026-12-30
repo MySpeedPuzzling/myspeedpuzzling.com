@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\OwnFieldFilter;
-use SpeedPuzzling\Web\Value\RememberedResultFilters;
+use SpeedPuzzling\Web\Value\RememberedFilters;
 use SpeedPuzzling\Web\Value\RowsAroundPlace;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -42,6 +42,20 @@ final readonly class RequestedKeptRows
         return null;
     }
 
+    /**
+     * What was searched for on a page whose search never stands in an address ("Only a puzzle"), null when Back does not ask
+     */
+    public function searchOf(string $name): null|string
+    {
+        foreach ($this->lists() as $list) {
+            if (($list['of'] ?? null) === $name && is_string($list['search'] ?? null)) {
+                return $list['search'];
+            }
+        }
+
+        return null;
+    }
+
     public function of(string $name): null|KeptRows
     {
         foreach ($this->lists() as $list) {
@@ -70,13 +84,13 @@ final readonly class RequestedKeptRows
     }
 
     /**
-     * "Remember my filters" on one's own results: a visit inside the site brings what the browser kept (assets/remembered_results.js)
+     * "Remember my filters" on a list the server filters: a visit inside the site brings what the browser kept (assets/remembered_lists.js)
      */
-    public function rememberedResults(): null|RememberedResultFilters
+    public function remembered(string $name): null|RememberedFilters
     {
         foreach ($this->lists() as $list) {
-            if (($list['of'] ?? null) === 'results' && isset($list['opens'])) {
-                return RememberedResultFilters::fromInput($list['opens']);
+            if (($list['of'] ?? null) === $name && isset($list['opens'])) {
+                return RememberedFilters::fromInput($list['opens']);
             }
         }
 

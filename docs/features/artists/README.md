@@ -88,7 +88,7 @@ no artist is refused, never made a name.
 ## Picker
 
 `artist_picker_controller.js` + `templates/puzzle/_artist_picker.html.twig` (variables `name`, `id`, `selected`, `max`,
-`create`): a TomSelect on a multiple `<select>` that loads `Name (count)` options from `artist_autocomplete`
+`create`): a TomSelect on a multiple `<select>` that loads its rows (name, number of puzzles, "Also: …") from `artist_autocomplete`
 (`GET /-/artists/autocomplete?q=`, signed-in players, ≤ 20, folded name contains the folded query, most non-secret
 puzzles first then by name, an empty query = the most common artists; `Cache-Control: private, no-store`). A typed name
 nobody has can be added as `new:<name>`; one the list already has exactly is picked instead. Drag to reorder. The posted

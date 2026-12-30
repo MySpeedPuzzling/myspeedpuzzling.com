@@ -173,7 +173,7 @@ enum ProfileTabAvatar {
                 return
             }
 
-            controller.profileImages = states(of: round(initialsImage(initials ?? "?")))
+            controller.profileImages = states(initials: initials ?? "?")
         }
 
         guard let avatarURL, let url = URL(string: avatarURL), AvatarButton.isOwnHost(url) else { return }
@@ -207,7 +207,16 @@ enum ProfileTabAvatar {
     /// The picture as the tab shows it, idle and selected; untinted - the bar must not paint over a photo. Ringed when
     /// selected: a picture has no filled form, so without the ring only colour would tell
     static func states(of picture: UIImage) -> (idle: UIImage, selected: UIImage) {
-        (draw(picture, ring: nil), LookPicture.draw { draw(picture, ring: TabBarStyle.selectedIcon) })
+        states { picture }
+    }
+
+    /// The initial in the colours of each look: the bar turns light or dark long after it was drawn
+    static func states(initials: String) -> (idle: UIImage, selected: UIImage) {
+        states { round(initialsImage(initials)) }
+    }
+
+    private static func states(_ picture: () -> UIImage) -> (idle: UIImage, selected: UIImage) {
+        (LookPicture.draw { draw(picture(), ring: nil) }, LookPicture.draw { draw(picture(), ring: TabBarStyle.selectedIcon) })
     }
 
     private static func draw(_ picture: UIImage, ring: UIColor?) -> UIImage {

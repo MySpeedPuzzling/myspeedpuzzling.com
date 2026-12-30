@@ -53,6 +53,7 @@ SELECT
     ssli.reserved,
     ssli.reserved_for_player_id,
     COALESCE(rp.name, '#' || UPPER(rp.code)) as reserved_for_player_name,
+    ssli.reserved_for_name,
     ssli.published_on_marketplace,
     p.id as puzzle_id,
     p.name as puzzle_name,
@@ -96,6 +97,7 @@ SELECT
     ssli.reserved,
     ssli.reserved_for_player_id,
     COALESCE(rp.name, '#' || UPPER(rp.code)) as reserved_for_player_name,
+    ssli.reserved_for_name,
     ssli.published_on_marketplace,
     p.id as puzzle_id,
     p.name as puzzle_name,
@@ -376,6 +378,7 @@ SQL;
          *     reserved: bool,
          *     reserved_for_player_id: string|null,
          *     reserved_for_player_name: string|null,
+         *     reserved_for_name: string|null,
          *     published_on_marketplace: bool,
          *     puzzle_id: string,
          *     puzzle_name: string,
@@ -415,6 +418,7 @@ SQL;
             publishedOnMarketplace: (bool) $row['published_on_marketplace'],
             photoPaths: self::photoPaths($row['photo_paths']),
             box: $box,
+            reservedForName: $row['reserved_for_name'],
         );
     }
 
@@ -425,16 +429,8 @@ SQL;
     private function searchKeys(): string
     {
         $hidden = PuzzleArtists::sqlHidden('p');
-        $pairs = OfferedPuzzle::pairs();
         $found = $this->secretPuzzlesOnLists->sqlFoundBy('offered');
-        $ofBox = static fn (string $key): string => <<<SQL
-(
-        SELECT string_agg(in_box.{$key}, '' ORDER BY in_box.id)
-        FROM {$pairs} offered
-        JOIN puzzle in_box ON in_box.id = offered.puzzle_id
-        WHERE offered.listing_id = ssli.id{$found}
-    )
-SQL;
+        $ofBox = static fn (string $key): string => OfferedPuzzle::sqlSearchKeyOfBox($key, 'ssli.id', $found);
 
         return <<<SQL
 CASE WHEN ssli.box_name IS NULL THEN p.search_names ELSE {$ofBox('search_names')} END AS search_names,

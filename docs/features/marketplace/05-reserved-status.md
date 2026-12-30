@@ -99,6 +99,7 @@ Database migration needed to add:
 - `reserved` boolean column (default false)
 - `reserved_at` timestamp column (nullable)
 - `reserved_for_player_id` uuid column (nullable, foreign key to player)
+- `reserved_for_name` (nullable, added 2026-12-30, below)
 
 ## Marketplace Query
 
@@ -139,3 +140,22 @@ A window swallows a flash, so what it cannot do is said where it can be read (`R
 - **Selling is paused** (the marketplace ban, `07-admin-moderation.md`) - Add: said in place of the form, already when it opens and
   before the members' notice. Before, the finished form ended on an error page.
 - **Rating a deal**: `03-ratings.md`.
+
+## A name written by hand (2026-12-30)
+
+The form always asked for "the player's code or name", and a name without a # was thrown away: the offer was reserved for nobody.
+Now it is kept in `sell_swap_list_item.reserved_for_name`, beside `reserved_for_player_id` and never together with it
+(`SellSwapListItem::markAsReserved()`).
+
+- **The seller alone reads it**, where a reserved player's name stands: on the card of their own list and of their own offer on the
+  marketplace (plain text, there is nobody to write to: `sell-swap/_reserved_for_name.html.twig`), and beside "Remove reservation"
+  in every ⋯ list. "Mark as sold" comes filled in with it.
+- **An offer of a whole box** carries the name in the same way (`BoxOfferPagesTest::testABoxIsReservedForANameWrittenByHand`).
+- **Everybody else sees "Reserved"** as before, in the conversations too. The marketplace query reads the name on the viewer's own
+  offers only (`:reservationsOf`), the API and the AI export never. `SellSwapListCardTest::testANameTheSellerWroteIsForTheirEyesOnly`.
+- It goes with the reservation (removed, given to somebody else, sold, taken off the list, account deleted). A merge of two puzzles
+  leaves it on its offer.
+- The seller's own data export has it in `reserved_for_name`, the column that held a player's name.
+
+The help under "Reserved for" says who sees what: a written name only the seller, a chosen player "Reserved for you" (the words of the
+label on their card, `reserved_for_you`: change both together).

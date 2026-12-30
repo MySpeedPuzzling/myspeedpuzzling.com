@@ -150,3 +150,6 @@ form_message:
     puzzle_brand: "Écrivez la marque du puzzle."
     artist_name: "Écrivez le nom de l'artiste."
     artist_note: "Dites-nous en quelques mots qui vous êtes."
+registration_question_label_missing: "Veuillez écrire votre question."
+registration_question_kind_missing: "Veuillez choisir comment on répond."
+registration_question_no_round: "Veuillez choisir au moins une manche."

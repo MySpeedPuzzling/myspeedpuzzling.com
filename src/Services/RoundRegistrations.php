@@ -59,6 +59,7 @@ readonly final class RoundRegistrations
         private CompetitionTeamRepository $teamRepository,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
+        private TeammateLeftNotifications $teammateLeft,
     ) {
     }
 
@@ -232,6 +233,8 @@ readonly final class RoundRegistrations
             $registrations->takePaymentsBack(self::paymentsOf($ahead));
         }
 
+        $entries = [];
+
         foreach (array_keys($ahead) as $roundId) {
             $entry = $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $roundId);
 
@@ -242,8 +245,14 @@ readonly final class RoundRegistrations
             $registrations->find($roundId)?->giveBack();
 
             if ($entry !== null) {
-                $this->deleteEntry($entry);
+                $entries[] = $entry;
             }
+        }
+
+        $this->teammateLeft->leaves($participant, $entries);
+
+        foreach ($entries as $entry) {
+            $this->deleteEntry($entry);
         }
 
         return true;
@@ -768,6 +777,54 @@ readonly final class RoundRegistrations
 
         // Whether the old row is still used is asked of the database next (CompetitionSelfJoin)
         $this->entityManager->flush();
+    }
+
+    /**
+     * The places in rounds that have begun go along when somebody takes over another name (RoundsGoingAlong), and with each
+     * what is noted of it: that they asked for it, that they are here, and the payment that pays for it. Called before the
+     * entries change hands.
+     *
+     * @param list<string> $roundIds
+     */
+    public function movePlacesOfBegunRounds(CompetitionParticipant $from, CompetitionParticipant $to, array $roundIds): void
+    {
+        if ($from->competition->takesRegistrationsByRound() === false) {
+            return;
+        }
+
+        $theirs = $this->getRoundRegistrations->ofParticipant($from->competition->id->toString(), $from->id->toString());
+        $old = $this->registrationsOf($from);
+        $new = $this->registrationsOf($to);
+        $payments = [];
+
+        foreach ($roundIds as $roundId) {
+            $round = $this->round($roundId);
+            $noted = $old->find($roundId);
+            $payment = ($theirs->rounds[$roundId] ?? null)?->payment;
+
+            if ($noted !== null) {
+                $new->of($round)->takeOver($noted);
+            }
+
+            if ($payment === null) {
+                continue;
+            }
+
+            $payments[] = $payment;
+
+            if ($new->of($round)->paidAt === null) {
+                $new->of($round)->pay($payment->paidAt);
+            } else {
+                // Paid for on both rows: two payments
+                $new->payWithoutRound($payment->paidAt);
+            }
+        }
+
+        $old->takePaymentsBack($payments);
+
+        if ($to->registrationStatus === RegistrationStatus::Waitlisted) {
+            $to->promoteFromWaitlist();
+        }
     }
 
     /**

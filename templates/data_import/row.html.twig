@@ -111,7 +111,9 @@
                 {% endfor %}
 
                 <p class="fs-sm text-muted">{{ 'data_import.row.empty_hint'|trans }}</p>
+                {% set wrong_fields = fields|filter(field => field.error is not null) %}
                 {{ include('form/_end.html.twig', {
+                    wrong: wrong_fields is empty ? null : {count: wrong_fields|length, first: 'row-field-' ~ (wrong_fields|first).field, all_empty: false},
                     main: 'data_import.row.save'|trans,
                     main_attributes: {name: 'action', value: 'save', 'data-testid': 'import-row-save'},
                     second: has_next|default(false) ? {words: 'data_import.row.save_next'|trans, attributes: {name: 'action', value: 'save_next', 'data-testid': 'import-row-save-next'}} : null,

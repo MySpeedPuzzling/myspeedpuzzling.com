@@ -1,0 +1,13 @@
+{% extends 'registration_questions/_layout.html.twig' %}
+
+{# The questions as people see them (PreviewRegistrationQuestionsController): `questions` (RegistrationQuestionForm, null = nothing is asked yet). No form around them: nothing is sent #}
+
+{% set page_title = 'registration_question.settings.preview'|trans %}
+
+{% block event_content %}
+    <div class="mng-narrow">
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: (questions ? 'registration_question.preview.help' : 'registration_question.preview.nothing')|trans}, with_context: false) }}
+        {% if questions %}<div data-question-preview>{{ include('_registration_questions.html.twig', {form: questions, explains_star: true}, with_context: false) }}</div>{% endif %}
+        <a href="{{ path('manage_competition_registration', {competitionId: competition.id}) }}#registration-own-questions" class="btn btn-outline-secondary web-back">{{ 'registration_question.preview.back'|trans }}</a>
+    </div>
+{% endblock %}

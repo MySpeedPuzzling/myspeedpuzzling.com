@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\BorrowRequest;
 
 use SpeedPuzzling\Web\Results\BorrowCandidate;
 use SpeedPuzzling\Web\Results\BorrowPlan;
+use SpeedPuzzling\Web\Results\OrganizationBorrowCandidate;
 
 /**
  * "Ask the fewest people for the most puzzles" (docs/features/wishlist-availability.md): a greedy cover. First whoever
@@ -45,6 +46,48 @@ final readonly class BorrowPlanBuilder
             $names[$candidate->ownerId] = mb_strtolower($candidate->ownerDisplayName());
         }
 
+        $plan = $this->fewest($ownedBy, $names);
+        $assigned = [];
+
+        foreach ($plan as $puzzleIdsOfOwner) {
+            $assigned += array_fill_keys($puzzleIdsOfOwner, true);
+        }
+
+        return new BorrowPlan(
+            puzzlesByOwner: $plan,
+            unassigned: array_map(strval(...), array_keys(array_diff_key($puzzles, $assigned))),
+        );
+    }
+
+    /**
+     * The same for organizations: the fewest of them for the puzzles no person can lend
+     * (docs/features/collections/organization-collections.md O31)
+     *
+     * @param list<OrganizationBorrowCandidate> $candidates
+     * @return array<string, list<string>> organization id => puzzle ids, in pick order
+     */
+    public function planOrganizations(array $candidates): array
+    {
+        $ownedBy = [];
+        $names = [];
+
+        foreach ($candidates as $candidate) {
+            if ($candidate->lentOut === false) {
+                $ownedBy[$candidate->organizationId][$candidate->puzzleId] = true;
+                $names[$candidate->organizationId] = mb_strtolower($candidate->organizationName);
+            }
+        }
+
+        return $this->fewest($ownedBy, $names);
+    }
+
+    /**
+     * @param array<string, array<string, true>> $ownedBy
+     * @param array<string, string> $names
+     * @return array<string, list<string>>
+     */
+    private function fewest(array $ownedBy, array $names): array
+    {
         $remaining = [];
 
         foreach ($ownedBy as $owned) {
@@ -75,16 +118,7 @@ final readonly class BorrowPlanBuilder
             unset($ownedBy[$best]);
         }
 
-        $assigned = [];
-
-        foreach ($plan as $puzzleIdsOfOwner) {
-            $assigned += array_fill_keys($puzzleIdsOfOwner, true);
-        }
-
-        return new BorrowPlan(
-            puzzlesByOwner: $plan,
-            unassigned: array_map(strval(...), array_keys(array_diff_key($puzzles, $assigned))),
-        );
+        return $plan;
     }
 
     /**

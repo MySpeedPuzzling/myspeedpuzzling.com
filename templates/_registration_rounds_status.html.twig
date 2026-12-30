@@ -1,7 +1,7 @@
 {# Where somebody stands who registered: their rounds ahead, what is to pay, the rounds that are over - the event's card and
    the page of a registration without an account. Variables: choice (RoundChoice), registration (EventRegistration),
    paid_ahead (their payment waits for a round),
-   teams and on_page ("Your registration": whom they play with, what only the organisers change; with every round over it is there to read them). #}
+   teams (whom they play with), on_page ("Your registration": what only the organisers change; with every round over it is there to read them). #}
 {% set ahead = choice.mine|filter(mine => choice.rounds[mine.roundId].isAhead) %}
 {% set over = choice.mine|filter(mine => not choice.rounds[mine.roundId].isAhead) %}
 {% if ahead is empty and over is empty %}
@@ -18,7 +18,7 @@
     <div class="grey-tile small mb-2" data-round-owed>
         <strong>{{ 'round_registration.card.to_pay'|trans({'%rounds%': owed|join(', ')}) }}</strong>
         {% if registration.paymentInstructions %}
-            <div class="mt-1 text-break" data-registration-payment-instructions>{{ 'competition_registration.card.payment_instructions'|trans }}<br>{{ registration.paymentInstructions|chat_links(new_tab: true)|nl2br }}</div>
+            <p class="mt-1 mb-0 text-break" data-registration-payment-instructions>{{ 'competition_registration.card.payment_instructions'|trans }}<br>{{ registration.paymentInstructions|chat_links(new_tab: true)|nl2br }}</p>
         {% endif %}
     </div>
     <p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>

@@ -106,8 +106,8 @@ final class CollectionDetailController extends AbstractController
             // docs/features/collections/organization-collections.md: the team's own line about its librarians; a librarian is
             // told they are one, never who else is
             'librarian_count' => $facts->isTeam ? count($this->getCollectionLibrarians->ofCollection($collectionId)) : 0,
-            // The way to the page "Lending", with how many requests wait - for the team alone
-            'lending_waiting' => $facts->isTeam && $organizationId !== null && $viewerId !== null ? $this->getOrganizationAsks->waitingFor($organizationId, $viewerId) : null,
+            // The way to the page "Lending", with how many requests wait - for the team, and a librarian who answers them (null = not)
+            'lending_waiting' => $facts->looksAfter && $organizationId !== null && $viewerId !== null ? $this->getOrganizationAsks->waitingFor($organizationId, $viewerId, $facts->isTeam === false) : null,
             // Lent from here and taken off since: no card shows them, their return is recorded below the list
             'lent_off_the_list' => $facts->looksAfter && $organizationId !== null
                 ? $this->getOrganizationCollectionLoans->takenOffWhileOut($organizationId, $collectionId, ResolveCollectionRows::librarianId($opened, $facts->isTeam))

@@ -12,9 +12,10 @@ import {
     saveFailureKind,
 } from '../photo_readability.js';
 import { addNoticeActions, createNotice } from '../notice.js';
+import { moveIntoSight } from '../first_wrong_field.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { progressLine } from '../progress_line.js';
-import { showDropIcon } from '../photo_drop_area.js';
+import { showDropIcon, showDropWords } from '../photo_drop_area.js';
 import { onlySetAside } from '../form_set_aside.js';
 
 /**
@@ -618,7 +619,7 @@ export default class extends Controller {
 
         const message = area.querySelector('.file-drop-message');
         if (message && this.dropFileTextValue !== '') {
-            message.textContent = this.dropFileTextValue;
+            showDropWords(message, this.dropFileTextValue);
         }
 
         area.querySelector('.file-drop-edit-btn')?.remove();
@@ -1157,7 +1158,8 @@ export default class extends Controller {
             return false;
         }
 
-        removed.closest('.file-drop-area')?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+        const area = removed.closest('.file-drop-area');
+        area && moveIntoSight(area);
 
         return true;
     }
@@ -1178,7 +1180,7 @@ export default class extends Controller {
 
             const message = area.querySelector('.file-drop-message');
             if (message && this.dropFileTextValue !== '') {
-                message.textContent = this.dropFileTextValue;
+                showDropWords(message, this.dropFileTextValue);
             }
 
             area.querySelector('.file-drop-edit-btn')?.remove();

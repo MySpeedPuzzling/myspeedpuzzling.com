@@ -22,7 +22,6 @@ final class LabelGuardTest extends TestCase
     )#x';
 
     private const string COUNT = 'a number on a button or beside the word it counts';
-    private const string EXAMPLE = 'a picture that shows how to do it right: wrong, all right, perfect';
     private const string LEVEL = 'a level of difficulty or skill in its own colour';
 
     /** @var array<string, array{int, string}> template => [how many, why it is not a label] */
@@ -34,7 +33,6 @@ final class LabelGuardTest extends TestCase
         'messaging/conversation_detail.html.twig' => [1, self::COUNT],
         'methodology/index.html.twig' => [1, self::LEVEL],
         'moderators/guide.html.twig' => [4, 'examples in the guide'],
-        'puzzle/_photo_help.html.twig' => [3, self::EXAMPLE],
         'puzzle_intelligence/_macros.html.twig' => [2, self::LEVEL],
     ];
 

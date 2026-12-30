@@ -3194,8 +3194,10 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 ## Official round results (`docs/features/competitions-management/official-results.md`)
 
-- [ ] Your official times: add several solo times at once (step 2), pairs and teams after a count (step 3), the card on a league's
-  public page across its events (step 4)
+- [ ] Your official times: pairs and teams in the ticks too, after a count (step 3), the card on a league's public page across its
+  events (step 4)
+- [ ] "Add to my profile" on a round whose day is not known fills in the first day of its week as the day of the solve
+  (`OfficialEntryTimePrefill`): the form could leave the day empty and ask
 - [ ] After 28 February 2027: "Your official times" (card, list, landing, the line at the top of a round's page) at online events too: the
   online checks of `OwnOfficialTimes` and `online_event` of the two round results controllers go
 - [ ] After 28 February 2027: "Hidden for now" in the place of "Add to my profile" on the rounds of online events too: `is_online` in

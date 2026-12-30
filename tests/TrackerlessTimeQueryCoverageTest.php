@@ -168,6 +168,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetProfileNumbers.php' => self::OWN,
         'Query/GetProfilePeople.php' => self::MEMBERS,
         'Query/GetProfileCardFacts.php' => self::SOLO,
+        'Query/GetOwnResultsOnPuzzles.php' => 'The player\'s own results, and on purpose the event\'s imported ones nobody has claimed: one with the same time is probably theirs, so it is not added a second time without a question ("Your official times"). Nothing of them is shown.',
         'Query/OfficialEntryProfileStates.php' => self::OWN,
         'Query/GetPuzzleIdsForSitemap.php' => self::BACKGROUND,
         'Query/GetPuzzleMergeReviewQueue.php' => self::ADMIN,

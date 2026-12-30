@@ -1,0 +1,40 @@
+{#
+    One of the player's official times that is saved together with others: the shared tick (form/_choice.html.twig), its whole
+    line is the target; under it "It was my first try", only while it is ticked, and the way to the add form.
+    Variables: time (OwnOfficialTime), reference (CompetitionReference), competition_id, position, checked (bool)
+#}
+{% set tick_id = 'own-official-time-' ~ position %}
+<li data-own-official-time="{{ time.entryRef }}" data-state="{{ time.state.value }}" data-own-times-together-target="row">
+    {% embed 'form/_choice.html.twig' with {
+        id: tick_id,
+        name: 'times[]',
+        value: time.choice.toString,
+        checked: checked,
+        input_attributes: {'data-own-times-together-target': 'time', 'data-key': time.choice.key, 'data-action': 'own-times-together#timeTicked', autocomplete: 'off'},
+        class: 'own-time-tick',
+        label_class: 'text-break',
+        time: time,
+        reference: reference,
+        position: position,
+    } only %}
+        {% block words %}{{ time.puzzleName }}{% endblock %}
+        {% block more %}
+            {{ include('puzzle/_row_picture.html.twig', {puzzle_id: time.puzzleId, name: time.puzzleName, brand: time.manufacturerName, image: time.puzzleImage, ratio: time.puzzleImageRatio, statuses: null, with_difficulty: false, small: true, position: position, href: path('puzzle_detail', {puzzleId: time.puzzleId})}, with_context = false) }}
+            <span class="puzzle-row-time">{{ include('own_official_times/_result.html.twig', {time: time}, with_context = false) }}</span>
+            <div class="own-time-tick-facts">{{ include('own_official_times/_row_facts.html.twig', {time: time, reference: reference}, with_context = false) }}</div>
+        {% endblock %}
+    {% endembed %}
+    <div class="field-inside field-inside--chosen own-time-first-try">
+        {% embed 'form/_choice.html.twig' with {
+            id: tick_id ~ '-first-try',
+            name: 'first_tries[]',
+            value: time.choice.key,
+            pill: 'first_try',
+            input_attributes: {'data-own-times-together-target': 'firstTry', 'data-action': 'own-times-together#firstTryTicked', autocomplete: 'off'},
+            name_of_puzzle: time.puzzleName,
+        } only %}
+            {% block words %}{{ 'round_results.official.own.first_try'|trans }}<span class="visually-hidden"> – {{ name_of_puzzle }}</span>{% endblock %}
+        {% endembed %}
+    </div>
+    <a class="own-time-form-link{{ is_android() ? ' own-time-form-link--android' }}" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: time.puzzleId, competition: competition_id, official_entry: time.entryRef}|merge(time.roundPuzzleId is not null ? {round_puzzle: time.roundPuzzleId} : {})) }}" data-official-add-to-profile><span>{{ 'round_results.official.own.add_with_form'|trans }}</span><span class="visually-hidden"> – {{ time.puzzleName }}</span></a>
+</li>

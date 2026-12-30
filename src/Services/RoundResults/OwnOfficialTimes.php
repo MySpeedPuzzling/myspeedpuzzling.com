@@ -52,7 +52,7 @@ readonly final class OwnOfficialTimes
      */
     public function ofCompetition(string $competitionId, string $viewerPlayerId): null|OwnOfficialTimesOfEvent
     {
-        if ($this->isCompetitionPubliclyVisible->check($competitionId) === false || EventIsOnline::of($this->competitionRepository->get($competitionId))) {
+        if ($this->hasList($competitionId) === false) {
             return null;
         }
 
@@ -63,6 +63,11 @@ readonly final class OwnOfficialTimes
         }
 
         return $this->ofEvent($event, array_values($this->getEditionRounds->forCompetition($competitionId)), $viewerPlayerId);
+    }
+
+    public function hasList(string $competitionId): bool
+    {
+        return $this->isCompetitionPubliclyVisible->check($competitionId) && EventIsOnline::of($this->competitionRepository->get($competitionId)) === false;
     }
 
     /**

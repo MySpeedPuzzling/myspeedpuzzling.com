@@ -37,9 +37,10 @@ readonly final class NotifyWhenPuzzleSolved
     {
         $solvingTime = $this->puzzleSolvingTimeRepository->get($event->puzzleSolvingTimeId->toString());
 
-        // A backlog marked as solved in one go is no news: no bell, no push (docs/features/collections/bulk-actions.md
-        // "Mark as solved") - it counts everywhere else
-        if ($solvingTime->createdVia === SolvingTimeSource::Bulk) {
+        // Several saved in one go: no bell, no push for each. A backlog marked as solved (docs/features/collections/bulk-actions.md
+        // "Mark as solved") is no news at all, official times of an event (official-results.md "Several at once") still
+        // come to the feed - both count everywhere else
+        if ($solvingTime->createdVia === SolvingTimeSource::Bulk || $solvingTime->createdVia === SolvingTimeSource::OfficialEntry) {
             return;
         }
 

@@ -362,6 +362,30 @@ A round whose results are published leads its public page (`event_round_results`
     goes there) and an online one; `private, no-store`, `noindex`. The card costs a guest, somebody not connected and an
     event without published results no statement; a connected player up to four (own entries of the solo rounds, of the
     pair/team rounds, their times in those rounds, their results on those puzzles). `OwnOfficialTimesTest`.
+- **Several at once** (the same page, `add_own_official_times`, 2026-12): with two times or more that raise no question the list
+  begins with one form: a row per time, ticked from the start, and one button "Add these 9 times" above them (once more below more
+  than five). Why: a weekly league leaves a player with a dozen results, and each cost a visit to the add form.
+  - **Who has a tick** is one rule, `OfficialTimesSavedTogether`, asked by the page and again by the handler: a time of a single
+    person that "Add to my profile" would save without the add form asking anything. No tick, only its own button, for: a pair or
+    team, any result of the player on that puzzle (alone or with others, of any day, waiting to be shown too), an imported
+    result nobody has claimed with the same time, a pace the form asks about (`SuspiciousTimeFormCheck`), two official times on one
+    puzzle, a round whose day is not known (`round.day_known`: the day would be the question). Those rows stand under "One by
+    one"; the page never says why.
+  - **First try is off**: the site cannot know it, and a wrong one counts in the statistics. "1st try" per ticked row, one tick for
+    all from three rows on.
+  - **Each row is its own message** (`AddOfficialTimeToProfile`, sent one after the other by `SaveOfficialTimesTogether`, 20 at most):
+    its own transaction and lock (player + puzzle), everything read again, and written by the add form's own message
+    (`AddPuzzleSolvingTime` / `AddUnfinishedPuzzleSolvingTime`) with what the pre-filled form would hold. A refused row takes none of the
+    others back. Never dispatch it inside another handler: the lock would be let go before the outer commit.
+  - **The browser sends the result the player saw** (`OfficialTimeChoice`): corrected by the organiser meanwhile, it is not saved. A
+    second tap waits for the lock, finds the time on the profile and counts it as added.
+  - The answer is a redirect to the list; what was added is carried by the session and said once, above the rows. The list is a
+    frame that brings those words into view when they are not (`autoscroll`, the lower button). The added rows stay where they stood as
+    "On your profile", a refused one stands first under "One by one", "Show me" beside those words leads to it.
+  - **Source `official_entry`** (`SolvingTimeSource`): news in the feed like any result, but no bell to followers for each (twenty at once);
+    left out of Night Owl and the hours chart, because the moment of saving says nothing about the hour of the solve.
+  - Without the script the button says "Add the chosen times" and the server takes the first 20. The ticks live in
+    `sessionStorage` while the tab is open. `OfficialTimesSavedTogetherTest`, `OwnTimesTogetherScriptTest`.
 - **Event and edition pages**: `CompetitionEvent::$hasPublishedOfficialResults` (an EXISTS in `GetCompetitionEvents::byId()`,
   the statement every competition page runs anyway) turns on the official counts in `CountCompetitionResults::forCompetition()`
   / `perRound()` - folded into their existing statements, so even an event with official results pays no extra

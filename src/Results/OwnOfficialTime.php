@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\OfficialEntryProfileState;
+use SpeedPuzzling\Web\Value\OfficialTimeChoice;
 
 /**
  * One official result of the signed-in player and what it offers them (OfficialEntryProfileStates) - a round's result, or
@@ -37,6 +38,8 @@ readonly final class OwnOfficialTime
         public array $partners,
         // A result of theirs that may be this very solve, linked to no event: linking it comes before adding this one
         public null|LooseSolvingTime $maybeTheSame = null,
+        // Saved together with others, without the add form: nothing about it is a question (OfficialTimesSavedTogether)
+        public bool $canBeSavedTogether = false,
     ) {
     }
 
@@ -92,23 +95,22 @@ readonly final class OwnOfficialTime
 
     public function withMaybeTheSame(LooseSolvingTime $loose): self
     {
-        return new self(
-            round: $this->round,
+        return clone($this, ['maybeTheSame' => $loose]);
+    }
+
+    public function savedTogether(): self
+    {
+        return clone($this, ['canBeSavedTogether' => true]);
+    }
+
+    public function choice(): OfficialTimeChoice
+    {
+        return new OfficialTimeChoice(
             entryRef: $this->entryRef,
-            state: $this->state,
-            puzzleId: $this->puzzleId,
-            puzzleName: $this->puzzleName,
-            manufacturerName: $this->manufacturerName,
-            puzzleImage: $this->puzzleImage,
-            puzzleImageRatio: $this->puzzleImageRatio,
-            piecesCount: $this->piecesCount,
+            roundPuzzleId: $this->roundPuzzleId !== null ? strtolower($this->roundPuzzleId) : null,
+            puzzleId: strtolower($this->puzzleId),
             seconds: $this->seconds,
             piecesPlaced: $this->piecesPlaced,
-            roundPuzzleId: $this->roundPuzzleId,
-            linkableTimeId: $this->linkableTimeId,
-            teamName: $this->teamName,
-            partners: $this->partners,
-            maybeTheSame: $loose,
         );
     }
 

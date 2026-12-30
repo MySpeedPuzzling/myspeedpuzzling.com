@@ -26,4 +26,9 @@ enum SolvingTimeSource: string
     // venue-parts.md §1 "The result goes to the profile", AddOnlineResultToProfile) - otherwise an ordinary add: feed,
     // followers' bell, XP and achievements as always
     case OnlineRound = 'online_round';
+    // Official times the player ticked on "Your official times" and saved together (docs/features/competitions-management/
+    // official-results.md "Several at once"). The day is the round's and the result is news like any other, but it is
+    // logged long after the solve and ten at a time - so `tracked_at` is no solve moment (no hour), and followers get no bell.
+    // One added through the form is `form`
+    case OfficialEntry = 'official_entry';
 }

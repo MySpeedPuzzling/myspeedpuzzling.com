@@ -338,7 +338,7 @@ ago" for a result solved today. Readers that take its **hour**:
 
 | Reader | What it does with an import |
 |---|---|
-| Night Owl - `AchievementSqlRules::IS_NIGHT_OWL_RESULT` (`GetPlayerStatsSnapshot`, `AchievementFirstMetDates`) | **Left out** (`created_via IS DISTINCT FROM 'spreadsheet_import'`) |
+| Night Owl - `AchievementSqlRules::IS_NIGHT_OWL_RESULT` (`GetPlayerStatsSnapshot`, `AchievementFirstMetDates`) | **Left out** (`created_via NOT IN ('spreadsheet_import', 'bulk', 'official_entry')`, results without a source count) |
 | The hour-of-day chart - `GetPlayerActivityCalendar::hourOfDayBucketsInMonth()` | **Left out** - every import would be a noon peak |
 | Insights "when you logged" - `InsightsRowsPreparer` (`InsightsSoloResult::$fromSpreadsheetImport`) | **Left out** of the time of day; the result itself counts |
 

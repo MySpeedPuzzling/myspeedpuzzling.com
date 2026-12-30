@@ -1,6 +1,6 @@
 # Stopwatch and competitions on the lock screen (apps 1.6.0) - plan
 
-Jan, 2026-12-30: "i would definitely love it and it would add another benefit for having app installed vs web cant offer this".
+Decided on 2026-12-30: something the installed app can offer and the website cannot.
 **Nothing is built yet.** The look is drawn and waits for Jan's yes; the parts and the switches below are decided.
 
 ## What Jan decided (2026-12-30)
@@ -31,7 +31,8 @@ defaults are proposed.
 | Group | Switch | Default |
 |---|---|---|
 | On the lock screen (apps only) | Running stopwatch / My competitions / My best time next to the clock | on |
-| Notifications | My round starts soon (15 minutes) / My event is tomorrow, or something changed / I got a place from the waiting list / Stopwatch still running after 12 hours / A puzzle from my wishlist is on offer (one a day at most) / My monthly recap / A year ago today (one a week at most) | on |
+| Notifications people would miss | My round starts soon (15 minutes) / My event is tomorrow, or something changed / I got a place from the waiting list / Stopwatch still running after 12 hours | on |
+| Notifications that are nice to have | A puzzle from my wishlist is on offer (one a day at most) / My monthly recap / A year ago today (one a week at most) | **off**, offered once where they fit: every new kind is one more source of noise |
 | With other people | Others can start a stopwatch with me (never somebody I blocked) | on |
 | With other people | Friends can see me at a competition and cheer / Show what I offer at events I go to | **off**: others learn something about the person |
 
@@ -48,7 +49,7 @@ iOS 18. At most 4 KB of data. The clock counts by itself, without a push.
 standard style with a chip at the top, which can show a chronometer; no layout of our own. Only for something in progress that the person
 started, or that is about to begin. Older Android: the ordinary ongoing notification with a running clock.
 
-Production, 90 days: half of the finished stopwatches took 63 minutes or less from the start to the last stop, 95.5 % less than 8 hours.
+Most stopwatches end well within 8 hours.
 
 ## To keep in mind when building
 

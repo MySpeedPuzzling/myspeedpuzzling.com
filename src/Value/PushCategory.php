@@ -132,8 +132,12 @@ enum PushCategory: string
             NotificationType::PuzzleMergeRequestRejected,
             NotificationType::PuzzleBoxChangeApproved,
             NotificationType::PuzzleBoxChangeDeclined,
-            // In-app only - PushComposer composes no push for it
+            NotificationType::PuzzleBoxSuggestionConfirmed,
+            NotificationType::PuzzleBoxSuggestionSeparate,
+            NotificationType::PuzzleBoxSuggestionSamePuzzle,
+            // In-app only - PushComposer composes no push for these two
             NotificationType::PuzzleBoxChangeClosed,
+            NotificationType::PuzzleBoxSuggestionClosed,
             NotificationType::ModeratorRoleGranted,
             NotificationType::ModeratorRoleRevoked,
             NotificationType::ModeratorInvitationReceived => self::Catalogue,

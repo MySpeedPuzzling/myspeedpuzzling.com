@@ -37,9 +37,10 @@ final class PushComposerTest extends KernelTestCase
     public static function typesAndLocales(): iterable
     {
         foreach (NotificationType::cases() as $type) {
-            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleChangeRequestAlreadyApplied || $type === NotificationType::PuzzleBoxChangeClosed || $type === NotificationType::TeammateLeft) {
+            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleChangeRequestAlreadyApplied || $type === NotificationType::PuzzleBoxChangeClosed || $type === NotificationType::PuzzleBoxSuggestionClosed || $type === NotificationType::TeammateLeft) {
                 // In-app only (testARecordingToCheckIsNeverPushed, testEventCommunityPhotosAreNeverPushed, testAHelpfulMarkIsNeverPushed,
-                // testSomebodyWhoLeftThePairIsNeverPushed, testASuggestionThePuzzleHasAlreadyIsNeverPushed, PuzzleBoxChangeReviewTest::testWhatClosesByItselfIsAQuietLine)
+                // testSomebodyWhoLeftThePairIsNeverPushed, testASuggestionThePuzzleHasAlreadyIsNeverPushed, PuzzleBoxChangeReviewTest::testWhatClosesByItselfIsAQuietLine,
+                // PuzzleBoxSuggestionNewsTest::testACardThatClosesByItself)
                 continue;
             }
 

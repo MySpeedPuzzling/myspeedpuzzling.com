@@ -477,6 +477,8 @@ function createCustomIndexes(): void
         'target_hidden_result_id' => 'idx_bf5476ca6855ce5',
         // Answers to a box's "Suggest a change" (Version20261229153749, docs/features/multi-box/README.md)
         'target_box_change_request_id' => 'idx_bf5476ca9694bb59',
+        // Answers to "Same box" (Version20261230170803)
+        'target_box_suggestion_id' => 'idx_bf5476caca6cb217',
     ];
 
     foreach ($notificationPartialIndexes as $column => $replacedIndex) {

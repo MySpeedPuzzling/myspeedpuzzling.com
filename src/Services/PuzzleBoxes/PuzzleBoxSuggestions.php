@@ -6,16 +6,19 @@ namespace SpeedPuzzling\Web\Services\PuzzleBoxes;
 
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleBoxSuggestion;
 use SpeedPuzzling\Web\Entity\PuzzleBoxSuggestionVoice;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
 use SpeedPuzzling\Web\Repository\ModerationEscalationRepository;
+use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxSuggestionRepository;
 use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionSource;
 
 /**
@@ -30,7 +33,35 @@ readonly final class PuzzleBoxSuggestions
         private ModerationEscalationRepository $moderationEscalationRepository,
         private ModerationEscalationGuard $moderationEscalationGuard,
         private ClockInterface $clock,
+        private NotificationRepository $notificationRepository,
     ) {
+    }
+
+    /**
+     * Everybody with a voice on the card hears its answer once, except whoever decided it. "Left out of another box" is the
+     * voice of the moderator who made that box, not of somebody who suggested anything.
+     *
+     * @param null|Player $by Null = closed by itself
+     * @param null|Player $toldAlready Hears it as the answer to a report of their own
+     */
+    public function tellWhoSuggested(PuzzleBoxSuggestion $suggestion, NotificationType $type, null|Player $by = null, null|Player $toldAlready = null): void
+    {
+        $told = [$by?->id->toString(), $toldAlready?->id->toString()];
+
+        foreach ($this->repository->voicesOf($suggestion) as $voice) {
+            if ($voice->player === null || $voice->source === PuzzleBoxSuggestionSource::LeftOut || in_array($voice->player->id->toString(), $told, true)) {
+                continue;
+            }
+
+            $told[] = $voice->player->id->toString();
+            $this->notificationRepository->save(new Notification(
+                id: Uuid::uuid7(),
+                player: $voice->player,
+                type: $type,
+                notifiedAt: $this->clock->now(),
+                targetBoxSuggestion: $suggestion,
+            ));
+        }
     }
 
     /**

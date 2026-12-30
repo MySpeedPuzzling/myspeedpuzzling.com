@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\MergeRequestAnsweredByBox;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxSuggestions;
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -68,11 +69,14 @@ readonly final class AnswerPuzzleBoxesSeparateHandler
         // Only now: a refused answer leaves the card as it was
         $suggestion->decide(PuzzleBoxSuggestionStatus::SeparateBoxes, $this->clock->now(), $moderator->id);
 
-        return $this->mergeRequestAnsweredByBox->close(
+        $closedRequest = $this->mergeRequestAnsweredByBox->close(
             $message->mergeRequestId,
             $puzzleIds,
             $moderator,
             'These are different puzzles, each in a box of its own - the brand printed the same barcode on them.',
         );
+        $this->suggestions->tellWhoSuggested($suggestion, NotificationType::PuzzleBoxSuggestionSeparate, by: $moderator, toldAlready: $closedRequest?->reporter);
+
+        return $closedRequest !== null;
     }
 }

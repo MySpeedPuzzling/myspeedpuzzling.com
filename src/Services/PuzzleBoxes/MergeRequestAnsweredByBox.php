@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\PuzzleBoxes;
 
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\PuzzleMergeRequest;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestNotFound;
 use SpeedPuzzling\Web\Message\RejectPuzzleMergeRequest;
@@ -33,30 +34,30 @@ readonly final class MergeRequestAnsweredByBox
 
     /**
      * @param list<string> $answeredPuzzleIds Lower case
-     * @return bool False = it still waits (or was decided meanwhile, or is with the team)
+     * @return null|PuzzleMergeRequest The one closed now. Null = it still waits (or was decided meanwhile, or is with the team)
      */
-    public function close(null|string $mergeRequestId, array $answeredPuzzleIds, Player $moderator, string $reason): bool
+    public function close(null|string $mergeRequestId, array $answeredPuzzleIds, Player $moderator, string $reason): null|PuzzleMergeRequest
     {
         if ($mergeRequestId === null || Uuid::isValid($mergeRequestId) === false) {
-            return false;
+            return null;
         }
 
         try {
             $mergeRequest = $this->mergeRequestRepository->get($mergeRequestId);
             $this->moderationEscalationGuard->assertDecidable(EscalationSubject::MergeRequest, $mergeRequestId, $moderator);
         } catch (PuzzleMergeRequestNotFound | ModerationItemWithTheTeam) {
-            return false;
+            return null;
         }
 
         $reported = $mergeRequest->reportedDuplicatePuzzleIds;
         $current = MergeRequestPuzzles::resolve($reported, $this->getCurrentPuzzleIds->of($reported))->currentIds();
 
         if ($mergeRequest->status !== PuzzleReportStatus::Pending || $current === [] || array_diff($current, $answeredPuzzleIds) !== []) {
-            return false;
+            return null;
         }
 
         $this->messageBus->dispatch(new RejectPuzzleMergeRequest($mergeRequestId, $moderator->id->toString(), $reason));
 
-        return true;
+        return $mergeRequest;
     }
 }

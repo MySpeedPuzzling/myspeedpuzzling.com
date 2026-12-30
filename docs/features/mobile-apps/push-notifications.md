@@ -17,7 +17,7 @@ and its body is the message text, like any messenger (no "says:").
 | `marketplace` | lending (`Puzzle*`), `RateYourTransaction`, borrow and listing requests | on |
 | `together` | partner finder, guest links, pair/team renamed, group time edited | on |
 | `events` | official results, event result claims, participant linking, spreadsheet imports, unlisted puzzles found, "Your time-lapse is ready" (`OnlineTimelapseReady`) | on |
-| `catalogue` | change/merge request decided, moderator role / invitation | on |
+| `catalogue` | change/merge request decided, change of a box decided, "Same box" answered, moderator role / invitation | on |
 | `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications; opens the list of times) and "added your shared result" for a partner who follows them (`TimeAddedWithYou`, the same words and switch; opens the bell) | **off** |
 
 The switches live in the "On this phone" section of **Notification settings** (`push_notification_settings`,
@@ -65,7 +65,7 @@ dies after the commit leaves the job to come again, and rows of it pushed alread
 **Decisions come together** (Jan, 2026-12-30: "for many to be just grouped notification"): a moderator goes through many
 suggestions in a row, each its own save, and every one buzzed the phone (30 days before: 57 times 10 or more within an hour for
 one player, 293 the most). For the types of `NotificationType::isCatalogueDecision()` (a change, a duplicate report or a box
-approved or declined) `PushOnNotificationCreated` pushes nothing itself: it queues `PushCatalogueDecisions`, delayed by 10
+approved or declined, "Same box" answered) `PushOnNotificationCreated` pushes nothing itself: it queues `PushCatalogueDecisions`, delayed by 10
 minutes. When it comes and something was decided for the player since, it ends - the later one tells of both. The last one pushes
 for all unread ones since the player's previous push about decisions (24 hours at most): one = the text and the page of its bell
 row, several = "12 of your suggestions were approved" ("… were reviewed" once one was declined), opening the notifications. So a

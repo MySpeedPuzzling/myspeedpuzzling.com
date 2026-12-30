@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Value\NotificationList;
 use SpeedPuzzling\Web\Value\NotificationLook;
 use SpeedPuzzling\Web\Value\NotificationSection;
 use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 readonly final class GetNotifications
@@ -326,6 +327,9 @@ SQL;
         // Also an approved puzzle hidden by hand (PuzzleSecrecy does not call it secret): until 2026-12 the row showed its
         // brand only, naming it must not tell more than its own page does
         $puzzleIsSecret = '(' . PuzzleSecrecy::sqlSecret('puzzle') . ' OR (puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp))';
+        // Its name or its picture alone, whoever hid it: the rule of the box's page
+        $suggestedIsHidden = PuzzleArtists::sqlHidden('now_puzzle');
+        $insideIsHidden = PuzzleArtists::sqlHidden('inside_puzzle');
         $onlyOne = $notificationId !== null ? 'AND notification.id = :notificationId' : '';
         $onlyThese = $list === null ? '' : 'AND ' . $list->sql('notification.type');
         $firstOfTheLook = $look === null ? '' : self::firstOfTheLook();
@@ -514,7 +518,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     LEFT JOIN puzzle_solving_time ON notification.target_solving_time_id = puzzle_solving_time.id
     INNER JOIN puzzle ON puzzle.id = puzzle_solving_time.puzzle_id
@@ -700,7 +705,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN lent_puzzle_transfer lpt ON notification.target_transfer_id = lpt.id
     LEFT JOIN lent_puzzle lp ON lpt.lent_puzzle_id = lp.id
@@ -854,7 +860,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN puzzle_change_request pcr ON notification.target_change_request_id = pcr.id
     INNER JOIN puzzle ON pcr.puzzle_id = puzzle.id
@@ -998,7 +1005,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN puzzle_merge_request pmr ON notification.target_merge_request_id = pmr.id
     INNER JOIN puzzle source_puzzle ON pmr.source_puzzle_id = source_puzzle.id
@@ -1150,7 +1158,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN sold_swapped_item ssi ON notification.target_sold_swapped_item_id = ssi.id
     INNER JOIN puzzle ON ssi.puzzle_id = puzzle.id
@@ -1298,7 +1307,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN conversation conv ON notification.target_conversation_id = conv.id
     INNER JOIN player initiator ON conv.initiator_id = initiator.id
@@ -1444,7 +1454,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     -- … and the one about the reader's unlisted puzzles: it has no target either, and nothing of them is read here
     WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound')
@@ -1594,11 +1605,189 @@ SELECT * FROM (
             'reason', box_change.rejection_reason,
             'boxGone', box_change.outdated_reason = 'box_gone',
             'wentIn', box_change.went_in
-        ) AS box_change
+        ) AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN puzzle_box_change_request box_change ON notification.target_box_change_request_id = box_change.id
     LEFT JOIN puzzle_box ON puzzle_box.id = box_change.puzzle_box_id
     WHERE notification.target_box_change_request_id IS NOT NULL
+
+    UNION ALL
+
+    -- Answers to "Same box" (docs/features/multi-box/README.md "What whoever suggested it hears"): the card's puzzles and the
+    -- box most of them are in, both as they are now. A box whose page shows nothing has no name either (GetPuzzleBoxes)
+    SELECT
+        notification.id AS notification_id,
+        notification.notified_at,
+        notification.read_at,
+        notification.type AS notification_type,
+        -- Puzzle solving fields (NULL)
+        NULL::uuid AS target_player_id,
+        NULL::varchar AS target_player_name,
+        NULL::varchar AS target_player_code,
+        NULL::varchar AS target_player_country,
+        NULL::varchar AS target_player_avatar,
+        NULL::boolean AS target_player_is_private,
+        NULL::uuid AS puzzle_id,
+        NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
+        NULL::varchar AS manufacturer_name,
+        NULL::int AS pieces_count,
+        NULL::int AS time,
+        NULL::int AS pieces_placed,
+        NULL::int AS finished_later_seconds,
+        NULL::boolean AS first_attempt,
+        NULL::boolean AS unboxed,
+        NULL::varchar AS puzzle_image,
+        NULL::numeric AS puzzle_image_ratio,
+        NULL::varchar AS team_id,
+        NULL::varchar AS team_name,
+        NULL::uuid AS guest_link_request_id,
+        NULL::varchar AS guest_link_guest_name,
+        NULL::json AS players,
+        -- Lending fields (NULL)
+        NULL::uuid AS transfer_id,
+        NULL::varchar AS transfer_type,
+        NULL::uuid AS from_player_id,
+        NULL::varchar AS from_player_name,
+        NULL::varchar AS from_player_avatar,
+        NULL::uuid AS to_player_id,
+        NULL::varchar AS to_player_name,
+        NULL::varchar AS to_player_avatar,
+        NULL::uuid AS owner_player_id,
+        NULL::varchar AS owner_player_name,
+        NULL::uuid AS lending_puzzle_id,
+        NULL::varchar AS lending_puzzle_name,
+        NULL::varchar AS lending_puzzle_image,
+        NULL::numeric AS lending_puzzle_image_ratio,
+        NULL::varchar AS lending_manufacturer_name,
+        NULL::int AS lending_pieces_count,
+        -- Puzzle report fields (NULL)
+        NULL::uuid AS change_request_id,
+        NULL::uuid AS change_request_puzzle_id,
+        NULL::varchar AS change_request_puzzle_name,
+        NULL::varchar AS change_request_puzzle_image,
+        NULL::varchar AS change_request_rejection_reason,
+        NULL::uuid AS merge_request_id,
+        NULL::uuid AS merge_request_puzzle_id,
+        NULL::varchar AS merge_request_puzzle_name,
+        NULL::varchar AS merge_request_puzzle_image,
+        NULL::varchar AS merge_request_rejection_reason,
+        -- Rating notification fields (NULL)
+        NULL::uuid AS sold_swapped_item_id,
+        NULL::varchar AS rating_puzzle_name,
+        NULL::varchar AS rating_puzzle_image,
+        NULL::varchar AS rating_other_player_name,
+        NULL::uuid AS rating_other_player_id,
+        -- Conversation request fields (NULL)
+        NULL::uuid AS conversation_id,
+        NULL::uuid AS conversation_initiator_id,
+        NULL::varchar AS conversation_initiator_name,
+        NULL::varchar AS conversation_initiator_avatar,
+        NULL::boolean AS conversation_is_marketplace,
+        NULL::varchar AS conversation_puzzle_name,
+        NULL::varchar AS conversation_puzzle_image,
+        -- Official results fields (NULL)
+        NULL::uuid AS round_id,
+        NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
+        NULL::varchar AS round_slug,
+        NULL::varchar AS round_competition_name,
+        NULL::varchar AS round_competition_slug,
+        NULL::varchar AS round_series_slug,
+        -- Partner finder request fields (NULL)
+        NULL::uuid AS partner_request_id,
+        NULL::varchar AS partner_request_kind,
+        NULL::varchar AS partner_request_note,
+        NULL::boolean AS partner_request_replied,
+        NULL::varchar AS partner_competition_name,
+        NULL::varchar AS partner_competition_slug,
+        NULL::varchar AS partner_series_slug,
+        NULL::boolean AS partner_reader_listed,
+        -- Borrow request fields (NULL)
+        NULL::uuid AS borrow_request_id,
+        NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
+        NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
+        -- Listing request fields (NULL)
+        NULL::uuid AS listing_request_id,
+        NULL::int AS listing_items_total,
+        NULL::int AS listing_items_yes,
+        -- Spreadsheet import fields (NULL)
+        NULL::uuid AS import_id,
+        NULL::varchar AS import_file_name,
+        NULL::int AS import_rows_added,
+        NULL::int AS import_rows_already_yours,
+        NULL::int AS import_rows_not_added,
+        NULL::int AS import_results_taken_back,
+        NULL::varchar AS import_taken_back_reason,
+        -- Participant link fields (NULL)
+        NULL::uuid AS participant_link_competition_id,
+        NULL::varchar AS participant_link_competition_name,
+        NULL::varchar AS participant_link_competition_slug,
+        NULL::varchar AS participant_link_series_slug,
+        NULL::uuid AS participant_link_participant_id,
+        NULL::varchar AS participant_link_participant_name,
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change,
+        json_build_object(
+            'boxId', CASE WHEN one_box.is_shown THEN one_box.id END,
+            'boxName', CASE WHEN one_box.is_shown THEN one_box.name END,
+            'someLeftOut', COALESCE(one_box.held < on_card.puzzles_count, false),
+            'puzzleId', on_card.shown_ids[1],
+            'puzzleName', on_card.shown_names[1],
+            'puzzlesCount', on_card.puzzles_count
+        ) AS box_suggestion
+    FROM page notification
+    INNER JOIN puzzle_box_suggestion suggestion ON notification.target_box_suggestion_id = suggestion.id
+    CROSS JOIN LATERAL (
+        SELECT
+            COALESCE(array_agg(now_puzzle.id), '{}') AS puzzle_ids,
+            count(DISTINCT now_puzzle.id) AS puzzles_count,
+            array_agg(now_puzzle.id ORDER BY member.place) FILTER (WHERE NOT {$suggestedIsHidden}) AS shown_ids,
+            array_agg(now_puzzle.name ORDER BY member.place) FILTER (WHERE NOT {$suggestedIsHidden}) AS shown_names
+        FROM jsonb_array_elements_text(suggestion.puzzle_ids) WITH ORDINALITY AS member(id, place)
+        -- One merged since is the puzzle it was merged into (GetCurrentPuzzleIds)
+        LEFT JOIN puzzle_redirect merged ON merged.old_puzzle_id = member.id::uuid AND NOT EXISTS (SELECT 1 FROM puzzle old WHERE old.id = merged.old_puzzle_id)
+        INNER JOIN puzzle now_puzzle ON now_puzzle.id = COALESCE(merged.survivor_puzzle_id, member.id::uuid)
+    ) on_card
+    LEFT JOIN LATERAL (
+        SELECT
+            puzzle_box.id,
+            puzzle_box.name,
+            count(*) AS held,
+            (SELECT count(*) FROM puzzle_box_item inside INNER JOIN puzzle inside_puzzle ON inside_puzzle.id = inside.puzzle_id
+                WHERE inside.puzzle_box_id = puzzle_box.id AND inside_puzzle.approved AND NOT {$insideIsHidden}) > 1 AS is_shown
+        FROM puzzle_box_item held_item
+        INNER JOIN puzzle_box ON puzzle_box.id = held_item.puzzle_box_id
+        WHERE notification.type = 'PuzzleBoxSuggestionConfirmed' AND held_item.puzzle_id = ANY(on_card.puzzle_ids)
+        GROUP BY puzzle_box.id
+        ORDER BY count(*) DESC, puzzle_box.confirmed_at
+        LIMIT 1
+    ) one_box ON true
+    WHERE notification.target_box_suggestion_id IS NOT NULL
 
     UNION ALL
 
@@ -1739,7 +1928,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN hidden_result ON hidden_result.id = notification.target_hidden_result_id
     INNER JOIN puzzle ON puzzle.id = hidden_result.puzzle_id
@@ -1884,7 +2074,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN competition_round ON competition_round.id = notification.target_competition_round_id
     INNER JOIN competition ON competition.id = competition_round.competition_id
@@ -2030,7 +2221,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN puzzling_team ON puzzling_team.id = notification.target_puzzling_team_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -2175,7 +2367,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN guest_link_request ON guest_link_request.id = notification.target_guest_link_request_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -2322,7 +2515,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN partner_request ON partner_request.id = notification.target_partner_request_id
     INNER JOIN partner_listing ON partner_listing.id = partner_request.listing_id
@@ -2478,7 +2672,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN partner_listing ON partner_listing.id = notification.target_partner_listing_id
     INNER JOIN competition ON competition.id = partner_listing.competition_id
@@ -2632,7 +2827,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN borrow_request ON borrow_request.id = notification.target_borrow_request_id
     LEFT JOIN organization club ON club.id = borrow_request.organization_id
@@ -2785,7 +2981,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN listing_request ON listing_request.id = notification.target_listing_request_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -2938,7 +3135,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     LEFT JOIN data_import_batch import_batch ON import_batch.id = notification.target_data_import_batch_id
     LEFT JOIN data_import_undo import_undo ON import_undo.id = notification.target_data_import_undo_id
@@ -3103,7 +3301,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     LEFT JOIN participant_link_request ON participant_link_request.id = notification.target_participant_link_request_id
     INNER JOIN competition_participant ON competition_participant.id = COALESCE(participant_link_request.participant_id, notification.target_competition_participant_id)
@@ -3253,7 +3452,8 @@ SELECT * FROM (
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
         NULL::boolean AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN competition ON competition.id = notification.target_competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
@@ -3407,7 +3607,8 @@ SELECT * FROM (
                 INNER JOIN puzzle_qa_helpful qa_h ON qa_h.entry_id = qa_marked.id AND qa_h.player_id = qa_question.player_id
             WHERE qa_marked.question_id = qa_question.id AND qa_marked.deleted_at IS NULL
         ) AND (SELECT COUNT(qa_ans.id) FROM puzzle_qa_entry qa_ans WHERE qa_ans.question_id = qa_question.id AND {$qaAnswerShownToReader}) < {$qaRetiredAt}) AS qa_needs_help,
-        NULL::json AS box_change
+        NULL::json AS box_change,
+        NULL::json AS box_suggestion
     FROM page notification
     INNER JOIN puzzle_qa_entry qa_target ON qa_target.id = notification.target_puzzle_qa_entry_id
     INNER JOIN puzzle_qa_entry qa_question ON qa_question.id = COALESCE(qa_target.question_id, qa_target.id)

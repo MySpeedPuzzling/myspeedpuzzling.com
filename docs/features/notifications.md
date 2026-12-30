@@ -82,6 +82,10 @@ nobody = an icon), **what**, and the **puzzle's picture** at the right (at most 
   translation prints with `raw` (`HtmlEscapingCanaryTest`).
 - **Width**: the rows look at their list's own width (container query), not the screen's: under 380 px a pill keeps only
   its icon, two pills already under 520 px. The page's list is at most 720 px wide. Android: full width dividers.
+- **The answer to a "Same box" suggestion** (2026-12-30, `PuzzleBoxSuggestionConfirmed`, `…Separate`, `…SamePuzzle`, `…Closed`): a
+  line per answered card, the box or the first puzzle and "and 2 more" under the sentence. The row keeps only the card
+  (`target_box_suggestion_id`); what it names is worked out when it is read, so a puzzle that is secret by then is not
+  named (`BoxSuggestionNews`, multi-box/README.md "What whoever suggested it hears").
 - A type this release does not know (a newer release writing during a deploy) is left out.
 - **Cost** (production, 2026-12-17): the list's query as before (heaviest reader 17-21 ms, a typical one 2 ms).
 

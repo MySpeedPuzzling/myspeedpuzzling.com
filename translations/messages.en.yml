@@ -2662,6 +2662,14 @@ notifications:
             puzzles_count: "%count% puzzle inside|%count% puzzles inside"
             added: "%count% puzzle added|%count% puzzles added"
             removed: "%count% puzzle taken out|%count% puzzles taken out"
+    puzzle_box_suggestion:
+        approved: "Your “Same box” suggestion was approved"
+        approved_with_changes: "Your “Same box” suggestion was approved with changes"
+        some_left_out: "Some of the puzzles come in this box, not all of them."
+        separate: "Thank you for your “Same box” suggestion! We checked it: these puzzles come in separate boxes"
+        same_puzzle: "Thank you for your “Same box” suggestion! We checked it: it looks like the same puzzle, listed more than once"
+        closed: "Your “Same box” suggestion was closed: there are no longer two puzzles to put in one box. Thank you!"
+        and_more: "and %count% more|and %count% more"
     conversation_request:
         general: "%player% sent you a conversation request"
         marketplace: "%player% sent you a message about %puzzle%"

@@ -2198,6 +2198,14 @@ competition_referees:
       "puzzles_count": "%count% puzzle uvnitř|%count% puzzle uvnitř|%count% puzzlí uvnitř"
       "added": "přidáno %count% puzzle|přidána %count% puzzle|přidáno %count% puzzlí"
       "removed": "odebráno %count% puzzle|odebrána %count% puzzle|odebráno %count% puzzlí"
+  "puzzle_box_suggestion":
+    "approved": "Tvůj návrh „Stejná krabice“ byl schválen"
+    "approved_with_changes": "Tvůj návrh „Stejná krabice“ byl schválen s úpravami"
+    "some_left_out": "V téhle krabici jsou některá z těch puzzlí, ne všechna."
+    "separate": "Děkujeme za návrh „Stejná krabice“! Zkontrolovali jsme ho: tahle puzzle se prodávají v samostatných krabicích"
+    "same_puzzle": "Děkujeme za návrh „Stejná krabice“! Zkontrolovali jsme ho: vypadá to na jedno a totéž puzzle, které je v katalogu vícekrát"
+    "closed": "Tvůj návrh „Stejná krabice“ jsme uzavřeli: v katalogu už nejsou dvě puzzle, která by šlo spojit do jedné krabice. Děkujeme!"
+    "and_more": "a %count% další|a %count% další|a %count% dalších"
   "conversation_request":
     "general": "%player% ti poslal(a) žádost o konverzaci"
     "marketplace": "%player% ti poslal(a) zprávu o %puzzle%"

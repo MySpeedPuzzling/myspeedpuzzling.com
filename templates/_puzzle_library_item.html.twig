@@ -118,8 +118,8 @@
     or (estimates|default(null) is not null and estimates.of(item.puzzleId).leadsWithOwnBest ?? false) %}
 {%- set has_wish_button = not isOwnProfile and viewer_puzzle_statuses|default(null) is not null %}
 
-{#- For the search of whoever reads them on the row (CollectionRowFacts::peopleOf()) #}
-{%- set people_named = (isOwnProfile ? [puzzle_statuses.lentToNames[item.puzzleId] ?? null, puzzle_statuses.borrowedFromNames[item.puzzleId] ?? null]|merge(wishlist_availability|default(null) is null ? [] : wishlist_availability.namesOn(item.puzzleId)) : [])|merge([club_loan.borrowerName ?? null, club_loan.note ?? null, added_by.nameOnRow ?? null]) %}
+{#- For the search of whoever reads them on the row (Results\PeopleOnRow) #}
+{%- set people_named = people_on_row(item.puzzleId, isOwnProfile ? puzzle_statuses : null, isOwnProfile ? wishlist_availability|default(null) : null, club_loan, added_by) %}
 
 <div class="col-12 col-lg-6{{ in_box|default(false) ? ' collection-in-box' }}"
      id="{{ container_id }}"
@@ -157,7 +157,7 @@
      data-ean="{{ item.firstEan ?? '' }}"
      data-copies="{{ item.copies }}"
      {#- What a search finds besides, and only what this row shows to this viewer: the comment, and the people it names
-        (CollectionRowFacts::peopleOf()). Empty when there is none: a card drawn anew tells that it has gone #}
+        (PeopleOnRow). Empty when there is none: a card drawn anew tells that it has gone #}
 
      data-comment="{{ [shown_comment]|search_lines }}"
      {%- if isOwnProfile or names_people|default(false) %}

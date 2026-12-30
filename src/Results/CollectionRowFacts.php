@@ -106,25 +106,19 @@ readonly final class CollectionRowFacts
     }
 
     /**
-     * The people the row names, for the search: who has the puzzle, whose it is, who could lend a wished one - to the owner alone;
-     * who borrowed it from the club and the note, to whoever lends; who put it on the list, to whoever may know
+     * The people the row names to this viewer, for the search
      *
      * @return list<null|string>
      */
     public function peopleOf(string $puzzleId, null|WhoAddedPuzzle $whoAdded = null): array
     {
-        $loan = $this->clubLoans[$puzzleId] ?? null;
-
-        return [
-            ...($this->isOwn ? [
-                $this->ownerStatuses->lentToNames[$puzzleId] ?? null,
-                $this->ownerStatuses->borrowedFromNames[$puzzleId] ?? null,
-                ...($this->wishlistAvailability?->namesOn($puzzleId) ?? []),
-            ] : []),
-            $loan?->borrowerName,
-            $loan?->note,
-            $whoAdded?->nameOnRow(),
-        ];
+        return PeopleOnRow::of(
+            $puzzleId,
+            $this->isOwn ? $this->ownerStatuses : null,
+            $this->isOwn ? $this->wishlistAvailability : null,
+            $this->clubLoans[$puzzleId] ?? null,
+            $whoAdded,
+        );
     }
 
     /**

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use SpeedPuzzling\Web\Entity\Collection;
+use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetWhoAddedPuzzles;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
 use SpeedPuzzling\Web\Results\WhoAddedPuzzle;
@@ -18,6 +20,7 @@ readonly final class WhoAddedPuzzles
     public function __construct(
         private CollectionAccess $collectionAccess,
         private GetWhoAddedPuzzles $getWhoAddedPuzzles,
+        private GetCollectionItems $getCollectionItems,
     ) {
     }
 
@@ -30,6 +33,20 @@ readonly final class WhoAddedPuzzles
         return array_any($items, static fn (CollectionItemOverview $item): bool => $item->addedBySomeoneElse)
             ? $this->inCollection($ownerId, $collectionId, $visibility, $organizationId)
             : [];
+    }
+
+    /**
+     * Of one puzzle of a collection, for an answer that changes its row
+     */
+    public function ofPuzzle(Collection $collection, string $puzzleId): null|WhoAddedPuzzle
+    {
+        $ownerId = $collection->player->id->toString();
+        $collectionId = $collection->id->toString();
+        $item = $this->getCollectionItems->getByPuzzleIdAndPlayerId($puzzleId, $ownerId, $collectionId);
+
+        return $item === null
+            ? null
+            : $this->on([$item], $ownerId, $collectionId, $collection->visibility, $collection->organization?->id->toString())[$item->collectionItemId] ?? null;
     }
 
     /**

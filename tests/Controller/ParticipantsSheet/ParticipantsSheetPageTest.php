@@ -296,7 +296,7 @@ final class ParticipantsSheetPageTest extends WebTestCase
         $crawler = $this->browser->request('GET', self::RESULTS_CUP);
         $competition = OfficialResultsFixture::COMPETITION_RESULTS_CUP;
 
-        self::assertSame(['import', 'export', 'template', 'name-tags', 'referees', 'results', 'rounds', 'event', 'edit'], $this->tools($crawler));
+        self::assertSame(['import', 'export', 'template', 'name-tags', 'claim-slips', 'referees', 'results', 'rounds', 'event', 'edit'], $this->tools($crawler));
         self::assertSame('/en/name-tags/' . $competition, $crawler->filter('[data-sheet-tool="name-tags"]')->attr('href'));
         self::assertSame('/en/events/results-cup', $crawler->filter('[data-sheet-tool="event"]')->attr('href'));
         self::assertSame('/en/manage-event-results/' . $competition, $crawler->filter('[data-sheet-tool="results"]')->attr('href'));

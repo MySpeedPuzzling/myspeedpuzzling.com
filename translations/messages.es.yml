@@ -20869,6 +20869,7 @@ league_manage:
         set_up_weeks: "Configurar semanas"
         preview: "La tabla ahora"
         preview_help: "Con todos los resultados introducidos hasta ahora, publicados o no. Los demás solo ven los publicados."
+        weeks_and_teams: "Semanas y equipos"
         weeks_counted: "%counted% de %counting% semanas contadas"
         provisional: "aún no es definitiva"
         table_empty: "Aún no hay resultados."
@@ -24945,6 +24946,7 @@ event_manage:
         preview: "Vista previa"
         more: "Más acciones para %name%"
         add_to_league: "Incluir sus rondas en una liga"
+        league_table: "{1}Tabla de la liga|[0,Inf[Tablas de las ligas"
     publish:
         question: "¿Publicar «%name%»?"
         admin_checks: "Quien tenga el enlace podrá abrirlo enseguida. Aparecerá en nuestras listas cuando un administrador lo apruebe, normalmente en un día."
@@ -25075,6 +25077,7 @@ event_manage:
         displays: "1 pantalla o capa para la retransmisión|%count% pantallas y capas para la retransmisión"
         toolkit: "Pantallas, capas para la retransmisión, clasificaciones, credenciales"
         name_tags: "Etiquetas con nombre"
+        not_linked: "{1}1 persona aún sin vincular|[0,Inf[%count% personas aún sin vincular"
     round_form:
         category:
             solo: "Cada uno por su cuenta"
@@ -25185,6 +25188,9 @@ event_manage:
         title: "{0,1}%rounds% es un día fuera del evento|]1,Inf[En días fuera del evento: %rounds%"
         text: "El evento es %dates%. Cambia los días del evento en Detalles, o el día de la ronda."
         button: "Abrir Detalles"
+    leagues:
+        title: "{1}Liga|[0,Inf[Ligas"
+        table_help: "Con todos los resultados introducidos hasta ahora"
     league_places:
         title: "Estas son las noches de %places% de la liga %league%."
         others: "{1}El otro lugar de la liga es un evento aparte:|[0,Inf[Los otros lugares de la liga son eventos aparte:"
@@ -25205,6 +25211,7 @@ series_manage:
     empty: "Cada fecha de la serie es un evento propio, con sus rondas, participantes y resultados."
     more: "Más"
     leagues: "Puntos y clasificación de varias fechas"
+    leagues_count: "{1}1 liga|[0,Inf[%count% ligas"
     add_existing: "Los eventos que ya tienes pasan a ser sus fechas"
     to_organization: "Para un club que organiza más que esta serie"
     manage_date: "Gestionar"
@@ -26692,6 +26699,7 @@ league_round:
         night:
             awards_hint: "Noche de premios el %date%. Para que los ganadores sean una sorpresa, publica los resultados de la última jornada solo entonces."
         overview:
+            weeks_and_teams: "Rondas y equipos"
             no_weeks: "Reparte tus noches en jornadas y la tabla empezará aquí."
             in_no_week: "1 noche de tus eventos no está en ninguna jornada|%count% noches de tus eventos no están en ninguna jornada"
             set_up_weeks: "Configurar jornadas"

@@ -2,7 +2,7 @@
     "The table as it stands" of the organiser's overview (league_manage/manage.html.twig): a table per division and the
     overall one, as the public page ranks them - who has not played yet is named under the table. A
     final table says why a row has no place (its rows stay - the public page folds them away). Variables: league (LeagueView),
-    tables (LeaguePublicTables of the same view).
+    tables (LeaguePublicTables of the same view). The heads of the league's and of its events' pages lead to #table-now.
 #}
 {% set season_word = league.rules.seasonWord %}
 {% set week_labels = {} %}
@@ -20,7 +20,7 @@
 {% if overall %}{% set overview_tables = overall.first ? [{table: overall.table, overall: true, state: tables.overallState}]|merge(overview_tables) : overview_tables|merge([{table: overall.table, overall: true, state: tables.overallState}]) %}{% endif %}
 {% set switched = overview_tables|length > 1 %}
 {% set part_name = league.part ? league.part.name ?? ('league_public.parts.' ~ league.part.kind.value)|league_trans : null %}
-<section class="mng-section" data-controller="organizer-switch league-table">
+<section class="mng-section" id="table-now" data-controller="organizer-switch league-table">
     <noscript><style>.mng-table--season tr.is-more { display: grid !important; } .mng-all { display: none !important; }</style></noscript>
     {{ include('organizer/_section_head.html.twig', {title: 'league_manage.overview.preview'|trans, help: 'league_manage.overview.preview_help'|trans}, with_context: false) }}
     {% if league.part %}

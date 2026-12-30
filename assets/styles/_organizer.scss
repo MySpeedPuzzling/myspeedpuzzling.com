@@ -2857,6 +2857,7 @@ html:has(.has-bar) {
 
 .mng-notice + .mng-section,
 .mng-card + .mng-section,
+[data-past-dates] + .mng-section, // a series' past dates: a card that opens
 .mng-card + form > .mng-section {
     margin-top: 2rem;
 }
@@ -3998,7 +3999,8 @@ html:has(.has-bar) {
         > .mng-head {
             margin-bottom: .25rem;
 
-            .mng-facts,
+            .mng-facts:not(.mng-facts--stay),
+            .mng-facts--stay > :not(.mng-fact-stays),
             .mng-head-actions {
                 display: none;
             }

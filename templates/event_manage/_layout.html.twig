@@ -47,6 +47,18 @@
         {% if head.organizationId and (head.organizationIsPublic or is_granted('ORGANIZATION_EDIT', head.organizationId)) %}
             {% set facts = facts|merge([{label: head.organizationName, url: is_granted('ORGANIZATION_EDIT', head.organizationId) ? path('edit_organization', {organizationId: head.organizationId}) : null, attr: 'class="mng-from-md"'}]) %}
         {% endif %}
+        {# The way to the table of the league its rounds count in, above every tab - for whoever may open the league; a round's
+           results desk and the online events' pages stay as they are until March 2027 #}
+        {% set event_leagues = head.isOnline or head.roundCount == 0 or app.request.attributes.get('_route') starts with 'results_desk' ? [] : event_leagues(competition_id) %}
+        {% if event_leagues is not empty %}
+            {% set facts = facts|merge([{
+                label: 'event_manage.head.league_table'|trans({'%count%': event_leagues|length}),
+                url: event_leagues|length == 1 ? path('league_manage', {leagueId: event_leagues[0].id}) ~ '#table-now' : event_home ~ '#event-leagues',
+                icon: 'place',
+                link_attr: 'data-event-league-table data-action="organizer-landing#show"',
+                stays: active == 'results',
+            }]) %}
+        {% endif %}
         {% embed 'organizer/_header.html.twig' with {
             title: event_name,
             pill: badge.value == 'date_not_set' ? null : {kind: kinds[badge.value] ?? null, icon: badge.value == 'rejected' ? 'bi-x-lg' : null, label: badge.translationKey|trans({'%date%': head.startDate ? head.startDate|events_date('MMMd') : ''}), attributes: {'data-event-state': badge.value}},

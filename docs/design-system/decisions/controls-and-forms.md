@@ -250,6 +250,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the long menu as it was.
 - **Use something else when:** it is a sister page (tabs), or it narrows the list below (a filter).
 
+### From an event to its league's table (30 December, being built)
+
+- **What:** "League table" is the last of the grey facts under an event's name, above every tab. The event's Overview also has two
+  rows after the rounds to work on: the league, and its table. The league's own pages say "The table now" in the same place,
+  and a series with one league has the fact and the rows too: on a phone its rows stand below all its dates.
+- **The problem:** an event and a league both have a tab "Overview", but only the league's holds the table, as its last part. An
+  event said nothing about its league, so an organiser who had seen the table once did not find it again.
+- **Why this one:** ours. Ways are added and nothing moves: people who know where a thing is still find it there. The facts already
+  lead to the series, so the league is looked for beside it.
+- **After the rounds, not at the top:** what waits today comes first. At the top the rows pushed the day's button to the end of a
+  phone's first screen.
+- **The cup, not a table:** the small table is the sign of "My data"; the cup already stands for leaderboards.
+- **Turned down:** another tab (one more word to slide past on a phone); a new name for one of the two Overviews (a name people
+  know); a line of its own under the league's tabs (it pushed the work down); the public page for somebody who may not manage
+  the league (it could name a league that is not published).
+
 ## Filters
 
 ### Above a list (`fbar`, `fdesk`, 23 December, live)

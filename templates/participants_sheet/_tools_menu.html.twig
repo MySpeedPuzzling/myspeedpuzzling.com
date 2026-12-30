@@ -1,6 +1,6 @@
 {# The sheet's Tools menu: the import and export of the old participants page and the event's other organiser tools.
    Managed registration (registration.md): its settings and the check-in; nobody walks in to an online event, so no
-   check-in and no name tags there. Expects: competition (ParticipantsSheetCompetition), urls #}
+   check-in and no name tags there. Expects: competition (ParticipantsSheetCompetition), state, urls #}
 {%- set sheet_url = path('participants_sheet', {competitionId: competition.id}) -%}
 {%- set back_here = {return: sheet_url, return_title: 'participants_sheet.title'|trans} -%}
 <div class="dropdown participants-sheet-bar__tools">
@@ -53,6 +53,14 @@
                     {{ include('action_list/_line.html.twig', {icon: 'nametag', label: 'name_tags.button'|trans}, with_context = false) }}
                 </a>
             </li>
+            {# As on the event's More tab: somebody without a profile, no personal links of online timing #}
+            {% if state.linkCounts().notLinked > 0 and state.people|filter(person => person.online is not null) is empty and is_granted('COMPETITION_TOOLKIT_MANAGE', competition.id) %}
+                <li>
+                    <a class="dropdown-item" href="{{ path('competition_name_tags', {competitionId: competition.id, kind: 'claims'}) }}" target="_blank" rel="noopener" data-sheet-tool="claim-slips">
+                        {{ include('action_list/_line.html.twig', {icon: 'bi-person-check', label: 'participant_claim_link.hub.print_slips'|trans}, with_context = false) }}
+                    </a>
+                </li>
+            {% endif %}
         {% endif %}
         <li>
             <a class="dropdown-item" href="{{ path('competition_referees', {competitionId: competition.id}|merge(back_here)) }}" data-sheet-tool="referees">

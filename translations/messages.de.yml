@@ -20866,6 +20866,7 @@ league_manage:
         set_up_weeks: "Wochen einrichten"
         preview: "Die Tabelle jetzt"
         preview_help: "Mit allen bisher eingetragenen Ergebnissen, auch unveröffentlichten. Alle anderen sehen nur veröffentlichte."
+        weeks_and_teams: "Wochen und Teams"
         weeks_counted: "%counted% von %counting% Wochen gezählt"
         provisional: "noch nicht endgültig"
         table_empty: "Noch keine Ergebnisse."
@@ -24942,6 +24943,7 @@ event_manage:
         preview: "Vorschau der Seite"
         more: "Weitere Aktionen für %name%"
         add_to_league: "Runden in eine Liga aufnehmen"
+        league_table: "{1}Ligatabelle|[0,Inf[Ligatabellen"
     publish:
         question: "„%name%“ veröffentlichen?"
         admin_checks: "Wer den Link hat, kann sie sofort öffnen. In unseren Listen erscheint sie, sobald ein Administrator sie freigibt, meist innerhalb eines Tages."
@@ -25072,6 +25074,7 @@ event_manage:
         displays: "1 Bildschirm oder Stream-Overlay|%count% Bildschirme und Stream-Overlays"
         toolkit: "Bildschirme, Stream-Overlays, Wertungen, Namensschilder"
         name_tags: "Namensschilder"
+        not_linked: "{1}1 Person noch nicht verknüpft|[0,Inf[%count% Personen noch nicht verknüpft"
     round_form:
         category:
             solo: "Jeder für sich"
@@ -25182,6 +25185,9 @@ event_manage:
         title: "{0,1}%rounds% liegt an einem Tag außerhalb der Veranstaltung|]1,Inf[An Tagen außerhalb der Veranstaltung: %rounds%"
         text: "Die Veranstaltung ist am %dates%. Ändere ihre Tage unter Details oder den Tag der Runde."
         button: "Details öffnen"
+    leagues:
+        title: "{1}Liga|[0,Inf[Ligen"
+        table_help: "Mit allen bisher eingetragenen Ergebnissen"
     league_places:
         title: "Das sind die Abende in %places% der Liga %league%."
         others: "{1}Der andere Ort der Liga ist eine eigene Veranstaltung:|[0,Inf[Die anderen Orte der Liga sind eigene Veranstaltungen:"
@@ -25202,6 +25208,7 @@ series_manage:
     empty: "Jeder Termin der Serie ist eine eigene Veranstaltung mit Runden, Teilnehmern und Ergebnissen."
     more: "Mehr"
     leagues: "Punkte und Tabelle über mehrere Termine"
+    leagues_count: "{1}1 Liga|[0,Inf[%count% Ligen"
     add_existing: "Veranstaltungen, die du schon hast, werden zu ihren Terminen"
     to_organization: "Für einen Verein, der mehr als diese Serie veranstaltet"
     manage_date: "Verwalten"
@@ -26689,6 +26696,7 @@ league_round:
         night:
             awards_hint: "Am %date% ist die Preisverleihung. Damit die Sieger eine Überraschung bleiben, veröffentliche die Ergebnisse des letzten Spieltags erst dann."
         overview:
+            weeks_and_teams: "Runden und Teams"
             no_weeks: "Ordne deine Abende in Spieltage ein, dann beginnt hier die Tabelle."
             in_no_week: "1 Abend deiner Events ist in keinem Spieltag|%count% Abende deiner Events sind in keinem Spieltag"
             set_up_weeks: "Spieltage einrichten"

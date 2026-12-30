@@ -61,6 +61,7 @@ final readonly class RequestedKeptRows
                     $list['below'] ?? 0,
                     is_string($collection) ? $collection : null,
                     OwnFieldFilter::fromUserInput($list['own'] ?? null)->specs(),
+                    ($list['asLastTime'] ?? null) === true,
                 );
             }
         }

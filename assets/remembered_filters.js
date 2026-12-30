@@ -153,6 +153,24 @@ export function isLeftHere() {
     return visit ? visit.action === 'restore' || Boolean(visit.refresh?.scroll ?? visit.refresh?.method) : isLoadedAgain();
 }
 
+// The pages that stand with the line about last time, by their history entry: Turbo names them anew after a full load, so memory
+// is enough
+const withTheLine = new Set();
+let here = null;
+
+/** The line "Opened with your filters from last time." stands on this page now, or it is gone */
+export function saysLastTime(on) {
+    here = session.navigator?.currentVisit?.restorationIdentifier ?? session.restorationIdentifier;
+    withTheLine[on ? 'add' : 'delete'](here);
+}
+
+/** Back, Forward and a refresh in place bring the line again where it stood: without it the rows would move up by its height */
+export function saidLastTime() {
+    const visit = session.navigator?.currentVisit;
+
+    return Boolean(visit) && isLeftHere() && withTheLine.has(visit.action === 'restore' ? visit.restorationIdentifier : here);
+}
+
 /** The list's rows waited out of sight (templates/filters/_remembered_rows.html.twig): they are right now */
 export function showRows(list) {
     list.classList.remove('opens-later');

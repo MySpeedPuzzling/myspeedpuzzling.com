@@ -174,7 +174,8 @@ nor on boards, a puzzle's times, events, Insights and the comparison: there a li
   same device never reads it, so it stays after signing out. At most 50 lists, the oldest go. Blocked storage: the switch stays off.
 - **Written when the person changes a filter or the order, never because a list was opened.** What was typed is never kept.
   "Clear all" keeps "no filters" and leaves the switch on. Two tabs: the last change wins.
-- **Used on a fresh visit without a filter in the address.** A link with a filter wins; Back and a reload show the list as it was left.
+- **Used on a fresh visit without a filter in the address.** A link with a filter wins; Back and a reload show the list as it was left:
+  Back with the line about last time where it stood (`saidLastTime()`), or every row would stand higher by it, a reload without.
   The kept filters go into the address first and are read from there, so a filter that is gone (a brand, a lapsed
   membership) drops out by itself and the others stay.
 - **It is said:** "Opened with your filters from last time." under the count, until the first change. While filters are on the count

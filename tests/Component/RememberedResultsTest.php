@@ -82,6 +82,13 @@ final class RememberedResultsTest extends WebTestCase
         self::assertSame($rows, $this->rows($again));
         self::assertCount(0, $again->filter('[data-testid="remembered-note"]'));
 
+        // Back: as it was left, with the line, or the rows would move up by its height
+        $back = $this->back($opened, '?sort=fastest');
+        self::assertSame($rows, $this->rows($back));
+        self::assertCount(1, $back->filter('[data-testid="remembered-note"]'));
+        self::assertCount(0, $this->back($opened, '?sort=slowest')->filter('[data-testid="remembered-note"]'), 'Another list than the one that was left');
+        self::assertCount(0, $this->back($left, '?sort=fastest')->filter('[data-testid="remembered-note"]'));
+
         // Changed, and changed back: the person's own now
         $changed = $this->list($this->browserLiveRequest($this->client, $opened, updated: ['sortBy' => 'slowest']));
         self::assertFalse($this->state($changed)['opened']);
@@ -244,6 +251,19 @@ final class RememberedResultsTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         return $this->list($page);
+    }
+
+    /**
+     * As assets/kept_rows.js asks: with what the list that was left says of itself
+     */
+    private function back(Crawler $left, string $address): Crawler
+    {
+        $list = $left->filter('[data-kept-rows]')->first();
+        self::assertCount(1, $list);
+
+        return $this->list($this->client->request('GET', self::URL . $address, server: [
+            'HTTP_' . str_replace('-', '_', strtoupper(RequestedKeptRows::HEADER)) => rawurlencode('[' . $list->attr('data-kept-rows') . ']'),
+        ]));
     }
 
     private function list(Crawler $page): Crawler

@@ -351,21 +351,23 @@ final class PlayerSolvedPuzzles
             $this->limit = max(self::PAGE_SIZE, $kept->rows);
             $this->collection = $kept->collection;
             $this->own = $kept->ownFields;
+            $this->openedList = $kept->asLastTime ? $kept->list : '';
         } else {
             $this->remembered = $this->requestedKeptRows->rememberedResults();
         }
     }
 
     /**
-     * What Back asks for again, null while nothing more was shown and no private filter is on (assets/kept_rows.js)
+     * What Back asks for again, null while nothing more was shown, no private filter is on and no line about last time stands
+     * there (assets/kept_rows.js)
      */
     public function getKeptRows(): null|string
     {
-        if ($this->limit === self::PAGE_SIZE && $this->collection === null && $this->own === []) {
+        if ($this->limit === self::PAGE_SIZE && $this->collection === null && $this->own === [] && !$this->isAsLastTime()) {
             return null;
         }
 
-        return new KeptRows($this->pagedList, $this->limit, collection: $this->collection, ownFields: $this->own)->attribute('results');
+        return new KeptRows($this->pagedList, $this->limit, collection: $this->collection, ownFields: $this->own, asLastTime: $this->isAsLastTime())->attribute('results');
     }
 
     /**

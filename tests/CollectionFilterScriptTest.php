@@ -332,6 +332,16 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame([['p4', 'p5'], '2 of 5 puzzles', ['filter-solved-1', 'filter-lent-1'], true, true, '?solved=1&lent=1', false], $of('next', 'shown', 'count', 'pills', 'note', 'isOn', 'address', 'waits'));
         self::assertSame(['note' => false, 'kept' => 'solved=1'], $facts['touched'], 'Changed = not from last time any more');
         self::assertSame(['', true, '5', false], $of('cleared', 'kept', 'isOn', 'count', 'note'));
+        self::assertSame([
+            'opened' => true,
+            'byLink' => false,
+            'back' => true,
+            'backAgain' => true,
+            'backToTheLink' => false,
+            'refreshed' => true,
+            'changed' => false,
+            'backToTheChanged' => false,
+        ], $facts['line'], 'Back brings the page as it was left, or its rows would move up by the height of the line');
         self::assertSame([['p1', 'p2', 'p3', 'p4', 'p5'], [], true, false], $of('afterClear', 'shown', 'pills', 'isOn', 'note'));
 
         // They hide everything: that is said instead of the line

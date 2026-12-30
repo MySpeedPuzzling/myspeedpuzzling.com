@@ -3887,6 +3887,7 @@ badges:
     "button": "Löschen"
     "confirm":
       "message": "%name% löschen? Die Puzzles sind dann nicht mehr in dieser Sammlung. Deine Ergebnisse bleiben. Das lässt sich nicht rückgängig machen."
+      "message_unlisted": "%name% löschen? Die Puzzles sind dann nicht mehr in dieser Sammlung, die nur für dich sichtbaren bleiben unter „Nicht gelistete Puzzles“. Deine Ergebnisse bleiben. Das lässt sich nicht rückgängig machen."
   "form":
     "default": "Standardsammlung"
     "default_help": "Vorausgewählt, wann immer du ein Puzzle zu einer Sammlung hinzufügst. Ohne Standard ist es Puzzle-Sammlung."
@@ -17079,9 +17080,13 @@ unlisted_puzzles:
         puzzles: "Nicht gelistete Puzzles: %number%"
         results: "Ergebnisse dazu: %number%"
         suggested: "Diese haben wir möglicherweise in der Puzzle-Datenbank gefunden: %number%. Öffne und bestätige sie - ohne dich wird nichts verknüpft."
+    in_collection:
+        title: "Nicht gelistete Puzzles (%number%)"
+        only_you: "Nur du siehst sie."
     mark:
         owned: "In deinem Besitz"
         wish_list: "Auf deiner Wunschliste"
+        in_collection: "In deiner Sammlung"
     suggested:
         badge: "Vielleicht in der Puzzle-Datenbank"
         title: "Wir glauben, es ist dieses Puzzle aus der Datenbank"
@@ -17133,6 +17138,7 @@ unlisted_puzzles:
         real_result: "In deinem Profil als normales Ergebnis"
         real_owned: "In deiner Sammlung"
         real_wish_list: "Mit deiner Wunschliste abgeglichen"
+        real_in_collection: "In deiner Sammlung"
         marks: "Besitz und Wünsche"
         from_file: "Aus deiner Datei"
         from_import: "Aus einer Tabelle, die du am %date% importiert hast"
@@ -27500,6 +27506,7 @@ nothing_here:
     collection:
         title: "In dieser Sammlung ist noch nichts"
         text: "Füge die Puzzles hinzu, die du zu Hause hast."
+        more: "Füge weitere Puzzles hinzu."
     wishlist:
         title: "Welches Puzzle hättest du gern?"
         text: "Tippe bei einem Puzzle auf das Herz und es steht hier. Bietet es jemand an, siehst du das auch."

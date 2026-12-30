@@ -9,6 +9,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\UnlistedPuzzleNotFound;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 /**
  * THE reader of a player's unlisted puzzles (docs/features/data-import/unlisted-puzzles.md) - for their own pages
@@ -47,6 +48,7 @@ SQL;
         }
 
         $listed = self::SQL_LISTED;
+        $atHome = OwnedCollectionItem::joinedCondition('own_collection');
 
         /** @var list<array{id: string, name: string, brand_text: null|string, pieces_count: null|int, results: int, owned: bool, wish_list: bool, suggested: bool, paired: bool, picture_thumbnail_path: null|string}> $rows */
         $rows = $this->database->executeQuery(<<<SQL
@@ -56,7 +58,14 @@ SELECT
     unlisted_puzzle.brand_text,
     unlisted_puzzle.pieces_count,
     (SELECT COUNT(*) FROM unlisted_result result WHERE result.unlisted_puzzle_id = unlisted_puzzle.id AND result.converted_at IS NULL) AS results,
-    EXISTS (SELECT 1 FROM unlisted_ownership mark WHERE mark.unlisted_puzzle_id = unlisted_puzzle.id AND mark.kind = 'owned' AND mark.converted_at IS NULL) AS owned,
+    EXISTS (
+        SELECT 1
+        FROM unlisted_ownership mark
+        LEFT JOIN collection own_collection ON own_collection.id = mark.collection_id
+        WHERE mark.unlisted_puzzle_id = unlisted_puzzle.id
+            AND mark.converted_at IS NULL
+            AND (mark.kind = 'owned' OR (mark.kind = 'in_collection' AND {$atHome}))
+    ) AS owned,
     EXISTS (SELECT 1 FROM unlisted_ownership mark WHERE mark.unlisted_puzzle_id = unlisted_puzzle.id AND mark.kind = 'wish_list' AND mark.converted_at IS NULL) AS wish_list,
     unlisted_puzzle.suggested_puzzle_id IS NOT NULL AND unlisted_puzzle.paired_at IS NULL AS suggested,
     unlisted_puzzle.paired_at IS NOT NULL AS paired,
@@ -80,6 +89,74 @@ SQL, ['ownerPlayerId' => $ownerPlayerId, 'limit' => max(1, $limit), 'offset' => 
             'paired' => $row['paired'],
             'pictureThumbnailPath' => $row['picture_thumbnail_path'],
         ], $rows);
+    }
+
+    /**
+     * The ones the player put into this collection of theirs by hand (null = the main one), the latest first, and how many
+     * there are. An imported "I own it" names no collection of the site and is on no collection's page. One statement.
+     *
+     * @return array{total: int, puzzles: list<array{id: string, name: string, brandText: null|string, piecesCount: null|int, pictureThumbnailPath: null|string}>}
+     */
+    public function inCollection(string $ownerPlayerId, null|string $collectionId, int $limit): array
+    {
+        if (Uuid::isValid($ownerPlayerId) === false || ($collectionId !== null && Uuid::isValid($collectionId) === false)) {
+            return ['total' => 0, 'puzzles' => []];
+        }
+
+        /** @var list<array{id: string, name: string, brand_text: null|string, pieces_count: null|int, picture_thumbnail_path: null|string, total: int}> $rows */
+        $rows = $this->database->executeQuery(<<<SQL
+SELECT
+    unlisted_puzzle.id,
+    unlisted_puzzle.name,
+    unlisted_puzzle.brand_text,
+    unlisted_puzzle.pieces_count,
+    unlisted_puzzle.picture_thumbnail_path,
+    COUNT(*) OVER () AS total
+FROM unlisted_puzzle
+JOIN unlisted_ownership mark ON mark.unlisted_puzzle_id = unlisted_puzzle.id
+WHERE unlisted_puzzle.player_id = :ownerPlayerId
+    AND mark.kind = 'in_collection'
+    AND mark.collection_id IS NOT DISTINCT FROM CAST(:collectionId AS UUID)
+    AND mark.converted_at IS NULL
+ORDER BY mark.created_at DESC, unlisted_puzzle.id DESC
+LIMIT :limit
+SQL, ['ownerPlayerId' => $ownerPlayerId, 'collectionId' => $collectionId, 'limit' => max(1, $limit)])->fetchAllAssociative();
+
+        return [
+            'total' => $rows[0]['total'] ?? 0,
+            'puzzles' => array_map(static fn (array $row): array => [
+                'id' => $row['id'],
+                'name' => $row['name'],
+                'brandText' => $row['brand_text'],
+                'piecesCount' => $row['pieces_count'],
+                'pictureThumbnailPath' => $row['picture_thumbnail_path'],
+            ], $rows),
+        ];
+    }
+
+    /**
+     * The player's own collections (never the main one) that hold such a puzzle - what the question before deleting one of
+     * them says. One statement.
+     *
+     * @return list<string> collection ids
+     */
+    public function collectionsWithSome(string $ownerPlayerId): array
+    {
+        if (Uuid::isValid($ownerPlayerId) === false) {
+            return [];
+        }
+
+        /** @var list<string> $ids */
+        $ids = $this->database->executeQuery(<<<SQL
+SELECT DISTINCT mark.collection_id
+FROM unlisted_ownership mark
+WHERE mark.player_id = :ownerPlayerId
+    AND mark.kind = 'in_collection'
+    AND mark.collection_id IS NOT NULL
+    AND mark.converted_at IS NULL
+SQL, ['ownerPlayerId' => $ownerPlayerId])->fetchFirstColumn();
+
+        return $ids;
     }
 
     /**
@@ -275,8 +352,10 @@ SQL, $parameters)->fetchAllAssociative();
 
         /** @var list<array{id: string, kind: string, comment: null|string, collection_label: null|string, converted_at: null|string, kept_reason: null|string}> $marks */
         $marks = $this->database->executeQuery(<<<SQL
-SELECT mark.id, mark.kind, mark.comment, mark.collection_label, mark.converted_at, mark.kept_reason
+SELECT mark.id, mark.kind, mark.comment, COALESCE(own_collection.name, mark.collection_label) AS collection_label, mark.converted_at, mark.kept_reason
 FROM unlisted_ownership mark
+LEFT JOIN collection own_collection ON own_collection.id = mark.collection_id
+    AND own_collection.player_id = mark.player_id
 WHERE mark.unlisted_puzzle_id = :unlistedPuzzleId
     AND mark.player_id = :ownerPlayerId
 ORDER BY mark.kind, mark.id

@@ -166,6 +166,27 @@ Jan's pick 2026-12-29 (lab `ponly` a): a puzzle without a time and without a col
   `myspeedpuzzling:prune-copy-photos`) deletes it, unless something unlisted keeps the puzzle on the list.
 - The data export holds neither the unlisted puzzles nor this picture, as it holds no photo of a copy (only their number).
 
+### In a collection
+
+A puzzle only its player sees can be put into one of their own collections by hand (`AddUnlistedPuzzle::$place`; the form that
+asks for it is "Add as a new puzzle" of "Puzzle to Collection", a step of its own). It is **a mark, never a `collection_item`**:
+`unlisted_ownership` of the kind `in_collection`, `collection_id` (null = the main collection), no `import_row_id`.
+
+- **One private puzzle is in one collection.** Saved again for another one it moves; `UnlistedPuzzleAdded::$movedFrom` names the
+  one it left, so that the player is told and it does not seem to have vanished there.
+- **The box on the collection's page** (`UnlistedPuzzlesInCollection`, `unlisted_puzzles/_in_collection.html.twig`): "Unlisted
+  puzzles (4)", "Only you see them.", the latest two and "Show 2 more", which opens the rest right there (three are all shown; more than
+  fifty have a link to the whole list, which does not say which collection one is in). Only the owner's own page has it, and only its first part.
+  It is beside the list, never in it: not in the number, filters, ticks, `data.json`, rows, print, export or an API. No
+  statement for a player without unlisted puzzles (`ViewerUnlistedPuzzles`); a page with a box answers `private, no-store`.
+  `UnlistedInACollectionCanaryTest` asks as a guest, a stranger, a chosen person, a club's team and the owner.
+- **An imported "I own it" is in no box**: it names no collection of the site.
+- **A deleted collection takes the mark along, the puzzle stays on "Unlisted puzzles"** - the question before it says so where
+  the collection holds one.
+- **Matched**, it becomes an item of that collection with its comment; an Undo takes it out again unless the player moved it. A
+  collection of puzzles that are not at home (a wish list, To do ...) takes no wish away and finishes no waiting item
+  (`OwnedCollectionItem`). A collection that belongs to an organization by then gets nothing: the player's main one does.
+
 ## The pages
 
 Owner only, all 6 locales, mobile first, and everything works without JavaScript.

@@ -3967,6 +3967,7 @@ competition_referees:
     "button": "Supprimer"
     "confirm":
       "message": "Supprimer %name% ? Ses puzzles quittent cette collection. Vos résultats restent. C'est irréversible."
+      "message_unlisted": "Supprimer %name% ? Ses puzzles quittent cette collection ; ceux qui ne sont visibles que par vous restent dans « Puzzles hors base de données ». Vos résultats restent. C'est irréversible."
   "edit":
     "button": "Modifier"
     "meta":
@@ -17074,9 +17075,13 @@ unlisted_puzzles:
         puzzles: "Puzzles hors base de données : %number%"
         results: "Résultats associés : %number%"
         suggested: "Nous avons peut-être trouvé ceux-ci dans la base de données de puzzles : %number%. Ouvrez-les et confirmez - rien n'est associé sans vous."
+    in_collection:
+        title: "Puzzles hors base de données (%number%)"
+        only_you: "Ils ne sont visibles que par vous."
     mark:
         owned: "Vous le possédez"
         wish_list: "Dans votre liste de souhaits"
+        in_collection: "Dans votre collection"
     suggested:
         badge: "Peut-être dans la base de données"
         title: "Nous pensons qu'il s'agit de ce puzzle de la base de données"
@@ -17128,6 +17133,7 @@ unlisted_puzzles:
         real_result: "Sur votre profil comme résultat ordinaire"
         real_owned: "Dans votre collection"
         real_wish_list: "Réglé avec votre liste de souhaits"
+        real_in_collection: "Dans votre collection"
         marks: "Possession et souhaits"
         from_file: "De votre fichier"
         from_import: "D'une feuille de calcul importée le %date%"
@@ -27496,6 +27502,7 @@ nothing_here:
     collection:
         title: "Rien dans cette collection pour l'instant"
         text: "Ajoutez les puzzles que vous avez chez vous."
+        more: "Ajoutez d'autres puzzles."
     wishlist:
         title: "Quel puzzle aimeriez-vous avoir ?"
         text: "Touchez le cœur d'un puzzle et il sera ici. Si quelqu'un le propose, vous le verrez aussi."

@@ -13,6 +13,8 @@ readonly final class UnlistedPuzzleAdded
     public function __construct(
         public string $unlistedPuzzleId,
         public bool $alreadyThere,
+        /** It was in another collection until now: whoever saved it is told, or it would seem to have vanished there */
+        public null|UnlistedCollectionPlace $movedFrom = null,
     ) {
     }
 }

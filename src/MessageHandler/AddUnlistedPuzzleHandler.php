@@ -6,17 +6,24 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use League\Flysystem\FilesystemException;
 use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\UnlistedOwnership;
 use SpeedPuzzling\Web\Entity\UnlistedPuzzle;
+use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Exceptions\CopyPhotoUnreadable;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\UnlistedPuzzleNameMissing;
 use SpeedPuzzling\Web\Exceptions\UnlistedPuzzleNotFound;
 use SpeedPuzzling\Web\Message\AddUnlistedPuzzle;
+use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UnlistedPuzzleRepository;
 use SpeedPuzzling\Web\Services\CopyPhotos\CopyPhotoStorage;
 use SpeedPuzzling\Web\Services\DataImport\ImportWriteLock;
 use SpeedPuzzling\Web\Value\DataImport\ImportPuzzleKey;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedCollectionPlace;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedOwnershipKind;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedPuzzleAdded;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -31,6 +38,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * The picture is stored the way of the photos of a player's copy (CopyPhotoStorage): private objects of the player's own
  * directory with random names, never the images host. When the commit fails after the write nothing names them and the daily
  * prune takes them.
+ *
+ * Put into a collection it gets a mark, never a row of `collection_item`: nothing that reads collections knows of it.
  */
 #[AsMessageHandler]
 readonly final class AddUnlistedPuzzleHandler
@@ -38,6 +47,7 @@ readonly final class AddUnlistedPuzzleHandler
     public function __construct(
         private UnlistedPuzzleRepository $unlistedRepository,
         private PlayerRepository $playerRepository,
+        private CollectionRepository $collectionRepository,
         private CopyPhotoStorage $photoStorage,
         private ImportWriteLock $lock,
         private ClockInterface $clock,
@@ -46,6 +56,7 @@ readonly final class AddUnlistedPuzzleHandler
 
     /**
      * @throws PlayerNotFound
+     * @throws CollectionNotFound the collection is somebody else's or an organization's
      * @throws UnlistedPuzzleNameMissing the name is blank
      * @throws UnlistedPuzzleNotFound the id is somebody else's unlisted puzzle
      * @throws CopyPhotoUnreadable
@@ -82,6 +93,11 @@ readonly final class AddUnlistedPuzzleHandler
             $unlistedPuzzle->piecesCount = $message->piecesCount;
         }
 
+        $unlistedPuzzle->learnedFromRow(null, null, $message->eans, $message->brandCodes, null);
+
+        // Before the picture is stored: a refused collection leaves no file behind
+        $movedFrom = $message->place === null ? null : $this->putInto($message->place, $unlistedPuzzle, $player);
+
         if ($message->picture !== null && $unlistedPuzzle->picturePath === null) {
             $stored = $this->photoStorage->store($player->id->toString(), $message->picture, $message->browserMetadata);
             $unlistedPuzzle->picturedAs($stored->path, $stored->thumbnailPath);
@@ -89,6 +105,51 @@ readonly final class AddUnlistedPuzzleHandler
 
         $this->unlistedRepository->save($unlistedPuzzle);
 
-        return new UnlistedPuzzleAdded($unlistedPuzzle->id->toString(), alreadyThere: $known !== null);
+        return new UnlistedPuzzleAdded($unlistedPuzzle->id->toString(), alreadyThere: $known !== null, movedFrom: $movedFrom);
+    }
+
+    /**
+     * @return null|UnlistedCollectionPlace the other collection it was in until now
+     *
+     * @throws CollectionNotFound
+     */
+    private function putInto(UnlistedCollectionPlace $place, UnlistedPuzzle $unlistedPuzzle, Player $player): null|UnlistedCollectionPlace
+    {
+        $collection = $this->collectionRepository->getOwnedBy($place->collectionId, $player);
+
+        // An organization's collection is looked after by a team: nothing private goes there
+        if ($collection?->organization !== null) {
+            throw new CollectionNotFound();
+        }
+
+        $comment = trim($place->comment ?? '');
+        $comment = $comment === '' ? null : $comment;
+        $mark = $this->unlistedRepository->ownershipOf($unlistedPuzzle, UnlistedOwnershipKind::InCollection);
+
+        if ($mark !== null) {
+            // A matched one is an item of the player's collection by now, and that item is what they move
+            if ($mark->isUnlisted() === false) {
+                return null;
+            }
+
+            $before = $mark->collection?->id->toString();
+            $mark->movedTo($collection, $comment);
+
+            return $before === $collection?->id->toString() ? null : new UnlistedCollectionPlace($before);
+        }
+
+        $this->unlistedRepository->saveOwnership(new UnlistedOwnership(
+            id: Uuid::uuid7(),
+            unlistedPuzzle: $unlistedPuzzle,
+            player: $player,
+            kind: UnlistedOwnershipKind::InCollection,
+            comment: $comment,
+            collectionLabel: null,
+            importRowId: null,
+            createdAt: $this->clock->now(),
+            collection: $collection,
+        ));
+
+        return null;
     }
 }

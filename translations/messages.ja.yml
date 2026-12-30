@@ -3884,6 +3884,7 @@ badges:
     "button": "削除"
     "confirm":
       "message": "%name%を削除しますか？中のパズルはこのコレクションから外れます。記録は残ります。元に戻すことはできません。"
+      "message_unlisted": "%name%を削除しますか？中のパズルはこのコレクションから外れます。あなただけに表示されるパズルは「未掲載パズル」に残ります。記録は残ります。元に戻すことはできません。"
   "edit":
     "button": "編集"
     "meta":
@@ -17070,9 +17071,13 @@ unlisted_puzzles:
         puzzles: "未掲載パズル: %number%"
         results: "その記録: %number%"
         suggested: "パズルデータベースで見つかった可能性があるパズル: %number%。開いて確認してください。あなたの確認なしに対応づけられることはありません。"
+    in_collection:
+        title: "未掲載パズル（%number%）"
+        only_you: "あなただけに表示されます。"
     mark:
         owned: "所有しています"
         wish_list: "ほしい物リストにあります"
+        in_collection: "コレクションにあります"
     suggested:
         badge: "パズルデータベースにあるかも"
         title: "データベースのこのパズルだと思われます"
@@ -17124,6 +17129,7 @@ unlisted_puzzles:
         real_result: "通常の記録としてプロフィールにあります"
         real_owned: "コレクションにあります"
         real_wish_list: "ほしい物リストに反映済み"
+        real_in_collection: "コレクションにあります"
         marks: "所有・ほしい物"
         from_file: "取り込み元ファイル:"
         from_import: "%date% に取り込んだスプレッドシートから"
@@ -27492,6 +27498,7 @@ nothing_here:
     collection:
         title: "このコレクションにはまだ何もありません"
         text: "家にあるパズルを追加しましょう。"
+        more: "パズルをさらに追加しましょう。"
     wishlist:
         title: "どのパズルが欲しいですか？"
         text: "パズルのハートをタップすると、ここに表示されます。誰かが出品したときもわかります。"

@@ -4508,6 +4508,7 @@ collections:
         button: "Delete"
         confirm:
             message: "Delete %name%? Its puzzles leave this collection. Your results stay. This can't be undone."
+            message_unlisted: "Delete %name%? Its puzzles leave this collection, the ones only you see stay under “Unlisted puzzles”. Your results stay. This can't be undone."
     form:
         default: "Default collection"
         default_help: "Preselected whenever you add a puzzle to a collection. Without a default, that is Puzzle Collection."
@@ -17324,9 +17325,13 @@ unlisted_puzzles:
         puzzles: "Unlisted puzzles: %number%"
         results: "Results on them: %number%"
         suggested: "We may have found these in the puzzle database: %number%. Open them and confirm - nothing is paired without you."
+    in_collection:
+        title: "Unlisted puzzles (%number%)"
+        only_you: "Only you see them."
     mark:
         owned: "You own it"
         wish_list: "On your wish list"
+        in_collection: "In your collection"
     suggested:
         badge: "Maybe in the puzzle database"
         title: "We think it is this puzzle from the database"
@@ -17378,6 +17383,7 @@ unlisted_puzzles:
         real_result: "On your profile as a regular result"
         real_owned: "In your collection"
         real_wish_list: "Settled with your wish list"
+        real_in_collection: "In your collection"
         marks: "Owned and wished"
         from_file: "From your file"
         from_import: "From a spreadsheet you imported on %date%"
@@ -27763,6 +27769,7 @@ nothing_here:
     collection:
         title: "Nothing in this collection yet"
         text: "Add the puzzles you have at home."
+        more: "Add more puzzles."
     wishlist:
         title: "Which puzzle would you love to have?"
         text: "Tap the heart at any puzzle and it's here. When somebody offers it, you see that too."

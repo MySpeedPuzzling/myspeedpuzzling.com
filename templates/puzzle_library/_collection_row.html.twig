@@ -77,7 +77,7 @@
                 {% if collection.collectionId %}
                     <li><hr class="dropdown-divider"></li>
                     <li>
-                        <form method="post" action="{{ path('delete_collection', {collectionId: collection.collectionId}) }}" data-turbo-confirm="{{ 'collections.delete.confirm.message'|trans({'%name%': collection.name}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
+                        <form method="post" action="{{ path('delete_collection', {collectionId: collection.collectionId}) }}" data-turbo-confirm="{{ (collection.collectionId in collections_with_unlisted ? 'collections.delete.confirm.message_unlisted' : 'collections.delete.confirm.message')|trans({'%name%': collection.name}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
                             <button type="submit" class="dropdown-item action-list-danger">
                                 {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'collections.delete.button'|trans}, with_context = false) }}
                             </button>

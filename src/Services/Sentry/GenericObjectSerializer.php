@@ -77,7 +77,7 @@ final class GenericObjectSerializer
         CaptionCopyPhoto::class => ['caption'],
         CopyPhoto::class => ['caption'],
         // The name of a puzzle only its player sees (docs/features/data-import/unlisted-puzzles.md "Added by hand")
-        AddUnlistedPuzzle::class => ['name', 'brandText', 'picture'],
+        AddUnlistedPuzzle::class => ['name', 'brandText', 'picture', 'eans', 'brandCodes', 'place'],
         // A phone's push token (docs/features/mobile-apps/push-notifications.md) - never in Sentry
         RegisterPushDevice::class => ['token'],
         RemovePushDevice::class => ['token'],

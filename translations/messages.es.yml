@@ -3897,6 +3897,7 @@ badges:
     "button": "Eliminar"
     "confirm":
       "message": "¿Eliminar %name%? Sus puzzles salen de esta colección. Tus resultados se conservan. No se puede deshacer."
+      "message_unlisted": "¿Eliminar %name%? Sus puzzles salen de esta colección; los que solo ves tú se quedan en «Puzzles fuera de la base de datos». Tus resultados se conservan. No se puede deshacer."
   "edit":
     "button": "Editar"
     "meta":
@@ -17079,9 +17080,13 @@ unlisted_puzzles:
         puzzles: "Puzzles fuera de la base de datos: %number%"
         results: "Resultados en ellos: %number%"
         suggested: "Puede que hayamos encontrado estos en la base de datos de puzzles: %number%. Ábrelos y confirma: nada se empareja sin ti."
+    in_collection:
+        title: "Puzzles fuera de la base de datos (%number%)"
+        only_you: "Solo tú los ves."
     mark:
         owned: "Lo tienes"
         wish_list: "En tu lista de deseos"
+        in_collection: "En tu colección"
     suggested:
         badge: "Quizá en la base de datos de puzzles"
         title: "Creemos que es este puzzle de la base de datos"
@@ -17133,6 +17138,7 @@ unlisted_puzzles:
         real_result: "En tu perfil como resultado normal"
         real_owned: "En tu colección"
         real_wish_list: "Resuelto con tu lista de deseos"
+        real_in_collection: "En tu colección"
         marks: "Propiedad y deseos"
         from_file: "De tu archivo"
         from_import: "De una hoja de cálculo que importaste el %date%"
@@ -27503,6 +27509,7 @@ nothing_here:
     collection:
         title: "Todavía no hay nada en esta colección"
         text: "Añade los puzzles que tienes en casa."
+        more: "Añade más puzzles."
     wishlist:
         title: "¿Qué puzzle te encantaría tener?"
         text: "Toca el corazón de cualquier puzzle y aparecerá aquí. Si alguien lo ofrece, también lo verás."

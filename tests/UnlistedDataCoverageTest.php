@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class UnlistedDataCoverageTest extends TestCase
 {
-    private const string NEEDLES = '/\bunlisted_(?:puzzle|result|ownership|pairing)(?:_id)?\b|\b(?:UnlistedPuzzle|UnlistedResult|UnlistedOwnership|UnlistedPairing|UnlistedPuzzleRepository|GetUnlistedPuzzles|UnlistedRowWriter|UnlistedPairer|UnlistedPuzzleMatcher|UnlistedPuzzlePage)\b/';
+    private const string NEEDLES = '/\bunlisted_(?:puzzle|result|ownership|pairing)(?:_id)?\b|\b(?:UnlistedPuzzle|UnlistedResult|UnlistedOwnership|UnlistedPairing|UnlistedPuzzleRepository|GetUnlistedPuzzles|UnlistedRowWriter|UnlistedPairer|UnlistedPuzzleMatcher|UnlistedPuzzlePage|UnlistedPuzzlesInCollection)\b/';
 
     private const string OWNER_PAGE = 'A page / action of "Unlisted puzzles" (owner only): it takes no player id from the address - UnlistedPuzzlePage resolves the signed-in player, a guest and anybody who is not the owner get 404; an unlisted puzzle id from the address is looked up among that player\'s only.';
     private const string OWNER_WRITE = 'Write side, the owner\'s own: UnlistedPuzzleRepository::getOwnedBy() with the acting player\'s id - somebody else\'s unlisted puzzle is "not found".';
@@ -50,6 +50,11 @@ final class UnlistedDataCoverageTest extends TestCase
         'Services/Unlisted/OnlyAPuzzlePage.php' => '"Is it one of these?" of "Only a puzzle": hands the matcher what the player just typed (never saved) to ask the catalogue - reads no unlisted puzzle.',
         'Query/GetStoredFileReferences.php' => 'Which of the given storage keys a row still names (the private pictures among the other tables) - the clean-ups ask it before they delete a file; returns keys, never shown.',
         'Services/Unlisted/ViewerUnlistedPuzzles.php' => 'Whether the signed-in player has any unlisted puzzle - a yes/no for THEIR OWN menu, remembered in their session. Takes no player id: resolves the signed-in player itself; a guest is "no" without a statement.',
+
+        'Services/Unlisted/UnlistedPuzzlesInCollection.php' => 'The box on a collection\'s own page: takes no player id - the signed-in player\'s own puzzles, and only when the opened collection is theirs; everybody else gets no box and no statement.',
+        'Controller/CollectionDetailController.php' => 'Hands the opened collection to UnlistedPuzzlesInCollection, which answers for its signed-in owner only.',
+        'Controller/PuzzleLibraryController.php' => 'The library, on the player\'s own page only: which of THEIR collections hold a puzzle only they see, for the words of the question before one is deleted.',
+        'Controller/SystemCollectionDetailController.php' => 'Hands the opened main collection to UnlistedPuzzlesInCollection, which answers for its signed-in owner only.',
 
         // The pages
         'Controller/Unlisted/UnlistedPuzzlesController.php' => self::OWNER_PAGE,

@@ -3967,6 +3967,7 @@ recap_progress:
     "button": "Smazat"
     "confirm":
       "message": "Smazat sbírku %name%? Puzzle z ní zmizí. Tvoje výsledky zůstanou. Nejde to vrátit zpět."
+      "message_unlisted": "Smazat sbírku %name%? Puzzle z ní zmizí, ta, která vidíš jen ty, zůstanou v „Puzzle mimo databázi“. Tvoje výsledky zůstanou. Nejde to vrátit zpět."
   "form":
     "default": "Výchozí sbírka"
     "default_help": "Předvybraná pokaždé, když přidáváš puzzle do sbírky. Bez výchozí sbírky je to Sbírka puzzle."
@@ -17078,9 +17079,13 @@ unlisted_puzzles:
         puzzles: "Puzzle mimo databázi: %number%"
         results: "Výsledky na nich: %number%"
         suggested: "Tato jsme možná našli v databázi: %number%. Otevři je a potvrď - bez tebe se nic nespáruje."
+    in_collection:
+        title: "Puzzle mimo databázi (%number%)"
+        only_you: "Vidíš je jen ty."
     mark:
         owned: "Vlastníš ho"
         wish_list: "Na seznamu přání"
+        in_collection: "Ve tvé sbírce"
     suggested:
         badge: "Možná v databázi"
         title: "Myslíme, že je to toto puzzle z databáze"
@@ -17132,6 +17137,7 @@ unlisted_puzzles:
         real_result: "Na tvém profilu jako běžný výsledek"
         real_owned: "Ve tvé sbírce"
         real_wish_list: "Vyřešeno se seznamem přání"
+        real_in_collection: "Ve tvé sbírce"
         marks: "Vlastnictví a přání"
         from_file: "Z tvého souboru"
         from_import: "Z tvé tabulky importované %date%"
@@ -27500,6 +27506,7 @@ nothing_here:
     collection:
         title: "V téhle sbírce zatím nic není"
         text: "Přidej puzzle, která máš doma."
+        more: "Přidej další puzzle."
     wishlist:
         title: "Které puzzle by ti udělalo radost?"
         text: "Klepni u puzzle na srdíčko a bude tady. Když ho někdo nabídne, uvidíš to taky."

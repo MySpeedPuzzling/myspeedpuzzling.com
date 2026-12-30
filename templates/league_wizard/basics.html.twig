@@ -33,9 +33,8 @@
             {% block fields %}
                 {{ include('event_wizard/_choices.html.twig', {
                     field: form.category,
-                    class: 'wz-choices--column',
                     labelledby: 'league-wizard-category',
-                    icons: {solo: 'bi-person', duo: 'bi-people', team: 'bi-people-fill'},
+                    icons: {solo: 'one', duo: 'pair', team: 'team'},
                     texts: {solo: 'league_wizard.basics.category_help.solo'|trans, duo: 'league_wizard.basics.category_help.duo'|trans, team: 'league_wizard.basics.category_help.team'|trans},
                 }, with_context = false) }}
             {% endblock %}
@@ -49,14 +48,14 @@
                 {% import 'league_wizard/basics.html.twig' as macros %}
                 <div role="radiogroup" aria-labelledby="league-wizard-home" data-controller="wizard-fold" data-action="change->wizard-fold#picked">
                     <div class="wz-choices wz-choices--names">
-                        {#- The player's organizations first. Who then manages the league is said once, in the help above - only a new page has nobody else -#}
+                        {#- The player's organizations first, then their series, a new page last: it is another kind of answer. Who then manages the league is said once, in the help above - only a new page has nobody else -#}
                         {% for home in homes|filter(home => home.value in first_homes and home.kind != 'series') %}
                             {{ macros.home_card(views[home.value], home.name, macros.home(home)) }}
                         {% endfor %}
-                        {{ macros.home_card(views['new'], 'league_wizard.basics.home_new'|trans, 'league_wizard.basics.home_new_help'|trans, under ? 'league_wizard.basics.home_new_managed_under'|trans({'%name%': under.name}) : 'league_wizard.basics.home_new_managed'|trans) }}
                         {% for home in homes|filter(home => home.value in first_homes and home.kind == 'series') %}
                             {{ macros.home_card(views[home.value], home.name, macros.home(home)) }}
                         {% endfor %}
+                        {{ macros.home_card(views['new'], 'league_wizard.basics.home_new'|trans, 'league_wizard.basics.home_new_help'|trans, under ? 'league_wizard.basics.home_new_managed_under'|trans({'%name%': under.name}) : 'league_wizard.basics.home_new_managed'|trans) }}
                     </div>
                     {#- The rest of a long list, found by typing - the same field, so one answer and no script needed. The closed
                         line says what is chosen in it; the search finds the cards above too (a label of the card's own choice) -#}

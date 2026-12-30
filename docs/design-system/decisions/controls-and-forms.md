@@ -410,6 +410,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   Continue (time to change one's mind, but a second tap, and on a phone the bar covers the next card).
 - **Use something else when:** the answer is saved with a form: then it is a choice and shows what is chosen.
 
+### An answer with an icon inside a form (30 December)
+
+- **What:** in the wizards the icon stands beside the title and the text starts at the card's edge, as on "What do you want to add?". No
+  circle: the chosen card has the coral edge, a light ground and a tick in its corner. Two answers stand side by side, three and
+  more one under another; three of a word each fill one line on a computer.
+- **The problem:** circle and icon together pushed every text about 85 px to the right on a 390 px phone.
+- **Why this one:** Jan's idea for the cards of `kinds`. There a tap goes straight on; here the answer is saved with the form, so the card
+  has to show what is chosen. The tick is there because colour alone does not reach everybody.
+- **A question nobody answered:** its cards get the red edge, there is no circle to be red.
+- **Use something else when:** the answers have no icon: they keep the circle.
+
 ### The event wizard's bar (`wbar`, 26 December, live)
 
 - **What:** Back and Continue stay at the bottom of the screen in "Add an event". It is the exception to "no bar that stays"

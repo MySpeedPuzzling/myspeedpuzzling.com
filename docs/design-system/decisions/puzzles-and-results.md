@@ -81,7 +81,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   line); one list in the order of time (the bar with Wow and Great would go); the ranking first (slower puzzlers see their place
   before anything else).
 
-### The puzzle's card (27 December, opened by a tap on somebody else's puzzle, in the lists of results and on Home: waits for Jan)
+### The puzzle's card (27 December, opened by a tap on somebody else's puzzle, in the lists of results and on Home, live)
 
 - **What:** the puzzle in one small card, like the player's: which puzzle, what it is to me, three numbers of everybody's, four
   round buttons, and "Add a time" and "Open the puzzle" always in the same corner.
@@ -187,7 +187,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   come after them.
 - **Use something else when:** never redraw a chart along with its page. The charts' look is a question of its own.
 
-### The picture of the box beside the puzzle's picture (`pzbox`, `pzboxs`, `pzboxm`, 29 December, being built)
+### The picture of the box beside the puzzle's picture (`pzbox`, `pzboxs`, `pzboxm`, 29 December, live)
 
 - **What:** a small picture with the word "Box" on the corner of the main one; two fields in "Suggest a change"; four answers
   for the moderator, always in the same order and none of them coral, with the small label "Player's suggestion" at the one the
@@ -345,7 +345,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   (you see it at once, but not how much, and on a rating all bars look the same).
 - **Use something else when:** the numbers are not people's times: then it is the small table.
 
-### The date and applause in a list of times (`times`, 27 December, being built)
+### The date and applause in a list of times (`times`, 27 December, live)
 
 - **What:** the date is in every row, on a phone the first thing under the name, in numbers in every language but English. Applause and
   comments have one place in every row, on every width. The crown and the arrow stand beside each number, not in the head only.
@@ -399,7 +399,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** like the feed's card (with seven attempts the list starts a whole picture lower); first, best, latest
   (short, but the others are hidden).
 
-### A results window where every time waits for verification (`resv`, `dresv`, 27 December, being built)
+### A results window where every time waits for verification (`resv`, `dresv`, 27 December, live)
 
 - **What:** the fastest time stays large, with the label "Verification needed" beside it (below it where the line is too short).
   No place, no gaps, no sentence. The list keeps its label on every line; a single attempt has no list and says it once, beside the time.
@@ -416,7 +416,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** Jan kept green and red, which the drawings had dropped: they tell him something at once (2).
 - **Turned down:** no card (light, but lost between two cards); a list, one per line (never tight, but the tallest).
 
-### The top of Records (`rtop`, 27 December, being built)
+### The top of Records (`rtop`, 27 December, live)
 
 - **What:** a short title on one line of a phone ("Fastest 500-piece puzzle times"), then the buttons. The sentence about the
   page stands under the list, also under an empty one. The long words stay in `<title>` and the description.
@@ -434,7 +434,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** no grey tiles, thin lines between, as the numbers above. **Why this one:** ours: one look for one job on one page
   (4).
 
-### "Records" in one row under the two columns (`recrow`, 29 December, being built)
+### "Records" in one row under the two columns (`recrow`, 29 December, live)
 
 - **What:** on tablets and computers "Records" on Statistics takes the whole width under "Personal bests" and "How the puzzles
   were solved", its numbers beside each other. A phone keeps its order, one card under the other.
@@ -495,7 +495,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Not a limit:** a sum of results with different limits shows none, none is better than a wrong one. The time somebody went
   on solving after the limit is never shown as the limit.
 
-### The scanner's hint stands under the picture (30 December, waits for Jan)
+### The scanner's hint stands under the picture (30 December, live)
 
 - **What:** in the website's scanner window "Hold the barcode about 20 cm away …" stands under the camera's picture in grey
   words. Light and zoom stay on the picture, the picture keeps its size.
@@ -821,7 +821,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   the same day). Once in each part of the page is enough, and the card is the place to act. An event's own page did not change.
 - **Why this one:** ours; reason not recorded. **Lost:** on a long event you go to the round, or tap its name, to see its date.
 
-### "Your official times" of an event (30 December, decided by the coordinator, being built)
+### "Your official times" of an event (30 December, decided by the coordinator, live)
 
 - **What:** a card on the event's page says how many of your official times are not on your profile yet and opens a list of them,
   each with "Add to my profile". After connecting to a name you land on that list. On a round's page your own time stands above
@@ -835,7 +835,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the place in each row (it needs everybody's results for a handful of rows); a time that only carries your name
   (you judge that better on the round's page, where the whole table is).
 
-### An online event's Overview, for its host (`onover`, 28 December, being built)
+### An online event's Overview, for its host (`onover`, 28 December, live)
 
 - **What:** two cards under the tabs. The control room, with the time of the next round big; and the join link with how many
   joined, Copy, Share and the QR code, open on a computer and one tap away on a phone.
@@ -879,7 +879,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the chart inside the card of the sizes (it has filters of its own, and two periods in one card confuse); a covered
   chart for people without a membership (the page has one lock already; it names both in its list).
 
-### A big collection: the page holds a part, the list comes as data (29 December, being built)
+### A big collection: the page holds a part, the list comes as data (29 December, live)
 
 - **What:** what a page holds must not grow with the collection nor with the scrolling. The first rows stay in the page. The whole
   list comes once as small data (names, codes, pieces, brand, what is solved…) for the search, the filters and the orders; the rows

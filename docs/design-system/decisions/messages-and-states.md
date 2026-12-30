@@ -35,7 +35,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours: what somebody just opened is what they want now, and the Undo is not lost.
 - **Turned down:** the message moves aside: a phone has no room for it, and an Undo that moves is missed by the finger.
 
-### A message on a page that loads twice (30 December, being built)
+### A message on a page that loads twice (30 December, live)
 
 - **What:** the message waits for the load that is shown.
 - **The problem:** "Display added." and others never appeared when the next page has other sheets: Turbo loads such a page twice, and the
@@ -99,7 +99,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 ## When there is nothing, or not yet
 
-### Nothing here yet (`none`, 23 December, taken back on 29 December; now `empty`, being built)
+### Nothing here yet (`none`, 23 December, taken back on 29 December; now `empty`, live)
 
 - **What:** a small icon in two colours, one sentence, one button, in the middle, no card. "The Nothing Here Rule".
 - **The problem:** some 35 ways to say it, mostly with nothing to tap, and a yellow warning after a search.
@@ -113,7 +113,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   sentence), and from the left with the icon beside the words (closer to the shape of a row). On 23 December a short white card
   (ours), and a big icon in the middle (the most room, the button could end up under the keyboard).
 
-### A search in an own list that finds nothing (29 December, being built)
+### A search in an own list that finds nothing (29 December, live)
 
 - **What:** the rows "Show others which ones you solved" and "Filter by my fields / Display" step back while something is typed and nothing is
   found. The count and the order stay.
@@ -123,7 +123,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the count and the order step back too (ours: the whole button in sight on the iPhone, but only just, and gone again with
   larger letters); stepping back when the keyboard comes (things would move with it).
 
-### A picker's search without a hit (28 December, being built)
+### A picker's search without a hit (28 December, live)
 
 - **What:** the open list says "Nothing found for “…”" in one plain line: brand, puzzle and event when editing a result, event when adding one.
 - **The problem:** the list shut without a word, and Enter on a puzzle that was not found saved the result with its old puzzle. After two
@@ -160,7 +160,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   skill tier shows up within 15 minutes", without a bar.
   In the MSP Rating card a condition that is reached has its tick and the number alone, "63" and not "63 / 50".
 
-### A search that repaired a typing mistake (29 December, being built)
+### A search that repaired a typing mistake (29 December, live)
 
 - **What:** one quiet line above the results: "No matches for “harry poter”. Showing results for “harry potter”." and "Add a
   puzzle that is missing" (`_search_repair_line.html.twig`, a status line). The site search on the web and in the apps, and
@@ -205,7 +205,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 - **What:** not shown in lists. **Why this one:** reason not recorded; we had suggested it.
 
-### What waits for review, under its field (29 December, being built)
+### What waits for review, under its field (29 December, live)
 
 - **What:** every field of "Suggest a change" stays open; under it a small line "Waiting for review: 1500" (`.waiting-value`),
   one's own with "Take it back" behind the sentence. A long value stops after two lines with "Show more" (`.cut-text`, the

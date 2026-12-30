@@ -13,14 +13,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   a phone and called "Stopwatch". Why round and not the gently rounded ones: reason not recorded.
 - **Turned down:** gently rounded corners; a second button on pale coral (warmer, louder).
 
-### A button that stands alone on a wide screen (29 December, being built)
+### A button that stands alone on a wide screen (29 December, live)
 
 - **What:** from 576 px it is at most 28rem wide, on a computer too. In the middle where the page's text stands in the middle, else
   where the text begins.
 - **The problem:** the phone's button over the whole width became a bar of 700 px on a tablet and 1,040 px on a computer.
 - **Why 28rem:** the buttons of the two-step sign-in pages have it already, and it grows with the letters.
 
-### A button while it works (`sending`, 28 December, being built)
+### A button while it works (`sending`, 28 December, live)
 
 - **What:** after .4 s a ring turns in the pressed button, in the place of its icon or left of the words. The words stay, a second press
   does nothing. Without a connection the page says that nothing was sent, and that your words are still here.
@@ -77,7 +77,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** always ask (tidying a long wishlist means a question each, and then people say yes without reading); never
   ask (the message is gone after ten seconds, and a second removal hides the first Undo).
 
-### Start and Stop of the stopwatch (`swc`, 26 December, live; being built: online events and the round stopwatch, after 28 February)
+### Start and Stop of the stopwatch (`swc`, 26 December, live; online events and the round stopwatch after 28 February)
 
 - **What:** Start green, Stop red as before, both darker (`$success-button`, `$danger-button`): the two colours of the drawing
   he picked. Your own stopwatch only: the pages of an online event and the organisers' round stopwatch follow in March.
@@ -128,17 +128,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** the same word at the end of the list, big enough to hit, with an arrow, quiet and dark. **Why this one:** ours.
 - **Turned down:** a round button that follows you: it lies on the pictures and close to the bar at the bottom.
 
-### Back keeps your place (27 December, live; being built: online events, after 28 February)
+### Back keeps your place (27 December, live; online events after 28 February)
 
 - **What:** Back and Forward show the page where you left it, with the rows you had opened, at once and without sliding.
 - **The problem:** every Back on the website was a new page load that started at the top: a tap on a puzzle far down a list
   cost the whole way there again.
 - **Why this one:** Jan tried it in Safari on his own iPhone: it works, so everybody gets it. The apps always did it.
-- **In the apps also the rows you had opened and your filters** (28 December, being built). **The problem:** after "Show more" Back
+- **In the apps also the rows you had opened and your filters** (28 December, live). **The problem:** after "Show more" Back
   showed the short list again, on Android without the search and filters.
 - **Home still starts at the top.** **Why:** ours: it comes back with its first few cards and what came meanwhile on top of
   them, so the old place would be another card or the footer.
-- **The notifications, too** (28 December, being built): after Back, and when the bell is opened again on another tab of the
+- **The notifications, too** (28 December, live): after Back, and when the bell is opened again on another tab of the
   app, the same lines are marked as new, what was open is open and the place is the same. **Why:** ours: every line leads to a
   page of its own, and coming back for the next one everything counted as seen. **Opened anew with something new in it, it
   starts at the top.** **Why:** ours: news stands there, further down nobody would see it. The website's dropdown stays as it is.
@@ -193,7 +193,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What we learned:** designers agreeing with each other is not his look at the page. For a new panel of long choices in a
   card, show him both.
 
-### Points for each division in a league's settings (29 December, being built)
+### Points for each division in a league's settings (29 December, live)
 
 - **What:** three answers one under another, as the other rules of that page, each with one line that says what it does; the
   third (the place in the whole round) has a short example. In the league wizard the same question is option cards.
@@ -241,7 +241,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The moderators' pages** had rows of their own (Bootstrap's `nav-tabs`). Most were no tabs: open, approved and rejected are less of the
   same list. Now up to three states are the switch, four are pills, because four words with their numbers do not fit a phone.
 
-### Shortcuts of a tab (`mshell`, 27 December, being built)
+### Shortcuts of a tab (`mshell`, 27 December, live)
 
 - **What:** the places that belong to Puzzles and to Community stand on that tab's first screen, in one row that slides, icon above the word.
   "The Shortcuts Rule".
@@ -250,7 +250,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the long menu as it was.
 - **Use something else when:** it is a sister page (tabs), or it narrows the list below (a filter).
 
-### From an event to its league's table (30 December, being built)
+### From an event to its league's table (30 December, live)
 
 - **What:** "League table" is the last of the grey facts under an event's name, above every tab. The event's Overview also has two
   rows after the rounds to work on: the league, and its table. The league's own pages say "The table now" in the same place,
@@ -278,7 +278,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   two filters); an open bar (it grows with every new filter).
 - **Use something else when:** it sorts. The order is never a filter and stands on its own at the end.
 
-### The country on Community (`andland`, 28 December, being built)
+### The country on Community (`andland`, 28 December, live)
 
 - **What:** in the Android app one button with the country beside the title, as on the iPhone and on the website. It opens the
   same list from the bottom, World and your own country first. Back closes the list.
@@ -299,7 +299,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** reason not recorded. We had suggested six and the rest in "Filters", because on a phone the row slides a
   long way. Until the reason is known, ask before you shorten another row of filters.
 
-### Remember my filters (`keepf`, 29 December, being built)
+### Remember my filters (`keepf`, 29 December, live)
 
 - **What:** a switch at the end of the filters of a list of your own. Switched on, the list opens the way you left it, and a line under
   the count says so.
@@ -345,11 +345,11 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** the empty answer saved "Only me" without saying so, and the empty line looked like a mistake.
 - **Why this one:** ours. What is chosen is what is saved. A field for one country needs no such word: since 26 December the
   cursor stands beside the chosen country.
-- **Nationality follows it too** (28 December, being built): "Choose your country" stood there in dark letters like a chosen
+- **Nationality follows it too** (28 December, live): "Choose your country" stood there in dark letters like a chosen
   country, and what you typed came after it. Now it is grey and goes away while you type, as in the other country fields.
   A chosen country goes away too while you type: on a computer the field is narrow and cut the name to "G…". It is back as
   soon as the field is empty, because Backspace there removes the country, and nobody should lose it unseen.
-- **One grey for the hint in every field you choose from** (28 December, being built): the colour of the other fields' hints. It
+- **One grey for the hint in every field you choose from** (28 December, live): the colour of the other fields' hints. It
   was the browser's own, a little lighter. The pages of online events follow after 28 February.
 - **Turned down:** the word only while the field is in use. The field gets lower when you leave it, so the next tap can miss.
 
@@ -358,7 +358,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** reason not recorded; it stays as today. We had suggested saying it once.
 - **Turned down:** one sentence above them; no word at all (a star would mark what is needed, and there is none).
 
-### A refused form shows its topmost mistake (30 December, being built)
+### A refused form shows its topmost mistake (30 December, live)
 
 - **What:** after every refusal the page or the window goes to the topmost mistake by itself. [forms.md](../forms.md)
 - **The problem:** only the organisers' forms did it. Elsewhere you had to look for the mistake or tap "Go there", and the add form without a
@@ -377,7 +377,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** a bar that stays (covers a part of every screen, little room with the keyboard up); side by side on a
   phone (German gets tight, and Cancel is as easy to hit as Save); full width on a computer (a very long bar).
 - **Use something else when:** the form is in a window: there the buttons do stay in view.
-- **From 576 px on a page too (29 December, being built):** a small tablet held upright and a phone on its side had the phone's
+- **From 576 px on a page too (29 December, live):** a small tablet held upright and a phone on its side had the phone's
   long bars, one below the other. They get the computer's row; three buttons fit in it in German. A window keeps 768 px, its width
   is not the screen's.
 
@@ -419,7 +419,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   look for one.
 - **Lost:** before you tap the field, nothing says that you may type a new brand.
 
-### The town in the list of people (29 December, being built)
+### The town in the list of people (29 December, live)
 
 - **What:** who looks for a player to add reads the name, the code and, where the profile shows one, the town. The chosen person keeps
   name and code only. A private player has no town there. An online event's pages stay without it.
@@ -427,7 +427,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why the town:** the organiser knows where their helpers live, and the profile shows it to everybody anyway.
 - **On a narrow phone the town goes under the name:** cut to "Maple F…" it says nothing. So there is no dot before it.
 
-### "Wait for the awards night" is said once (29 December, being built)
+### "Wait for the awards night" is said once (29 December, live)
 
 - **What:** one quiet line above the last week's nights: publish their results only at the awards night. While it stands, "Check and
   publish" on them is white.
@@ -435,7 +435,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the line in every row: on a phone it took more room than the night itself. The coral button beside it: it said
   "do it" where the line said "wait".
 
-### A picker without the cursor, and after a refused save (26 December, live; being built: online events, after 28 February)
+### A picker without the cursor, and after a refused save (26 December, live; online events after 28 February)
 
 - **What:** a picker of one thing is as high without the cursor as with it. Saved without a brand or a puzzle, the cursor is in the
   field and its list stays shut until a tap or a key.
@@ -446,7 +446,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Lost:** a name that just fills the field takes two lines also without the cursor. The pages of online events stay as they
   were until 28 February.
 
-### "Mark as solved" takes your today, and the calendar marks it (28 December, being built)
+### "Mark as solved" takes your today, and the calendar marks it (28 December, live)
 
 - **What:** "Mark as solved" and scanning many boxes take today where the player is. The activity calendar marks the day it is
   where the viewer is and ends with their month.
@@ -478,7 +478,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours, asked for by an organiser. You add a result soon after the event.
 - **Lost:** a name that is exactly what you typed can stand lower than a longer one.
 
-### A brand typed with other punctuation (28 December, being built)
+### A brand typed with other punctuation (28 December, live)
 
 - **What:** in every form "cobble-hill" finds Cobble Hill, "D.Toys" and "dtoys" find D-Toys, like the picker of puzzles does.
   In the add form and when several puzzles are added at once, "Add as a new brand" with such a name takes the brand that is
@@ -516,7 +516,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **When the list does not come** the typed name stays and nothing is added by itself; "Add as a new puzzle" is there to tap.
 - **Turned down:** Puzzle locked until the list is here (the typed letters would be lost); choosing the nearest name for the player.
 
-### A brand's puzzles that did not load (28 December, being built)
+### A brand's puzzles that did not load (28 December, live)
 
 - **What:** "This brand's puzzles could not be loaded. Try again" stands at the top of the open list, above "Add as a new puzzle",
   and under the field while the list is shut. Coming back to Puzzle asks again by itself, as Brand does. What was typed stays.
@@ -554,7 +554,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** side by side (tight in German); on top as in Apple's own apps (the keyboard never covers them, but they
   are far from the thumb).
 
-### A window that stands still (29 December, being built)
+### A window that stands still (29 December, live)
 
 - **What:** "Move to…" opens with the tap at its final height, its list open and without the keyboard on a touch screen; the rows
   leave once the window has gone; the bar and the message share one place. How: [windows.md](../windows.md#a-window-that-stands-still).
@@ -611,7 +611,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Its buttons are round** like every button here, which is what Jan chose; the drawing had soft corners.
 - **Large letters** that do not fit: the header of before, until the phones have their new one.
 
-### The website's bar on a phone (`bar`, `mshell`, 26 and 27 December, being built)
+### The website's bar on a phone (`bar`, `mshell`, 26 and 27 December, live for admins)
 
 - **What:** the five places of the apps at the bottom of the website on a phone, ☰ on the left of a lower header. "The Phone Bar Rule".
 - **The problem:** two rows of 101 px on top, nine lines behind ☰ and more than twenty behind the picture, in another order than in the apps.
@@ -627,7 +627,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** one column of tiles on Me on a narrow phone (hyphens instead, as in the apps' menu); room for another bar by
   letting this one step aside.
 
-### One dim for the whole screen (27 December, being built)
+### One dim for the whole screen (27 December, live)
 
 - **What:** in the apps every window dims the page in the same dark blue, once, and in the iPhone app the strips behind the glass
   bars dim and clear in the same moment as the page.
@@ -639,7 +639,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Not yet:** the pages of online events, the results desk and the participants sheet, until the online events of
   February 2027 are over: people who run an event see nothing change before it.
 
-### One sheet in the apps, with a handle (27 December, being built)
+### One sheet in the apps, with a handle (27 December, live)
 
 - **What:** every sheet has a handle and goes down with a finger; one that is only looked at has no ×. "The sheet in the apps" in
   windows.md.
@@ -649,7 +649,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The handle is a button:** ours. Who cannot pull, or uses a screen reader, closes it with a tap.
 - **The dim stays while the finger pulls** and goes with the slide. Apple's own gets lighter with the finger; here the iPhone would
   have to colour the strips behind its bars again in every frame of the pull.
-- **Back closes what is on top** (28 December, being built): with a window open, the Back in the app's bar and the iPhone's swipe
+- **Back closes what is on top** (28 December, live): with a window open, the Back in the app's bar and the iPhone's swipe
   left the whole page; only Android's own Back closed the window first. Now all of them do.
 - **While a result scrolls** the handle and one line with the puzzle's name and ⋯ stay, as before. **Turned down** by us: the whole
   head. It has three lines and would take about 100px of a small phone.
@@ -666,7 +666,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** round buttons beside the name (you must guess what they are); one ⋯ (calm, but many would never find what
   is in it).
 
-### The page's name in the apps' bar (`barname`, 28 December, being built)
+### The page's name in the apps' bar (`barname`, 28 December, live)
 
 - **What:** in both apps an inner page's name stands in the top bar once its heading has gone under it, on one line; it goes
   again when the heading is back. A tab's first page keeps the logo and the menu.
@@ -698,7 +698,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one** (ours): with normal letters nothing moves, the link stays beside a name of two lines as before.
 - **Turned down:** the link under the name whenever both do not fit on one line. It would move links on many pages that are fine today.
 
-### Buttons beside a page's name and a notice, with large letters (30 December, being built)
+### Buttons beside a page's name and a notice, with large letters (30 December, live)
 
 - **What:** where the first button of a page has no room for its words beside the others as round ones, the others go under it, all
   together; each keeps its word where it has room. A button beside the title ("Manage my offers") goes under the title the same way.
@@ -727,7 +727,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **No ring for the clap and the comment** under a result, they turn coral. **Why:** Jan: a ring is too close to these small
   icons (10 December).
 
-### Getting ready for an online round: one short thing after another (`onready`, 28 December, being built)
+### Getting ready for an online round: one short thing after another (`onready`, 28 December, live)
 
 - **What:** four short lines (camera, "Can you hear us?", a photo of the empty mat, a time-lapse). One is open; an answer folds it
   and opens the next. None of them holds back "I'm ready".
@@ -737,7 +737,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Ours:** the time-lapse has two buttons and nothing chosen in advance, because it is a consent. "optional" stands at the photo,
   so nobody thinks they must.
 
-### "Can't hear?" beside the speaking host (`onhear`, 28 December, being built)
+### "Can't hear?" beside the speaking host (`onhear`, 28 December, live)
 
 - **What:** a small button beside "… is speaking". It says what to try on this device and plays the test sound.
 - **Why this one:** Jan's pick. It is there in the moment somebody sees a host talk and hears nothing.

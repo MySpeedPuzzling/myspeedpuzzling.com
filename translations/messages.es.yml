@@ -381,6 +381,7 @@ sending:
     "still_on": "[0,1]Sigue activo desde la última vez.|]1,Inf[Siguen activos desde la última vez."
     "count_puzzles": "%found% de %count%[ puzzles]"
     "count_offers": "%found% de %count%[ ofertas]"
+    "count_results": "%found% de %count%[ resultados]"
     "all_hidden": "[0,1]Tu filtro oculta toda la lista (%list%)|]1,Inf[Tus %count% filtros ocultan toda la lista (%list%)"
 "sorting":
   "sort_by": "Ordenar por"

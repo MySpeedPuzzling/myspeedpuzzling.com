@@ -1313,7 +1313,31 @@ const scenarios = {
         await open({ remember: null });
         const somebodyElses = { shown: shown(), address: window.location.search, count: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent };
 
-        return { offAtFirst, written, next, touched, cleared, afterClear, allHidden, allHiddenAndTyped, gone, byLink, afterRedirect, off, somebodyElses };
+        // Back: as the page was left, with the line - or without it, once something was changed there
+        const { session } = await import(turboStub);
+        const goes = async (visit, given) => {
+            session.navigator.currentVisit = visit;
+            await open(given);
+            session.navigator.currentVisit = null;
+            session.restorationIdentifier = visit.restorationIdentifier;
+
+            return facts().note;
+        };
+        const link = (restorationIdentifier) => ({ action: 'advance', restorationIdentifier });
+        const back = (restorationIdentifier) => [{ action: 'restore', restorationIdentifier }, { query: '?pieces=1000' }];
+        window.localStorage.setItem(key, JSON.stringify({ v: 1, at: 1, seen: mine.seen, chosen: 'pieces=1000' }));
+        const line = { opened: await goes(link('first')) };
+        line.byLink = await goes(link('second'), { query: '?pieces=500' });
+        line.back = await goes(...back('first'));
+        line.backAgain = await goes(...back('first'));
+        line.backToTheLink = await goes({ action: 'restore', restorationIdentifier: 'second' }, { query: '?pieces=500' });
+        await goes(...back('first'));
+        line.refreshed = await goes({ action: 'replace', restorationIdentifier: 'third', refresh: { scroll: 'preserve' } }, { query: '?pieces=1000' });
+        pick('solved', '1');
+        line.changed = facts().note;
+        line.backToTheChanged = await goes({ action: 'restore', restorationIdentifier: 'third' }, { query: '?pieces=1000&solved=1' });
+
+        return { line, offAtFirst, written, next, touched, cleared, afterClear, allHidden, allHiddenAndTyped, gone, byLink, afterRedirect, off, somebodyElses };
     },
 
     // A list that is not a flex row (CSS order would do nothing): the cards move at once

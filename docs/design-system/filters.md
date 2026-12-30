@@ -168,15 +168,16 @@ a private one is kept elsewhere, see below. On a list of one's own a fresh visit
 
 Jan's pick of 2026-12-29. The last line of the sheet of a list of one's own is a switch, off at first. Switched on, this list opens the way it
 was left: the filters and, where the address has it, the order. One switch per list. So far: every collection of one's own, the
-wishlist, solved and unsolved puzzles, one's offers (`_remember.html.twig`, `assets/remembered_filters.js`). Still to come: one's
-results, then the marketplace and the puzzle database for whoever is signed in. Not on somebody else's list, a club's or a shared collection,
+wishlist, solved and unsolved puzzles, one's offers (`_remember.html.twig`, `assets/remembered_filters.js`), one's results. Still to come:
+the marketplace and the puzzle database for whoever is signed in. Not on somebody else's list, a club's or a shared collection,
 nor on boards, a puzzle's times, events, Insights and the comparison: there a list that is not whole would mislead.
 
-- **Kept in this browser only** (localStorage, `msp-filters:<player>:<list>`), the server never hears of it. Another player or a guest on the
+- **Kept in this browser only** (localStorage, `msp-filters:<player>:<list>`). The server is told only where it filters the list (results, below), and stores nothing. Another player or a guest on the
   same device never reads it, so it stays after signing out. At most 50 lists, the oldest go. Blocked storage: the switch stays off.
 - **Written when the person changes a filter or the order, never because a list was opened.** What was typed is never kept.
   "Clear all" keeps "no filters" and leaves the switch on. Two tabs: the last change wins.
-- **Used on a fresh visit without a filter in the address.** A link with a filter wins; Back and a reload show the list as it was left.
+- **Used on a fresh visit without a filter in the address.** A link with a filter wins; Back and a reload show the list as it was left:
+  Back with the line about last time where it stood (`saidLastTime()`), or every row would stand higher by it, a reload without.
   The kept filters go into the address first and are read from there, so a filter that is gone (a brand, a lapsed
   membership) drops out by itself and the others stay.
 - **It is said:** "Opened with your filters from last time." under the count, until the first change. While filters are on the count
@@ -187,11 +188,21 @@ nor on boards, a puzzle's times, events, Insights and the comparison: there a li
   a puzzle that keeps its old day when it moves in from another collection still is one. Solved puzzles have no such day, there the number alone counts. Known miss: puzzles
   removed and no more than that moved in later, with no filter changed in between.
 - **Never all the rows first.** On a full load the rows, the pills and the count wait (`opens-later`, `_remembered_rows.html.twig`): the room is kept, after a second there
-  are grey rows (the Loading Rule), after three seconds without the script the whole list. A big collection
+  are grey rows (the Loading Rule), after three seconds without the script the whole list. Where the line about last time will come, its
+  room is kept above them (`opens-told`): one line, also where German takes two. A big collection
   (`far_rows.js`) uses the same class. Without JavaScript the list is there at once.
+- **One's results are filtered on the server**, so it is handed what was kept (`Value\RememberedResultFilters`) and checks it like a tap:
+  - A visit inside the site brings it with the page's request, in the header Back uses too (`X-Kept-Rows`, `remembered_results.js`), only on the page it was kept on: the first
+    answer is filtered already. The script then writes the public filters into the address.
+  - A page the browser loaded itself has no such header: the rows wait, and the Live component is asked once more (`toOpen`,
+    `remembered_results_controller.js`). A failed answer: the whole list at once; none after five seconds: the whole list.
+  - The collection and the own fields are private: ids and codes only, in the entry and in that request, never in the address, withheld from
+    Sentry. A reload has the address but not them, so it asks for them, without the line about last time.
+  - Solo, Pairs or Teams, the order and every filter are kept, the typed search is not. The line stands while the list is the one that was
+    opened (`$openedList`); changed and changed back it is the person's own.
 - Its shape has a version (`VERSION`): change the shape and the version goes up, older entries are then ignored.
 
-Tests: `RememberedFiltersScriptTest`, `CollectionFilterScriptTest`, `FarRowsScriptTest`, `RememberMyFiltersTest`.
+Tests: `RememberedFiltersScriptTest`, `CollectionFilterScriptTest`, `FarRowsScriptTest`, `RememberMyFiltersTest`, `RememberedResultsTest`, `RememberedResultsScriptTest`.
 
 ## Members only
 

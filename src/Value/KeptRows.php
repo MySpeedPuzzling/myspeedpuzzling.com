@@ -28,19 +28,21 @@ final readonly class KeptRows
         public null|string $collection = null,
         /** @var array<string, string> field id => spec */
         public array $ownFields = [],
+        /** It stood with the line "Opened with your filters from last time." */
+        public bool $asLastTime = false,
     ) {
     }
 
     /**
      * @param array<string, string> $ownFields
      */
-    public static function capped(string $list, int $rows, int $above, int $below, null|string $collection = null, array $ownFields = []): self
+    public static function capped(string $list, int $rows, int $above, int $below, null|string $collection = null, array $ownFields = [], bool $asLastTime = false): self
     {
         $rows = max(0, min($rows, self::UP_TO));
         $below = max(0, min($below, self::UP_TO - $rows));
         $above = max(0, min($above, self::UP_TO - $rows - $below));
 
-        return new self($list, $rows, $above, $below, $collection, $ownFields);
+        return new self($list, $rows, $above, $below, $collection, $ownFields, $asLastTime);
     }
 
     /**
@@ -68,6 +70,10 @@ final readonly class KeptRows
 
         if ($this->ownFields !== []) {
             $kept['own'] = $this->ownFields;
+        }
+
+        if ($this->asLastTime) {
+            $kept['asLastTime'] = true;
         }
 
         return json_encode(

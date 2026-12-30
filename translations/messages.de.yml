@@ -379,6 +379,7 @@ sending:
     "still_on": "[0,1]Er ist noch vom letzten Mal an.|]1,Inf[Sie sind noch vom letzten Mal an."
     "count_puzzles": "%found% von %count%[ Puzzles]"
     "count_offers": "%found% von %count%[ Angeboten]"
+    "count_results": "%found% von %count%[ Ergebnissen]"
     "all_hidden": "[0,1]Dein Filter blendet die ganze Liste aus (%list%)|]1,Inf[Deine %count% Filter blenden die ganze Liste aus (%list%)"
 "sorting":
   "sort_by": "Sortieren nach"

@@ -381,6 +381,7 @@ sending:
     "still_on": "前回のフィルターがオンのままです。"
     "count_puzzles": "%count%件中%found%件[のパズル]"
     "count_offers": "%count%件中%found%件[の出品]"
+    "count_results": "%count%件中%found%件[の結果]"
     "all_hidden": "[0,1]フィルターでリスト全体が非表示になっています（%list%）|]1,Inf[%count%個のフィルターでリスト全体が非表示になっています（%list%）"
 "sorting":
   "sort_by": "並び順"

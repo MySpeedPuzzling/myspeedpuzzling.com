@@ -4,7 +4,7 @@ import { ListFilterPills, sayWhyNothing, writeCount, writeCountOf } from '../lis
 import { FarRows } from '../far_rows.js';
 import { brandAndRest, choicesOf, inOrder, inRange, searchedIn, stays } from '../list_rows.js';
 import { chosenSort, markSort } from '../list_sort.js';
-import { RememberedFilters, isLeftHere, showRows } from '../remembered_filters.js';
+import { RememberedFilters, isLeftHere, saidLastTime, saysLastTime, showRows } from '../remembered_filters.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from '../rows_in_steps.js';
 import { searchKeyMatcher } from '../search_fold.js';
 
@@ -551,12 +551,17 @@ export default class extends Controller {
             // After a redirect Turbo puts the page's own address back once the page is there
             this.onLoad = () => { if (this.isAsRemembered) this.putInAddress(this.ready ? this.said() : kept); };
             document.addEventListener('turbo:load', this.onLoad, { once: true });
+        } else {
+            this.isAsRemembered = this.remembered.isOn && saidLastTime();
         }
+
+        saysLastTime(this.isAsRemembered);
     }
 
     // The person changed something
     keepChosen() {
         this.isAsRemembered = false;
+        if (this.remembered !== null) saysLastTime(false);
         this.changedEarly = !this.ready;
 
         // Of a big list nobody knows yet, a kept brand is not in its field

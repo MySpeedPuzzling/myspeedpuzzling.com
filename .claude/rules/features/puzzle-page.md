@@ -11,6 +11,11 @@ paths:
   - "assets/controllers/puzzle_toggles_controller.js"
   - "assets/controllers/puzzle_kind_switch_controller.js"
   - "templates/components/PuzzleTimes.html.twig"
+  - "src/Controller/PuzzleTimesRowsController.php"
+  - "src/Services/PuzzleTimesList.php"
+  - "src/Value/PuzzleTimesFilter.php"
+  - "templates/times/_puzzle_*.twig"
+  - "assets/controllers/times_board_controller.js"
   - "assets/styles/_puzzle-me.scss"
   - "templates/puzzle/_improvement_hint.html.twig"
   - "templates/puzzle/_barcode_ask.html.twig"
@@ -128,3 +133,11 @@ card. A tap opens it in other people's libraries, the lists of results, on Home 
 - Without a main picture a photo of the box becomes the main one (`PuzzleRecordValues::withBoxPhotoAsOnlyPicture()`).
 - Not in `PuzzleRecordVersion`: the form sends which one it showed (`BoxPictureChange::$shown`).
 - File names are random, files of replaced ones stay (the history and merges name them).
+
+## The times in steps (`docs/features/puzzle-leaderboard-chart.md` "Update 2026-12-30")
+
+- Behind `PUZZLE_TIMES_IN_STEPS` a tap brings its new rows only (`PuzzleTimesRowsController`, Turbo Stream). Page and address read the
+  list through `PuzzleTimesList`; a new filter goes into `PuzzleTimesFilter` (its `listKey()` and `params()`), a row's look into
+  `times/_puzzle_row.html.twig`.
+- Rows a tap brought are not the Live component's: they stay inside `data-times-board-box`, which `times_board_controller.js` empties
+  before the component draws. New ids in the box end with `PuzzleTimes::getListMark()`.

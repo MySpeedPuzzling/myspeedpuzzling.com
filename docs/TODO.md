@@ -4599,6 +4599,12 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] iPhone app, "Move to…" with three ticked puzzles: at the tap into the field the page behind scrolls by about 100 points and the
       window bounces once. Probably iOS itself; scrolling the page back while the keyboard is up was tried and dropped
       (`docs/features/mobile-apps/keyboard.md`). Try on the simulator.
+- [ ] One puzzle's times (`docs/features/puzzle-leaderboard-chart.md` "Update 2026-12-30"): at most about 150 rows in the page at a time, as in the
+      big collections. Not now, on purpose: this list has no search of its own, so the browser's own search would stop finding rows the
+      reader has opened, and the page grows only by what they tap for. Worth it once the list has a search, or if long lists still
+      feel heavy on phones with rows in steps
+- [ ] The same list: after "Show all" with a gap still open the focus goes to the sixth new row, not the first (`show_more_controller.js`
+      counts rows, the gap fills above the viewer's own). As before the steps
 - [ ] Marketplace cards: `offer_comment_controller.js` changes the page and reads a width card by card, as the cut comments did before
       #2115. The cards come in steps, so it stays small; one shared observer like `expandable_text_controller.js` when it is touched
 

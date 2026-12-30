@@ -895,6 +895,15 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Not behind the switch:** the data, the rows and the list on paper are there for whoever may see the page
 - **Remove when:** it has been open for everybody for a few weeks
 
+## One puzzle's times: a tap brings only its new rows (`PUZZLE_TIMES_IN_STEPS`)
+
+- **Feature:** "Show 100 more", "Show all" and the "⋯ N more" row of the times on a puzzle's page bring their new rows instead of drawing every row again; the "⋯ N more" row opens from both ends, 50 places a tap, as on the MSP Rating and Records (`docs/features/puzzle-leaderboard-chart.md` "Update 2026-12-30")
+- **Switch:** `PuzzleTimesInSteps::isOn()` - `PUZZLE_TIMES_IN_STEPS` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`
+- **Status: admins** (30 December 2026)
+- **Kill switch:** `PUZZLE_TIMES_IN_STEPS=nobody`; the next page has the old buttons again
+- **Not behind the switch:** the rows' address (`puzzle_times_rows`) answers whoever may see the puzzle, so a page opened before the switch was turned keeps working
+- **Remove when:** it has been open for everybody for a few weeks; then the Live actions `showMore`, `revealGap` and `showAll` of `PuzzleTimes` go too
+
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)
 
 - **Feature:** the line "Your streak on your home screen" in the list of what a membership unlocks (`templates/membership/_benefits.html.twig`, item `streak_widget`; `docs/features/mobile-apps/widget.md` "My puzzling"). Only the line: the widget itself has no flag, it ships with the apps' version 1.1.0

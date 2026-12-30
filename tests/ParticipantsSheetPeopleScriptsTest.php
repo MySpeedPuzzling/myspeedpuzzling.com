@@ -25,6 +25,7 @@ use Symfony\Component\Process\Process;
  *   business review's People items - names pasted into a solo round, doubtful names unticked, renames previewed,
  *   sortable headers, bulk Mark paid / Check in sent one by one, `?filter=`, refusals shown through `context.notify`;
  * - answers: the organiser's own registration questions - columns, the filter by answered / not known yet / not answered.
+ * - answer-edits: the organiser corrects an answer - in the grid, by a paste, in the person editor.
  */
 final class ParticipantsSheetPeopleScriptsTest extends TestCase
 {
@@ -33,7 +34,7 @@ final class ParticipantsSheetPeopleScriptsTest extends TestCase
      */
     public static function suites(): iterable
     {
-        foreach (['paste', 'registration', 'filters', 'view', 'claim-links', 'link-suggestions', 'claim-invitations', 'answers'] as $suite) {
+        foreach (['paste', 'registration', 'filters', 'view', 'claim-links', 'link-suggestions', 'claim-invitations', 'answers', 'answer-edits'] as $suite) {
             yield $suite => [$suite];
         }
     }

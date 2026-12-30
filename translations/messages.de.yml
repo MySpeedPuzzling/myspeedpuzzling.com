@@ -6357,13 +6357,21 @@ registration_question:
         filter_any: "Alle Antworten"
         aside: "%question% (wird nicht mehr gefragt)"
         title: "Antworten auf deine Fragen"
+        theirs: "Nur die Person selbst kann ändern, wen sie genannt hat."
+        kept: "Diese Antworten lassen sich nicht mehr ändern."
+        after_name: "Füge zuerst die Person hinzu, dann schreibe ihre Antwort."
+        action: "Antwort"
+        reason:
+            question_not_found: "Diese Frage gibt es nicht mehr."
+            question_not_asked: "Dieser Person wird diese Frage nicht gestellt."
+            question_changed: "Die Frage wurde inzwischen geändert. Bitte prüfe die Antwort noch einmal."
     refusal:
         missing: "Bitte beantworte diese Frage."
         missing_or_not_known: "Bitte beantworte die Frage oder wähle „Weiß ich noch nicht“."
         text_invalid: "Einige Zeichen der Antwort lassen sich nicht speichern. Bitte schreib sie noch einmal."
         text_too_long: "Die Antwort ist zu lang. Bitte kürze sie."
         number_invalid: "Bitte gib eine ganze Zahl ein."
-        choose_again: "Bitte wähle noch einmal aus der Liste."
+        choose_again: "Bitte wähle etwas aus der Liste."
         too_many_people: "So viele Personen kannst du hier nicht nennen."
         person_name_too_long: "Einer der Namen ist zu lang."
 

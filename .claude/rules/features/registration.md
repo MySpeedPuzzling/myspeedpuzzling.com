@@ -113,4 +113,6 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   too, answers 422 with everything typed. What the page and the handler ask is one rule, `RegistrationQuestion::isAsked()`.
   The organisers read them through `RegistrationAnswersForOrganisers` only (sheet, export): four cases, the three states and "not about this person"
   (`RegistrationAnswersOfEvent::of()`). What it adds to the sheet's state or version stays away at an event without questions.
+  They correct them by the sheet's change `answer` (`SheetAnswerValue` and its twin `answer_values.js`: change both): `RegistrationQuestion::read()` decides
+  as on the person's page, a new kind of question says how it is edited in `ParticipantsSheetQuestion`, and no receipt, log or message keeps the answer.
 - A new form that registers somebody: its path into `RegistrationSentryScrubber`, its message into `GenericObjectSerializer`.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationQuestion;
 use SpeedPuzzling\Web\Exceptions\RegistrationQuestionNotFound;
 
@@ -72,6 +73,28 @@ readonly final class CompetitionRegistrationQuestionRepository
         );
 
         return $ids;
+    }
+
+    /**
+     * CompetitionParticipant::$ownRegistrationAnswers of many people in one statement, not one each
+     *
+     * @param list<string> $participantIds
+     */
+    public function readAnswersOf(array $participantIds): void
+    {
+        if ($participantIds === []) {
+            return;
+        }
+
+        $this->entityManager->createQueryBuilder()
+            ->select('participant', 'answer', 'namedPuzzler')
+            ->from(CompetitionParticipant::class, 'participant')
+            ->leftJoin('participant.ownRegistrationAnswers', 'answer')
+            ->leftJoin('answer.namedPuzzlers', 'namedPuzzler')
+            ->where('participant.id IN (:participantIds)')
+            ->setParameter('participantIds', $participantIds)
+            ->getQuery()
+            ->getResult();
     }
 
     public function save(CompetitionRegistrationQuestion $question): void

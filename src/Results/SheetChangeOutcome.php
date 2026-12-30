@@ -11,7 +11,7 @@ use SpeedPuzzling\Web\Value\SheetChangeStatus;
  * `participants_sheet_server.reason.<reason>`, translated by the controller with `parameters` (%name%, %round%, … - a
  * null parameter is a pair/team without a name) - and `current` the value the server holds for the changed cell: the
  * `to` of an applied or unchanged change, what is there instead for a conflict, refusal or skipped change (`field`
- * string|null, `player` id|null, `place` out/in/team:<id>, `renameTeam` name|null, `teamSize` int|null; null for the
+ * string|null, `player` id|null, `place` out/in/team:<id>, `renameTeam` name|null, `teamSize` int|null, `answer` SheetAnswerValue; null for the
  * other ops). `cause` tells apart what refused a change when one code has several causes - it picks the organiser's text
  * (`participants_sheet_server.reason.<reason>_<cause>`), the code stays: `own_time` (has_result_in_round/_event - the
  * linked player's own time, which nobody but the player can take away), `emptied` / `waitlisted_only` (team_has_result -
@@ -31,6 +31,14 @@ readonly final class SheetChangeOutcome
 
     /** The reasons of entry divisions (SheetPlanRun, shared-puzzles-and-divisions.md §3.3) - their texts are under entry_divisions */
     public const array DIVISION_REASONS = ['not_in_round', 'unknown_division', 'division_of_team', 'division_not_entered'];
+
+    /**
+     * The refusals of the change `answer` (registration.md "Own questions"): the question was deleted, is not about this person
+     * (or nobody can answer it any more), or takes no "not known yet" now. `answer_…` = what the question says of the answer
+     * itself (RegistrationQuestionRefusal), in the words of the person's own page.
+     */
+    public const array QUESTION_REASONS = ['question_not_found', 'question_not_asked', 'question_changed'];
+    private const string ANSWER_REASON = 'answer_';
 
     /**
      * @param array<string, null|string|int> $parameters
@@ -93,6 +101,14 @@ readonly final class SheetChangeOutcome
 
         if ($this->reason === 'invalid_phone') {
             return 'registration_phone.sheet.reason_invalid';
+        }
+
+        if (in_array($this->reason, self::QUESTION_REASONS, true)) {
+            return 'registration_question.sheet.reason.' . $this->reason;
+        }
+
+        if (str_starts_with($this->reason, self::ANSWER_REASON)) {
+            return 'registration_question.refusal.' . substr($this->reason, strlen(self::ANSWER_REASON));
         }
 
         if (in_array($this->reason, self::DIVISION_REASONS, true)) {

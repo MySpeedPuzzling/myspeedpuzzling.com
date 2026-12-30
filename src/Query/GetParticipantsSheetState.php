@@ -140,6 +140,7 @@ readonly final class GetParticipantsSheetState
                 claimPolicyChosen: $claimPolicy['stored']?->value,
                 registrationByRound: $event['registration_managed'] && $event['registration_by_round'],
                 questions: $answers->questions ?? [],
+                keepsTheOldTable: $event['is_online_by_series'],
             ),
             rounds: $rounds,
             people: $people,

@@ -6437,13 +6437,21 @@ registration_question:
         filter_any: "Jakákoli odpověď"
         aside: "%question% (už se neptáte)"
         title: "Odpovědi na vaše otázky"
+        theirs: "Uvedená jména může změnit jen ten, kdo je napsal."
+        kept: "Tyhle odpovědi už nejde změnit."
+        after_name: "Nejdřív přidej člověka, pak napiš jeho odpověď."
+        action: "odpověď"
+        reason:
+            question_not_found: "Tato otázka už neexistuje."
+            question_not_asked: "Tohoto člověka se na tuto otázku neptáte."
+            question_changed: "Otázka se mezitím změnila. Zkontroluj prosím odpověď znovu."
     refusal:
         missing: "Odpověz prosím na tuto otázku."
         missing_or_not_known: "Odpověz prosím, nebo zaškrtni „Ještě nevím“."
         text_invalid: "Některé znaky v odpovědi nejde uložit. Napiš ji prosím znovu."
         text_too_long: "Odpověď je moc dlouhá. Zkrať ji prosím."
         number_invalid: "Napiš prosím celé číslo."
-        choose_again: "Vyber prosím znovu ze seznamu."
+        choose_again: "Vyber prosím ze seznamu."
         too_many_people: "Tolik lidí tu uvést nejde."
         person_name_too_long: "Jedno ze jmen je moc dlouhé."
 

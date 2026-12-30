@@ -161,6 +161,8 @@ export class SheetGrid {
      * @param {function(string): void} [options.announce]
      * @param {function(string, {kind: string, anchor?: {row: string, col: string}}): void} [options.notify]  visible
      *        feedback (the page's toast, which also says it) - without it the grid only announces
+     * @param {boolean} [options.asBefore]  an online event's, until after 28 February 2027 (docs/TODO.md): an open edit is
+     *        neither brought into view nor protected from a double click elsewhere, its reason stands as it did
      */
     constructor(options) {
         this.options = options;
@@ -195,7 +197,7 @@ export class SheetGrid {
         container.replaceChildren();
 
         this.scroller = document.createElement('div');
-        this.scroller.className = 'sheet-scroller';
+        this.scroller.className = this.options.asBefore === true ? 'sheet-scroller' : 'sheet-scroller sheet-scroller-notes';
         this.table = document.createElement('table');
         this.table.className = 'sheet-grid';
         this.table.id = this.id;
@@ -846,7 +848,7 @@ export class SheetGrid {
                 break;
             case 'readonly':
                 // Typing into a cell that can't be changed: shown next to it, not only said
-                this.notify(this.texts.t('grid_readonly', { column: this.columns[col]?.label ?? '' }), { kind: 'info', anchor: { ...this.active } });
+                this.notify(this.readonlyText(), { kind: 'info', anchor: { ...this.active } });
                 break;
             case 'fillDown':
                 this.options.fill?.('down', this.selectedRange(), { ...this.active });
@@ -869,6 +871,13 @@ export class SheetGrid {
                 // none, leave (Tab out of the grid from its very last cell): the browser's own
                 break;
         }
+    }
+
+    /** Why the active cell can't be changed: its own words, its column's, else the column's name in the usual sentence. */
+    readonlyText() {
+        const column = this.columns[this.colIndex(this.active.col)];
+
+        return this.content(this.active.row, this.active.col).readonlyText ?? column?.readonlyText ?? this.texts.t('grid_readonly', { column: column?.label ?? '' });
     }
 
     selectColumn(colIndex) {
@@ -946,6 +955,11 @@ export class SheetGrid {
             }
         }
 
+        if (this.options.asBefore !== true) {
+            // The whole cell in view, beside the fixed first column too
+            cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+
         this.positionEditor(cell, kind === 'list');
         editor.hidden = false;
         // Focused inside the keydown: the typed character (a dead key, AltGr, an IME) lands in the editor
@@ -973,9 +987,26 @@ export class SheetGrid {
         Object.assign(this.listbox.style, { top: `${top + cellRect.height}px`, left: `${left}px`, minWidth: `${width}px` });
         Object.assign(this.listStatus.style, { top: `${top + cellRect.height}px`, left: `${left}px`, minWidth: `${width}px` });
         Object.assign(this.notice.style, { top: `${top + cellRect.height}px`, left: `${left}px`, maxWidth: `${Math.max(width, 320)}px` });
-        this.editorBox = { top, height: cellRect.height };
+        this.editorBox = { top, left, width, height: cellRect.height };
+        this.placeBesideEditor();
         this.stackBelowEditor();
         this.placeList();
+    }
+
+    /** The error and the notice begin where the editor does, or end where it ends: past the table's edge nobody reads them. */
+    placeBesideEditor() {
+        if (this.options.asBefore === true) {
+            return;
+        }
+
+        const { left, width } = this.editorBox;
+
+        for (const box of [this.editorError, this.notice]) {
+            if (!box.hidden) {
+                const pastTheEdge = left + box.offsetWidth > this.table.offsetLeft + this.table.offsetWidth;
+                box.style.left = `${pastTheEdge ? Math.max(0, left + width - box.offsetWidth) : left}px`;
+            }
+        }
     }
 
     /**
@@ -1064,7 +1095,12 @@ export class SheetGrid {
             this.closeList();
         }
 
+        this.placeBesideEditor();
         this.stackBelowEditor();
+
+        if (this.options.asBefore !== true) {
+            this.editorError.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
     }
 
     /**
@@ -1696,7 +1732,8 @@ export class SheetGrid {
     onDoubleClick(event) {
         const position = this.positionOf(event.target);
 
-        if (position === null || event.target.closest('a, input')) {
+        // An edit that is still open was refused at the first click: it stays, with its reason
+        if (position === null || (this.mode === 'edit' && this.options.asBefore !== true) || event.target.closest('a, input')) {
             return;
         }
 

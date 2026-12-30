@@ -275,6 +275,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(PHONE_BAR_WEB)', 'admins');
     $parameters->set('phoneBarWeb', '%env(string:PHONE_BAR_WEB)%');
 
+    // The list under a field goes down to the keyboard on a phone (docs/features/feature_flags.md "LISTS_TO_KEYBOARD"): nobody |
+    // admins | everybody, any other word = nobody
+    $parameters->set('env(LISTS_TO_KEYBOARD)', 'admins');
+    $parameters->set('listsToKeyboard', '%env(string:LISTS_TO_KEYBOARD)%');
+
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
 
@@ -334,6 +339,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$sideMenuIos', '%sideMenuIos%')
         ->bind('$sideMenuAndroid', '%sideMenuAndroid%')
         ->bind('$phoneBarWeb', '%phoneBarWeb%')
+        ->bind('$listsToKeyboardAudience', '%listsToKeyboard%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

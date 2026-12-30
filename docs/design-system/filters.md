@@ -134,7 +134,8 @@ sight above the keyboard.
   page back half a second later and moves the field to the middle. The cursor stands behind what is typed; the next tap moves it.
 - The focus by another way (the ×, a key, a script) moves nothing.
 - Not in the add and edit form (`stays`): the search for a series' date is a part of a form. The page stayed up after a date was
-  chosen, and the line that says which one stood under the head.
+  chosen, and the line that says which one stood under the head. Those fields come up in a way of their own, with the way back
+  ([forms.md](forms.md#on-a-phone-the-list-goes-down-to-the-keyboard), admins).
 - Not on the pages of online events (`links-as-before` on `<body>`): they stay as they are until 28 February 2027 (`docs/TODO.md`).
 
 Test: `SearchToTopScriptTest`. The site's own search has a screen of its own and is not part of this.

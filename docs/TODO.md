@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The list under a field on a phone (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard", 2026-12-30)
+
+- [ ] Walk the add form with `LISTS_TO_KEYBOARD` on real phones: Safari, Chrome, both apps; Brand → Puzzle → save, the ×, "Done" and Back
+- [ ] The brand field of the scanner's "Puzzle not found" sheet on the website: it sits low, its list opens under the keyboard. Look first at what a real
+  Safari does there by itself
+- [ ] Then `LISTS_TO_KEYBOARD=everybody`, a few weeks later the switch goes
+- [ ] After 28 February: the pink ground of typed letters on online events' pages (`.links-as-before` in `_tom-select.scss`) and
+  `staysAsItIs()` in `ListsToKeyboard` go
+
 ## "Offer a puzzle" from the list beside "Add..." (`docs/features/data-import/unlisted-puzzles.md` "Added by hand", 2026-12-30)
 
 - [ ] "Scan barcode" beside the search: who offers a puzzle often holds its box.

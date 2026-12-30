@@ -43,7 +43,10 @@ use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Value\GalleryVisibility;
 use SpeedPuzzling\Web\Value\NewsletterAudience;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use SpeedPuzzling\Web\Events\RegistrationPlacesChanged;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
@@ -865,6 +868,19 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $browser->request('GET', '/en/my-registration/' . $event);
         self::assertSelectorExists('.own-answers [data-own-answer="people"]');
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your registration after the last day');
+
+        // Whoever they named as a teammate: the line in the bell and the page it opens
+        $connection->executeStatement('UPDATE competition_participant SET name = ? WHERE competition_id = ? AND player_id = ?', ['Kim ' . self::PAYLOAD, $event, PlayerFixture::PLAYER_ADMIN]);
+        $connection->executeStatement('UPDATE competition_registration_named_puzzler SET player_id = ?', [PlayerFixture::PLAYER_REGULAR]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new Envelope(new RegistrationPlacesChanged($event), [new ReceivedStamp('async')]));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', '/en/notifications');
+        self::assertSelectorExists('[data-type="NamedAsTeammate"]');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'named as a teammate in the bell');
+        $browser->request('GET', '/en/my-registration/' . $event);
+        self::assertSelectorExists('[data-named-as-teammate]');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'named as a teammate on your registration');
     }
 
     /**

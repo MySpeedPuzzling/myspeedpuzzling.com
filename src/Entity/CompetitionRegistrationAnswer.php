@@ -20,6 +20,7 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Events\RegistrationPlacesChanged;
 use SpeedPuzzling\Web\Value\RegistrationNamedPerson;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 
@@ -30,8 +31,10 @@ use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
  */
 #[Entity]
 #[UniqueConstraint(name: 'competition_registration_answer_unique', columns: ['question_id', 'participant_id'])]
-class CompetitionRegistrationAnswer
+class CompetitionRegistrationAnswer implements EntityWithEvents
 {
+    use HasEvents;
+
     /** The words, a number, `yes` / `no`, or the name of the pair or team */
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::TEXT, nullable: true)]
@@ -85,12 +88,24 @@ class CompetitionRegistrationAnswer
         $this->answeredAt = $at;
 
         if ($answer->namesTheSame($this->answer()) === false) {
+            $this->whomItNamedIsNamedNoMore();
             $players += $this->namedPlayers();
             $this->namedPuzzlers->clear();
 
             foreach ($answer->people as $position => $person) {
                 $this->namedPuzzlers->add(new CompetitionRegistrationNamedPuzzler(Uuid::uuid7(), $this, $position, $person->name, $players[$person->playerId ?? ''] ?? null));
             }
+        } elseif ($this->namedPlayers() !== []) {
+            // An answer from before anybody was told rings once it is changed, whatever changed in it (TellNamedTeammates)
+            $this->recordThat(new RegistrationPlacesChanged($this->participant->competition->id->toString()));
+        }
+    }
+
+    /** A line in somebody's bell about it is taken back while they have not read it (TellNamedTeammates) */
+    public function whomItNamedIsNamedNoMore(): void
+    {
+        foreach ($this->namedPuzzlers as $named) {
+            $named->isNamedNoMore();
         }
     }
 

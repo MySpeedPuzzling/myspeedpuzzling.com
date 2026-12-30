@@ -12,6 +12,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionRegistrationNamedPuzzler;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\PartnerListing;
@@ -42,6 +43,37 @@ readonly final class NotificationRepository
     public function save(Notification $notification): void
     {
         $this->entityManager->persist($notification);
+    }
+
+    public function remove(Notification $notification): void
+    {
+        $this->entityManager->remove($notification);
+    }
+
+    /**
+     * "Kim named you as a teammate" at this event, not read yet, whose name went meanwhile - Kim changed the answer or left the event, or
+     * the reader said "This is not me" (registration.md "Named as a teammate")
+     *
+     * @return list<Notification>
+     */
+    public function unreadOfTeammatesNamedNoMore(string $competitionId): array
+    {
+        /** @var list<Notification> */
+        return $this->entityManager->createQueryBuilder()
+            ->select('n')
+            ->from(Notification::class, 'n')
+            ->innerJoin('n.targetCompetitionParticipant', 'asker')
+            ->where('n.type = :type')
+            ->andWhere('n.readAt IS NULL')
+            ->andWhere('asker.competition = :competition')
+            ->andWhere(sprintf(
+                'NOT EXISTS (SELECT 1 FROM %s person JOIN person.answer answer JOIN answer.participant theirs WHERE person.player = n.player AND theirs.player = n.actorPlayer AND theirs.competition = asker.competition AND theirs.deletedAt IS NULL)',
+                CompetitionRegistrationNamedPuzzler::class,
+            ))
+            ->setParameter('type', NotificationType::NamedAsTeammate)
+            ->setParameter('competition', $competitionId)
+            ->getQuery()
+            ->getResult();
     }
 
     /**

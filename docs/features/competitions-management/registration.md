@@ -556,8 +556,8 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
   organiser asks for a name, **anybody in it changes the name** of the pair or team itself, not an answer of their own (`RegistrationOwnQuestions::renameTeam()`). It is written into
   the answers of the others in it who wrote one too, so the sheet's column shows the newest. Nobody is told. Refused once when somebody else changed it meanwhile (the page says the name that is there now, a second save is on purpose), and for good once the round has
   begun or the pair or team has a result (`PersonsTeam::$isNameOpen`): then it stands on boards. The last day for changes holds too. The name is public on the event's pages, and the field says so - also before they are put together, where "Only the organisers see your answers" stands above it. Whom they named before stays as it was.
-- **A named person hears nothing yet and cannot say "This is not me".** Until they can, the name is shown to whoever wrote it and to the organisers only: on no public page, in no e-mail,
-  no bell, not in the API (`NamedPuzzlersCanaryTest`).
+- **The names somebody gave** are shown to whoever wrote them and to the organisers only: on no public page, in no e-mail, not in the API (`NamedPuzzlersCanaryTest`).
+  One person hears of it, of their own name alone: whoever is picked for a pair or team ("Named as a teammate" below). The field says so where there are suggestions to pick from.
 - **"See the form as people see it"** shows the questions with the template of the registration forms, every round ticked, without a form around them.
 - **The last day for changes** ("People can change their answers until") is a field of the settings, there once the event has a question. A settings page opened
   before that does not send it, and then the day stays as it is.
@@ -617,6 +617,22 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
   one line "Kim is no longer in your pair or team for several rounds at …" for several rounds at once. It opens "Your registration". No push, no e-mail, nothing to the organisers, and nothing about what an
   organiser changes. Only rounds still ahead, never a draft or hidden event, and not yet the online events `RegistrationPageIsLinked` leaves out. The name is the one the event's pages
   show; across a block, either way, it is "Somebody".
+- **Named as a teammate** (`GetNamedTeammates`, `TellNamedTeammates`, kind `NamedAsTeammate`): whoever is picked from the suggestions in the question for a
+  pair or team reads one line in the bell, "Kim named you as a teammate", with the event and the round below. One per event and asker, ever, however often the answer changes; no push, no
+  e-mail. Only when all of it is true: the event is public, the asker has a place in that round (who waits is said nowhere; without a choice of rounds a place at the event), the round
+  is still ahead, no block between the two either way, they are not in one pair or team already, and the asker's is not complete without them. Otherwise nothing is sent and nobody is told why.
+  "Names of other puzzlers" tells nobody: such a question may ask anything. The name is the one the event's pages show, built when the line is read.
+  - **When:** the rows themselves say that something changed (`RegistrationPlacesChanged`, recorded by the participant, their entry in a round, the answer and the name), so no
+    way to a place is forgotten; the worker looks at the event once, under the participants lock. An event without own questions records nothing.
+  - **Taken back** while it is unread and the name is gone: another answer, the asker left, "This is not me". A block made later takes the line off the list and out of the count, whoever made it; so does an event that is
+    a draft again or rejected, as long as it is. When the page has nothing to say about it any more (the round began, the asker waits again) the line leads on to the event.
+  - Answers from before it went live stay silent until they are changed (`namedTeammatesToldSince`).
+  - **"This is not me"** (`DeclineBeingNamed`) stands in one notice on "Your registration", which opens for whoever is named and not registered too, with the way to register. For
+    anybody else it leads to the event as ever, so nobody can test whether they were named. It takes the account off every answer of that asker at the event; the name stays as it was
+    written, for the organisers and the asker, who is told nothing. Kept by event and both accounts (`competition_registration_name_declined`), so it holds on another row of
+    the asker and when they pick the same person again. Pressed late on an older page (the round began, the pair is complete) it works all the same, and at an event
+    that is hidden meanwhile the same sentence stands on the events page.
+  - The lines and the "not me" are deleted with the answers, 60 days after the event, and with either account.
 - **The answers on it:** what is still open first, then what they answered. The page sends along what it showed (`had_own`), and only what differs is
   written. A question still open holds nothing back. After the last day the same as plain lines, always what is kept; nothing once they are deleted. The card
   counts what is open while it can be answered.
@@ -645,6 +661,7 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
 | `competition_registration_question_round` | the rounds it is about |
 | `competition_registration_answer` | one person's answer: text, option ids; one row per question and person |
 | `competition_registration_named_puzzler` | somebody named in an answer: the name, and the account when picked from one |
+| `competition_registration_name_declined` | "This is not me": at which event, who named them, who they are |
 
 ## Import / export
 
@@ -701,7 +718,7 @@ named, several are one line without them. It leads to the event page, like the e
 
 - Told wherever the e-mail is sent, and when the organiser marks somebody on the waitlist as paid with "give a spot" (that e-mail
   speaks of the payment). Not told: a host who lets somebody in at an online event's door - they are there already.
-- Nothing for a draft (its page answers 404), nothing once the event is over, and nothing for an organiser who gives a spot to
+- Nothing for a draft (its page answers 404; an event that is hidden later takes the line off the list and out of the count until it is public again), nothing once the event is over, and nothing for an organiser who gives a spot to
   themselves. No push when the spot is gone again before it is sent.
 - Given, taken back and given again is one line, on top once more (`Notification::happenedAgain()`).
 - **Its own switch** on Notification settings, "A spot from the waitlist" (`PushCategory::Waitlist`, on): a spot is easily lost when

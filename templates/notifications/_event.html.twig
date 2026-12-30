@@ -228,6 +228,16 @@
     {%- endif -%}
     {%- set sentence -%}{{ ('round_registration.spot_given.' ~ (n.roundName is null ? 'event' : 'round'))|trans({'%round%': n.roundName is null ? '' : round_name(n.roundName, n.roundGeneratedName)|e, '%event%': '<b>' ~ n.participantLinkCompetitionName|e ~ '</b>'})|raw }}{%- endset -%}
     {%- set text = m.sentence(event_url, sentence) -%}
+{%- elseif n.isNamedAsTeammateNotification -%}
+    {#- Somebody named the reader as their teammate (registration.md "Named as a teammate"); "This is not me" stands on the page it
+        leads to -#}
+    {%- set testid = 'named-as-teammate-notification' -%}
+    {%- set who = {name: null, icon: 'team'} -%}
+    {%- set sentence -%}{{ 'round_registration.named.told'|trans({'%name%': '<b>' ~ n.participantLinkParticipantName|e ~ '</b>'})|raw }}{%- endset -%}
+    {%- set text -%}
+        {{ m.sentence(path('my_registration', {competitionId: n.participantLinkCompetitionId}), sentence) }}
+        <span class="ntf-about ntf-muted">{{ [n.participantLinkCompetitionName, n.roundName is null ? null : round_name(n.roundName, n.roundGeneratedName)]|filter(part => part)|join(', ') }}</span>
+    {%- endset -%}
 {%- elseif n.isParticipantLinkNotification -%}
     {#- Participant linking (docs/features/competitions-management/participant-linking.md §9.2): an organiser's "people are
         waiting" leads to the sheet's "Asks to be linked" filter, a player's to the event page; "Not me" while the

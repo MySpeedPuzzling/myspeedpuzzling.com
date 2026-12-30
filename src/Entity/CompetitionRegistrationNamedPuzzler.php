@@ -13,13 +13,16 @@ use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Events\RegistrationPlacesChanged;
 
 /**
  * Another puzzler somebody named when they registered (registration.md "Own questions"). It registers nobody and holds no place.
  */
 #[Entity]
-class CompetitionRegistrationNamedPuzzler
+class CompetitionRegistrationNamedPuzzler implements EntityWithEvents
 {
+    use HasEvents;
+
     /**
      * The account they were picked from. The name came from its profile, so the row goes with the account - by the database
      * too, whoever deletes it; a name that was only typed has no account and stays.
@@ -48,5 +51,24 @@ class CompetitionRegistrationNamedPuzzler
         null|Player $player = null,
     ) {
         $this->player = $player;
+
+        if ($player !== null) {
+            $this->recordThat(new RegistrationPlacesChanged($answer->participant->competition->id->toString()));
+        }
+    }
+
+    /** The row goes: said by itself, the answer's own row may stay as it is */
+    public function isNamedNoMore(): void
+    {
+        if ($this->player !== null) {
+            $this->recordThat(new RegistrationPlacesChanged($this->answer->participant->competition->id->toString()));
+        }
+    }
+
+    /** "This is not me" (DeclineBeingNamedHandler): the words stay as they were written */
+    public function isNotThem(): void
+    {
+        $this->player = null;
+        $this->recordThat(new RegistrationPlacesChanged($this->answer->participant->competition->id->toString()));
     }
 }

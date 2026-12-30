@@ -6358,6 +6358,7 @@ registration_question:
     to_add_somebody: "Um jemanden hinzuzufügen, %write%."
     with_whom: "Mit wem puzzelst du?"
     holds_no_place: "Damit ist noch kein Platz reserviert. Alle melden sich selbst an."
+    may_hear: "Wer aus der Liste ausgewählt wird, kann davon erfahren."
     name_seen_later: "Sobald die Organisation euch zusammenstellt, können alle den Namen sehen."
     people:
         placeholder: "Vor- und Nachname"
@@ -6632,6 +6633,16 @@ round_registration:
         team: "%name% ist nicht mehr in deinem Team: %round%, %event%"
         event: "%name% ist in mehreren Runden nicht mehr in deinem Paar oder Team: %event%"
         somebody: "Jemand"
+    # Somebody named the reader as a teammate: the bell and the notice on "Your registration"
+    named:
+        told: "%name% hat dich als Teammitglied angegeben"
+        several: "%count% Personen haben dich als Teammitglied angegeben"
+        only_organisers: "Das sehen nur die Veranstalter."
+        register: "Anmelden musst du dich trotzdem selbst."
+        not_me_help: "Bist du das nicht, entfernen wir dein Profil. Den Namen sehen die Veranstalter weiterhin."
+        not_me: "Das bin ich nicht"
+        not_me_of: "Das bin ich nicht: angegeben von %name%"
+        declined: "Dein Profil ist entfernt. Den Namen sehen die Veranstalter weiterhin."
     category:
         duo: "Paare - jede Person meldet sich selbst an"
         team: "Teams - jedes Mitglied meldet sich selbst an"

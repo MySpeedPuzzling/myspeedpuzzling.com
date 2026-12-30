@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Value\NotificationType;
 
 /**
  * The events whose participants still have an organiser's e-mail address or a phone number and whose last day may have
@@ -44,10 +45,17 @@ WHERE COALESCE(c.date_to, c.date_from) IS NOT NULL
             INNER JOIN competition_registration_answer answer ON answer.question_id = question.id
             WHERE question.competition_id = c.id
         ))
+        OR EXISTS (SELECT 1 FROM competition_registration_name_declined declined WHERE declined.competition_id = c.id)
+        OR c.id IN (
+            SELECT told_of.competition_id
+            FROM notification told
+            INNER JOIN competition_participant told_of ON told_of.id = told.target_competition_participant_id
+            WHERE told.target_competition_participant_id IS NOT NULL AND told.type = :named
+        )
     )
 ORDER BY c.id
 SQL,
-            ['now' => $this->clock->now()->format('Y-m-d H:i:s'), 'days' => $days - 1],
+            ['now' => $this->clock->now()->format('Y-m-d H:i:s'), 'days' => $days - 1, 'named' => NotificationType::NamedAsTeammate->value],
         );
 
         $events = [];

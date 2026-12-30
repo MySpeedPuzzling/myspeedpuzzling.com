@@ -230,6 +230,10 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(ADD_FORM_KEEPS_TYPED)', '1');
     $parameters->set('addFormKeepsTyped', '%env(bool:ADD_FORM_KEEPS_TYPED)%');
 
+    // "Kim named you as a teammate" (registration.md): answers from before it went live ring nobody's bell until they are changed.
+    // UTC, a little after the deploy; goes once the events of January 2027 are over (docs/TODO.md)
+    $parameters->set('namedTeammatesToldSince', '2026-12-31 05:00:00');
+
     // The day each app became public in its store (docs/features/feature_flags.md): Y-m-d, empty = not yet - nothing links
     // to that store; with both empty the app statistics show the test period. Defaults here: the footer reads it on every page
     $parameters->set('env(APP_PUBLIC_SINCE_IOS)', '');

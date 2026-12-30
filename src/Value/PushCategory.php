@@ -133,6 +133,7 @@ enum PushCategory: string
             NotificationType::AdvanceRecordingSent,
             NotificationType::AdvanceSolveAsked,
             NotificationType::TeammateLeft,
+            NotificationType::NamedAsTeammate,
             NotificationType::EventCommunityPhotosAdded => self::Events,
 
             NotificationType::SpotGiven => self::Waitlist,

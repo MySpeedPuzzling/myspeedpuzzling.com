@@ -17,6 +17,9 @@ use SpeedPuzzling\Web\Message\InviteToStudio;
 use SpeedPuzzling\Web\Message\JoinOnlineRound;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
+use SpeedPuzzling\Web\Events\RegistrationPlacesChanged;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -742,6 +745,30 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringNotContainsStringIgnoringCase('player2', $html);
         }
 
+        // She named the stranger as a teammate: the line in the bell and the page say the same name, whoever reads it
+        $participantOf = static fn (string $playerId): mixed => $database->fetchOne('SELECT id FROM competition_participant WHERE competition_id = ? AND player_id = ?', [$event, $playerId]);
+        $question = Uuid::uuid7()->toString();
+        $answer = Uuid::uuid7()->toString();
+        $database->executeStatement('UPDATE competition SET registration_has_own_questions = true WHERE id = ?', [$event]);
+        $database->executeStatement('UPDATE competition_participant_round SET team_id = NULL WHERE participant_id = ?', [$participantOf($stranger)]);
+        $database->executeStatement("INSERT INTO competition_registration_question (id, competition_id, kind, position, created_at, asks_people) VALUES (?, ?, 'pair_or_team', 1, " . TestClock::SQL_NOW . ', true)', [$question, $event]);
+        $database->insert('competition_registration_question_round', ['id' => Uuid::uuid7()->toString(), 'question_id' => $question, 'round_id' => $round]);
+        $database->executeStatement('INSERT INTO competition_registration_answer (id, question_id, participant_id, answered_at) VALUES (?, ?, ?, ' . TestClock::SQL_NOW . ')', [$answer, $question, $participantOf(self::OWNER)]);
+        $database->insert('competition_registration_named_puzzler', ['id' => Uuid::uuid7()->toString(), 'answer_id' => $answer, 'position' => 0, 'name' => 'Stranger', 'player_id' => $stranger]);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new Envelope(new RegistrationPlacesChanged($event), [new ReceivedStamp('async')]));
+        $browser->getCookieJar()->clear();
+        TestingLogin::asPlayer($browser, $stranger);
+        $this->get($browser, '/en/notifications');
+        $line = $browser->getCrawler()->filter('[data-type="NamedAsTeammate"]')->outerHtml();
+        $this->get($browser, '/en/my-registration/' . $event);
+
+        foreach ([$line, $browser->getCrawler()->filter('[data-named-as-teammate]')->outerHtml()] as $html) {
+            self::assertStringContainsString('Name on the list', $html);
+            self::assertStringNotContainsString(self::OWNER_NAME, $html);
+            self::assertStringNotContainsString(self::OWNER, $html);
+            self::assertStringNotContainsStringIgnoringCase('player2', $html);
+        }
+
         // The page of a personal link, for somebody without an account in the same team
         $guest = Uuid::uuid7()->toString();
         $token = 'WaterCakeToken23456789';
@@ -757,7 +784,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertCount(0, $browser->getCrawler()->filter('[data-my-team] a'));
 
         // An online event without questions of its own stays as it is until March 2027
-        $database->executeStatement('UPDATE competition SET is_online = true WHERE id = ?', [$event]);
+        $database->executeStatement('UPDATE competition SET is_online = true, registration_has_own_questions = false WHERE id = ?', [$event]);
         $this->get($browser, '/en/registration/' . $token);
         self::assertSelectorNotExists('[data-my-team]');
     }

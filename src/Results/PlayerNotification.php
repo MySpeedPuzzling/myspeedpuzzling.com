@@ -654,6 +654,15 @@ readonly final class PlayerNotification
         return $this->participantLinkCompetitionId !== null && $this->notificationType === NotificationType::SpotGiven;
     }
 
+    /**
+     * Somebody named the reader as their teammate (registration.md "Named as a teammate"): the event and who it was ride on the
+     * participant link fields, the round on the round fields - null for several rounds at once
+     */
+    public function isNamedAsTeammateNotification(): bool
+    {
+        return $this->participantLinkCompetitionId !== null && $this->notificationType === NotificationType::NamedAsTeammate;
+    }
+
     /** `round_registration.teammate_left.*` */
     public function teammateLeftWords(): string
     {

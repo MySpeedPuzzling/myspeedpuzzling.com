@@ -6438,6 +6438,7 @@ registration_question:
     to_add_somebody: "Pro přidání dalšího člověka %write%."
     with_whom: "S kým budeš skládat?"
     holds_no_place: "Místo jim to nedrží. Každý se registruje sám."
+    may_hear: "Lidé vybraní z nabídky se můžou dozvědět, že je uvádíš."
     name_seen_later: "Až vás organizátoři dají dohromady, název uvidí všichni."
     people:
         placeholder: "Jméno a příjmení"
@@ -6712,6 +6713,16 @@ round_registration:
         team: "%name% už není ve tvém týmu: %round%, %event%"
         event: "%name% už ve více kolech není ve tvé dvojici nebo týmu: %event%"
         somebody: "Někdo"
+    # Somebody named the reader as a teammate: the bell and the notice on "Your registration"
+    named:
+        told: "%name% chce hrát s tebou"
+        several: "{1}%count% člověk chce hrát s tebou|[2,4]%count% lidé chtějí hrát s tebou|[0,Inf[%count% lidí chce hrát s tebou"
+        only_organisers: "Vidí to jen organizátoři."
+        register: "Zaregistrovat se ale musíš ještě ty."
+        not_me_help: "Jestli to nejsi ty, tvůj profil odebereme. Jméno organizátoři uvidí dál."
+        not_me: "To nejsem já"
+        not_me_of: "To nejsem já: uvádí %name%"
+        declined: "Tvůj profil je odebraný. Jméno organizátoři uvidí dál."
     category:
         duo: "Dvojice - registruje se každý sám"
         team: "Týmy - registruje se každý sám"

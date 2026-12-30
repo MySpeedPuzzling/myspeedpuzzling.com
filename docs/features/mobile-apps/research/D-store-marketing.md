@@ -330,7 +330,7 @@ gb 8, ca 9. Changed:
 
 | Locale | Out | In | Why |
 |---|---|---|---|
-| en-US | competition | organizer, diary | "puzzle competition" 128th; the first result for the new words with "puzzle" is an app for the same people |
+| en-US | competition | organizer, diary | "puzzle competition" 128th; first for "puzzle organizer" is an app for the same people; "diary" by judgement (139th without the word) |
 | en-GB | championship | organiser, diary | the same words in both |
 | de | puzzlezeiten | zeiten, tagebuch | "zeiten" joins with the name's "Puzzle" |
 | fr | record | journal | "journal puzzle" 13th without the word |

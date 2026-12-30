@@ -8,9 +8,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const decode = u => { try { return decodeURI(u); } catch { return u; } };
 const value = r => r.result?.result?.value;
 
-// Every tab of the app is a page here; the one on screen is not "empty"
+// Every tab of the app is a page here; the one on screen is not "empty". Nor is the closed side menu, which never answers
 const pages = async () => (await fetch(`http://127.0.0.1:${port}/json`).then(r => r.json()).catch(() => []))
-    .filter(p => p.type === 'page' && p.url && JSON.parse(p.description || '{}').empty === false);
+    .filter(p => p.type === 'page' && p.url && !p.url.includes('/side-menu') && JSON.parse(p.description || '{}').empty === false);
 
 async function open(page) {
     const ws = new WebSocket(page.webSocketDebuggerUrl);
@@ -32,7 +32,9 @@ async function visible(part) {
         for (const page of await pages()) {
             const c = await open(page).catch(() => null);
             if (!c) continue;
-            const state = value(await c.run('[document.visibilityState,document.readyState,location.href].join("|")')) || '';
+            // The first page, left at once for the wanted one (a host, no path): its scripts are enough, not every photo
+            const loaded = part.includes('/') ? 'document.readyState' : '(window.Turbo?.visit?"complete":document.readyState)';
+            const state = value(await c.run(`[document.visibilityState,${loaded},location.href].join("|")`)) || '';
             seen.push(state);
             if (state.startsWith('visible|complete') && decode(state).includes(decode(part))) return c;
             c.ws.close();

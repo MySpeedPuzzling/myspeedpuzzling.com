@@ -3,7 +3,8 @@
     capture.py ios build                      build the app with the screenshot hook, install it (production + sandbox)
     capture.py ios open [--app sandbox]       open it by hand, to sign in once
     capture.py ios shoot [--locales en ..] [--names year ..]
-    capture.py android build | open | shoot   the same on an emulator
+    capture.py ios language --locales cs [--app sandbox]     the signed-in account's language, see LANGUAGE
+    capture.py android build | open | shoot | language   the same on an emulator
 
 The screenshots go to captures/<platform>/ (gitignored: they show real players, and the repository is public).
 """
@@ -29,6 +30,9 @@ WORK = ROOT / "tools/store-assets/out/capture"  # gitignored
 CAPTURES = ROOT / "tools/store-assets/captures"  # gitignored
 SITE = {"production": "https://myspeedpuzzling.com", "sandbox": "https://sandbox.myspeedpuzzling.com"}
 APP = {"production": "com.myspeedpuzzling.app", "sandbox": "com.myspeedpuzzling.sandboxshots"}
+# The apps show every page in the language of the signed-in account, whatever the address says. So before the pictures of a
+# language the account is switched to it, as its own menu does - and back to what it was after the last one
+LANGUAGE = "fetch('/native/%s/language',{method:'POST',credentials:'same-origin'}).then(function(r){return window.__language=r.status})"
 
 
 def run(*cmd, **kw) -> str:
@@ -82,6 +86,19 @@ class IOS:
     def open(self, app: str) -> None:
         run("open", "-a", "Simulator")
         run("xcrun", "simctl", "launch", "--terminate-running-process", self.boot(), APP[app])
+
+    def language(self, app: str, code: str) -> str:
+        u = self.boot()
+        documents = Path(run("xcrun", "simctl", "get_app_container", u, APP[app], "data").strip()) / "Documents"
+        (documents / "shot-ready").unlink(missing_ok=True)
+        env = {"TAB": "1", "URL": SITE[app] + "/en/puzzle", "WAIT_JS": "performance.now()>3000", "JS": LANGUAGE % code, "PROBE": "window.__language"}
+        run("xcrun", "simctl", "launch", "--terminate-running-process", u, APP[app],
+            env=os.environ | {f"SIMCTL_CHILD_MSP_SHOT_{k}": v for k, v in env.items()})
+        for _ in range(60):
+            if (documents / "shot-ready").exists():
+                return (documents / "shot-probe").read_text()
+            time.sleep(1)
+        sys.exit(f"{app}: the app never reported back")
 
     def shoot(self, name: str, code: str, out: Path) -> str:
         u, p = self.device, pages.ios(name, code)
@@ -167,12 +184,15 @@ class Android:
     def script(self, port: int, part: str, wait: int, js: str) -> str:
         return run("node", Path(__file__).with_name("webview.mjs"), "run", port, part, wait, input=js).strip()
 
-    def shoot(self, name: str, code: str, out: Path) -> str:
-        p = pages.android(name, code)
-        app, port, host = APP[p.app], self.ports[p.app], SITE[p.app].split("//")[1]
+    def language(self, app: str, code: str) -> str:
+        return self.script(self.connect(app, code), SITE[app].split("//")[1], 2500, LANGUAGE % code)
+
+    def connect(self, site: str, code: str) -> int:
+        """Starts the app anew, in this language, and opens the way to its pages"""
+        app, port = APP[site], self.ports[site]
         self.adb("shell", "am", "force-stop", app)
         self.adb("shell", "cmd", "locale", "set-app-locales", app, "--locales", self.locale[code])
-        self.open(p.app)
+        self.open(site)
         time.sleep(5)
         for _ in range(30):
             pid = self.adb("shell", "pidof", app).strip()
@@ -182,6 +202,11 @@ class Android:
         else:
             sys.exit(f"{app} opens no DevTools port - was it built with `capture.py android build`?")
         self.adb("forward", f"tcp:{port}", f"localabstract:webview_devtools_remote_{pid}")
+        return port
+
+    def shoot(self, name: str, code: str, out: Path) -> str:
+        p = pages.android(name, code)
+        app, port, host = APP[p.app], self.connect(p.app, code), SITE[p.app].split("//")[1]
         path = quote(p.path, safe="/?&=,-%")
         # The sandbox's welcome page: pressed by hand, the app shows "Not available" over the pages until its next start
         if "welcome" in self.script(port, host, 2500, "document.querySelector('form[action$=\"/sandbox/enter\"]')?'welcome':1"):
@@ -212,7 +237,7 @@ class Android:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("platform", choices=("ios", "android"))
-    ap.add_argument("action", choices=("build", "open", "shoot"))
+    ap.add_argument("action", choices=("build", "open", "shoot", "language"))
     ap.add_argument("--device", help="simulator name or udid (created when missing: msp-store-shots); adb serial (emulator-5554)")
     ap.add_argument("--app", choices=tuple(APP), default="production")
     ap.add_argument("--out", type=Path)
@@ -225,6 +250,11 @@ def main() -> None:
         return device.build()
     if a.action == "open":
         return device.open(a.app)
+    if a.action == "language":
+        if len(a.locales) != 1:
+            sys.exit("language: --locales with one language")
+        answer = device.language(a.app, a.locales[0])
+        return print(f"{a.app}: {a.locales[0]}") if answer == "200" else sys.exit(f"{a.app}: not switched - {answer}")
     folder = a.out or CAPTURES / a.platform
     device.start()
     wanted = [(code, name) for code in a.locales for name in a.names or pages.NAMES[a.platform]]

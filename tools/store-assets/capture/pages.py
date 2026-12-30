@@ -64,6 +64,15 @@ BAR = r"""var bar=document.querySelector('.compact-bar');if(bar)['transition:non
 # "All 440": the first filter of the statistics
 ALL_RESULTS = r"""var m=[].slice.call(document.querySelectorAll('a,button,label')).filter(function(e){return !/Karma/.test(e.textContent)&&/^\D+\s\d{3,4}$/.test(e.textContent.trim())&&e.getBoundingClientRect().height>0})[0];
 """
+# Only people who agreed may be seen: the first AGREED rows of BOARD_PUZZLE's leaderboard, none of PREDICTION_PUZZLE's. The rows
+# keep their height, so the page does not move
+AGREED = 5
+
+
+def only_rows(count: int) -> str:
+    return (f"document.querySelectorAll('#puzzle-times tr.lb-row').forEach(function(r,i){{if(i>={count})r.style.visibility='hidden'}});")
+
+
 # The chart of everybody's times is a member's; the page has a hidden canvas too
 CHART = "[].slice.call(document.querySelectorAll('canvas')).filter(function(c){return c.getBoundingClientRect().height>0})[0]"
 # Runs before every script: its errors, also late ones, are ours - they must not reach the page's error beacon
@@ -152,14 +161,14 @@ def ios(name: str, code: str) -> Page:
     return {
         "year": lambda: Page(f"{STATISTICS[code]}{person('year')}?year={YEAR}",
                              CLEAN + ALL_RESULTS + hide_above("m") + scroll_to("m", 6), tab=4),
-        "board": lambda: Page(PUZZLE[code] + BOARD_PUZZLE, CLEAN + scroll_to(CHART, 190), tab=1),
+        "board": lambda: Page(PUZZLE[code] + BOARD_PUZZLE, CLEAN + only_rows(AGREED) + scroll_to(CHART, 190), tab=1),
         "board-rows": lambda: Page(PUZZLE[code] + BOARD_PUZZLE, CLEAN + FACES + scroll_to("document.querySelector('#puzzle-times')", 200),
                                    tab=1, probe=FACES_PROBE),
         "cmp-d": lambda: Page(compare, CLEAN + hide_above(head) + scroll_to(head, 12), tab=3),
         "cmp-f": lambda: Page(compare, CLEAN + hide_above(chart) + scroll_to(chart, 12), tab=3),
         "lent": lambda: Page(LENT[code] + person("hero"), CLEAN + lent("ios", code), tab=4),
         "prediction": lambda: Page(PUZZLE[code] + PREDICTION_PUZZLE,
-                                   CLEAN + PREDICTED + scroll_to("e", 90) + "setTimeout(function(){" + BAR + "},700);", tab=1),
+                                   CLEAN + only_rows(0) + PREDICTED + scroll_to("e", 90) + "setTimeout(function(){" + BAR + "},700);", tab=1),
         "picker": lambda: Page(f"{PICKER[code]}?source=mine&solved=never&seed={PICKER_SEED}", CLEAN + "window.scrollTo(0,0);",
                                tab=4, ready="performance.now()>6000"),
         "10-community": lambda: Page(EVENTS[code], CLEAN + scroll_to(
@@ -174,10 +183,10 @@ var f=[].slice.call(document.querySelectorAll('turbo-frame')).find(function(e){r
 
 def android(name: str, code: str) -> Page:
     return {
-        "year": lambda: Page(f"{STATISTICS[code]}{person('year')}?year={YEAR}", CLEAN + ALL_RESULTS + BAR + scroll_to("m", HEADER + "+12")),
-        "board": lambda: Page(PUZZLE[code] + BOARD_PUZZLE, CLEAN + scroll_to(CHART, 78)),
+        "year": lambda: Page(f"{STATISTICS[code]}{person('year')}?year={YEAR}", CLEAN + ALL_RESULTS + BAR + scroll_to("m", HEADER + "+12"), settle=4),
+        "board": lambda: Page(PUZZLE[code] + BOARD_PUZZLE, CLEAN + only_rows(AGREED) + scroll_to(CHART, 78)),
         "lent": lambda: Page(LENT[code] + person("hero"), CLEAN + lent("android", code)),
-        "prediction": lambda: Page(PUZZLE[code] + PREDICTION_PUZZLE, CLEAN + PREDICTED + BAR + scroll_to("e", 90), settle=3),
+        "prediction": lambda: Page(PUZZLE[code] + PREDICTION_PUZZLE, CLEAN + only_rows(0) + PREDICTED + BAR + scroll_to("e", 90), settle=3),
         "picker": lambda: Page(f"{PICKER[code]}?source=mine&solved=never&seed={PICKER_SEED}", CLEAN + "window.scrollTo(0,0);"),
         # Only the chosen event and what follows it: a jump far down leaves the emulator's WebView half drawn
         "10-community": lambda: Page(EVENTS[code], CLEAN + f"var name='{EVENT}',year='{YEAR + 1}';" + r"""

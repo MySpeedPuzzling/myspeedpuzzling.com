@@ -1,4 +1,4 @@
-MySpeedPuzzling ist das Puzzle-Tagebuch für alle, die gern puzzeln, mit oder ohne Timer. Erfasse jedes gelegte Puzzle, sieh, wie du schneller wirst, knack deine Bestzeiten und vergleiche dich mit mehr als 13000 Puzzlern aus aller Welt. Dazu hält die App deine Puzzlebibliothek in Ordnung: deine Puzzles, die Wunschliste und alles, was du verleihst, verkaufst oder tauschst. Mit mehr als 610 000 erfassten Zeiten zu mehr als 49000 Puzzles ist es die weltweit größte öffentliche Datenbank für Puzzlezeiten.
+MySpeedPuzzling ist das Puzzle-Tagebuch für alle, die gern puzzeln, mit oder ohne Timer. Erfasse jedes gelegte Puzzle, sieh, wie du schneller wirst, knack deine Bestzeiten und vergleiche dich mit mehr als 13000 Puzzlern aus aller Welt. Dazu hält die App deine Puzzlebibliothek in Ordnung: deine Puzzles, die Wunschliste und alles, was du verleihst, verkaufst oder tauschst. Mit mehr als 630 000 erfassten Zeiten zu mehr als 51000 Puzzles ist es die weltweit größte öffentliche Datenbank für Puzzlezeiten.
 
 Jedes Puzzle erfassen und messen
 • Eingebaute Stoppuhr, oder trag eine selbst gemessene Zeit ein
@@ -30,7 +30,7 @@ Bestenlisten für jedes Puzzle
 • Hol dir Erfolge von Bronze bis Diamant und zeig sie auf deinem Profil
 
 Eine Puzzle-Datenbank mit echten Zeiten
-• Mehr als 49000 Puzzles von mehr als 1900 Marken
+• Mehr als 51000 Puzzles von mehr als 1900 Marken
 • Echte Zeiten der Community für jedes Puzzle, damit du weißt, wie lange es dauert, bevor du die Schachtel öffnest
 • Suche nach Name, Marke, Teilezahl oder Barcode
 • Ein Puzzle fehlt? Füge es für alle hinzu

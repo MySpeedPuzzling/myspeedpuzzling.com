@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingViewer;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PushCategory;
@@ -61,7 +62,7 @@ final class SpotGivenNotificationsTest extends RoundRegistrationTestCase
         $this->waitForTheEvent();
         $participantId = $this->rowOf(self::ADMIN);
         $this->messageBus->dispatch(new PromoteParticipantFromWaitlist(self::EVENT, $participantId));
-        $this->database->executeStatement('UPDATE notification SET read_at = NOW() WHERE type = ?', [NotificationType::SpotGiven->value]);
+        $this->database->executeStatement('UPDATE notification SET read_at = ' . TestClock::SQL_NOW . ' WHERE type = ?', [NotificationType::SpotGiven->value]);
         $this->database->executeStatement("UPDATE competition_participant SET registration_status = 'waitlisted' WHERE id = ?", [$participantId]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 
@@ -82,7 +83,7 @@ final class SpotGivenNotificationsTest extends RoundRegistrationTestCase
         $push = self::getContainer()->get(PushOnNotificationCreated::class);
         $sent = fn (): mixed => $this->database->fetchOne('SELECT COUNT(*) FROM sent_push WHERE player_id = ?', [self::ADMIN]);
 
-        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = NOW() WHERE id = ?', [$participantId]);
+        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = ?', [$participantId]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $before = $sent();
         $push($created);

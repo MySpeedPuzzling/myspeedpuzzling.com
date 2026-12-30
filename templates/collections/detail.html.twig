@@ -192,7 +192,7 @@
         {# Also for the order this browser keeps, when the page has only the first rows: they are not the first ones of another order #}
         {{ include('filters/_remembered_rows.html.twig', {remember: remember, order_key: fetches_rows ? sort_key : null}, with_context = false) }}
         {% if print_path is not null %}<p class="d-none d-print-block">{{ 'collections.print_list.on_this_page'|trans }}</p>{% endif %}
-        <div class="row puzzle-rows mb-3{{ not fetches_rows and items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}" data-collection-filter-target="rows">
+        <div class="row puzzle-rows mb-3{{ not fetches_rows and items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}" data-collection-filter-target="rows"{% if is_around_place|default(false) %} data-around-place{% endif %}>
             {{ include('collections/_rows.html.twig') }}
         </div>
         {% if part > 1 %}

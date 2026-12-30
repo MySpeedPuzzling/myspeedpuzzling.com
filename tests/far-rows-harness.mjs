@@ -672,7 +672,7 @@ const scenarios = {
         };
 
         return {
-            kept: Object.entries(visit).filter(([key]) => key.startsWith('msp-far-rows')).map(([key, value]) => { const { rows, ...place } = JSON.parse(value); return [key, place, span(rows.map(([id]) => numberOf(id)))]; }),
+            kept: Object.entries(visit).filter(([key]) => key.startsWith('msp-far-rows')).map(([key, value]) => { const { rows, near, above, isEnd, order, orderKey, ...place } = JSON.parse(value); return [key, place, span(rows.map(([id]) => numberOf(id))), near === undefined ? null : [span(near.map(([id]) => numberOf(id))), above, order, isEnd]]; }),
             back: await back(),
             moved: await back(() => window.dispatchEvent(new Event('wheel'))),
             ...await deep(),

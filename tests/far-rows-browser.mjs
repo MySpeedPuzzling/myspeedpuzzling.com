@@ -27,6 +27,7 @@ const inThePage = async () => {
     const { FarRows } = await import('/assets/far_rows.js');
     const { putBack, takeOff } = await import('/assets/taken_off.js');
     const { leaveTogether } = await import('/assets/after_window.js');
+    const { installKeptRows } = await import('/assets/kept_rows.js');
     const { installStayInPlace } = await import('/assets/stay_in_place.js');
     const { RowsInSteps } = await import('/assets/rows_in_steps.js');
     const { session } = await import('@hotwired/turbo');
@@ -42,18 +43,22 @@ const inThePage = async () => {
     const pause = (time) => new Promise((resolve) => { setTimeout(resolve, time); });
     const frames = async (count) => { for (let i = 0; i < count; i++) await new Promise((resolve) => { requestAnimationFrame(resolve); }); };
 
+    // What the server has now: another device may have changed it. And how it answers
+    let onServer = all;
+    let server = {};
+
     window.fetch = async (address) => {
         const url = new URL(address, location.href);
         const ids = (url.searchParams.get('ids') ?? '').split(',').filter(Boolean);
-        await pause(40);
+        await pause(server.wait ?? 40);
 
         return {
-            ok: true, status: 200, redirected: false,
+            ok: !server.fails, status: server.fails ? 500 : 200, redirected: false,
             json: async () => ({
-                v: 1, ids: all.map(idOf), names: all.map(nameOf), search: all.map((number) => `${nameOf(number)}\n`), pieces: all.map(() => 500), brands: [['Trefl', 'trefl']],
-                brand: all.map(() => 0), eans: all.map(() => ''), artists: [], by: all.map(() => 0), boxes: [],
+                v: 1, ids: onServer.map(idOf), names: onServer.map(nameOf), search: onServer.map((number) => `${nameOf(number)}\n`), pieces: onServer.map(() => 500), brands: [['Trefl', 'trefl']],
+                brand: onServer.map(() => 0), eans: onServer.map(() => ''), artists: [], by: onServer.map(() => 0), boxes: [],
             }),
-            text: async () => ids.map((id) => row(Number(id.slice(-12)))).join(''),
+            text: async () => ids.map((id) => Number(id.slice(-12))).filter((number) => onServer.includes(number)).map(row).join(''),
         };
     };
 
@@ -61,14 +66,16 @@ const inThePage = async () => {
 
     /** What collection_filter_controller.js is to the list */
     const list = (element) => ({
-        element, word: '', sortBy: '', sortsBoxesApart: false,
+        element, word: '', sortBy: localStorage.getItem('order') ?? '', sortKeyValue: 'order', sortsBoxesApart: false,
+        // A filter: every so many rows. It is in the address, so Back has it again
+        every: Number(new URLSearchParams(location.search).get('every') ?? 1),
         isSearched() { return this.word !== ''; },
-        isAnythingChosen() { return this.word !== '' || this.sortBy !== ''; },
-        criteria() { return `${this.word} ${this.sortBy}`; },
+        isAnythingChosen() { return this.word !== '' || this.sortBy !== '' || this.every !== 1; },
+        criteria() { return `${this.word} ${this.sortBy} ${this.every}`; },
         asksForOrder() {}, standsInOrderOfPage() {}, showChosen() {}, writeLent() {},
         listIsKnown() { this.apply(); },
         apply() {
-            this.far.rows().forEach((record) => { record.hidden = !record.data.search.includes(this.word); });
+            this.far.rows().forEach((record) => { record.hidden = !record.data.search.includes(this.word) || Number(record.id.slice(-12)) % this.every !== 0; });
 
             return this.far.show();
         },
@@ -79,22 +86,24 @@ const inThePage = async () => {
         it?.far.leave();
         sessionStorage.clear();
         localStorage.clear();
+        history.replaceState(history.state, '', location.pathname);
         window.scrollTo(0, 0);
         await draw();
         await still();
     };
     // The page as it comes from the server
-    const write = (count) => {
+    let foot = 1200;
+    const write = (count, around = null) => {
         document.body.innerHTML = `<header style="height:300px">Head</header><p data-part="late" hidden style="height:140px;margin:0">Late</p>
             <main><div data-part="filters" style="height:200px">Filters</div>
-            <div><div data-part="rows">${all.slice(0, count).map(row).join('')}</div>
+            <div><div data-part="rows"${around === null ? '' : ' data-around-place'}>${(around ?? onServer.slice(0, count)).map(row).join('')}</div>
             <div data-part="waits" hidden>Waits</div><p data-part="outOfDate" hidden></p>
             <div data-part="end" data-step='{"message":"Show %count% more","locale":"en"}' data-count="%shown% of %total%" data-all-came="All" style="height:150px">
                 <a href="?part=2"><span data-show-more-label></span><span class="d-none" data-show-more-wheel></span></a><span data-show-more-count></span><button type="button" data-show-more-all>Show all</button></div></div></main>
-            <footer data-part="foot" style="height:1200px">Foot</footer>`;
+            <footer data-part="foot" style="height:${foot}px">Foot</footer>`;
     };
-    const draw = async () => {
-        write(50);
+    const draw = async (around = null) => {
+        write(50, around);
         it = list(document.querySelector('main'));
         it.far = new FarRows(it, { rows: part('rows'), end: part('end'), waits: part('waits'), outOfDate: part('outOfDate') }, { data: '/data.json', rows: '/rows' });
         it.far.ask();
@@ -106,6 +115,7 @@ const inThePage = async () => {
     session.navigator = { currentVisit: null };
     session.refresh = (address, { scroll }) => { session.navigator.currentVisit = { action: 'replace', refresh: { scroll }, restorationIdentifier: `visit-${Math.random()}` }; };
     installStayInPlace(session, window);
+    installKeptRows(session, window);
     const drawAnew = () => {
         it.far.leave();
         const drawn = draw();
@@ -130,6 +140,47 @@ const inThePage = async () => {
         session.navigator.currentVisit = null;
         await drawn;
         await still();
+    };
+    /** Away and Back: the row stands at its place from the first picture on, whatever happened to the list meanwhile */
+    const goBack = async (what, number, { meanwhile = () => {}, instead = number, asks = true, top = topOf(number), isShorter = false } = {}) => {
+        const { scrollY: place } = window;
+        say('turbo:load', {});
+        say('turbo:visit', { action: 'advance', url: '/away' });
+        it.far.leave();
+        document.body.innerHTML = '';
+        await frames(2);
+        meanwhile();
+        session.navigator.currentVisit = { action: 'restore', restorationIdentifier: session.restorationIdentifier, location: new URL(location.href) };
+        const headers = {};
+        document.documentElement.dispatchEvent(Object.assign(new Event('turbo:before-fetch-request', { bubbles: true }), { detail: { fetchOptions: { headers } } }));
+        const asked = JSON.parse(decodeURIComponent(headers['X-Kept-Rows'] ?? '[]'))[0];
+        if ((asked !== undefined) !== asks) throw new Error(`${what}: ${asks ? 'nothing' : 'rows'} asked for`);
+        const around = asked?.ids.split('.').map((id) => Number(id.slice(-12))) ?? [];
+        if (around.length > 50) throw new Error(`${what}: ${around.length} rows asked for`);
+        const there = around.filter((one) => onServer.includes(one));
+        const drawn = draw(there.length > 0 ? there : null);
+        window.scrollTo(0, place);
+        say('turbo:load', {});
+        session.navigator.currentVisit = null;
+        let over = false;
+        const done = drawn.then(still).finally(() => { over = true; });
+
+        for (let frame = 0; asks && !over; frame++) {
+            await frames(1);
+            // The page ends above the old place: where the first picture has the row
+            if (isShorter && frame === 0) top = topOf(instead);
+            stands(top, `${what}, picture ${frame}`, instead);
+            // No hole on the screen between the rows
+            const seen = cards().map((card) => card.getBoundingClientRect()).filter(({ bottom, top: at }) => bottom > 0 && at < window.innerHeight);
+            const hole = seen.findIndex(({ top: at }, index) => index > 0 && Math.abs(at - seen[index - 1].bottom) > 2);
+            if (hole !== -1) throw new Error(`${what}, picture ${frame}: a hole after ${Math.round(seen[hole - 1].bottom)}`);
+        }
+
+        await done;
+        stands(top, what, instead);
+        const ids = cards().map(numberOf);
+        if (new Set(ids).size !== ids.length) throw new Error(`${what}: a row twice`);
+        if (part('rows').style.paddingTop !== '' || 'aroundPlace' in part('rows').dataset) throw new Error(`${what}: the room above is still there`);
     };
     // As on the page: a click, its rows on their way, what the browser and the script do afterwards
     const still = async () => {
@@ -356,6 +407,294 @@ const inThePage = async () => {
             await still();
             if (Math.abs(window.scrollY - 500) > 2) throw new Error(`the page went from 500 to ${window.scrollY}`);
         },
+        async backToTheRow() {
+            await more(Infinity);
+            await toRow(700);
+            await goBack('Back', 700);
+            const top = topOf(700);
+            for (let i = 0; i < 6; i++) await goBack(`Back once more, ${i}`, 700, { top });
+            server = { wait: 700 };
+            await goBack('Back, the list is slow', 700);
+            await toRow(20);
+            server = {};
+            await goBack('Back to the first rows, which come anyway', 20, { asks: false });
+        },
+        async backInAnotherOrder() {
+            localStorage.setItem('order', 'name');
+            it.sortBy = 'name';
+            await it.apply();
+            await more(Infinity);
+            await still();
+            window.scrollBy(0, 40000);
+            await still();
+            await goBack('Back in a remembered order', numberOf(atTop()));
+            await goBack('Another order was chosen since', numberOf(atTop()), { asks: false, meanwhile: () => { localStorage.removeItem('order'); } }).catch(({ message }) => { if (!/it is gone/.test(message)) throw new Error(message); });
+        },
+        async backToAChangedList() {
+            for (const [what, change, instead] of [
+                ['a row above is gone', () => all.filter((number) => number !== 695), 700],
+                ['the row is gone', () => all.filter((number) => number !== 700), 701],
+                ['it and all after it are gone', () => all.filter((number) => number < 700), 699],
+                ['another order, new rows in the middle', () => [...all.slice(500), ...all.slice(0, 500)].filter((number) => number % 9 !== 4), 700],
+                ['rows between came from elsewhere', () => [...all.slice(0, 697), 30, ...all.slice(697)].filter((number, index) => number !== 30 || index > 100), 700],
+            ]) {
+                await open();
+                await more(Infinity);
+                await toRow(700);
+                await goBack(what, 700, { meanwhile: () => { onServer = change(); server = { wait: 200 }; }, instead });
+                onServer = all;
+                server = {};
+            }
+        },
+        async backWithoutTheList() {
+            await more(Infinity);
+            await toRow(700);
+            const before = topOf(700);
+            server = { wait: 100 };
+            const back = goBack('Back, the list does not come', 700, { meanwhile: () => { server.fails = true; } });
+            back.catch(() => {});
+            while (it.far.state !== 'failed') await pause(10);
+            await frames(2);
+            stands(before, 'The rows stay', 700);
+            if (it.far.state !== 'failed' || part('end').hidden) throw new Error('no link to the page from its start');
+            if (part('end').querySelector('a').getAttribute('href') !== location.pathname + location.search) throw new Error('the link goes on from other rows');
+            server = {};
+            it.far.again();
+            await back;
+            stands(before, 'After "Try again"', 700);
+        },
+        // The button stands below these rows: who scrolled to it stays there, and who scrolled up to the first of them does too
+        async triedAgainFromAnotherRow() {
+            for (const by of [900, -100000]) {
+                await open();
+                await more(Infinity);
+                await toRow(700);
+                server = { wait: 100 };
+                goBack('Back', 700, { meanwhile: () => { server.fails = true; } }).catch(() => {});
+                await pause(10);
+                while (it.far.state !== 'failed') await pause(10);
+                await frames(2);
+                window.dispatchEvent(new Event('wheel'));
+                window.scrollBy(0, by);
+                await frames(3);
+                const number = numberOf(atTop());
+                const before = topOf(number);
+                server = { wait: 300 };
+                it.far.again();
+                for (let frame = 0; !it.far.known; frame++) {
+                    await frames(1);
+                    stands(before, `Scrolled by ${by}, picture ${frame}`, number);
+                }
+                await still();
+                stands(before, `Scrolled by ${by}`, number);
+                server = {};
+            }
+        },
+        // Whoever scrolls on among the rows that are there stays where they are when the list comes
+        async scrolledWhileTheListComes() {
+            // A scroll bar that is dragged fires nothing but the scroll itself
+            for (const hand of ['wheel', null]) {
+                await open();
+                await more(Infinity);
+                await toRow(700);
+                server = { wait: 1200 };
+                const old = it;
+                const back = goBack('Back', 700).catch(({ message }) => { if (!/row 700/.test(message)) throw new Error(message); });
+                while (it === old || it.far.state !== 'asking') await pause(10);
+                await pause(500);
+                if (hand !== null) window.dispatchEvent(new Event(hand));
+                window.scrollBy(0, 400);
+                await frames(3);
+                const number = numberOf(atTop());
+                const before = topOf(number);
+                if (number === 700) throw new Error(`${hand}: taken back to the old row at once`);
+                await back;
+                while (!it.far.known) await pause(10);
+                await still();
+                stands(before, `Scrolled on while the list was on its way (${hand})`, number);
+                server = {};
+            }
+        },
+        // The page still glides when it comes back: nobody touches it, and it moves with every picture. It goes on as it goes, and
+        // the list comes under it: no picture elsewhere, no pulling back
+        async backWhileThePageGlides() {
+            // In the second half the rows on the way back are lower than those the list was measured by
+            for (const [wait, low] of [[20], [200], [600], [20, 60], [200, 60], [600, 60]]) {
+                heightOf = (number) => (low !== undefined && number > 640 && number < 760 ? low + number % 7 : usual(number));
+                await open();
+                await more(Infinity);
+                await toRow(700, 300);
+                server = { wait };
+                const old = it;
+                goBack('Back', 700).catch(() => {});
+                while (it === old || it.far.state !== 'asking') await pause(1);
+                await frames(4);
+                const wrong = [];
+                for (let frame = 0; frame < 90; frame++) {
+                    const number = numberOf(atTop());
+                    const before = topOf(number);
+                    window.scrollBy({ top: 12, behavior: 'instant' });
+                    await frames(1);
+                    const went = topOf(number) === null ? null : Math.round(before - topOf(number));
+                    if (went === null || Math.abs(went - 12) > 3) wrong.push(`${frame}: ${went}`);
+                }
+                await still();
+                if (wrong.length > 0) throw new Error(`the list after ${wait} ms${low === undefined ? '' : ', lower rows'}, pictures that went another way: ${wrong.join(', ')}`);
+                server = {};
+            }
+        },
+        // One hard swipe right after Back, the list on its way for long: it comes while the page glides, after that, or once somebody is
+        // past the rows that came with the page. The room above takes what was guessed wrong. A script that moves the page there and
+        // back again leaves an iPhone at the wrong end: of two moves in one step it does only the first, and a glide shows both
+        async swipedWhileTheListComes() {
+            const really = window.scrollBy.bind(window);
+            const swipe = 'swipe';
+
+            for (const [far, lasts] of [[1600, 500], [1600, 5000], [6000, 3000]]) {
+                const name = `${far} px in ${lasts} ms`;
+                await open();
+                await more(Infinity);
+                await toRow(700, 300);
+                server = { wait: 1200 };
+                const old = it;
+                goBack('Back', 700).catch(() => {});
+                while (it === old || it.far.state !== 'asking') await pause(1);
+                await pause(300);
+                window.dispatchEvent(new Event('touchstart'));
+                window.dispatchEvent(new Event('touchend'));
+
+                const moved = [];
+                const wrong = [];
+                window.scrollBy = (how) => {
+                    if (how.behavior !== swipe) moved.push({ by: Math.round(how.top), glides });
+                    really({ ...how, behavior: 'instant' });
+                };
+                const begins = performance.now();
+                let glides = true;
+                let done = 0;
+                let before = null;
+
+                while (done < far || it.far.state === 'asking' || performance.now() - begins < 3500) {
+                    const part = Math.min(1, (performance.now() - begins) / lasts);
+                    const way = far * (1 - (1 - part) ** 3);
+                    const by = way - done;
+                    if (part < 1) window.scrollBy({ top: by, behavior: swipe });
+                    // Its last pixels are too slow to be told from standing
+                    glides = far - way > 20;
+                    done = way;
+                    const [seen] = cards().filter((card) => card.getBoundingClientRect().bottom > 0 && card.getBoundingClientRect().top < window.innerHeight);
+                    // Only what was there in the picture before can have gone another way
+                    const at = before === null ? null : topOf(before.number);
+                    if (before !== null && at === null) wrong.push(`${before.number} gone`);
+                    if (at !== null && Math.abs(before.top - at - (part < 1 ? by : 0)) > 3) wrong.push(`${before.number} by ${Math.round(at - before.top)}`);
+                    await frames(1);
+                    before = seen?.isConnected ? { number: numberOf(seen), top: topOf(numberOf(seen)) } : null;
+                }
+
+                await still();
+                window.scrollBy = really;
+                server = {};
+                if (wrong.length > 0) throw new Error(`${name}, rows that went another way: ${wrong.slice(0, 5).join(', ')}`);
+                if (moved.some(({ glides: then }) => then)) throw new Error(`${name}, moved by a script while it glides: ${JSON.stringify(moved)}`);
+                // Standing, the guessed room above may get its real height: one small step, never there and back
+                if (moved.length > 1 || moved.some(({ by }) => Math.abs(by) > 3000)) throw new Error(`${name}, moved by a script: ${JSON.stringify(moved)}`);
+                if (atTop() === undefined) throw new Error(`${name}: no rows`);
+            }
+        },
+        // A finger that rests on the screen scrolls nothing, and a glide goes on while the page is busy: in neither is the page still
+        async heldOrBusyWhileTheListComes() {
+            const really = window.scrollBy.bind(window);
+
+            for (const [name, far, isHeld] of [['held', 300, true], ['held, its row is gone', 6000, true], ['busy', 2500, false]]) {
+                await open();
+                await more(Infinity);
+                await toRow(700, 300);
+                server = { wait: 700 };
+                const old = it;
+                goBack('Back', 700).catch(() => {});
+                while (it === old || it.far.state !== 'asking') await pause(1);
+                await pause(200);
+
+                const { far: list } = it;
+                const touched = atTop();
+                let moved = [];
+                window.scrollBy = (how) => {
+                    if (how.behavior !== 'hand') moved.push(Math.round(how.top));
+                    really({ ...how, behavior: 'instant' });
+                };
+                touched.dispatchEvent(new Event('touchstart', { bubbles: true }));
+
+                if (!isHeld) touched.dispatchEvent(new Event('touchend', { bubbles: true }));
+
+                const steps = isHeld ? 20 : 150;
+                const unheard = (event) => event.stopPropagation();
+                for (let step = 0; step < steps; step++) {
+                    window.scrollBy({ top: far / steps, behavior: 'hand' });
+                    await frames(1);
+
+                    if (isHeld) continue;
+
+                    // The page is busy, several times, also after the rows came. And it scrolls on for longer than STANDS_STILL unheard
+                    if (step % 50 === 24) for (const begins = performance.now(); performance.now() - begins < 300;);
+                    if (step % 50 === 25) document.addEventListener('scroll', unheard);
+                    if (step % 50 === 45) document.removeEventListener('scroll', unheard);
+                }
+
+                if (isHeld) {
+                    while (!list.known || list.window.records.length === 0 || part('rows').getAttribute('aria-busy') === 'true') await pause(20);
+                    await pause(800);
+                    if (far === 6000 && touched.isConnected) throw new Error(`${name}: the row that was touched is still there`);
+                }
+
+                if (!list.known) throw new Error(`${name}: the list came too late for this test`);
+                if (moved.length > 0) throw new Error(`${name}: moved by a script: ${moved}`);
+
+                const number = numberOf(atTop());
+                const before = topOf(number);
+                if (isHeld) touched.dispatchEvent(new Event('touchend', { bubbles: true }));
+                await still();
+                window.scrollBy = really;
+                server = {};
+                stands(before, name, number);
+                if (moved.length > 1) throw new Error(`${name}: moved more than once: ${moved}`);
+                if (list.window.moves) throw new Error(`${name}: never stands again`);
+            }
+        },
+        async backAfterShowMore() {
+            await more(100);
+            await more(150);
+            await toRow(130);
+            await goBack('Back after "Show more" twice', 130);
+        },
+        // 25 rows are left, somebody stands at the last ones, and one of them goes on another device: the page is shorter than before
+        async backToTheEndOfAShortList() {
+            for (const gone of [1000, 960, 920]) {
+                await open();
+                history.replaceState(history.state, '', '?every=40');
+                it.every = 40;
+                await it.apply();
+                await still();
+                foot = 20;
+                part('foot').style.height = '20px';
+                window.scrollTo(0, document.documentElement.scrollHeight);
+                await still();
+                const last = numberOf(atTop());
+                await goBack(`${gone} is gone, ${last} at the edge`, last, { meanwhile: () => { onServer = all.filter((number) => number !== gone); }, instead: last === gone ? last + 40 : last, isShorter: true });
+                if (atTop() === undefined || part('foot').getBoundingClientRect().bottom > window.innerHeight + 2) throw new Error('not at the end of the page');
+                foot = 1200;
+                onServer = all;
+            }
+        },
+        async backToAFilteredList() {
+            history.replaceState(history.state, '', '?every=3');
+            it.every = 3;
+            await it.apply();
+            await more(Infinity);
+            window.scrollBy(0, 20000);
+            await still();
+            await goBack('Back to a filtered list', numberOf(atTop()));
+            if (cards().some((card) => numberOf(card) % 3 !== 0)) throw new Error('a row the filter hides');
+        },
         // A whole box lent in the window over the list (_refresh_in_place_stream.html.twig)
         async loadedAgainInItsPlace() {
             for (const [what, limit, number] of [['all rows', Infinity, 700], ['150 rows', 150, 130], ['the first 50', null, 30]]) {
@@ -422,6 +761,8 @@ const inThePage = async () => {
         window.addEventListener('unhandledrejection', heard);
         try {
             heightOf = usual;
+            onServer = all;
+            server = {};
             await open();
             await scenarios[name]();
         } catch (error) {

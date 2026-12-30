@@ -20,6 +20,7 @@ const AROUND = 40;
 // The screens that have to be there: closer to the end of the rows in the page than this and the next ones come
 const NEAR = 2;
 const STANDS_STILL = 160;
+const RELEASES = ['touchend', 'touchcancel'];
 const GUESS = 110;
 // Bootstrap's `lg`: the rows are `col-lg-6`
 const TWO_IN_A_LINE = '(min-width: 992px)';
@@ -50,8 +51,12 @@ export class RowsWindow {
 
         this.onScroll = () => this.scrolled();
         this.onResize = () => this.resized();
+        this.held = new Set();
+        this.onTouch = ({ target, touches }) => this.touched(target, touches);
+        this.onRelease = ({ touches }) => (touches?.length > 0 || this.released());
         window.addEventListener('scroll', this.onScroll, { passive: true });
         window.addEventListener('resize', this.onResize);
+        window.addEventListener('touchstart', this.onTouch, { passive: true });
         // A row that grows above the screen (the "More" of a long note) moves nothing; heard before anything is painted
         this.onChange = new MutationObserver(() => this.keepEdge());
         this.onChange.observe(rows, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'style', 'open'] });
@@ -88,7 +93,10 @@ export class RowsWindow {
     leave() {
         window.removeEventListener('scroll', this.onScroll);
         window.removeEventListener('resize', this.onResize);
+        window.removeEventListener('touchstart', this.onTouch);
+        this.released();
         window.clearTimeout(this.still);
+        window.cancelAnimationFrame(this.looks);
         window.cancelAnimationFrame(this.frame);
         this.onChange.disconnect();
         this.onAbove.disconnect();
@@ -215,6 +223,20 @@ export class RowsWindow {
         this.isNew = isNew;
 
         return this.wanted(around);
+    }
+
+    /** Rows that came with the page (Back): how high they are tells more than a guess */
+    startWith(records) {
+        this.shown ??= records.filter((record) => this.of.cardOf(record)?.parentElement === this.rows);
+    }
+
+    /**
+     * They have stood in the page until now, with room above them. The row at the edge stays where it is without moving the page: the
+     * empty place above it takes the difference, as while somebody scrolls, and gets its own height once the page stands
+     */
+    takeOver() {
+        this.findEdge();
+        this.scrolled();
     }
 
     paint() {
@@ -416,8 +438,7 @@ export class RowsWindow {
 
     scrolled() {
         this.moves = true;
-        window.clearTimeout(this.still);
-        this.still = window.setTimeout(() => this.stands(), STANDS_STILL);
+        this.waitUntilItStands();
         this.frame ??= window.requestAnimationFrame(() => {
             this.frame = null;
 
@@ -426,6 +447,44 @@ export class RowsWindow {
             this.findEdge();
 
             if (!this.isEnough) this.move();
+        });
+    }
+
+    // A finger that rests on the screen scrolls nothing, but the page is in its hand; where it lets go a glide may begin. The end of the
+    // touch is told to what it began on, which may have left the page meanwhile: then it does not reach the window
+    touched(target, touches) {
+        // The first finger: whatever is remembered of another one is over
+        if (!(touches?.length > 1)) this.released();
+
+        this.held.add(target);
+        this.moves = true;
+        RELEASES.forEach((name) => target.addEventListener(name, this.onRelease, { passive: true }));
+        this.waitUntilItStands();
+    }
+
+    released() {
+        if (this.held.size === 0) return;
+
+        this.held.forEach((target) => RELEASES.forEach((name) => target.removeEventListener(name, this.onRelease)));
+        this.held.clear();
+        this.waitUntilItStands();
+    }
+
+    waitUntilItStands() {
+        window.clearTimeout(this.still);
+        window.cancelAnimationFrame(this.looks);
+
+        if (this.held.size === 0) this.still = window.setTimeout(() => this.look(), STANDS_STILL);
+    }
+
+    // No scroll was heard for a while: the page stands, or it was too busy to hear one. Two pictures at the same place tell
+    look() {
+        const { scrollY } = window;
+
+        this.looks = window.requestAnimationFrame(() => {
+            this.looks = window.requestAnimationFrame(() => {
+                window.scrollY === scrollY ? this.stands() : this.waitUntilItStands();
+            });
         });
     }
 

@@ -68,13 +68,13 @@ final class SystemCollectionDetailController extends AbstractController
 
         return $this->render('collections/detail.html.twig', [
             ...$this->resolveCollectionRows->templateParameters($opened, $facts, $rows->items, ResolveCollectionRows::eventCollectionOf($request)),
-            ...$rows->templateParameters(),
+            ...$rows->templateParameters($facts),
             'system_collection_id' => Collection::SYSTEM_ID,
             // "Shared with 4" for the owner, "Shared with you" for a chosen viewer
             'shared_with_count' => $facts->isOwn && $collection->visibility === CollectionVisibility::Shared
                 ? $this->getCollectionViewers->countOf($player->playerId, null)
                 : null,
             'shared_with_you' => $facts->isOwn === false && $collection->visibility === CollectionVisibility::Shared,
-        ]);
+        ], $rows->answer());
     }
 }

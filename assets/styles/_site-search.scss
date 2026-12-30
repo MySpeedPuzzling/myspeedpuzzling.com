@@ -414,7 +414,7 @@
 
 .ss-own {
     position: relative; // over the rows' own links
-    display: block;
+    display: flex; // no text line around the words: on a wide list they stand on the facts' line exactly
     width: fit-content;
     margin: -.95rem 0 -.5rem 3.75rem; // the picture and the gap
     padding: .55rem .5rem 1rem 0;
@@ -425,7 +425,7 @@
 
     // 48 px, by a little more room below: further up it would lie over the middle of the facts
     :where(html.platform-android) & {
-        padding-bottom: 1.2rem;
+        padding-bottom: 1.25rem;
     }
 
     // The puzzle's words begin at the edge then

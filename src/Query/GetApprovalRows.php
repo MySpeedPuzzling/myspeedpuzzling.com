@@ -103,11 +103,12 @@ SQL,
      */
     private function rows(string $sql, array $parameters, array $types = []): array
     {
+        /** @var list<array<string, null|string|int|bool>> $fetched */
+        $fetched = $this->database->fetchAllAssociative($sql, $parameters, $types);
         $rows = [];
 
-        /** @var array{id: string}&array<string, null|string|int|bool> $row */
-        foreach ($this->database->fetchAllAssociative($sql, $parameters, $types) as $row) {
-            $id = $row['id'];
+        foreach ($fetched as $row) {
+            $id = (string) $row['id'];
             unset($row['id']);
             // In a fixed order: compared with the rows a receipt kept
             ksort($row);

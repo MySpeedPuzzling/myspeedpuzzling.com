@@ -65,8 +65,8 @@ final class ApprovalUndoTest extends KernelTestCase
         self::assertSame(['applied'], self::groupStatuses($this->undo()));
         self::assertEquals($before, $this->rows());
 
-        // The history names it as a step of its own
-        self::assertSame(['linked', 'unlinked', 'linked'], self::db()->fetchFirstColumn(
+        // The history names it as a step of its own. The row they had themselves was only set aside, never unlinked
+        self::assertSame(['linked', 'unlinked'], self::db()->fetchFirstColumn(
             'SELECT action FROM participant_link_log WHERE player_id = ? AND by_player_id = ? ORDER BY at, id',
             [self::PLAYER, PlayerFixture::PLAYER_WITH_STRIPE],
         ));
@@ -92,7 +92,37 @@ final class ApprovalUndoTest extends KernelTestCase
         yield 'a payment noted' => ["INSERT INTO competition_round_registration (id, participant_id, round_id, paid_at) VALUES (gen_random_uuid(), '{$ben}', '" . Cup::ROUND_GROUP_A . "', '2026-10-14 11:00:00')"];
         yield 'taken out of the round' => ["DELETE FROM competition_participant_round WHERE id = '{$entry}'"];
         yield 'linked again since' => ["UPDATE competition_participant SET connected_at = '2026-10-14 12:30:00' WHERE id = '{$ben}'"];
-        yield 'the free spot is somebody else\'s' => ["UPDATE competition_round SET registration_capacity = (SELECT COUNT(*) FROM competition_participant_round place INNER JOIN competition_participant person ON person.id = place.participant_id WHERE place.round_id = competition_round.id AND person.deleted_at IS NULL) WHERE id = '" . Cup::ROUND_GROUP_B . "'"];
+        yield 'the free spot is somebody else\'s' => [self::somebodyTakesTheSpot()];
+    }
+
+    /**
+     * The round is full again: one more person is in it, and that is its number
+     */
+    private static function somebodyTakesTheSpot(): string
+    {
+        $event = Cup::COMPETITION_RESULTS_CUP;
+        $round = Cup::ROUND_GROUP_B;
+        $ben = Cup::PARTICIPANT_BEN;
+
+        return <<<SQL
+WITH somebody AS (
+    INSERT INTO competition_participant_round (id, participant_id, round_id)
+    SELECT gen_random_uuid(), person.id, '{$round}'
+    FROM competition_participant person
+    WHERE person.competition_id = '{$event}' AND person.deleted_at IS NULL AND person.id <> '{$ben}'
+        AND NOT EXISTS (SELECT 1 FROM competition_participant_round place WHERE place.participant_id = person.id AND place.round_id = '{$round}')
+    ORDER BY person.id
+    LIMIT 1
+    RETURNING round_id
+)
+UPDATE competition_round SET registration_capacity = 1 + (
+    SELECT COUNT(*)
+    FROM competition_participant_round place
+    INNER JOIN competition_participant person ON person.id = place.participant_id
+    WHERE place.round_id = competition_round.id AND person.deleted_at IS NULL
+)
+WHERE id IN (SELECT round_id FROM somebody)
+SQL;
     }
 
     #[DataProvider('changes')]

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
+use SpeedPuzzling\Web\Services\GoneListingAnswer;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\WholeBoxOfferAnswer;
 use SpeedPuzzling\Web\Value\ReturnUrl;
@@ -35,6 +36,7 @@ final class RemovePuzzleFromSellSwapListController extends AbstractController
         readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private WholeBoxOfferAnswer $wholeBoxOfferAnswer,
+        readonly private GoneListingAnswer $goneListingAnswer,
     ) {
     }
 
@@ -61,7 +63,18 @@ final class RemovePuzzleFromSellSwapListController extends AbstractController
         // Pages opened before it was sent have no offer in their form
         $listingId = $request->request->getString('item_id');
         $listingId = Uuid::isValid($listingId) ? $listingId : null;
-        $boxName = Uuid::isValid($puzzleId) ? $this->getSellSwapListItems->offerOf($loggedPlayer->playerId, $puzzleId, $listingId)?->boxName : null;
+        $offer = Uuid::isValid($puzzleId) ? $this->getSellSwapListItems->offerOf($loggedPlayer->playerId, $puzzleId, $listingId) : null;
+        $boxName = $offer?->boxName;
+        $context = $request->request->getString('context', 'detail');
+        // A page of its own ("page") goes on to the puzzle: with a stream it would stay and still say that the puzzle is on the list
+        $isStream = $context !== 'page' && ($request->headers->has('Turbo-Frame') || TurboBundle::STREAM_FORMAT === $request->getPreferredFormat());
+
+        // Gone meanwhile, another one may be there: nobody was asked about that one
+        if ($listingId !== null && $offer === null) {
+            return $isStream
+                ? $this->wholeBoxOfferAnswer->respond($this->translator->trans('sell_swap_list.listing_unavailable'), 'warning')
+                : $this->goneListingAnswer->respond($request, $loggedPlayer->playerId);
+        }
 
         $this->messageBus->dispatch(
             new RemovePuzzleFromSellSwapList(
@@ -71,12 +84,9 @@ final class RemovePuzzleFromSellSwapListController extends AbstractController
             ),
         );
 
-        $context = $request->request->getString('context', 'detail');
         $message = $this->translator->trans($boxName === null ? 'sell_swap_list.flash.removed' : 'puzzle_box.offer.removed');
 
-        // Check if this is a Turbo request. A page of its own ("page") goes on to the puzzle: with a stream it would stay and
-        // still say that the puzzle is on the list
-        if ($context !== 'page' && ($request->headers->has('Turbo-Frame') || TurboBundle::STREAM_FORMAT === $request->getPreferredFormat())) {
+        if ($isStream) {
             if (WholeBoxOfferAnswer::isFor($boxName, $context)) {
                 return $this->wholeBoxOfferAnswer->respond($message);
             }

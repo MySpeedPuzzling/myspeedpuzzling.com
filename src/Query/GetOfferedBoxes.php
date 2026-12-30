@@ -76,7 +76,7 @@ SELECT
     manufacturer.name AS brand_name,
     {$hidden('puzzle')} AS is_hidden,
     {$kept} AS picture_kept,
-    EXISTS (SELECT 1 FROM puzzle_box_item place WHERE place.puzzle_box_id = offer.puzzle_box_id AND place.puzzle_id = puzzle.id) AS still_in_box
+    still_there.id IS NOT NULL AS still_in_box
 FROM sell_swap_list_item offer
 LEFT JOIN puzzle_box ON puzzle_box.id = offer.puzzle_box_id
 CROSS JOIN LATERAL (
@@ -96,6 +96,8 @@ CROSS JOIN LATERAL (
 ) inside
 INNER JOIN puzzle ON puzzle.id = inside.puzzle_id
 LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+-- One row at most (its unique key); as an EXISTS among the columns it read the whole table once
+LEFT JOIN puzzle_box_item still_there ON still_there.puzzle_box_id = offer.puzzle_box_id AND still_there.puzzle_id = puzzle.id
 {$keptAtEvent}
 WHERE offer.id = ANY(:offerIds) AND offer.box_name IS NOT NULL
 ORDER BY offer.id, inside.position, puzzle.id

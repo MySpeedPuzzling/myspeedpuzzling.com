@@ -19,7 +19,7 @@
     <div class="box-choice-option align-items-start mb-4" data-testid="offer-box-head">
         {{ include('puzzle/_box_mini.html.twig', {box: box, whole: true}, with_context = false) }}
         <div class="box-choice-text">
-            <b>{{ own_icon('several', 'line', 'bi') }} {{ box.name }}</b>
+            <b>{{ include('puzzle/_box_lead.html.twig') }}{{ box.name }}</b>
             {{ include('marketplace/_offer_box_facts.html.twig', {box: box}, with_context = false) }}
         </div>
     </div>

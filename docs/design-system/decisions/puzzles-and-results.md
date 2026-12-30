@@ -713,6 +713,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   and the card has to say why. For a name like "Four Seasons" the puzzles' names are the only words that say what is in it.
   The card counts only the puzzles it shows: "4 puzzles" over three names would tell that one is still secret.
   "Offers" stood above the cards already, so a list has one word for one thing.
+- **The Sold window's switch** speaks for all of the box. "Turn it off if you still have the puzzles" would not be true if a copy of a puzzle
+  owned more often left all the same, and one text instead of two keeps the buyer's field on the first screen.
 - **Turned down:** the photo cut to a square; "and 6 more" after the names of a big box; a difficulty for the box.
 
 ### "Manage my offers" beside the title (`mphd`, 26 December, live)

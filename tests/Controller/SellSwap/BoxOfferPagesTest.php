@@ -61,7 +61,8 @@ final class BoxOfferPagesTest extends WebTestCase
             self::assertStringContainsString('Wombat Meadow, Bilby Station, Echidna Bay', $head, $window);
         }
 
-        self::assertStringContainsString('one copy leaves', $page->filter('[data-testid="sold-copies-line"]')->text());
+        self::assertCount(0, $page->filter('[data-testid="sold-copies-line"]'), 'The switch speaks for all of the box.');
+        self::assertStringContainsString('Of a puzzle you have more than once, only one copy goes.', $page->filter('.sold-at-home')->text());
         self::assertDoesNotMatchRegularExpression('/\d/', $page->filter('.sold-at-home')->text(), 'No number: a hidden puzzle can be among them.');
         self::assertCount(1, $page->filter('[data-testid="sold-remove-switch"][checked]'));
         self::assertStringContainsString('Also remove its puzzles', $page->filter('.modal-body')->text());
@@ -89,6 +90,8 @@ final class BoxOfferPagesTest extends WebTestCase
 
         $this->browser->request('POST', "/en/sell-swap/{$this->bilby}/remove", ['item_id' => Uuid::uuid7()->toString(), 'context' => 'detail'], server: self::IN_WINDOW);
         self::assertSame(1, $this->offers($offer), 'Another offer than the one on the page');
+        $this->assertPageLoadsAgain();
+        self::assertStringStartsWith('This listing is no longer available', $this->flash('warning'));
 
         $this->browser->request('POST', "/en/sell-swap/{$this->bilby}/remove", ['item_id' => $offer, 'context' => 'detail'], server: self::IN_WINDOW);
         $this->assertPageLoadsAgain();
@@ -117,8 +120,8 @@ final class BoxOfferPagesTest extends WebTestCase
      */
     public function testNothingOnThePagesTellsThatAPuzzleIsHidden(): void
     {
-        $picture = $this->seedPuzzle(77, 'Numbat Lighthouse', $this->seedManufacturer('Potoroo'), image: 'numbat.jpg', hideImageUntil: self::farAhead());
-        $whole = $this->seedPuzzle(77, 'Numbat Lighthouse', $this->seedManufacturer('Potoroo'), image: 'numbat.jpg', hideUntil: self::farAhead());
+        $picture = $this->seedPuzzle(7753, 'Numbat Lighthouse', $this->seedManufacturer('Potoroo'), image: 'numbat.jpg', hideImageUntil: self::farAhead());
+        $whole = $this->seedPuzzle(7753, 'Numbat Lighthouse', $this->seedManufacturer('Potoroo'), image: 'numbat.jpg', hideUntil: self::farAhead());
         $known = [$this->wombat, $this->bilby, $this->echidna];
         $asIfNotKnown = $this->pagesWith($known);
         self::assertStringContainsString('3 puzzles', $asIfNotKnown['a buyer, list']);
@@ -128,7 +131,7 @@ final class BoxOfferPagesTest extends WebTestCase
 
         foreach (['only its picture' => $picture, 'all of it' => $whole] as $what => $hidden) {
             foreach (['the first' => [$hidden, ...$known], 'the last' => [...$known, $hidden]] as $which => $puzzles) {
-                $pages = $this->pagesWith($puzzles);
+                $pages = $this->pagesWith($puzzles, $hidden);
 
                 foreach ($pages as $where => $source) {
                     // Hidden altogether the offer is not there for anybody but its seller (SecretPuzzleInBoxOfferTest)
@@ -152,6 +155,8 @@ final class BoxOfferPagesTest extends WebTestCase
             self::assertStringContainsString('Bandicoot Days', $item);
             self::assertStringContainsString('2 puzzles', $item);
         }
+
+        self::assertStringContainsString('Answer for each offer.', $this->browser->getCrawler()->text());
 
         EventCollectionSeeding::keepSecret($this->database(), $this->bilby);
         $this->database()->executeStatement(
@@ -190,7 +195,7 @@ final class BoxOfferPagesTest extends WebTestCase
      * @param non-empty-list<string> $puzzles
      * @return array<string, string>
      */
-    private function pagesWith(array $puzzles): array
+    private function pagesWith(array $puzzles, null|string $hidden = null): array
     {
         $offer = $this->seedBoxOffer(self::SELLER, $puzzles, 'Bandicoot Days');
         $pages = ['said of the hidden one' => ''];
@@ -203,7 +208,10 @@ final class BoxOfferPagesTest extends WebTestCase
                 self::assertResponseIsSuccessful();
                 // All of the page, its filters too
                 $page = "{$who}, {$page}";
-                $pages['said of the hidden one'] .= preg_match('/Numbat Lighthouse|Potoroo|numbat\.jpg/', (string) $this->browser->getResponse()->getContent()) === 1 ? "{$page}; " : '';
+                $content = (string) $this->browser->getResponse()->getContent();
+                $pages['said of the hidden one'] .= preg_match('/Numbat Lighthouse|Potoroo|numbat\.jpg|\b7753\b/', $content) === 1 ? "{$page}; " : '';
+                // The seller's actions go by the first puzzle's id
+                $pages['said of the hidden one'] .= $hidden !== null && $viewer !== self::SELLER && str_contains($content, $hidden) ? "{$page}, its id; " : '';
                 $cards = $crawler->filter($rows)->reduce(static fn (Crawler $card): bool => str_contains($card->text(), 'Bandicoot Days'));
                 $source = implode('', $cards->each(static fn (Crawler $card): string => $card->outerHtml()));
                 // Ids: the first puzzle's stands in the seller's own forms
@@ -231,11 +239,11 @@ final class BoxOfferPagesTest extends WebTestCase
         self::assertStringContainsString('<turbo-stream action="refresh"', (string) $this->browser->getResponse()->getContent());
     }
 
-    private function flash(): string
+    private function flash(string $type = 'success'): string
     {
         $session = $this->browser->getRequest()->getSession();
         self::assertInstanceOf(FlashBagAwareSessionInterface::class, $session);
-        $message = $session->getFlashBag()->peek('success')[0] ?? null;
+        $message = $session->getFlashBag()->peek($type)[0] ?? null;
         self::assertIsString($message);
 
         return $message;

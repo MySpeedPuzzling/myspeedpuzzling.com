@@ -13,7 +13,8 @@ use Twig\Environment;
 /**
  * An offer of a whole box was changed from one of its puzzles - a page with a puzzle, a collection. The page can show the
  * box's other puzzles too, so it is loaded again in place, as after the whole box is lent. The seller's list and the
- * marketplace show an offer as one card, and a chat draws its own buttons: they answer as for one puzzle.
+ * marketplace show an offer as one card, and a chat draws its own buttons: they answer as for one puzzle. Also the answer when
+ * the offer to remove is gone.
  */
 readonly final class WholeBoxOfferAnswer
 {

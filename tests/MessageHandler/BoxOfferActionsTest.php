@@ -85,6 +85,28 @@ final class BoxOfferActionsTest extends KernelTestCase
     }
 
     /**
+     * "Also remove its puzzles" switched off speaks for all of the box: no copy leaves, of a puzzle owned twice neither
+     */
+    public function testWithTheSwitchOffNothingOfTheBoxLeavesHome(): void
+    {
+        $offer = $this->seedBoxOffer($this->seller, [$this->first, $this->second, $this->third]);
+        $this->seedOwned($this->seller, $this->first);
+        $this->seedOwned($this->seller, $this->second);
+        $this->database->executeStatement('UPDATE collection_item SET copies = 2 WHERE player_id = :seller AND puzzle_id = :second', ['seller' => $this->seller, 'second' => $this->second]);
+
+        $atHome = $this->send(new MarkPuzzleAsSoldOrSwapped($offer, $this->seller, null, keepInCollection: true));
+
+        self::assertInstanceOf(SaleAtHome::class, $atHome);
+        self::assertSame(SaleAtHome::KEPT, $atHome->outcome);
+        self::assertSame(1, $this->rowsOf('sold_swapped_item', 'seller_id'));
+        self::assertSame(0, $this->rowsOf('previously_owned_puzzle'));
+        self::assertEquals(
+            [$this->first => 1, $this->second => 2],
+            $this->database->fetchAllKeyValue('SELECT puzzle_id, copies FROM collection_item WHERE player_id = :seller', ['seller' => $this->seller]),
+        );
+    }
+
+    /**
      * Two ticked puzzles of one box are one offer; the one that is not on the list is the only one left out
      */
     public function testTickedPuzzlesOfOneBoxAreOneOffer(): void

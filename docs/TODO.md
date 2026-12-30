@@ -89,6 +89,8 @@ that would otherwise be forgotten. Newest section on top.
   should say that one puzzle ("With Lanterns on the River"); the query does not know which one it was
 - [ ] The puzzle page and the wishlist do not say that an offer of the puzzle is a whole box
 - [ ] Public API and chats, Home, history, ratings, exports: the box, not its first puzzle
+- [ ] Accepted: when an offer is gone, a request knows only its first puzzle. Another puzzle of the box that is still secret does not hide
+  the box's name from the other side any more. The same kind as the rating of a finished sale and the text in the bell
 
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 

@@ -94,16 +94,10 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
     font-size: 2rem;
 
     &.is-box {
-      grid-auto-rows: minmax(0, 1fr);
       background: $card;
 
       > span {
-        height: 100%;
         font-size: 1.125rem;
-      }
-
-      > :nth-child(3):last-child {
-        grid-column: 1 / -1;
       }
     }
   }

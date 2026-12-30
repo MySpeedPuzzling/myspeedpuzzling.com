@@ -434,14 +434,17 @@ API say the first puzzle only; and the window that makes an offer.
   them all. Accepted: the browser knows each value of a row, not which belong together, and a seller's list is short.
 - **Every Sell/Swap list says "7 offers"**, no longer "7 puzzles".
 - **Windows** (Sold, Reserved, Edit): the box on top (`sell-swap/_offer_head.html.twig`). Sold asks about all its puzzles at once and says no
-  number, because a hidden one leaves too. "Remove" names the box and posts the offer it was shown for; another offer
+  number, because a hidden one leaves too. Its switch is about all of them: off, and nothing leaves home, no copy of a puzzle owned
+  more often either. Without a last copy among them there is no switch, and one copy of each leaves. "Remove" names the box and posts the offer it was shown for; another offer
   that came meanwhile stays.
 - **Answers**: on the seller's list, the marketplace and in a chat one card changes, as for one puzzle. Everywhere else other puzzles
   of the box can be on the page, so it is loaded again in place (`WholeBoxOfferAnswer`).
 - **Refusals** in words: `RefusedOfferWords`. The window for one puzzle says so before the form, and above it when the box was offered
   meanwhile.
 - **Requests**: a box is one line. The other side reads "Secret puzzle" as soon as any puzzle of it is kept secret from them, on the
-  page, in the chat's first message and in the mail (`SecretListings`). When the offer is gone, its name is all that is left.
+  page, in the chat's first message and in the mail (`SecretListings`). When the offer is gone, the box's name is all that
+  is left, and only its first puzzle can still hide it: which other puzzles were in it is not kept with a request. Accepted, the
+  name was read before.
 
 ## Checked after the release (2026-12-23)
 

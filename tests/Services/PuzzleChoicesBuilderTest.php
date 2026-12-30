@@ -22,7 +22,7 @@ final class PuzzleChoicesBuilderTest extends KernelTestCase
         $option = $options[PuzzleFixture::PUZZLE_1000_05];
         self::assertSame("4005556174812, 4005556197484\n17481, 19748-2\n174812", $option['codes']);
         // Shown as stored - the alias is for searching only
-        self::assertStringContainsString('<small class="text-muted">17481, 19748-2</small>', $option['text']);
+        self::assertStringContainsString('</span> <span>17481, 19748-2</span>', $option['text']);
     }
 
     /**

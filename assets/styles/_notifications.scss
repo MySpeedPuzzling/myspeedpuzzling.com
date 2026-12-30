@@ -6,6 +6,7 @@ $ntf-avatar: 40px;
 $ntf-gap: 12px;
 $ntf-pad: 16px;
 $ntf-picture: 56px;
+$ntf-dot: $primary-ground !default; // new: coral in every look
 $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
 
 @mixin ntf-new-dot {
@@ -15,7 +16,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: $primary-ground;
+    background: $ntf-dot;
 }
 
 .ntf-list {
@@ -129,7 +130,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     }
 
     &.ntf-icon-bad {
-        background: $primary-tint;
+        background: $stays-coral-tint;
         color: $danger-ink;
     }
 

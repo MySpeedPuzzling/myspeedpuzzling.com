@@ -13,6 +13,11 @@ const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwi
 
 registerHooks({
     resolve(specifier, context, next) {
+        // kept_for_back.js only asks it for the history entry
+        if (specifier === '@hotwired/turbo') {
+            return { url: 'data:text/javascript,export const session = { restorationIdentifier: "entry" }', format: 'module', shortCircuit: true };
+        }
+
         return specifier === '@hotwired/stimulus' ? { url: stimulusUrl, format: 'module', shortCircuit: true } : next(specifier, context);
     },
 });
@@ -27,13 +32,16 @@ const dom = new JSDOM(`<!doctype html><html><body>
     <details id="fold" class="show-rest-list" data-controller="show-rest"><summary class="show-rest" data-action="click->show-rest#open"><span>Show 2 more</span></summary><ul data-show-rest-target="rows"><li id="f1"></li><li id="f2"></li></ul></details>
     <section id="table" data-controller="show-rest"><table><tbody><tr id="t1"></tr></tbody><tbody data-show-rest-target="rows"><tr id="t2"></tr></tbody></table>${line('show-rest#open')}</section>
     <section id="between" data-controller="show-rest"><div id="b1"></div><div id="b2" data-show-rest-target="row" data-shown></div><div id="b3" data-show-rest-target="row"></div>${line('show-rest#open')}</section>
-</body></html>`);
+    <details id="kept" data-controller="show-rest" data-show-rest-keep-value="found"><summary class="show-rest" data-action="click->show-rest#open"></summary><ul data-show-rest-target="rows"><li id="k1"></li></ul></details>
+</body></html>`, { url: 'https://msp.test/' });
 const { window } = dom;
 // jsdom lays nothing out: a row that this screen shows already has a box
 window.document.querySelector('[data-shown]').getClientRects = () => [{}];
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
     globalThis[name] = name === 'window' ? window : window[name];
 }
+
+globalThis.sessionStorage = window.sessionStorage;
 
 const clock = createVirtualClock();
 installVirtualClock(clock, [window]);
@@ -54,6 +62,15 @@ const tap = (list, detail) => {
 };
 const pairs = (focus) => [window.document.querySelectorAll('#pairs li:not([hidden])').length, $('#pairs .show-rest').textContent, $('#pairs .show-rest').classList.contains('is-open'), focus];
 
+// Back: the same rows come folded from the server, another list's too
+const back = async (id, keep) => {
+    $('body').insertAdjacentHTML('beforeend', `<details id="${id}" data-controller="show-rest"${keep}><ul data-show-rest-target="rows"></ul></details>`);
+    await clock.advance(20);
+
+    return $(`#${id}`).open;
+};
+const kept = [await back('early', ' data-show-rest-keep-value="found"'), tap('kept', 1), await back('again', ' data-show-rest-keep-value="found"'), await back('other', ' data-show-rest-keep-value="else"'), await back('plain', '')];
+
 process.stdout.write(JSON.stringify({
     activity: [tap('activity', 1), $('.ra-list').className],
     people: [tap('people', 0), $('#people').className],
@@ -61,6 +78,7 @@ process.stdout.write(JSON.stringify({
     fold: [tap('fold', 0), $('#fold').open],
     table: [tap('table', 1), $('#table').className],
     between: [tap('between', 1), $('#between').className],
+    kept,
     fewer: (tap('pairs', 1), pairs('').slice(0, 3)),
 }));
 process.exit(0);

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Services\PageAppearance;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings;
 use SpeedPuzzling\Web\Value\AppearanceSetting;
+use SpeedPuzzling\Web\Value\DarkSheet;
 use SpeedPuzzling\Web\Value\PageLook;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -27,6 +28,11 @@ final class PageAppearanceTest extends KernelTestCase
     private const string APP_BEFORE = 'MySpeedPuzzling iOS/1.3.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button share]';
 
     private const string APP = 'MySpeedPuzzling iOS/1.4.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button appearance share]';
+
+    private const string APP_IN_PURPLE = 'MySpeedPuzzling iOS/1.5.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [appearance appearance-purple button share]';
+
+    // No app says this: the two words must not be taken for one another
+    private const string APP_WITH_THE_NEW_WORD_ALONE = 'MySpeedPuzzling Android/1.5.0; Hotwire Native Android; Turbo Native Android; bridge-components: [appearance-purple button]';
 
     // On the web the choice decides; without one, or with a word nobody knows, the device
     #[TestWith([self::BROWSER, 'homepage', null, PageLook::Automatic])]
@@ -50,6 +56,35 @@ final class PageAppearanceTest extends KernelTestCase
     public function testTheLook(string $userAgent, null|string $route, null|string $cookie, PageLook $look): void
     {
         self::assertSame($look, $this->appearance('everybody', $userAgent, $route, $cookie)->look());
+    }
+
+    /**
+     * Purple, but coral under an app's coral bars. Never one word taken for the other
+     */
+    #[TestWith([self::BROWSER, 'homepage', 'dark', DarkSheet::Purple])]
+    #[TestWith([self::BROWSER, 'homepage', null, DarkSheet::Purple])]
+    #[TestWith([self::BROWSER, 'homepage', 'light', null])]
+    #[TestWith([self::BROWSER, 'admin_dashboard', 'dark', null])]
+    #[TestWith([self::APP_BEFORE, 'homepage', null, null])]
+    #[TestWith([self::APP, 'homepage', null, DarkSheet::Coral])]
+    #[TestWith([self::APP_IN_PURPLE, 'homepage', null, DarkSheet::Purple])]
+    #[TestWith([self::APP_IN_PURPLE, 'online_control_room', null, null])]
+    #[TestWith([self::APP_WITH_THE_NEW_WORD_ALONE, 'homepage', null, null])]
+    public function testWhichSheetMakesItDark(string $userAgent, string $route, null|string $cookie, null|DarkSheet $sheet): void
+    {
+        self::assertSame($sheet, $this->appearance('everybody', $userAgent, $route, $cookie)->darkSheet());
+    }
+
+    /**
+     * An app never gets the sheet its bars do not fit, not even when the build lacks its own
+     */
+    public function testAnAppWithoutItsSheetStaysLight(): void
+    {
+        $sheets = self::createStub(EntrypointLookup::class);
+        $sheets->method('entryExists')->willReturnCallback(static fn (string $entry): bool => $entry === DarkSheet::Purple->value);
+
+        self::assertNull($this->appearance('everybody', self::APP, sheets: $sheets)->darkSheet());
+        self::assertSame(DarkSheet::Purple, $this->appearance('everybody', self::APP_IN_PURPLE, sheets: $sheets)->darkSheet());
     }
 
     #[TestWith(['nobody', true, false])]

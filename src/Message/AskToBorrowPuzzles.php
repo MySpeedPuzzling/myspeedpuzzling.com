@@ -26,6 +26,8 @@ readonly final class AskToBorrowPuzzles implements SerializedByLock
      * @param array<string, null|string> $organizationNotes organization id => an optional note to its team
      * @param array<string, string> $collections puzzle id => the club's collection it is asked from (O25); one that the
      *        club or the asker does not have it in is left out, the ask goes to the club all the same
+     * @param list<string> $librariansReadFrom the collections the asker was told about that their librarians read the request
+     *        too (O30); of any other the team alone reads it
      */
     public function __construct(
         public string $sendId,
@@ -35,6 +37,7 @@ readonly final class AskToBorrowPuzzles implements SerializedByLock
         public array $puzzlesByOrganization = [],
         public array $organizationNotes = [],
         public array $collections = [],
+        public array $librariansReadFrom = [],
     ) {
     }
 

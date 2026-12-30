@@ -101,7 +101,7 @@ readonly final class InsightsChartsFactory
             'labels' => $labels,
             'datasets' => [[
                 'data' => $values,
-                'backgroundColor' => 'rgba(232, 72, 75, 0.18)',
+                'backgroundColor' => ChartColour::ownArea(0.18),
                 'borderColor' => self::COLOR_YOU,
                 'borderWidth' => 2,
                 'pointBackgroundColor' => self::COLOR_YOU,
@@ -177,7 +177,7 @@ readonly final class InsightsChartsFactory
             'labels' => $labels,
             'datasets' => [
                 ['data' => $median, 'borderColor' => self::COLOR_YOU, 'backgroundColor' => self::COLOR_YOU, 'borderWidth' => 2, 'pointRadius' => 3, 'spanGaps' => false, 'order' => 0],
-                ['data' => $high, 'borderWidth' => 0, 'pointRadius' => 0, 'fill' => '+1', 'backgroundColor' => 'rgba(232, 72, 75, 0.14)', 'spanGaps' => false, 'order' => 2],
+                ['data' => $high, 'borderWidth' => 0, 'pointRadius' => 0, 'fill' => '+1', 'backgroundColor' => ChartColour::ownArea(0.14), 'spanGaps' => false, 'order' => 2],
                 ['data' => $low, 'borderWidth' => 0, 'pointRadius' => 0, 'spanGaps' => false, 'order' => 2],
                 ['data' => $usual, 'borderColor' => self::COLOR_REF, 'borderWidth' => 2, 'borderDash' => [5, 4], 'pointRadius' => 0, 'spanGaps' => true, 'order' => 1],
             ],

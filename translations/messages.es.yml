@@ -1233,6 +1233,15 @@ sending:
     "check":
       "text": "¿Es la imagen correcta?"
       "go": "Revisarla"
+    "same":
+      "taken": "Este código de barras ya pertenece a otro puzzle."
+      "taken_several": "Este código de barras ya pertenece a otros puzzles."
+      "ask": "¿Es el mismo puzzle?"
+      "ask_several": "¿Es uno de estos?"
+      "yes": "Sí, el mismo"
+      "no": "No, es otro"
+      "no_several": "No, ninguno de estos"
+      "scan_again": "Escanear otra vez"
   "moderation":
     "heading": "Moderación"
     "edit": "Editar puzzle"
@@ -3540,7 +3549,7 @@ badges:
     <ul>
         <li><strong>Participantes:</strong> puedes apuntarte tú a un evento, o te añaden los organizadores – también si no tienes cuenta con nosotros, por ejemplo desde su lista de inscripciones. Introducen tu nombre y tu país, las rondas, parejas o equipos en los que estás, tu mesa y el estado de tu inscripción (inscrito, en lista de espera, pagado según lo confirme el organizador, registrado a la llegada). Nunca tramitamos cuotas de inscripción.</li>
         <li><strong>Inscripción sin cuenta:</strong> si los organizadores lo permiten, puedes inscribirte con tu nombre y tu dirección de correo; el país es opcional. Te enviamos un enlace y la inscripción vale cuando lo abres y confirmas. Una solicitud que nadie confirma en 24 horas se borra. Usamos la dirección solo para los correos sobre esta inscripción (también la invitación de los organizadores a conectarla a una cuenta), para reconocer que eres la misma persona cuando el evento cuenta para una liga o clasificación (la dirección nunca se muestra allí) y, si tienes una cuenta con la misma dirección verificada, para ofrecerte en ella la conexión. Ven la dirección los organizadores del evento, y también podemos verla nosotros como operador del sitio; nadie más. Cuando tienes plaza, tu nombre y tu país aparecen en la lista pública de participantes del evento; mientras solo la esperas, no. Quien tenga el enlace puede ver, cambiar y cancelar la inscripción, o conectarla a una cuenta. El enlace ya no la cambia cuando los organizadores se hacen cargo de ella, tiene un resultado o la gestiona una cuenta. Si la cancelas, quitamos tu dirección de la inscripción de inmediato; los organizadores siguen viendo tu nombre, tu país y la fecha de un pago, si lo hubo. Si no, quitamos la dirección 60 días después del último día del evento. Si el evento ya no tiene fecha, la quitamos 12 meses después de tu confirmación, o 60 días después de su última ronda si es más tarde. En todos los casos guardamos durante 90 días copias de los correos que te enviamos, con tu dirección en ellos (sección 23). Si marcas como spam el correo con el enlace, guardamos la dirección en una lista para no enviarle más correos de ese tipo.</li>
-        <li><strong>Qué más pueden pedir los organizadores:</strong> en algunos eventos la inscripción pide también un número de teléfono, con cuenta o sin ella. Lo ven los organizadores del evento, y también podemos verlo nosotros como operador del sitio; no se muestra en las páginas del evento. Lo quitamos de inmediato si cancelas y, si no, 60 días después del último día del evento. Si el evento ya no tiene fecha, lo quitamos 12 meses después de tu inscripción, o 60 días después de su última ronda si eso es más tarde. Los organizadores pueden añadir su propio texto sobre lo que hacen con tus datos y pedirte que marques que lo has leído, cuando te inscribes con o sin cuenta; guardamos cuándo lo marcaste.</li>
+        <li><strong>Qué más pueden pedir los organizadores:</strong> en algunos eventos la inscripción pide también un número de teléfono, con cuenta o sin ella. Lo ven los organizadores del evento, y también podemos verlo nosotros como operador del sitio; no se muestra en las páginas del evento. Lo quitamos de inmediato si cancelas y, si no, 60 días después del último día del evento. Si el evento ya no tiene fecha, lo quitamos 12 meses después de tu inscripción, o 60 días después de su última ronda si eso es más tarde. En algunos eventos los organizadores hacen también sus propias preguntas, por ejemplo el nombre de tu equipo o de tu pareja. Solo los organizadores del evento ven tus respuestas, y también podemos verlas nosotros como operador del sitio. Si en una respuesta nombras a otra persona, los organizadores ven también ese nombre. Puedes cambiar tus respuestas en la página de tu inscripción hasta el día que fijen los organizadores, como máximo hasta que empiece el evento. Quitamos las respuestas según la misma regla que el número de teléfono. Los organizadores pueden añadir su propio texto sobre lo que hacen con tus datos y pedirte que marques que lo has leído, cuando te inscribes con o sin cuenta; guardamos cuándo lo marcaste.</li>
         <li><strong>Público:</strong> una vez publicado el evento, sus participantes (nombre, país y rondas) y los resultados oficiales de sus rondas se muestran en las páginas del evento, y los organizadores pueden mostrarlos también en pantallas en el lugar y en los gráficos de su propia retransmisión. Las páginas públicas de análisis del evento, pensadas para los comentaristas, pueden mostrar además las estadísticas, la puntuación y los tiempos previstos de un participante – nunca de un perfil privado, y sin tiempos previstos si los has desactivado en tu configuración.</li>
         <li><strong>Ligas:</strong> un organizador puede unir eventos en una liga. Una vez publicada, su página muestra a todos los equipos, sus miembros y la clasificación, y la misma tabla se puede mostrar en otros sitios web.</li>
         <li><strong>Solo los organizadores ven:</strong> su nota privada sobre un participante y la dirección de correo que introduzcan para un participante. Usamos esa dirección solo para invitar a la persona a vincular la entrada con una cuenta de MySpeedPuzzling – como mucho una vez al día, con un enlace para rechazar más invitaciones a ese evento – y para reconocer a la misma persona cuando el evento cuenta para una liga o clasificación (la dirección nunca se muestra allí). La borramos automáticamente 60 días después del último día del evento (las copias de las invitaciones enviadas se conservan 90 días, sección 23). Cuando pides que te vinculen a una entrada, los organizadores ven tu nombre público y tu código de jugador, aunque tu perfil sea privado.</li>
@@ -6272,6 +6281,74 @@ registration_question:
         placeholder: "Nombre y apellidos"
         number: "Persona %number%"
         more: "Añadir más personas"
+    # The organiser's pages
+    kind:
+        short_text: "Un texto corto"
+        long_text: "Un texto más largo"
+    form:
+        title_new: "Nueva pregunta"
+        title_edit: "Tu pregunta"
+        label: "Tu pregunta"
+        label_help: "Escríbela en el idioma de tus participantes. No la traducimos."
+        never_ask: "No preguntes por la salud, las alergias ni números de documentos. Para eso pueden escribirte."
+        help: "Explicación"
+        help_help: "Aparece debajo del campo."
+        kind: "¿Cómo se responde?"
+        kind_help: "No se puede cambiar una vez guardada la pregunta."
+        who: "¿A quién se pregunta?"
+        everybody: "A todas las personas que se inscriben"
+        some_rounds: "Solo a quienes están en algunas rondas"
+        which_rounds: "Rondas"
+        required: "Hay que responderla"
+        required_help: "Nadie puede inscribirse sin responderla. Quien ya está inscrito conserva su plaza."
+        may_stay_open: "Se puede responder “Todavía no lo sé”"
+        may_stay_open_help: "Pueden escribir la respuesta más tarde, en la página de su inscripción."
+        answered: "{1}1 persona ya ha respondido.|[0,Inf[%count% personas ya han respondido."
+        answered_help: "Cambia solo la redacción, no el significado."
+        save: "Guardar la pregunta"
+        put_aside: "Dejar de preguntarla"
+        put_aside_help: "Las respuestas se conservan. Puedes volver a preguntarla más adelante."
+    problem:
+        label_missing: "Escribe tu pregunta."
+        label_too_long: "La pregunta es demasiado larga: %limit% caracteres como máximo."
+        help_too_long: "La explicación es demasiado larga: %limit% caracteres como máximo."
+        text_invalid: "Algunos caracteres no se pueden guardar. Escríbelo de nuevo."
+        no_round: "Elige al menos una ronda."
+        wrong_round: "Una de las rondas ya no pertenece a este evento. Elige de nuevo."
+        too_many_questions: "Un evento puede tener como máximo %limit% preguntas. Deja primero de hacer alguna."
+        still_asked: "Esta pregunta se está haciendo de nuevo, así que no se ha borrado."
+    flash:
+        added: "Tu pregunta ya forma parte de la inscripción."
+        saved: "La pregunta está guardada."
+        aside: "La pregunta ya no se hace. Las respuestas se conservan."
+        asked_again: "La pregunta se vuelve a hacer."
+        deleted: "La pregunta y sus respuestas se han borrado."
+    settings:
+        title: "Tus propias preguntas"
+        help: "Por ejemplo, el nombre del equipo o de la pareja. Las respuestas solo las ven tú y los demás organizadores. Las borramos 60 días después del evento."
+        saved_at_once: "Las preguntas y su orden se guardan al momento."
+        add: "Añadir una pregunta"
+        save_first: "Guarda primero la inscripción y después podrás añadir aquí tus preguntas."
+        enough: "Haces %limit% preguntas, es el máximo."
+        everybody: "Todos"
+        nobody: "Nadie: sus rondas ya no existen"
+        answers: "{1}1 respuesta|[0,Inf[%count% respuestas"
+        no_answers: "Sin respuestas"
+        see_answers: "Ver las respuestas"
+        move_up: "Subir"
+        move_down: "Bajar"
+        needs_date: "Tu evento todavía no tiene fecha. Haremos tus preguntas cuando la tenga, porque borramos las respuestas 60 días después del evento."
+        until: "Las respuestas se pueden cambiar hasta"
+        until_empty: "El día en que empieza el evento"
+        until_help: "Vacío: hasta que empiece el evento."
+        aside: "Ya no se preguntan"
+        aside_help: "Las respuestas siguen en la hoja de participantes."
+        ask_again: "Volver a preguntarla"
+    delete:
+        question: "¿Borrar “%question%”?"
+        with_answers: "{1}También se borra su respuesta. No se puede deshacer.|[0,Inf[También se borran sus %count% respuestas. No se puede deshacer."
+        without_answers: "No se puede deshacer."
+        button: "Borrar"
     # The organisers' participants sheet
     sheet:
         answered: "Respondida"
@@ -15145,6 +15222,11 @@ borrow_request:
         move: "Pedírselo a otra persona"
         ask_instead: "Pedírselo a %name%"
         leave_out: "Quitar este puzzle"
+        intro_organizations: "Cada persona y cada organización recibe una solicitud con sus puzzles. Puedes pasar un puzzle a otra persona o quitarlo."
+        note_label_organization: "Nota para %name%"
+        ask_organization_instead: "Pedírselo a %name%"
+        read_by_team: "El equipo de la organización lee tu solicitud."
+        read_by_librarians: "El equipo de la organización y los responsables de su colección leen tu solicitud."
     skip:
         unavailable: "nadie a quien pedírselo"
         already_asked: "ya solicitado"
@@ -19975,6 +20057,7 @@ artists:
         no_results: "Todavía no hay ningún artista con ese nombre: escribe el nombre completo para añadirlo"
         full: "Como máximo %count% artistas"
         remove: "Quitar"
+        also: "También: %name%"
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "Artista"
@@ -20786,6 +20869,7 @@ league_manage:
         set_up_weeks: "Configurar semanas"
         preview: "La tabla ahora"
         preview_help: "Con todos los resultados introducidos hasta ahora, publicados o no. Los demás solo ven los publicados."
+        weeks_and_teams: "Semanas y equipos"
         weeks_counted: "%counted% de %counting% semanas contadas"
         provisional: "aún no es definitiva"
         table_empty: "Aún no hay resultados."
@@ -24862,6 +24946,7 @@ event_manage:
         preview: "Vista previa"
         more: "Más acciones para %name%"
         add_to_league: "Incluir sus rondas en una liga"
+        league_table: "{1}Tabla de la liga|[0,Inf[Tablas de las ligas"
     publish:
         question: "¿Publicar «%name%»?"
         admin_checks: "Quien tenga el enlace podrá abrirlo enseguida. Aparecerá en nuestras listas cuando un administrador lo apruebe, normalmente en un día."
@@ -24992,6 +25077,7 @@ event_manage:
         displays: "1 pantalla o capa para la retransmisión|%count% pantallas y capas para la retransmisión"
         toolkit: "Pantallas, capas para la retransmisión, clasificaciones, credenciales"
         name_tags: "Etiquetas con nombre"
+        not_linked: "{1}1 persona aún sin vincular|[0,Inf[%count% personas aún sin vincular"
     round_form:
         category:
             solo: "Cada uno por su cuenta"
@@ -25102,6 +25188,9 @@ event_manage:
         title: "{0,1}%rounds% es un día fuera del evento|]1,Inf[En días fuera del evento: %rounds%"
         text: "El evento es %dates%. Cambia los días del evento en Detalles, o el día de la ronda."
         button: "Abrir Detalles"
+    leagues:
+        title: "{1}Liga|[0,Inf[Ligas"
+        table_help: "Con todos los resultados introducidos hasta ahora"
     league_places:
         title: "Estas son las noches de %places% de la liga %league%."
         others: "{1}El otro lugar de la liga es un evento aparte:|[0,Inf[Los otros lugares de la liga son eventos aparte:"
@@ -25122,6 +25211,7 @@ series_manage:
     empty: "Cada fecha de la serie es un evento propio, con sus rondas, participantes y resultados."
     more: "Más"
     leagues: "Puntos y clasificación de varias fechas"
+    leagues_count: "{1}1 liga|[0,Inf[%count% ligas"
     add_existing: "Los eventos que ya tienes pasan a ser sus fechas"
     to_organization: "Para un club que organiza más que esta serie"
     manage_date: "Gestionar"
@@ -25944,11 +26034,13 @@ organization_lending:
     answer: "Responder"
     answer_name: "Responder a %name%"
     open_request: "Abrir la solicitud"
+    nobody_wrote: "Todavía nadie le ha escrito"
     for: "Para %name%"
     asked_by: "1 persona lo ha pedido|%count% personas lo han pedido"
     older: "Mostrar 1 anterior|Mostrar %count% anteriores"
     nothing: "No hay solicitudes ahora mismo"
     nothing_text: "Cuando alguien pida un puzzle a tu organización, lo verás aquí."
+    nothing_text_librarian: "Cuando alguien pida un puzzle de una colección que cuidas, lo verás aquí."
     requests: "Solicitudes"
     every_collection: "Todas"
     collections: "Colecciones"
@@ -26047,7 +26139,11 @@ organization_collection:
         stopped: "Ya no cuidas de %collection%."
         library_title: "Colecciones que cuidas"
         lead_can: "Pueden añadir y quitar puzzles, prestarlos, recibirlos de vuelta y cambiar el nombre, la descripción y el aspecto. La ven aunque sea solo para el equipo."
-        lead_can_not: "No pueden cambiar quién la ve, elegir responsables, responder a las peticiones de préstamo ni gestionar nada más de %organization%."
+        lead_can_not: "No pueden cambiar quién la ve, elegir responsables ni gestionar nada más de %organization%."
+        answer:
+            switch: "Los responsables responden a las peticiones de préstamo"
+            help_on: "El equipo y los responsables leen las peticiones de esta colección, también la nota. Quien pide lo sabe antes de enviarla."
+            help_off: "Solo el equipo lee y responde las peticiones."
         add_placeholder: "Nombre o #código"
     refused:
         on_team_already: "%name% ya está en el equipo y cuida todas las colecciones."
@@ -26106,11 +26202,17 @@ organization_collection:
         team_items: "La colección de la organización tiene estos puzzles. ¿Puede %name% pedirlos prestados? Responde para cada puzzle - todavía no cambia nada de manos."
         not_owned: "Ya no está en nuestra colección"
         team_hint: "Un sí abre un chat con %name% para acordar la entrega. Cuando el puzzle cambie de manos, regístralo con «Prestar»: todo el equipo ve el préstamo."
+        librarian_hint: "Respondes en nombre de %organization%. Cuando el puzzle cambie de manos, regístralo con «Prestar»."
+        write_to: "Escribir a %name%"
+        sees_your_name: "Si escribes, %name% verá tu nombre."
+        write_to_agree: "Escribe para acordar la entrega. %name% verá entonces tu nombre."
+        in_touch: "%organization% se pondrá en contacto contigo para la entrega."
         lent_out: "Prestado ahora mismo"
         button: "Pedir prestado"
         hint: "¿Quieres uno? Pide a %organization% que te lo preste."
         title: "Pedir a %organization%"
         lead: "El equipo de la organización recibe tu petición y te responde en MySpeedPuzzling."
+        lead_librarians: "El equipo y los responsables de esta colección leen tu petición. Verás la respuesta en MySpeedPuzzling."
         note: "Nota"
         send: "Enviar la petición"
         team_explain: "%name% pide a %organization%: respondes en nombre de la organización."
@@ -26597,6 +26699,7 @@ league_round:
         night:
             awards_hint: "Noche de premios el %date%. Para que los ganadores sean una sorpresa, publica los resultados de la última jornada solo entonces."
         overview:
+            weeks_and_teams: "Rondas y equipos"
             no_weeks: "Reparte tus noches en jornadas y la tabla empezará aquí."
             in_no_week: "1 noche de tus eventos no está en ninguna jornada|%count% noches de tus eventos no están en ninguna jornada"
             set_up_weeks: "Configurar jornadas"

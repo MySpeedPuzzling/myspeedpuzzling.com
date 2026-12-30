@@ -50,6 +50,9 @@
     {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-layers', label: 'competition_toolkit.divisions.title', unset: setup.divisions == 0, value: setup.divisions > 0 ? 'event_manage.more.divisions'|trans({'%count%': setup.divisions}) : 'event_manage.more.divisions_none'|trans, url: path('competition_divisions', back), attr: 'data-competition-divisions-link'}]) %}{% endif %}
     {# Printed for the tables and the hands - an online event has neither #}
     {% if not head.isOnline %}{% set tools = tools|merge([{icon: 'nametag', label: 'event_manage.more.name_tags', value: setup.participants > 0 ? 'event_manage.overview.people'|trans({'%count%': setup.participants}) : 'event_manage.overview.nobody'|trans, unset: setup.participants == 0, url: path('competition_name_tags', back)}]) %}{% endif %}
+    {# Beside them the slips that connect a person to their profile - for whom the toolkit is, while somebody has none; an
+       event with online timing hands out its personal links instead #}
+    {% if not head.isOnline and not setup.usesOnlineTiming and setup.notLinked > 0 and is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-person-check', label: 'participant_claim_link.slips.kind', value: 'event_manage.more.not_linked'|trans({'%count%': setup.notLinked}), url: path('competition_name_tags', back|merge({kind: 'claims'})), attr: 'data-claim-slips-link'}]) %}{% endif %}
     {# An online event's host comes here for the day's tools (Online timing, Check-ins, Stage…): that group first #}
     {% if tools is not empty %}{% set groups = head.isOnline ? [{title: 'event_manage.more.day', lines: tools}]|merge(groups) : groups|merge([{title: 'event_manage.more.day', lines: tools}]) %}{% endif %}
 

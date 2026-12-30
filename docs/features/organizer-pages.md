@@ -198,6 +198,15 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   the same rule as a league's nights - both are a `RoundToWorkOn`), the checklist "Get ready" (folded once the first round has
   begun), then how it is set up - an online event's without the Referees row while it has no referee, as on More
   (demo rehearsal, 2026-12-21). The wizard ends here.
+- **The way to the league** (2026-12-30): an event whose rounds are in a league has "League table" as the last fact of its head,
+  above every tab, to the section `#table-now` of the league's Overview; on the Overview two rows per league stand right after the
+  rounds to work on (`event_manage/_leagues.html.twig`: the league, its table). Several leagues: "League tables" leads to those
+  rows. The notice of an event per place has the button to the table itself, so its league gets no rows. `event_leagues()`
+  (`GetLeaguesOfEvent`, one statement, not asked for an event without rounds) returns only leagues the viewer may open, by the
+  right the league's page asks (`LEAGUE_MANAGE`): anybody else sees and learns nothing. Not on the pages of an online event nor
+  a round's Results desk until March 2027. The league's own head has "The table now" the same way. `EventLeagueWaysTest`.
+- **A fact of the head** may be a link with a small icon (`icon`, `link_attr`); `stays` keeps it on a phone on a `compact` page
+  (the Results tab's league table).
 - **The host's two cards** (2026-12-29, `OnlineEventHostCards` → `OnlineHostCards`, `event_manage/_online_host.html.twig`):
   an online event with a round that uses online timing has them under the tabs until it is over and nothing waits; every
   other event's Overview is as it was. No statement of their own: the page's rounds, the setup facts and `OnlineRoundTools`'
@@ -218,7 +227,9 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - **Rounds**: one row a round (`event_manage/_round.html.twig`) with the one thing to do there by phase; every other tool in
   its ⋯ menu (`official_results/_round_tool_links.html.twig`, `layout: 'menu'`). A past round nobody is in asks for nothing.
 - **Details** (`edit_competition`, its old address): the event's form. **More**: registration, referees, names in results,
-  page content, photos, the toolkit, divisions - each line with what is set now (`event_manage/_link_row.html.twig`). An online
+  page content, photos, the toolkit, divisions - each line with what is set now (`event_manage/_link_row.html.twig`). "Claim
+  slips" stands beside "Name tags" while somebody on the list has no profile (`COMPETITION_TOOLKIT_MANAGE`, no online timing, not
+  online), and as "Print claim slips" in the participants sheet's Tools menu. An online
   event's More starts with "On the day" (Control room and Join link where a round uses online timing, Online timing,
   Check-ins, Giveaways, Lounge moderation, Stage, the toolkit) and has no Referees row while it has no referee
   (2026-12-21). Control room = the round the Overview's card leads to, with its name and time; Join link = on or off and who
@@ -252,7 +263,8 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   event and has the event's frame. A page that serves both (page content) picks the layout by its owner. `sub_page` = the last crumb
   of a page under a tab.
 - **Dates** (`manage_competition_series`): what is coming first, "Add the next dates", past ones folded when there are more
-  than five; a round in a row leads to its form and back.
+  than five; a round in a row leads to its form and back. A series with one league that has weeks shows its two rows above "More" and
+  "League table" in its head on every tab (`series_leagues()`); with several the row "Leagues" says how many. An online series is as it was until March 2027.
 - **An organization** has one page, its form (`edit_organization`); deleting is offered only while it is empty.
 - **Online check-in on the organisation page** (2026-12-23): once the organisation's online venue is turned on
   (`online_venue` exists, open or closed alike - the public page never tells which), its header has one more action

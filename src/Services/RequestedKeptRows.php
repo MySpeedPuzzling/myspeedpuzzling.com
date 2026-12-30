@@ -42,6 +42,20 @@ final readonly class RequestedKeptRows
         return null;
     }
 
+    /**
+     * What was searched for on a page whose search never stands in an address ("Only a puzzle"), null when Back does not ask
+     */
+    public function searchOf(string $name): null|string
+    {
+        foreach ($this->lists() as $list) {
+            if (($list['of'] ?? null) === $name && is_string($list['search'] ?? null)) {
+                return $list['search'];
+            }
+        }
+
+        return null;
+    }
+
     public function of(string $name): null|KeptRows
     {
         foreach ($this->lists() as $list) {

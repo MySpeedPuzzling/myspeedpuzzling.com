@@ -536,8 +536,9 @@ final class YourCopyTest extends WebTestCase
         // The page's statements as before S1: the copies are a column of the row GetCollectionItems reads anyway;
         // + 1 since the Insights launch (2026-12-10): the member's personal estimates, one statement for the whole list;
         // + 1 since 2026-12-17: "Add to event…" - the events' lists near the owner (a second only when there are any);
-        // + 1 since 2026-12-23: the viewer's own best solo times on the rows, one statement for the whole list
-        $this->assertQueryCountAtMost($browser, 14, 'The owner\'s collection page');
+        // + 1 since 2026-12-23: the viewer's own best solo times on the rows, one statement for the whole list;
+        // + 1 since 2026-12-30: the ids of the owner's list alone, they tell whether it is a big one (Services\CollectionWindow)
+        $this->assertQueryCountAtMost($browser, 15, 'The owner\'s collection page');
 
         $statusesQueries = 0;
 

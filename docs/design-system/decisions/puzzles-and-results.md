@@ -884,3 +884,29 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   list and its first rows in it. The server would need a second copy of the page's sorting that must never differ from the first.
 - **A page that is out of date says so and is not loaded again by itself:** somebody may be ticking rows, and a script that is older
   than the site would load for ever.
+
+### A librarian's yes, and then "Write to Anna" (30 December)
+
+- **What:** a librarian who answers for an organization stays on the request after a yes. The one main button there is "Write to
+  Anna", with "Anna then sees your name" under it. The asker reads that the organization will get in touch, until there is a chat.
+- **The problem:** a yes of the team opens a chat at once and so tells the asker who wrote. A librarian is a volunteer whom the
+  asker has never been told about.
+- **Why this one:** ours: whether to show their name is the librarian's own decision, made at the moment it happens. The main button, so that silence is
+  the exception and nobody waits for a puzzle they were promised.
+- **Turned down:** the chat at once, as for the team. A question before the yes ("may we show your name?"): one more step before every answer.
+
+### An organization on the sheet that asks for several puzzles (30 December)
+
+- **What:** a group after the people, with the sign of an organization, who reads the request, the puzzles and one note.
+- **The problem:** several wishes at once could be asked of people alone; a club's shelf took one window per puzzle.
+- **Why this one:** ours: people first, because a friend lends more easily than a club has to organise. The club only where no person can.
+- **Turned down:** the organization as one more name behind "Ask someone else" at every puzzle: most people would then read about clubs in a
+  window that is about their friends.
+
+### A long puzzle name on the ask sheet wraps in its pill (30 December)
+
+- **What:** the name takes two lines or three, the buttons stay whole at the right (`.badge-wraps`). Up to two lines the pill is as high as any
+  other, from three on it is a rounded box.
+- **The problem:** a pill never wrapped. A long name pushed its ✕ out of the window, so on a phone that puzzle could not be left out, and the
+  whole window could be pushed sideways.
+- **Turned down:** cutting the name with "…": two pictures of one series often differ only at the end of their names.

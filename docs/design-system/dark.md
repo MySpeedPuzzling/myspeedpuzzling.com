@@ -9,11 +9,63 @@ Which page may turn, the choice and the colours of the first paint: [dark-mode.m
   colours: the edge of the black tab, and the white medal.
 - **A library's own sheet comes later** and wins (flatpickr, Quill, Coloris; a controller loads it), so its dark colours are the one
   exception: a block at the end of `dark.scss` behind `:not(#dark)`. A new library with a window of its own needs one too.
-- **Coral stays**, and the white words on it. Pictures get no filter. Whatever lies higher is lighter: page, card, window. A
+- **The main colour is purple here**, coral in the light. One colour in steps, each with its own name, because no single purple can be read
+  both under a white word and as a line on dark blue: [the names](colours-by-job.md#the-main-colour).
+- **Purple = chosen, yours or "press here"; light blue in an icon = quiet.** A filled purple is never decoration, so a level's chip has a
+  dark ground with light words.
+- **Coral that says something stays coral** (`$stays-coral…`): wrong, refused, delete, waits for you, on now. So do pictures, medals, the
+  logo and everything that leaves the site (share pictures, e-mails).
+- Pictures get no filter. Whatever lies higher is lighter: page, card, window. A
   shadow lifts nothing on a dark page, so a card has a thin light upper edge.
 - **`$line` and `$fill` are see-through**: the same step on the page, on a card and in a window. So neither may be the ground of something
   that sticks or floats over what scrolls: that is `$page` or `$raised`.
 - **Never dark:** pages of online events, displays, tables on other sites, the Puzzled story, print, e-mails.
+
+## Your own row
+
+One look wherever a list or a table has the viewer's own row: the ground `$primary-tint` and `$bar-coral`, the line at its side
+(purple in the dark). These places draw it. A new one takes the two names and joins the list:
+
+| Where | Drawn by |
+|---|---|
+| lists of times, a round's results, the boards of players (rating, XP) | `.times-row.is-own`, `_times.scss` |
+| rows of results | `_result-row.scss`, three layouts |
+| your time in the box of a puzzle card | `.puzzle-card-box.is-own`, `_puzzle-card.scss` |
+| your time on a result's page | `.pr-summary.is-own`, `_puzzle-result.scss` |
+| your number among the numbers of a page | `.numbers__own`, `_numbers.scss` |
+| a comparison: cards, table, league table | `.cmp-row-self`, `.is-self`, `.small-table-lit` in `.cmp-league` |
+| an event's standings, also in stages | `.small-table-lit` in `.standing-table`, `_event-rounds.scss` |
+| a league's tables and its rows on a phone | the page's own `<style>`, `league/_viewer_rows_style.html.twig` |
+| the ranking of a league's people | `.rk-row--you`, `_league-ranking.scss` |
+| your place in a bracket | `.bracket-entry-viewer`, `_bracket.scss`: ground only, a line of words and not a row |
+
+- **`.small-table-lit` alone is not "you"**: in a guide or among the countries it is the row the page is about, so it keeps the pale
+  tint of the main colour. A comparison and the standings say "you" with it.
+- **In the light** a comparison, the standings and the leagues have the ground without the line. The purple lines stand in `dark.scss`
+  behind its `@if`, that of a league's tables in their page's own style.
+- Your own ad in the partner finder and your own part of an achievement have an edge around them, no row.
+- `.table-active-player` is the standings' row on other sites. The embed is always light.
+
+## Two dark sheets
+
+An app paints its bars itself, in colours compiled into it. The first apps with the dark look have coral bars, and a purple page between
+them would look broken. So there are two sheets, and a page links **one** of them:
+
+| Who | Sheet |
+|---|---|
+| a browser; an app that says `appearance-purple` | `dark.scss`, purple |
+| an app that says `appearance` only | `dark-coral.scss`, as the dark look was before |
+| an app that says neither | none, it stays light |
+
+- **One place decides:** `PageAppearance::darkSheet()`. The link, the first paint and the viewer's rows of a league ask it. The browser's bar
+  has the same dark blue in both.
+- **`dark-coral.scss` holds only the values that differ** and imports `dark.scss`, where these values are `!default`. A new value that is
+  purple needs its coral one there. A line that only a second colour makes necessary stands behind `@if $primary-fill != $primary`.
+- **An app that updates never mixes them:** the new app says the new word with its first request, both sheets are tracked by Turbo
+  (another one = a full load), and the apps run no service worker.
+- **The offline page's button** is purple in the dark since the same change, without a new `CACHE_VERSION`: that would make every
+  visitor load all files again for one button. A browser that kept the old page has it in coral until the next version.
+- It goes when the last app with coral bars is gone ([TODO](../TODO.md)): the file, `DarkSheet`, the entry and `appearance-purple`.
 
 ## Why only a third of it is sent
 
@@ -38,15 +90,18 @@ A chart is drawn on a canvas, and a canvas knows no CSS. So a colour that turns 
 
 - **The one place** is `assets/styles/_chart-colours.scss`: `$chart-grid` with its light value, `--chart-grid` for the page. Its dark value
   stands in `dark.scss` like every other.
-- **PHP says the name**: `ChartColour::Grid->value` (`src/Value/ChartColour.php`), never a typed grey. Coral, green and orange lines are the
-  same in both looks and stay in the chart's own class.
+- **PHP says the name**: `ChartColour::Grid->value` (`src/Value/ChartColour.php`), never a typed grey. Green, blue and orange are the
+  same in every look and stay in the chart's own class. You are `Own` or `You`, the one compared with is `Other`: coral and indigo in
+  the light, purple and yellow in the dark.
+- **A name with a colour behind a comma** (`ChartColour::Bars`) is known to the purple sheet only; every other look takes the colour. So
+  `app.css` gets no new custom property.
 - **`assets/chart_colours.js` puts the colour in** before Chart.js gets the chart, also for what a chart does not say (Chart.js's own words
   and grid). When the phone turns light or dark, every chart on the page is drawn again.
 - A controller that builds its own chart asks `chartColour('grid')` and draws again in `onLookTurned()` (`statistics_activity_controller.js`).
 
 ## The proof
 
-`assets/build/check-dark.js` runs on CI when styles change (`.github/workflows/styles.yml`). It takes every property of the whole sheet,
+`assets/build/check-dark.js` proves both sheets and runs on CI when styles change (`.github/workflows/styles.yml`). It takes every property of the whole sheet,
 not only what some page shows, and asks: do its lines come out in the same order as in the whole dark compile? Then the same line wins
 on every element of every page.
 

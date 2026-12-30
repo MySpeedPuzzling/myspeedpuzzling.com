@@ -6,5 +6,5 @@
     {%- if answer.isViewer -%}{{ 'organization_collection.ask.answered_by_you'|trans }}
     {%- elseif answer.displayName is not null -%}{{ 'organization_collection.ask.answered_by'|trans({'%name%': answer.displayName}) }}
     {%- else -%}{{ 'organization_collection.ask.answered'|trans }}
-    {%- endif %} · {{ result_date(answer.at, null, 'compact') -}}
+    {%- endif %} · <span class="text-nowrap">{{ result_date(answer.at, null, 'compact') }}</span>
 </span>

@@ -31,11 +31,13 @@ export default class extends Controller {
     connect() {
         this.puzzleId = null;
         this.sending = false;
+        this.slidesIn = false;
     }
 
     disconnect() {
-        const modal = this.hasModalTarget ? bootstrap.Modal.getInstance(this.modalTarget) : null;
-        modal?.hide();
+        if (this.hasModalTarget) {
+            this.close(this.modalTarget);
+        }
     }
 
     open(event) {
@@ -53,8 +55,9 @@ export default class extends Controller {
             this.puzzleNameTarget.textContent = button.dataset.puzzleName || '';
         }
 
-        const modal = bootstrap.Modal.getOrCreateInstance(this.modalTarget);
-        modal.show();
+        this.modalTarget.addEventListener('show.bs.modal', () => { this.slidesIn = true; }, { once: true });
+        this.modalTarget.addEventListener('shown.bs.modal', () => { this.slidesIn = false; }, { once: true });
+        bootstrap.Modal.getOrCreateInstance(this.modalTarget).show();
 
         // The camera stops however the modal closes (×, Escape, the backdrop, a read)
         this.modalTarget.addEventListener('hidden.bs.modal', () => {
@@ -67,12 +70,23 @@ export default class extends Controller {
         }
     }
 
+    // Bootstrap ignores hide() while the window slides in: a code read and answered that soon left it open and empty
+    close(scanner) {
+        const hide = () => bootstrap.Modal.getInstance(scanner)?.hide();
+
+        if (this.slidesIn) {
+            scanner.addEventListener('shown.bs.modal', hide, { once: true });
+        } else {
+            hide();
+        }
+    }
+
     // The form's window opens when this one is gone, one never lies over the other
     typeInstead() {
         const link = this.typeLinkTarget;
 
         this.modalTarget.addEventListener('hidden.bs.modal', () => link.click(), { once: true });
-        bootstrap.Modal.getInstance(this.modalTarget)?.hide();
+        this.close(this.modalTarget);
     }
 
     async scanned(event) {
@@ -86,13 +100,13 @@ export default class extends Controller {
         this.sending = true;
         this.puzzleId = null;
 
-        const modal = bootstrap.Modal.getInstance(this.modalTarget);
+        const scanner = this.modalTarget;
         const answered = this.send(puzzleId, code).finally(() => {
             this.sending = false;
         });
 
         await Promise.race([answered, new Promise((resolve) => setTimeout(resolve, COVERS_FOR_MS))]);
-        modal?.hide();
+        this.close(scanner);
     }
 
     async send(puzzleId, code) {

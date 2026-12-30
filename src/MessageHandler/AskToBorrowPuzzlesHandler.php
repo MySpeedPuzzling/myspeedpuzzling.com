@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\AskToBorrowPuzzles;
 use SpeedPuzzling\Web\Message\SendBorrowRequestEmail;
 use SpeedPuzzling\Web\Query\GetBorrowCandidates;
+use SpeedPuzzling\Web\Query\GetLibrariansAsks;
 use SpeedPuzzling\Web\Repository\BorrowRequestRepository;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
@@ -58,6 +59,7 @@ readonly final class AskToBorrowPuzzlesHandler
         private RateLimiterFactoryInterface $borrowRequestLimiter,
         private OrganizationRepository $organizationRepository,
         private UserBlockRepository $userBlockRepository,
+        private GetLibrariansAsks $getLibrariansAsks,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
@@ -185,7 +187,8 @@ readonly final class AskToBorrowPuzzlesHandler
     /**
      * Asking clubs (docs/features/collections/organization-collections.md O14): one request per organization, read
      * by its whole team. Every team member gets the notification and the e-mail - except one with a block either way
-     * with the asker; with nobody left the puzzles are "unavailable", like any other refusal.
+     * with the asker; with nobody left the puzzles are "unavailable", like any other refusal. The librarians of a collection
+     * whose team lets them answer are told too, when the asker was told so (O30) - they never stand in for the team.
      *
      * @param array<string, list<string>> $puzzlesByOrganization
      * @return array{sent: int, asked: int, skipped: array<string, BorrowAskSkipReason>}
@@ -205,6 +208,7 @@ readonly final class AskToBorrowPuzzlesHandler
             $waiting[$item->organization?->id->toString() . '|' . $item->puzzle->id->toString()] = true;
         }
 
+        $toldAbout = array_map(strtolower(...), $message->librariansReadFrom);
         $skipped = [];
         $sent = 0;
         $askedCount = 0;
@@ -256,17 +260,31 @@ readonly final class AskToBorrowPuzzlesHandler
             );
             $this->borrowRequestRepository->save($request);
 
+            $librariansRead = [];
+
             foreach ($asked as $puzzleId) {
                 $collectionId = strtolower($message->collections[$puzzleId] ?? '');
+                $collection = in_array($collectionId, $candidates[$puzzleId][$organizationId]->collectionIds, true)
+                    ? $this->collectionRepository->get($collectionId)
+                    : null;
+                // Turned on while the window was open: the asker was not told, so it stays with the team
+                $isReadByLibrarians = $collection?->librariansAnswerRequests === true && in_array($collectionId, $toldAbout, true);
+
+                if ($isReadByLibrarians) {
+                    $librariansRead[$collectionId] = true;
+                }
 
                 $this->borrowRequestRepository->saveItem(new BorrowRequestItem(
                     Uuid::uuid7(),
                     $request,
                     $this->puzzleRepository->get($puzzleId),
-                    in_array($collectionId, $candidates[$puzzleId][$organizationId]->collectionIds, true)
-                        ? $this->collectionRepository->get($collectionId)
-                        : null,
+                    $collection,
+                    $isReadByLibrarians,
                 ));
+            }
+
+            foreach ($this->getLibrariansAsks->toldAbout($organizationId, array_keys($librariansRead), $askerId) as $librarianId) {
+                $recipients[] = $this->playerRepository->get($librarianId);
             }
 
             foreach ($recipients as $recipient) {

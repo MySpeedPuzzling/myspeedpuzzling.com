@@ -6,7 +6,8 @@ import { chooseTranslation } from '../translation_choice.js';
  * The ask-to-borrow sheet (docs/features/wishlist-availability.md). Each puzzle chip holds the hidden
  * `assignments[<ownerId>][]` input Send reads - nothing else is the source of truth. ✕ takes a chip out; "Ask … instead"
  * puts the server-rendered chip of that puzzle for the other owner into that owner's group. A group without chips is
- * hidden and sends nothing; Send says how many people get a request and is off at none. Nothing here submits.
+ * hidden and sends nothing; Send says how many get a request and is off at none. An organization's group works the same, with its own
+ * field names; its id stands in data-owner-id too. Nothing here submits.
  */
 export default class extends Controller {
     static targets = ['group', 'chips', 'chip', 'chipTemplate', 'submit', 'groupCount'];
@@ -47,7 +48,7 @@ export default class extends Controller {
         this.groupTargets.forEach((group) => {
             const count = group.querySelectorAll('[data-borrow-ask-sheet-target~="chip"]').length;
             group.classList.toggle('d-none', count === 0);
-            group.querySelectorAll('input[name^="notes["]').forEach((input) => {
+            group.querySelectorAll('input[name^="notes["], input[name^="organizationNotes["]').forEach((input) => {
                 input.disabled = count === 0;
             });
 

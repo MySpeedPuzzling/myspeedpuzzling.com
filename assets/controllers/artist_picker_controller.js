@@ -1,8 +1,10 @@
 import { Controller } from '@hotwired/stimulus';
+import { pickRow } from '../pick_row.js';
+import { chooseTranslation } from '../translation_choice.js';
 
 /**
  * A puzzle's artists (docs/features/artists/README.md "Picker", templates/puzzle/_artist_picker.html.twig): a TomSelect
- * on a multiple <select> loading its options from the `artist_autocomplete` endpoint as "Name (count)" - most puzzles
+ * on a multiple <select> loading its options from the `artist_autocomplete` endpoint - most puzzles
  * first, the most common ones on focus. A typed name nobody has yet can be added: its value is `new:<name>`
  * (ArtistChoices::NEW_PREFIX), the server finds or creates the artist when the form is saved. At most `max` artists, in
  * the order picked (drag to reorder). The picked values are the <select>'s own options, so the form posts them as they
@@ -160,8 +162,15 @@ export default class extends Controller {
                     .catch(() => callback());
             },
             render: {
-                // "Tom Wood (12) · Tom Shifter Wood" when the query matched another name of the artist
-                option: (artist) => `<div>${escapeHtml(artist.text)}${artist.isNew ? '' : ` <span class="text-muted">(${Number(artist.count) || 0})</span>`}${artist.matched ? ` <span class="text-muted small">· ${escapeHtml(artist.matched)}</span>` : ''}</div>`,
+                // "Tom Wood", "12 puzzles", and "Also: Tom Shifter Wood" when the query matched another name of the artist
+                option: (artist) => `<div>${pickRow({
+                    kind: 'artist',
+                    name: escapeHtml(artist.text),
+                    lines: [
+                        [artist.isNew ? '' : `<span class="no-highlight">${escapeHtml(this.countInWords(Number(artist.count) || 0))}</span>`],
+                        [artist.matched ? escapeHtml(texts.also || '%name%').replace('%name%', () => escapeHtml(artist.matched)) : ''],
+                    ],
+                })}</div>`,
                 // A chosen known artist keeps its count (Vroni: is it an artist we have, or a name just typed?)
                 item: (artist) => `<div>${escapeHtml(artist.text)}${!artist.isNew && artist.count !== undefined && artist.count !== null ? `<span class="text-muted ms-1">(${Number(artist.count) || 0})</span>` : ''}</div>`,
                 option_create: (data) => `<div class="create">${escapeHtml(texts.create || 'Add').replace('%name%', `<strong>${escapeHtml(data.input)}</strong>`)}</div>`,
@@ -169,6 +178,12 @@ export default class extends Controller {
                 not_loading: () => (this.tomSelect && this.tomSelect.isFull() ? `<div class="no-results">${escapeHtml(texts.full || '')}</div>` : null),
             },
         };
+    }
+
+    countInWords(count) {
+        const words = this.textsValue.count;
+
+        return (words && chooseTranslation(words.message, count, words.locale)) ?? String(count);
     }
 
     // Like ArtistName::clean() - trimmed, inner whitespace one space

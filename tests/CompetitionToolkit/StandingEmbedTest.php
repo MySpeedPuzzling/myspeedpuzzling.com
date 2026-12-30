@@ -213,6 +213,8 @@ final class StandingEmbedTest extends WebTestCase
                 'lg-coral' => '#c9393f',
                 'lg-coral-ink' => '#c9393f',
                 'lg-coral-soft' => '#fff0f0',
+                'lg-coral-fill' => '$lg-coral',
+                'lg-chosen' => '$lg-coral-soft',
                 'lg-total-soft' => '#f6f7f9',
                 'lg-total-head' => '#b02f35',
                 'lg-stripe' => '#fafbfc',

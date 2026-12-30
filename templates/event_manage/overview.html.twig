@@ -29,7 +29,10 @@
         {{ include('event_manage/_state_notice.html.twig', {competition: competition, to_details: true}, with_context: false) }}
     {% endif %}
     {# A place of a league whose other places are events of their own: what is set here is for this place only #}
-    {{ include('event_manage/_league_places.html.twig', {competition_id: competition.id}, with_context: false) }}
+    {% set league_places = event_league_places(competition.id) %}
+    {# Its leagues get rows of their own below, unless the notice speaks of every one of them #}
+    {% set league_rows = event_leagues|filter(league => league.id not in league_places|map(note => note.leagueId)) is not empty %}
+    {{ include('event_manage/_league_places.html.twig', {competition_id: competition.id, notes: league_places, leagues: event_leagues, lands: not league_rows}, with_context: false) }}
 
     {{ include('event_manage/_rounds_outside.html.twig', {head: head, rounds: rounds}, with_context: false) }}
 
@@ -84,6 +87,9 @@
             {% block actions %}<a href="{{ path('competition_results_overview', {competitionId: competition.id}) }}" class="btn btn-outline-secondary">{{ 'event_manage.overview.results'|trans }}</a>{% endblock %}
         {% endembed %}
     {% endif %}
+
+    {# The league its rounds count in and its table #}
+    {% if league_rows %}{{ include('event_manage/_leagues.html.twig', {leagues: event_leagues}, with_context: false) }}{% endif %}
 
     {% if work_first %}{{ host_part }}{% endif %}
 

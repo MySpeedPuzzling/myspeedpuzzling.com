@@ -166,10 +166,30 @@ it"), then the small picture ("The picture is small. Send a better one").
 - **Quiet while any suggestion for the puzzle waits**, moderators included: `has_pending_proposals` is known to the page before the
   one statement (`GetPuzzlesNeedingImprovement::hintForPuzzle()`, primary-key lookups) and saves it (`PuzzleDetailQueryBudgetTest`). After a
   scan or a suggestion the streams take `#improvement-hint-<puzzleId>` away without a reload; the window beside it stays, it is
-  still closing then. A refused code leaves the line.
+  still closing then. A refused code leaves the line, except one another puzzle has (below).
 - Guests and crawlers get nothing.
 - **The window closes with the answer**, 1.5 s after the read at the latest: what the answer takes away moves the page while the
   window still covers it. Until the answer is there no second scan starts (`tests/improvement-scan-harness.mjs`).
+
+### "Is it the same puzzle?"
+
+The scanned barcode is on another puzzle: most often the database has the puzzle twice, or somebody took the wrong box. The
+message alone left people there, so the line turns into a card (`puzzle-report/_same_puzzle_card.html.twig`; `?card=1` on
+`link_scanned_barcode`, the list above keeps its red message): that puzzle in the compact row, the question and two answers.
+
+- **"Yes, the same"** opens "Report duplicate" with that puzzle picked (`puzzle_suggest_change?tab=report&ean=…&other=…`); the
+  player still sends it. Closing the window leaves the card; the sent report takes it away, as something waits for review then.
+  Not "Yes, report it": it sounds like an accusation, and the words stay true if "yes" does something else one day.
+- **"No, a different one"** stores nothing: the card goes, the sentence stays with "Scan again" (a phone or a tablet; a
+  computer has no scanner here, and "Add it" would read as this barcode).
+- Every answer goes through `same_puzzle_controller.js`. Once the scanner's window has really gone (`modal-open` off the body:
+  while it fades out it has no `.show` any more), the card comes into sight whole, above the apps' tab bar, and takes the focus.
+- An answer that comes while that window still slides in closes it once it stands: Bootstrap ignores `hide()` before
+  (`improvement_scan_controller.js` `close()`, for every way it closes; `tests/same-puzzle-harness.mjs`).
+- **Several puzzles** have the barcode: each row (six at most) is an answer and opens the report with it, "No, none of these" under
+  them.
+- **Only what everybody may see** (`OtherPuzzlesWithBarcode`): a puzzle that is hidden, or whose picture is, gets no card and is not
+  picked in the window - the answer stays the short message (`SecretPuzzleRoutesTest`).
 
 ### After a saved result
 
@@ -181,8 +201,8 @@ Nothing on the add form asks or waits.
   its day known and at most 2 days before the save, the save at most 2 days ago. Not while the page asks for the next puzzle of
   a box: one question at a time.
 - **A puzzle nobody approved yet asks too**, unlike on its own page: a puzzle added a minute ago is just that
-  (`GetPuzzlesNeedingImprovement::missesBarcode()`). Never a puzzle or a picture a competition keeps secret, nor while a barcode or
-  "no barcode" waits for review.
+  (`GetPuzzlesNeedingImprovement::missesBarcode()`). Never a puzzle or a picture a competition keeps secret, nor while a barcode,
+  "no barcode" or the report of a duplicate waits for review.
 - One statement, asked only for such a result (`ResultBarcodeLineTest`).
 
 ## Performance

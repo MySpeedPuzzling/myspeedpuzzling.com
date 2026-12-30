@@ -86,8 +86,8 @@
     }
 
     .btn-delete {
-        --#{$prefix}btn-hover-bg: #{ground-tint($primary-ink, 92%)};
-        --#{$prefix}btn-active-bg: #{ground-tint($primary-ink, 84%)};
+        --#{$prefix}btn-hover-bg: #{ground-tint($stays-coral-ink, 92%)};
+        --#{$prefix}btn-active-bg: #{ground-tint($stays-coral-ink, 84%)};
     }
 }
 
@@ -205,6 +205,7 @@
 @import 'seating';
 
 @import "tom-select";
+@import "pick-row";
 @import "add-as-new";
 @import "country-typeahead";
 @import "copuzzler-picker";
@@ -546,7 +547,7 @@ main {
         thead {
             tr {
                 th {
-                    background: $primary;
+                    background: $primary-fill;
                     color: $white !important;
 
                     border-bottom: 0;
@@ -784,26 +785,6 @@ td.rank {
 // (multiscan rows with a long name and its second line, and every other template using it - Bootstrap has none)
 .min-w-0 {
     min-width: 0 !important;
-}
-
-// "Competition / event" picker on the add-time / edit-time forms (CompetitionChoicesBuilder cards,
-// competition_picker_controller.js optgroup headers)
-.competition-option {
-    line-height: 110%;
-    // A name of one long word goes on in the next line instead of out of the list
-    overflow-wrap: anywhere;
-}
-
-// A fixed 48 px slot: tall and wide logos keep the names in one line (a row without a logo keeps its empty .icon)
-.competition-option .icon {
-    flex: none;
-}
-
-.competition-option .competition-option-logo {
-    width: 48px;
-    height: 48px;
-    max-width: none;
-    object-fit: contain;
 }
 
 // The logo field (_competition_logo_field.html.twig): "Use the logo of … instead" ticked dims the own logo and says that
@@ -1122,8 +1103,8 @@ td.rank {
     }
 
     .btn.active {
-        background: $primary;
-        border-color: $primary;
+        background: $primary-fill;
+        border-color: $primary-fill;
         color: $white;
     }
 }

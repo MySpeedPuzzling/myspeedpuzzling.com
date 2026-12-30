@@ -33,7 +33,7 @@ final class HiddenUntilRoundsEndpointTest extends WebTestCase
         $option = $this->option($answer, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
 
         self::assertSame(CompetitionFixture::COMPETITION_WJPC_2024, $option['optgroup']);
-        self::assertStringContainsString('competition-option', $option['text']);
+        self::assertStringContainsString('pick-row--event', $option['text']);
         self::assertStringContainsString('Qualification Round', $option['text']);
         self::assertStringContainsString($this->competitionName(), $option['text']);
         self::assertStringStartsWith($this->competitionName() . ' – Qualification Round · ', $option['label']);

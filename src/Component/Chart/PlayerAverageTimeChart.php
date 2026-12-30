@@ -175,7 +175,7 @@ final class PlayerAverageTimeChart
                     'data' => $chartData,
                     'borderColor' => ChartColour::You->value,
                     'borderWidth' => 2,
-                    'backgroundColor' => 'rgba(232, 72, 75, 0.2)',
+                    'backgroundColor' => ChartColour::ownArea(0.2),
                     'fill' => true,
                     'cubicInterpolationMode' => 'monotone',
                     'tension' => 0.4,

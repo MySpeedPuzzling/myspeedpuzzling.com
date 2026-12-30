@@ -199,8 +199,8 @@ $step-inset: ($step-hit - $step-mark) * .5;
     }
 
     .is-current & {
-        border-color: $primary;
-        background: $primary;
+        border-color: $primary-fill;
+        background: $primary-fill;
         color: $white;
     }
 

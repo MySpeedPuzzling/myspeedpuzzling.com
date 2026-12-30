@@ -31,7 +31,8 @@ Ask what the place is.
 | the empty part of a bar | `$track` | `$gray-300` |
 | a shape while loading | `$shape-bar` | `$gray-300` |
 | the short message, a small hint: stands out from the page in both looks | `$toast` | `$gray-900` |
-| under a small white word or tick: a count, a round sign | `$primary-ground`, `$success-ground` …, never an `…-ink`: that one turns light | their own |
+| under a small white word or tick: a round sign | `$primary-ground`, `$success-ground` …, never an `…-ink`: that one turns light | their own |
+| under a white word or sign in the main colour: a button, a switch that is on | `$primary-fill`, never `$primary` | `$primary` |
 | the chosen tab | no ground: words `$ink`, under them 3 px `$primary` | |
 | **A word or an icon** | | |
 | names, titles, numbers | `$ink` | `$gray-900` |
@@ -54,6 +55,24 @@ Ask what the place is.
 | a ground that has to stay white: a QR code, the knob of a switch, the white button on coral or on a picture | `$stays-white` | white |
 | the word on it | `$on-stays-white` | `$gray-800` |
 | a ground that is always our dark blue: the footer, the stage behind a picture; a dark word on orange, or on a white plate that stays white | `$stays-dark` | `$gray-900` |
+
+### The main colour
+
+Coral in the light, purple in the dark. In the dark one purple cannot do every job: dark enough for a white word it is lost as a line on dark blue.
+
+| It is … | Write | In the light |
+|---|---|---|
+| a line, a bar or a dot without a word, the icon of something of yours or that is on | `$primary` | coral |
+| an icon that is not chosen and has no word in the main colour beside it | `$icon-quiet` | `$primary` |
+| under a white word or a white sign | `$primary-fill` | `$primary` |
+| the large band with white words at the end of a page | `$primary-band` | coral into red |
+| a word, a link | `$primary-ink` | its own |
+| something of yours: your row | `$primary-tint` | its own |
+| something chosen: its ground, its thin edge, its word | `$chosen-ground`, `$chosen-edge`, `$chosen-word` | `$primary-tint`, `$primary-on-dark`, `$primary-ink` |
+| the lines inside an icon that is on | `$icon-on-in` | white |
+| the one you are compared with in a chart | `$chart-other` | `$accent` |
+| **coral in every look, because it says something:** waits for you, on now | `$stays-coral` | `$primary` |
+| wrong, refused, delete: the word, its pale ground | `$stays-coral-ink`, `$stays-coral-tint` | `$primary-ink`, `$primary-tint` |
 
 A part of a window has no ground or `$fill`; only what covers something that scrolls is `$raised`.
 

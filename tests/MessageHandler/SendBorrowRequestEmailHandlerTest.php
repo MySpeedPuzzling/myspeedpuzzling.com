@@ -11,7 +11,9 @@ use SpeedPuzzling\Web\Message\AskToBorrowPuzzles;
 use SpeedPuzzling\Web\Message\SendBorrowRequestEmail;
 use SpeedPuzzling\Web\Message\WithdrawBorrowRequest;
 use SpeedPuzzling\Web\MessageHandler\SendBorrowRequestEmailHandler;
+use SpeedPuzzling\Web\Query\GetLibrariansAsks;
 use SpeedPuzzling\Web\Repository\BorrowRequestRepository;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\BorrowRequest\BorrowRequestEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Services\EmailPreferencesLinkGenerator;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
@@ -58,6 +60,8 @@ final class SendBorrowRequestEmailHandlerTest extends KernelTestCase
             translator: $container->get(TranslatorInterface::class),
             clock: $container->get(ClockInterface::class),
             secretPuzzleAccess: $container->get(SecretPuzzleAccess::class),
+            getLibrariansAsks: $container->get(GetLibrariansAsks::class),
+            playerRepository: $container->get(PlayerRepository::class),
         );
 
         // PLAYER_WITH_FAVORITES follows PLAYER_REGULAR

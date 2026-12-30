@@ -12,6 +12,10 @@
 {% set head = series_head(series_id) %}
 {% set series_name = head.name %}
 {% set series_home = path('manage_competition_series', {seriesId: series_id}) %}
+{# The leagues at home in it. One season league with weeks: the ways to it and to its table (a ranking has a page of its
+   own kind) - an online series stays as it is until March 2027 #}
+{% set series_leagues = head.isOnline ? [] : series_leagues(series_id) %}
+{% set series_league = series_leagues|length == 1 and series_leagues[0].kind.value == 'season' and series_leagues[0].weekCount > 0 ? series_leagues[0] : null %}
 
 {% block title %}{{ page_title }} - {{ series_name }}{% endblock %}
 
@@ -35,6 +39,9 @@
         {# A draft organization's name is its team's #}
         {% if head.organizationName and (head.organizationIsPublic or is_granted('ORGANIZATION_EDIT', head.organizationId)) %}
             {% set facts = facts|merge([{label: head.organizationName, url: is_granted('ORGANIZATION_EDIT', head.organizationId) ? path('edit_organization', {organizationId: head.organizationId}) : null, attr: 'class="mng-from-md"'}]) %}
+        {% endif %}
+        {% if series_league %}
+            {% set facts = facts|merge([{label: 'event_manage.head.league_table'|trans({'%count%': 1}), url: path('league_manage', {leagueId: series_league.id}) ~ '#table-now', icon: 'place', link_attr: 'data-event-league-table data-action="organizer-landing#show"'}]) %}
         {% endif %}
         {% embed 'organizer/_header.html.twig' with {
             title: series_name,

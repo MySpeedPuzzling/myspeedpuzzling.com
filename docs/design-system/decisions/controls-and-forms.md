@@ -250,6 +250,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the long menu as it was.
 - **Use something else when:** it is a sister page (tabs), or it narrows the list below (a filter).
 
+### From an event to its league's table (30 December, being built)
+
+- **What:** "League table" is the last of the grey facts under an event's name, above every tab. The event's Overview also has two
+  rows after the rounds to work on: the league, and its table. The league's own pages say "The table now" in the same place,
+  and a series with one league has the fact and the rows too: on a phone its rows stand below all its dates.
+- **The problem:** an event and a league both have a tab "Overview", but only the league's holds the table, as its last part. An
+  event said nothing about its league, so an organiser who had seen the table once did not find it again.
+- **Why this one:** ours. Ways are added and nothing moves: people who know where a thing is still find it there. The facts already
+  lead to the series, so the league is looked for beside it.
+- **After the rounds, not at the top:** what waits today comes first. At the top the rows pushed the day's button to the end of a
+  phone's first screen.
+- **The cup, not a table:** the small table is the sign of "My data"; the cup already stands for leaderboards.
+- **Turned down:** another tab (one more word to slide past on a phone); a new name for one of the two Overviews (a name people
+  know); a line of its own under the league's tabs (it pushed the work down); the public page for somebody who may not manage
+  the league (it could name a league that is not published).
+
 ## Filters
 
 ### Above a list (`fbar`, `fdesk`, 23 December, live)
@@ -783,6 +799,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Asked once, changed in a fold of its own** (ours): on the page of the rounds it would stand between the rounds and their button every time.
 - **Turned down:** a field at every event (most need none); one free question of the organiser's own (nobody could then say who sees the answer
   and when it goes).
+
+### The rows under a field (`sugg`, 30 December)
+
+- **What:** what is found under Brand, Puzzle, Artist, Event and the co-puzzlers has one look: picture, name, facts under it, 56 px high.
+- **The problem:** five lists, five looks: the name began at another place in each row, the number stood in brackets behind it, codes and EAN
+  ran into the name, and the typed letters lay on pink.
+- **Why this one:** Jan's pick (c), built in two steps: first the rows, then the height of the list on phones.
+- **"Add as a new …" keeps its dashed card with the red plus** (Jan): the drawing had a quieter line, Jan likes the card.
+- **No fact went:** each has its place now, and nothing is cut.
+- **Pieces, brand code and EAN are one running line** that breaks only between two of them (coordinator): a line each made every puzzle a row higher.
+- **On a phone a bit of the third row peeps out above the card** (designer): two whole rows looked like the whole list, and whoever has the third
+  puzzle would add it again. The card is 49 px there instead of 57.
+- **The sign of the kind stands where a logo is missing** (ours): names in one column are faster to read than names that jump.
 
 ### "Who can see this puzzle?" on the add form (`pnewc`, 30 December)
 

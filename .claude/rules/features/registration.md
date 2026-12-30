@@ -6,6 +6,7 @@ paths:
   - "templates/**/*competition_registration*"
   - "templates/round_registrations.html.twig"
   - "templates/guest_registration/**"
+  - "templates/registration_questions/**"
   - "templates/emails/guest_registration*"
   - "src/**/EventSpot*.php"
   - "templates/registrations_by_round.html.twig"
@@ -101,7 +102,7 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   registration is one template for the card and the page (`_registration_actions.html.twig`); the page closes what has begun and says so. Cancelling gives back only what is ahead: a round that
   began and the registration stay (`RoundRegistrations::keepWhatBegan()`, a guest's link too). One's own
   pair or team is shown whole, also with somebody they blocked (`GetPersonsTeams`), by the event's public names.
-- **Own questions** (doc "Own questions"; `registration_has_own_questions`; the forms and "Your registration" are there, the organiser's pages not yet): all limits are constants
+- **Own questions** (doc "Own questions"; `registration_has_own_questions`; the organiser's pages, `Controller/RegistrationQuestions`, offer short and longer texts so far): all limits are constants
   of `RegistrationQuestion` and hold on the server; `RegistrationOwnQuestions` says who is asked and keeps the answers. "No answer" is no row, a row without
   content is "not known yet" (`RegistrationOwnAnswer`: `isEmpty()` = no row, `isOpen()` = either of the two): a reader tells the three states apart.
   "Pair or team" never has to be answered, a question whose rounds are gone asks nobody. Only the person and the organisers may see an answer:

@@ -808,6 +808,14 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $questions['pair'] = Uuid::uuid7();
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddRegistrationQuestion($event, $questions['pair'], RegistrationQuestionKind::PairOrTeam, new RegistrationQuestionDraft(asksTeamName: true, asksPeople: true, roundIds: [$round])));
         self::getContainer()->get(EntityManagerInterface::class)->clear();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        foreach (['', '/questions/' . $questions['short_text']] as $page) {
+            $browser->request('GET', '/en/manage-event-registration/' . $event . $page);
+            self::assertResponseIsSuccessful();
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'organiser\'s own questions ' . $page);
+        }
+
         $own = [];
 
         foreach (['short_text', 'long_text', 'people', 'pair'] as $kind) {

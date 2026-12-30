@@ -110,6 +110,21 @@ beats the rules above. One exception: "Who can see this puzzle?" of a new puzzle
 Players' forms only, named one by one: the organisers' pages, the wizards and the moderators' tools keep their looks. `BigMarksTest`
 names the forms without big marks, so a new one is a decision.
 
+## The list under a field
+
+What is found under a field while somebody types (brand, puzzle, artist, event, player on the result form) is one row everywhere: `Value\PickRow`
+where the server builds it, `assets/pick_row.js` where a script does (`PickRowParityTest` holds them equal), the look in `_pick-row.scss`.
+
+- The picture (44 px; a person round), then the name, then the facts under it in soft grey. Without a logo stands the sign of the kind, so all
+  names begin at the same place; a kind that never has pictures (artists) has no place for one.
+- What was typed is **bold**. No pink ground: that is the colour of something to tap or of trouble.
+- Facts are lists of lines: `[['1000 pieces', '14872', 'EAN …'], …]`. The dots between them are drawn; a line that is too long breaks between two
+  facts and never begins with a dot. No fact is cut off with "…".
+- Everything passed in is HTML: escape what a player typed. A word that is not part of the search ("pieces") goes into `<span class="no-highlight">`.
+- A row is at least 56 px high, with a thin line between two rows.
+- Chosen, the same HTML stands in the field; a brand's is put on one line there.
+- The markup is cached by browsers: a change raises `PuzzleChoicesBuilder::FORMAT_VERSION` and `AddFormBrandsController::FORMAT_VERSION`.
+
 ## The end of a form
 
 `form/_end.html.twig`, on a page and in a window alike; it knows nothing about what is around it.

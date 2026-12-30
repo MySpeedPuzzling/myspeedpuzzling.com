@@ -2,7 +2,8 @@
     The ask-to-borrow sheet (BorrowAskSheetController, docs/features/wishlist-availability.md): one group per person,
     the puzzles asked of them as chips with hidden `assignments[<ownerId>][]` inputs - the only thing Send reads.
     ✕ leaves a puzzle out, "Ask … instead" moves it to another owner (borrow_ask_sheet_controller.js, nothing is sent
-    before Send). A group left empty is hidden and sends nothing.
+    before Send). A group left empty is hidden and sends nothing. After the people the organizations, for puzzles no person can
+    lend (organization-collections.md O31); without one the sheet is what it always was.
 #}
 <turbo-frame id="modal-frame">
     <div class="modal-header">
@@ -21,7 +22,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                 <input type="hidden" name="sendId" value="{{ send_id }}">
 
-                <p class="fs-sm text-muted">{{ 'borrow_request.sheet.intro'|trans }}</p>
+                <p class="fs-sm text-muted">{{ (sheet.puzzlesByOrganization is empty ? 'borrow_request.sheet.intro' : 'borrow_request.sheet.intro_organizations')|trans }}</p>
 
                 {% for owner_id, puzzle_ids in sheet.puzzlesByOwner %}
                     {% set owner = sheet.owners[owner_id] %}
@@ -49,6 +50,28 @@
                     </div>
                 {% endfor %}
 
+{% for organization_id, puzzle_ids in sheet.puzzlesByOrganization %}
+    {% set organization_name = sheet.organizationName(organization_id) %}
+                    <div class="border-top pt-3 mb-2{{ loop.first and sheet.puzzlesByOwner is empty ? '' : ' mt-4' }} {{ puzzle_ids is empty ? 'd-none' }}"
+                         data-borrow-ask-sheet-target="group" data-owner-id="{{ organization_id }}" data-testid="ask-sheet-organization">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            {# In the avatar's box: every group's name starts at the same place #}
+                            <span class="lb-avatar d-flex align-items-center justify-content-center fs-5">{{ own_icon('organization', 'line', 'bi') }}</span>
+                            <strong>{{ organization_name }}</strong>
+                            <span class="fs-sm text-muted" data-borrow-ask-sheet-target="groupCount"></span>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-1 mb-2" data-borrow-ask-sheet-target="chips">
+                            {% for puzzle_id in puzzle_ids %}
+                                {{ include('borrow_requests/_ask_sheet_chip.html.twig') }}
+                            {% endfor %}
+                        </div>
+
+                        <p class="fs-sm text-muted mb-2">{{ (sheet.isReadByLibrarians(organization_id) ? 'borrow_request.sheet.read_by_librarians' : 'borrow_request.sheet.read_by_team')|trans }}</p>
+                        {{ include('form/_label.html.twig', {words: 'borrow_request.sheet.note_label_organization'|trans({'%name%': organization_name}), for: 'borrow-note-' ~ organization_id, mark: 'optional'}, with_context: false) }}
+                        <input type="text" class="form-control" id="borrow-note-{{ organization_id }}" name="organizationNotes[{{ organization_id }}]" maxlength="200">
+                    </div>
+{% endfor %}
                 {# Templates of every movable puzzle, one per owner it could go to - "Ask … instead" clones the right one #}
                 {% for puzzle_id, owner_ids in sheet.ownersByPuzzle %}
                     {% for owner_id in owner_ids %}
@@ -57,6 +80,13 @@
                         </template>
                     {% endfor %}
                 {% endfor %}
+{% for puzzle_id, organizations in sheet.organizationsByPuzzle %}
+    {% for organization_id in organizations|keys %}
+                        <template data-borrow-ask-sheet-target="chipTemplate" data-puzzle-id="{{ puzzle_id }}" data-owner-id="{{ organization_id }}">
+                            {{ include('borrow_requests/_ask_sheet_chip.html.twig') }}
+                        </template>
+    {% endfor %}
+{% endfor %}
 
                 {% if sheet.truncated %}
                     {{ include('_status_line.html.twig', {icon: 'info', text: 'borrow_request.sheet.truncated'|trans({'%count%': constant('SpeedPuzzling\\Web\\Message\\AskToBorrowPuzzles::MAX_PUZZLES')}), class: 'mb-3'}, with_context = false) }}

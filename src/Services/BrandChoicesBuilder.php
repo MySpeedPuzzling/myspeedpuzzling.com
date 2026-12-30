@@ -8,7 +8,9 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetManufacturers;
 use SpeedPuzzling\Web\Results\ManufacturerOverview;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
+use SpeedPuzzling\Web\Value\PickRow;
 use SpeedPuzzling\Web\Value\SearchText;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 readonly final class BrandChoicesBuilder
 {
@@ -26,6 +28,7 @@ readonly final class BrandChoicesBuilder
     public function __construct(
         private GetManufacturers $getManufacturers,
         private ImageThumbnailTwigExtension $imageThumbnail,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -42,9 +45,12 @@ readonly final class BrandChoicesBuilder
     public function build(null|string $secretPuzzlesOfCompetitionId = null, null|string $secretPuzzlesAddedByPlayerId = null): array
     {
         $brandChoices = [];
+        // Thousands of brands, but few different numbers of puzzles: each is put into words once
+        $counts = [];
 
         foreach ($this->getManufacturers->allIncludingUnapproved($secretPuzzlesOfCompetitionId, $secretPuzzlesAddedByPlayerId) as $manufacturer) {
-            $brandChoices[] = $this->choice($manufacturer);
+            $counts[$manufacturer->puzzlesCount] ??= $this->countInWords($manufacturer->puzzlesCount);
+            $brandChoices[] = $this->choice($manufacturer, $counts[$manufacturer->puzzlesCount]);
         }
 
         return $brandChoices;
@@ -64,7 +70,7 @@ readonly final class BrandChoicesBuilder
 
         foreach ($this->getManufacturers->allIncludingUnapproved() as $manufacturer) {
             if (strtolower($manufacturer->manufacturerId) === strtolower($brandId)) {
-                return [$this->choice($manufacturer)];
+                return [$this->choice($manufacturer, $this->countInWords($manufacturer->puzzlesCount))];
             }
         }
 
@@ -74,34 +80,35 @@ readonly final class BrandChoicesBuilder
     /**
      * @return array{value: string, text: string, name: string, eanPrefix: string, loose: string}
      */
-    private function choice(ManufacturerOverview $manufacturer): array
+    private function choice(ManufacturerOverview $manufacturer, string $count): array
     {
-        $img = '';
-        if ($manufacturer->manufacturerLogo !== null) {
-            $img = <<<HTML
-<img alt="Logo" class="img-fluid rounded-2"
-    style="max-width: 40px; max-height: 40px;"
-    src="{$this->imageThumbnail->thumbnailUrl($manufacturer->manufacturerLogo, 'puzzle_small')}"
-/>
-HTML;
-        }
-
-        // Rendered as HTML, and the name is whatever a player typed
-        $name = htmlspecialchars($manufacturer->manufacturerName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-
-        $html = <<<HTML
-<div class="py-1 d-flex low-line-height align-items-center">
-    <div class="icon me-2">{$img}</div>
-    <div class="pe-1">{$name} ({$manufacturer->puzzlesCount})</div>
-</div>
-HTML;
-
         return [
             'value' => $manufacturer->manufacturerId,
-            'text' => $html,
+            // Rendered as HTML, and the name is whatever a player typed
+            'text' => PickRow::html(
+                'brand',
+                $manufacturer->manufacturerLogo !== null
+                    ? PickRow::picture(self::escape($this->imageThumbnail->thumbnailUrl($manufacturer->manufacturerLogo, 'puzzle_small')))
+                    : PickRow::sign('brand'),
+                self::escape($manufacturer->manufacturerName),
+                [[$count]],
+            ),
             'name' => $manufacturer->manufacturerName,
             'eanPrefix' => $manufacturer->manufacturerEanPrefix ?? '',
             'loose' => SearchText::withoutPunctuation([$manufacturer->manufacturerName]),
         ];
+    }
+
+    /**
+     * "28 puzzles" - not a word of what is searched, a typed "puzzle" marks nothing in it
+     */
+    private function countInWords(int $count): string
+    {
+        return '<span class="no-highlight">' . self::escape($this->translator->trans('puzzle_box.count', ['%count%' => $count])) . '</span>';
+    }
+
+    private static function escape(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }

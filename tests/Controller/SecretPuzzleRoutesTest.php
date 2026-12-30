@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
+use SpeedPuzzling\Web\Entity\UnlistedPuzzle;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Message\AddPuzzleToCompetitionRound;
@@ -795,6 +796,86 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         self::assertStringNotContainsString('improvement-ean-' . $puzzleId, (string) $browser->getResponse()->getContent());
         $ean = self::getContainer()->get(Connection::class)->fetchOne('SELECT ean FROM puzzle WHERE id = ?', [$puzzleId]);
         self::assertTrue($ean === null || (is_string($ean) && str_contains($ean, PuzzleFixture::EAN_UNKNOWN) === false));
+    }
+
+    /**
+     * "Scan it" on the page of a puzzle without a barcode, while the scanned one is on a puzzle nobody may know about: the
+     * answer stays the short message of ever, without the card "Is it the same puzzle?" and without a way to a report - and the
+     * report window asked for that barcode by hand is the one of a barcode nobody has.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('hideModes')]
+    public function testTheCardOfAScannedBarcodeNeverShowsAPuzzleNobodyMayKnowAbout(PuzzleHideMode $hideMode): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $connection = self::getContainer()->get(Connection::class);
+        $secret = $this->secretPuzzle($hideMode);
+        // Hidden by hand, no competition's secret (the Ravensburger placeholders)
+        $byHand = PuzzleFixture::PUZZLE_1500_01;
+        $column = $hideMode === PuzzleHideMode::Entirely ? 'hide_until' : 'hide_image_until';
+        $connection->executeStatement("UPDATE puzzle SET name = 'Zq By Hand', {$column} = :until WHERE id = :id", ['id' => $byHand, 'until' => TestClock::now()->modify('+1 month')->format('Y-m-d H:i:s')]);
+        $carries = static fn (string $id, null|string $ean): int|string => $connection->executeStatement(
+            'UPDATE puzzle SET ean = :ean, search_codes = :codes WHERE id = :id',
+            ['id' => $id, 'ean' => $ean, 'codes' => $ean === null ? '' : "\ne:{$ean}\n"],
+        );
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+        $scanner = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_9000)->filter('[data-controller~="improvement-scan"]');
+        $url = str_replace('__PUZZLE__', PuzzleFixture::PUZZLE_9000, (string) $scanner->attr('data-improvement-scan-url-value'));
+        $scan = static function () use ($browser, $url, $scanner): string {
+            $browser->request('POST', $url, ['ean' => self::SECRET_EAN, '_token' => (string) $scanner->attr('data-improvement-scan-token-value')], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+
+            return (string) $browser->getResponse()->getContent();
+        };
+        $window = static function (string $ean, string $other) use ($browser): string {
+            $pane = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_9000 . '/suggest-change?tab=report&ean=' . $ean . '&other=' . $other)->filter('#report-pane');
+            self::assertResponseIsSuccessful();
+
+            return (string) preg_replace('/(_token\]"[^>]* value=")[^"]*/', '$1', $pane->html());
+        };
+        $ofNobody = $window(PuzzleFixture::EAN_UNKNOWN, PuzzleFixture::PUZZLE_300);
+        $carries($byHand, null);
+
+        foreach ([$secret => 'The barcode could not be saved', $byHand => 'already belongs to another puzzle'] as $owner => $message) {
+            $carries($secret, null);
+            $carries($owner, self::SECRET_EAN);
+            $answer = $scan();
+            self::assertResponseStatusCodeSame(422);
+            self::assertStringContainsString($message, $answer);
+            self::assertStringContainsString('floating-message', $answer);
+            self::assertStringNotContainsString('improvement-', $answer);
+            self::assertStringNotContainsString('suggest-change', $answer);
+            self::assertSame($ofNobody, $window(self::SECRET_EAN, $owner));
+
+            // A puzzle everybody sees has the same barcode: only that one is shown
+            $carries(PuzzleFixture::PUZZLE_300, self::SECRET_EAN);
+            self::assertSame($ofNobody, $window(self::SECRET_EAN, $owner));
+            $both = $scan() . $window(self::SECRET_EAN, PuzzleFixture::PUZZLE_300);
+            self::assertStringContainsString('Is it the same puzzle?', $both);
+            self::assertStringContainsString(PuzzleFixture::PUZZLE_300, $both);
+
+            foreach ([$answer, $both] as $told) {
+                self::assertStringNotContainsString($owner, $told);
+                self::assertStringNotContainsString(self::SECRET_NAME, $told);
+                self::assertStringNotContainsString('Zq By Hand', $told);
+            }
+
+            $carries(PuzzleFixture::PUZZLE_300, null);
+            $carries($owner, null);
+        }
+
+        // A puzzle of somebody's own spreadsheet is theirs alone: its barcode is free, the scan goes through as ever
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $player = $entityManager->find(Player::class, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertNotNull($player);
+        $unlisted = new UnlistedPuzzle(Uuid::uuid7(), $player, '1:' . hash('sha256', 'own'), 'Zq Only Mine', TestClock::now());
+        $unlisted->eans = [self::SECRET_EAN];
+        $entityManager->persist($unlisted);
+        $entityManager->flush();
+        self::assertSame($ofNobody, $window(self::SECRET_EAN, $unlisted->id->toString()));
+        $answer = $scan();
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Zq Only Mine', $answer);
     }
 
     /**

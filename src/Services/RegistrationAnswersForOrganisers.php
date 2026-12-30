@@ -62,6 +62,31 @@ SQL,
     }
 
     /**
+     * How many people answered each question, "I don't know yet" is none
+     *
+     * @return array<string, int> question id => people, those with an answer only
+     */
+    public function countAnswered(string $competitionId): array
+    {
+        /** @var array<string, int> $counts */
+        $counts = $this->database->fetchAllKeyValue(
+            <<<SQL
+SELECT a.question_id, COUNT(*)
+FROM competition_registration_answer a
+INNER JOIN competition_registration_question q ON q.id = a.question_id
+INNER JOIN competition_participant p ON p.id = a.participant_id
+WHERE q.competition_id = :competitionId
+    AND p.deleted_at IS NULL
+    AND (a.text IS NOT NULL OR a.option_ids::text <> '[]' OR EXISTS (SELECT 1 FROM competition_registration_named_puzzler np WHERE np.answer_id = a.id))
+GROUP BY a.question_id
+SQL,
+            ['competitionId' => $competitionId],
+        );
+
+        return $counts;
+    }
+
+    /**
      * An event without a date asks nothing, and the answers go 60 days after its last one
      *
      * @param array{date_from: null|string, date_to: null|string, registration_timezone: null|string, country_code: null|string, series_country_code: null|string, ...} $event

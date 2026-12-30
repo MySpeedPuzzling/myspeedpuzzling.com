@@ -58,8 +58,8 @@ $picker-ground: darken($gray-100, 1%) !default;
     &:hover { background-color: transparent; }
   }
   &.selected {
-    border-color: $primary !important;
-    background-color: $primary !important;
+    border-color: $primary-fill !important;
+    background-color: $primary-fill !important;
   }
   &.flatpickr-disabled {
     color: word-darken($pale-old, 6%) !important;
@@ -73,8 +73,8 @@ $picker-ground: darken($gray-100, 1%) !default;
   &.endRange,
   &.endRange.seleced,
   &.endRange:hover {
-    border-color: $primary !important;
-    background-color: $primary !important;
+    border-color: $primary-fill !important;
+    background-color: $primary-fill !important;
   }
 }
 // A day of the month before or after that can be chosen is a word like any other; only what cannot be chosen is pale.
@@ -97,7 +97,7 @@ $picker-ground: darken($gray-100, 1%) !default;
 .flatpickr-day.selected.startRange + .endRange:not(:nth-child(7n+1)),
 .flatpickr-day.startRange.startRange + .endRange:not(:nth-child(7n+1)),
 .flatpickr-day.endRange.startRange + .endRange:not(:nth-child(7n+1)) {
-  box-shadow: -10px 0 0 $primary;
+  box-shadow: -10px 0 0 $primary-fill;
 }
 .flatpickr-time {
   margin-bottom: .5rem;

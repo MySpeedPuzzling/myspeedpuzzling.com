@@ -9,6 +9,8 @@ $xp-sky:    $info;
 $xp-indigo: $accent;
 $xp-navy:   $stays-dark;
 $xp-ground: $xp-indigo !default; // under white words
+$xp-chip-ground: $xp-ground !default;
+$xp-chip-word: $white !default;
 $xp-gold:   #ffd700;
 $xp-gold-deep: #f0a500;
 
@@ -61,8 +63,8 @@ $xp-level-gold-track: $xp-level-gold-track-on-white !default;
   display: inline-flex;
   align-items: center;
   gap: .3em;
-  background: $xp-ground;
-  color: $white;
+  background: $xp-chip-ground;
+  color: $xp-chip-word;
   border-radius: 999px;
   padding: .2em .65em;
   font-size: .8rem;

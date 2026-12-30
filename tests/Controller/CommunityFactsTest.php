@@ -116,15 +116,19 @@ final class CommunityFactsTest extends WebTestCase
         // Only the page's own time in the head is left out: a second like 1798123427 has "1234" in it by chance
         $html = (string) preg_replace('~(<meta name="msp-rendered-at" content=")\d+(")~', '$1$2', (string) $browser->getResponse()->getContent(), 1, $times);
         self::assertSame(1, $times);
-        foreach (['987,654', '987654', '876,543', '876543', '2,126', '1,234', '1234', '#7'] as $number) {
+        foreach (['987,654', '987654', '876,543', '876543', '2,126', '1,234', '1234'] as $number) {
             self::assertStringNotContainsString($number, $html, $number);
         }
+        // The place, and no colour that begins like it
+        $place = '~#7(?![0-9a-f])~i';
+        self::assertDoesNotMatchRegularExpression($place, $html);
         self::assertSelectorNotExists('.community-facts-small');
 
         // From 5 active people on, the numbers show
         $this->setPeriod('cz', 'month', ['puzzlers' => 5]);
         $crawler = $browser->request('GET', '/en/puzzlers?scope=cz');
         self::assertCount(1, $crawler->filter('#community-facts-month #fact-month-puzzles'));
+        self::assertMatchesRegularExpression($place, (string) $browser->getResponse()->getContent());
         // The note sits under the panels (it names its own 30-day window), so it shows whatever period is open
         self::assertCount(1, $crawler->filter('.community-facts-small'));
         self::assertSelectorTextContains('.community-facts-small', 'A small community.');

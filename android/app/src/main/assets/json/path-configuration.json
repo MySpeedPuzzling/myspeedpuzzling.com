@@ -564,6 +564,8 @@
                 "^/ja/manage-event-referees/[^/?]+(?:\\?.*)?$",
                 "^/fr/manage-event-referees/[^/?]+(?:\\?.*)?$",
                 "^/de/manage-event-referees/[^/?]+(?:\\?.*)?$",
+                "^/(?:en|cs|de|es|fr|ja)/manage-event-registration/[^/?]+/questions/add(?:\\?.*)?$",
+                "^/(?:en|cs|de|es|fr|ja)/manage-event-registration/[^/?]+/questions/[^/?]+(?:\\?.*)?$",
                 "^/(?:en|cs|es|ja|fr|de)/report/[^/?]+/[^/?]+(?:\\?.*)?$",
                 "^/pro-umelce/zadost-o-stranku(?:\\?.*)?$",
                 "^/en/for-artists/request-a-page(?:\\?.*)?$",

@@ -115,7 +115,7 @@
             bottom: .2em;
             left: 0;
             width: .25rem;
-            background: linear-gradient(180deg, #ff7d6f, $primary);
+            background: linear-gradient(180deg, $primary-bright, $primary);
             border-radius: .25rem;
         }
     }
@@ -258,7 +258,7 @@ ol.guide-steps {
     height: .5rem;
     margin-right: .5rem;
     vertical-align: .1em;
-    background: $primary;
+    background: $stays-coral;
     border-radius: 50%;
 
     &::after {
@@ -266,7 +266,7 @@ ol.guide-steps {
         inset: 0;
         z-index: -1;
         content: "";
-        background: rgba($primary, .45);
+        background: rgba($stays-coral, .45);
         border-radius: 50%;
         opacity: 0;
     }
@@ -370,8 +370,8 @@ ol.guide-steps {
     height: 3.5rem;
     margin-bottom: 1rem;
     font-size: 1.5rem;
-    color: $primary;
-    background: rgba($primary, .08);
+    color: $icon-quiet;
+    background: rgba($icon-quiet, .08);
     border-radius: 1rem;
 }
 
@@ -440,9 +440,9 @@ ol.guide-steps {
 
 .guide-cta {
     padding: 3.25rem 0;
-    background-color: $primary;
+    background-color: $primary-fill;
     background-image: radial-gradient(ellipse 90% 70% at 15% -10%, rgba($white, .16) 0%, rgba($white, 0) 60%),
-        linear-gradient(150deg, #ff7d6f 0%, $primary 40%, #ea5468 78%, #d84e73 100%);
+        $primary-band;
 }
 
 .guide-cta-title {
@@ -460,7 +460,7 @@ ol.guide-steps {
 }
 
 .guide-cta .btn-outline-light:hover {
-    color: $primary;
+    color: $primary-fill;
     background: $stays-white;
     border-color: $stays-white;
 }

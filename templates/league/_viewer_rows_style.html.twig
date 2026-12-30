@@ -1,8 +1,14 @@
 {# The viewer's rows on a league's page: a style of the page, so it is there with the first paint and survives the live swaps
    (detail.html.twig). Typed here because the shared colours do not reach a page's own <style>: the light one, and the
-   $primary-tint of dark.scss with the same `media` as the dark sheet (AppearanceTest). Variable: player_id. #}
+   $primary-tint of dark.scss with the same `media` as the dark sheet (AppearanceTest), in the purple one with the line at the
+   side of your own row ($bar-coral). Variable: player_id. #}
 {%- set mine = '[data-league-players~="' ~ player_id ~ '"]' -%}
 {%- set rows = 'tr' ~ mine ~ '>td,li' ~ mine -%}
 {%- set dark = dark_sheet_media() -%}
 <style data-league-mine>{{ (rows ~ '{background-color:#fff0f0!important}')|raw }}</style>
-{%- if dark is not null %}<style media="{{ dark }}">{{ (rows ~ '{background-color:#472a3b!important}')|raw }}</style>{% endif -%}
+{%- if dark is not null -%}
+    {%- set coral = dark_sheet() == enum('SpeedPuzzling\\Web\\Value\\DarkSheet').Coral -%}
+    <style media="{{ dark }}">{{ (rows ~ '{background-color:' ~ (coral ? '#472a3b' : '#322b5c') ~ '!important}')|raw }}
+        {%- if not coral %}{{ ('tr' ~ mine ~ '>:first-child,li' ~ mine ~ '{box-shadow:inset 3px 0 0 #9d8bff}')|raw }}{% endif -%}
+    </style>
+{%- endif -%}

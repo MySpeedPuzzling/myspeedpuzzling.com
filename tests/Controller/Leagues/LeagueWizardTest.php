@@ -483,6 +483,9 @@ final class LeagueWizardTest extends WebTestCase
             self::assertStringContainsString('Elm Park Cafe · 1 more place you don\'t manage', $note->filter('[data-event-league-places-others]')->text());
             self::assertStringContainsString('The location, registration link and logo here are for Elm Park Hall only.', $note->text());
             self::assertSame('/en/manage-league/' . $leagueId, $note->filter('[data-event-league-places-league]')->attr('href'));
+            // The Overview's notice leads to the table too, so the league gets no rows of its own there
+            self::assertSame($page === '/en/manage-event/' ? ['/en/manage-league/' . $leagueId . '#table-now'] : [], $note->filter('[data-event-league-table-link]')->each(static fn (Crawler $link): null|string => $link->attr('href')));
+            self::assertCount(0, $crawler->filter('[data-event-leagues]'));
             self::assertStringNotContainsString('Hidden Cove', (string) $this->browser->getResponse()->getContent());
         }
 

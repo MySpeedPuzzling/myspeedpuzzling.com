@@ -301,9 +301,9 @@
     padding: 4.5rem 0 4.75rem;
     text-align: center;
     color: $white;
-    background-color: $primary;
+    background-color: $primary-fill;
     background-image: radial-gradient(ellipse 90% 70% at 15% -10%, rgba($white, .16) 0%, rgba($white, 0) 60%),
-        linear-gradient(150deg, #ff7d6f 0%, $primary 40%, #ea5468 78%, #d84e73 100%);
+        $primary-band;
 
     h2 {
         margin: 0;
@@ -321,7 +321,7 @@
     }
 
     .btn-outline-light:hover {
-        color: $primary;
+        color: $primary-fill;
         background: $stays-white;
         border-color: $stays-white;
     }

@@ -4245,7 +4245,7 @@ badges:
     "button": "予約済みにする"
     "confirm": "予約を確認"
     "reserved_for_input": "予約先"
-    "reserved_for_input_help": "プレイヤーコード（例：#ABC123）または名前を入力してください。不明な場合は空欄にしてください。ここに書いた名前はあなただけに表示されます。選んだプレイヤーには「あなたに予約済み」と表示されます。"
+    "reserved_for_input_help": "プレイヤーコードまたは名前。書いた名前はあなただけに表示され、選んだプレイヤーには「あなたに予約済み」と表示されます。"
     "reserved_for_input_placeholder": "#ABC123または名前..."
     "title": "予約済みにする"
   "on_marketplace": "マーケットプレイス上"

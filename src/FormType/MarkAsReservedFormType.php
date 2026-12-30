@@ -34,6 +34,7 @@ final class MarkAsReservedFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => MarkAsReservedFormData::class,
+            'field_marks' => true, // a single field bears none by itself: "optional" stands beside its name, not in the help
         ]);
     }
 }

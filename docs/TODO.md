@@ -37,6 +37,7 @@ that would otherwise be forgotten. Newest section on top.
 ## Remember my filters (`docs/design-system/filters.md`, 2026-12-29)
 
 - [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on
+- [ ] A puzzle's times with a filter on: "9 of 40 times", as on one's own lists, instead of "9 times"
 - [ ] Players, Records and the boards of Level, Achievement Points and Karma (plain pages; the script needs a part for them)
 - [ ] The partner finder has its own look of filters: move it to the shared parts (`FilterPartsGuardTest`)
 

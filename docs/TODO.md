@@ -683,8 +683,9 @@ On both phones with an app 1.4.0:
   automatic writes started leaving `result_entered_by_id` empty (walk of #1003, 2026-12-18)
 
 ## Store visibility (`docs/features/activity-analytics.md` "Official store badges", 2026-12-18)
-- [ ] App Store keywords: before the next iOS version, compare `ios/fastlane/metadata/*/keywords.txt` with the queries
-      Search Console shows; "puzzle tracker" matters more to Jan than "speed puzzling"
+- [ ] App Store keywords: about two weeks after 1.5.0 is out, measure the places again and compare them with those of
+      2026-12-30 (`docs/features/mobile-apps/research/D-store-marketing.md` §13); "puzzle tracker" matters more to Jan than
+      "speed puzzling"
 - [ ] Early January: is the app found by Google for "myspeedpuzzling" (store pages) and by Google Play search for "puzzle tracker" /
       "speed puzzling"? If not, the Play title is the next lever ("puzzle tracker" first)
 

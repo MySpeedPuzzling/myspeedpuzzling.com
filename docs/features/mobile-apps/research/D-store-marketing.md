@@ -323,6 +323,20 @@ the swap words stay was open decision 2 there; Jan kept them (2026-12-03). The c
 **Update 2026-12-14 (Jan):** en is "MySpeedPuzzling Puzzle Tracker" with the App Store subtitle "Jigsaw Collection & Timer";
 "speed" and "puzzling" moved into the keywords. The "largest" claim also stands on App Store slide 8, next to its number.
 
+**Update 2026-12-30 (Jan's yes, for 1.5.0):** name and subtitle stay, "Puzzle Tracker" is in the name. Our place in Apple's
+public search (`itunes.apple.com/search`, 200 results; close to the App Store's order, not the same) that day: "puzzle
+tracker" us 11, ca 10, au 5, gb 4, fr 4, de 3, es 2, cz 1; "speed puzzling" us, gb, ca, au 1; "jigsaw tracker" us 6, au 7,
+gb 8, ca 9. Changed:
+
+| Locale | Out | In | Why |
+|---|---|---|---|
+| en-US | competition | organizer, diary | "puzzle competition" 128th; first for "puzzle organizer" is an app for the same people; "diary" by judgement (139th without the word) |
+| en-GB | championship | organiser, diary | the same words in both |
+| de | puzzlezeiten | zeiten, tagebuch | "zeiten" joins with the name's "Puzzle" |
+| fr | record | journal | "journal puzzle" 13th without the word |
+
+Turned down: "inventory", "catalog", "barcode" (the results are games or code readers).
+
 Why the same name on both stores: one brand string in search results, reviews and links; "Jigsaw Tracker" covers the
 two strongest English phrases ("jigsaw puzzle tracker", "puzzle tracker" - Apple combines name + keyword "puzzle").
 The Play full description equals the App Store description and opens with the locale's core phrase (Google indexes

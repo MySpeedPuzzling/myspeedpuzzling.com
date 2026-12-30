@@ -16,17 +16,14 @@
 //   (docs/TODO.md).
 
 import { isTouchFirst } from './datepicker_locale.js';
-import { hasMistake, showTopmostMistake } from './first_wrong_field.js';
+import { hasMistake, sentencesIn, showTopmostMistake, wordsOf } from './first_wrong_field.js';
 import { holdInPlace, letGo } from './keep_place.js';
 import { PAGES_AS_BEFORE } from './native_window_dim.js';
 
-const ABOUT_THE_FORM = '.alert-danger, [role="alert"]';
 const OWN_WAY = '[data-controller~="organizer-landing"] [data-organizer-refused], [data-controller~="wizard-step"]';
 const WINDOW = '.modal, dialog';
 /** From the answer to the last part of it on the page */
 const WAITS_MS = 10 * 1000;
-
-const wordsOf = (element) => element.textContent.replace(/\s+/g, ' ').trim();
 
 export function installRefusedForms(win = window) {
     const doc = win.document;
@@ -47,11 +44,7 @@ export function installRefusedForms(win = window) {
             return;
         }
 
-        const about = [...root.querySelectorAll(ABOUT_THE_FORM)].filter((sentence) => {
-            const words = wordsOf(sentence);
-
-            return words !== '' && (said.has(words) || !answer.before.has(words));
-        });
+        const about = sentencesIn(root).filter((sentence) => said.has(wordsOf(sentence)) || !answer.before.has(wordsOf(sentence)));
         about.forEach((sentence) => said.add(wordsOf(sentence)));
 
         const before = win.scrollY;
@@ -100,7 +93,7 @@ export function installRefusedForms(win = window) {
         if (isRefused || (statusCode === 200 && !redirected && form.method === 'post' && isWindow)) {
             refused = {
                 onlyFields: !isRefused,
-                before: new Set([...doc.querySelectorAll(ABOUT_THE_FORM)].map(wordsOf)),
+                before: new Set(sentencesIn(doc).map(wordsOf)),
                 frame,
                 inside: form.closest(WINDOW) ?? form.closest('turbo-frame'),
                 isStream: String(contentType ?? '').startsWith('text/vnd.turbo-stream.html'),

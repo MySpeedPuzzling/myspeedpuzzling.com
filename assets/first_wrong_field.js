@@ -5,6 +5,12 @@ const PROBLEM = '.is-invalid, .invalid-feedback, .mng-field-error, [data-wizard-
 const FOLDED = 'details:not([open])';
 const PLACE = '.mb-3, .field, fieldset, .wz-table-row, [data-round-row], .wz-q, .rr-setting';
 
+export const wordsOf = (element) => element.textContent.replace(/\s+/g, ' ').trim();
+
+/** The sentences about a whole form (form/fields.html.twig) or about what took its place, as far as they are seen */
+export const sentencesIn = (root) => [...root.querySelectorAll('.alert-danger, [role="alert"]')]
+    .filter(sentence => sentence.closest('[hidden], .d-none') === null && wordsOf(sentence) !== '');
+
 /**
  * The cursor goes into a picker, its list stays shut until a tap or a key: open, it would cover the words that say what is
  * missing. The page is not moved.
@@ -115,6 +121,12 @@ export function showField(id, link) {
     }
 }
 
+// The place of the mistake shown last. Not held: it goes with its page
+let shown = null;
+
+/** The topmost mistake is shown in `root` already: whoever else looks after the scroll and the focus there leaves them alone */
+export const showsMistake = (root) => root.contains(shown?.deref() ?? null);
+
 /**
  * A refused form came back (refused_form.js): the topmost mistake that can be seen, a fold it stands in opens. `about` = the
  * sentences about the whole form. What is in sight already is not moved. `focus`: 'field' = into the field, 'place' = around it,
@@ -133,6 +145,7 @@ export function showTopmostMistake(root, { about = [], focus = null } = {}) {
         if (found) {
             isInSight(found.place) || moveTo(found);
             focus !== null && !hasFocus(root, found.place) && (focus === 'field' && found.field && takesFocus(found.field) || focusPlace(found.place));
+            shown = new WeakRef(found.place);
 
             return found.place;
         }

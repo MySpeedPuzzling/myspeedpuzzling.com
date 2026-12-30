@@ -4,16 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services;
 
-use SpeedPuzzling\Web\FormType\MessagingSettingsFormType;
 use SpeedPuzzling\Web\Message\EditMessagingSettings;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
 use SpeedPuzzling\Web\Services\MessagingSettingsForms;
-use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
-use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
-use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
-use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Value\NotificationKind;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Messenger\Envelope;
@@ -49,25 +45,22 @@ final class MessagingSettingsFormsTest extends KernelTestCase
         return new MessagingSettingsForms(
             $container->get(FormFactoryInterface::class),
             $bus,
-            $container->get(XpFeatureGate::class),
-            $container->get(ReactionsVisibility::class),
-            $container->get(CommentsVisibility::class),
-            $container->get(PuzzleQaFeature::class),
             $container->get(FeedSettingsRepository::class),
         );
     }
 
     /**
-     * @param MessagingSettingsFormType::SECTION_* $section
+     * @param list<string> $fields
+     * @param null|list<string> $changed
      */
-    private function saved(string $section, string $name): EditMessagingSettings
+    private function saved(array $fields, null|array $changed = null): EditMessagingSettings
     {
         $forms = $this->forms();
         $player = self::getContainer()->get(GetPlayerProfile::class)->byId(PlayerFixture::PLAYER_REGULAR);
-        $form = $forms->create($player, $section, $name);
-        // Every switch of the part ticked (both parts tested here hold switches only); the token is not this test's subject
+        $form = $forms->create($player, $fields, 'topic');
+        // Every switch of the part ticked (the parts tested here hold switches only); the token is not this test's subject
         $form->submit(array_fill_keys(array_keys($form->all()), '1'));
-        $forms->save($player, $form);
+        $forms->save($player, $form, $changed);
 
         $message = end($this->dispatched);
         self::assertInstanceOf(EditMessagingSettings::class, $message);
@@ -78,7 +71,7 @@ final class MessagingSettingsFormsTest extends KernelTestCase
     public function testTheBellsPartSendsNoEmailOrMessagingField(): void
     {
         self::bootKernel();
-        $message = $this->saved(MessagingSettingsFormType::SECTION_IN_APP, 'in_app');
+        $message = $this->saved(NotificationKind::Faster->fields());
 
         self::assertNull($message->allowDirectMessages);
         self::assertNull($message->emailNotificationsEnabled);
@@ -93,7 +86,7 @@ final class MessagingSettingsFormsTest extends KernelTestCase
     public function testEditProfilesPartSendsOnlyWhoMayMessageMe(): void
     {
         self::bootKernel();
-        $message = $this->saved(MessagingSettingsFormType::SECTION_MESSAGES, 'messages');
+        $message = $this->saved(['allowDirectMessages']);
 
         self::assertNotNull($message->allowDirectMessages);
         self::assertNull($message->emailNotificationsEnabled);
@@ -102,5 +95,30 @@ final class MessagingSettingsFormsTest extends KernelTestCase
         self::assertNull($message->resultEmailsEnabled);
         self::assertNull($message->notifyFaster);
         self::assertNull($message->notifyReactions);
+    }
+
+    /**
+     * The script sends the whole form and names what was flipped
+     */
+    public function testOnlyTheFlippedSwitchIsSent(): void
+    {
+        self::bootKernel();
+        $message = $this->saved(NotificationKind::Marketplace->fields(), ['topic[listingRequestEmails]', 'topic[newsletterEnabled]', 'categories[marketplace]']);
+
+        self::assertTrue($message->listingRequestEmails);
+        self::assertNull($message->borrowRequestEmails);
+        self::assertNull($message->newsletterEnabled, 'named, but not in the form');
+    }
+
+    public function testNothingOfItsOwnFlippedSendsNothing(): void
+    {
+        self::bootKernel();
+        $forms = $this->forms();
+        $player = self::getContainer()->get(GetPlayerProfile::class)->byId(PlayerFixture::PLAYER_REGULAR);
+        $form = $forms->create($player, NotificationKind::Marketplace->fields(), 'topic');
+        $form->submit([]);
+        $forms->save($player, $form, ['categories[marketplace]']);
+
+        self::assertSame([], $this->dispatched);
     }
 }

@@ -194,6 +194,20 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What we learned:** designers agreeing with each other is not his look at the page. For a new panel of long choices in a
   card, show him both.
 
+### Notification settings: topics first (`notset`, 30 December)
+
+- **What:** the first page says in one look what you get and where: bell, phone, e-mail. A tap opens the topic, and there each kind has all its
+  switches together. [notifications.md](../../features/notifications.md)
+- **The problem:** one list of switches, four phone screens long, and about ten more kinds come with the next versions of the apps. To stop
+  applause you looked in two places.
+- **Why this one:** Jan's pick. He wanted less noise and a quick answer to "what do I get, and how do I stop it?". A new kind adds a line inside a
+  topic, the first page stays as short.
+- **The price:** one tap more, and people who know the old page learn a new one. The old addresses still lead to the right place.
+- **Turned down:** the same page with the phone's part in groups: it grows to five phone screens, and applause still stands in two places.
+- **What others may see or do** stands in Privacy: it is no notification.
+- **Phone switches only with a phone that receives them:** ours. A switch that does nothing would be one more line to read. In the apps "Turn on" stands
+  in their place, so nobody finds something missing and no way to it.
+
 ### Points for each division in a league's settings (29 December, live)
 
 - **What:** three answers one under another, as the other rules of that page, each with one line that says what it does; the

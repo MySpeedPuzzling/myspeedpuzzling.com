@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\PushPhoneSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -26,6 +27,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final class CommentsOptOutTest extends WebTestCase
 {
     use HomeFeedSeeding;
+    use PushPhoneSeeding;
 
     private const string TIME = PuzzleSolvingTimeFixture::TIME_18;
     private const string OWNER = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -55,7 +57,7 @@ final class CommentsOptOutTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
 
         // The settings of comments are gone, the switch to turn it back on is there
-        $crawler = $this->browser->request('GET', '/en/notification-settings');
+        $crawler = $this->browser->request('GET', '/en/notification-settings/puzzling');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[name$="[notifyComments]"]'));
 
@@ -207,15 +209,16 @@ final class CommentsOptOutTest extends WebTestCase
     {
         $this->browser->setServerParameter('HTTP_USER_AGENT', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Hotwire Native iOS; MySpeedPuzzling iOS/1.0.0; build/1300; bridge-components: [button tab-links share haptic search overlay link-menu push]');
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        self::seedPhone(PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $this->browser->request('GET', '/en/notification-settings');
+        $crawler = $this->browser->request('GET', '/en/notification-settings/puzzling');
         self::assertCount(1, $crawler->filter('#push-category-comments'), 'Not listed while shown - no test.');
 
         $this->storePush(PlayerFixture::PLAYER_REGULAR, '{"comments": false}');
         $this->optOut(PlayerFixture::PLAYER_REGULAR);
-        $crawler = $this->browser->request('GET', '/en/notification-settings');
+        $crawler = $this->browser->request('GET', '/en/notification-settings/puzzling');
         self::assertCount(0, $crawler->filter('#push-category-comments'));
-        $this->browser->submit($crawler->filter('[data-testid="push-settings-form"]')->form());
+        $this->browser->submit($crawler->filter('form[name="notification_topic"]')->form());
         self::assertResponseStatusCodeSame(303);
         self::assertFalse($this->storedPush(PlayerFixture::PLAYER_REGULAR)['comments']);
     }

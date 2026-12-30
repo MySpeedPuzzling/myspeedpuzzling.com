@@ -1,0 +1,77 @@
+{% extends 'settings/_layout.html.twig' %}
+
+{#
+    Settings → Notifications → one topic (NotificationTopicSettingsController, docs/features/notifications.md "Settings"): a
+    card per kind, and on it every way the kind takes - the bell, the phone, e-mail - so that a kind is switched off in one
+    place. Every switch saves as it is flipped (settings_autosave_controller.js).
+
+    The phone's switches are there once a phone of the player receives notifications, they are for all their phones. In an app
+    without one the phone's permission stands on top with "Turn on": nobody finds the switches missing and no way to them.
+    `phone_shown` in the form says that it had them.
+#}
+
+{% import 'push/_settings_macros.html.twig' as ns %}
+{% import 'settings/_rows.html.twig' as rows %}
+
+{% set settings_page = 'notifications' %}
+{% set settings_parent = {url: path('push_notification_settings'), label: 'settings.notifications.title'|trans, always: true} %}
+{% set ways = enum('SpeedPuzzling\\Web\\Value\\NotificationWay') %}
+
+{% block settings_title %}{{ ('notification_settings.topic.' ~ topic.value ~ '.name')|trans }}{% endblock %}
+
+{% block settings_content %}
+    {% if not phone_shown and is_native_app() and native_bridge_component('push') and kinds|filter(kind => kind.push is not null) is not empty %}
+        <div{{ ns.phone_attributes(false, logged_user.profile.playerId, true) }}>{{ ns.phone_state(false) }}</div>
+    {% endif %}
+
+    {{ form_start(form, {action: path('notification_settings_topic', {topic: topic.value}), attr: {class: 'ns-form', autocomplete: 'off', 'data-controller': 'settings-autosave', 'data-testid': 'notification-topic-form'}}) }}
+        {% if form.vars.errors|length > 0 %}<div class="ns-group ns-kind">{{ ns.errors(form) }}</div>{% endif %}
+        {% if phone_shown %}<input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Controller\\Settings\\NotificationTopicSettingsController::PHONE_SHOWN') }}" value="1">{% endif %}
+
+        {% for kind in kinds %}
+            {% set kind_name = kind.nameKey|trans %}
+            <div class="ns-group ns-kind" data-testid="notification-kind-{{ kind.value }}">
+                {% if kind.value == 'feature_requests' %}
+                    {# One question with its answers: the name and the help are its legend #}
+                    {{ ns.radios(form.featureRequestEmails) }}
+                {% else %}
+                    <div class="ns-kind-head">
+                        <h2 class="ns-kind-name">{{ kind_name }}</h2>
+                        {% if kind.helpKey %}<p class="ns-kind-help">{{ kind.helpKey|trans }}</p>{% endif %}
+                    </div>
+
+                    {% if kind.isAlwaysInBell %}{{ ns.always(ways.Bell) }}{% endif %}
+                    {% for field in kind.bellFields %}
+                        {% if field == 'askMeQuestions' %}
+                            {# Its help ends with a link to "Your questions and tips" #}
+                            {{ ns.way_field(ways.Bell, kind_name, form[field], ('edit_profile.ask_me_questions_help'|trans|e) ~ ' <a class="text-decoration-underline" href="' ~ path('puzzle_qa_mine') ~ '" data-testid="edit-profile-my-questions-help">' ~ ('puzzle_qa.mine.title'|trans|e) ~ '</a>') }}
+                        {% else %}
+                            {{ ns.way_field(ways.Bell, kind_name, form[field]) }}
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if phone_shown and kind.push is not null %}
+                        {{ ns.way(ways.Phone, kind_name, 'push-category-' ~ kind.push.value, 'categories[' ~ kind.push.value ~ ']', push[kind.push.value], 'notification_settings.way_on.phone'|trans, kind.phoneHelpKey ? kind.phoneHelpKey|trans|e : null, kind.phoneNeedsBell) }}
+                    {% endif %}
+
+                    {% if kind.value == 'messages' %}
+                        <div data-controller="conditional-field">
+                            {{ ns.way_field(ways.Email, kind_name, form.emailNotificationsEnabled) }}
+                            <div data-conditional-field-target="conditionalElement"{{ form.emailNotificationsEnabled.vars.checked ? '' : ' class="d-none"' }}>
+                                {{ ns.select(form.emailNotificationFrequency, form.emailNotificationFrequency.vars.label|trans) }}
+                            </div>
+                        </div>
+                    {% elseif kind.value == 'activity_email' %}
+                        {# "My activity" links here #}
+                        {{ ns.select(form.contentDigestFrequency, 'notification_settings.way_on.email'|trans, {way: ways.Email, kind_name: kind_name, row_id: 'activity-email'}) }}
+                    {% else %}
+                        {% for field in kind.emailFields %}
+                            {{ ns.way_field(ways.Email, kind_name, form[field]) }}
+                        {% endfor %}
+                    {% endif %}
+                {% endif %}
+            </div>
+        {% endfor %}
+        {{ rows.noscript_save() }}
+    {{ form_end(form) }}
+{% endblock %}

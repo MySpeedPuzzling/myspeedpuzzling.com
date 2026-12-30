@@ -238,9 +238,8 @@ the post's footer" - Jan's round 2, 2026-12-09).
   `result_share_controller.js`): every platform, owners only (`isOwnedBy`), square card first + Story where allowed, last
   choice in the cookie `msp_share_format`; Share / Copy image / Save image / Copy link (apps: bridge `image-actions`).
   og tags on the result detail.
-- **Settings**: Notification settings "In the app" switches (`feed_settings.notify_reactions`; "faster" = the feed's
-  beat switch), the apps' push page lists `reactions` only while applause is shown (opt-out) - a hidden one keeps its
-  stored value; `faster` always.
+- **Settings**: Notifications, topics "Your puzzling" (`feed_settings.notify_reactions`) and "Other puzzlers" ("faster" = the feed's
+  beat switch); `reactions` only while applause is shown (opt-out) - a hidden one keeps its stored value; `faster` always.
 - **Guards**: `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `HtmlEscapingCanaryTest` (both bell rows print `raw`),
   the coverage lists, `ResultStoryCardControllerTest`, `PushComposerTest`. The privacy policy lines (applause only) are
   live.

@@ -229,6 +229,11 @@ On both phones with an app 1.4.0:
 ## A lock beside every name (`docs/features/list-of-times.md`, 2026-12-26)
 - [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
 
+## Notification settings, topics first (`docs/features/notifications.md` "Settings", 2026-12-31)
+- [ ] After 28 February 2027: `PushNotificationSettingsController` no longer saves the three forms of the page before (`FORMER_BELL_FORM`, `FORMER_EMAIL_FORM`, the plain `categories[]`), nobody has that page open any more
+- [ ] The Android channel "Events und Ergebnisse" (`android/app/src/main/res/values-de/strings.xml`) says "Veranstaltungen" like the website, with app version 1.5.0
+- [ ] A walk in both apps: the state row allowed, not asked and forbidden, a topic and Back, the phone's switches after the first permission
+
 ## Ends of forms made by hand (`docs/design-system/forms.md` "The end of a form", 2026-12-30)
 - [ ] After 28 February 2027: the pages of `OTHER_PAGES` in `tests/HandMadeFormEndGuardTest.php` (registration, personal links, online events, leagues, seating) get `form/_end` or `.two-answers`, and leave that list
 - [ ] The page where an app asks for access (`oauth2/consent.html.twig`) has the device's typeface: it is a document of its own and never loads Rubik (`base.html.twig` does)

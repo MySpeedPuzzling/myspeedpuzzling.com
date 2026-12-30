@@ -1400,7 +1400,6 @@ competition_referees:
     "title": "Úprava profilu"
   "title": "Úprava profilu"
   "allow_direct_messages": "Povolit ostatním uživatelům posílat mi přímé zprávy"
-  "email_notifications": "Povolit e-mailové souhrny nepřečtených zpráv a žádostí"
   "email_notification_frequency": "Frekvence e-mailových souhrnů"
   "email_frequency_help": "Jak často dostávat e-mailové aktualizace o nepřečtených zprávách, čekajících žádostech a upozorněních"
   "frequency_6_hours": "Každých 6 hodin"
@@ -1410,7 +1409,6 @@ competition_referees:
   "frequency_1_week": "Jednou týdně"
   "newsletter_enabled": "Dostávat newsletter"
   "newsletter_help": "Občas ti pošleme newsletter o novinkách na platformě, většinou o nových funkcích. Žádný marketing, žádná reklama — jen novinky. Očekávaná frekvence: maximálně 1x měsíčně."
-  "result_emails_enabled": "E-maily o mých výsledcích"
   "result_emails_help": "Dáme ti vědět, když se některé tvoje výsledky nejspíš objevují dvakrát, nebo když jsme odstranili kopii navíc. Nejvýš jednou týdně a jen když je něco nového."
   "feature_request_emails": "E-maily o návrzích funkcí"
   "feature_request_emails_help": "E-mail, když je návrh na funkci dokončen nebo zamítnut. Zvol „Všechny návrhy“ a dozvíš se o všem, co vydáme."
@@ -1468,20 +1466,10 @@ competition_referees:
     "default_label": "Ukazovat nové fotky ostatním"
     "older_confirm": "Ukázat ostatním 1 starší fotku? U jejího výsledku ji můžeš zase skrýt.|Ukázat ostatním všechny %count% starší fotky? U každého výsledku je můžeš zase skrýt.|Ukázat ostatním všech %count% starších fotek? U každého výsledku je můžeš zase skrýt."
     "older_shown": "Fotky 1 výsledku teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní."
-  notify_followed_times: "Nové časy lidí, které sleduji"
-  notify_followed_times_help: "Zobrazují se ve zvonečku. Vypnuto = nepřijdou ani do telefonu. Vždy je najdeš na Domů pod „Sledovaní“."
-  notify_reactions: "Reakce na moje výsledky"
-  notify_reactions_help: "Potlesk u tvých výsledků"
-  notify_faster: "Někdo byl rychlejší než já"
-  notify_faster_feed_help: "Skryje také kartu na Domů"
-  notify_comments: "Komentáře k mým výsledkům"
-  notify_comments_help: "Když ostatní skládači okomentují tvoje výsledky"
-  notify_comment_replies: "Odpovědi na moje komentáře"
-  notify_comment_replies_help: "Když někdo odpoví pod tvůj komentář"
+  notify_followed_times_help: "Vypnuto = nepřijdou ani do telefonu. Vždy je najdeš na Domů pod „Sledovaní“."
+  notify_faster_feed_help: "Vypnuto = ani žádná karta na Domů."
   ask_me_questions: "Ptát se mě na puzzle, která jsem složil(a)"
   ask_me_questions_help: "Otázku k puzzle, které jsi složil(a), pošleme několika hráčům, kteří ho složili - nejvýš dvě týdně."
-  notify_question_answers: "Odpovědi na mé otázky"
-  notify_question_answers_help: "Když někdo odpoví na otázku, kterou jsi položil(a) k puzzle"
 "puzzle_name_display":
   "matched": "Shoda: %name%"
   "language_not_set": "jazyk neuveden"
@@ -15376,7 +15364,6 @@ partner_finder:
         close_yours: "Máš tam inzerát i ty? Uzavři ho, ať tě nikdo zbytečně neoslovuje."
         open_listing: "Tvůj inzerát"
     settings:
-        emails_label: "E-maily z hledání parťáků"
         emails_help: "E-mail, když s tebou někdo chce skládat přes tvůj inzerát v hledání parťáků. V upozorněních to uvidíš vždy."
         unsubscribe:
             headline: "Přestat posílat e-maily z hledání parťáků?"
@@ -15466,8 +15453,6 @@ borrow_request:
     ask_action_short: "Půjčit si"
     my_requests: "Moje žádosti o půjčení"
     settings:
-        emails_label: "Poslat e-mail, když si někdo chce půjčit moje puzzle"
-        emails_help: "Upozornění v MySpeedPuzzling dostaneš vždy."
         unsubscribe:
             headline: "Přestat posílat e-maily o půjčování?"
             text: "Žádosti uvidíš dál v oznámeních."
@@ -15586,8 +15571,6 @@ listing_request:
         sellers: "{1}od 1 prodejce|[0,Inf[od %count% prodejců"
         full: "Najednou můžeš vybrat nejvýše %count% puzzlí."
     settings:
-        emails_label: "Pošli mi e-mail, když si někdo řekne o puzzle z mého seznamu na prodej/výměnu"
-        emails_help: "Upozornění v MySpeedPuzzling dostaneš vždy."
         unsubscribe:
             headline: "Přestat posílat e-maily o prodeji a výměně?"
             text: "Žádosti uvidíš dál v oznámeních."
@@ -17081,7 +17064,6 @@ data_import:
         google_rate_limited: "Příliš mnoho tabulek Google za poslední hodinu. Zkus to prosím později."
     # Adding rows to the profile (docs/features/data-import/adding.md): the e-mail switch, its unsubscribe page, the notification
     settings:
-        emails_label: "E-maily o importu"
         emails_help: "E-mail, když se řádky z tvého importu tabulky přidají do tvého profilu. V oznámeních to uvidíš vždy."
     emails_unsubscribe:
         headline: "Přestat posílat e-maily o importu?"
@@ -20769,8 +20751,6 @@ native_app:
                 label: "Tvoje stopky pořád běží"
                 help: "Po 12 hodinách, kdyby se na ně zapomnělo"
         settings:
-            save: "Uložit"
-            saved: "Nastavení push notifikací je uložené."
             expired: "Formulář vypršel. Zkus to prosím znovu."
         card:
             title: "Upozornění v tomto telefonu"
@@ -24765,30 +24745,55 @@ hidden_results:
     account_deletion: "Zmizí i %count% výsledek, který máš zatím skrytý.|Zmizí i %count% výsledky, které máš zatím skryté.|Zmizí i %count% výsledků, které máš zatím skryté."
 
 notification_settings:
-    summary: "V aplikaci, v telefonu a e-mailem"
     saved: "Uloženo"
-    in_app:
-        saved: "Nastavení notifikací v aplikaci je uložené."
-        title: "V aplikaci"
-        bell: "Zvoneček a jeho počet"
-        bell_help: "Sem chodí tvoje notifikace a zvoneček ukáže, kolik je nových."
-        always_on: "Vždy zapnuto"
-        footer: "Zprávy, žádosti a události se ve zvonečku objeví vždy. Těmito přepínači vybíráš, co dalšího."
+    topics: "Témata"
+    switched_off: "Vypnuto"
+    always_on: "Vždy zapnuto"
+    off_in_bell: "Výše máš vypnuto pro zvoneček, takže nepřijdou ani do telefonu."
+    footer: "Zprávy, žádosti a akce se ve zvonečku objeví vždy."
+    way:
+        bell: "Zvoneček"
+        phone: "Telefon"
+        email: "E-mail"
+    way_on:
+        bell: "Ve zvonečku"
+        phone: "V telefonu"
+        email: "E-mailem"
+    field:
+        comments: "Ve zvonečku: u tvých výsledků"
+        replies: "Ve zvonečku: odpovědi pro tebe"
+        answers: "Ve zvonečku: odpovědi na tvoje otázky"
+        borrow_requests: "E-mailem: někdo si chce půjčit puzzle"
+        listing_requests: "E-mailem: někdo se ptá na nabídku"
+        import_emails: "E-mailem: tvůj import z tabulky"
+    kind:
+        results_twice: "Výsledky, které tu jsou dvakrát"
+    topic:
+        events:
+            name: "Tvoje akce"
+            help: "Připomínky, tvoje místo, oficiální výsledky"
+        puzzlers:
+            name: "Ostatní skládači"
+            help: "Zprávy, skládání spolu, půjčování, nové časy"
+        puzzling:
+            name: "Tvoje skládání"
+            help: "Reakce, komentáře, stopky"
+            help_without_reactions: "Stopky, tvoje výsledky"
+        puzzles:
+            name: "Puzzle"
+            help: "Otázky, databáze puzzlí"
+        news:
+            name: "Novinky od nás"
+            help: "Newsletter, návrhy funkcí"
     phone:
-        title: "V tomto telefonu"
-        title_web: "V telefonu"
         state_label: "Upozornění v telefonu"
         allowed: "Povoleno"
         turn_on: "Zapnout"
         open_settings: "Otevřít nastavení telefonu"
-        granted_note: "Níže vyber, o čem ti má tento telefon dát vědět. Na tom, co je ve zvonečku, se tím nic nezmění."
-        off_in_bell: "Výše máš vypnuto pro zvoneček, takže nepřijdou ani do telefonu."
+        granted_note: "U každého tématu vyber, o čem ti má tento telefon dát vědět."
         undetermined_note: "Nejsou zapnutá. Všechno uvidíš ve zvonečku i s počtem nových."
         denied_note: "Upozornění v telefonu jsou vypnutá. Všechno uvidíš ve zvonečku i s počtem nových."
         web_text: "Upozornění do telefonu posílá aplikace MySpeedPuzzling pro iPhone a Android - zapneš je v aplikaci."
-    email:
-        saved: "Nastavení e-mailů je uložené."
-        title: "E-mail"
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
 start_time_hint:

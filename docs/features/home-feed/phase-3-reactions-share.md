@@ -120,7 +120,7 @@ Notes:
 - **The beat switch has a second home.** With `HOME_FEED` off, Customize feed cannot be reached, so the "Someone was
   faster than you" switch also sits in Edit profile → Messaging & notifications (both write
   `feed_settings.kinds.beat_your_time`; D2's default stays: off for players opted out of rankings). While
-  `HOME_FEED` is visible to the viewer, its help text says "Also hides the card on Home".
+  `HOME_FEED` is visible to the viewer, its help text says "Off = no card on Home either.".
 - **The writers ask about the receiver**, not the session: an admin who applauds a non-admin's result while the flag is
   off creates the reaction row (it shows once the flag is on) but no notification for that player.
 - **Rollout order** ([D-rollout](#decisions)): switch `HOME_FEED` on for everybody first (or both together). With
@@ -794,7 +794,7 @@ další"). ICU plurals render for 0, 1, 2, 5, 21 in every locale (a test like `O
 | `notifications.reactions.*` | `applause_named` ICU "%name% and {others} others applauded your finish of %puzzle%" (0 others → "%name% applauded your finish of %puzzle%") · `applause_anonymous` ICU "{count} puzzlers applauded your finish of %puzzle%" · `and_want` ICU " · {count} want this puzzle" · `want_only` ICU "{count} puzzlers want %puzzle% after your finish" |
 | `notifications.faster.*` | `text` %name% was faster than you on %puzzle% · `times` %time% vs your %yours% |
 | `native_app.push.*` | `title.reactions` Applause · `title.want` Want it · `faster_body` %name% finished in %time% - ahead of your best %yours% (title = the puzzle name) · `categories.reactions.label` Reactions · `.help` Applause and "want it" on your results · `categories.faster.label` Someone was faster than you · `.help` A puzzler finished a puzzle you solved faster than your best |
-| `edit_profile.*` | `in_app_notifications` In MySpeedPuzzling · `notify_reactions` Reactions to my results · `notify_faster` Someone was faster than me · `notify_faster_feed_help` Also hides the card on Home |
+| `edit_profile.*` | `in_app_notifications` In MySpeedPuzzling · `notify_reactions` Reactions to my results · `notify_faster` Someone was faster than me · `notify_faster_feed_help` Off = no card on Home either. |
 | `home_feed.*` | `menu.share` Share (key exists, unused) · `settings.kind.beat_your_time_help_notification` Also as a notification |
 | privacy policy V2 | the reactions lines - drafted in the PR, added to `privacy_policy.content_v2` only after Jan's OK ([D-legal](#decisions)) |
 

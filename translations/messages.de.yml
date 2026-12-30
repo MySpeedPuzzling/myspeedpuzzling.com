@@ -25815,7 +25815,7 @@ organization_collection:
     ask:
         team_items: "Diese Puzzles sind in der Sammlung der Organisation. Darf %name% sie ausleihen? Antworte für jedes Puzzle - noch wechselt nichts den Besitzer."
         not_owned: "Nicht mehr in unserer Sammlung"
-        team_hint: "Ein Ja öffnet einen Chat mit %name%, um die Übergabe abzusprechen. Sobald das Puzzle übergeben ist, trage es in der Sammlung der Organisation mit \"Verleihen\" ein - das ganze Team sieht den Verleih."
+        team_hint: "Ein Ja öffnet einen Chat mit %name%, um die Übergabe abzusprechen. Sobald das Puzzle übergeben ist, trage es mit „Verleihen“ ein – das ganze Team sieht den Verleih."
         lent_out: "Gerade verliehen"
         button: "Ausleihen anfragen"
         hint: "Möchtest du eins? Frag %organization%, ob sie es verleiht."
@@ -25825,11 +25825,16 @@ organization_collection:
         send: "Anfrage senden"
         team_explain: "%name% fragt %organization% – du antwortest für die Organisation."
         lend_from_collection: "Aus der Sammlung der Organisation verleihen"
+        answered_by: "Beantwortet von %name%"
+        answered_by_you: "Von dir beantwortet"
+        answered: "Beantwortet"
         flash:
             sent: "Angefragt. %organization% antwortet dir hier."
             lent_out: "%organization% hat dieses Puzzle gerade verliehen."
             already_asked: "Du hast %organization% schon nach diesem Puzzle gefragt."
             unavailable: "Nach diesem Puzzle kann gerade nicht gefragt werden."
+            too_late: "Es wurde nichts gespeichert: Die Anfrage hat sich geändert, seit du sie geöffnet hast. So sieht sie jetzt aus."
+            partly_too_late: "Deine Antworten wurden gesendet, aber nicht für jedes Puzzle: Bei manchen hat sich etwas geändert, seit du die Anfrage geöffnet hast. So sieht sie jetzt aus."
         button_label: "Nach %puzzle% fragen"
         sign_in: "Melde dich an, um nach einem Puzzle zu fragen."
     page:

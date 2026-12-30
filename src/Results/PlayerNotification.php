@@ -112,6 +112,8 @@ readonly final class PlayerNotification
         public int $borrowItemsTotal = 0,
         public null|string $borrowOrganizationName = null,
         public int $borrowItemsYes = 0,
+        // An organization's ask nobody on its team has to answer any more
+        public bool $borrowIsSettled = false,
         // ListingRequested / ListingRequestAnswered / ListingRequestExpired / ListingRequestUnavailable: the request (who =
         // targetPlayer*), how many listings it holds and how many the seller agreed to (for Unavailable: how many went)
         public null|string $listingRequestId = null,
@@ -317,6 +319,7 @@ readonly final class PlayerNotification
             borrowItemsTotal: is_int($row['borrow_items_total'] ?? null) ? $row['borrow_items_total'] : 0,
             borrowOrganizationName: is_string($row['borrow_organization_name'] ?? null) ? $row['borrow_organization_name'] : null,
             borrowItemsYes: is_int($row['borrow_items_yes'] ?? null) ? $row['borrow_items_yes'] : 0,
+            borrowIsSettled: ($row['borrow_is_settled'] ?? null) === true,
             listingRequestId: is_string($row['listing_request_id'] ?? null) ? $row['listing_request_id'] : null,
             listingItemsTotal: is_int($row['listing_items_total'] ?? null) ? $row['listing_items_total'] : 0,
             listingItemsYes: is_int($row['listing_items_yes'] ?? null) ? $row['listing_items_yes'] : 0,

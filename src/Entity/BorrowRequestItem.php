@@ -38,6 +38,15 @@ class BorrowRequestItem
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $answeredAt = null;
 
+    /**
+     * Who on the team answered a club's ask (organization-collections.md O25) - for the team alone, the asker reads the
+     * organization. Null = asked of a player (the owner answers), answered before 2026-12-30, or an account that is gone.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public null|Player $answeredBy = null;
+
     // Withdrawn, expired or lent
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
@@ -73,6 +82,11 @@ class BorrowRequestItem
         #[ManyToOne]
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public Puzzle $puzzle,
+        // The organization's collection it was asked from; null = asked of a player, or not known (asked before 2026-12-30)
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+        public null|Collection $collection = null,
     ) {
         $this->asker = $request->asker;
         $this->owner = $request->owner;
@@ -86,9 +100,9 @@ class BorrowRequestItem
 
     /**
      * The owner's answer. Only a waiting puzzle is answered - a second answer, or one after the asker withdrew, changes
-     * nothing (a resent answer form is harmless). True = it changed.
+     * nothing (a resent answer form is harmless). True = it changed. Who answered is kept for a club's ask alone.
      */
-    public function answer(BorrowRequestItemStatus $answer, DateTimeImmutable $now): bool
+    public function answer(BorrowRequestItemStatus $answer, Player $by, DateTimeImmutable $now): bool
     {
         if ($answer->isAnswer() === false) {
             throw new \InvalidArgumentException(sprintf('"%s" is not an answer to a borrow request.', $answer->value));
@@ -100,6 +114,7 @@ class BorrowRequestItem
 
         $this->status = $answer;
         $this->answeredAt = $now;
+        $this->answeredBy = $this->organization !== null ? $by : null;
 
         return true;
     }
@@ -132,11 +147,21 @@ class BorrowRequestItem
 
     /**
      * The puzzle changed hands (LendPuzzleToPlayer / BorrowPuzzleFromPlayer) - also while it was still waiting: the
-     * two agreed some other way.
+     * two agreed some other way. Then whoever recorded the loan for the club has answered the ask with it.
      */
-    public function markLent(DateTimeImmutable $now): bool
+    public function markLent(DateTimeImmutable $now, null|Player $recordedForTheClubBy = null): bool
     {
-        return $this->close(BorrowRequestItemStatus::Lent, $now);
+        $wasWaiting = $this->status === BorrowRequestItemStatus::Waiting;
+
+        if ($this->close(BorrowRequestItemStatus::Lent, $now) === false) {
+            return false;
+        }
+
+        if ($wasWaiting && $this->organization !== null) {
+            $this->answeredBy = $recordedForTheClubBy;
+        }
+
+        return true;
     }
 
     /**

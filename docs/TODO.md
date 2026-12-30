@@ -2821,9 +2821,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       with progress and retry; the photo-upload hardening PR, docs/features/photo-uploads/). Promised to Gal (MSP #300,
       follow-up F129).
 - [ ] Organization collections: an organization page can have its own puzzle collection, managed (incl. lending) by
-      members of the organization's team; then move the Bucharest Jigsaw Puzzle Club's collection from the member's
-      account under their organization. Promised to Alex Roman (Bucharest Jigsaw Puzzle Club) (MSP #307, follow-up
-      F134).
+      members of the organization's team; then move the asking club's collection from the member's account under their
+      organization. Promised to the club (MSP #307, follow-up F134).
 - [ ] Puzzle page: make Puzzle Insights easier to reach - the side-panel dropdown needs scrolling to see all data;
       consider opening the insights in a full-screen popup/modal. Promised to HighMansWith_An_S (MSP #312, follow-up
       F139).

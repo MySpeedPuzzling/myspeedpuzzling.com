@@ -25818,7 +25818,7 @@ organization_collection:
     ask:
         team_items: "La colección de la organización tiene estos puzzles. ¿Puede %name% pedirlos prestados? Responde para cada puzzle - todavía no cambia nada de manos."
         not_owned: "Ya no está en nuestra colección"
-        team_hint: "Un sí abre un chat con %name% para acordar la entrega. Cuando el puzzle cambie de manos, regístralo en la colección de la organización con \"Prestar\" - todo el equipo ve el préstamo."
+        team_hint: "Un sí abre un chat con %name% para acordar la entrega. Cuando el puzzle cambie de manos, regístralo con «Prestar»: todo el equipo ve el préstamo."
         lent_out: "Prestado ahora mismo"
         button: "Pedir prestado"
         hint: "¿Quieres uno? Pide a %organization% que te lo preste."
@@ -25828,11 +25828,16 @@ organization_collection:
         send: "Enviar la petición"
         team_explain: "%name% pide a %organization%: respondes en nombre de la organización."
         lend_from_collection: "Prestarlo desde la colección de la organización"
+        answered_by: "Respondido por %name%"
+        answered_by_you: "Respondido por ti"
+        answered: "Respondido"
         flash:
             sent: "Pedido. %organization% te responderá aquí."
             lent_out: "%organization% tiene este puzzle prestado ahora mismo."
             already_asked: "Ya has pedido este puzzle a %organization%."
             unavailable: "Ahora no se puede pedir este puzzle."
+            too_late: "No se ha guardado nada: la solicitud ha cambiado desde que la abriste. Así está ahora."
+            partly_too_late: "Tus respuestas se han enviado, pero no para todos los puzzles: algunos habían cambiado desde que abriste la solicitud. Así está ahora."
         button_label: "Pedir prestado %puzzle%"
         sign_in: "Inicia sesión para pedir un puzzle."
     page:

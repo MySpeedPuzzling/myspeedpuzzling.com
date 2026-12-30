@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Message\AskToBorrowPuzzles;
 use SpeedPuzzling\Web\Message\SendBorrowRequestEmail;
 use SpeedPuzzling\Web\Query\GetBorrowCandidates;
 use SpeedPuzzling\Web\Repository\BorrowRequestRepository;
+use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -50,6 +51,7 @@ readonly final class AskToBorrowPuzzlesHandler
     public function __construct(
         private PlayerRepository $playerRepository,
         private PuzzleRepository $puzzleRepository,
+        private CollectionRepository $collectionRepository,
         private BorrowRequestRepository $borrowRequestRepository,
         private NotificationRepository $notificationRepository,
         private GetBorrowCandidates $getBorrowCandidates,
@@ -255,7 +257,16 @@ readonly final class AskToBorrowPuzzlesHandler
             $this->borrowRequestRepository->save($request);
 
             foreach ($asked as $puzzleId) {
-                $this->borrowRequestRepository->saveItem(new BorrowRequestItem(Uuid::uuid7(), $request, $this->puzzleRepository->get($puzzleId)));
+                $collectionId = strtolower($message->collections[$puzzleId] ?? '');
+
+                $this->borrowRequestRepository->saveItem(new BorrowRequestItem(
+                    Uuid::uuid7(),
+                    $request,
+                    $this->puzzleRepository->get($puzzleId),
+                    in_array($collectionId, $candidates[$puzzleId][$organizationId]->collectionIds, true)
+                        ? $this->collectionRepository->get($collectionId)
+                        : null,
+                ));
             }
 
             foreach ($recipients as $recipient) {

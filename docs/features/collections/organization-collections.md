@@ -62,6 +62,7 @@ this"), and nobody else of the club can add, lend or record a return.
 | O22 | "Our puzzles" stands **right under the organization's description**, before its events (2026-12-22); outside the team a collection without puzzles is left out, and with none the section is not there. | The shelf is what members come for; an empty one offers nothing. |
 | O23 | **Librarians** (2026-12-22, optional): the team may choose people who look after **one collection** - add and remove puzzles, lend (also to themselves), take back, edit name, description, icon and colour. **Not theirs**: who can see it and the people chosen for it, choosing librarians, hand-over, detach, answering borrow requests (those go to the organization), its events, its other collections. Nobody chosen = the team alone, as before; the team always keeps its rights and can not be a librarian of its own. They see the collection whatever its visibility, also of a draft organization, and read "Added by" like the team - never who holds it (O13, also not in a refused removal or in the API's `solves`). **Of the club's loans they act on, and read the borrower of, only those of their collections**; of any other puzzle that is out they read "Lent out - the team records the return", without who, since when or the note. A borrower private to them, or with a block between the two, stays unnamed, and so does the loan's note (it may name them); the return works all the same. "Lent to before" offers them only people whom their collection has lent to. Only the team sees who the librarians are. They may stop themselves. Rows stay with a hand-over and go with a detach or the account, when the person joins the team (else the rights would be back the day they leave it), and a collection being attached starts with none. Nobody is notified (like O18 and chosen people). | A club wants more hands on the shelf without handing out the organization. Visibility stays with the team: it decides what the club publishes. |
 | O24 | **A club evening on a phone** (2026-12-22, UX review): one hand holds the puzzles. A card's last row holds what to do with it (Lend / Returned / "Pass on" / Ask to borrow, 44 px on phones) and, for whoever lends, "Lent to <name> · 3 Dec" and the loan's note - **never for a member or a guest**. A loan or a return changes only that row: the page keeps its place, search and filters, and says "<puzzle> is lent to <name>." "Who borrows it?" offers the people the club has lent to before (`GetOrganizationBorrowers`: blocked ones left out, private ones by code), then favourites; a typed name stands below the real players. A #code nobody has is said in the open window. "All / Free now / Lent out" is for everybody signed in. Handing over and taking out ask first, and say what happens to the librarians. | A reload to the top after every loan lost the place and named nobody. |
+| O25 | **One team, one answer** (2026-12-30): an ask keeps **who on the team answered** and when, and the request's page says it to the team alone ("Answered by Eva · 3 Jan"; no name for a deleted account, a private person or a block with the reader, nor for answers from before). The asker goes on reading the organization's name only, **and is told even when a block stands between them and whoever answered** - only the chat stays shut. Whoever answers second reads that nothing was saved, and how it stands. A yes has its own "Lend to …" with the asker filled in, from the collection the ask came from. The bell offers "Answer" only while a puzzle waits. | Several people get the same ask: they answered twice, thanked for nothing, and had to find the puzzle and type the name again. A silent block told the asker nothing at all, for a reason that was not the organization's. |
 
 ## Open questions (for Jan)
 
@@ -110,6 +111,8 @@ librarian of another collection, as a former one and (the control) as the team -
 waiting ask per asker + organization + puzzle. The new foreign keys are nearly always NULL: partial `custom_*_fk_organization`
 indexes instead of Doctrine's (`docs/database-indexes.md`). Migration `Version20261218082820`.
 The librarians, `lent_puzzle.collection_id` and `lent_puzzle_transfer.collection_id`: `Version20261223025238`.
+`borrow_request_item.answered_by_id` and `.collection_id` (both SET NULL, NULL on every ask of a player, partial
+`custom_borrow_item_fk_*` indexes): `Version20261229222833`.
 
 **The rules.** `Value\OwnedCollectionItem` adds `organization_id IS NULL` (SQL) and `in(type, ofOrganization)` (PHP) -
 `OwnedCollectionItemTest` keeps both equal. `Services\CollectionAccess` gained the team leg: `isTeam()` (pages,
@@ -147,6 +150,19 @@ A puzzle the club has lent out shows "Lent out right now" instead of "Ask to bor
 (`GetOrganizationCollectionLoans::lentOut()`, never to whom), and the team's return button reads "Returned"
 ("Back in the collection of <organization>").
 
+**Who answered (O25).** `BorrowRequestItem::answer()` keeps `answeredBy` for an organization's ask only; a loan recorded
+while the ask still waits is its answer (`markLent()` from `CloseBorrowRequestWhenLent` - whoever recorded it for the club,
+not a borrower passing the box on). `GetBorrowRequests::forViewer()` selects it on the request's page and **only in the
+answering role** (`clubsColumns()`, `ClubsBorrowAnswer`, `_answered_by.html.twig`), masked like "Added by"; lists and the
+asker's own page never select it. `AnswerBorrowRequestHandler` returns a `BorrowAnswerOutcome`: `tooLate` = somebody was
+faster or the asker took it back, said in place of the thanks. The ask carries the collection it was made in
+(`AskToBorrowPuzzles::$collections`, kept only when `fromOrganizations()` lists it for this asker); "Lend to …" opens
+`organization_collection_lend?request=<id>` from it while it still holds the puzzle, else from the organization's first that
+does, else the page links to the collections as before. The window takes the asker from the request (`forViewer()` decides who may
+read it) and afterwards the request's page is loaded again in place. Bell: `GetNotifications` column `borrow_is_settled`.
+Measured on production 2026-12-29: the notifications list's borrow branch 0.38 ms before, 0.30 ms after (its reader had no
+club ask, so the new `EXISTS` did not run there); the collection to lend from 0.09 ms (`custom_collection_fk_organization`).
+
 **Pages.** Collection page (`collection_detail`): the organization instead of the player header (`_belongs_to`), no
 holder named outside the team, holder's tools off (`own_collection_page` is false for an attached one), the page's
 buttons Edit and Manage for the team, `_how_to_borrow` for everybody else (a guest: "Sign in to ask for a puzzle."), a card's last row `_card_loan` (team: who has it
@@ -179,7 +195,7 @@ non-holders); the holder's own reads pass the organization to `CollectionAccess`
 answer yet (left for a later step, O19).
 
 **Tests.** `OrganizationCollectionHandlersTest` (attach, team adds/removes free, lend + return by another team member,
-loans moving both ways, hand-over, holder leaving, delete refusals, asking + answering), `OrganizationCollectionCanaryTest`
+loans moving both ways, hand-over, holder leaving, delete refusals, asking + answering), `OrganizationBorrowAnswersTest` (O25), `OrganizationCollectionCanaryTest`
 (guest / stranger / team on the organization page, collection page, holder's library, API v1; draft organization;
 team-only collection; a chosen person's "Shared with you", which names the organization and never the holder),
 `OrganizationCollectionLendTest` (picker, typed code and name, borrowing it oneself, the streams against the page's own row, a refused code), `CollectionFilterScriptTest` (focus, count and words after a loan), `LendBorrowParticipantParserTest`, guard tests `OwnedCollectionItemTest`, `CollectionItemReadersAreClassifiedTest`,

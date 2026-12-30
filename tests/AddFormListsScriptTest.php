@@ -887,6 +887,24 @@ final class AddFormListsScriptTest extends TestCase
         self::assertSame(0, $facts['held']);
     }
 
+    /**
+     * The chosen brand's puzzles come a moment later, on a slow server seconds later. A puzzle the list does not have (a typed
+     * new one) is taken out and put back: Safari made up only for the half in which the picker grew, and the page slid
+     */
+    public function testThePickerKeepsItsHeightWhileTheListOfItsBrandComes(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'list-above',
+            'pickersAbove' => true,
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 600,
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => 'My new one'],
+        ]);
+
+        self::assertSame([96, 96], $facts['pickerHeights'], 'emptied, filled');
+        self::assertTrue($facts['pickerFreed']);
+    }
+
     public function testTheEventListArrivesBesideTheChosenEventAndIsKept(): void
     {
         $facts = $this->scenario([

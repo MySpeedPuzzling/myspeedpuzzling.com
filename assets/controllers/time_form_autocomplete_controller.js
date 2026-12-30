@@ -1241,6 +1241,10 @@ export default class extends Controller {
                         const list = this.withOwnPuzzle(data, brandValue);
 
                         if (!this._keepPuzzleInList(existingValue, list)) {
+                            const { wrapper } = this.puzzleTarget.tomselect;
+                            // Emptied and filled again, the picker gets lower and higher in one go. Safari 27 makes up only for
+                            // the second: whoever is further down saw the page slide by the height of the puzzle's picture
+                            wrapper.style.minHeight = `${wrapper.offsetHeight}px`;
                             this.updatePuzzleSelectValues(list, openDropdown);
 
                             if (existingValue && this.puzzleTarget.tomselect.options[existingValue]) {
@@ -1251,6 +1255,8 @@ export default class extends Controller {
                                 // fetched - recreate it instead of silently dropping the value
                                 this.puzzleTarget.tomselect.createItem(existingValue);
                             }
+
+                            wrapper.style.minHeight = '';
                         }
 
                         if (this.initialPuzzleValue && !this.puzzleTarget.tomselect.options[this.initialPuzzleValue] && !this.uuidRegex.test(this.initialPuzzleValue)) {

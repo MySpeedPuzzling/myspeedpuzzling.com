@@ -814,6 +814,16 @@ async function scenario(item) {
     facts.puzzleValueAtStart = puzzleTomAtStart?.getValue() ?? null;
     facts.sentAtStart = formValues(form);
     const picker = item.watchPicker ? watchPicker(form, item.watchPicker === 'open') : null;
+    // The list that comes empties the picker and fills it again: how high it is meanwhile (a chosen puzzle's picture makes it higher)
+    if (item.pickersAbove) {
+        const { wrapper } = puzzleTomAtStart;
+        const height = () => Math.max(Number.parseInt(wrapper.style.minHeight, 10) || 0, wrapper.querySelector('.item') ? 96 : 50);
+        Object.defineProperty(wrapper, 'offsetHeight', { get: height });
+        facts.pickerHeights = [];
+        puzzleTomAtStart.on('clear', () => facts.pickerHeights.push(height()));
+        puzzleTomAtStart.on('item_add', () => facts.pickerHeights.push(height()));
+        facts.pickerFreed = () => wrapper.style.minHeight === '';
+    }
 
     if (item.typeBrand) {
         brandTom.focus();
@@ -920,6 +930,11 @@ async function scenario(item) {
     facts.sentEarly = formValues(form);
 
     await wait(item.waitForListsMs ?? 200);
+
+    if (item.pickersAbove) {
+        facts.pickerFreed = facts.pickerFreed();
+    }
+
     await settle();
 
     if (picker) { facts.picker = picker(); }

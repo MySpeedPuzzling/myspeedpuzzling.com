@@ -27,6 +27,9 @@ Until 28 February 2027 the pages of online events, the results desk and the part
 - Over one of the iPhone app's own sheets (sign-in, sign-up) a finger that moves down on the head or on the dimmed page stays in
   the window: a pull moves only what lies on top, never the sheet under it ([polish.md](../features/mobile-apps/polish.md#a-pull-on-a-window-over-the-apps-own-sheet-2026-12-28)).
 - What does not work or was refused stands first, right under the head: above the buttons a tall window would hide it.
+- **A sent form that comes back refused as a whole** stands at its top, and the focus is on the sentence: seen by who pressed Save far
+  down, read out by a screen reader. The shared window does it (`refusal()` in `dynamic_modal_controller.js`) for the error of a form and
+  for whatever has `role="alert"` in its place. A field that is wrong is not meant: there the end of the form says how many and leads there.
 
 ## A window that stands still
 

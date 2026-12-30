@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotoPublisher;
 use SpeedPuzzling\Web\Services\OwnedListGuard;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -91,14 +92,13 @@ final class AddPuzzleToSellSwapListController extends AbstractController
         ]);
         $form->handleRequest($request);
 
+        // Ended while the form was open: the members' notice stands in place of the form (a flash is lost behind the window)
+        if ($form->isSubmitted() && !$loggedPlayer->activeMembership) {
+            $form->addError(new FormError($this->translator->trans('sell_swap_list.membership_required.message')));
+        }
+
         // Handle POST - add to sell/swap list
         if ($form->isSubmitted() && $form->isValid()) {
-            if (!$loggedPlayer->activeMembership) {
-                $this->addFlash('warning', $this->translator->trans('sell_swap_list.membership_required.message'));
-
-                return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
-            }
-
             /** @var AddToSellSwapListFormData $formData */
             $formData = $form->getData();
 
@@ -197,8 +197,9 @@ final class AddPuzzleToSellSwapListController extends AbstractController
             'borrow_asks' => $loggedPlayer->activeMembership && $isInSellSwapList === false
                 ? $this->getBorrowRequests->openAsksOfPuzzle($loggedPlayer->playerId, $puzzleId)
                 : [],
-            'context' => $request->query->getString('context', 'detail'),
-            'collection_id' => $request->query->getString('collection_id', ''),
+            // From the address when the window opens, a refused form sends it itself
+            'context' => $request->request->getString('context', $request->query->getString('context', 'detail')),
+            'collection_id' => $request->request->getString('collection_id', $request->query->getString('collection_id', '')),
         ];
 
         // Turbo Frame request - return frame content only

@@ -1,0 +1,17 @@
+{#
+    A card of the seller's own sell/swap list again, as the page draws it: what the page gives all its cards, this one asks for
+    itself (Services\ResolveReplacedRow, ReplacedRowTest). Parameters: item, settings
+#}
+{% set own_list = path('sell_swap_list_detail', {playerId: logged_user.profile.playerId}) %}
+<turbo-stream action="replace" target="library-sell-swap-{{ item.puzzleId }}">
+    <template>
+        {{ include('sell-swap/_item.html.twig', {
+            item: item,
+            settings: settings,
+            isOwnProfile: true,
+            logged_user: logged_user,
+            sellSwapReturnUrl: own_list,
+            sellSwapReturnTitle: 'sell_swap_list.title'|trans,
+        }|merge(replaced_row('sell-swap', item)), with_context = false) }}
+    </template>
+</turbo-stream>

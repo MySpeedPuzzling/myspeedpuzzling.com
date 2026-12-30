@@ -358,7 +358,7 @@
                     }, with_context = false) }}
                 </div>
                 {# Not in the footer: that one is emptied when the last puzzles are here, and then the way up is the longest #}
-                <p class="text-center mt-n3"><a class="btn btn-quiet" href="#top" data-turbo="false"><i class="bi bi-arrow-up" aria-hidden="true"></i> {{ 'back_to_top'|trans }}</a></p>
+                <p class="text-center mt-n3"><a class="btn btn-quiet" href="#top" data-turbo="false" data-controller="jump-link" data-action="jump-link#{{ is_web() ? 'glide' : 'jump' }}"><i class="bi bi-arrow-up" aria-hidden="true"></i> {{ 'back_to_top'|trans }}</a></p>
             {% endif %}
         </div>
     {% endif %}

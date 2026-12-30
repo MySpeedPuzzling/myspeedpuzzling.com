@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\AskedBorrow;
 use SpeedPuzzling\Web\Results\BorrowAskOfPuzzle;
 use SpeedPuzzling\Web\Results\BorrowRequestItemOverview;
 use SpeedPuzzling\Web\Results\BorrowRequestOverview;
+use SpeedPuzzling\Web\Results\ClubsBorrowAnswer;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
@@ -77,7 +78,7 @@ readonly final class GetBorrowRequests
         $params = ['viewerId' => $viewerId, 'requestId' => $requestId];
 
         return $this->requests('asker', 'br.id = :requestId AND br.asker_id = :viewerId', $params)[0]
-            ?? $this->requests('owner', 'br.id = :requestId AND ' . self::answeredBy(), $params)[0]
+            ?? $this->requests('owner', 'br.id = :requestId AND ' . self::answeredBy(), $params, onItsPage: true)[0]
             ?? null;
     }
 
@@ -191,9 +192,10 @@ SQL,
     /**
      * @param 'asker'|'owner' $viewerRole
      * @param array<string, string> $params
+     * @param bool $onItsPage with who answered for a club and where to lend it from - never for the asker
      * @return list<BorrowRequestOverview>
      */
-    private function requests(string $viewerRole, string $condition, array $params): array
+    private function requests(string $viewerRole, string $condition, array $params, bool $onItsPage = false): array
     {
         if (Uuid::isValid($params['viewerId']) === false) {
             return [];
@@ -206,6 +208,9 @@ SQL,
         // Who asks is named to the owner even when private (asking was their consent)
         $name = $viewerRole === 'asker' ? "CASE WHEN {$isPrivate} THEN NULL ELSE cp.name END" : 'cp.name';
         $limit = self::LIMIT;
+        $forTheClub = $onItsPage && $viewerRole === 'owner';
+        $clubsColumns = $forTheClub ? $this->clubsColumns($params['viewerId']) : '';
+        $clubsJoin = $forTheClub ? "        LEFT JOIN player answerer ON answerer.id = item.answered_by_id\n" : '';
 
         $query = <<<SQL
 SELECT
@@ -232,12 +237,12 @@ SELECT
             'pieces_count', p.pieces_count,
             'manufacturer_name', m.name,
             'image', CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END,
-            'status', item.status
+            'status', item.status{$clubsColumns}
         ) ORDER BY p.name, item.id)
         FROM borrow_request_item item
         JOIN puzzle p ON p.id = item.puzzle_id
         LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
-        WHERE item.request_id = br.id
+{$clubsJoin}        WHERE item.request_id = br.id
     ) AS items
 FROM borrow_request br
 LEFT JOIN player cp ON cp.id = {$counterpartColumn}
@@ -253,7 +258,7 @@ SQL;
             ->fetchAllAssociative();
 
         return array_map(static function (array $row): BorrowRequestOverview {
-            /** @var list<array{item_id: string, puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, status: string}> $items */
+            /** @var list<array{item_id: string, puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, status: string, answered_at?: null|string, answered_by_viewer?: bool, answered_by_name?: null|string, answered_by_code?: null|string, lend_from?: null|string}> $items */
             $items = $row['items'] !== null ? json_decode($row['items'], true, flags: JSON_THROW_ON_ERROR) : [];
 
             return new BorrowRequestOverview(
@@ -280,8 +285,45 @@ SQL;
                     manufacturerName: $item['manufacturer_name'],
                     image: $item['image'],
                     status: BorrowRequestItemStatus::from($item['status']),
+                    clubsAnswer: ($item['answered_at'] ?? null) !== null ? new ClubsBorrowAnswer(
+                        at: new DateTimeImmutable($item['answered_at']),
+                        isViewer: $item['answered_by_viewer'] ?? false,
+                        playerName: $item['answered_by_name'] ?? null,
+                        playerCode: $item['answered_by_code'] ?? null,
+                    ) : null,
+                    lendFromCollectionId: $item['lend_from'] ?? null,
                 ), $items),
             );
         }, $rows);
+    }
+
+    /**
+     * What the team of an organization reads of its own ask (organization-collections.md O25): who answered and when -
+     * nobody is named who is private to the reader or has a block with them, as with "Added by" - and the collection a yes
+     * is lent from: the one it was asked from while it still holds the puzzle, else the organization's first that does.
+     */
+    private function clubsColumns(string $viewerId): string
+    {
+        $viewer = EventCollectionSql::viewer($viewerId);
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('answerer');
+        $isBlocked = EventCollectionSql::isBlocked($viewer, 'answerer.id');
+        $isMasked = "(answerer.id <> {$viewer} AND ({$isPrivate} OR {$isBlocked}))";
+
+        return <<<SQL
+,
+            -- Lent without an answer before: recording the loan was the answer
+            'answered_at', CASE WHEN br.organization_id IS NOT NULL THEN COALESCE(item.answered_at, CASE WHEN item.answered_by_id IS NOT NULL THEN item.closed_at END) END,
+            'answered_by_viewer', COALESCE(answerer.id = {$viewer}, false),
+            'answered_by_name', CASE WHEN NOT {$isMasked} THEN answerer.name END,
+            'answered_by_code', CASE WHEN NOT {$isMasked} THEN answerer.code END,
+            'lend_from', CASE WHEN br.organization_id IS NOT NULL AND item.status = 'yes' THEN (
+                SELECT shelf.id
+                FROM collection shelf
+                JOIN collection_item ci ON ci.collection_id = shelf.id AND ci.puzzle_id = item.puzzle_id
+                WHERE shelf.organization_id = br.organization_id
+                ORDER BY shelf.id = item.collection_id DESC NULLS LAST, shelf.id
+                LIMIT 1
+            ) END
+SQL;
     }
 }

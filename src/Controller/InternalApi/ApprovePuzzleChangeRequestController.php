@@ -31,6 +31,9 @@ use Symfony\Component\Routing\Requirement\Requirement;
  * only): the other names as they should end up and the main title's language. The other names are applied as a
  * diff against the list when the request was filed, like the proposal itself. `recordVersion` (optional) is the
  * puzzle's record as the caller read it: a puzzle changed since answers 409 and nothing is applied.
+ *
+ * A picture goes where it was suggested for (the list's `proposedImagePlace`): one meant as the box picture becomes the box
+ * picture, also when it is selected as `image` - never the main one.
  */
 final class ApprovePuzzleChangeRequestController extends AbstractController
 {

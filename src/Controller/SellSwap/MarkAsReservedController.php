@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
+use SpeedPuzzling\Web\Services\GoneListingAnswer;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -35,6 +36,7 @@ final class MarkAsReservedController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private GoneListingAnswer $goneListingAnswer,
         readonly private GetFavoritePlayers $getFavoritePlayers,
         readonly private GetConversationPartnersForListing $getConversationPartnersForListing,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
@@ -67,7 +69,18 @@ final class MarkAsReservedController extends AbstractController
         $loggedPlayer = $this->retrieveLoggedUserProfile->getProfile();
         assert($loggedPlayer !== null);
 
-        $sellSwapListItem = $this->sellSwapListItemRepository->get($itemId);
+        // "To this puzzler" of a conversation sends the player's id, without a window
+        $reservedForPlayerId = $request->request->getString('reservedForPlayerId');
+
+        try {
+            $sellSwapListItem = $this->sellSwapListItemRepository->get($itemId);
+        } catch (SellSwapListItemNotFound $exception) {
+            if ($request->isMethod('POST') === false) {
+                throw $exception;
+            }
+
+            return $this->goneListingAnswer->respond($request, $loggedPlayer->playerId, $reservedForPlayerId !== '' ? $request->headers->get('referer') : null);
+        }
 
         // Verify ownership
         if ($sellSwapListItem->player->id->toString() !== $loggedPlayer->playerId) {
@@ -75,7 +88,6 @@ final class MarkAsReservedController extends AbstractController
         }
 
         // Direct POST with reservedForPlayerId (from conversation "to this puzzler" button)
-        $reservedForPlayerId = $request->request->getString('reservedForPlayerId');
         if ($request->isMethod('POST') && $reservedForPlayerId !== '') {
             $this->messageBus->dispatch(
                 new MarkListingAsReserved(
@@ -137,9 +149,7 @@ final class MarkAsReservedController extends AbstractController
                 ));
             } catch (SellSwapListItemNotFound) {
                 // The listing was sold, swapped or removed while this form was open.
-                $this->addFlash('warning', $this->translator->trans('sell_swap_list.listing_unavailable'));
-
-                return $this->redirectToRoute('sell_swap_list_detail', ['playerId' => $loggedPlayer->playerId]);
+                return $this->goneListingAnswer->respond($request, $loggedPlayer->playerId);
             }
 
             // From the window only: Turbo asks for a stream on every form, and the full page answered with one stays on its
@@ -254,9 +264,10 @@ final class MarkAsReservedController extends AbstractController
             'form' => $form,
             'favorite_players' => $favoritePlayers,
             'conversation_partners' => $conversationPartners,
-            'context' => $request->query->getString('context', 'detail'),
-            'collection_id' => $request->query->getString('collection_id', ''),
-            'other_player_id' => $request->query->getString('other_player_id', ''),
+            // From the address when the window opens, a refused form sends it itself
+            'context' => $request->request->getString('context', $request->query->getString('context', 'detail')),
+            'collection_id' => $request->request->getString('collection_id', $request->query->getString('collection_id', '')),
+            'other_player_id' => $request->request->getString('other_player_id', $request->query->getString('other_player_id', '')),
         ];
 
         // Turbo Frame request - return frame content only

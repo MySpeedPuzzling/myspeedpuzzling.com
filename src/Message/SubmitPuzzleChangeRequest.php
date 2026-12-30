@@ -60,6 +60,10 @@ readonly final class SubmitPuzzleChangeRequest implements SerializedByLock
         public null|ArtistChoices $proposedArtists = null,
         // The puzzle's own picture turned is the proposed one - a new photo ($proposedPhoto) goes before it
         public null|PictureTurn $turnCurrentPicture = null,
+        // A picture of the box, to stand beside the main one: always a change request of its own ($boxChangeRequestId), so
+        // each picture gets an answer of its own. Both are filed or none (TooManyWaitingSuggestions)
+        public null|UploadedFile $proposedBoxPhoto = null,
+        public null|string $boxChangeRequestId = null,
     ) {
     }
 

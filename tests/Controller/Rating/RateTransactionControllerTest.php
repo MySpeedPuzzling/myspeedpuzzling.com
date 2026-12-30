@@ -179,4 +179,30 @@ final class RateTransactionControllerTest extends WebTestCase
         self::assertSame('Quick and friendly', $crawler->filter('textarea[name="review_text"]')->text());
         self::assertSame('/en/notifications', $crawler->filter('input[name="return"]')->attr('value'));
     }
+
+    /**
+     * Rated in another tab meanwhile, or too late: the window swallows a flash, and with it went what was written
+     */
+    #[TestWith([null], 'its page')]
+    #[TestWith(['modal-frame'], 'its window')]
+    public function testADealThatCannotBeRatedSaysSoAndGivesTheWordsBack(null|string $frame): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $url = '/en/rate-transaction/' . SoldSwappedItemFixture::SOLD_01;
+        $why = 'You cannot rate this transaction. It may have already been rated or the rating window has expired.';
+
+        $crawler = $browser->request('POST', $url, ['stars' => '4', 'review_text' => 'Quick & <b>friendly</b>'], server: $frame === null ? [] : ['HTTP_TURBO_FRAME' => $frame]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($why, $crawler->filter('.notice')->text());
+        self::assertSame('Quick & <b>friendly</b>', $crawler->filter('textarea#review_text[readonly]')->text());
+        self::assertCount(0, $crawler->filter('form[action*="rate-transaction"]'), 'nothing to send again');
+
+        if ($frame !== null) {
+            $crawler = $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => $frame]);
+            self::assertResponseIsSuccessful();
+            self::assertSame($why, $crawler->filter('#modal-frame .notice')->text());
+            self::assertCount(0, $crawler->filter('form, textarea'));
+        }
+    }
 }

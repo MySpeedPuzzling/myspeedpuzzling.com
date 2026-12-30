@@ -3,7 +3,8 @@
 Newly added puzzles (`puzzle.approved = false`, set by `AddPuzzleHandler`) are public at once - search and lists
 filter only on `hide_until` - and the puzzle page shows the "waiting for review" banner (`puzzle_waiting_for_approval`,
 `puzzle_detail.html.twig`) until someone approves them (corrected 2026-12-07; this line used to say "visible only to
-the player who added them"). Until 2026-09-25 there was no UI for that - approval was SQL on
+the player who added them"). The message after saving says the same since 2026-12-29 (`flashes.new_puzzle_public`; with a
+result that waits to be shown `flashes.new_puzzle_secret`, hidden-results.md §18). Until 2026-09-25 there was no UI for that - approval was SQL on
 production, and backlogs went unnoticed for months. The approval queue is the UI, for admins and community
 moderators.
 
@@ -139,11 +140,13 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
   `PendingProposalLocks::$waiting` → `WaitingSuggestionWords`, `puzzle-report/_waiting_values.html.twig`): "Waiting for
   review: 1500", never who; of codes and names only what comes and what goes, in words, never a minus: "19432-A instead of
   19432" when one code goes and one comes, else what comes and then "remove 19432" for each that goes; a photo only as
-  "a new photo" - nobody approved it yet. Two lines at most until "Show more".
+  "a new photo" or "a picture of the box" - nobody approved it yet. Two lines at most until "Show more".
 - **The same value is not filed twice** (`PuzzleProposalChanges::alreadyWaiting()`, in the handler under the puzzle's
   lock): codes and names count as the same when each of them comes or goes in some waiting request, a photo never is.
   Nothing else suggested: `SuggestionWaitsAlready`, the form comes back (422) with what was typed and a thank-you. Partly:
   the rest is filed and the thank-you names what was not sent again. The names belong together: one of them new, all go.
+- **A picture of the box is a request of its own** (field `boxImage`), also when sent with other changes: two requests, two
+  waiting places ([puzzle-pictures.md](puzzle-pictures.md) "What players do").
 - **At most five waiting per player and puzzle** (`TooManyWaitingSuggestions`), so nobody fills the queue; admins and
   moderators, the internal API and the image pipeline have no limit. The scanner's quiet proposal (`proposeOnly`) stops
   there without a word - nobody asked for it.

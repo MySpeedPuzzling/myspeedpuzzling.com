@@ -5,7 +5,8 @@ Which page may turn, the choice and the colours of the first paint: [dark-mode.m
 - **One sheet over the light one.** `assets/styles/dark.scss` is the whole site compiled once more with other values for the
   [names by job](colours-by-job.md). The page links `dark` after `app`, or it does not: the light page has not one byte more.
 - **Values only.** A rule that looks wrong in the dark has the wrong name: change it in its own file (`$card` → `$raised`), do not
-  write a rule into `dark.scss`. Only Bootstrap's classes with two jobs (`.bg-white`, `.text-dark`) have a line there.
+  write a rule into `dark.scss`. Only Bootstrap's classes with two jobs (`.bg-white`, `.text-dark`) have a line there, and the level's
+  colours: the edge of the black tab, and the white medal.
 - **A library's own sheet comes later** and wins (flatpickr, Quill, Coloris; a controller loads it), so its dark colours are the one
   exception: a block at the end of `dark.scss` behind `:not(#dark)`. A new library with a window of its own needs one too.
 - **Coral stays**, and the white words on it. Pictures get no filter. Whatever lies higher is lighter: page, card, window. A
@@ -60,3 +61,7 @@ And it asks whether a box in a box leaves its ground behind (`assets/build/box-g
 the round corners off says `background: none` as well. A ground in the card's colour that never had an edge (`.lb-relax`, a list in a
 window) it cannot see: white on white in the light, a square in the dark. The rule for those: **what has no edge and no shadow has no
 ground**, only what covers something that scrolls has the ground it lies on.
+
+The colours of a level (`.xp-level-band-*`) are custom properties, so they have a check of their own (`assets/build/level-colours.js`): on
+page and card the ring has 3 : 1, the tab or its edge 3 : 1, the tab's words 4.5 : 1, and the rest of the circle is seen but quieter than the
+arc. The round medal of a level is white in every look, so there the ring keeps the colours for white.

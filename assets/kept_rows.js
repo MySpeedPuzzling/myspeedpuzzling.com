@@ -9,6 +9,25 @@
 const HEADER = 'X-Kept-Rows';
 const LONGEST = 4000;
 
+/** Of a big collection (far_rows.js): where its place is kept, per history entry and address */
+export const keyOfPlace = (entry, { pathname, search }) => `msp-far-rows:${entry}:${pathname}${search}`;
+
+/**
+ * The rows around the reader's place in a big collection, so they are in the page's first answer (Value\RowsAroundPlace). Not of a
+ * searched list, and not when another order was chosen since: that is remembered for all visits.
+ */
+function rowsAroundPlace(visit, { sessionStorage, localStorage }) {
+    const { near, orderKey, order } = JSON.parse(sessionStorage.getItem(keyOfPlace(visit.restorationIdentifier, visit.location))) ?? {};
+
+    if (!Array.isArray(near) || (orderKey && (localStorage.getItem(orderKey) ?? '') !== order)) {
+        return [];
+    }
+
+    const idsOf = (isBox) => near.filter(([, box]) => Boolean(box) === isBox).map(([id]) => id).join('.');
+
+    return [{ of: 'collection-place', ids: idsOf(false), boxes: idsOf(true) }];
+}
+
 /** What the lists of the page say about themselves, null when all are as they came */
 export function shownRows(doc) {
     const lists = [...doc.querySelectorAll('[data-kept-rows]')].map((list) => list.dataset.keptRows);
@@ -64,6 +83,16 @@ export function installKeptRows({ history, navigator }, win = window) {
             kept = win.sessionStorage.getItem(key(visit.restorationIdentifier));
         } catch {
             return;
+        }
+
+        try {
+            const around = rowsAroundPlace(visit, win);
+
+            if (around.length > 0) {
+                kept = JSON.stringify([...JSON.parse(kept ?? '[]'), ...around]);
+            }
+        } catch {
+            // Blocked storage, or something else stands there: the page comes with its first rows
         }
 
         askForRows(detail.fetchOptions, kept);

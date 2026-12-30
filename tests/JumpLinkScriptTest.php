@@ -27,6 +27,7 @@ final class JumpLinkScriptTest extends TestCase
             'away' => [false, '#other', 0, null],
             'newTab' => [false, '#other', 0, null],
             'folds' => [true, true, '#words'],
+            'top' => [true, 'HTML'],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }
 }

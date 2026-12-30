@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoorKeys;
 use SpeedPuzzling\Web\Value\OnlinePairingCodeText;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Messenger\Exception\WrappedExceptionsInterface;
 
 /**
  * A personal link's token is the access right to a participant's online competition (docs/features/online-
@@ -45,7 +46,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *   link (`/broadcast-seat/<token>`, B3: whoever has it talks on the broadcast) the same, on `online_broadcast_seat*`;
  * - every venue door key as a query parameter (`?k=` / `&k=` / a query string starting with `k=`, 22 characters), on any
  *   address and without a request - the QR code's address is `/play/{slug}?k=<key>`.
- * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry). Stateless - the current token
+ * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry), both through redactReport(), which
+ * also takes the values of a row the database refused out of its error (RefusedRowText). Stateless - the current token
  * is read from the request stack each time.
  */
 final readonly class OnlineTokenRedactor
@@ -57,6 +59,7 @@ final readonly class OnlineTokenRedactor
     private const string SLASH = '(?:\\\\?/|%2F)';
     private const string TOKEN_CHARACTER = '[1-9A-HJ-NP-Za-km-z]';
     private const int MAX_DEPTH = 8;
+    private const int MAX_CHAIN = 30;
 
     /**
      * The e-mailed account links whose path carries a token (AccountDeletionToken, PasswordResetToken: 64 hex). Matched by
@@ -117,14 +120,25 @@ final readonly class OnlineTokenRedactor
     }
 
     /**
-     * Every text in an array (keys stay), recursively - objects and other values as they are
+     * The same for a text of an error report (a log line, a Sentry event): also without the values of a refused row
+     * (RefusedRowText)
+     *
+     * @param list<string> $knownTokens
+     */
+    public function redactReport(string $text, array $knownTokens = []): string
+    {
+        return $this->redact(RefusedRowText::withoutValues($text), $knownTokens);
+    }
+
+    /**
+     * Every text of a report in an array (keys stay), recursively - objects and other values as they are
      *
      * @param list<string> $knownTokens
      */
     public function redactValue(mixed $value, array $knownTokens = [], int $depth = 0): mixed
     {
         if (is_string($value)) {
-            return $this->redact($value, $knownTokens);
+            return $this->redactReport($value, $knownTokens);
         }
 
         if (!is_array($value) || $depth >= self::MAX_DEPTH) {
@@ -144,8 +158,9 @@ final readonly class OnlineTokenRedactor
     }
 
     /**
-     * An exception's message and its previous ones' - rewritten in place: the same object, so its class (the log level
-     * and Sentry's ignore rules go by class), code, trace and headers stay; only the text loses the token. The router's
+     * An exception's message, its previous ones' and those a Messenger exception wraps - rewritten in place: the same
+     * object, so its class (the log level and Sentry's ignore rules go by class), code, trace and headers stay; only the
+     * text loses the token and the values of a refused row (RefusedRowText). The router's
      * 404 / 405 carry the whole URI ("No route found for "GET …/api/compete/<token>/…""), a lookup's error the token.
      *
      * @param list<string> $knownTokens
@@ -154,7 +169,7 @@ final readonly class OnlineTokenRedactor
     {
         foreach (self::chain($throwable) as $link) {
             $message = $link->getMessage();
-            $redacted = $this->redact($message, $knownTokens);
+            $redacted = $this->redactReport($message, $knownTokens);
 
             if ($redacted !== $message) {
                 (new \ReflectionProperty($link instanceof \Error ? \Error::class : \Exception::class, 'message'))->setValue($link, $redacted);
@@ -318,14 +333,28 @@ final readonly class OnlineTokenRedactor
     }
 
     /**
-     * @return list<\Throwable> the exception and its previous ones
+     * @return list<\Throwable> the exception, its previous ones and every one Messenger wrapped (a message with two
+     *                          failing handlers has only the first of them as its previous one)
      */
     private static function chain(\Throwable $throwable): array
     {
         $chain = [];
+        $waiting = [$throwable];
 
-        for ($link = $throwable; $link !== null && count($chain) < self::MAX_DEPTH; $link = $link->getPrevious()) {
+        while (($link = array_shift($waiting)) !== null && count($chain) < self::MAX_CHAIN) {
+            if (in_array($link, $chain, true)) {
+                continue;
+            }
+
             $chain[] = $link;
+
+            if ($link->getPrevious() !== null) {
+                $waiting[] = $link->getPrevious();
+            }
+
+            if ($link instanceof WrappedExceptionsInterface) {
+                array_push($waiting, ...array_values($link->getWrappedExceptions()));
+            }
         }
 
         return $chain;

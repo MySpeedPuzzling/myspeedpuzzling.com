@@ -106,8 +106,18 @@ requests waited for the first backfill; since then queueing a message never take
 - cron `myspeedpuzzling:revenue:sync` every 10 minutes (lily.srv), `--full` = read all of Stripe's history (the backfill);
 - every Stripe webhook about a subscription, invoice, charge or checkout queues it for that subscription;
 - every store subscription sync queues it.
-A re-run changes nothing (upsert by `external_id`). The page caches its numbers under `GetRevenueDashboard::version()`
-(newest write of every table), so a new payment shows at the next load and the page is never stale.
+A re-run changes nothing (upsert by `external_id`).
+
+**One answer** (`RevenueNumbers`, 2026-12-29): the page keeps its numbers until the ledger changes, so a new payment shows
+at the next load.
+- What does not depend on the chosen period (the MRR card, "Month by month") is counted once, at one moment, for all
+  periods; the period's own numbers take the same moment. Kept per period it told two amounts for "Last month by the 29th":
+  each was asked at its own minute, and last month a subscription had ended between the two.
+- `GetRevenueDashboard::version()` is made of the rows themselves. Their times have whole seconds: of two batches of a sync
+  written in one second only the first was noticed, and the page stayed half old until the next sync.
+- The version is asked again after counting: written meanwhile = counted again (three times at most), so no page is half
+  from before a write.
+
 First load after a change: about 1 s with 14,000 made-up payments of 2,500 subscriptions (0.4 s before the rules above).
 
 ### Web (Stripe)

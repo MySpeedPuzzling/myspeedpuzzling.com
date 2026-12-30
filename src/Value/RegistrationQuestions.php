@@ -56,12 +56,12 @@ readonly final class RegistrationQuestions
         return $this->privacyText !== null || $this->asksForPhone();
     }
 
-    /** The address, when the text is nothing but one */
+    /** The address, when the text is nothing but one - with a full stop or bracket behind it `chat_links` reads it as a sentence */
     public function privacyUrl(): null|string
     {
         $text = $this->privacyText ?? '';
 
-        if (preg_match('~^(?:https?://|www\.)[^\s<>"\']+$~iu', $text) !== 1) {
+        if (preg_match('~^(?:https?://|www\.)[^\s<>"\'“”„«»。、，（）「」『』【】]+(?<![.,;:!?…)\]])$~iu', $text) !== 1) {
             return null;
         }
 
@@ -70,10 +70,10 @@ readonly final class RegistrationQuestions
         return (parse_url($url, PHP_URL_HOST) ?: '') !== '' ? $url : null;
     }
 
-    /** The address as a person reads it */
-    public function privacyUrlWords(): null|string
+    /** The address as a person reads it - this one, or the one the text is */
+    public function privacyUrlWords(null|string $url = null): null|string
     {
-        $url = $this->privacyUrl();
+        $url ??= $this->privacyUrl();
 
         return $url === null ? null : rtrim((string) preg_replace('~^https?://~i', '', $url), '/');
     }

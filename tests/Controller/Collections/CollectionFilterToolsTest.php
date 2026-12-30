@@ -71,6 +71,11 @@ final class CollectionFilterToolsTest extends WebTestCase
         $link = $crawler->filter('[data-testid="collection-filter-by-fields"]');
         self::assertCount(1, $link);
         self::assertSame('/en/my-data?tab=puzzles&collection=' . CollectionFixture::COLLECTION_PUBLIC, $link->attr('href'));
+        $stepsBack = $crawler->filter('[data-controller~="collection-filter"] [data-collection-filter-target="aboveRows"]');
+        self::assertCount(1, $stepsBack, 'A search that finds nothing takes the two rows away');
+        self::assertCount(1, $stepsBack->filter('[data-testid="collection-filter-by-fields"]'));
+        self::assertCount(1, $stepsBack->filter('.collection-display'));
+        self::assertCount(0, $stepsBack->filter('[data-collection-filter-target="visibleCount"], .filter-pill'), 'Never the count, the order or the pills');
     }
 
     /**

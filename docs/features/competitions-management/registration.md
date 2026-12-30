@@ -473,11 +473,11 @@ MySpeedPuzzling keeps and for how long, whom to write to - and the organiser's o
   choice of rounds) only where the organiser has a text of their own; otherwise these pages are as they were.
 - What everybody sees is said as the event's public pages show names: in full, shortened after the event or always shortened
   (`participant-names-privacy.md`; `registration_privacy.who.everybody…`).
-- The organiser's text is plain text, or nothing but an address: then it is shown as a link
-  (`RegistrationQuestions::privacyUrl()`). It also stands in the e-mail that says somebody is registered or waits, never in the one
+- The organiser's text is plain text. Every http(s) address in it is a link in a new tab (`chat_links(new_tab: true)`: nobody loses what
+  they typed), a text that is nothing but an address is shown without its scheme (`RegistrationQuestions::privacyUrl()`). It also stands in the e-mail that says somebody is registered or waits, never in the one
   that asks to confirm the address.
 - **The tick is off by default** and counts only with a text (`asksForPrivacyTick()`; the settings refuse one without). Right under it stands
-  the way to the text: the link, or a jump that opens the fold. It is asked at a **new** registration only, on the pages and in the handlers
+  the way to the text: the address when there is exactly one in it (`only_link`), else a jump that opens the fold. It is asked at a **new** registration only, on the pages and in the handlers
   (`RegistrationAnswersMissing`): never of whoever is registered already, whom the organiser adds, who picks a name from the
   list, comes by the online join link or checks in at the venue. A request sent before the organiser switched it on can still be confirmed.
 - Kept is only **when** they ticked it (`competition_participant.privacy_ticked_at`, before the confirmation

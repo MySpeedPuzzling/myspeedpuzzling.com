@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
+use SpeedPuzzling\Web\Services\PuzzlePictures\BoxPictureToSuggest;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\WaitingSuggestionWords;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
@@ -46,6 +47,7 @@ final class ReportDuplicatePuzzleController extends AbstractController
         private readonly PuzzleChoicesBuilder $puzzleChoicesBuilder,
         private readonly GetPuzzleBoxAnswers $getPuzzleBoxAnswers,
         private readonly WaitingSuggestionWords $waitingSuggestionWords,
+        private readonly BoxPictureToSuggest $boxPictureToSuggest,
     ) {
     }
 
@@ -119,9 +121,11 @@ final class ReportDuplicatePuzzleController extends AbstractController
         // Refused: the form comes back with everything chosen and the reason - never a redirect, which would lose it
         $record = $this->getPuzzleRecord->byId($puzzleId) ?? throw new PuzzleNotFound();
         $locks = $this->getPendingPuzzleProposals->locks($puzzleId);
+        $boxPictureNow = $this->boxPictureToSuggest->now($puzzleId);
         $templateParams = [
             'puzzle' => $puzzle,
-            'propose_form' => $this->createForm(ProposePuzzleChangesFormType::class, ProposePuzzleChangesFormData::forPuzzle($record, $puzzle)),
+            'propose_form' => $this->createForm(ProposePuzzleChangesFormType::class, ProposePuzzleChangesFormData::forPuzzle($record, $puzzle), ['with_box_photo' => $boxPictureNow !== null]),
+            'box_picture_now' => $boxPictureNow,
             'report_form' => $reportForm,
             'puzzle_id' => $puzzleId,
             'active_tab' => $activeTab ?? 'report',

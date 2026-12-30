@@ -7,7 +7,8 @@ Modes:
 - default (backfill): passes until no analyzer of the selected phases has work left; while the other Mac still
   produces what a stage requires (e.g. describe waits on the M1's OCR), it sleeps `idle_minutes` and tries again;
 - `follow`: never ends (launchd KeepAlive on the M1) - after a pass without work it sleeps and claims again;
-- `daily`: one pass over the profile's daily phases, then derive and crop proposals when the profile says so.
+- `daily`: one pass over the profile's daily phases; what follows it (derive, a second go at unfinished pictures) is
+  nightly.py's.
 """
 
 from __future__ import annotations
@@ -111,6 +112,9 @@ class Runner:
         self.stop = threading.Event()
         self.children: list[subprocess.Popen] = []
         self.deadline = time.time() + opts.hours * 3600 if opts.hours else None
+        self.interrupted: list[str] = []  # stages the memory watchdog stopped in the current pass
+        self.crashed: list[str] = []  # stages whose process ended with an error, whole run
+        self.stored: dict[str, int] = {}  # results stored per analyzer, whole run
         self._tmp = tempfile.mkdtemp(prefix="puzzle-vision-")
         self._previous_handlers: dict[int, Any] = {}
 
@@ -157,15 +161,26 @@ class Runner:
         except (OSError, ValueError):
             return {}
 
+    def _finish(self, analyzer: str, p: subprocess.Popen, stats_file: str) -> dict[str, Any]:
+        """Waits for a stage process, notes how it ended, answers its stats."""
+        rc = p.wait()
+        stats = self._stats(stats_file)
+        self.stored[analyzer] = self.stored.get(analyzer, 0) + int(stats.get("stored", 0))
+        if self.stop.is_set():
+            return stats
+        if stats.get("memoryStop"):
+            if analyzer not in self.interrupted:
+                self.interrupted.append(analyzer)
+        elif rc != 0 and analyzer not in self.crashed:
+            self.crashed.append(analyzer)
+        return stats
+
     def run_stage(self, analyzer: str) -> dict[str, Any]:
         if analyzer == "artwork":
-            p, stats = self._spawn(analyzer, gate=True)
-            p.wait()
+            s = self._finish(analyzer, *self._spawn(analyzer, gate=True))
             if self.stop.is_set():
-                return self._stats(stats)
-        p, stats = self._spawn(analyzer)
-        p.wait()
-        return self._stats(stats)
+                return s
+        return self._finish(analyzer, *self._spawn(analyzer))
 
     def run_phase(self, phase: Phase) -> int:
         """Answers how many results the phase stored."""
@@ -174,7 +189,7 @@ class Runner:
             return 0
         log.info("phase %s: %s%s", phase.name, ", ".join(phase.stages),
                  f" (+ CPU: {', '.join(phase.sidecar)})" if phase.sidecar else "")
-        sidecars = [self._spawn(a, env_extra={"OMP_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1"}) for a in phase.sidecar]
+        sidecars = [(a, *self._spawn(a, env_extra={"OMP_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1"})) for a in phase.sidecar]
         stored = 0
         for analyzer in phase.stages:
             if self.stop.is_set() or self._past_deadline():
@@ -182,9 +197,8 @@ class Runner:
             s = self.run_stage(analyzer)
             stored += int(s.get("stored", 0))
             log.info("[%s] %s", analyzer, s.get("line", s))
-        for p, stats in sidecars:
-            p.wait()
-            s = self._stats(stats)
+        for analyzer, p, stats in sidecars:
+            s = self._finish(analyzer, p, stats)
             stored += int(s.get("stored", 0))
             log.info("[sidecar] %s", s.get("line", s))
         return stored
@@ -225,13 +239,13 @@ class Runner:
         return list(prof.phases)
 
     def run(self) -> int:
-        """0 = done (or a daily pass completed); EXIT_STOPPED / EXIT_DEADLINE when it ended early - then the caller
-        runs no derive / crop proposals after it."""
+        """0 = done (or a daily pass completed); EXIT_STOPPED / EXIT_DEADLINE when it ended early."""
         self.install_signals()
         caff = self.caffeinate()
         phases = self.selected_phases()
         try:
             while not self.stop.is_set() and not self._past_deadline():
+                self.interrupted = []
                 stored = sum(self.run_phase(p) for p in phases if not self.stop.is_set())
                 if self.opts.daily or self.stop.is_set() or self._past_deadline():
                     break

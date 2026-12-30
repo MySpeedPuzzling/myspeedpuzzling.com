@@ -129,7 +129,8 @@ final class PuzzleTimesRowsTest extends WebTestCase
         self::assertNotSame('', $kept);
 
         $this->client->request('GET', self::PAGE, server: ['HTTP_' . str_replace('-', '_', strtoupper(RequestedKeptRows::HEADER)) => rawurlencode('[' . $kept . ']')]);
-        $back = new PuzzleTimesOnScreen($this->times(new Crawler((string) $this->client->getResponse()->getContent(), 'http://localhost/')));
+        $page = (string) $this->client->getResponse()->getContent();
+        $back = new PuzzleTimesOnScreen($this->times(new Crawler($page, 'http://localhost/')));
         self::assertSame($screen->rowIds(), $back->rowIds());
         self::assertSame($screen->controls(), $back->controls());
         self::assertSame($kept, $back->keptRows());
@@ -137,6 +138,15 @@ final class PuzzleTimesRowsTest extends WebTestCase
         // The tap after it goes on from there
         $back->tap($this->client, 'up');
         self::assertCount(205, $back->rowIds());
+
+        // The tab that is open leaves the list alone (the script goes by the mark), the other chart starts from its top
+        $page = $this->times(new Crawler($page, 'http://localhost/'));
+        $body = static fn (Crawler $times): null|string => $times->filter('#puzzle-times > tbody')->attr('id');
+        $again = $this->browserLiveRequest($this->client, $page, 'changeResultsCategory', args: ['category' => 'solo']);
+        self::assertSame($body($page), $body($again));
+        $chart = $this->browserLiveRequest($this->client, $page, 'changeChartView', args: ['view' => 'ranking']);
+        self::assertNotSame($body($page), $body($chart));
+        self::assertCount(105, new PuzzleTimesOnScreen($chart)->rowIds());
     }
 
     /**

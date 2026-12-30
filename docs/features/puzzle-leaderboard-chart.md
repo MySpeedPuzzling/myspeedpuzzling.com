@@ -22,7 +22,8 @@ the wire once more and were compared one by one in the browser, so each tap cost
 - **Another tab, filter or chart starts the list from its top.** The rows a tap brought are not the component's, and the Live library
   leaves alone what it did not draw. So `times_board_controller.js` empties the box around the list (`data-times-board-box`) right
   before such a render, which fills it again in the same moment. The ids in the box end with the list's mark
-  (`PuzzleTimes::getListMark()`): an answer that comes too late finds nothing to go into.
+  (`PuzzleTimes::getListMark()`): an answer that comes too late finds nothing to go into. The same list drawn again (a tap on the
+  tab that is open) keeps its rows: the box is left out of that render.
 - **Back** asks for the opened rows again with the same `data-kept-rows` as before; it stands beside "Show more" and each answer renews it.
 - **Tests:** `PuzzleTimesRowsTest` (`PuzzleTimesOnScreen` applies the answers like Turbo), the canaries, and the same scenarios twice with
   the real Turbo and Live library: `NativePageRefreshScriptTest` in jsdom, `tests/puzzle-times-browser.mjs` in Chrome.

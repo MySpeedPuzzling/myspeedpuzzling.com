@@ -444,7 +444,7 @@
         {% endif %}
         {# In steps a tap brings its rows by itself (PuzzleTimesRowsController). They are not this component's: before it draws the
            list anew the script empties the box around it (times_board_controller.js) #}
-        {% if in_steps %}<div class="{{ list_space }}" data-times-board-box>{% endif %}
+        {% if in_steps %}<div class="{{ list_space }}" id="puzzle-times-box" data-times-board-box>{% endif %}
         <div class="times-list mt-2 {{ in_steps or rowsBelowCount > 0 ? 'mb-3' : list_space }}">
             <table class="times-table{{ this.category != 'solo' ? ' times-table-teams' }}" role="table" id="puzzle-times" style="--times-digits: {{ this.times|length|plain_number|length }}"{% if in_steps %} data-controller="times-board" data-times-board-nothing-more-value="{{ 'leaderboards.nothing_more'|trans }}"{% endif %}>
                 {{ include('times/_head.html.twig', {explains: this.times|length > 1, social: true}, with_context = false) }}

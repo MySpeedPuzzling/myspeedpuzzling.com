@@ -578,8 +578,14 @@ final class PuzzleTimes
             return;
         }
 
+        if ($chartView !== $this->chartView && $this->isInSteps()) {
+            $this->chartsChosen++;
+            $this->limit = self::DEFAULT_LIMIT;
+            $this->belowOwnRow = self::NEIGHBOURS;
+            $this->aboveOwnRow = self::NEIGHBOURS;
+        }
+
         $this->chartView = $chartView;
-        $this->chartsChosen++;
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
         if ($profile !== null && $profile->leaderboardChartView !== $chartView) {

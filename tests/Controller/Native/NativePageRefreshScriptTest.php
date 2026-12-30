@@ -85,7 +85,7 @@ final class NativePageRefreshScriptTest extends TestCase
      */
     public function testOnePuzzlesTimesOpenInStepsAndStartAnewWithTheirList(): void
     {
-        $scenarios = ['itOpensFromBothEnds', 'anotherListStartsFromItsTop', 'theSameListDrawnAgainStartsFromItsTop', 'anAnswerThatComesTooLateHasNoPlace', 'withoutAnAnswerTheButtonWorksAgain', 'twoTapsAtOnceAreOne'];
+        $scenarios = ['itOpensFromBothEnds', 'anotherListStartsFromItsTop', 'theSameListDrawnAgainKeepsItsRows', 'anAnswerThatComesTooLateHasNoPlace', 'withoutAnAnswerTheButtonWorksAgain', 'twoTapsAtOnceAreOne'];
 
         foreach ($scenarios as $name) {
             foreach ([false, true] as $app) {

@@ -24,8 +24,9 @@ const RENDER_WAIT_MS = 10000;
  *
  * One puzzle's times stand in a component that draws them anew: another tab, filter or chart. The Live library keeps whatever
  * did not come from it, so the rows a tap brought would stay between those of the new list - the box around the list
- * (`data-times-board-box`) is emptied right before such a render, in the same moment, and filled by it. An answer that comes
- * later finds nothing to go into: the ids it names end with the list's mark (PuzzleTimes::getListMark()).
+ * (`data-times-board-box`) is emptied right before such a render, in the same moment, and filled by it; an answer still on its
+ * way is given up. Which list it is says the mark its ids end with (PuzzleTimes::getListMark()). The same list drawn again (a tap
+ * on the tab that is open) leaves the box as it is, with the rows and the answer on its way.
  *
  * In the apps the full board is a class B page (docs/features/mobile-apps/native-chrome.md "Times boards as B"): Back
  * shows the copy Turbo kept and native_page_refresh.js refreshes it in place. The rows a reveal brings are this script's,
@@ -57,10 +58,16 @@ export default class extends Controller {
             this.ready();
         }
         this.onSubmit = (event) => this.oneAtATime(event);
+        this.onSubmitStart = (event) => {
+            if (this.isRevealForm(event.target)) {
+                this.submission = event.detail.formSubmission;
+            }
+        };
         this.onSubmitEnd = (event) => this.finished(event);
         this.onBeforeStreamRender = (event) => this.dropRowsOnScreen(event);
         // Capture: before Turbo's own submit listener, which leaves a prevented submit alone
         this.board?.addEventListener('submit', this.onSubmit, true);
+        document.addEventListener('turbo:submit-start', this.onSubmitStart);
         document.addEventListener('turbo:submit-end', this.onSubmitEnd);
         document.addEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
     }
@@ -68,8 +75,10 @@ export default class extends Controller {
     disconnect() {
         this.waiting?.();
         this.component?.off('render:started', this.onRender);
+        this.component?.off('render:finished', this.onRendered);
         this.component = null;
         this.board?.removeEventListener('submit', this.onSubmit, true);
+        document.removeEventListener('turbo:submit-start', this.onSubmitStart);
         document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
         document.removeEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
     }
@@ -86,13 +95,23 @@ export default class extends Controller {
             return;
         }
 
-        this.onRender = () => {
-            if (this.brought || this.inFlight) {
-                this.box.replaceChildren();
+        this.onRender = (html) => {
+            if (!this.brought && !this.inFlight) {
+                return;
             }
+
+            if (html.includes(`id="${this.element.tBodies[0].id}"`)) {
+                this.box.setAttribute('data-live-ignore', '');
+                return;
+            }
+
+            this.submission?.stop();
+            this.box.replaceChildren();
         };
+        this.onRendered = () => this.box.removeAttribute('data-live-ignore');
         this.component = component;
         component.on('render:started', this.onRender);
+        component.on('render:finished', this.onRendered);
     }
 
     isRevealForm(form) {
@@ -227,6 +246,7 @@ export default class extends Controller {
         }
 
         this.inFlight = false;
+        this.submission = null;
 
         // The answer replaced the buttons it changed; whatever is still on screen works again
         this.ready();

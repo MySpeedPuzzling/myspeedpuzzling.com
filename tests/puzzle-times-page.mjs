@@ -19,13 +19,14 @@ const gapRow = (chart, window) => `<tr class="lb-gap-row" id="puzzle-times-gap-$
     ${form(chart, window, 'up', '<button type="submit" data-tap="up">50 above you</button>')}</td></tr>`;
 const more = (chart, window) => `<div id="puzzle-times-more-${markOf(chart)}">${form(chart, window, 'more', '<button type="submit" data-tap="more">Show 100 more</button>')}</div>`;
 
+let drawings = 0;
 const component = (chart) => {
     const window = { limit: 100, above: 0, below: 0 };
 
     return `<div id="live-times" data-controller="live" data-live-name-value="PuzzleTimes" data-live-url-value="/en/_components/PuzzleTimes" data-live-props-value='{"chart":"${chart}","@checksum":"c"}'>
         <button type="button" data-tap="chart" data-action="live#action" data-live-action-param="changeChartView">The other chart</button>
-        <button type="button" data-tap="again" data-action="live#$render">The same again</button><p data-part="chart">${chart}</p>
-        <div data-times-board-box><table id="puzzle-times" data-controller="times-board" data-times-board-nothing-more-value="Nothing more"><tbody id="puzzle-times-rows-${markOf(chart)}">
+        <button type="button" data-tap="again" data-action="live#$render">The same again</button><p data-part="chart">${chart}</p><p data-part="drawn">${++drawings}</p>
+        <div id="puzzle-times-box" data-times-board-box><table id="puzzle-times" data-controller="times-board" data-times-board-nothing-more-value="Nothing more"><tbody id="puzzle-times-rows-${markOf(chart)}">
             ${rows(chart, 1, 100)}${gapRow(chart, window)}${rows(chart, OWN - 2, OWN + 2)}</tbody></table>${more(chart, window)}<div id="puzzle-times-said-${markOf(chart)}"></div></div>
         <p data-part="after" style="height:900px">What stands after the list</p></div>`;
 };
@@ -121,15 +122,40 @@ export const inThePage = ({ server, laysOut }) => {
                 check('a tap on it', listed(), run(chart, [1, 100], [548, 602]));
             }
         },
-        async theSameListDrawnAgainStartsFromItsTop() {
+        async theSameListDrawnAgainKeepsItsRows() {
             await tap('down');
-            await tap('more');
-            button('again').click();
-            await until('the list', () => listed().length === 105);
-            await pause(80);
-            check('nothing between its rows', listed(), run('time', [1, 100], [598, 602]));
-            await tap('down');
-            check('a tap on it', listed(), run('time', [1, 150], [598, 602]));
+            const redrawn = () => document.querySelector('[data-part="drawn"]').textContent;
+
+            for (const step of ['more', 'up']) {
+                const before = redrawn();
+                server.wait = 200;
+                button(step).click();
+                await pause(20);
+                button('again').click();
+                await until('the component drawn again', () => redrawn() !== before);
+                await pause(400);
+                server.wait = 0;
+            }
+
+            check('the rows, and those on their way', listed(), run('time', [1, 150], [548, 702]));
+            check('one box', document.querySelectorAll('[data-times-board-box]').length, 1);
+            button('chart').click();
+            await drawn('ranking');
+            check('another list', listed(), run('ranking', [1, 100], [598, 602]));
+        },
+        async anAnswerForAListLeftAndOpenedAgainIsGivenUp() {
+            server.wait = 1500;
+            button('up').click();
+            await pause(20);
+
+            for (const chart of ['ranking', 'time']) {
+                button('chart').click();
+                await drawn(chart);
+            }
+
+            await pause(1800);
+            check('the list from its top', listed(), run('time', [1, 100], [598, 602]));
+            check('the buttons', ready(), true);
         },
         async anAnswerThatComesTooLateHasNoPlace() {
             server.wait = 400;

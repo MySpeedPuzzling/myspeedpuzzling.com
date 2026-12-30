@@ -20,7 +20,6 @@ use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
-use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
 use SpeedPuzzling\Web\Services\ArtistProposals;
 use SpeedPuzzling\Web\Results\FiledPuzzleSuggestions;
@@ -109,11 +108,7 @@ final class ProposeChangesController extends AbstractController
 
         // "Is it the same puzzle?" after a scanned barcode: the other puzzle that has it is picked already
         if ($activeTab === 'report' && $request->query->getString('ean') !== '') {
-            $other = strtolower($request->query->getString('other'));
-            $picked = array_find(
-                $this->otherPuzzlesWithBarcode->than($puzzleId, $request->query->getString('ean')),
-                static fn (PuzzleOverview $puzzle): bool => $puzzle->puzzleId === $other,
-            );
+            $picked = $this->otherPuzzlesWithBarcode->one($puzzleId, $request->query->getString('ean'), $request->query->getString('other'));
         }
 
         $reportFormData = new ReportDuplicatePuzzleFormData();

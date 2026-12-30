@@ -115,7 +115,7 @@ of this.
 
 Today's "not found" stays exactly as it was (brand chosen by prefix, new-puzzle fields open, the EAN filled in, the
 message). Below the message, in the same box. Kept short on a phone (Jan, 2026-12-07): once there is a puzzle to
-suggest, the long message turns into one line - "EAN … isn't in our catalogue yet." (`notFoundShort`); rows carry no tag.
+suggest, the long message turns into one line - "EAN … isn't in our puzzle database yet." (`notFoundShort`); rows carry no tag.
 
 - **Suggestions:** "Is it this one?" - a row per puzzle: thumbnail (fixed 40 × 40, no jump when it loads), name,
   brand · pieces · brand code and "This one". A tap selects the brand and the puzzle in

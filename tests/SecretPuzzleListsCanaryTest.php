@@ -185,8 +185,8 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
             'sell/swap' => [$offers->byPlayerId(self::OWNER), $offers->countByPlayerId(self::OWNER)],
             'unsolved' => [$unsolved->byPlayerId(self::OWNER), $unsolved->countByPlayerId(self::OWNER)],
             'unsolved borrowed' => [$borrowed->unsolvedByHolderId(self::OWNER), $borrowed->countUnsolvedByHolderId(self::OWNER)],
-            'lent' => [$lent->byOwnerId(self::OWNER), $lent->countByOwnerId(self::OWNER)],
-            'borrowed' => [$borrowed->byHolderId(self::OWNER), $borrowed->countByHolderId(self::OWNER)],
+            'lent' => [$lent->byOwnerId(self::OWNER, self::OWNER), $lent->countByOwnerId(self::OWNER)],
+            'borrowed' => [$borrowed->byHolderId(self::OWNER, self::OWNER), $borrowed->countByHolderId(self::OWNER)],
         ];
 
         $this->seedSolves();

@@ -1,0 +1,35 @@
+{#
+    "Is it one of these?" under the day of a new event (EventWizardSameEventController): `matches`, up to three
+    SameEventCandidate, and `urls`, their pages by id. Only said - no answer is asked, Continue goes on. A page opens in a tab of
+    its own (in the apps on top): the form is half filled. "Add a date" opens in this one, because the person goes on there
+    instead - the step asks before what was typed is lost (wizard_step_controller.js)
+#}
+<div class="wz-same" data-event-wizard-same>
+    <p class="wz-same-title">{{ 'event_wizard_backfill.matches.title'|trans }}</p>
+    <p class="wz-same-help">{{ 'event_wizard.same.help'|trans }}</p>
+    <ul class="mng-list">
+        {% for match in matches %}
+            <li class="wz-same-row" data-same-event="{{ match.id }}">
+                <div class="wz-same-main">
+                    <div class="mng-row-title">
+                        {%- if match.seriesName is not null and not (match.name starts with match.seriesName) %}{{ match.seriesName }} · {% endif %}{{ match.name }}
+                        {% if not match.isPublic %}{{ include('_label.html.twig', {kind: 'private', label: 'event_wizard_backfill.matches.not_public'|trans}, with_context = false) }}{% endif -%}
+                    </div>
+                    <div class="mng-row-sub">
+                        {{- ('event_wizard_backfill.matches.kind_' ~ (match.isSeries ? 'series' : 'event'))|trans }} · {{ match.isSeries ? 'event_wizard.same.no_date'|trans : match.dateFrom|events_date('yMMMd') -}}
+                    </div>
+                    {% if match.isOnline or match.countryCode is not null or match.location is not null %}
+                        <div class="mng-row-sub">
+                            {%- if match.countryCode is not null %}<span class="fi fi-{{ match.countryCode.name }} me-1" aria-hidden="true"></span>{% endif %}{{ match.isOnline ? 'competition.form.event_type_online'|trans : match.location ?? match.countryCode.localizedName(app.request.locale) -}}
+                        </div>
+                    {% endif %}
+                </div>
+                {% if match.isSeries and match.isOwn %}
+                    <a class="notice-link" href="{{ path('event_wizard_series_next_dates', {seriesId: match.id}) }}" data-same-event-action="add_date">{{ 'event_wizard.same.add_date'|trans }}<span class="visually-hidden">: {{ match.name }}</span></a>
+                {% else %}
+                    <a class="notice-link" href="{{ urls[match.id] }}" target="_blank" rel="noopener" data-same-event-action="open">{{ 'event_wizard_backfill.matches.open_page'|trans }}<span class="visually-hidden">: {{ match.name }}</span></a>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+</div>

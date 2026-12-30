@@ -12,7 +12,7 @@ admins see the karma surfaces; the review queues and admin pages show it always.
 | Contribution | Who | Source |
 |---|---|---|
 | An approved change request (an EAN linked by a scan approves itself - counts too) | proposer | `puzzle_change_request.status = 'approved'`, dated `reviewed_at` |
-| An approved merge request | reporter | `puzzle_merge_request.status = 'approved'` |
+| An approved merge request | reporter | `puzzle_merge_request.status = 'approved'`; not a puzzle they had just added and joined themselves (audit `decision_source = 'just_added'`, puzzles-needing-improvement.md "Joined at once") |
 | An approved puzzle with an EAN | whoever added the **earliest** copy | `puzzle` + `puzzle_merge_audit`, dated `added_at` |
 | A moderator decision: change request approve/reject, merge request approve/reject, puzzle approval | decider | `puzzle_moderation_decision`, `source = 'admin_ui'` |
 | A moderator's direct edit (`puzzle_edited`) | editor | same |

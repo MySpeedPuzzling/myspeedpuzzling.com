@@ -1,0 +1,3 @@
+<turbo-frame id="modal-frame">
+    {{ include('puzzle-report/_same_puzzle_window.html.twig', {puzzle: puzzle, other: other, code: code, problem: problem|default(null)}, with_context = false) }}
+</turbo-frame>

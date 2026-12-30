@@ -31,7 +31,7 @@ final readonly class MyLendBorrowResponseProvider implements ProviderInterface
         assert($user instanceof ApiUser);
 
         $playerId = $user->getPlayer()->id->toString();
-        $items = $this->itemsFactory->lendBorrow($playerId, toThemselves: true);
+        $items = $this->itemsFactory->lendBorrow($playerId, viewerId: $playerId);
 
         return new LendBorrowResponse(
             playerId: $playerId,

@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## "Yes, the same" after a scanned barcode (`docs/features/puzzles-needing-improvement.md` "Is it the same puzzle?", 2026-12-30)
+
+- [ ] Both apps: "The same puzzle twice" comes as their sheet, Android's Back closes it first, larger letters put the two under each other
+- [ ] Both apps: two puzzles joined on the page after a saved result, then Back
+
 ## The list under a field on a phone (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard", 2026-12-30)
 
 - [ ] Walk the add form with `LISTS_TO_KEYBOARD` on real phones: Safari, Chrome, both apps; Brand → Puzzle → save, the ×, "Done" and Back
@@ -290,6 +295,13 @@ On both phones with an app 1.4.0:
   and `together()` in `native_leave_guard_controller.js` go, the panels' own guards with them (`options_panel.js`, `result_panel.js`)
 - [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
   configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
+- [ ] After 28 February: the round's name on the displays (`round_badge` in `assets/displays/render.js`, its presets and the editor) is still words
+  on the round's colour: a dot and the name, as on the site. Then `RoundBadgeColor::text()`, `textColor` of the round read models and the
+  line in `RoundColourGuardTest` go
+- [ ] After 28 February: a round's name on the pages of online events and the Results desk gets the dot of every other page: the first branch
+  of `event_manage/_round_name.html.twig`, the second answer of `roundLabel()` in `advance_qualified_controller.js`, `.mng-round-name` and its
+  lines in `RoundColourGuardTest` go, `online_rounds/_timing_round.html.twig` includes the partial, `editorRoundHtml()` in
+  `results_desk_controller.js` looks for `.ev-round-name`. The participants sheet's `.sheet-round-swatch` is that dot already
 - [ ] After 28 February: the editor of a display (`edit_competition_display`, `add_competition_display` in the same list) gets its dark colours:
   about 25 light ones are typed in `display_editor.scss`. The stage in it is the display itself and never changes with the look
 - [ ] After 28 February: the organisers' empty place (`organizer/_empty.html.twig`, a white card with an icon) gets the look of `_nothing_here.html.twig`:
@@ -331,6 +343,12 @@ On both phones with an app 1.4.0:
   `_barcode_scanner_viewfinder.html.twig`, which every page with a search has, online events' too
 - [ ] After 28 February: the tabs of the organiser pages (`.mng-tabs`) and of the public standings (`data-standing-tabs`) get the smaller, closer
   words of a phone too: the `:not()` in `assets/styles/_tabs.scss` goes
+- [ ] After 28 February: the state of a round on a competitor's page ("Running", "Scheduled", "Stopped", "Time's up" in
+  `competitor_page/_round.html.twig`, `BADGE_CLASSES` in `competitor_page_controller.js`) becomes the shared label instead of a filled
+  colour. Online rounds use the page, and the script changes the state while the clock runs. Then it leaves the list in `LabelGuardTest`
+- [ ] After 28 February: "Live" on a filled ground goes from the pages of online events and from the editor of a display:
+  `.online-watch-live`, `.online-studio-live-badge`, `.online-stage-badge`, `.mng-pill--live`, `.display-editor__live-chip` and the chip in
+  `displays/editor_panel.js` become the shared label with the red dot, where it does not lie on a video
 - [ ] After 28 February: the days on the online events' moderation page (`online_moderation/page.html.twig`, Bootstrap's `nav-pills`) become
   the shared pills
 - [ ] After the Safari strip of the league puzzle plan (#1463) is merged: the names of people in `league_manage/puzzle_plan/*` get
@@ -348,6 +366,8 @@ On both phones with an app 1.4.0:
   participants (`wjpc2024.best`) becomes "Fastest"; pieces placed get the language's one word, Spanish "piezas" instead of "pzs"
   (`official_results.result.pieces_placed`, `…pieces_placed_of`, `competition_toolkit.round_page.pieces_placed`), French "pièces"
   instead of "pcs" (the last of the three)
+- [ ] After 28 February: the settings of an online round say "puzzle database" instead of "catalogue" in six languages
+  (`online_rounds.settings.reference.catalogue`, `….flash.removed`), then both leave the list in `PuzzleDatabaseWordTest`
 - [ ] After 28 February: Spanish says "Reportar" for reporting everywhere but in the lounge of online events and its moderation
   (`compete.lounge.report`, `already_reported`, `online_moderation.*`: "Denunciar", "Denuncias"). Same word there.
 
@@ -2765,7 +2785,7 @@ Replaces "Format chips / an 'Organisation' level above series" - the level is bu
 - [ ] Season rankings - only on demand (the motivating organiser does not want them).
 - [ ] Outreach to organisers matching the README's patterns ("Organiser patterns seen in production" - patterns, no
       names here): one series holding several formats, two series of one brand, a duplicate series, events of one
-      organiser not grouped, annual championships entered as separate one-time events.
+      organiser not grouped.
 - [ ] Merging duplicate series of other organisers (a merge tool, or moves + delete through the internal API).
 - [ ] Moving participants (round entries, pairs/teams) with a round - `MoveRoundToCompetition` refuses a round with
       entries today.
@@ -2807,7 +2827,7 @@ Replaces "Format chips / an 'Organisation' level above series" - the level is bu
 - [ ] Post-launch measurement ~2026-11-05: `?view=calendar` loads (Tempo) and the GA events `events_scope` / `events_view` / `events_search` / `events_calendar_day` / `events_calendar_month` vs the README baseline (7 days before launch: 1,004 views from 404 IPs, filters from 115, calendar from 32)
 - [ ] Phase 2 ideas: "N sellers bringing puzzles" tag from Marketplace at events (`docs/features/marketplace/11-events.md`), "Live results" tag on events happening now
 - [ ] Notifications for followed series (new edition announced, registration opens); "N of your favourite puzzlers are going" (then add the page to the blocklist/private-profile canaries)
-- [ ] Data clean-up (via the internal API / organisers): series without editions or duplicated, undated editions duplicating dated ones, online one-time events with no dates that are really series (`ConvertCompetitionToSeriesController`), annual championships entered as separate one-time events
+- [ ] Data clean-up (via the internal API / organisers): series without editions or duplicated, undated editions duplicating dated ones, online one-time events with no dates that are really series (`ConvertCompetitionToSeriesController`)
 - [ ] An index endpoint instead of the embedded index once the page passes ~1,000 occurrences
 - [ ] `CountryRegion` could replace the region grouping copies in `MarketplaceListing` / `ManageCompetitionParticipants`
 - [ ] Admin approve/reject routes have no CSRF check (admin-only POST, unchanged) - separate hardening
@@ -3166,6 +3186,7 @@ The rest:
 - [x] Whoever is in a pair or team sees it on "Your registration" and changes its name
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser
+- [ ] One person registers the whole pair or team at once (the captain), with names still to be filled in
 - [x] "Your registration" is linked at every event that manages registration
 - [ ] After 28 February 2027: also at online events that ask no questions of their own - `RegistrationPageIsLinked` goes, with its four uses (one is the bell's line about somebody who left a pair or team) and the "online" cases of `testWhereTheCardYourEventsAndTheMailLeadToThePage`
 - [x] Somebody leaves a pair or team: the others read it in the bell, and the personal link shows the pair or team
@@ -4595,3 +4616,14 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 ## Warnings of the assets' build (2026-12-29)
 
 - [ ] `encore production` prints two warnings of postcss-calc ("Parse error … unexpected RPAREN", `online_rounds` and `online_program`): it cannot read a `calc()` in the fallback of a `var()` (`--online-stage-bar-room` in `online_rounds.scss`). Harmless, the rule comes out whole. Write it without the inner `calc()` when these styles may change (after 28 February 2027).
+
+## Ideas of Jan's for later (2026-12-30)
+
+Nothing here is promised or drawn yet. Each one starts with a proposal in the design lab.
+
+- [ ] People you follow, split in two: following and friends (2026-12-25)
+- [ ] More pictures of a puzzle on its page: moderators can add them, no page shows them yet ([puzzle-pictures.md](features/puzzle-pictures.md))
+- [ ] A place for people who want to write about puzzling: their own articles on the site (2026-12-29)
+- [ ] Apps: "Add" comes up from the bottom, over the page ([mobile-apps](features/mobile-apps/CHANGELOG.md) "Planned versions")
+- [ ] Tablets held upright: puzzles in two columns from about 720 px, then the header, profile, puzzle page and events, each drawn first
+- [ ] One page in the repository or the lab that shows every shared component (optional)

@@ -124,14 +124,14 @@ final readonly class PuzzleLibraryItemsFactory
     /**
      * The puzzles the player lent out, then the ones they are borrowing - the
      * two tabs of the website's page, each newest first. Told to anybody but
-     * the player it names people as that page does (LoanNames).
+     * the player it names people and leaves out notes as that page does (LoanNames).
      *
      * @return list<LentPuzzleResponse>
      */
-    public function lendBorrow(string $ownerPlayerId, bool $toThemselves): array
+    public function lendBorrow(string $ownerPlayerId, null|string $viewerId): array
     {
-        $lent = $this->getLentPuzzles->byOwnerId($ownerPlayerId, $toThemselves);
-        $borrowed = $this->getBorrowedPuzzles->byHolderId($ownerPlayerId, $toThemselves);
+        $lent = $this->getLentPuzzles->byOwnerId($ownerPlayerId, $viewerId);
+        $borrowed = $this->getBorrowedPuzzles->byHolderId($ownerPlayerId, $viewerId);
 
         $insights = $this->insightsFor(
             [

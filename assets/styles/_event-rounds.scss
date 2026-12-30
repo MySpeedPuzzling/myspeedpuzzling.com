@@ -143,24 +143,75 @@ $ev-round-hover: rgba($ev-sunken, .45) !default; // a round with results under t
     line-height: 1.3;
 }
 
-// Templates: event_parts/_round_name.html.twig, _round_dot.html.twig
+// A round's colour is a dot before its name, never a ground for words. Templates: event_parts/_round_dot.html.twig,
+// _round_name.html.twig (the name as a heading), event_manage/_round_name.html.twig (the organisers' pages)
 .round-dot {
     @include round-dot;
     margin-right: .375rem;
-}
-
-.page-title > .ev-round-name {
-    font-size: inherit;
+    // A thin edge in the colour of the words: yellow and white are seen on white, black in the dark look
+    box-shadow: inset 0 0 0 1px rgba($ink, .35);
 }
 
 .ev-round-name {
+    --dot: .75rem;
+    --line: #{$heading-line-height};
+    position: relative;
     display: inline-block;
     max-width: 100%;
-    padding: .125rem .5rem;
-    border-radius: 6px;
-    font-size: .9375rem;
+    // A long name goes on under the name, not under the dot
+    padding-left: calc(var(--dot) + .5rem);
+    color: $ink;
+    // Bigger than the puzzles under it: the rounds are found while scrolling
+    font-size: $heading-size;
     font-weight: 500;
+    line-height: var(--line);
+    // As in a page's title: a word too long for its line gets a hyphen
+    @include heading-hyphens;
     overflow-wrap: anywhere;
+
+    > .round-dot {
+        position: absolute;
+        // The middle of the first line
+        top: calc(var(--line) * .5em - var(--dot) / 2);
+        left: 0;
+        width: var(--dot);
+        height: var(--dot);
+        margin: 0;
+    }
+}
+
+// On the organisers' pages (event_manage/_round_name.html.twig): as big as the row or heading it stands in, which says `--line`
+// where its line is not the page's
+.ev-round-name--inherit {
+    --line: inherit;
+    font: inherit;
+
+    > .round-dot {
+        top: calc(var(--line, #{$line-height-base}) * .5em - var(--dot) / 2);
+    }
+}
+
+// The heading around it is a little stronger (the Results desk shares it); a round's name has the same weight everywhere
+.mng-round-title > .ev-round-name {
+    font-weight: 500;
+}
+
+// The page's title is one line of words with what follows the name ("Group A – Results"): the dot stands before all of it
+.page-title > .ev-round-name {
+    --dot: .875rem;
+    --line: #{$title-line-height};
+    font: inherit;
+}
+
+.page-title:has(> .ev-round-name) {
+    position: relative;
+    padding-left: 1.375rem;
+
+    > .ev-round-name {
+        position: static;
+        display: inline;
+        padding: 0;
+    }
 }
 
 .ev-round-meta {
@@ -288,6 +339,15 @@ $ev-round-hover: rgba($ev-sunken, .45) !default; // a round with results under t
 
         .ev-round-link-quiet {
             margin-block: -.25rem;
+        }
+    }
+
+    // "All rounds": a long name, the day and the time go on under the name, not under the dot, as everywhere on the page
+    .action-list-words {
+        padding-left: 1rem;
+
+        > .round-dot {
+            margin-left: -1rem;
         }
     }
 }
@@ -547,6 +607,11 @@ $ev-round-hover: rgba($ev-sunken, .45) !default; // a round with results under t
         color: $ev-ink-2;
         font-size: .875rem;
         overflow-wrap: anywhere;
+
+        // No bigger than "Latest results" above it
+        > .ev-round-name {
+            font-size: 1rem;
+        }
     }
 
     // A round with divisions: each division's top 3 under its name (round-results.md "Divisions")

@@ -77,8 +77,14 @@ globalThis.fetch = () => new Promise((resolve) => {
 const CARD = `<div class="same-puzzle" id="line" data-controller="same-puzzle"><div class="card" tabindex="-1" data-same-puzzle-target="card">
     <button id="no" data-action="same-puzzle#answer" data-same-puzzle-answer-param="no"></button></div>
     <p tabindex="-1" data-same-puzzle-target="after" hidden><button id="again" data-action="improvement-scan#open" data-puzzle-id="p1"></button></p></div>`;
+let opened = 0;
+let cardOnThePage = CARD;
 globalThis.answerOnThePage = () => {
-    document.getElementById('line').outerHTML = CARD;
+    document.getElementById('line').outerHTML = cardOnThePage;
+    document.getElementById('yes')?.addEventListener('click', (event) => {
+        event.preventDefault();
+        opened += 1;
+    });
 };
 
 const scanner = () => document.getElementById('window');
@@ -164,6 +170,22 @@ const scenarios = {
         answer();
         await pass(0);
         cardIsThere();
+        assert.equal(opened, 0, 'the short window waits for a tap');
+    },
+    'somebody used the puzzle in between: the card comes back and opens the short window, once': async () => {
+        await openPage();
+        cardOnThePage = CARD.replace('data-controller="same-puzzle"', 'data-controller="same-puzzle" data-same-puzzle-opens-value="true"')
+            .replace('<button id="no"', '<a id="yes" href="/window" data-same-puzzle-target="opens" data-action="same-puzzle#answer" data-same-puzzle-answer-param="yes"></a><button id="no"');
+        answerOnThePage();
+        await pass(0);
+        cardIsThere();
+        assert.equal(opened, 1);
+
+        document.dispatchEvent(new CustomEvent('hidden.bs.modal'));
+        await pass(1000);
+        assert.equal(opened, 1, 'not again when that window closes');
+        await tap('yes');
+        assert.ok(document.querySelector('.card'), 'the card stays until it is sent');
     },
 };
 

@@ -145,7 +145,7 @@ Implementation: a `templates/seo/` set of JSON-LD partials; **all dynamic values
 - Ladders: drop `loading="lazy"` on the primary LadderTable per page (core ranking pages currently render zero content pre-JS); keep lazy only below the fold. Same for hub widgets feeding profile discovery.
 - Strip `return`/`return_title` params from links into event/puzzle pages (duplicate crawlable URLs).
 
-**4.4 Events**: evergreen series hubs (WJPC hub accumulating yearly editions instead of equity resetting), year in title, competitions calendar page (auto-updated from events data — strictly better than the static calendars currently ranking).
+**4.4 Events**: evergreen hubs (a WJPC page of its own that gathers the yearly events instead of equity resetting; not a series - a yearly championship is one event per year), year in title, competitions calendar page (auto-updated from events data — strictly better than the static calendars currently ranking).
 
 ---
 

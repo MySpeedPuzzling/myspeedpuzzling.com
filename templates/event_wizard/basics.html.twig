@@ -86,6 +86,8 @@
                     </div>
                 </div>
             </div>
+            {#- "Is it one of these?" - only said, and only when something is found (EventWizardSameEventController) -#}
+            <div role="status" data-controller="same-event" data-same-event-url-value="{{ path('event_wizard_same') }}" data-same-event-draft-value="{{ progress.competitionId ?? form.draftId.vars.value }}"></div>
             {% endblock %}
         {% endembed %}
 

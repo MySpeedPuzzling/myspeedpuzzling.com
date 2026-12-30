@@ -381,6 +381,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   long bars, one below the other. They get the computer's row; three buttons fit in it in German. A window keeps 768 px, its width
   is not the screen's.
 
+### "Is it one of these?" while a new event is typed (30 December, the designer's drawing)
+
+- **What:** under the day, grey inside the form's card: up to three events, each with its page. No button, no answer asked.
+- **The problem:** the same championship was added twice, once as a series without a date and once as an event.
+- **Why this one:** ours: it is said the moment it can be known, and whoever is right goes on without a tap.
+- **Turned down:** asking before the save, as for an event that already happened (one more step for everybody, and here it is
+  mostly a new event); showing everything of the same weekend and country (mostly strangers' events: soon nobody reads it).
+
 ### The event wizard's bar (`wbar`, 26 December, live)
 
 - **What:** Back and Continue stay at the bottom of the screen in "Add an event". It is the exception to "no bar that stays"

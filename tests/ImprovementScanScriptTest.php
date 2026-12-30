@@ -18,7 +18,7 @@ use Symfony\Component\Process\Process;
 final class ImprovementScanScriptTest extends TestCase
 {
     #[TestWith(['improvement-scan-harness.mjs', 3])]
-    #[TestWith(['same-puzzle-harness.mjs', 4])]
+    #[TestWith(['same-puzzle-harness.mjs', 5])]
     public function testEveryScenarioOfTheHarnessPasses(string $harness, int $scenarios): void
     {
         $node = new ExecutableFinder()->find('node');

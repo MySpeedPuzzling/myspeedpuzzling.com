@@ -80,6 +80,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         yield 'marketplace puzzle page' => ['/en/marketplace/puzzle/{id}', true];
         yield 'suggest a change' => ['/en/puzzle/{id}/suggest-change', true];
         yield 'same box' => ['/en/puzzle/{id}/same-box', true];
+        yield 'the same puzzle twice' => ['/en/puzzle/{id}/same-puzzle', true];
         yield 'pending proposals' => ['/en/puzzle/{id}/pending-proposals', true];
         yield 'QR code' => ['/en/puzzle/{id}/qr-code', true];
         yield 'photos from players' => ['/en/puzzle/{id}/photos', true];
@@ -876,6 +877,37 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         $answer = $scan();
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('Zq Only Mine', $answer);
+    }
+
+    /**
+     * "Yes, the same" after a scanned barcode, sent by hand with a good token: a secret puzzle takes no report and is joined
+     * with nothing, and as the other puzzle it is one the barcode does not know - the answer names nothing of it.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('hideModes')]
+    public function testASecretPuzzleIsNeverTheSameAsAnother(PuzzleHideMode $hideMode): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $secret = $this->secretPuzzle($hideMode);
+        $connection->executeStatement('UPDATE puzzle SET ean = :ean, search_codes = :codes WHERE id = :id', ['id' => $secret, 'ean' => self::SECRET_EAN, 'codes' => "\ne:" . self::SECRET_EAN . "\n"]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+        $seen = PuzzleFixture::PUZZLE_9000;
+        $token = $browser->request('GET', '/en/puzzle/' . $seen . '/same-puzzle?ean=' . PuzzleFixture::EAN_PUZZLE_300 . '&other=' . PuzzleFixture::PUZZLE_300, server: ['HTTP_TURBO_FRAME' => 'modal-frame'])
+            ->filter('input[name="_token"]')->attr('value');
+        $requests = $connection->fetchOne('SELECT COUNT(*) FROM puzzle_merge_request');
+
+        foreach (['/en/puzzle/{id}/same-puzzle', '/en/puzzle/{id}/same-puzzle/join'] as $path) {
+            foreach ([[$secret, $seen, true], [$seen, $secret, false]] as [$puzzle, $other, $isSecret]) {
+                $browser->request('POST', str_replace('{id}', $puzzle, $path), ['_token' => $token, 'ean' => self::SECRET_EAN, 'other' => $other], server: ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+                $answer = $browser->getResponse();
+
+                self::assertContains($answer->getStatusCode(), $isSecret ? [404] : [303, 422], $path);
+                self::assertStringNotContainsString(self::SECRET_NAME, (string) $answer->getContent());
+                self::assertStringNotContainsString($isSecret ? self::SECRET_NAME : $secret, $answer->getContent() . $answer->headers->get('Location'));
+            }
+        }
+
+        self::assertSame($requests, $connection->fetchOne('SELECT COUNT(*) FROM puzzle_merge_request'));
     }
 
     /**

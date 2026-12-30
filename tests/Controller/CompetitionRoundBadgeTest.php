@@ -8,6 +8,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundBadgeColor;
@@ -15,9 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * The round's name is shown on a badge in its colour wherever the round appears, the text colour picked for contrast
- * (RoundBadgeColor). The round form asks only for the colour, previews the badge and explains it; the organiser's
- * round list shows the colour as a square before the name.
+ * A round's colour is a dot before its name, on the event's pages and the organisers'. The round form asks only for the
+ * colour, previews the name with its dot and explains it; a text colour is still picked for the displays (RoundBadgeColor).
  */
 final class CompetitionRoundBadgeTest extends WebTestCase
 {
@@ -42,10 +43,8 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         self::assertSame(RoundBadgeColor::PALETTE[0], $form->attr('data-round-badge-preview-automatic-color-value'));
         self::assertSame(RoundBadgeColor::ROUND_FORM_DEFAULT, $form->attr('data-round-badge-preview-round-form-default-value'));
 
-        $badge = $crawler->filter('[data-round-badge-preview-target="badge"]');
-        self::assertSame('Round name', $badge->text());
-        self::assertStringContainsString('background-color: ' . RoundBadgeColor::PALETTE[0], (string) $badge->attr('style'));
-        self::assertStringContainsString('color: ' . RoundBadgeColor::text(RoundBadgeColor::PALETTE[0]), (string) $badge->attr('style'));
+        self::assertSame('Round name', $crawler->filter('.ev-round-name > [data-round-badge-preview-target="words"]')->text());
+        self::assertSame('background-color: ' . RoundBadgeColor::PALETTE[0] . ';', $crawler->filter('.ev-round-name > .round-dot[data-round-badge-preview-target="dot"]')->attr('style'));
         self::assertNull($crawler->filter('[data-round-badge-preview-target="automaticNote"]')->attr('hidden'));
         self::assertCount(1, $crawler->filter('input[name="competition_round_form[name]"][data-round-badge-preview-target="name"]'));
         self::assertCount(1, $crawler->filter('input[name="competition_round_form[badgeBackgroundColor]"][data-round-badge-preview-target="color"][data-controller="colorpicker"][data-colorpicker-clear-label-value="Automatic color"]'));
@@ -71,7 +70,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         // The organiser's list shows it: the event's first round, first palette colour
         $crawler = $browser->followRedirect();
         $badge = $this->badgeOf($crawler, 'Automatic Round');
-        self::assertSame('--round-color: ' . RoundBadgeColor::PALETTE[0], $badge->attr('style'));
+        self::assertSame('background-color: ' . RoundBadgeColor::PALETTE[0] . ';', $badge->filter('.round-dot')->attr('style'));
     }
 
     public function testRoundAddedWithAColourKeepsItAndTheMatchingTextColour(): void
@@ -106,10 +105,9 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         self::assertSame('#ffc107', $crawler->filter('input[name="competition_round_form[badgeBackgroundColor]"]')->attr('value'));
         self::assertSame(RoundBadgeColor::PALETTE[1], $crawler->filter('form[data-controller~="round-badge-preview"]')->attr('data-round-badge-preview-automatic-color-value'));
 
-        $badge = $crawler->filter('[data-round-badge-preview-target="badge"]');
-        self::assertSame('Final Round', $badge->text());
-        self::assertStringContainsString('background-color: #ffc107', (string) $badge->attr('style'));
-        self::assertStringContainsString('color: #000000', (string) $badge->attr('style'));
+        // What the event's page shows: a dot of the colour, then the name
+        self::assertSame('Final Round', $crawler->filter('.ev-round-name > [data-round-badge-preview-target="words"]')->text());
+        self::assertSame('background-color: #ffc107;', $crawler->filter('.ev-round-name > .round-dot[data-round-badge-preview-target="dot"]')->attr('style'));
         self::assertNotNull($crawler->filter('[data-round-badge-preview-target="automaticNote"]')->attr('hidden'));
 
         $browser->submitForm('Save changes', ['competition_round_form[badgeBackgroundColor]' => '#800000']);
@@ -155,7 +153,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/edit-event-round/' . CompetitionRoundFixture::ROUND_WJPC_FINAL);
         $this->assertResponseIsSuccessful();
         self::assertSame('', (string) $crawler->filter('input[name="competition_round_form[badgeBackgroundColor]"]')->attr('value'));
-        self::assertStringContainsString('background-color: ' . RoundBadgeColor::PALETTE[1], (string) $crawler->filter('[data-round-badge-preview-target="badge"]')->attr('style'));
+        self::assertStringContainsString('background-color: ' . RoundBadgeColor::PALETTE[1], (string) $crawler->filter('[data-round-badge-preview-target="dot"]')->attr('style'));
         self::assertNull($crawler->filter('[data-round-badge-preview-target="automaticNote"]')->attr('hidden'));
 
         $browser->submitForm('Save changes');
@@ -174,14 +172,36 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/manage-event-rounds/' . CompetitionFixture::COMPETITION_WJPC_2024);
         $this->assertResponseIsSuccessful();
 
-        // Dark words with a square of the round's colour before them
-        self::assertSame('--round-color: #007bff', $this->badgeOf($crawler, 'Qualification Round')->attr('style'));
-        // The event's page writes on the colour: computed, never the stored text colour - white reads best on this blue (APCA)
-        self::assertSame('#ffffff', RoundBadgeColor::text('#007bff'));
+        // The dot of the event's page, then dark words
+        self::assertSame('background-color: #007bff;', $this->badgeOf($crawler, 'Qualification Round')->filter('.round-dot')->attr('style'));
+        self::assertCount(0, $crawler->filter('.mng-round-name'));
 
         // Solo rounds say so too, like pair and team rounds
         $categories = $crawler->filter('[data-round-category]')->each(static fn (Crawler $node): string => $node->text());
         self::assertSame(['Solo', 'Solo'], $categories);
+    }
+
+    public function testAPageAboutOneRoundHasTheDotAndTheFrozenPagesTheirSquare(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $round = OfficialResultsFixture::ROUND_GROUP_A;
+
+        foreach (['/en/edit-event-round/' . $round, '/en/round-seating/' . $round] as $page) {
+            $crawler = $browser->request('GET', $page);
+            $this->assertResponseIsSuccessful();
+            self::assertSame('Group A', $crawler->filter('.mng-round-title > .ev-round-name')->text(), $page);
+            self::assertCount(1, $crawler->filter('.mng-round-title > .ev-round-name > .round-dot[style^="background-color: #"]'), $page);
+            self::assertCount(0, $crawler->filter('.mng-round-name'), $page);
+        }
+
+        // Until March 2027 (docs/TODO.md): the Results desk and the pages of online events
+        foreach (['/en/manage-round-results/' . $round, '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/settings'] as $page) {
+            $crawler = $browser->request('GET', $page);
+            $this->assertResponseIsSuccessful();
+            self::assertStringContainsString('<span class="mng-round-name" style="--round-color: #', $crawler->filter('.mng-round-title')->html(), $page);
+            self::assertCount(0, $crawler->filter('.ev-round-name'), $page);
+        }
     }
 
     private function badgeOf(Crawler $crawler, string $roundName): Crawler

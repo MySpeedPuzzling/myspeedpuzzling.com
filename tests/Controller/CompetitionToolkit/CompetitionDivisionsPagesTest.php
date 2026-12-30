@@ -86,6 +86,7 @@ final class CompetitionDivisionsPagesTest extends WebTestCase
 
         $page = $this->browser->followRedirect();
         self::assertSame(['Regular', 'Senior 55+'], $page->filter('[data-division-row] [data-division-name]')->each(static fn (Crawler $name): string => trim($name->text())));
+        self::assertSame('Group A', $page->filter('[data-division-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"] .ev-round-name:has(> .round-dot)')->text());
         // Each round its divisions as ticks in a line
         self::assertSame(['Regular', 'Senior 55+'], $page->filter('[data-division-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"] .mng-tick')->each(static fn (Crawler $tick): string => trim($tick->text())));
 

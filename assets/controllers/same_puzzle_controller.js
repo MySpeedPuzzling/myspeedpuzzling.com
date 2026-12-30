@@ -3,10 +3,12 @@ import { Controller } from '@hotwired/stimulus';
 
 /**
  * "Is it the same puzzle?" after a scanned barcode that is on another puzzle already (puzzle-report/_same_puzzle_card.html.twig).
- * Every answer comes through here, so that one of them can do something else one day.
+ * Every answer comes through here. "Yes" is a link to the short window, or a button that joins the two at once; when somebody
+ * has used the puzzle in between, the card comes back with `opens` and shows that window by itself.
  */
 export default class extends Controller {
-    static targets = ['card', 'after'];
+    static targets = ['card', 'after', 'opens'];
+    static values = { opens: Boolean };
 
     connect() {
         document.addEventListener('hidden.bs.modal', this.comeIntoSight);
@@ -37,10 +39,15 @@ export default class extends Controller {
         // Whole, and at once: a glide is cancelled by what the closing window still does to the page
         card.scrollIntoView({ block: card.getBoundingClientRect().height <= room ? 'nearest' : 'start', behavior: 'instant' });
         card.focus({ preventScroll: true });
+
+        if (this.opensValue && this.hasOpensTarget) {
+            this.opensValue = false;
+            this.opensTarget.click();
+        }
     };
 
     answer({ params }) {
-        // The link itself opens the report of a duplicate with that puzzle picked; sending it takes the card away
+        // The link opens the window, sending that takes the card away; the button sends its own form
         if (params.answer === 'yes') {
             return;
         }

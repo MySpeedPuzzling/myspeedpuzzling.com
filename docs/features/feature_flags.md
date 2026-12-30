@@ -851,8 +851,9 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## A big collection of somebody else with a part of its rows (`VISITOR_COLLECTION_WINDOW`)
 
 - **Feature:** the same for everybody but the owner: guests, players, the people a collection is shared with, and everybody on an organization's collection (`docs/design-system/long-lists.md` "Somebody else's collection the same way")
-- **Switch:** `CollectionWindow::rowsOf()` - `VISITOR_COLLECTION_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. It says who looks, not whose collection it is
-- **Why a switch of its own:** a guest's page may be kept by a cache for everybody and is what search engines read, so it is looked at on production before it follows `COLLECTION_WINDOW`
+- **Switch:** `CollectionWindow::rowsOf()` - `VISITOR_COLLECTION_WINDOW` (`config/services.php`, default `everybody`): `nobody`, `admins` or `everybody`; any other word means `nobody`. It says who looks, not whose collection it is
+- **Why a switch of its own:** a guest's page may be kept by a cache for everybody and is what search engines read, so it was looked at on production before it followed `COLLECTION_WINDOW`
+- **Status: everybody** (30 December 2026; the same day for admins first)
 - **Kill switch:** `VISITOR_COLLECTION_WINDOW=nobody`; the next page has every row again (a guest's within a minute)
 - **Not behind the switch:** the list on paper (`collection_print`, `main_collection_print`) is there for whoever may see the collection; only a page with a part of its rows offers it
 - **Remove when:** it has been open for everybody for a few weeks

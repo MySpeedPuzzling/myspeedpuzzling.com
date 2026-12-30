@@ -1,5 +1,5 @@
 {#
-    Which round a page is about, right under the event's tabs: its day, its name in its colour, what is in it - and the way
+    Which round a page is about, right under the event's tabs: its day, its name after a dot of its colour, what is in it - and the way
     to its other pages. With `switch` (a route of one round) the event's other rounds of the same day stand under it. Variables: competition (CompetitionEvent), round_id, current (edit|puzzles|live|desk|seating|stopwatch|
     null - the page it heads); embed it to fill `ways` with something else than the ways to edit the round.
 #}
@@ -11,7 +11,7 @@
 <div class="mng-round-head" data-round-head="{{ round.id }}">
     {{ include('organizer/_day.html.twig', {day: item.day, today: item.today, year: item.otherYear, week: not item.round.dayKnown}, with_context: false) }}
     <div class="mng-row-main">
-        <h2 class="mng-round-title"><span class="mng-round-name" style="--round-color: {{ round.color }}">{{ round.name }}</span></h2>
+        <h2 class="mng-round-title">{{ include('event_manage/_round_name.html.twig', {round: round}, with_context = false) }}</h2>
         <ul class="mng-facts mng-facts--small">
             {% if item.time %}<li data-round-start>{{ event_time_parts(item.time).time }} ({{ timezone_name(round.timezone, round.timezoneAssumed) }})</li>{% endif %}
             <li>{{ ('competition.round.category.' ~ round.category.value)|trans }}</li>
@@ -19,7 +19,7 @@
             {% if item.entries > 0 %}<li><a href="{{ path('participants_sheet', {competitionId: competition.id, tab: round.id}|merge(back)) }}">{{ ('event_manage.round.entries.' ~ round.category.value)|trans({'%count%': item.entries}) }}</a></li>{% endif %}
         </ul>
         {% set others = switch|default(null) ? event_rounds|filter(other => other.round.id != round_id and other.day == item.day) : [] %}
-        {% if others is not empty %}<p class="mng-round-others">{{ (item.today ? 'event_manage.round.also_today' : 'event_manage.round.also_that_day')|trans }} {% for other in others %}<a href="{{ path(switch, {roundId: other.round.id}) }}"><span class="mng-round-name" style="--round-color: {{ other.round.color }}">{{ other.round.name }}</span></a>{% endfor %}</p>{% endif %}
+        {% if others is not empty %}<p class="mng-round-others">{{ (item.today ? 'event_manage.round.also_today' : 'event_manage.round.also_that_day')|trans }} {% for other in others %}<a href="{{ path(switch, {roundId: other.round.id}) }}">{{ include('event_manage/_round_name.html.twig', {round: other.round}, with_context = false) }}</a>{% endfor %}</p>{% endif %}
     </div>
     <div class="mng-round-ways{{ switch|default(null) ? ' mng-round-ways--menu' }}">
         {% block ways %}

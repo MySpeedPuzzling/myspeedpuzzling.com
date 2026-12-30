@@ -10,9 +10,11 @@ use SpeedPuzzling\Web\Exceptions\InvalidEan;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
+use SpeedPuzzling\Web\Query\JustAddedPuzzle;
 use SpeedPuzzling\Web\Services\OtherPuzzlesWithBarcode;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -42,6 +44,7 @@ final class LinkScannedBarcodeController extends AbstractController
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private TranslatorInterface $translator,
         readonly private OtherPuzzlesWithBarcode $otherPuzzlesWithBarcode,
+        readonly private JustAddedPuzzle $justAddedPuzzle,
     ) {
     }
 
@@ -89,10 +92,12 @@ final class LinkScannedBarcodeController extends AbstractController
 
                     return $this->render('puzzle-report/_barcode_scanned_stream.html.twig', [
                         'puzzle_id' => $puzzleId,
-                        'puzzle_name' => $puzzle->puzzleName,
+                        'puzzle' => $puzzle,
                         'outcome' => 'taken',
                         'code' => $code,
                         'others' => $others,
+                        'joins' => count($others) === 1 && $this->justAddedPuzzle->needsModeratorBecause($puzzleId, $others[0]->puzzleId, $profile->playerId, $code) === [],
+                        'return' => ReturnUrl::tryFrom($request->query->getString('return'))?->__toString(),
                     ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
                 }
             }

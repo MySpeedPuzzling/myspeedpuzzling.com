@@ -17,7 +17,9 @@ request moves its item from here to the version's lines below when it merges; a 
 - **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
   there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
   else the bar flashes; it stays in forms and for number pads, which close in no other way. Pictures to Jan first
-- **Later:** a scanner that reads several codes in a row inside the apps
+- **To try first, then decided:** a window opens and the whole screen gets dark as one piece, the app's own bars too, in place of page and
+  bars one after the other *(both)* (`onepiece`, Jan's pick)
+- **Later:** a scanner that reads several codes in a row inside the apps; "Add" comes up from the bottom, over the page *(both)*
 
 ## 1.5.0 - planned for January 2027, both stores
 

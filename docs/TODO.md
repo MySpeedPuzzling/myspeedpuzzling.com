@@ -3166,6 +3166,7 @@ The rest:
 - [x] Whoever is in a pair or team sees it on "Your registration" and changes its name
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser
+- [ ] One person registers the whole pair or team at once (the captain), with names still to be filled in
 - [x] "Your registration" is linked at every event that manages registration
 - [ ] After 28 February 2027: also at online events that ask no questions of their own - `RegistrationPageIsLinked` goes, with its four uses (one is the bell's line about somebody who left a pair or team) and the "online" cases of `testWhereTheCardYourEventsAndTheMailLeadToThePage`
 - [x] Somebody leaves a pair or team: the others read it in the bell, and the personal link shows the pair or team
@@ -4595,3 +4596,14 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 ## Warnings of the assets' build (2026-12-29)
 
 - [ ] `encore production` prints two warnings of postcss-calc ("Parse error … unexpected RPAREN", `online_rounds` and `online_program`): it cannot read a `calc()` in the fallback of a `var()` (`--online-stage-bar-room` in `online_rounds.scss`). Harmless, the rule comes out whole. Write it without the inner `calc()` when these styles may change (after 28 February 2027).
+
+## Ideas of Jan's for later (2026-12-30)
+
+Nothing here is promised or drawn yet. Each one starts with a proposal in the design lab.
+
+- [ ] People you follow, split in two: following and friends (2026-12-25)
+- [ ] More pictures of a puzzle on its page: moderators can add them, no page shows them yet ([puzzle-pictures.md](features/puzzle-pictures.md))
+- [ ] A place for people who want to write about puzzling: their own articles on the site (2026-12-29)
+- [ ] Apps: "Add" comes up from the bottom, over the page ([mobile-apps](features/mobile-apps/CHANGELOG.md) "Planned versions")
+- [ ] Tablets held upright: puzzles in two columns from about 720 px, then the header, profile, puzzle page and events, each drawn first
+- [ ] One page in the repository or the lab that shows every shared component (optional)

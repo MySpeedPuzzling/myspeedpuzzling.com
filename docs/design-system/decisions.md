@@ -249,6 +249,7 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 
 These keep today's look. They are no example for anything new.
 
-- the menu, the Me page, the bar at the bottom (which tabs; its colours on the iPhone are decided: `iosbar`) and the bar at the top
-- the order of the profile (`prof`)
-- what comes first in a result (`lvlq`)
+- how "Add event" explains an event, a series and a league (`kinds`)
+
+A picked look counts for the same thing on every page, also where the question did not name it. A place that still has the old look
+is a gap, not an exception, unless its reason is written down.

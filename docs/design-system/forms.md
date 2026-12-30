@@ -151,7 +151,8 @@ once in `app.js`; what is shown and how: `assets/first_wrong_field.js`). After e
 - Topmost as it is **seen**, not as it stands in the code. A sentence about the whole form (`.alert-danger`, `role="alert"`) counts too, one
   that stood there before the form was sent does not. A closed fold opens; what cannot be seen gives way to the next one.
 - The field, its name and the sentence are in sight, at once: a glide ends where a phone's keyboard comes up. What is in sight already is not
-  moved, and a refused form without a mistake to see moves nothing.
+  moved, and a refused form without a mistake to see moves nothing. While the page is being finished (a picker is built, a picture comes in)
+  the mistake keeps its place, until somebody touches or scrolls the page.
 - With a mouse the focus goes into the field, with a finger around it: the keyboard would cover the other mistakes. It is given once; where a
   page has given it itself (`autofocus`), it stays there.
 - Nothing happens while somebody types, on a page that is only opened, or on Back.

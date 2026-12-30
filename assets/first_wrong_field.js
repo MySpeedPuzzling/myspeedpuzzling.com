@@ -118,6 +118,7 @@ export function showField(id, link) {
  * A refused form came back (refused_form.js): the topmost mistake that can be seen, a fold it stands in opens. `about` = the
  * sentences about the whole form. What is in sight already is not moved. `focus`: 'field' = into the field, 'place' = around it,
  * so that no keyboard comes up over the other mistakes, null = only moved. The focus stays where the page itself has put it.
+ * Gives back its place, null without a mistake to see.
  */
 export function showTopmostMistake(root, { about = [], focus = null } = {}) {
     const fields = problemsIn(root);
@@ -132,11 +133,11 @@ export function showTopmostMistake(root, { about = [], focus = null } = {}) {
             isInSight(found.place) || moveTo(found);
             focus !== null && !hasFocus(root, found.place) && (focus === 'field' && found.field && takesFocus(found.field) || focusPlace(found.place));
 
-            return true;
+            return found.place;
         }
     }
 
-    return false;
+    return null;
 }
 
 // Given by the page (`autofocus`), by the window, or by the first of two looks

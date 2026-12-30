@@ -26,7 +26,8 @@ window.Element.prototype.scrollIntoView = function () {
     moved.push(this.id);
     pageAt = this.closest('.modal') ? pageAt : Math.max(0, yOf(this) - 100);
 };
-window.scrollTo = () => { pageAt = 0; };
+window.scrollTo = (to) => { pageAt = to?.top ?? 0; };
+Object.defineProperty(window, 'scrollY', { get: () => pageAt });
 window.matchMedia = () => ({ matches: finger });
 window.performance.getEntriesByType = () => [{ type: entry }];
 document.addEventListener('focusin', ({ target }) => given.push(target.id));
@@ -134,6 +135,31 @@ const scenarios = {
         await open(onPage(fine));
         await pageBack(onPage('<div class="field" id="loud-place" data-y="900"><input id="loud"><p class="invalid-feedback" role="alert" id="sentence">Enter it.</p></div>'));
         assert.deepEqual([moved, given], [['loud-place'], ['loud']]);
+    },
+    async 'what stands above it gets higher or lower: the mistake keeps its place, until somebody touches the page or it stands'() {
+        const place = () => byId('high-place').getBoundingClientRect().top;
+        const grow = async (by) => { byId('high-place').dataset.y = Number(byId('high-place').dataset.y) + by; await settle(); };
+        await open(onPage(fine));
+        await pageBack(onPage(wrong('high', 900)));
+        const shown = place();
+        await grow(-46);
+        assert.equal(place(), shown, 'a picker is built empty');
+        await grow(46);
+        assert.equal(place(), shown, 'and gets its picture');
+        assert.equal(document.documentElement.style.overflowAnchor, 'none', 'the browser keeps out of it');
+        window.dispatchEvent(new window.Event('touchstart'));
+        await grow(46);
+        assert.equal(place(), shown + 46, 'touched');
+        assert.equal(document.documentElement.style.overflowAnchor, '');
+
+        await pageBack(onPage(wrong('high', 900)));
+        await clock.advance(3500);
+        await grow(46);
+        assert.equal(place(), shown + 46, 'it stands');
+
+        await pageBack(onPage(wrong('high', 200)));
+        await grow(20);
+        assert.equal(pageAt, 0, 'in sight at the top: the page was not moved, nothing is held');
     },
     async 'a closed fold with the topmost mistake opens, another one stays shut'() {
         await open(onPage(fine));

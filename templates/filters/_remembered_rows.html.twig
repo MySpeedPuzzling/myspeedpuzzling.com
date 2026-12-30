@@ -34,7 +34,7 @@
                 const now = JSON.parse(seen ?? 'null');
                 const filters = new URLSearchParams(entry?.chosen ?? '');
                 ['sort', 'sortBy', 'category', 'period'].forEach((name) => filters.delete(name));
-                told = location.search === '' && !['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type)
+                told = location.search === '' && sessionStorage.getItem('msp-last-page') !== location.pathname && !['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type)
                     && (filters.toString() !== '' || !!entry?.private) && now.newest <= entry.seen.newest && now.rows <= entry.seen.rows;
             } catch {}
             if (waits) {

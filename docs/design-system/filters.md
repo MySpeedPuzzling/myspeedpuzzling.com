@@ -179,6 +179,9 @@ puzzle's times, events, Insights and the comparison: there a list that is not wh
   "Clear all" keeps "no filters" and leaves the switch on. Two tabs: the last change wins.
 - **Used on a fresh visit without a filter in the address.** A link with a filter wins; Back and a reload show the list as it was left:
   Back with the line about last time where it stood (`saidLastTime()`), or every row would stand higher by it, a reload without.
+  **A pull to refresh in the apps is a reload too**, though the browser calls it a new page, and Android loads the address the page was opened with, without the
+  filters. So in the apps a page notes on its way out which it was (`sayWhichPageGoes()`, `isPulled()`): the kept filters are used, the line stays away. The
+  same for the refresh the apps start themselves after a pause (a `replace` visit).
   The kept filters go into the address first and are read from there, so a filter that is gone (a brand, a lapsed
   membership) drops out by itself and the others stay.
 - **It is said:** "Opened with your filters from last time." under the count, until the first change. While filters are on the count
@@ -198,7 +201,7 @@ puzzle's times, events, Insights and the comparison: there a list that is not wh
   - A page the browser loaded itself has no such header: the rows wait, and the Live component is asked once more (`toOpen`,
     `remembered_list_controller.js`). A failed answer: the whole list at once; none after five seconds: the whole list.
   - The collection and the own fields are private: ids and codes only, in the entry and in that request, never in the address, withheld from
-    Sentry. A reload has the address but not them, so it asks for them, without the line about last time.
+    Sentry. A page loaded again has the address but not them, so it asks for them, without the line about last time (`again`).
   - Solo, Pairs or Teams, the order and every filter are kept, the typed search is not. The line stands while the list is the one that was
     opened (`$openedList`); changed and changed back it is the person's own.
 - **The marketplace and the puzzle database** (`Component\RemembersFilters`) are nobody's own, so some of it is different:

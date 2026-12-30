@@ -156,6 +156,33 @@ export function isLeftHere() {
     return visit ? visit.action === 'restore' || Boolean(visit.refresh?.scroll ?? visit.refresh?.method) : isLoadedAgain();
 }
 
+const LAST_PAGE = 'msp-last-page';
+
+/**
+ * A pull to refresh in the apps loads the page like a new one, on Android even at the address it was opened with, so without the
+ * filters. Only the page before it tells: each one says on its way out which it was, in its own tab of the app
+ */
+export function sayWhichPageGoes(win = window) {
+    if (win.isNativeApp !== true) return;
+
+    win.addEventListener('pagehide', () => {
+        try {
+            win.sessionStorage.setItem(LAST_PAGE, win.location.pathname);
+        } catch {
+            // Blocked storage: the line about last time comes once too often
+        }
+    });
+}
+
+/** Pulled to refresh in the apps: the kept filters are used as on a new visit, but nothing is said of last time */
+export function isPulled() {
+    try {
+        return !session.navigator?.currentVisit && window.sessionStorage.getItem(LAST_PAGE) === window.location.pathname;
+    } catch {
+        return false;
+    }
+}
+
 // The pages that stand with the line about last time, by their history entry: Turbo names them anew after a full load, so memory
 // is enough
 const withTheLine = new Set();

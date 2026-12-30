@@ -15,7 +15,7 @@
             <div class="mng-card mng-card--list">
                 <ul class="mng-list">
                     {{ _self.ideas(usual, competition) }}
-                    {{ include('event_manage/_link_row.html.twig', {icon: 'bi-pencil', label: 'registration_question.start.own', value: 'registration_question.start.own_help'|trans, unset: true, url: path('add_registration_question', {competitionId: competition.id}), attr: 'data-question-own'}, with_context: false) }}
+                    {{ include('event_manage/_link_row.html.twig', {icon: 'edit', label: 'registration_question.start.own', value: 'registration_question.start.own_help'|trans, unset: true, url: path('add_registration_question', {competitionId: competition.id}), attr: 'data-question-own'}, with_context: false) }}
                 </ul>
             </div>
             {% embed '_fold.html.twig' with {fold: {title: 'registration_question.start.more'|trans, count: more|length, card: true, wide: true, class: 'mng-card-fold mng-card-fold--list'}, more: more, competition: competition} only %}

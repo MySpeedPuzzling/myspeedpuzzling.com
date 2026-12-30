@@ -54,9 +54,9 @@ enum RegistrationQuestionIdea: string
     {
         return match ($this) {
             self::TeamOrPartner => 'bi-people',
-            self::Comment => 'bi-chat-left-text',
-            self::UsualTime => 'bi-stopwatch',
-            self::NameOnCertificate => 'bi-award',
+            self::Comment => 'comment',
+            self::UsualTime => 'time',
+            self::NameOnCertificate => 'nametag',
             self::SitNear => 'bi-geo-alt',
             self::HeardAbout => 'bi-megaphone',
         };

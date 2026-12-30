@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\CompetitorPageUrl;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\RoundResults\PageAfterConnecting;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
 use SpeedPuzzling\Web\Value\CompetitionTag;
 use SpeedPuzzling\Web\Value\CompetitionTagKind;
@@ -32,7 +33,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * "This is me" on a competitor page (docs/features/competitions-management/participant-linking.md §6.4, R9): the
  * signed-in viewer claims a person of the page nobody is linked to - `ClaimParticipant`, whose handler decides
  * (ParticipantClaims: linked at once, a request the organiser confirms, a dispute, "ask the organiser"). CSRF per event,
- * limiter `participant_claim`, 303 with a flash back to the competitor page it came from (else the event page).
+ * limiter `participant_claim`, 303 with a flash back to the competitor page it came from (else the event page) - linked at
+ * once with official times to add: to those (PageAfterConnecting).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class ClaimParticipantController extends AbstractController
@@ -48,6 +50,7 @@ final class ClaimParticipantController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ParticipantsSheetLiveUpdates $sheetLiveUpdates,
         private readonly RateLimiterFactoryInterface $participantClaimLimiter,
+        private readonly PageAfterConnecting $pageAfterConnecting,
     ) {
     }
 
@@ -109,7 +112,7 @@ final class ClaimParticipantController extends AbstractController
         $this->sheetLiveUpdates->changedAfterResponse($competitionId);
 
         return match ($outcome) {
-            ClaimOutcome::Linked => $this->flashAndRedirect('success', 'participant_linking.find.flash_linked', $backUrl),
+            ClaimOutcome::Linked => $this->flashAndRedirect('success', 'participant_linking.find.flash_linked', $this->pageAfterConnecting->url($competitionId, $profile->playerId, $backUrl)),
             ClaimOutcome::AlreadyYours => $this->flashAndRedirect('info', 'participant_linking.find.flash_already_yours', $backUrl),
             ClaimOutcome::Requested => $this->flashAndRedirect('success', 'participant_linking.flash.requested', $backUrl),
             ClaimOutcome::DisputeSent => $this->flashAndRedirect('info', 'participant_linking.flash.dispute_sent', $backUrl),

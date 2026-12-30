@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\ParticipantLinking\RoundsGoingAlong;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\RoundResults\PageAfterConnecting;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EventTitle;
@@ -68,6 +69,7 @@ final class JoinCompetitionController extends AbstractController
         private readonly RateLimiterFactoryInterface $participantClaimLimiter,
         private readonly GetEditionRounds $getEditionRounds,
         private readonly GetRegistrationQuestions $getRegistrationQuestions,
+        private readonly PageAfterConnecting $pageAfterConnecting,
     ) {
     }
 
@@ -135,10 +137,10 @@ final class JoinCompetitionController extends AbstractController
                     $this->addFlash('success', $this->translator->trans('flashes.competition_join_success'));
                 }
 
-                return $this->redirect($competitionUrl);
+                return $this->redirect($this->afterPicking($outcome, $competition, $profile, $competitionUrl));
             }
 
-            return $this->afterJoin($joined, $competition, $profile, $competitionUrl, $this->joinedFlash($competition));
+            return $this->afterJoin($joined, $competition, $profile, $competitionUrl, $this->joinedFlash($competition), $outcome);
         }
 
         $isGoing = count($this->getCompetitionParticipants->getPlayerConnections($competitionId, $profile->playerId)) > 0;
@@ -173,7 +175,7 @@ final class JoinCompetitionController extends AbstractController
                     $matchingParticipantId = null;
                 } else {
                     return $this->claimNotLinked($outcome, $competitionId, $competitionUrl)
-                        ?? $this->afterJoin($joined, $competition, $profile, $competitionUrl, $this->joinedFlash($competition));
+                        ?? $this->afterJoin($joined, $competition, $profile, $competitionUrl, $this->joinedFlash($competition), $outcome);
                 }
             }
         }
@@ -320,10 +322,10 @@ final class JoinCompetitionController extends AbstractController
                 if ($wasGoing) {
                     $this->addFlash('success', $this->translator->trans('flashes.competition_join_success'));
 
-                    return $this->redirect($competitionUrl);
+                    return $this->redirect($this->afterPicking($outcome, $competition, $profile, $competitionUrl));
                 }
 
-                return $this->afterJoin(true, $competition, $profile, $competitionUrl);
+                return $this->afterJoin(true, $competition, $profile, $competitionUrl, outcome: $outcome);
             }
 
             $registration = $this->getEventAttendance->forEvent($competition, $profile->playerId, true)->registration;
@@ -511,6 +513,7 @@ final class JoinCompetitionController extends AbstractController
         PlayerProfile $profile,
         string $competitionUrl,
         string $successFlash = 'flashes.competition_join_success',
+        null|ClaimOutcome $outcome = null,
     ): Response {
         if ($joined === false) {
             return $this->redirect($competitionUrl);
@@ -536,7 +539,17 @@ final class JoinCompetitionController extends AbstractController
             $this->addFlash(EventJustJoined::FLASH, $competition->id);
         }
 
-        return $this->redirect($competitionUrl);
+        return $this->redirect($this->afterPicking($outcome, $competition, $profile, $competitionUrl));
+    }
+
+    /**
+     * Connected to a name of the organiser's list: to the results that came with it, when there are any to add
+     */
+    private function afterPicking(null|ClaimOutcome $outcome, CompetitionEvent $competition, PlayerProfile $profile, string $competitionUrl): string
+    {
+        return $outcome === ClaimOutcome::Linked
+            ? $this->pageAfterConnecting->url($competition->id, $profile->playerId, $competitionUrl)
+            : $competitionUrl;
     }
 
     /**

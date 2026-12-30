@@ -35,6 +35,8 @@
                     <a class="btn btn-sm btn-outline-primary mb-1" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: chip.profilePuzzleId, competition: event.id, official_entry: entry.ref.toString(), round_puzzle: chip.roundPuzzleId}) }}" data-official-add-to-profile data-official-round-puzzle="{{ chip.roundPuzzleId }}">
                         {{ own_icon('plus', 'line', 'bi me-1') }}{{ seconds is not null ? 'competition_toolkit.round_page.add_puzzle'|trans({'%puzzle%': chip.puzzle.puzzleName, '%time%': seconds|puzzlingTime}) : 'competition_toolkit.round_page.add_puzzle_unfinished'|trans({'%puzzle%': chip.puzzle.puzzleName}) }}
                     </a>
+                {% elseif chip.profileState.value == 'waiting' %}
+                    {{ include('round_results/_waiting_result.html.twig', {puzzle_name: chip.puzzle.puzzleName}, with_context = false) }}
                 {% else %}
                     <span class="small text-success d-inline-block me-2" data-official-on-profile data-official-round-puzzle="{{ chip.roundPuzzleId }}"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'competition_toolkit.round_page.on_profile'|trans({'%puzzle%': chip.puzzle.puzzleName}) }}</span>
                 {% endif %}

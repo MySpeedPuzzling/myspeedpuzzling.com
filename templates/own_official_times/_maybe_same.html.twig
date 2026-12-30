@@ -1,0 +1,7 @@
+{#
+    The player has a time of their own that may be the solve of this OwnOfficialTime: which one it is. On the list and on the
+    round's page, each beside _link_button.html.twig. Variables: time (its maybeTheSame is not null)
+#}
+{{- time.maybeTheSame.seconds is not null
+    ? 'round_results.official.own.maybe_same'|trans({'%time%': time.maybeTheSame.seconds|puzzlingTime})
+    : 'round_results.official.own.maybe_same_untimed'|trans -}}

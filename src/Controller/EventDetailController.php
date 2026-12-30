@@ -34,6 +34,7 @@ use SpeedPuzzling\Web\Services\EventsPage\EventRowFactory;
 use SpeedPuzzling\Web\Services\OnlineRounds\CompetitorsOpenRound;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderCardResolver;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\RoundResults\OwnOfficialTimes;
 use SpeedPuzzling\Web\Value\EventTitle;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\EventUrlPath;
@@ -67,6 +68,7 @@ final class EventDetailController extends AbstractController
         readonly private RoundsTimelineBuilder $roundsTimelineBuilder,
         readonly private PartnerFinderCardResolver $partnerFinderCardResolver,
         readonly private LinkMyResultsEntry $linkMyResultsEntry,
+        readonly private OwnOfficialTimes $ownOfficialTimes,
         readonly private EventPageResultsResolver $eventPageResultsResolver,
         readonly private EventPhotosEntry $eventPhotosEntry,
         readonly private EventCollectionOnPage $eventCollectionOnPage,
@@ -231,6 +233,9 @@ final class EventDetailController extends AbstractController
             'event_offers' => $eventOffers,
             'event_offers_just_joined' => $justJoined,
             'partner_finder' => $partnerFinder,
+            // "N of your times are not on your profile yet" (official-results.md): nothing is asked unless the viewer is
+            // connected and results are published - null = not shown
+            'own_times_to_add' => $this->ownOfficialTimes->countForEventPage($competitionEvent, $rounds, $competitionEvent->isOnline, $isPubliclyVisible, $attendance->isGoing, $loggedPlayer?->playerId),
             // "Were you there? Link my results" (creation-wizard.md "Backfill", entry points): no statement for a guest or
             // an event that has not started, one for a signed-in player - null = not shown
             'link_my_results' => $this->linkMyResultsEntry->count($competition, $competitionEvent, $rounds, $isPubliclyVisible, $loggedPlayer?->playerId, $now),

@@ -280,6 +280,7 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame($facts['last'], $facts['wordsNotShown'], 'a sentence that is not shown takes no room');
         self::assertIsArray($facts['words']);
         self::assertSame([[274], 329], [$facts['words']['scrolls'], $facts['words']['bottom']], 'the sentence under it (21 px, 4 px below) comes up with it, in the same move');
+        self::assertSame($facts['words'], $facts['lateViewport'], 'the same way is not scrolled twice while the viewport still tells its old place');
         self::assertIsArray($facts['longWords']);
         self::assertSame([[307], 56], [$facts['longWords']['scrolls'], $facts['longWords']['bottom']], 'words longer than what is left: up only until the top of the field reaches the top');
 

@@ -658,6 +658,10 @@ if (input.scenario === 'composer') {
     facts.wordsNotShown = await at('other-field', END);
     placed['other-field_error1'] = [932, 953];
     facts.words = await at('other-field', END);
+    // A busy phone: the visual viewport still tells the place from before the scroll at the next looks
+    viewport.pageTop = END;
+    facts.lateViewport = await at('other-field', END);
+    delete viewport.pageTop;
     // Words longer than what is left: the field's top stays in sight
     placed['other-field'] = [640, 688];
     placed['other-field_error1'] = [692, 995];

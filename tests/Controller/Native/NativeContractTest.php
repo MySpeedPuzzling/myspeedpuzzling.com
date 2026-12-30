@@ -87,6 +87,9 @@ final class NativeContractTest extends WebTestCase
         // The store's own rating window after a saved result (docs/features/mobile-apps/review-prompt.md): `ask`, no data,
         // no reply - native_review_prompt_controller.js
         'review-prompt',
+        // The list behind ⋯ as Apple's menu / Google's sheet (docs/design-system/action-lists.md "In the apps"): `open` with the
+        // lines, the reply is the tapped one - native_action_list.js, from 1.5.0
+        'action-list',
         // The native search screen (docs/features/site-search.md): `connect` {placeholder, scanTitle, scanLocked, query}
         // answered by {action: query|submit|scan}; `fill` {query} - native_search_controller.js
         'search',

@@ -12,17 +12,21 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
-- **1.4.1 (probably January, earlier only for a critical fix; 1.5.0 if something big joins - Jan, 2026-12-29):** the normal icon instead of the
-  Santa hat (both; only in a January release, a fix in December keeps the hat), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
-  phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
-  installed versions keep the page's own list from the bottom)
-- **1.4.1:** the pages in the look just chosen (built, see below): tried on a real phone before the review
+- **1.5.0 (probably January, earlier only for a critical fix - Jan, 2026-12-29):** the normal icon instead of the
+  Santa hat (both; only in a January release, a fix in December keeps the hat), App Store keywords checked ("puzzle tracker" first)
+- **1.5.0:** the pages in the look just chosen (built, see below): tried on a real phone before the review
+- **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
+  there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
+  else the bar flashes; it stays in forms and for number pads, which close in no other way. Pictures to Jan first
 - **Later:** a scanner that reads several codes in a row inside the apps
 
-## 1.4.1 - planned for January 2027, both stores
+## 1.5.0 - planned for January 2027, both stores
 
-Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Planned versions" above.
+Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' own lists joined. What else is meant to go in: "Planned versions" above.
 
+- The lists behind ⋯ and the order of a list as each phone shows them: Apple's own menu at the button, Google's sheet from the
+  bottom over the whole screen *(both)* - [action-lists.md](../../design-system/action-lists.md) "In the apps"
+- Sheets from the bottom stand on the raised colour in the dark look, so their edge is seen *(Android)* - the same page
 - Never a comma between the thousands in what the apps write themselves, as on the site: the widgets print "18380", from 100000 on
   "610 000" (`PlainNumber.swift`, `PlainNumber.kt`). The store texts too: "49000", "610 000+"; the store pictures get it when they are
   made anew *(both)* - [updating-listings.md](store/updating-listings.md)

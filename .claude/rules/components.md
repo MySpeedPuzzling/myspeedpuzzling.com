@@ -47,6 +47,8 @@ Turbo, design work, lists, forms and everything else of the frontend: `frontend.
   after a divider. A shared button in a list: `in_list: true`.
 - On a phone the same `<ul>` is a `popover` while it is open: it stays in its row, form or Live Component and is painted above
   everything. Never move it, never give it an id (a header and its compact bar print the same list).
+- In the apps it is Apple's menu / Google's sheet (`native_action_list.js`, bridge `action-list`): words, icon, note, lock, "New", heading only. Anything
+  else in a list: `data-native-list="page"` + its reason in `ActionListsInTheAppsTest`. A list of one row among others passes `row` too.
 - Clicks that hit no line stop in the list, so `row-link` around it hears nothing.
 - A puzzle's list: `puzzle/_dropdown_actions.html.twig`, what removes in `puzzle/_dropdown_removals.html.twig`; a seller's offer:
   `sell-swap/_own_offer_lines.html.twig`; behind a page title's ⋯: the `menu` of `_page_head.html.twig`, `<li>`s with these lines.

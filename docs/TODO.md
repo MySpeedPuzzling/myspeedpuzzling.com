@@ -4451,6 +4451,8 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 
 - [ ] Walk on real devices: Android's Back closes the open list first; on an iPhone nothing under the open list moves or bounces.
+- [ ] The apps' own menu and sheet (1.5.0) on real phones: VoiceOver and TalkBack say "members only" and come back to ⋯; Android's Back closes the sheet.
+- [ ] March 2027: the organiser pages' two lists of `ActionListsInTheAppsTest` can become the phone's own.
 - [ ] Android Chrome: Community, the country button, "Another country…": the list stands on the keyboard and shows the countries it finds.
 
 ## Forms that are a window and a page (`tests/WindowStreamGuardTest.php`, 2026-12-24)

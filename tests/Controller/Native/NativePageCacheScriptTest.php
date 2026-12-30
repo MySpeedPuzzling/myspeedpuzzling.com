@@ -193,7 +193,7 @@ final class NativePageCacheScriptTest extends TestCase
     }
 
     /**
-     * android/app/src/main/assets/js/answer_stays_in_page.js: from Android 1.4.1 on the app itself never sends the page through
+     * android/app/src/main/assets/js/answer_stays_in_page.js: from Android 1.5.0 on the app itself never sends the page through
      * its main thread, whatever the website's script does
      */
     public function testTheAppKeepsThePageWithoutTheWebsitesScript(): void

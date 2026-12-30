@@ -60,6 +60,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `overlay` (Android only) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
 | `leave-guard` | `native_leave_guard_controller.js` (one in `base.html.twig` for what is open; one on the element of a page that can hold Back; only when advertised) | `change`; `asked`; `leave` | `change` → `{held: bool}` - something is open over the page or typed and not saved; `asked` (at once after Back), `leave` (the player leaves) → none | `change` (the last one) on Back → the page closes what is on top ("Back closes what is open" below) or asks ("Back over unsaved text") |
 | `search` | `native_search_controller.js` (`/native/{locale}/search`, [site-search.md](../site-search.md)) | `connect`; `fill` | `connect` → `{placeholder, scanTitle, scanLocked, query}`; `fill` → `{query}` (a recent search or a scanned code for the native field) | `connect` → `{action: query\|submit\|scan, query?}` - the native field's text, Search, the scan button |
+| `action-list` | `native_action_list.js` (called by `action_list.js` on a phone) | `open` | `{title, note, row, picture, button: {x, y, width, height} in the page, lines: [{label, note, spare, end, members, icon (PNG data URL, shape only), group, heading, chosen, danger, off}]}` | `open` → `{line}`: the number of the tapped one, null = closed ([action-lists.md](../../design-system/action-lists.md#in-the-apps)) |
 | `link-menu` | iOS: none (a name: `native_bridge_component('link-menu')` in `base.html.twig` → `html.native-link-menu`); Android: `native_link_menu_controller.js` (in `base.html.twig`) | Android: `show` | `{url, title}` - a long-pressed link the page counts as a navigation | `show` → `{action: open}` - Open in the sheet: the page clicks the link ("Link menu" below) |
 
 ### Path-configuration properties
@@ -2104,7 +2105,7 @@ It wraps the adapter, not `navigator.proposeVisit`, because a redirect on an ord
 - **Not on the iPhone**: Hotwire iOS 1.3.1 carries the text too, but reads it (a cold boot shows it with `loadHTMLString`, and
   `redirected` decides whether a sheet closes), so the same script would break something there.
 - An app version does not matter: the repair is in the page.
-- **The app does it too, from 1.4.1 on**, so it does not hang on a script of the website: `AnswerStaysInPage.kt`
+- **The app does it too, from 1.5.0 on**, so it does not hang on a script of the website: `AnswerStaysInPage.kt`
   puts `assets/js/answer_stays_in_page.js` into Hotwire's own `turbo.js` when Hotwire runs that in a page
   (`MspWebView.evaluateJavascript`), between the adapter and its registration. It changes the adapter's class, so the website's
   wrapper lies around it and takes the text first; alone it gives the page back the same way, without the care for messages.

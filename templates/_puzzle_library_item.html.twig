@@ -398,7 +398,7 @@
                         {{- include('_more_icon.html.twig', with_context = false) -}}
                     </a>
                     {%- if menu is null %}
-                    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, pieces: item.piecesCount, brand: item.manufacturerName, picture: item.image}, with_context = false) }}>
+                    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, row: item.puzzleName, pieces: item.piecesCount, brand: item.manufacturerName, picture: item.image}, with_context = false) }}>
                         {{ include('puzzle/_row_menu_lines.html.twig', menu_row) }}
                     </ul>
                     {%- else -%}

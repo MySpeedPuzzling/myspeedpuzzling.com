@@ -23,7 +23,7 @@
         <button class="puzzle-row-menu-button{{ is_android() ? ' puzzle-row-menu-button-android' }}" type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ puzzle_name }}" aria-expanded="false" data-bs-strategy="fixed">
             {{ include('_more_icon.html.twig', with_context = false) }}
         </button>
-        <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle_name, note: null, picture: row.secretPuzzle ? null : row.puzzleImage}, with_context = false) }}>
+        <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle_name, row: puzzle_name, note: null, picture: row.secretPuzzle ? null : row.puzzleImage}, with_context = false) }}>
             {% if asks_first_try %}<li>{{ _self.show_now(row, 'dropdown-item', true, return_url) }}</li>{% endif %}
             <li><a class="dropdown-item" href="{{ path('hidden_result_change_time', {hiddenResultId: row.id, return: return_url}) }}">{{ include('action_list/_line.html.twig', {icon: 'cal', label: 'hidden_results.block.change_time'|trans}, with_context = false) }}</a></li>
             <li><a class="dropdown-item" href="{{ path('hidden_result_edit', {hiddenResultId: row.id, return: return_url}) }}" data-testid="hidden-result-edit-link">{{ include('action_list/_line.html.twig', {icon: 'edit', label: 'hidden_results.block.edit'|trans}, with_context = false) }}</a></li>

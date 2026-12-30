@@ -43,7 +43,7 @@
             {% endif %}
                 {% if form.options is defined %}{{ include('registration_questions/_options.html.twig', {options: form.options, chosen: chosen, saved: options, preset: preset}, with_context: false) }}{% endif %}
                 {% if form.maxPeople is defined %}<div class="own-question-people">{{ form_row(form.maxPeople) }}</div>{% endif %}
-                {% if form.maxNumber is defined %}<div class="own-question-limit">{{ form_row(form.maxNumber) }}</div>{% endif %}
+                {% if form.maxNumber is defined %}<div class="own-question-limit">{{ form_row(form.maxNumber, {help: 'registration_question.form.max_number_help'|trans ~ (answers > 0 ? ' ' ~ 'registration_question.form.max_number_answers'|trans)}) }}</div>{% endif %}
             </div>
 
             {% if form.onlyChosenRounds is defined %}

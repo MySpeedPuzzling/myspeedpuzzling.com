@@ -192,7 +192,9 @@ readonly final class RegistrationOwnQuestions
                     if ($name instanceof RegistrationQuestionRefusal) {
                         $refusals[$id] = $name;
                     } elseif ($name !== $team->nameToChange && $sent->to($id)->text !== $shown->to($id)->text) {
-                        if ($shown->to($id)->text !== $team->nameToChange) {
+                        if ($team->isNameOpen === false) {
+                            $refusals[$id] = RegistrationQuestionRefusal::TeamNameClosed;
+                        } elseif ($shown->to($id)->text !== $team->nameToChange) {
                             $refusals[$id] = RegistrationQuestionRefusal::TeamNameChanged;
                         }
 

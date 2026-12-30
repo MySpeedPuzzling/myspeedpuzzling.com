@@ -77,7 +77,7 @@ final class NamedPuzzlersCanaryTest extends WebTestCase
             foreach ([
                 '/en/events/czech-nationals-2024',
                 '/en/events',
-                '/en/player/' . PlayerFixture::PLAYER_REGULAR,
+                '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR,
                 ...($viewer !== null ? ['/en/my-registration/' . self::EVENT, '/en/join-event/' . self::EVENT, '/en/notifications', '/en/home'] : ['/en/register-without-account/' . self::EVENT]),
             ] as $url) {
                 $this->assertNamesNobody($this->page($browser, $url), $url . ' for ' . ($viewer ?? 'a guest'));

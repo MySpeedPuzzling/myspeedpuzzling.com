@@ -177,6 +177,21 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         self::assertSame('Corner Club', $name());
         $this->assertMissing([$pair => Refusal::TextTooLong], new ChangeRegistrationAnswers(self::EVENT, self::ADMIN, new RegistrationOwnAnswers([$pair => new RegistrationOwnAnswer(str_repeat('a', 101))]), new RegistrationOwnAnswers([$pair => new RegistrationOwnAnswer('Corner Club')])));
 
+        // It stands on the boards once the round has begun, and next to a result
+        $corner = new RegistrationOwnAnswers([$pair => new RegistrationOwnAnswer('Corner Club')]);
+
+        foreach (["competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:00:00'" => "competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL", 'competition_team SET result_seconds = 3600' => 'competition_team SET result_seconds = NULL'] as $begin => $undo) {
+            $where = ' WHERE id = ?';
+            $id = str_starts_with($begin, 'competition_team') ? $team : self::SECOND;
+            $this->database->executeStatement('UPDATE ' . $begin . $where, [$id]);
+            $this->forget();
+            $this->assertMissing([$pair => Refusal::TeamNameClosed], new ChangeRegistrationAnswers(self::EVENT, self::ADMIN, new RegistrationOwnAnswers([$pair => new RegistrationOwnAnswer('Late')]), $corner));
+            $this->database->executeStatement('UPDATE ' . $undo . $where, [$id]);
+            $this->forget();
+        }
+
+        self::assertSame('Corner Club', $name());
+
         // Opened before the team was there: whom they name now is not lost
         $this->change(self::FAVORITES, [$pair => new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed('Sam'))], [$pair => new RegistrationOwnAnswer()]);
         self::assertEquals([$pair => new RegistrationOwnAnswer(people: RegistrationNamedPerson::typed('Sam'))], $this->answersOf(self::FAVORITES));

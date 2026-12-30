@@ -523,7 +523,7 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
 - **The organiser's pages:** "Your own questions" in the registration settings (`templates/registration_questions/`, controllers in
   `Controller/RegistrationQuestions`) lists them in their order, each with its counts (below).
   A question has a page of its own, new and to change: the words, an explanation, the kind (`RegistrationQuestionFormData::KINDS`: what the page
-  offers; "Pair or team" has its own, below) with its list, its highest number or how many people can be named, who is asked where people choose their rounds, whether it has to be answered and "I don't know yet".
+  offers; "Pair or team" has its own, below) with its list, its highest number or how many people can be named, who is asked where people choose their rounds and there are at least two (with one everybody is in it; a question that is about it already shows the choice), whether it has to be answered and "I don't know yet".
   Everything there is saved at once and leads back to the list; a refused form answers 422 with what was typed. A question is deleted only when it is put aside:
   "No longer asked" stands under the list, its buttons send the one form below the settings (`own-question-order`), each to its own address.
 - **The list people choose from** (`_options.html.twig`, `option_list_controller.js`): a line for each option; "Change the order" swaps the × of every line for an
@@ -551,6 +551,13 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
   The words are the answer, and nothing on the person's page says whether the account was kept (`RegistrationOwnQuestions::withAccounts()`: only when the search shows
   that player by these very words, `SearchPlayers::namesToPick()`). **The account is never kept across a block, whoever made it, but the suggestions still offer somebody who blocked
   the person, as every search here does: a block works one way, and leaving them out in this one field - or saying that the account was not kept - would tell of it.** Do not "repair" that.
+- **Somebody in a pair or team already** (`GetPersonsTeams`, `PersonsRegistrationQuestions::teamOf()`) is asked nothing any more: "Your registration" and the personal link show who is in it,
+  each free place ("Teammate 2: not known yet"), and that the organisers add somebody (a link only where they left an address, `OrganisersContactUrl::known()`). Where the
+  organiser asks for a name, **anybody in it changes the name** of the pair or team itself, not an answer of their own (`RegistrationOwnQuestions::renameTeam()`). It is written into
+  the answers of the others in it who wrote one too, so the sheet's column shows the newest. Nobody is told. Refused once when somebody else changed it meanwhile (a second save is on purpose), and for good once the round has
+  begun or the pair or team has a result (`PersonsTeam::$isNameOpen`): then it stands on boards. The last day for changes holds too. The name is public on the event's pages, and the field says so. Whom they named before stays as it was.
+- **A named person hears nothing yet and cannot say "This is not me".** Until they can, the name is shown to whoever wrote it and to the organisers only: on no public page, in no e-mail,
+  no bell, not in the API (`NamedPuzzlersCanaryTest`).
 - **"See the form as people see it"** shows the questions with the template of the registration forms, every round ticked, without a form around them.
 - **The last day for changes** ("People can change their answers until") is a field of the settings, there once the event has a question. A settings page opened
   before that does not send it, and then the day stays as it is.

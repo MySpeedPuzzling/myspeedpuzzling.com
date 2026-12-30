@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PersonsTeam;
+use SpeedPuzzling\Web\Services\OfficialResultsGuard;
 use SpeedPuzzling\Web\Value\GeneratedRoundName;
+use SpeedPuzzling\Web\Value\RoundStartWindow;
+use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
  * The pairs and teams one person is in at an event, for their own "Your registration" and the page of their personal link.
@@ -19,6 +24,7 @@ readonly final class GetPersonsTeams
     public function __construct(
         private Connection $database,
         private GetPublicParticipantNames $getPublicParticipantNames,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -47,16 +53,27 @@ readonly final class GetPersonsTeams
      */
     private function ofPerson(string $competitionId, string $column, string $personId): array
     {
+        $hasOfficialData = OfficialResultsGuard::sqlEntryHoldsOfficialData('team');
         $query = <<<SQL
 SELECT event.participant_names,
     round.id AS round_id,
     round.name AS round_name,
     round.generated_name,
+    round.starts_at,
+    round.timezone,
+    round.start_time_known,
+    round.day_known,
+    round.stopwatch_status,
+    round.stopwatch_started_at,
+    event.location_country_code AS country_code,
+    series.location_country_code AS series_country_code,
+    {$hasOfficialData} AS has_official_data,
     team.id AS team_id,
     team.name,
     COALESCE(json_agg(person.name ORDER BY person.name, person.id) FILTER (WHERE person.id IS NOT NULL), '[]') AS mates
 FROM competition_participant participant
 INNER JOIN competition event ON event.id = participant.competition_id
+LEFT JOIN competition_series series ON series.id = event.series_id
 INNER JOIN competition_participant_round own ON own.participant_id = participant.id
 INNER JOIN competition_team team ON team.id = own.team_id
 INNER JOIN competition_round round ON round.id = own.round_id
@@ -65,15 +82,16 @@ LEFT JOIN competition_participant person ON person.id = mate.participant_id AND 
 WHERE participant.competition_id = :competitionId
     AND {$column} = :personId
     AND participant.deleted_at IS NULL
-GROUP BY event.id, own.id, team.id, round.id
+GROUP BY event.id, series.id, own.id, team.id, round.id
 HAVING team.name IS NOT NULL OR COUNT(person.id) > 0
 ORDER BY round.starts_at, round.id
 SQL;
 
-        /** @var list<array{participant_names: null|string, round_id: string, round_name: string, generated_name: null|string, team_id: string, name: null|string, mates: string}> $rows */
+        /** @var list<array{participant_names: null|string, round_id: string, round_name: string, generated_name: null|string, starts_at: string, timezone: null|string, start_time_known: bool, day_known: bool, stopwatch_status: null|string, stopwatch_started_at: null|string, country_code: null|string, series_country_code: null|string, has_official_data: bool, team_id: string, name: null|string, mates: string}> $rows */
         $rows = $this->database
             ->executeQuery($query, ['competitionId' => $competitionId, 'personId' => $personId])
             ->fetchAllAssociative();
+        $now = $this->clock->now();
         $teams = [];
 
         foreach ($rows as $row) {
@@ -86,6 +104,15 @@ SQL;
                 GeneratedRoundName::fromJson($row['generated_name']),
                 $names->teamName($row['name']),
                 $row['name'] ?? '',
+                $row['has_official_data'] === false && RoundStartWindow::isAhead(
+                    $now,
+                    new DateTimeImmutable($row['starts_at']),
+                    $row['start_time_known'],
+                    $row['day_known'],
+                    RoundTimezone::resolve($row['timezone'], $row['country_code'], $row['series_country_code']),
+                    $row['stopwatch_status'],
+                    $row['stopwatch_started_at'] !== null ? new DateTimeImmutable($row['stopwatch_started_at']) : null,
+                ),
                 array_map($names->name(...), $mates),
             );
         }

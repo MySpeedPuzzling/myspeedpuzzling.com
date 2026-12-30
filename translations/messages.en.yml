@@ -6933,8 +6933,10 @@ registration_question:
         renamed: "{1}1 person chose “%old%”. What does “%new%” mean?|[0,Inf[%count% people chose “%old%”. What does “%new%” mean?"
         renamed_same: "The same thing: everybody who chose “%old%” has “%new%” now"
         renamed_another: "A new option: they keep “%old%”, and nobody else can choose “%old%” any more"
+        renamed_choose: "Please choose one."
         max_number: "Highest number"
-        max_number_help: "Leave it empty if any number is fine. Answers already given stay."
+        max_number_help: "Leave it empty if any number is fine."
+        max_number_answers: "Answers already given stay."
         max_people: "How many people can they name?"
     pair_or_team:
         use: "Who puzzles with whom, for each round"
@@ -7100,6 +7102,7 @@ registration_question:
         too_many_people: "That is more people than you can name here."
         person_name_too_long: "One of the names is too long."
         team_name_changed: "Somebody else changed this name in the meantime. Save again to use yours."
+        team_name_closed: "The name can't be changed any more."
 
 leave_part:
     title: "Another part is not saved yet"

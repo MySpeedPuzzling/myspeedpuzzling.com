@@ -100,6 +100,8 @@ final class RegistrationQuestionFormType extends AbstractType
                 'label' => 'registration_question.form.who',
                 'choices' => ['registration_question.form.everybody' => false, 'registration_question.form.some_rounds' => true],
                 'expanded' => true,
+                // Sent by a page opened while there was nothing to choose yet
+                'empty_data' => '0',
             ]);
             $builder->add('roundIds', ChoiceType::class, [
                 'label' => 'registration_question.form.which_rounds',

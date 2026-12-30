@@ -60,17 +60,18 @@ readonly final class RegistrationQuestionForm
             static function (RegistrationQuestionAsked $one) use ($questions, $choosesRounds, $typed, $shown, $errors): RegistrationQuestionField {
                 $kept = $questions->answers->to($one->question->id);
                 $team = $questions->teamOf($one);
-                $asIs = $team !== null ? new RegistrationOwnAnswer($team->nameToChange) : $kept;
+                // Of a team only the name can change, and only as long as it is open: else the page has nothing to send
+                $asIs = $team !== null ? new RegistrationOwnAnswer($team->isNameOpen && $one->question->asksTeamName ? $team->nameToChange : '') : $kept;
 
                 return new RegistrationQuestionField(
                     $one,
                     $typed?->to($one->question->id) ?? $asIs,
-                    isNeeded: $one->question->hasToBeAnswered($choosesRounds),
+                    isNeeded: $team === null && $one->question->hasToBeAnswered($choosesRounds),
                     error: $errors[RegistrationQuestionRefusal::fieldOf($one->question->id)] ?? null,
                     // Somebody else in the team may have changed its name since: a second save is about the name as it is now
                     shown: $team !== null ? $asIs : $shown?->to($one->question->id) ?? $asIs,
                     kept: $kept,
-                    offersNotKnownYet: $one->question->offersNotKnownYet($choosesRounds),
+                    offersNotKnownYet: $team === null && $one->question->offersNotKnownYet($choosesRounds),
                     team: $team,
                 );
             },

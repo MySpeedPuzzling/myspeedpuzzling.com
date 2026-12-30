@@ -6362,8 +6362,10 @@ registration_question:
         renamed: "%count%人が「%old%」を選びました。「%new%」はどういう意味ですか？"
         renamed_same: "同じもの：「%old%」を選んだ人は全員「%new%」になります"
         renamed_another: "新しい選択肢：選んだ人は「%old%」のままで、ほかの人はもう「%old%」を選べません"
+        renamed_choose: "どちらかを選んでください。"
         max_number: "最大の数"
-        max_number_help: "どんな数でもよい場合は空欄にしてください。すでにある回答はそのまま残ります。"
+        max_number_help: "どんな数でもよい場合は空欄にしてください。"
+        max_number_answers: "すでにある回答はそのまま残ります。"
         max_people: "何人まで書けますか？"
     pair_or_team:
         use: "誰と誰が組むかをラウンドごとに"
@@ -6529,6 +6531,7 @@ registration_question:
         too_many_people: "ここに入力できる人数を超えています。"
         person_name_too_long: "長すぎる名前があります。"
         team_name_changed: "この間にほかの人が名前を変更しました。自分の名前にする場合は、もう一度保存してください。"
+        team_name_closed: "名前はもう変更できません。"
 
 leave_part:
     title: "別の部分がまだ保存されていません"

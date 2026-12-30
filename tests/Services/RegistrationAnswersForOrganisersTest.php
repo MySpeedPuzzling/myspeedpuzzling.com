@@ -169,7 +169,7 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
 
         $this->answer($size, Cup::PARTICIPANT_IVAN, null, $chosen($options[1]));
         $this->answer($size, Cup::PARTICIPANT_DAN, null);
-        $this->answer($size, Cup::PARTICIPANT_ANNA, null, $chosen($options[1]));
+        $this->answer($size, Cup::PARTICIPANT_ANNA, null, $chosen($options[2]));
         $this->answer($size, Cup::PARTICIPANT_EVA, null, $chosen($options[0]));
         $this->answer($boxes, Cup::PARTICIPANT_IVAN, '7');
         $this->answer($boxes, Cup::PARTICIPANT_DAN, '2');
@@ -182,7 +182,7 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
         $going = $numbers[$size]->going;
         self::assertSame([$people - 2, 1, 1, $people - 4], [$going->people, $going->answered, $going->notKnownYet, $going->notAnswered]);
         self::assertSame([$options[0] => 0, $options[1] => 1], $going->byOption, 'S that nobody wants is a line too, L that is no longer offered only with somebody');
-        self::assertSame([1, [$options[0] => 0, $options[1] => 1]], [$numbers[$size]->waiting->people, $numbers[$size]->waiting->byOption]);
+        self::assertSame([1, [$options[0] => 0, $options[1] => 0, $options[2] => 1]], [$numbers[$size]->waiting->people, $numbers[$size]->waiting->byOption]);
         self::assertSame([2, 9, 1], [$numbers[$boxes]->going->answered, $numbers[$boxes]->going->sum, $numbers[$boxes]->going->aboveTheLimit]);
         self::assertSame([['yes' => 0, 'no' => 1], $people - 3], [$numbers[$dinner]->going->byOption, $numbers[$dinner]->going->notAnswered], 'No answer is not "No"');
 

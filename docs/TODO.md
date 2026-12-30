@@ -3154,12 +3154,13 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 - [ ] The organiser corrects the names of people, and a pair or team, in the sheet: today only read
 - [x] The sheet calls an option put aside "no longer offered" in its lists; an undo back to it is refused
 - [ ] After 28 February 2027: the participants sheet of online events gets the table's new ways too (an open edit comes into view and stays the only one, its reason as wide as its words, a note about a cell goes when the panel opens): `asBefore` in `ParticipantsSheetCompetition`, `sheet_grid.js` and `participants_sheet_controller.js`, `.sheet-scroller-notes` in `_core.scss`
-- [ ] The question before an option is renamed: "Please choose one." in red right under its two marks, no red frame around the name and no red line at the end of the list; "Show me" at the top of the page lands at the marks
-- [ ] The counts: an option no longer offered that only somebody on the waitlist chose stands with a 0 among those who have a place; it belongs to the waitlist's line alone
-- [ ] The counts: the number of "28 answers" bold like the others. "Answers already given stay." under the highest number only when there are answers
-- [ ] The sheet's panel: a question no longer asked stands after those still asked
+- [x] The question before an option is renamed: "Please choose one." in red right under its two marks, no red frame around the name and no red line at the end of the list; "Show me" at the top of the page lands at the marks
+- [x] The counts: an option no longer offered that only somebody on the waitlist chose stands with a 0 among those who have a place; it belongs to the waitlist's line alone
+- [x] The counts: the number of "28 answers" bold like the others. "Answers already given stay." under the highest number only when there are answers
+- [x] The sheet's panel: a question no longer asked stands after those still asked
 - [x] The counts under each question in the settings (how many of which size, how many are missing)
 - [ ] The sheet: "Not asked" as hidden words in the empty cell of a question that is not about the person
+- [x] Whoever is in a pair or team sees it on "Your registration" and changes its name
 - [ ] "Put together" for pairs and teams from the names people gave
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser

@@ -14,7 +14,7 @@
     {% if asks %}<input type="hidden" name="{{ row.children.renameOf.vars.full_name }}" value="{{ name }}">{% endif %}
     <div class="own-option-line">
         {{ form_widget(row.children.label, {attr: {
-            class: 'form-control' ~ (asks and not answer ? ' is-invalid' : ''),
+            class: 'form-control',
             'aria-label': 'registration_question.form.option'|trans,
             'aria-describedby': asks ? row.vars.id ~ '_renamed' : (chosen > 0 ? row.vars.id ~ '_chosen' : null),
             'data-action': 'keydown.enter->option-list#next',
@@ -41,6 +41,7 @@
                     checked: answer == value,
                 }, with_context: false) }}
             {% endfor %}
+            {% if not answer %}{{ include('form/_error.html.twig', {words: 'registration_question.form.renamed_choose'|trans}, with_context: false) }}{% endif %}
         </fieldset></div>
     {% endif %}
     {% do row.setRendered %}

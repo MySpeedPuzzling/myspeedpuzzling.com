@@ -98,7 +98,9 @@
                 {% set organisers %}{% if contact_url|default(null) %}<a href="{{ contact_url }}" class="link-underline text-reset"{% if contact_url starts with 'http' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'registration_answers.write_to_organisers'|trans }}</a>{% else %}{{ 'registration_answers.write_to_organisers'|trans }}{% endif %}{% endset %}
                 <div class="form-text mt-0 mb-2">{{ 'registration_question.to_add_somebody'|trans|e|replace({'%write%': organisers})|raw }}</div>
             {% endif %}
-            {% if question.asksTeamName %}
+            {% if question.asksTeamName and not field.isTeamNameOpen %}
+                {% if field.team.name %}<div class="mt-2" data-team-name>{{ ('registration_question.' ~ part ~ '.name')|trans }}: <strong>{{ field.team.name }}</strong></div>{% endif %}
+            {% elseif question.asksTeamName %}
                 {{ include('form/_label.html.twig', {words: ('registration_question.' ~ part ~ '.name')|trans, for: id ~ '-name'}, with_context: false) }}
                 {{ _self.team_name(field, name, id, null) }}
                 <div class="form-text">{{ ('registration_question.' ~ part ~ '.name_is_public')|trans }}</div>

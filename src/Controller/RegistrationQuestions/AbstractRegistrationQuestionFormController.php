@@ -40,6 +40,11 @@ abstract class AbstractRegistrationQuestionFormController extends AbstractRegist
         // Nobody chooses a round here: everybody is asked - a question that is about some rounds already still says so
         $rounds = $event->registrationByRound || $data->onlyChosenRounds ? $this->getRegistrationRounds->ofCompetition($event->id) : [];
 
+        // With one round everybody is in it: nothing to choose
+        if (count($rounds) === 1 && $data->onlyChosenRounds === false) {
+            $rounds = [];
+        }
+
         return $this->createForm(RegistrationQuestionFormType::class, $data, [
             'is_new' => $isNew,
             'is_ready_made' => $data->preset !== null,
@@ -64,8 +69,9 @@ abstract class AbstractRegistrationQuestionFormController extends AbstractRegist
                 RegistrationQuestionProblem::AsksNothing => 'asksPeople',
                 RegistrationQuestionProblem::PeopleOutOfRange => 'maxPeople',
                 RegistrationQuestionProblem::TooFewOptions, RegistrationQuestionProblem::TooManyOptions, RegistrationQuestionProblem::OptionTooLong,
-                RegistrationQuestionProblem::OptionTwice, RegistrationQuestionProblem::ChosenOptionRenamed => 'options',
+                RegistrationQuestionProblem::OptionTwice => 'options',
                 RegistrationQuestionProblem::NumberLimitOutOfRange => 'maxNumber',
+                // A renamed option is asked about in its own line, the form says so on top
                 default => null,
             };
             $error = new FormError($this->translator->trans('registration_question.problem.' . $problem->value, ['%limit%' => match ($problem) {

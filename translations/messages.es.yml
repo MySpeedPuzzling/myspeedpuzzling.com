@@ -6373,8 +6373,10 @@ registration_question:
         renamed: "{1}1 persona eligió «%old%». ¿Qué significa «%new%»?|[0,Inf[%count% personas eligieron «%old%». ¿Qué significa «%new%»?"
         renamed_same: "Lo mismo: quienes eligieron «%old%» ahora tienen «%new%»"
         renamed_another: "Una opción nueva: se quedan con «%old%» y nadie más puede elegir «%old%»"
+        renamed_choose: "Elige una de las dos."
         max_number: "Número más alto"
-        max_number_help: "Déjalo vacío si vale cualquier número. Las respuestas que ya tienes se quedan."
+        max_number_help: "Déjalo vacío si vale cualquier número."
+        max_number_answers: "Las respuestas que ya tienes se quedan."
         max_people: "¿Cuántas personas pueden nombrar?"
     pair_or_team:
         use: "Quién compite con quién, en cada ronda"
@@ -6540,6 +6542,7 @@ registration_question:
         too_many_people: "Son más personas de las que se pueden nombrar aquí."
         person_name_too_long: "Uno de los nombres es demasiado largo."
         team_name_changed: "Alguien cambió este nombre mientras tanto. Guarda otra vez para usar el tuyo."
+        team_name_closed: "El nombre ya no se puede cambiar."
 
 leave_part:
     title: "Otra parte aún no está guardada"

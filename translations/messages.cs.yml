@@ -6452,8 +6452,10 @@ registration_question:
         renamed: "{1}„%old%“ si vybral 1 člověk. Co znamená „%new%“?|[2,4]„%old%“ si vybrali %count% lidé. Co znamená „%new%“?|[0,Inf[„%old%“ si vybralo %count% lidí. Co znamená „%new%“?"
         renamed_same: "Totéž: všichni, kdo si vybrali „%old%“, teď mají „%new%“"
         renamed_another: "Novou možnost: jim zůstane „%old%“ a nikdo další si „%old%“ už nevybere"
+        renamed_choose: "Vyber prosím jednu možnost."
         max_number: "Nejvyšší číslo"
-        max_number_help: "Nech prázdné, pokud je v pořádku jakékoli číslo. Odpovědi, které už máš, zůstanou."
+        max_number_help: "Nech prázdné, pokud je v pořádku jakékoli číslo."
+        max_number_answers: "Odpovědi, které už máš, zůstanou."
         max_people: "Kolik lidí můžou uvést?"
     pair_or_team:
         use: "Kdo s kým skládá, pro každé kolo"
@@ -6619,6 +6621,7 @@ registration_question:
         too_many_people: "Tolik lidí tu uvést nejde."
         person_name_too_long: "Jedno ze jmen je moc dlouhé."
         team_name_changed: "Název mezitím změnil někdo jiný. Ulož znovu, pokud má platit ten tvůj."
+        team_name_closed: "Název už nejde změnit."
 
 leave_part:
     title: "Jiná část ještě není uložená"

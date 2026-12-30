@@ -83,6 +83,12 @@ readonly final class RegistrationQuestionField
         return $most <= self::MOST_PEOPLE_AT_ONCE ? max($most, 1) : max(self::MOST_PEOPLE_AT_ONCE, count($this->answer->people));
     }
 
+    /** Whether the name of the pair or team they are in is theirs to change */
+    public function isTeamNameOpen(): bool
+    {
+        return $this->team !== null && $this->team->isNameOpen && $this->asked->question->asksTeamName;
+    }
+
     /**
      * The places in their pair or team nobody has yet
      *

@@ -108,7 +108,8 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   content is "not known yet" (`RegistrationOwnAnswer`: `isEmpty()` = no row, `isOpen()` = either of the two): a reader tells the three states apart.
   "Pair or team" never has to be answered, a question whose rounds are gone asks nobody. Only the person and the organisers may see an answer:
   a new reader goes into `RegistrationAnswersCoverageTest` with its reason. A named person's account is never kept across a block, and the page never says so: the suggestions still offer them, leaving them out would tell (the doc). A new way to change a person's row takes them along
-  (`CompetitionParticipant::takeOwnAnswersOf()`).
+  (`CompetitionParticipant::takeOwnAnswersOf()`). Names people gave stay with the writer and the organisers (`NamedPuzzlersCanaryTest`). In a pair or team already = nothing is asked; its name is
+  changed on the team itself, by anybody in it, until the round begins or it has a result (`renameTeam()`).
   Every form shows them by `RegistrationQuestionForm` + `_registration_questions.html.twig` and catches `RegistrationAnswersMissing` with
   `messages()` (its `refusals` alone leave the own questions out). A field always sends `own[<id>][asked]`. A refused form, an expired token
   too, answers 422 with everything typed. What the page and the handler ask is one rule, `RegistrationQuestion::isAsked()`.

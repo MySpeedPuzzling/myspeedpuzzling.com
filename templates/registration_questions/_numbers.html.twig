@@ -17,7 +17,7 @@
             <li>{{ words }} <strong>{{ people }}</strong></li>
         {% endfor %}
     {% elseif counts.answered > 0 %}
-        <li>{{ 'registration_question.settings.answers'|trans({'%count%': counts.answered}) }}</li>
+        <li>{{ 'registration_question.settings.answers'|trans({'%count%': counts.answered})|e|replace({(counts.answered): '<strong>' ~ counts.answered ~ '</strong>'})|raw }}</li>
         {% if question.kind.value == 'number' %}<li>{{ 'registration_question.settings.together'|trans }} <strong>{{ counts.sum }}</strong></li>{% endif %}
     {% endif %}
     {% if counts.aboveTheLimit > 0 %}<li>{{ 'registration_question.settings.above_the_limit'|trans({'%limit%': question.maxNumber}) }} <strong>{{ counts.aboveTheLimit }}</strong></li>{% endif %}

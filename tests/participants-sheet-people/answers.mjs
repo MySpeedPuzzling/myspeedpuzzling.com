@@ -131,4 +131,12 @@ export default function (test) {
         editor().open('p-kim');
         assert.deepEqual([...document.querySelectorAll('.sheet-person-answers dd')].map((line) => line.textContent), ['M <b>', 'Yes']);
     });
+
+    test('the editor: what is asked first, then what was asked once', async () => {
+        const state = asked();
+        state.competition.questions.reverse();
+        const { editor } = await setup({ state });
+        editor().open('p-kim');
+        assert.deepEqual([...document.querySelectorAll('.sheet-person-answers dd')].map((line) => line.textContent), ['M <b>', 'Yes']);
+    });
 }

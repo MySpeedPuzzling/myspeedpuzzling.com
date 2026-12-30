@@ -41,8 +41,8 @@ readonly final class AddFormWhoSees
     public const string INPUT = 'puzzle_for';
     public const string EVERYBODY = 'everybody';
     public const string ONLY_ME = 'me';
-    /** The form sent again with another name: the first puzzle still lies there, the collection's box shows the way to it, once */
     private const string NO_RESULT = 'add_form_who.no_result';
+    /** The form sent again with another name: the first puzzle still lies there, the collection's box shows the way to it, once */
     public const string STILL_THERE_FLASH = 'add_form_who.still_there';
 
     public function __construct(

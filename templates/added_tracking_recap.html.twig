@@ -11,7 +11,7 @@
 
     <div class="rp-saved my-4">
         {{ include('result_page/_next.html.twig', {result: tracked_puzzle, shows_all: true, can_edit: false}, with_context = false) }}
-        {{ include('puzzle/_improvement_hint.html.twig', {hint: barcode_hint, puzzle_id: tracked_puzzle.puzzleId, puzzle_name: tracked_puzzle.puzzleName}, with_context = false) }}
+        {{ include('puzzle/_improvement_hint.html.twig', {hint: barcode_hint, puzzle_id: tracked_puzzle.puzzleId, puzzle_name: tracked_puzzle.puzzleName, page: app.request.pathInfo}, with_context = false) }}
     </div>
 
     {# The same order as added_time_recap: actions, then the progress card (xp-system: launch ready or admin) #}

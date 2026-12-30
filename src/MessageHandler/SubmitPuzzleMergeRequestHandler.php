@@ -12,7 +12,9 @@ use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Value\Ean;
 use SpeedPuzzling\Web\Value\LanguageTag;
+use SpeedPuzzling\Web\Exceptions\InvalidEan;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzlesReportedAsTheSameAlready;
@@ -38,6 +40,7 @@ readonly final class SubmitPuzzleMergeRequestHandler
      * @throws PuzzleNotFound
      * @throws PuzzleIsStillSecret
      * @throws PuzzlesReportedAsTheSameAlready
+     * @throws InvalidEan
      */
     public function __invoke(SubmitPuzzleMergeRequest $message): void
     {
@@ -82,6 +85,8 @@ readonly final class SubmitPuzzleMergeRequestHandler
             submittedAt: $now,
             reportedDuplicatePuzzleIds: $allPuzzleIds,
             reportedNameLanguages: self::reportedNameLanguages($message->reportedNameLanguages, $allPuzzleIds),
+            // As the puzzles store theirs
+            scannedEan: $message->scannedEan !== null ? Ean::from($message->scannedEan)->normalized() : null,
         );
 
         $this->entityManager->persist($mergeRequest);

@@ -11,7 +11,7 @@
         the page may lead to the puzzle
       - link (bool, optional, default true): false where a tap must not lead away (over a message being written)
       - href (optional): the puzzle's page is the default; the whole row opens it. frame (optional, default _top): `modal-frame`
-        when it opens in a window
+        when it opens in a window; waiting (optional): the id of the <template> that is this window (docs/design-system/windows.md)
       - opens_card (null|string, optional): what puzzle_card() printed - the whole row opens the puzzle's card instead
         (docs/features/puzzle-card.md); a list that says nothing opens the page
       - result_id (null|string, optional, with opens_card and number): the row is this one result. The same split as on Results:
@@ -42,7 +42,7 @@
     <div class="puzzle-row-body{{ note|default(null) ? ' puzzle-row-noted' }}">
         <div class="puzzle-row-head">
             {% if linked and (link ?? true) -%}
-                <a class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %} data-turbo-frame="{{ frame|default('_top') }}" href="{{ puzzle_url }}"{{ opens_card|default('')|raw }} title="{{ name }}">{{ lead|default('') }}{{ name }}</a>
+                <a class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %} data-turbo-frame="{{ frame|default('_top') }}"{% if waiting|default(null) %} data-window-waiting="{{ waiting }}"{% endif %} href="{{ puzzle_url }}"{{ opens_card|default('')|raw }} title="{{ name }}">{{ lead|default('') }}{{ name }}</a>
             {%- else -%}
                 <span class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %} title="{{ name }}">{{ lead|default('') }}{{ name }}</span>
             {%- endif %}

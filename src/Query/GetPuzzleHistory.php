@@ -12,6 +12,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PuzzleHistoryChange;
 use SpeedPuzzling\Web\Results\PuzzleHistoryEntry;
 use SpeedPuzzling\Web\Results\PuzzleHistoryPuzzle;
+use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\ProposedPicturePlace;
 use SpeedPuzzling\Web\Value\PuzzleHistoryEntryKind;
 use SpeedPuzzling\Web\Value\PuzzleReportOutdatedReason;
@@ -363,6 +364,7 @@ SQL;
                     previousImage: self::replacedPicture('image', $survivorChanges),
                     previousBoxImage: self::replacedPicture('boxImage', $survivorChanges),
                     previousBoxAddedById: $mergedAway ? null : $boxAddedById,
+                    joinedByAdder: $row['source'] === MergeDecisionSource::JustAdded->value,
                 );
 
             case 'merge_request_rejected':

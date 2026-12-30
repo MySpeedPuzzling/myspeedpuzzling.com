@@ -1,0 +1,13 @@
+{#
+    A round's name on the organisers' pages: the dot and the dark words of the event's page (event_parts/_round_dot.html.twig)
+    in the size of the line or heading it stands in. The name is always the one that was typed or stored, never translated.
+    Until March 2027 the pages of online events and the Results desk, which share _round_head.html.twig, keep the small square
+    (docs/TODO.md): the first branch and .mng-round-name go then.
+    Styles: .ev-round-name--inherit (assets/styles/_event-rounds.scss).
+    Variables: round ({name, color}), attributes (optional, {name: value})
+#}
+{% if online_event_page_or_desk(app.request.attributes.get('_canonical_route') ?? app.request.attributes.get('_route') ?? '') -%}
+    <span class="mng-round-name" style="--round-color: {{ round.color }}">{{ round.name }}</span>
+{%- else -%}
+    <span class="ev-round-name ev-round-name--inherit"{% for name, value in attributes|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ include('event_parts/_round_dot.html.twig', {round: {name: round.name, color: round.color}}, with_context = false) }}</span>
+{%- endif -%}

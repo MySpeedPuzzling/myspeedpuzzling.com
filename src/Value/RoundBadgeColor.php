@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * The colours a competition round is shown in - its name pill on event, edition and round result pages and its
- * filter chip in the participants list, so one round looks the same everywhere.
+ * The colour of a competition round: a dot before its name on event, edition and round result pages, in lists, menus and
+ * filters, so one round looks the same everywhere (RoundColourGuardTest: never a ground for words there).
  *
  * - Background: the organiser's colour, else a distinct palette colour by the round's position in the schedule.
  *   The round form pre-fills #fe696a, so that value says nothing about the round and counts as "not chosen" -
  *   otherwise every round of most events would share it.
- * - Text: black or white, whichever reads better on the background by APCA (the larger absolute lightness contrast
+ * - Text, for the displays on a wall, which still write on the colour (docs/TODO.md): black or white, whichever reads better on the background by APCA (the larger absolute lightness contrast
  *   Lc, SAPC/APCA 0.0.98G-4g). Not WCAG 2's luminance ratio: it picks black on saturated mid-tones like #3d6cf2,
  *   where white is clearly more legible. Never the organiser's text colour: production had white on #ffc107. The
  *   round form no longer asks for one; `competition_round.badge_text_color` only keeps what textForChosen() gives
@@ -20,8 +20,8 @@ namespace SpeedPuzzling\Web\Value;
  *   2026-10 the green and orange were lightened (#3cb44b, #f58231 had Lc 57 / 55) and the blue, brown, olive and teal
  *   darkened a little (#0082c8, #aa6e28, #808000, #469990 had 4.2-3.4:1 with white).
  *
- * assets/round_badge_color.js does the same for the round form's live preview - keep the two in step
- * (RoundBadgeColorParityTest runs both).
+ * assets/round_badge_color.js finds the organiser's colour the same way for the live preview in the round's form - keep the two
+ * in step (RoundBadgeColorParityTest runs both).
  */
 final class RoundBadgeColor
 {

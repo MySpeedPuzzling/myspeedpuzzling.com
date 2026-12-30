@@ -62,6 +62,15 @@ solo time at that piece count) get the big picture in its own light ([glow](card
   else that is tapped, and only for these names and the quiet "Team page" right under them: not for buttons, switches, choices or
   rows that are tapped as a whole.
 
+## Two puzzles to compare
+
+`puzzle/_two_puzzles.html.twig`, in "The same puzzle twice" after a scanned barcode: which one it is ("On this page", "Has this barcode"), the whole
+picture, the whole name, "500 pieces · Brand". Pictures (144 to 200 px high), names and facts stand at the same height, so a difference is easy to see.
+
+- Two columns while each has room for 8 rem of text, else one under the other: the words over the pictures stay true.
+- No picture, or one still kept secret: our puzzle icon and "No picture yet", never the colourful placeholder.
+- Nothing is cut or turned: a long name wraps, a picture on its side is shown as it is.
+
 ## The player card
 
 "The Player Card Rule". What a tap on a player shows: what you share ("23 puzzles you've both solved") and shortcuts, never best times side by
@@ -73,6 +82,18 @@ side. The name links to the profile. The rating page shows the rating and its hi
 - The small info sign in the prediction's corner says that a tap opens what it rests on. It stands only where one does, and is part of that button.
 - **Charts** keep the look they have (`PuzzleTimesChart`): you in red with the word "You", first tries blue, repeats light coral, the
   median a dashed line. What all charts have in common: [charts.md](charts.md).
+
+## A round of an event
+
+A dot of the round's colour, then its name in dark words. The colour is never a ground for words
+(`tests/RoundColourGuardTest.php` names every file that paints with it).
+
+- `event_parts/_round_name.html.twig`: the name is a heading (the rounds of an event, its latest results, a round's page).
+- `event_parts/_round_dot.html.twig`: one line among others (a menu, a filter, the people of an event).
+- `event_manage/_round_name.html.twig`: the organisers' pages, the same dot, the name as big as the row or heading it stands in.
+  Only the pages of online events and the Results desk keep a small square until March 2027 (`.mng-round-name`).
+
+Why: [decisions](decisions/puzzles-and-results.md#a-rounds-colour-a-dot-never-a-box-rpl-filters-and-lists-25-december-live-the-name-30-december-being-built).
 
 ## Places to go on to
 

@@ -29,4 +29,12 @@ readonly final class OtherPuzzlesWithBarcode
             static fn (PuzzleOverview $puzzle): bool => $puzzle->puzzleId !== strtolower($puzzleId),
         ));
     }
+
+    /**
+     * The one of them the player said it is - null when the barcode is not on it (any more), or it is not for everybody to see.
+     */
+    public function one(string $puzzleId, string $ean, string $otherPuzzleId): null|PuzzleOverview
+    {
+        return array_find($this->than($puzzleId, $ean), static fn (PuzzleOverview $puzzle): bool => $puzzle->puzzleId === strtolower($otherPuzzleId));
+    }
 }

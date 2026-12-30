@@ -17,7 +17,9 @@ request moves its item from here to the version's lines below when it merges; a 
 - **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
   there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
   else the bar flashes; it stays in forms and for number pads, which close in no other way. Pictures to Jan first
-- **Later:** a scanner that reads several codes in a row inside the apps
+- **To try first, then decided:** a window opens and the whole screen gets dark as one piece, the app's own bars too, in place of page and
+  bars one after the other *(both)* (`onepiece`, Jan's pick)
+- **Later:** a scanner that reads several codes in a row inside the apps; "Add" comes up from the bottom, over the page *(both)*
 
 ## 1.5.0 - planned for January 2027, both stores
 
@@ -60,6 +62,8 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
 - The bundled path configuration knows the page that puts an account's old e-mail address back (`/undo-email-change/…`): its
   address carries a secret, so a long press offers no sharing. A copy of the server's as well *(both)* -
   [email-change-notice.md](../auth-hardening/email-change-notice.md)
+- The bundled path configuration knows the window "The same puzzle twice" after a scanned barcode: it opens as a sheet. A copy of the
+  server's as well *(both)* - [puzzles-needing-improvement.md](../puzzles-needing-improvement.md) "Is it the same puzzle?"
 - The windows of a choice list, a date and a time in the light look: the chosen dot in our coral instead of Android's green, and
   the buttons "Clear", "Cancel" and "Set" in the darker coral of the website's words *(Android)* - [dark-mode.md](dark-mode.md)
   "Android's own windows"
@@ -94,6 +98,8 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
   [links-and-quick-actions.md](links-and-quick-actions.md)
 - A tap on the top bar or the clock while a card is open no longer scrolls the page behind it: the place in the list was lost *(iOS)* -
   [native-chrome.md](native-chrome.md) "Back closes what is open"
+- "Puzzle database" instead of "Puzzle catalogue" for the notification channel, in six languages, as the website calls the place. Its id
+  stays, so everybody keeps their own settings of the channel *(Android)* - [push-notifications.md](push-notifications.md)
 - French says "vous" in the last texts that still said "tu": the widgets and the messages of a purchase that failed *(both)*
 
 ## 1.4.0 - public 2026-12-29 in both stores: App Store build 1842, Google Play build 2158

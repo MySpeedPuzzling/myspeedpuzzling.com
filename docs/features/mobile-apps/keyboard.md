@@ -448,7 +448,7 @@ its note textarea). Not walked on a simulator.
 ## 2026-12-22: the scanner's not-found sheet above the keyboard (iOS)
 
 Reported by the same player with a video (iPhone app 1.3.0): scanner → a code the catalogue does not know → "Puzzle not
-found" → "Find it in the catalogue". The keyboard covered the search field and its results, so the name was typed blind;
+found" → "Find it in the puzzle database". The keyboard covered the search field and its results, so the name was typed blind;
 only now and then did iOS pan the page far enough to show it.
 
 **Why the two fixes above missed it.** The multiscan tray's sheets (`.multiscan-sheet` in `_multiscan.scss`: the

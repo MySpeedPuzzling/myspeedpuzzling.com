@@ -236,19 +236,20 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 | a button or an action | round buttons, registration, delete, Undo or ask, the list behind ⋯, show more, back to top | [Buttons and what they do](decisions/controls-and-forms.md#buttons-and-what-they-do) |
 | a choice | switch, marks or boxes, option cards, a league's divisions, the chosen line, tabs, a tab's shortcuts | [One of several](decisions/controls-and-forms.md#one-of-several) |
 | filters and search | pills, the sheet, how many in sight, remembered filters, the search while you type | [Filters](decisions/controls-and-forms.md#filters) |
-| a form | fields, no empty line, star or "optional", the end, the event wizard's bar, Cancel, the add form, the day it starts with, quiet ways out | [Forms](decisions/controls-and-forms.md#forms) |
+| a form | fields, no empty line, star or "optional", the end, the event wizard's bar, "Is it one of these?", Cancel, the add form, the day it starts with, quiet ways out | [Forms](decisions/controls-and-forms.md#forms) |
 | a window, a title, the name in the apps' bar, a fold, the keyboard ring, getting ready for an online round | the same | [Windows and the page around them](decisions/controls-and-forms.md#windows-and-the-page-around-them) |
 | something the site says | messages, notices, an e-mail that came back, the code to confirm an address, the line in a chat, labels | [What the site tells you](decisions/messages-and-states.md#what-the-site-tells-you) |
 | an empty, waiting or failed place | nothing here, one-message pages, loading, progress | [When there is nothing](decisions/messages-and-states.md#when-there-is-nothing-or-not-yet) |
 | something for members, somebody hidden | the glass, lending without a membership, the trial, private players | [What is locked](decisions/messages-and-states.md#what-is-locked-and-who-is-hidden) |
 | an icon, a face, a flag | our set, new signs, one icon with two meanings, private player, no photo, the Master sign | [Icons](decisions/icons-colours-words.md#icons) |
 | a colour, a shadow, a link | the four shared colours, names by job, white on coral, the iPhone's tab bar, shadows, links | [Colours](decisions/icons-colours-words.md#colours) |
-| words, dates, numbers | capitals, tone, dates, "Add a time", "Follow", thousands, prices, countries, round names, net amounts on the Revenue page | [Words and numbers](decisions/icons-colours-words.md#words-and-numbers) |
+| words, dates, numbers | capitals, tone, what is an event, a series, an organization and a league, dates, "Add a time", "Follow", thousands, prices, countries, round names, net amounts on the Revenue page | [Words and numbers](decisions/icons-colours-words.md#words-and-numbers) |
 
 ## Not decided yet
 
 These keep today's look. They are no example for anything new.
 
-- the menu, the Me page, the bar at the bottom (which tabs; its colours on the iPhone are decided: `iosbar`) and the bar at the top
-- the order of the profile (`prof`)
-- what comes first in a result (`lvlq`)
+- how "Add event" explains an event, a series and a league (`kinds`)
+
+A picked look counts for the same thing on every page, also where the question did not name it. A place that still has the old look
+is a gap, not an exception, unless its reason is written down.

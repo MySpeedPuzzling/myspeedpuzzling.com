@@ -162,6 +162,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** Details saying "barcode missing" from outside; asking only people who have the box, and once more after a saved
   result; both together.
 
+### "Yes, the same": two puzzles and Send (30 December, decided by Jan, the coordinator and the designer)
+
+- **What:** after a scanned barcode that another puzzle has, "Yes, the same" opens a short window: both puzzles beside each other, one sentence,
+  "Send". The player who has just added the puzzle sees no window: the two are one at once, and a message says so.
+- **The problem:** the long form "Report duplicate" opened there, with a picker, languages and tabs, though both puzzles were known already.
+- **Why this one:** Jan (merged at once only where nobody can lose anything, else a moderator); ours: the pictures side by side tell at once
+  whether it was the wrong box, the last check before a moderator spends time on it. "On this page" and "Has this barcode" are true also when
+  one stands under the other, and for somebody who listens. An × without Cancel: nothing is written there that could be lost. "It is one
+  puzzle now" also explains why the name and the picture changed; "Joined" alone sounds as if the player had joined something. No question
+  before joining: the card has just asked it.
+- **Turned down:** a tick for each difference (the moderator does that), names cut to two lines (the end often says which edition it is), the
+  colourful placeholder for a missing picture (beside a real one it looks like another puzzle).
+
 ### A puzzle with one to four times (`few`, 26 December, live)
 
 - **What:** only the times. No median, average, filters or chart until there are five.
@@ -879,11 +892,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours: Share is the one button whose sign everybody knows. **Turned down:** Share always without its word (it
   often fits); a bell without "Follow series" (it looks like notifications).
 
-### Rounds above an event's participants (`rpl`, 25 December, live)
+### A round's colour: a dot, never a box (`rpl`, filters and lists 25 December, live; the name 30 December, being built)
 
-- **What:** the normal filter pills, with a small dot in the round's colour.
-- **Why this one:** ours. The coloured buttons looked like no other filter, and nothing said how to get back to everybody.
-  **Lost:** the big colour; many rounds slide.
+- **What:** wherever players see a round it is a small dot of its colour and its name in dark words (light in the dark look). In
+  the filters above an event's participants, in lists and menus the dot stands in the line. Where the name is a heading (the
+  rounds of an event, its latest results, the title of a round's page, the preview in the round's form) the name is bigger
+  than what stands under it, in the weight of every heading (500), and a long one goes on under the name, not under the dot (in the menu "All rounds" too).
+- **The problem:** the coloured buttons looked like no other filter, and nothing said how to get back to everybody. The name of a
+  round kept its solid box after that: nine rounds were nine boxes in nine loud colours, black words on some and white on others.
+- **Why this one:** ours. The colour only tells rounds apart, a dot is enough for it; the name is what people read. The dot has a
+  thin edge in the colour of the words: yellow and white are seen on white, black in the dark look.
+- **Lost:** the big colour. Rounds were found by it while scrolling, now by the size of the name and by the date tile.
+  Many rounds slide in the filters.
+- **Turned down:** the box in paler colours (still a box, and an organiser's own colour would not be theirs any more); a coloured
+  line at the left of the round (a second mark beside the date tile).
+- **The organisers' pages** had a small square before the same dark words, a third look for one thing: they have the dot too.
+- **Not yet:** the square on the pages of online events and the Results desk, the badge on the displays of an event, after February ([TODO](../../TODO.md)).
 
 ### Insights: the questions at the top (`insq`, 25 December, live)
 

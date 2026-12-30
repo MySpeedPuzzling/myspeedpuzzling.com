@@ -24,12 +24,10 @@ final class LabelGuardTest extends TestCase
     private const string COUNT = 'a number on a button or beside the word it counts';
     private const string EXAMPLE = 'a picture that shows how to do it right: wrong, all right, perfect';
     private const string LEVEL = 'a level of difficulty or skill in its own colour';
-    private const string ROUND = 'a round in the colour its organiser chose';
 
     /** @var array<string, array{int, string}> template => [how many, why it is not a label] */
     private const array NOT_A_LABEL = [
         'borrow_requests/_ask_sheet_chip.html.twig' => [1, 'a chosen puzzle that is moved or taken out'],
-        'competition/_round_badge_field.html.twig' => [1, self::ROUND],
         'competitor_page/_round.html.twig' => [4, 'the state of a round, changed by the live page'],
         'gallery/select.html.twig' => [1, self::COUNT],
         'messaging/_conversation_list_item.html.twig' => [1, 'the dot of an unread conversation'],
@@ -117,5 +115,17 @@ final class LabelGuardTest extends TestCase
         self::assertSame([], array_diff_assoc($allowed, $badges), 'Not there any more: take it off NOT_A_LABEL.');
         self::assertSame([], array_diff_key($classes, self::OWN_CLASSES), 'A pill with a class of its own: _label.html.twig, or OWN_CLASSES with what it is.');
         self::assertSame([], array_diff_key(self::OWN_CLASSES, $classes), 'Not there any more: take it off OWN_CLASSES.');
+    }
+
+    /** A row built in PHP renders the shared part too: "live" in the list of events stayed a green box, no template had it */
+    public function testPhpBuildsNoPillOfItsOwn(): void
+    {
+        $found = [];
+
+        foreach (new Finder()->files()->in(__DIR__ . '/../src')->name('*.php')->contains('/class=\\\\?"(?:badge|label-pill)\\b/')->sortByName() as $file) {
+            $found[] = $file->getRelativePathname();
+        }
+
+        self::assertSame([], $found, 'Render _label.html.twig, as CompetitionChoicesBuilder does');
     }
 }

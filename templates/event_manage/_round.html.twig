@@ -25,7 +25,7 @@
     {{ include('organizer/_day.html.twig', {day: item.day, today: item.today, year: item.otherYear, week: not item.round.dayKnown}, with_context: false) }}
     <div class="mng-row-main">
         <div class="mng-row-title">
-            <span class="mng-round-name" data-round-badge style="--round-color: {{ round.color }}">{{ round.name }}</span>
+            {{ include('event_manage/_round_name.html.twig', {round: round, attributes: {'data-round-badge': ''}}, with_context = false) }}
             {% if item.today and state not in ['published', 'incomplete'] %}{{ include('_label.html.twig', {icon: 'cal', label: 'organizer.today'|trans, class: 'mng-below-lg'}, with_context = false) }}{% endif %}
         </div>
         <ul class="mng-facts mng-facts--small">

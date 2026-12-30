@@ -14,7 +14,8 @@ namespace SpeedPuzzling\Web\Services\Karma;
  * - an approved change request → its reporter (an EAN linked by a scan approves itself - it counts too) - except the
  *   image pipeline's (source = image_pipeline): a machine's proposal filed in the reviewer player's name, no person's
  *   contribution, so no proposer karma (the moderator deciding it earns the decision as for any request)
- * - an approved merge request → its reporter
+ * - an approved merge request → its reporter - except a puzzle they had just added themselves and joined at once after a
+ *   scanned barcode (MergeDecisionSource::JustAdded)
  * - an approved puzzle with an EAN → whoever added it, unless it is a copy: of the puzzles a merge joined, only the
  *   earliest added one keeps the credit (merged-away puzzles are known from puzzle_merge_audit, followed through
  *   later merges; before the audit existed the survivor's own adder keeps it). The later copies are listed in
@@ -252,7 +253,10 @@ karma_items AS (
     FROM puzzle_merge_request q
     LEFT JOIN puzzle_redirect rd ON rd.old_puzzle_id = q.survivor_puzzle_id
     LEFT JOIN puzzle p ON p.id = COALESCE(rd.survivor_puzzle_id, q.survivor_puzzle_id)
+    -- a puzzle the player had just added and joined with the older one themselves: a mistake taken back, no work for others
+    LEFT JOIN puzzle_merge_audit own_mistake ON own_mistake.merge_request_id = q.id AND own_mistake.decision_source = 'just_added'
     WHERE q.status = 'approved'
+      AND own_mistake.id IS NULL
       AND q.reporter_id IS NOT NULL
       {$mergeReporterFilter}
     UNION ALL

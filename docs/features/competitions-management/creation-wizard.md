@@ -126,6 +126,28 @@ put them into the series. Now:
   edit form returns to its series (or a valid `?return=`).
 - Events that exist already: "Add existing events" on the series page (organizations README "Moving a one-time event").
 
+## The same event twice (2026-12-30)
+
+"Is it one of these?" under the day on Basics (one round, several rounds and the calendar path): up to three events that may
+be the one being added, each with its page in a new tab. Only said - nothing is asked, Continue goes on.
+
+- **When**: `same_event_controller.js` asks `event_wizard_same` (`EventWizardSameEventController`, a part of the page, 204 =
+  nothing) once name, day and country (or online) are there - when a field is left, never while typing. The newest question
+  counts; slow, failed or without JavaScript = nothing is said.
+- **Among what** (`GetSameEventCandidates`): events that start within 3 days of the day (or a short one running on it) in the same
+  country, or both online; and **series without a single date** of the same country or none - a yearly championship was added
+  as one, and a rule by the day never finds it. Public ones and what the person may edit ("Not public yet"); never a rejected
+  one, never a draft of somebody else, never the draft being filled in.
+- **What fits** (`SameEventRule`, the one list of words that do not count is there): at least half of the name's own words, whole;
+  with two places that share no word, two own words; a name of common words only needs the same day and a word of the
+  place; what the person may edit only on the same day with the same full name; a series without a date every own word.
+  Narrow on purpose: a word or the country alone took nearly every event of a busy weekend for the same one, and a hint
+  that is mostly wrong is skipped by everybody. We cannot say how many doubles it misses.
+- A series the person may edit leads to "Add a date" (its next dates) instead of its page.
+- Not in the series and league wizards (their Basics have no day), not in the APIs. "An event that already happened" keeps
+  its own, wider question before it creates anything (Backfill below).
+- Tests: `SameEventRuleTest`, `EventWizardSameEventTest`, `SameEventScriptTest`, `DraftCanaryTest`.
+
 ## Each date's rounds (series, 2026-12-13)
 
 Organiser feedback (a national association's weekly virtual events, often an individual round in the morning and a pairs

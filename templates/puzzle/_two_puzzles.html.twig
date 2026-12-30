@@ -1,0 +1,22 @@
+{#
+    Two puzzles beside each other, to be compared: which one it is, the whole picture, the whole name, "500 pieces · Brand"
+    (docs/design-system/puzzles-and-results.md). Their pictures, names and facts stand at the same height; without room for
+    8 rem of text each, one stands under the other.
+
+    Inputs: puzzles - two of {which: the words over the picture, name, pieces, brand, image (null|string: a picture kept secret
+    comes as null)}
+#}
+<div class="two-puzzles">
+    {% for one in puzzles %}
+        <div class="two-puzzles-one">
+            <p class="two-puzzles-which">{{ one.which }}</p>
+            {% if one.image is not null %}
+                <img src="{{ one.image|puzzle_image('puzzle_medium') }}" alt="">
+            {% else %}
+                <div class="two-puzzles-none">{{ own_icon('puzzle', 'line') }}<span>{{ 'puzzle_report.same_puzzle.no_picture'|trans }}</span></div>
+            {% endif %}
+            <p class="two-puzzles-name">{{ one.name }}</p>
+            <p class="two-puzzles-facts facts-line facts-line--auto"><span>{{ 'pieces_count'|trans({'%count%': one.pieces})|raw }}</span> <span>{{ one.brand }}</span></p>
+        </div>
+    {% endfor %}
+</div>

@@ -25,6 +25,19 @@ readonly final class LoanNames
     }
 
     /**
+     * The note of a loan (`lp`): for the player whose list it is and for the other side of that loan, nobody else. Binds :viewerId
+     * when it asks for the other side
+     */
+    public static function sqlNote(string $otherSide, bool $toThemselves, null|string $viewerId): string
+    {
+        return match (true) {
+            $toThemselves => 'lp.notes',
+            $viewerId === null => 'NULL::text',
+            default => "CASE WHEN {$otherSide} = :viewerId THEN lp.notes END",
+        };
+    }
+
+    /**
      * For the ON of the LEFT JOIN that brings the person (leading " AND"): somebody the viewer may not see is not joined at all, so
      * neither their id nor their picture comes along
      */

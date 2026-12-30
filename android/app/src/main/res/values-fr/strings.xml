@@ -9,7 +9,7 @@
     <string name="push_channel_marketplace">Marché et prêts</string>
     <string name="push_channel_together">Puzzler ensemble</string>
     <string name="push_channel_events">Événements et résultats</string>
-    <string name="push_channel_catalogue">Catalogue de puzzles</string>
+    <string name="push_channel_catalogue">Base de données de puzzles</string>
     <string name="push_channel_followed">Personnes que vous suivez</string>
     <string name="push_channel_messages_description">Nouveaux messages et demandes de conversation</string>
     <string name="push_channel_marketplace_description">Demandes pour vos puzzles, réponses aux vôtres, puzzles prêtés et rendus, évaluations</string>

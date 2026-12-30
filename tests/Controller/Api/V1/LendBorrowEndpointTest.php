@@ -185,6 +185,7 @@ final class LendBorrowEndpointTest extends WebTestCase
         $this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 6);
 
         $this->setLendBorrowListVisibility($browser, PlayerFixture::PLAYER_WITH_STRIPE, CollectionVisibility::Public);
+        self::getContainer()->get(Connection::class)->update('lent_puzzle', ['notes' => 'Back by spring'], ['id' => LentPuzzleFixture::LENT_06]);
 
         $this->authenticateOAuth2($browser, PlayerFixture::PLAYER_REGULAR, ['collections:read']);
         $browser->request('GET', $this->playerPath(PlayerFixture::PLAYER_WITH_STRIPE));
@@ -196,6 +197,9 @@ final class LendBorrowEndpointTest extends WebTestCase
         // a name typed by hand is the owner's alone
         $this->assertSame(['player_id' => null, 'name' => ''], $items[1]['counterparty']);
 
+        // of the notes only those of the two loans the token's player is the other side of: one lent to them, one borrowed from them
+        $this->assertSame([null, null, 'Handle with care', null, 'Back by spring', null], $this->column($items, 'notes'));
+
         // nor is somebody named whose profile is private to the token's player
         self::getContainer()->get(Connection::class)->update('player', ['is_private' => true], ['id' => PlayerFixture::PLAYER_WITH_FAVORITES]);
         $browser->request('GET', $this->playerPath(PlayerFixture::PLAYER_WITH_STRIPE));
@@ -203,7 +207,9 @@ final class LendBorrowEndpointTest extends WebTestCase
 
         $this->authenticateClientCredentials($browser, ['collections:read']);
         $browser->request('GET', $this->playerPath(PlayerFixture::PLAYER_WITH_STRIPE));
-        $this->assertSame(['player_id' => null, 'name' => ''], $this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 6)[0]['counterparty']);
+        $items = $this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 6);
+        $this->assertSame(['player_id' => null, 'name' => ''], $items[0]['counterparty']);
+        $this->assertSame([null, null, null, null, null, null], $this->column($items, 'notes'));
 
         // the owner's own token under the same address reads everybody
         $this->authenticateOAuth2($browser, PlayerFixture::PLAYER_WITH_STRIPE, ['collections:read']);
@@ -211,6 +217,8 @@ final class LendBorrowEndpointTest extends WebTestCase
         $items = $this->items($browser, PlayerFixture::PLAYER_WITH_STRIPE, 6);
         $this->assertSame(['player_id' => PlayerFixture::PLAYER_WITH_FAVORITES, 'name' => 'Michael Johnson'], $items[0]['counterparty']);
         $this->assertSame(['player_id' => null, 'name' => 'Jane Doe'], $items[1]['counterparty']);
+        $this->assertSame('For testing purposes', $items[0]['notes']);
+        $this->assertSame('Back by spring', $items[4]['notes']);
     }
 
     public function testInsightsOnAnotherPlayersList(): void

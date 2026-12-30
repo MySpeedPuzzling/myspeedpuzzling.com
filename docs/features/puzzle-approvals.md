@@ -570,7 +570,9 @@ change request is deleted outright with its reporter (`ON DELETE CASCADE`).
   The decider's id, name and code are copied in; the puzzle's name too.
 - `source` = `admin_ui` / `internal_api` (`MergeDecisionSource`; the internal API sets it for merge approve + reject and
   change request approve + reject - a change request rejected through the API before 2026-10-18 reads `admin_ui`) /
-  `automatic` (an outdated request closed by itself - `decided_by_id` null, the only rows without a decider).
+  `automatic` (an outdated request closed by itself - `decided_by_id` null, the only rows without a decider) /
+  `just_added` (a player joined a puzzle they had just added with the older one, `puzzles-needing-improvement.md` "Joined at
+  once" - no moderator decided, and it counts nowhere as a decision).
 - `note` = rejection reason / the optional note of the approve and edit forms (the internal API's `decisionNote` on an
   approval); `details` (JSON) = what changed (before/after, image choice, selected fields, merged ids, brand merge
   counts), a change request rejected through the internal API with a `decisionNote` keeps it as `details.decisionNote`

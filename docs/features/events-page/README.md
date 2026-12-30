@@ -431,7 +431,6 @@ identity - only counts ("41 going").
   events happening now.
 - Notifications for followed series (new edition, registration opens); "3 of your favourite puzzlers are going".
 - Data clean-up: duplicate and empty series, ongoing online events that are really series (`ConvertCompetitionToSeries`
-  exists), annual championships entered as separate one-time events, undated duplicate editions. Moving editions and
-  rounds and turning a series into an organization are possible since PR #252
-  ([../organizations/README.md](../organizations/README.md#restructuring-tools-and-old-urls)); moving a one-time event
-  into a series is not yet.
+  exists), undated duplicate editions. A yearly championship entered as one one-time event per year is right as it is.
+  Moving editions and rounds, turning a series into an organization and moving a one-time event into a series are
+  possible ([../organizations/README.md](../organizations/README.md#restructuring-tools-and-old-urls)).

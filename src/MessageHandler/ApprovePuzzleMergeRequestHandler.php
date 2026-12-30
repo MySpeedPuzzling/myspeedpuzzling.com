@@ -14,6 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
+use SpeedPuzzling\Web\Query\JustAddedPuzzle;
 use SpeedPuzzling\Web\Services\OutdatedPuzzleRequests;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\MergedPuzzlesInOffers;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxChangeRequests;
@@ -35,6 +36,7 @@ use SpeedPuzzling\Web\Entity\HiddenResult;
 use SpeedPuzzling\Web\Entity\PreviouslyOwnedPuzzle;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleMergeAudit;
+use SpeedPuzzling\Web\Entity\PuzzleMergeRequest;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\ListingRequestItem;
 use SpeedPuzzling\Web\Entity\ListingRequestOffer;
@@ -47,6 +49,7 @@ use SpeedPuzzling\Web\Exceptions\ManufacturerNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
+use SpeedPuzzling\Web\Exceptions\PuzzleNeedsModerator;
 use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestAlreadyReviewed;
 use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
@@ -72,6 +75,7 @@ use SpeedPuzzling\Web\Services\PuzzleMergeSnapshotBuilder;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use SpeedPuzzling\Web\Value\PuzzleQaKind;
 use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
 use SpeedPuzzling\Web\Value\NamedPuzzle;
 use SpeedPuzzling\Web\Value\PuzzleMergeNames;
@@ -114,6 +118,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
         private MergedPuzzlesInOffers $mergedPuzzlesInOffers,
         private MergedPuzzlePictures $mergedPuzzlePictures,
         private PuzzlePictureStorage $puzzlePictureStorage,
+        private JustAddedPuzzle $justAddedPuzzle,
     ) {
     }
 
@@ -127,6 +132,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
      * @throws InvalidPuzzleValues
      * @throws PuzzleIsStillSecret
      * @throws BoxPictureChangedMeanwhile
+     * @throws PuzzleNeedsModerator
      */
     public function __invoke(ApprovePuzzleMergeRequest $message): void
     {
@@ -216,6 +222,11 @@ readonly final class ApprovePuzzleMergeRequestHandler
             }
         }
 
+        // The player's own "Yes, the same": everything is locked, so what is read now stays true until the commit
+        if ($message->decisionSource === MergeDecisionSource::JustAdded) {
+            $this->assertPlayerMayJoin($mergeRequest, $survivorPuzzle, $puzzlesToMerge, $reviewer);
+        }
+
         // Refused before anything changes; its file is copied below, beside the main picture
         $keptAsBox = $this->pictureKeptAsBox($message, $lockedPuzzles, $survivorPuzzle);
 
@@ -233,76 +244,9 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'reportedNameLanguages' => $mergeRequest->reportedNameLanguages,
         ];
 
-        $mergeNames = new PuzzleMergeNames(
-            NamedPuzzle::ofPuzzle($survivorPuzzle),
-            array_map(NamedPuzzle::ofPuzzle(...), $puzzlesToMerge),
-            $mergeRequest->reportedNameLanguages,
-        );
-
-        // The reviewer's artists: ids that exist, names not too long, at most Puzzle::MAX_ARTISTS - refused before
-        // anything changes, nothing is created yet
-        if ($message->mergedArtists !== null) {
-            $this->artistResolver->assertResolvable($message->mergedArtists);
-        }
-
-        // Update survivor puzzle with merged data - first: an invalid name is refused before anything changes
-        $nameLanguage = $message->mergedNameLanguage === false
-            ? $mergeNames->nameLanguageOf($message->mergedName)
-            : $message->mergedNameLanguage;
-
-        if ($message->mergedAlternativeNames !== null) {
-            // The reviewer's list - a merge may hold more names than a form may add, only a longer list is capped
-            if ($message->mergedAlternativeNames->count() > $mergeNames->alternativeNames()->count()) {
-                $message->mergedAlternativeNames->assertFormLimits();
-            }
-
-            $survivorPuzzle->changeNames($message->mergedName, $nameLanguage, $message->mergedAlternativeNames, $this->clock->now());
-        } else {
-            $survivorPuzzle->changeNames($message->mergedName, $nameLanguage, $mergeNames->alternativeNames(), $this->clock->now());
-        }
-
-        $survivorPuzzle->piecesCount = $message->mergedPiecesCount;
-
-        $survivorPuzzle->updateProductIdentifiers(
-            ($message->mergedEans !== null && $message->mergedEans->isEmpty() === false) ? $message->mergedEans : $survivorPuzzle->eans(),
-            ($message->mergedBrandCodes !== null && $message->mergedBrandCodes->isEmpty() === false) ? $message->mergedBrandCodes : $survivorPuzzle->brandCodes(),
-        );
-
-        if ($message->mergedManufacturerId !== null) {
-            $manufacturer = $this->manufacturerRepository->get($message->mergedManufacturerId);
-            $survivorPuzzle->manufacturer = $manufacturer;
-        }
-
-        // The main picture the reviewer keeps as the box picture gets a file of its own, like every box picture
-        $keptAsBox = $keptAsBox !== null ? $this->puzzlePictureStorage->copyOf($keptAsBox) : null;
-
-        // The reviewer's photo wins over every reported image - stored after the fields above, its file name is built
-        // from the final brand, name and pieces. Otherwise copy the image of the selected puzzle if not the survivor's
-        if ($message->uploadedImage !== null) {
-            $this->puzzleImageStorage->storeUploaded($message->uploadedImage, $survivorPuzzle);
-        } elseif ($message->selectedImagePuzzleId !== null && strtolower($message->selectedImagePuzzleId) !== $survivorPuzzleId) {
-            try {
-                $imagePuzzle = $this->puzzleRepository->get($message->selectedImagePuzzleId);
-                if ($imagePuzzle->image !== null) {
-                    $survivorPuzzle->takeImageOf($imagePuzzle);
-                }
-            } catch (PuzzleNotFound) {
-                $this->logger->debug('Image puzzle {puzzleId} not found, keeping survivor image', [
-                    'puzzleId' => $message->selectedImagePuzzleId,
-                    'survivorPuzzleId' => $message->survivorPuzzleId,
-                ]);
-            }
-        }
-
-        // A merged puzzle is deleted moments from now, so any product detail only it
-        // carried would be gone for good. Carry those over wherever the survivor has
-        // nothing of its own - this never overwrites a value the reviewer chose.
-        $this->preserveDetailsFromMergedPuzzles($puzzlesToMerge, $survivorPuzzle);
-
-        // The reviewer's artists replace the union of them all - a typed new name becomes an artist here, credited to
-        // the reviewer (the merged puzzles' rows go with them when they are deleted)
-        if ($message->mergedArtists !== null) {
-            $survivorPuzzle->changeArtists($this->artistResolver->resolve($message->mergedArtists, $reviewer, $this->clock->now()));
+        // The older puzzle of a player's own "Yes, the same" stays exactly as it is
+        if ($message->decisionSource !== MergeDecisionSource::JustAdded) {
+            $keptAsBox = $this->mergeRecords($message, $mergeRequest, $survivorPuzzle, $puzzlesToMerge, $keptAsBox, $reviewer);
         }
 
         // The survivor stands for every merged record now. If any of them was already
@@ -445,6 +389,123 @@ readonly final class ApprovePuzzleMergeRequestHandler
                 $puzzlesToMerge,
             ),
         ]);
+    }
+
+    /**
+     * The kept puzzle's record as the reviewer decided it: names, codes, brand, pieces, picture and artists.
+     *
+     * @param list<Puzzle> $puzzlesToMerge
+     *
+     * @return null|StoredPicture The picture kept as the box picture, in a file of its own
+     *
+     * @throws InvalidPuzzleValues
+     * @throws ManufacturerNotFound
+     */
+    private function mergeRecords(
+        ApprovePuzzleMergeRequest $message,
+        PuzzleMergeRequest $mergeRequest,
+        Puzzle $survivorPuzzle,
+        array $puzzlesToMerge,
+        null|StoredPicture $keptAsBox,
+        Player $reviewer,
+    ): null|StoredPicture {
+        $mergeNames = new PuzzleMergeNames(
+            NamedPuzzle::ofPuzzle($survivorPuzzle),
+            array_map(NamedPuzzle::ofPuzzle(...), $puzzlesToMerge),
+            $mergeRequest->reportedNameLanguages,
+        );
+
+        // The reviewer's artists: ids that exist, names not too long, at most Puzzle::MAX_ARTISTS - refused before
+        // anything changes, nothing is created yet
+        if ($message->mergedArtists !== null) {
+            $this->artistResolver->assertResolvable($message->mergedArtists);
+        }
+
+        // Update survivor puzzle with merged data - first: an invalid name is refused before anything changes
+        $nameLanguage = $message->mergedNameLanguage === false
+            ? $mergeNames->nameLanguageOf($message->mergedName)
+            : $message->mergedNameLanguage;
+
+        if ($message->mergedAlternativeNames !== null) {
+            // The reviewer's list - a merge may hold more names than a form may add, only a longer list is capped
+            if ($message->mergedAlternativeNames->count() > $mergeNames->alternativeNames()->count()) {
+                $message->mergedAlternativeNames->assertFormLimits();
+            }
+
+            $survivorPuzzle->changeNames($message->mergedName, $nameLanguage, $message->mergedAlternativeNames, $this->clock->now());
+        } else {
+            $survivorPuzzle->changeNames($message->mergedName, $nameLanguage, $mergeNames->alternativeNames(), $this->clock->now());
+        }
+
+        $survivorPuzzle->piecesCount = $message->mergedPiecesCount;
+
+        $survivorPuzzle->updateProductIdentifiers(
+            ($message->mergedEans !== null && $message->mergedEans->isEmpty() === false) ? $message->mergedEans : $survivorPuzzle->eans(),
+            ($message->mergedBrandCodes !== null && $message->mergedBrandCodes->isEmpty() === false) ? $message->mergedBrandCodes : $survivorPuzzle->brandCodes(),
+        );
+
+        if ($message->mergedManufacturerId !== null) {
+            $manufacturer = $this->manufacturerRepository->get($message->mergedManufacturerId);
+            $survivorPuzzle->manufacturer = $manufacturer;
+        }
+
+        // The main picture the reviewer keeps as the box picture gets a file of its own, like every box picture
+        $keptAsBox = $keptAsBox !== null ? $this->puzzlePictureStorage->copyOf($keptAsBox) : null;
+
+        // The reviewer's photo wins over every reported image - stored after the fields above, its file name is built
+        // from the final brand, name and pieces. Otherwise copy the image of the selected puzzle if not the survivor's
+        if ($message->uploadedImage !== null) {
+            $this->puzzleImageStorage->storeUploaded($message->uploadedImage, $survivorPuzzle);
+        } elseif ($message->selectedImagePuzzleId !== null && strtolower($message->selectedImagePuzzleId) !== strtolower($survivorPuzzle->id->toString())) {
+            try {
+                $imagePuzzle = $this->puzzleRepository->get($message->selectedImagePuzzleId);
+                if ($imagePuzzle->image !== null) {
+                    $survivorPuzzle->takeImageOf($imagePuzzle);
+                }
+            } catch (PuzzleNotFound) {
+                $this->logger->debug('Image puzzle {puzzleId} not found, keeping survivor image', [
+                    'puzzleId' => $message->selectedImagePuzzleId,
+                    'survivorPuzzleId' => $message->survivorPuzzleId,
+                ]);
+            }
+        }
+
+        // A merged puzzle is deleted moments from now, so any product detail only it
+        // carried would be gone for good. Carry those over wherever the survivor has
+        // nothing of its own - this never overwrites a value the reviewer chose.
+        $this->preserveDetailsFromMergedPuzzles($puzzlesToMerge, $survivorPuzzle);
+
+        // The reviewer's artists replace the union of them all - a typed new name becomes an artist here, credited to
+        // the reviewer (the merged puzzles' rows go with them when they are deleted)
+        if ($message->mergedArtists !== null) {
+            $survivorPuzzle->changeArtists($this->artistResolver->resolve($message->mergedArtists, $reviewer, $this->clock->now()));
+        }
+
+        return $keptAsBox;
+    }
+
+    /**
+     * @param list<Puzzle> $puzzlesToMerge
+     *
+     * @throws PuzzleNeedsModerator
+     */
+    private function assertPlayerMayJoin(PuzzleMergeRequest $mergeRequest, Puzzle $olderPuzzle, array $puzzlesToMerge, Player $player): void
+    {
+        if ($mergeRequest->scannedEan === null || $mergeRequest->reporter?->id->equals($player->id) !== true || count($puzzlesToMerge) !== 1) {
+            throw new PuzzleNeedsModerator(['not the player\'s own answer after a scanned barcode']);
+        }
+
+        $reasons = $this->justAddedPuzzle->needsModeratorBecause(
+            newPuzzleId: $puzzlesToMerge[0]->id->toString(),
+            olderPuzzleId: $olderPuzzle->id->toString(),
+            playerId: $player->id->toString(),
+            scannedEan: $mergeRequest->scannedEan,
+            mergeRequestId: $mergeRequest->id->toString(),
+        );
+
+        if ($reasons !== []) {
+            throw new PuzzleNeedsModerator($reasons);
+        }
     }
 
     /**

@@ -101,6 +101,9 @@ A small photo gets a short word ("Not shown yet"); the whole sentence is there f
 they solved for the first time), grey where it is a fact for everybody (an achievement of the newest drop, a puzzler's first
 result). "Qualified" in a table is a short "Q" with the whole word for screen readers, the legend below explains it.
 
+PHP that builds a row (the list of events, `CompetitionChoicesBuilder`) renders `_label.html.twig` itself; `LabelGuardTest` finds
+a pill written there by hand.
+
 A script that builds a row itself (`comparison_add_controller.js`, `result_photos_controller.js`) writes the same markup:
 `<span class="label-pill"><span>words</span></span>`. Where the label has an icon the page holds it in a `<template>` and the
 script copies it (`my_data_edit_controller.js`).
@@ -122,7 +125,7 @@ size smaller, a whole one would cover the icon.
 
 - A result's 1st try, Unboxed, Relax and so on: `_result_pill.html.twig` ([result-badges.md](../features/result-badges.md)).
 - The mark of a members-only part: `members_only/_tag.html.twig`.
-- A colour that carries data: a round's colour picked by the organiser, a difficulty, a calendar's legend.
+- A colour that carries data: a difficulty, a calendar's legend.
 - Achievement Points (amber, `ap-chip`) and the level (indigo, `xp-level-chip`): each has its colour so nobody mixes them up; the
   facts on a medal's own sheet (`medal-chip`, its rarity has a colour) belong to the medals. The highlight on the reveal card of the
   last piece (`xpl-highlight`) is part of that celebration, in its indigo.

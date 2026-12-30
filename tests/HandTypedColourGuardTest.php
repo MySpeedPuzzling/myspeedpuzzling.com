@@ -63,7 +63,6 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/controllers/barcode_scanner_controller.js' => 'drawn over the camera',
         // A colour somebody picks or picked
         'assets/controllers/colorpicker_controller.js' => 'the colours a player can pick',
-        'assets/round_badge_color.js' => 'black or white on the colour an organiser picked',
         // Outside our styles
         'templates/emails/' => 'an e-mail, its styles are inline',
         'templates/base.html.twig' => 'critical CSS and the browser\'s own bar',

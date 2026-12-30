@@ -33,6 +33,9 @@ final class RoundNamesOnPagesTest extends WebTestCase
             $names = $crawler->filter('.ev-round-name')->each(static fn ($node): string => trim($node->text()));
             self::assertContains($name, $names);
             self::assertContains('Pairs 7', $names);
+            // A dot of the round's colour and dark words, no box
+            self::assertCount(0, $crawler->filter('.ev-round-name[style]'));
+            self::assertCount(count($names), $crawler->filter('.ev-round-name > .round-dot[style^="background-color: #"]'));
         }
 
         self::assertStringNotContainsString('Pairs 2', $crawler->filter('main')->text());

@@ -34,6 +34,12 @@ final class LoanNamesTest extends WebTestCase
     private const string FROM_A_PLAYER = PuzzleFixture::PUZZLE_300;
     private const array PUZZLES = [self::TO_A_PLAYER, self::TO_A_TYPED_NAME, self::FROM_A_PLAYER];
 
+    private const array NOTES = [
+        LentPuzzleFixture::LENT_04 => 'Corner is bent',
+        LentPuzzleFixture::LENT_02 => 'Bag two is open',
+        LentPuzzleFixture::LENT_06 => 'Back by spring',
+    ];
+
     private const array EVERYBODY = ['Lent to Michael Johnson', 'Lent to Jane Doe', 'From John Doe'];
     private const array PLAYERS = ['Lent to Michael Johnson', 'Lent', 'From John Doe'];
     private const array NOBODY = ['Lent', 'Lent', 'Borrowed'];
@@ -140,6 +146,43 @@ final class LoanNamesTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::OWNER);
         self::assertSame('From ' . $club, $this->label($browser->request('GET', self::COLLECTION), self::FROM_A_PLAYER));
+    }
+
+    /**
+     * The note stands on the lending list only: every note for the player whose list it is, for anybody else the one of a loan of their own
+     *
+     * @param list<string> $read
+     */
+    #[DataProvider('provideReadersOfNotes')]
+    public function testANoteIsReadByTheTwoOfTheLoan(null|string $viewer, array $read): void
+    {
+        $browser = $this->scene();
+        $this->database()->update('player', ['lend_borrow_list_visibility' => 'public'], ['id' => self::OWNER]);
+
+        foreach (self::NOTES as $loanId => $note) {
+            $this->database()->update('lent_puzzle', ['notes' => $note], ['id' => $loanId]);
+        }
+
+        if ($viewer !== null) {
+            TestingLogin::asPlayer($browser, $viewer);
+        }
+
+        $page = $browser->request('GET', self::LENDING_LIST);
+        self::assertSame(self::PLAYERS[0], $this->label($page, self::TO_A_PLAYER));
+        $html = $page->html();
+        self::assertSame($read, array_values(array_filter(self::NOTES, static fn (string $note): bool => str_contains($html, $note))));
+    }
+
+    /**
+     * @return iterable<string, array{null|string, list<string>}>
+     */
+    public static function provideReadersOfNotes(): iterable
+    {
+        yield 'guest' => [null, []];
+        yield 'a player with no part in any of them' => [PlayerFixture::PLAYER_ADMIN, []];
+        yield 'the player it is lent to' => [PlayerFixture::PLAYER_WITH_FAVORITES, ['Corner is bent']];
+        yield 'the player it is borrowed from' => [PlayerFixture::PLAYER_REGULAR, ['Back by spring']];
+        yield 'the owner' => [self::OWNER, ['Corner is bent', 'Bag two is open', 'Back by spring']];
     }
 
     /**

@@ -156,7 +156,7 @@
                             {% for round in rounds %}
                                 <li class="mng-row mng-division-round" data-division-round="{{ round.id }}">
                                     <div class="mng-row-main">
-                                        <div class="mng-row-title"><span class="mng-round-name" style="--round-color: {{ round.color }}">{{ round.name }}</span></div>
+                                        <div class="mng-row-title">{{ include('event_manage/_round_name.html.twig', {round: round}, with_context = false) }}</div>
                                         <ul class="mng-facts mng-facts--small"><li>{{ ('competition.round.category.' ~ round.category.value)|trans }}</li></ul>
                                     </div>
                                     <div class="mng-ticks" role="group" aria-label="{{ round.name }}">

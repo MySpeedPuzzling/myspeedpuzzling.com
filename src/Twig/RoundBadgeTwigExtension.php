@@ -9,9 +9,9 @@ use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
- * `round_badge(chosenColor, schedulePosition)` - how a round's badge looks on the event pages (RoundBadgeColor), for
- * the round form's preview: `background`, `text`, `automatic` (no colour of its own) and `automaticBackground`
- * (the colour it gets without one).
+ * `round_badge(chosenColor, schedulePosition)` - the colour of a round's dot on the event pages (RoundBadgeColor), for
+ * the round form's preview: `background`, `automatic` (no colour of its own) and `automaticBackground` (the colour it
+ * gets without one).
  */
 final class RoundBadgeTwigExtension extends AbstractExtension
 {
@@ -26,15 +26,12 @@ final class RoundBadgeTwigExtension extends AbstractExtension
     }
 
     /**
-     * @return array{background: string, text: string, automatic: bool, automaticBackground: string}
+     * @return array{background: string, automatic: bool, automaticBackground: string}
      */
     public function roundBadge(null|string $chosenColor, int $schedulePosition): array
     {
-        $background = RoundBadgeColor::background($chosenColor, $schedulePosition);
-
         return [
-            'background' => $background,
-            'text' => RoundBadgeColor::text($background),
+            'background' => RoundBadgeColor::background($chosenColor, $schedulePosition),
             'automatic' => RoundBadgeColor::chosen($chosenColor) === null,
             'automaticBackground' => RoundBadgeColor::automatic($schedulePosition),
         ];

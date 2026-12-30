@@ -112,6 +112,11 @@ class PuzzleMergeRequest implements EntityWithEvents
         #[Immutable]
         #[Column(type: Types::JSONB, options: ['default' => '{}'])]
         public array $reportedNameLanguages = [],
+        // The barcode the reporter scanned for the source puzzle and found on the other one ("Is it the same puzzle?",
+        // docs/features/puzzles-needing-improvement.md) - null = reported any other way
+        #[Immutable]
+        #[Column(length: 14, nullable: true)]
+        public null|string $scannedEan = null,
     ) {
         // Store puzzle name for display even after puzzle is deleted
         $this->sourcePuzzleName = $sourcePuzzle?->name;

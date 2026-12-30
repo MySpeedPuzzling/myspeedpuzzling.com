@@ -149,10 +149,10 @@ final class CollectionWindowTest extends WebTestCase
      *
      * @param non-empty-string $address
      */
-    #[TestWith([null, self::PLAYERS_PAGE, self::OWNER], 'as the site is set up: an admin, all that somebody owns')]
-    #[TestWith([null, self::PLAYERS_COLLECTION, self::OWNER], 'as the site is set up: an admin, a collection somebody made')]
-    #[TestWith(['everybody', self::PLAYERS_PAGE, PlayerFixture::PLAYER_REGULAR], 'a player')]
-    #[TestWith(['everybody', self::PLAYERS_COLLECTION, null], 'a guest')]
+    #[TestWith(['admins', self::PLAYERS_PAGE, self::OWNER], 'for admins: an admin, all that somebody owns')]
+    #[TestWith(['admins', self::PLAYERS_COLLECTION, self::OWNER], 'for admins: an admin, a collection somebody made')]
+    #[TestWith([null, self::PLAYERS_PAGE, PlayerFixture::PLAYER_REGULAR], 'as the site is set up: a player')]
+    #[TestWith([null, self::PLAYERS_COLLECTION, null], 'as the site is set up: a guest')]
     #[TestWith(['everybody', self::PLAYERS_COLLECTION, null, true], 'a guest, a collection of a club')]
     #[TestWith(['everybody', self::PLAYERS_COLLECTION, PlayerFixture::PLAYER_REGULAR, true], 'a player, a collection of a club')]
     public function testABigCollectionOfSomebodyElseComesWithItsFirstRows(null|string $audience, string $address, null|string $viewer, bool $isOfAClub = false): void
@@ -287,8 +287,8 @@ final class CollectionWindowTest extends WebTestCase
     #[TestWith([null, 299, self::OWNER, self::PAGE, self::OWNER], 'one puzzle too few')]
     #[TestWith(['nobody', 300, self::OWNER, self::PAGE, self::OWNER], 'switched off')]
     #[TestWith(['a word nobody knows', 300, self::OWNER, self::PAGE, self::OWNER], 'a mistake in the setting')]
-    #[TestWith([null, 300, self::OWNER, self::PAGE, PlayerFixture::PLAYER_REGULAR], 'as the site is set up: somebody else')]
-    #[TestWith([null, 300, self::OWNER, self::PAGE, null], 'as the site is set up: a guest')]
+    #[TestWith(['admins', 300, self::OWNER, self::PAGE, PlayerFixture::PLAYER_REGULAR], 'for admins: somebody else')]
+    #[TestWith(['admins', 300, self::OWNER, self::PAGE, null], 'for admins: a guest')]
     #[TestWith(['nobody', 300, self::PLAYER, self::PLAYERS_PAGE, self::OWNER], 'switched off for others: an admin')]
     #[TestWith(['everybody', 299, self::OWNER, self::PAGE, null], 'one puzzle too few: a guest')]
     public function testEverybodyElseHasEveryRowInThePage(null|string $audience, int $puzzles, string $owner, string $address, null|string $viewer): void
@@ -391,14 +391,15 @@ final class CollectionWindowTest extends WebTestCase
     }
 
     /**
-     * Somebody else's list, a short one and the switch: there the page has every row, whatever is asked for
+     * A switch that is off, for the owner or for somebody else, and a short list: there the page has every row, whatever is asked for
      */
-    #[TestWith(['everybody', 300, self::PLAYER], 'somebody else')]
+    #[TestWith(['everybody', 300, self::PLAYER], 'switched off for somebody else')]
     #[TestWith(['nobody', 300, self::OWNER], 'switched off')]
     #[TestWith(['everybody', 299, self::OWNER], 'one puzzle too few')]
     public function testBackAsksInVainWhereThePageHasEveryRow(string $audience, int $puzzles, string $viewer): void
     {
         $this->overrideFeatureFlagEnvValue('COLLECTION_WINDOW', $audience);
+        $this->overrideFeatureFlagEnvValue('VISITOR_COLLECTION_WINDOW', 'nobody');
         $this->fill($puzzles);
         TestingLogin::asPlayer($this->browser, $viewer);
         $all = self::rowsOf($this->browser->request('GET', self::PAGE));

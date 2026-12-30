@@ -10,12 +10,15 @@ use SpeedPuzzling\Web\Value\RegistrationPhoneQuestion;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TimezoneType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -112,6 +115,27 @@ final class CompetitionRegistrationFormType extends AbstractType
             'label' => 'registration_privacy.settings.tick',
             'required' => false,
         ]);
+
+        if ($options['has_own_questions'] === true) {
+            $builder->add('answersUntil', DateType::class, [
+                'label' => 'registration_question.settings.until',
+                'help' => 'registration_question.settings.until_help',
+                'required' => false,
+                'widget' => 'single_text',
+                'html5' => false,
+                'format' => 'dd.MM.yyyy',
+                'input' => 'datetime_immutable',
+                'input_format' => 'd.m.Y',
+            ]);
+            // A page opened before the first question was there does not send it: the day stays as it is
+            $builder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
+                $submitted = $event->getData();
+
+                if (is_array($submitted) && array_key_exists('answersUntil', $submitted) === false) {
+                    $event->getForm()->remove('answersUntil');
+                }
+            });
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -120,7 +144,9 @@ final class CompetitionRegistrationFormType extends AbstractType
             'data_class' => CompetitionRegistrationFormData::class,
             // Only an event with divisions is asked whether people name theirs
             'has_divisions' => false,
+            'has_own_questions' => false,
         ]);
         $resolver->setAllowedTypes('has_divisions', 'bool');
+        $resolver->setAllowedTypes('has_own_questions', 'bool');
     }
 }

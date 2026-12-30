@@ -3627,7 +3627,7 @@ recap_progress:
     <ul>
         <li><strong>Účastníci:</strong> k akci se můžete přihlásit sami, nebo vás přidají organizátoři – i když u nás účet nemáte, například ze svého seznamu přihlášek. Zadávají vaše jméno a zemi, kola, dvojice nebo týmy, ve kterých jste, váš stůl a stav vaší registrace (registrován, na čekací listině, zaplaceno – podle potvrzení organizátora, odbaven na místě). Startovné nikdy nezpracováváme.</li>
         <li><strong>Registrace bez účtu:</strong> pokud to organizátoři dovolí, můžete se zaregistrovat jménem a e-mailovou adresou; země je nepovinná. Pošleme vám odkaz a zaregistrováni jste, až ho otevřete a registraci potvrdíte. Žádost, kterou nikdo do 24 hodin nepotvrdí, smažeme. Adresu používáme jen pro e-maily o této registraci (také pro pozvánku organizátorů k jejímu propojení s účtem), k tomu, abychom poznali, že jde o stejnou osobu, když se akce počítá do ligy nebo žebříčku (adresa se tam nikdy nezobrazuje), a pokud máte účet se stejnou ověřenou adresou, abychom vám v něm propojení nabídli. Adresu vidí organizátoři akce a můžeme ji vidět i my jako provozovatel webu; nikdo jiný. Jakmile máte místo, jsou vaše jméno a země ve veřejném seznamu účastníků akce; dokud na místo jen čekáte, nejsou v něm. Kdo má odkaz, může registraci vidět, změnit a zrušit, nebo ji propojit s účtem. Odkazem už ji nejde změnit, když zápis převezmou organizátoři, když má výsledek nebo když ji spravuje účet. Když registraci zrušíte, adresu z ní hned odebereme; organizátoři dál vidí vaše jméno, zemi a datum případné platby. Jinak adresu odebereme 60 dní po posledním dni akce. Pokud akce už nemá datum, odebereme ji 12 měsíců po vašem potvrzení, nebo 60 dní po jejím posledním kole, pokud je to později. Kopie e-mailů, které jsme vám poslali a ve kterých je vaše adresa, uchováváme ve všech případech 90 dní (oddíl 23). Pokud e-mail s odkazem označíte jako spam, necháme si adresu na seznamu, abychom na ni takové e-maily už neposílali.</li>
-        <li><strong>Na co se organizátoři mohou ještě ptát:</strong> u některých akcí se registrace ptá i na telefonní číslo, s účtem i bez něj. Vidí ho organizátoři akce a můžeme ho vidět i my jako provozovatel webu; na stránkách akce se nezobrazuje. Když registraci zrušíte, odebereme ho hned, jinak 60 dní po posledním dni akce. Pokud akce už nemá datum, odebereme ho 12 měsíců po vaší registraci, nebo 60 dní po jejím posledním kole, pokud je to později. Organizátoři mohou přidat vlastní text o tom, co s vašimi údaji dělají, a při registraci s účtem i bez něj vás nechat zaškrtnout, že jste ho četli; ukládáme, kdy jste to zaškrtli.</li>
+        <li><strong>Na co se organizátoři mohou ještě ptát:</strong> u některých akcí se registrace ptá i na telefonní číslo, s účtem i bez něj. Vidí ho organizátoři akce a můžeme ho vidět i my jako provozovatel webu; na stránkách akce se nezobrazuje. Když registraci zrušíte, odebereme ho hned, jinak 60 dní po posledním dni akce. Pokud akce už nemá datum, odebereme ho 12 měsíců po vaší registraci, nebo 60 dní po jejím posledním kole, pokud je to později. U některých akcí se organizátoři ptají i na vlastní otázky, například na jméno vašeho týmu nebo partnera. Vaše odpovědi vidí jen organizátoři akce a můžeme je vidět i my jako provozovatel webu. Pokud v odpovědi uvedete někoho dalšího, uvidí organizátoři i jeho jméno. Odpovědi můžete měnit na stránce své registrace do dne, který organizátoři určí, nejpozději do začátku akce. Odpovědi odebíráme podle stejného pravidla jako telefonní číslo. Organizátoři mohou přidat vlastní text o tom, co s vašimi údaji dělají, a při registraci s účtem i bez něj vás nechat zaškrtnout, že jste ho četli; ukládáme, kdy jste to zaškrtli.</li>
         <li><strong>Veřejné:</strong> jakmile je akce zveřejněná, zobrazují se na jejích stránkách její účastníci (jméno, země a kola) a oficiální výsledky jejích kol; organizátoři je mohou ukazovat i na obrazovkách na místě a v grafice svého vlastního přenosu. Veřejné analytické stránky akce, určené pro komentátory, mohou ukazovat také statistiky, hodnocení a předpokládané časy účastníka – nikdy u soukromého profilu a předpokládané časy ne, pokud jste si je v nastavení vypnuli.</li>
         <li><strong>Ligy:</strong> organizátor může akce spojit do ligy. Jakmile je zveřejněná, její stránka ukazuje všem týmy, jejich členy a pořadí a stejná tabulka se může zobrazovat i na jiných webech.</li>
         <li><strong>Jen organizátoři vidí:</strong> svou soukromou poznámku k účastníkovi a e-mailovou adresu, kterou k účastníkovi zadají. Tu používáme jen k tomu, abychom dotyčného pozvali k propojení záznamu s účtem na MySpeedPuzzling – nejvýše jednou denně, s odkazem, kterým další pozvánky k této akci odmítne – a abychom poznali, že jde o stejnou osobu, když se akce počítá do ligy nebo žebříčku (adresa se tam nikdy nezobrazuje). Automaticky ji smažeme 60 dní po posledním dni akce (kopie odeslaných pozvánek uchováváme 90 dní, bod 23). Když požádáte o propojení se záznamem, organizátoři uvidí vaše veřejné jméno a hráčský kód, i když máte soukromý profil.</li>
@@ -6360,6 +6360,74 @@ registration_question:
         placeholder: "Jméno a příjmení"
         number: "Osoba %number%"
         more: "Přidat další lidi"
+    # The organiser's pages
+    kind:
+        short_text: "Krátký text"
+        long_text: "Delší text"
+    form:
+        title_new: "Nová otázka"
+        title_edit: "Tvoje otázka"
+        label: "Tvoje otázka"
+        label_help: "Napiš ji v jazyce svých účastníků. Nepřekládáme ji."
+        never_ask: "Neptej se prosím na zdraví, alergie ani čísla dokladů. O tom ti lidé mohou napsat."
+        help: "Vysvětlení"
+        help_help: "Zobrazí se pod políčkem."
+        kind: "Jak lidé odpovídají?"
+        kind_help: "Po uložení otázky už to nejde změnit."
+        who: "Koho se ptáme?"
+        everybody: "Každého, kdo se registruje"
+        some_rounds: "Jen lidí v některých kolech"
+        which_rounds: "Kola"
+        required: "Musí se zodpovědět"
+        required_help: "Bez odpovědi se nikdo nezaregistruje. Kdo už je zaregistrovaný, o místo nepřijde."
+        may_stay_open: "Lidé mohou odpovědět „Ještě nevím“"
+        may_stay_open_help: "Odpověď mohou napsat později na stránce své registrace."
+        answered: "{1}1 člověk už odpověděl.|[2,4]%count% lidé už odpověděli.|[0,Inf[Už odpovědělo %count% lidí."
+        answered_help: "Měň jen formulaci, ne smysl."
+        save: "Uložit otázku"
+        put_aside: "Už se na to neptat"
+        put_aside_help: "Odpovědi zůstanou. Později se můžeš zeptat znovu."
+    problem:
+        label_missing: "Napiš prosím svou otázku."
+        label_too_long: "Otázka je moc dlouhá: nejvýš %limit% znaků."
+        help_too_long: "Vysvětlení je moc dlouhé: nejvýš %limit% znaků."
+        text_invalid: "Některé znaky nejdou uložit. Napiš to prosím znovu."
+        no_round: "Vyber prosím aspoň jedno kolo."
+        wrong_round: "Jedno z kol už k téhle události nepatří. Vyber prosím znovu."
+        too_many_questions: "Událost může mít nejvýš %limit% otázek. Nejdřív se na jednu z nich přestaň ptát."
+        still_asked: "Na tuhle otázku se zase ptáš, proto jsme ji nesmazali."
+    flash:
+        added: "Tvoje otázka je teď součástí registrace."
+        saved: "Otázka je uložená."
+        aside: "Na otázku se už neptáme. Odpovědi zůstaly."
+        asked_again: "Na otázku se zase ptáme."
+        deleted: "Otázka i odpovědi na ni jsou smazané."
+    settings:
+        title: "Vlastní otázky"
+        help: "Třeba jméno týmu nebo parťáka. Odpovědi vidíš jen ty a ostatní organizátoři. Smažeme je 60 dní po události."
+        saved_at_once: "Otázky i jejich pořadí se ukládají hned."
+        add: "Přidat otázku"
+        save_first: "Nejdřív registraci ulož, pak sem můžeš přidat svoje otázky."
+        enough: "Ptáš se na %limit% otázek, víc jich být nemůže."
+        everybody: "Všichni"
+        nobody: "Nikdo: její kola už nejsou"
+        answers: "{1}1 odpověď|[2,4]%count% odpovědi|[0,Inf[%count% odpovědí"
+        no_answers: "Žádné odpovědi"
+        see_answers: "Zobrazit odpovědi"
+        move_up: "Posunout nahoru"
+        move_down: "Posunout dolů"
+        needs_date: "Tvoje událost ještě nemá datum. Na tvoje otázky se začneme ptát, až ho bude mít, protože odpovědi mažeme 60 dní po události."
+        until: "Odpovědi jde měnit do"
+        until_empty: "Den začátku události"
+        until_help: "Prázdné: dokud událost nezačne."
+        aside: "Už se neptáme"
+        aside_help: "Odpovědi, které lidé dali, jsou pořád v tabulce účastníků."
+        ask_again: "Znovu se ptát"
+    delete:
+        question: "Smazat „%question%“?"
+        with_answers: "{1}Smaže se i 1 odpověď na ni. Nejde to vrátit.|[2,4]Smažou se i %count% odpovědi na ni. Nejde to vrátit.|[0,Inf[Smaže se i %count% odpovědí na ni. Nejde to vrátit."
+        without_answers: "Nejde to vrátit."
+        button: "Smazat"
     # The organisers' participants sheet
     sheet:
         answered: "Odpovězeno"

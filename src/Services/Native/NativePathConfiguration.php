@@ -330,6 +330,8 @@ final readonly class NativePathConfiguration
         'add_organization',
         'edit_organization',
         'manage_competition_registration',
+        'add_registration_question',
+        'edit_registration_question',
         'choose_registration_rounds',
         'my_registration',
         'guest_registration',

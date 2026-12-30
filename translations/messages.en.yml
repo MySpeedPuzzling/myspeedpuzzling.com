@@ -4148,7 +4148,7 @@ privacy_policy:
         <ul>
             <li><strong>Participants:</strong> you can join an event yourself, or the organisers add you – also when you have no account with us, for example from their list of registrations. They enter your name and country, the rounds, pairs or teams you are in, your table, and the state of your registration (registered, on the waiting list, paid as the organiser confirms it, checked in). We never process entry fees.</li>
             <li><strong>Registering without an account:</strong> if the organisers allow it, you can register with your name and e-mail address; your country is optional. We send you a link, and you are registered once you open it and confirm. A request nobody confirms within 24 hours is deleted. We use the address only for e-mails about this registration (also the organisers' invitation to connect it to an account), to recognise you as the same person when the event counts in a league or ranking (the address is never shown there) and, if you have an account with the same verified address, to offer you there to connect the two. The organisers of the event see the address, and so can we as the operator of the site; nobody else does. Once you have a place, your name and country are on the event's public list of participants; while you only wait for one, they are not. Whoever has the link can see, change and cancel the registration or connect it to an account. The link no longer changes it once the organisers take the entry over, it has a result, or an account manages it. If you cancel, we remove your address from the registration at once; the organisers still see your name, your country and when a payment was made. Otherwise we remove the address 60 days after the event's last day. If the event no longer has a date, we remove it 12 months after you confirmed, or 60 days after its last round if that is later. In every case we keep copies of the e-mails we sent you, with your address in them, for 90 days (section 23). If you mark the e-mail with the link as spam, we keep the address on a list so that we send it no more such e-mails.</li>
-            <li><strong>What else organisers may ask:</strong> at some events the registration also asks for a phone number, with or without an account. The organisers of the event see it, and so can we as the operator of the site; it is not shown on the event's pages. We remove it at once when you cancel, otherwise 60 days after the event's last day. If the event no longer has a date, we remove it 12 months after you registered, or 60 days after its last round if that is later. The organisers can also add their own text about what they do with your data and ask you to tick that you have read it, when you register with or without an account; we store when you ticked it.</li>
+            <li><strong>What else organisers may ask:</strong> at some events the registration also asks for a phone number, with or without an account. The organisers of the event see it, and so can we as the operator of the site; it is not shown on the event's pages. We remove it at once when you cancel, otherwise 60 days after the event's last day. If the event no longer has a date, we remove it 12 months after you registered, or 60 days after its last round if that is later. At some events the organisers also ask questions of their own, for example the name of your team or partner. Only the organisers of the event see your answers, and so can we as the operator of the site. If you name somebody else in an answer, the organisers see that name too. You can change your answers on the page of your registration until the day the organisers set, at the latest until the event begins. We remove the answers by the same rule as the phone number. The organisers can also add their own text about what they do with your data and ask you to tick that you have read it, when you register with or without an account; we store when you ticked it.</li>
             <li><strong>Public:</strong> once the event is published, its participants (name, country and rounds) and the official results of its rounds are shown on the event's pages, and the organisers can show them on screens at the venue and in overlays of their own broadcast. The event's public analytics pages, made for commentators, can also show a participant's statistics, rating and predicted times – never for a private profile, and no predicted times if you turned them off in your settings.</li>
             <li><strong>Leagues:</strong> an organiser can join events into a league. Once it is published, its page shows the teams, their members and the standings to everyone, and the same table can be shown on other websites.</li>
             <li><strong>Only the organisers see:</strong> their private note about a participant, and an e-mail address they enter for a participant. We use that address only to invite the person to connect the entry to an account on MySpeedPuzzling – at most once a day, with a link to refuse further invitations for that event – and to recognise the same person when the event counts in a league or ranking (the address is never shown there). We delete it automatically 60 days after the event's last day (copies of the invitations we sent are kept for 90 days, section 23). When you ask to be connected to an entry, the organisers see your public name and player code, even if your profile is private.</li>
@@ -6841,6 +6841,74 @@ registration_question:
         placeholder: "First and last name"
         number: "Person %number%"
         more: "Add more people"
+    # The organiser's pages
+    kind:
+        short_text: "A short text"
+        long_text: "A longer text"
+    form:
+        title_new: "New question"
+        title_edit: "Your question"
+        label: "Your question"
+        label_help: "Write it in the language of your participants. We do not translate it."
+        never_ask: "Please do not ask about health, allergies or ID numbers. People can write to you about that."
+        help: "Explanation"
+        help_help: "It stands below the field."
+        kind: "How do people answer?"
+        kind_help: "You cannot change this once the question is saved."
+        who: "Who is asked?"
+        everybody: "Everybody who registers"
+        some_rounds: "Only people in some rounds"
+        which_rounds: "Rounds"
+        required: "Has to be answered"
+        required_help: "Nobody can register without answering this. Whoever is registered already keeps their spot."
+        may_stay_open: "People may answer “I don't know yet”"
+        may_stay_open_help: "They can write the answer later, on their registration page."
+        answered: "{1}1 person has already answered.|[0,Inf[%count% people have already answered."
+        answered_help: "Change only the wording, not the meaning."
+        save: "Save the question"
+        put_aside: "Do not ask this any more"
+        put_aside_help: "The answers stay. You can ask it again later."
+    problem:
+        label_missing: "Please write your question."
+        label_too_long: "The question is too long: %limit% characters at most."
+        help_too_long: "The explanation is too long: %limit% characters at most."
+        text_invalid: "Some characters cannot be saved. Please write it again."
+        no_round: "Please choose at least one round."
+        wrong_round: "One of the rounds no longer belongs to this event. Please choose again."
+        too_many_questions: "An event can ask at most %limit% questions. Stop asking one of them first."
+        still_asked: "This question is being asked again, so it was not deleted."
+    flash:
+        added: "Your question is part of the registration now."
+        saved: "The question is saved."
+        aside: "The question is no longer asked. The answers stay."
+        asked_again: "The question is asked again."
+        deleted: "The question and its answers are deleted."
+    settings:
+        title: "Your own questions"
+        help: "For example the name of a team or partner. Only you and your co-organisers see the answers. We delete them 60 days after the event."
+        saved_at_once: "Questions and their order are saved at once."
+        add: "Add a question"
+        save_first: "Save the registration first, then you can add your questions here."
+        enough: "You ask %limit% questions, that is the most."
+        everybody: "Everybody"
+        nobody: "Nobody: its rounds are gone"
+        answers: "{1}1 answer|[0,Inf[%count% answers"
+        no_answers: "No answers"
+        see_answers: "See the answers"
+        move_up: "Move up"
+        move_down: "Move down"
+        needs_date: "Your event has no date yet. We ask your questions once it has one, because we delete the answers 60 days after the event."
+        until: "People can change their answers until"
+        until_empty: "The day the event begins"
+        until_help: "Empty: until the event begins."
+        aside: "No longer asked"
+        aside_help: "The answers people gave are still in the participants sheet."
+        ask_again: "Ask it again"
+    delete:
+        question: "Delete “%question%”?"
+        with_answers: "{1}Its 1 answer is deleted too. This cannot be undone.|[0,Inf[Its %count% answers are deleted too. This cannot be undone."
+        without_answers: "This cannot be undone."
+        button: "Delete"
     # The organisers' participants sheet
     sheet:
         answered: "Answered"

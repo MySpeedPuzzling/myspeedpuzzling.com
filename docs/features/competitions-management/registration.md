@@ -514,13 +514,19 @@ be filled in". `RegistrationPhoneQuestion`, `Competition::$registrationPhoneQues
 
 ## Own questions
 
-An organiser adds questions of their own to the registration: a T-shirt size, a pair's or team's name, who comes along. **Built so far:
-the tables, the rules, the messages, the pages of the people who register, and the organisers' sheet with its export. No organiser can add a question yet, so no event asks
-anything** (docs/TODO.md "Own questions in the registration").
+An organiser adds questions of their own to the registration: a T-shirt size, a pair's or team's name, who comes along. **Organisers can add
+short and longer text questions so far**; the other kinds are built for the people who register, but no organiser's page offers them yet (docs/TODO.md "Own questions in the registration").
 
 - **Kinds** (`RegistrationQuestionKind`): short text, long text, number, one of a list, several of a list, yes or no, people (names, up to
   the number the organiser says) and "Pair or team" (name of the pair or team and / or the names of the others). A preset (`RegistrationQuestionPreset`,
   the shirt size) brings its words in every language; the organiser's own words win.
+- **The organiser's pages:** "Your own questions" in the registration settings (`templates/registration_questions/`, controllers in
+  `Controller/RegistrationQuestions`) lists them in their order, each with how many people answered (`RegistrationAnswersForOrganisers::countAnswered()`).
+  A question has a page of its own, new and to change: the words, an explanation, short or longer text (`RegistrationQuestionFormData::KINDS`: what the page
+  offers; a question of another kind has no page), who is asked where people choose their rounds, whether it has to be answered and "I don't know yet".
+  Everything there is saved at once and leads back to the list; a refused form answers 422 with what was typed. A question is deleted only when it is put aside.
+- **The last day for changes** ("People can change their answers until") is a field of the settings, there once the event has a question. A settings page opened
+  before that does not send it, and then the day stays as it is.
 - **Limits** are constants of `RegistrationQuestion`, all checked on the server, also against a request no form of ours sends: 10 questions
   asked, 30 kept with those put aside, 2 to 20 options (60 kept), 10 people, the lengths. Option ids are made on the server; an unknown one that
   is sent becomes a new option (organiser) or is refused (person).

@@ -27,6 +27,7 @@ final class MissingEventOrganiserPagesTest extends WebTestCase
         yield 'rounds' => ['/en/manage-event-rounds/%s'];
         yield 'participants sheet' => ['/en/participants-sheet/%s'];
         yield 'registration' => ['/en/manage-event-registration/%s'];
+        yield 'own question of the registration' => ['/en/manage-event-registration/%s/questions/add'];
         yield 'referees' => ['/en/manage-event-referees/%s'];
         yield 'results overview' => ['/en/manage-event-results/%s'];
         yield 'name tags' => ['/en/name-tags/%s'];

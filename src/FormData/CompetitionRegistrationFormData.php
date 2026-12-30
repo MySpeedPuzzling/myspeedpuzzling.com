@@ -55,6 +55,9 @@ final class CompetitionRegistrationFormData
 
     public RegistrationPhoneQuestion $phoneQuestion = RegistrationPhoneQuestion::Off;
 
+    /** The last day to change an answer to the organiser's own questions: asked for only where there are any, else kept as it is */
+    public null|DateTimeImmutable $answersUntil = null;
+
     /**
      * @param string $defaultTimezone the zone of the event's rounds, else its country's - used until settings are saved
      */
@@ -77,6 +80,7 @@ final class CompetitionRegistrationFormData
         $data->privacyText = $competition->registrationQuestions->privacyText;
         $data->privacyTick = $competition->registrationQuestions->privacyTick;
         $data->phoneQuestion = $competition->registrationQuestions->phoneQuestion;
+        $data->answersUntil = $competition->registrationQuestions->answersUntil;
 
         return $data;
     }
@@ -103,7 +107,7 @@ final class CompetitionRegistrationFormData
 
     public function questions(): RegistrationQuestions
     {
-        return new RegistrationQuestions(self::trimmed($this->privacyText), $this->privacyTick, $this->phoneQuestion);
+        return new RegistrationQuestions(self::trimmed($this->privacyText), $this->privacyTick, $this->phoneQuestion, answersUntil: $this->answersUntil);
     }
 
     /**

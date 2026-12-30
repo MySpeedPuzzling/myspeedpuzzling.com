@@ -1033,11 +1033,22 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
             self::assertStringNotContainsString('canary-lineup-private', $content, "{$name}: a private partner's picture");
         }
 
-        // The Picker's list has the pair, with the code and a letter only
+        // The Picker's list has the pair, with the code in words and a face that tells nothing
         $row = $browser->request('GET', $pages['picker'][0])->filter('[data-testid="picker-solving"] .action-list a[href*="' . $team . '"]');
         self::assertCount(1, $row, 'No canary: the pair is not in the Picker\'s list.');
         self::assertCount(1, $row->filter('.lu-avatar--masked'));
+        self::assertSame('', trim($row->filter('.lu-avatar--masked')->text()), 'no letter');
+        self::assertCount(0, $row->filter('.lu-avatar--masked .fi'), 'no flag');
+        self::assertCount(1, $row->filter('.lu-avatar--masked svg'), 'the hat and glasses');
         self::assertStringContainsString('with #', $row->filter('.lu-row__name')->text());
+
+        // Without a photo the face would be the flag of the country - not theirs
+        $this->connection()->executeStatement("UPDATE player SET avatar = NULL, country = 'is' WHERE id = :id", ['id' => $private]);
+
+        foreach ($pages as $name => [$url, $server]) {
+            $faces = $browser->request('GET', $url, server: $server)->filter('.lu-avatar, [data-testid="estimate-line"]');
+            self::assertCount(0, $faces->filter('.fi-is'), "{$name}: a private partner's country");
+        }
 
         // The friend - on her allow list
         $this->seedAllowList($private, self::MEMBER);
@@ -1048,6 +1059,9 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
             self::assertStringContainsString('Canary Lineup Private', (string) $browser->getResponse()->getContent(), "{$name}: the friend sees the name");
         }
 
+        self::assertGreaterThan(0, $browser->getCrawler()->filter('.lu-avatar--player .fi-is')->count(), 'No canary: the friend sees no flag in the Picker\'s list.');
+        $this->connection()->executeStatement("UPDATE player SET avatar = 'avatars/canary-lineup-private.jpg' WHERE id = :id", ['id' => $private]);
+        $browser->request('GET', $pages['picker'][0]);
         self::assertStringContainsString('canary-lineup-private', (string) $browser->getResponse()->getContent(), 'No canary: the friend sees no picture in the Picker\'s list.');
     }
 

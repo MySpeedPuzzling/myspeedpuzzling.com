@@ -46,7 +46,11 @@ final class AlbumFlowTest extends WebTestCase
         self::assertNoStore($browser);
 
         // New gallery (the full page; the modal is the same form)
-        $form = $this->page($browser, '/en/my-galleries/new')->filter('[data-testid="gallery-form-submit"]')->form();
+        $page = $this->page($browser, '/en/my-galleries/new');
+        $form = $page->filter('[data-testid="gallery-form-submit"]')->form();
+        // From everybody to nobody else, as everywhere - and nobody else is what a new one starts with
+        self::assertSame(['profile', 'link', 'chosen', 'only_me'], $page->filter('[name="gallery_form[visibility]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')));
+        self::assertSame(['only_me'], $page->filter('[name="gallery_form[visibility]"][checked]')->each(static fn (Crawler $input): string => (string) $input->attr('value')));
         $form['gallery_form[title]'] = 'Wasgij nights';
         $form['gallery_form[description]'] = "Every Wasgij\nwe finished";
         $browser->submit($form);

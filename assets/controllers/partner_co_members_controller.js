@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { playerFaceHtml } from '../player_face.js';
 
 /**
  * "Who's with you" of a group in the partner finder listing form (templates/partner_finder/_listing_form.html.twig,
@@ -82,8 +83,8 @@ export default class extends Controller {
                     .catch(() => callback());
             },
             render: {
-                option: person => `<div class="d-flex align-items-center">${this.avatarHtml(person)}<span>${escapeHtml(person.label)}</span>${this.codeHtml(person)}${person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : ''}</div>`,
-                item: person => `<div class="d-flex align-items-center">${this.avatarHtml(person)}<span>${escapeHtml(person.label)}</span></div>`,
+                option: person => `<div class="d-flex align-items-center">${playerFaceHtml({ ...person, id: person.key })}<span>${escapeHtml(person.label)}</span>${this.codeHtml(person)}${person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : ''}</div>`,
+                item: person => `<div class="d-flex align-items-center">${playerFaceHtml({ ...person, id: person.key })}<span>${escapeHtml(person.label)}</span></div>`,
                 no_results: () => `<div class="no-results">${escapeHtml(texts.noResults)}</div>`,
                 not_loading: () => (this.tomSelect && this.tomSelect.isFull() ? `<div class="no-results">${escapeHtml(texts.full)}</div>` : null),
             },
@@ -145,18 +146,6 @@ export default class extends Controller {
 
     codeHtml(person) {
         return person.code && person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : '';
-    }
-
-    avatarHtml(person) {
-        if (person.avatar) {
-            return `<img class="copuzzler-avatar" src="${encodeURI(person.avatar)}" alt="" loading="lazy">`;
-        }
-
-        const inner = person.country
-            ? `<span class="fi fi-${String(person.country).replace(/[^a-z]/gi, '')}"></span>`
-            : '<i class="bi bi-person-circle"></i>';
-
-        return `<span class="copuzzler-avatar copuzzler-avatar--icon" aria-hidden="true">${inner}</span>`;
     }
 }
 

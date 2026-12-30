@@ -3,6 +3,7 @@ import TomSelect from 'tom-select';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 import { ownIconHtml } from '../own_icon.js';
 import { pickRow } from '../pick_row.js';
+import { playerFaceHtml } from '../player_face.js';
 import { sameBrandName } from '../same_brand_name.js';
 import { scoreWithoutPunctuation } from '../tom_select_punctuation.js';
 import { chooseTranslation } from '../translation_choice.js';
@@ -192,7 +193,10 @@ export default class extends Controller {
                 value: '#' + player.code,
                 text: player.label,
                 code: player.code,
+                id: player.key,
                 avatar: player.avatar,
+                country: player.country,
+                hidden: player.hidden,
             })));
         } catch (e) {
             callback();
@@ -200,9 +204,9 @@ export default class extends Controller {
     }
 
     renderPerson(data, escape, item = false) {
-        const avatar = data.avatar
-            ? `<img class="rounded-circle me-2 flex-shrink-0" style="width: 22px; height: 22px; object-fit: cover;" alt="" loading="lazy" src="${escape(data.avatar)}">`
-            : (data.code ? '<i class="bi bi-person me-2"></i>' : (this.modeValue === 'person' ? '<i class="bi-person-lines-fill me-2 text-muted"></i>' : ''));
+        const avatar = data.code
+            ? playerFaceHtml({ ...data, label: data.text }, 'copuzzler-avatar--line')
+            : (this.modeValue === 'person' ? '<i class="bi-person-lines-fill me-2 text-muted"></i>' : '');
         const code = data.code && !item ? `<small class="text-muted ms-1">#${escape(data.code)}</small>` : '';
 
         return `<div class="d-flex align-items-center">${avatar}<span class="text-truncate">${escape(data.text)}</span>${code}</div>`;

@@ -273,6 +273,21 @@ $skill-master-badge: $skill-master !default; // red with a white word in every l
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.35;
+
+  // One fact among others: letters as big as theirs
+  &--line {
+    font-size: inherit;
+    font-weight: 500;
+  }
+}
+
+.difficulty-level-words {
+  min-width: 0;
+}
+
+.difficulty-level-estimated {
+  color: $text-soft;
+  font-weight: 400;
 }
 
 // SVG icon sprites

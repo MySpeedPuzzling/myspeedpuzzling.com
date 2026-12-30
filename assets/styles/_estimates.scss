@@ -1,8 +1,9 @@
 //
 // Personal time estimates, option C (docs/features/insights/estimates.md, design of record: docs/features/insights/
-// prototype.html "Image prediction"): the puzzle page card, the one-line list estimate, the sheet and the tier chip.
+// prototype.html "Image prediction"): the puzzle page card, the one-line list estimate and the sheet.
 // The range and its bar: _range-bar.scss. Mobile first: a list line too narrow for the time and the level in words takes a second line for the
-// level - on every device both are said, neither is cut. Estimated vs measured is never colour alone: dashed outline + "?" + "estimated" in the accessible name.
+// level - on every device both are said, neither is cut. Estimated vs measured is never colour alone: a time has a dashed
+// outline, a level the word "(estimated)" behind it (_difficulty_level.html.twig), on a picture's corner a dashed ring and "?".
 //
 
 $est-ink: $ink;
@@ -12,51 +13,11 @@ $est-grid: $line;
 $est-mint: $success;
 $est-mint-text: $success-ink;
 $est-question-ground: $stays-dark !default; // under the white "?" at a guessed level
-// Somebody without a picture: ground and word
-$est-faces: ((#e4e6fb, #3a3f9e), (#fde6ea, #a12a45), ($success-tint, #1d6b4f), (#fff1d6, #8a5a00)) !default;
-
-// --- Tier chip ----------------------------------------------------------------------------------------------------------
-
-.est-chip {
-    --est-chip-color: #{$est-muted};
-    display: inline-flex;
-    flex: 0 1 auto;
-    align-items: center;
-    gap: 3px;
-    min-width: 18px;
-    min-height: 18px; // grows with large letters
-    padding: 0 6px 0 3px;
-    overflow: hidden;
-    border: 1px solid var(--est-chip-color);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--est-chip-color) 10%, transparent);
-    color: $est-ink;
-    font-size: .6875rem;
-    font-weight: 500;
-    line-height: 1;
-    white-space: nowrap;
-
-    &--estimated {
-        border-style: dashed;
-        background: transparent;
-    }
-
-    &__icon {
-        flex: none;
-        color: var(--est-chip-color);
-    }
-
-    &__label {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: clip;
-    }
-}
 
 // --- One line on a list row ---------------------------------------------------------------------------------------------
 
 // The column holding the line takes the row's width: the line's own width comes from its column (container-type gives it
-// no width of its own), and a column shrink-wrapped to the puzzle's name left it too narrow for its chip
+// no width of its own), and a column shrink-wrapped to the puzzle's name left it too narrow for its level
 .est-host {
     flex-grow: 1;
     min-width: 0;
@@ -109,20 +70,21 @@ $est-faces: ((#e4e6fb, #3a3f9e), (#fde6ea, #a12a45), ($success-tint, #1d6b4f), (
 }
 
 // Only a line that says the level takes a second one: a trophy or a pair stays beside its time
-.est-line:has(> .est-chip) {
+.est-line:has(> .difficulty-level) {
     flex-wrap: wrap;
 }
 
-// The level's word breaks only where a whole line is too narrow for it (large letters)
-.est-line .est-chip {
-    border-radius: .75rem;
+// The level goes to the second line as one. Its words break only where a whole line is too narrow for them (large letters)
+.est-line .difficulty-level {
+    flex: 0 1 auto;
+    min-width: 0;
+    text-align: left;
+    white-space: normal;
 
-    &__label {
-        overflow: visible;
+    &-words {
         line-height: 1.2;
         hyphens: auto;
         overflow-wrap: anywhere;
-        white-space: normal;
     }
 }
 
@@ -447,15 +409,11 @@ $est-faces: ((#e4e6fb, #3a3f9e), (#fde6ea, #a12a45), ($success-tint, #1d6b4f), (
     color: $est-ink;
     font-size: .6875rem;
     font-weight: 600;
-    object-fit: cover;
     line-height: 1;
 
-    @each $ground, $word in $est-faces {
-        &--c#{index($est-faces, ($ground, $word)) - 1} { background: $ground; color: $word; }
-    }
+    > .lb-avatar { margin: 0; }
 
-    &--guest { background: $fill; color: $est-muted; border-style: dashed; border-color: $edge; }
-    &--masked { background: $fill; color: $est-muted; }
+    &--guest { border-style: dashed; border-color: $edge; }
     &--self { background: rgba($primary, .1); color: $primary; }
     &--add { background: rgba($primary, .1); color: $primary; }
 }
@@ -799,7 +757,7 @@ $est-faces: ((#e4e6fb, #3a3f9e), (#fde6ea, #a12a45), ($success-tint, #1d6b4f), (
 
 .diff-corner--estimated {
     box-shadow: none;
-    border: 1.5px dashed var(--est-chip-color, #{$est-muted});
+    border: 1.5px dashed var(--est-level-color, #{$est-muted});
 
     .diff-corner__question {
         position: absolute;

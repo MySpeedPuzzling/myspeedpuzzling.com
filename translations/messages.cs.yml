@@ -14264,7 +14264,7 @@ insights:
             likely: "Nejpravděpodobnější čas"
             range80: "Širší rozmezí, se kterým počítáme"
             basis: "Z čeho vychází"
-            estimated_note: "Odhad: puzzle má zatím příliš málo složení, aby šlo změřit. Odhady poznáš podle čárkovaného okraje a otazníku."
+            estimated_note: "Odhad: puzzle má zatím příliš málo složení, aby šlo změřit. Odhadnutý čas poznáš podle čárkovaného okraje."
         context:
             hardest_1: "Nejtěžší puzzle s %pieces% dílky ve tvé sbírce"
             hardest_2: "Druhé nejtěžší puzzle s %pieces% dílky ve tvé sbírce"

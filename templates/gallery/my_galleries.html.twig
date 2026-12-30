@@ -62,7 +62,7 @@
             <h2 class="part-title mb-2">{{ 'gallery.my.explainer_title'|trans }}</h2>
             <p class="fs-sm mb-2">{{ 'gallery.my.explainer_text'|trans }}</p>
             <ul class="fs-sm mb-3 ps-3">
-                {% for visibility in ['only_me', 'chosen', 'link', 'profile'] %}
+                {% for visibility in ['profile', 'link', 'chosen', 'only_me'] %}
                     <li><strong>{{ ('gallery.visibility.' ~ visibility)|trans }}</strong>{% if visibility != 'only_me' %} - {{ ('gallery.visibility_hint.' ~ visibility)|trans }}{% endif %}</li>
                 {% endfor %}
             </ul>

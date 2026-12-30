@@ -76,7 +76,7 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertMatchesGoldenFile(
             __DIR__ . '/golden/round-results-' . $round . '-' . ($viewer === null ? 'guest' : 'entrant') . '.html',
-            self::withTheEmptyPlaceAsItWas(self::withoutTheAnalyticsStudioLink(self::withoutThePuzzlesCard((string) $browser->getResponse()->getContent()), $round), $round),
+            self::withTheSitesPartsAsTheyWere(self::withTheEmptyPlaceAsItWas(self::withoutTheAnalyticsStudioLink(self::withoutThePuzzlesCard((string) $browser->getResponse()->getContent()), $round), $round), $viewer !== null),
             'The round page (' . $round . ')',
         );
     }
@@ -124,6 +124,28 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
         $now = '~<div class="nothing-here" data-testid="nothing-here">\n    <div class="nothing-here-icon"><i class="[^"]*\bown-icon\b[^"]*"[^>]*><svg [^>]*>(?:(?!</svg>).)+</svg></i></div>~s';
         $html = (string) preg_replace($now, $before, $html, -1, $places);
         self::assertSame($round === 'group-b' ? 1 : 0, $places, 'Only a round without a time has an empty place');
+
+        return $html;
+    }
+
+    /**
+     * Three parts of the site around the page since 30 December 2026: its bar shows one's own face as every list does, without
+     * a photo the flag and no letter, the closed window about an estimated time has another sentence, and scripts find two
+     * drawings more. Everything else must still be its golden file byte for byte.
+     */
+    private static function withTheSitesPartsAsTheyWere(string $html, bool $isSignedIn): string
+    {
+        $now = '        <span class="lb-avatar-img lb-avatar-flag fi fis fi-cz"></span>';
+        $before = '<span class="lb-avatar-img lb-avatar-initial lb-tint-3" aria-hidden="true">A</span>';
+        self::assertSame($isSignedIn ? 3 : 0, substr_count($html, $now), 'The phone\'s bar, the computer\'s bar and its menu');
+
+        $html = str_replace($now, $before, $html);
+        $html = str_replace('measure it yet. An estimated time has a dashed outline.</p>', 'measure it yet. Estimates have a dashed outline and a question mark.</p>', $html, $sentences);
+        self::assertSame($isSignedIn ? 1 : 0, $sentences, 'The window about an estimated time');
+
+        // The hat and glasses for a script that draws the face of a private player: nothing to see
+        $html = (string) preg_replace('~<template data-own-icon="private(?:small)?">(?:(?!</template>).)+</template>~s', '', $html, -1, $drawings);
+        self::assertSame($isSignedIn ? 2 : 0, $drawings, 'The drawings for the scripts');
 
         return $html;
     }

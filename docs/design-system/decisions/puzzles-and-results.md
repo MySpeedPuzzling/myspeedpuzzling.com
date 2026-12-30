@@ -345,6 +345,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** a pale round label in the level's colour: tight in German on a small phone.
 - **Beside the likely time the word always stands** (28 December): in a narrow row only its sign was left. A detail does not depend on
   the device (Jan), so where both do not fit the level takes a second line. Most rows keep one.
+- **An estimated level** (30 December, the designer's): the same sign and dark word with "(estimated)" in grey behind it, at the top of the
+  puzzle page as in lists. **The problem:** a coloured pill with a dashed edge and "?" was a second look for one thing, and "?" has to be
+  learned. **Turned down:** a paler sign (it is as good a guess as the word), "?" alone. On a picture there is no room for a word: the
+  dashed ring and "?" stay there, and the dashed edge of an estimated time.
 
 ### Relax solves below the times (`smc`, 25 December, live)
 

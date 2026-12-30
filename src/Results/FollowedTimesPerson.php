@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
- * @phpstan-type FollowedTimesPersonRow array{id: string, name: null|string, code: string, avatar: null|string}
+ * @phpstan-type FollowedTimesPersonRow array{id: string, name: null|string, code: string, avatar: null|string, country: null|string}
  */
 final readonly class FollowedTimesPerson
 {
@@ -15,6 +16,7 @@ final readonly class FollowedTimesPerson
         public string $playerId,
         public string $name,
         public null|string $avatar,
+        public null|CountryCode $countryCode,
     ) {
     }
 
@@ -23,6 +25,6 @@ final readonly class FollowedTimesPerson
      */
     public static function fromDatabaseRow(array $row): self
     {
-        return new self($row['id'], PlayerDisplayName::of($row['name'], $row['code']), $row['avatar']);
+        return new self($row['id'], PlayerDisplayName::of($row['name'], $row['code']), $row['avatar'], CountryCode::fromCode($row['country']));
     }
 }

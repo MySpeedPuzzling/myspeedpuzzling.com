@@ -20,6 +20,8 @@ readonly final class LendBorrowCounterparty
         public string $label,
         public null|string $code,
         public null|string $avatar,
+        /** Never of a private player the viewer may not see */
+        public null|string $country,
         public int $times,
     ) {
     }

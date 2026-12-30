@@ -1564,6 +1564,10 @@ every modal and sheet on the site and in the apps and unify:
 
 - [ ] Several puzzles in one ask from the collection page (today one card = one request, one e-mail to the owner and one of the asker's 10 sends an hour; the wishlist's selection bar already sends several at once)
 
+## Edit your puzzle collection (2026-12-30)
+
+- [ ] "You pick the people after saving." stands under "Who can see it?" whatever is chosen; it belongs only to "Only people I choose".
+
 ## Home collection (`docs/features/collections/home-collection/README.md`, `STATUS.md`, 2026-12-06)
 
 - [x] The Panther suite (not run by CI) had drifted red on `main` (found 2026-12-07, fixed the same day, test drift only): the preselected default collection's × sat where WebDriver clicks (`openTomSelect()`/`chooseInTomSelect()`), the brand list now loads after the page, and the co-puzzler picker counts days on the browser's real clock (`browserClockAtTestClock()`).
@@ -4591,7 +4595,7 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] After 28 February 2027: the one keyboard ring (DESIGN.md "The Focus Rule") also on the organiser pages and those of a live online round: `$focus-kept-pages` in `components/_buttons.scss` goes, with the rules for `$focus-kept`.
 - [ ] After 28 February 2027: `ink` for the headings and names of fields on the pages of online events too, and the one grey while they load: the two blocks `.links-as-before` in `app.scss` and `$shape-bar-as-before` go, and the typed colour in `_live-event-pill.scss`.
 - [ ] When the menu is decided: the apps' menu (`_native-app.scss`: tiles, words, language row) takes `$gray-200` and `$gray-900` along, and the site's top bar with it.
-- [ ] After 28 February 2027: the thin line of a flag also there: the grey shadow for `$focus-kept` in `.shadow-custom` (`app.scss`) goes.
+- [ ] After 28 February 2027: the thin line of a flag also there: the grey shadow for `$focus-kept` in `.shadow-custom` (`app.scss`) goes, and what the rule for every flag above it leaves out; then the class goes from all flags (`FlagLineGuardTest` counts them).
 - [ ] After 28 February 2027: the coral lift of the outline buttons on the pages of a live round (`$soft-lift` in `components/_buttons.scss`) goes.
 
 ## Lines from the site in a conversation (`templates/messaging/_system_message_bubble.html.twig`, 2026-12-25)

@@ -242,11 +242,32 @@
     font-size: 1.05rem;
     overflow: hidden;
 
-    .fi {
+    // Twice, so the square flag's own width gives way
+    .fi.fi {
       width: 100%;
       height: 100%;
       background-size: cover;
+      background-position: center;
+      box-shadow: inset 0 0 0 1px rgba($black, .08); // as .lb-avatar-flag: a light flag keeps its edge
     }
+  }
+
+  // Neither a photo nor a country: the letter, its ground and colour are the player's own (.lb-tint-…)
+  &--letter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .8125rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  // In a line of a list, beside words of its size
+  &--line {
+    width: 24px;
+    height: 24px;
+
+    &.copuzzler-avatar--letter { font-size: .6875rem; }
   }
 }
 

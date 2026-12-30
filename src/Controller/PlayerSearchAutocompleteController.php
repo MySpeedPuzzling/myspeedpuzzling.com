@@ -73,6 +73,15 @@ HTML;
                 // Two people with one name are told apart by their town, where their profile shows one - a field of its own:
                 // an online event's pages leave it out (player_search_autocomplete_controller.js)
                 'town' => htmlspecialchars(trim($player->playerCity ?? '')),
+                // What player_face.js draws, plain values. In `text` stands the look those pages keep
+                'face' => [
+                    'id' => $player->playerId,
+                    'label' => $player->playerName,
+                    'code' => $player->playerCode,
+                    'avatar' => $player->playerAvatar !== null ? $this->imageThumbnail->thumbnailUrl($player->playerAvatar, 'puzzle_small') : null,
+                    'country' => $player->playerCountry?->name,
+                    'hidden' => $player->isPrivate,
+                ],
             ];
         }
 

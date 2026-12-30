@@ -260,7 +260,7 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('collectionWindow', '%env(string:COLLECTION_WINDOW)%');
 
     // The same collection's page for everybody but its owner (docs/features/feature_flags.md "VISITOR_COLLECTION_WINDOW")
-    $parameters->set('env(VISITOR_COLLECTION_WINDOW)', 'admins');
+    $parameters->set('env(VISITOR_COLLECTION_WINDOW)', 'everybody');
     $parameters->set('visitorCollectionWindow', '%env(string:VISITOR_COLLECTION_WINDOW)%');
 
     // The same for "Solved puzzles" (docs/features/feature_flags.md "SOLVED_WINDOW")

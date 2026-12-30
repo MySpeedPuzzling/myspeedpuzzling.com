@@ -754,6 +754,18 @@ $puzzle-rows-compact-narrow: 312px;
     --row-button-height: 48px;
 }
 
+@mixin own-time-under-its-name {
+    .puzzle-row-time {
+        grid-row: 2;
+        grid-column: 2 / -1;
+        padding-left: 0;
+    }
+
+    .own-time-tick-facts {
+        grid-row: 3;
+    }
+}
+
 // "Your official times": a row with a tick is the shared tick (_choice.html.twig) with the parts of a small row in it - its
 // name is the tick's label. Under it, from where the name begins, "It was my first try" and the link to the add form
 .own-time-tick {
@@ -767,9 +779,24 @@ $puzzle-rows-compact-narrow: 312px;
     }
 
     .form-check-label {
+        display: -webkit-box;
+        overflow: hidden;
         grid-column: 2;
         font-weight: $font-weight-medium;
         line-height: 1.35;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+
+        // What makes the whole line the target: before the words, a cut name takes away what stands behind them
+        &::after {
+            content: none;
+        }
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+        }
     }
 
     .puzzle-row-picture {
@@ -787,16 +814,17 @@ $puzzle-rows-compact-narrow: 312px;
         grid-column: 2 / -1;
     }
 
-    // A narrow phone and large letters: the time goes under the name, both have the whole width
-    @container puzzle-list (max-width: 21rem) {
-        .puzzle-row-time {
-            grid-row: 2;
-            grid-column: 2 / -1;
-            padding-left: 0;
-        }
+    // The narrowest phones: the time goes under the name, both have the whole width
+    @media (max-width: 21.99rem) {
+        @include own-time-under-its-name;
+    }
 
-        .own-time-tick-facts {
-            grid-row: 3;
+    // Large letters: that too, and no word is cut
+    @container puzzle-list (max-width: 21rem) {
+        @include own-time-under-its-name;
+
+        .form-check-label {
+            display: block;
         }
     }
 }
@@ -820,6 +848,7 @@ $puzzle-rows-compact-narrow: 312px;
     padding-bottom: .25rem;
     color: $ink;
     font-size: $font-size-sm;
+    text-decoration: underline;
     text-decoration-color: $quiet;
     text-underline-offset: 3px;
 

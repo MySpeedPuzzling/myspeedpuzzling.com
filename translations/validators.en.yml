@@ -150,3 +150,4 @@ form_message:
     artist_note: "Tell us in a few words who you are."
 registration_question_label_missing: "Please write your question."
 registration_question_kind_missing: "Please choose how people answer."
+registration_question_no_round: "Please choose at least one round."

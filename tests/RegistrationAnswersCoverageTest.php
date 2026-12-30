@@ -59,6 +59,7 @@ final class RegistrationAnswersCoverageTest extends TestCase
         'src/Results/RegistrationQuestionForm.php' => 'what a form shows again',
         'src/Results/RegistrationQuestionField.php' => 'what a field shows again',
         'src/Controller/ManageCompetitionRegistrationController.php' => 'the organisers\' settings: how many people answered, nothing of what',
+        'src/Controller/RegistrationQuestions/PreviewRegistrationQuestionsController.php' => 'the form without any answer',
         'src/Controller/RegistrationQuestions/EditRegistrationQuestionController.php' => 'the same, for one question',
         'src/Services/RegistrationAnswersForOrganisers.php' => 'for the organisers\' sheet and its export',
         'src/Results/RegistrationAnswersOfEvent.php' => 'the same, by person',

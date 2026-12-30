@@ -525,7 +525,12 @@ short and longer text questions so far**; the other kinds are built for the peop
   `Controller/RegistrationQuestions`) lists them in their order, each with how many people answered (`RegistrationAnswersForOrganisers::countAnswered()`).
   A question has a page of its own, new and to change: the words, an explanation, short or longer text (`RegistrationQuestionFormData::KINDS`: what the page
   offers; a question of another kind has no page), who is asked where people choose their rounds, whether it has to be answered and "I don't know yet".
-  Everything there is saved at once and leads back to the list; a refused form answers 422 with what was typed. A question is deleted only when it is put aside.
+  Everything there is saved at once and leads back to the list; a refused form answers 422 with what was typed. A question is deleted only when it is put aside:
+  "No longer asked" stands under the list, its buttons send the one form below the settings (`own-question-order`), each to its own address.
+- **Ready-made questions** (`RegistrationQuestionIdea`): "Add a question" opens a list of what many events ask. One tap fills in the words, in the language the
+  organiser uses; everything can be changed before it is saved, and nothing but the question itself is kept. Never one about health, allergies, ID numbers
+  or birth dates. "Name of your team or partner" is a plain text until "Pair or team" has its page.
+- **"See the form as people see it"** shows the questions with the template of the registration forms, every round ticked, without a form around them.
 - **The last day for changes** ("People can change their answers until") is a field of the settings, there once the event has a question. A settings page opened
   before that does not send it, and then the day stays as it is.
 - **Limits** are constants of `RegistrationQuestion`, all checked on the server, also against a request no form of ours sends: 10 questions

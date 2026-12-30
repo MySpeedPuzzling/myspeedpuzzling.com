@@ -6,6 +6,7 @@
     With a round that began only what is ahead can be given back (RoundRegistrations::keepWhatBegan()): the rounds' own button does it.
     At an online event the card does not lead to "Your registration" yet (RegistrationPageIsLinked) the box stays and says so.
 #}
+{# Its answer takes the place of "Your registration", which is empty from then on: Back never goes there #}
 {# The way out beside the "Yes" #}
 {% set inline_confirm %}{% if registration.isPageLinked %} data-controller="inline-confirm" data-action="keydown.esc->inline-confirm#cancel"{% endif %}{% endset %}
 {% set keep %}{% if registration.isPageLinked %} <button type="button" class="btn btn-sm btn-quiet" hidden data-inline-confirm-target="cancel" data-action="inline-confirm#cancel">{{ 'competition_registration.card.leave_confirm.keep'|trans }}</button>{% endif %}{% endset %}
@@ -31,7 +32,7 @@
             {% if registration.isPageLinked and registration.playerSelfJoined and together %}
                 <p class="mb-2" data-leave-includes>{{ 'round_registration.card.leave.includes'|trans({'%rounds%': together|map(round => round_name(round.name, round.generatedName))|join(', ')}) }}</p>
             {% endif %}
-            <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}">
+            <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}" data-turbo-action="replace">
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LeaveCompetitionController::CSRF_PREFIX') ~ competition_id) }}">
                 {% if registration.playerSelfJoined %}{% for payment in choice.paymentIds %}<input type="hidden" name="paid[]" value="{{ payment }}">{% endfor %}{% endif %}
                 <button type="submit" class="btn btn-sm btn-delete">{{ (began and leave_kind != 'listed' ? 'round_registration.card.leave.button_began' : 'competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}</button>{{ keep }}
@@ -70,7 +71,7 @@
             </summary>
             <div class="grey-tile mt-2 small">
                 <p class="mb-2">{{ ('competition_registration.card.leave_confirm.' ~ leave_kind)|trans }}</p>
-                <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}">
+                <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}" data-turbo-action="replace">
                     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LeaveCompetitionController::CSRF_PREFIX') ~ competition_id) }}">
                     <button type="submit" class="btn btn-sm btn-delete">
                         {{ ('competition_registration.card.leave_confirm.button_' ~ leave_kind)|trans }}

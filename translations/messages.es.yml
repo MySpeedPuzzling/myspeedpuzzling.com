@@ -6334,16 +6334,47 @@ registration_question:
         nobody: "Nadie: sus rondas ya no existen"
         answers: "{1}1 respuesta|[0,Inf[%count% respuestas"
         no_answers: "Sin respuestas"
+        preview: "Ver el formulario como lo ven las personas"
         see_answers: "Ver las respuestas"
         move_up: "Subir"
         move_down: "Bajar"
         needs_date: "Tu evento todavía no tiene fecha. Haremos tus preguntas cuando la tenga, porque borramos las respuestas 60 días después del evento."
         until: "Las respuestas se pueden cambiar hasta"
-        until_empty: "El día en que empieza el evento"
         until_help: "Vacío: hasta que empiece el evento."
         aside: "Ya no se preguntan"
         aside_help: "Las respuestas siguen en la hoja de participantes."
         ask_again: "Volver a preguntarla"
+    start:
+        title: "¿Qué quieres preguntar?"
+        help: "Una idea rellena la pregunta por ti. Puedes cambiarlo todo antes de guardarla."
+        own: "Una pregunta con tus propias palabras"
+        own_help: "Empezar con un formulario vacío"
+        more: "Más ideas"
+    preview:
+        help: "Así ven las personas tus preguntas al inscribirse. Nada de lo que escribas aquí se envía."
+        nothing: "Ahora mismo no se pregunta nada a nadie."
+        back: "Volver a tus preguntas"
+    idea:
+        team_or_partner:
+            label: "Nombre de tu equipo o pareja"
+            help: "Así sabemos quién va con quién."
+            use: "Para formar las parejas y los equipos"
+        comment:
+            label: "Un comentario para la organización"
+            use: "Espacio para lo que quieran decirte"
+        usual_time:
+            label: "Tu tiempo habitual para 500 piezas"
+            help: "Basta con una estimación, por ejemplo 1 hora y 30 minutos."
+            use: "Para los grupos de salida"
+        name_on_certificate:
+            label: "Nombre en el diploma o la acreditación"
+            use: "Cuando no es el mismo que en la web"
+        sit_near:
+            label: "¿Cerca de quién te gustaría sentarte?"
+            use: "Para la distribución de las mesas"
+        heard_about:
+            label: "¿Cómo nos conociste?"
+            use: "Para saber dónde anunciar el próximo evento"
     delete:
         question: "¿Borrar “%question%”?"
         with_answers: "{1}También se borra su respuesta. No se puede deshacer.|[0,Inf[También se borran sus %count% respuestas. No se puede deshacer."

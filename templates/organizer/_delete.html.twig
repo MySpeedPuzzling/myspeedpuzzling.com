@@ -3,14 +3,21 @@
     without JavaScript too - the <details> opens the form with the same words.
     Variables: action, token (the CSRF value), question, text, label (the button), button_class (`btn mng-danger-outline`
     on a page, `mng-menu-item mng-menu-item--danger` in a ⋯ menu), return (where to go then) and attr (a hook on the form),
-    both optional.
+    both optional. Inside another form: `form`, the id of the form elsewhere that is sent to `action` (it has the token).
 #}
 <details class="mng-delete">
     <summary class="{{ button_class }}" data-action="click->organizer-confirm#instead" data-mng-confirm="{{ question }}" data-mng-confirm-text="{{ text }}" data-mng-confirm-yes="{{ label }}" data-mng-confirm-danger><i class="bi bi-trash" aria-hidden="true"></i>{{ label }}</summary>
+    {% if form|default %}
+    <div>
+        <p>{{ question }} {{ text }}</p>
+        <button type="submit" class="btn btn-delete" form="{{ form }}" formaction="{{ action }}">{{ label }}</button>
+    </div>
+    {% else %}
     <form method="post" action="{{ action }}"{% if attr|default %} {{ attr|raw }}{% endif %}>
         <input type="hidden" name="_token" value="{{ token }}">
         {% if return|default %}<input type="hidden" name="return" value="{{ return }}">{% endif %}
         <p>{{ question }} {{ text }}</p>
         <button type="submit" class="btn btn-delete">{{ label }}</button>
     </form>
+    {% endif %}
 </details>

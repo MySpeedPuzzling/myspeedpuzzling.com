@@ -3123,7 +3123,8 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 - [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
 - [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
 - [x] The organiser's settings: add, change, order, put aside, delete a short or longer text question; the last day for changes
-- [ ] The organiser's settings: a list of ready-made questions to start from, and "See the form as people see it"
+- [x] The organiser's settings: a list of ready-made questions to start from, and "See the form as people see it"
+- [ ] More ready-made questions with their kinds: T-shirt size, first competition, lunch, how many people come to watch, helping, a parking place, photos; "Name of your team or partner" becomes "Pair or team"
 - [ ] The organiser's settings: choices, numbers, people, "Pair or team"
 - [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
 - [x] The organiser corrects an answer in the sheet

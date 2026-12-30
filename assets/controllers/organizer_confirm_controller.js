@@ -7,7 +7,7 @@ import { markTapped } from '../tapped.js';
  * button) and `data-mng-confirm-danger`; the submit waits for the answer. `-when` (a selector the form or button has to match
  * at that moment) asks only for a choice that takes something away. Without JavaScript it submits at once - what must never go
  * at one press is a <details> with its form in it, whose <summary> carries the same attributes and the action
- * `click->organizer-confirm#instead`: the question instead of the opened form.
+ * `click->organizer-confirm#instead`: the question instead of the opened form. Its button may send a form elsewhere (`form="…"`).
  */
 export default class extends Controller {
     static targets = ['dialog', 'title', 'text', 'yes'];
@@ -42,10 +42,10 @@ export default class extends Controller {
     }
 
     instead(event) {
-        const form = event.currentTarget.parentElement.querySelector('form');
+        const submitter = event.currentTarget.parentElement.querySelector('[type="submit"]');
 
         event.preventDefault();
-        this.open(event.currentTarget, form, form.querySelector('[type="submit"]'));
+        this.open(event.currentTarget, submitter.form, submitter);
     }
 
     open(source, form, submitter) {

@@ -6317,6 +6317,10 @@ registration_question:
         placeholder: "Nombre y apellidos"
         number: "Persona %number%"
         more: "Añadir más personas"
+        puzzled_with: "Ya armaste puzzles con"
+        others: "Otras personas en MySpeedPuzzling"
+        as_written: "Usar «%name%» tal cual"
+        left: "{1}Puedes nombrar a 1 más.|[0,Inf[Puedes nombrar a %count% más."
     # The organiser's pages
     kind:
         one_of_list: "Elegir una opción de tu lista"
@@ -6370,7 +6374,7 @@ registration_question:
     pair_or_team:
         use: "Quién compite con quién, en cada ronda"
         what: "¿Qué quieres saber?"
-        asks_people: "Con quién hacen puzzles"
+        asks_people: "Con quién arman puzzles"
         asks_name: "El nombre de la pareja o del equipo"
         which_rounds: "¿Para qué rondas?"
         round: "Ronda"

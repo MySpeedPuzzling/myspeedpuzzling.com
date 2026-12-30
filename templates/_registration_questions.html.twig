@@ -5,6 +5,7 @@
     - in_rounds (bool): the form of round_choice_controller.js - questions come and go with the ticked rounds
     - explains_star (bool): nothing above it on the page does
     - inside (bool): it stands in a card already
+    - suggests (bool): with an account, others are picked from suggestions
 #}
 {% if in_rounds|default(false) %}<p class="visually-hidden" role="status" data-round-choice-target="questionAdded"></p>{% endif %}
 <div class="{{ inside|default(false) ? 'mt-3 mb-3' : 'card mb-3' }} own-questions" data-testid="own-questions"{% if in_rounds|default(false) %} data-round-choice-target="questions"{% endif %}{{ form.isHidden ? ' hidden' }}>
@@ -12,6 +13,6 @@
         <h2 class="h5 mb-1">{{ 'registration_question.title'|trans }}</h2>
         <p class="small text-muted mb-3">{{ 'registration_question.who_sees'|trans }}</p>
         {% if explains_star|default(false) and form.isMixed %}{{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context: false) }}{% endif %}
-        {% for field in form.fields %}{{ include('_registration_question.html.twig', {field: field, in_rounds: in_rounds|default(false)}, with_context: false) }}{% endfor %}
+        {% for field in form.fields %}{{ include('_registration_question.html.twig', {field: field, in_rounds: in_rounds|default(false), suggests: suggests|default(false)}, with_context: false) }}{% endfor %}
     </div>
 </div>

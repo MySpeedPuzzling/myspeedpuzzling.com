@@ -6877,6 +6877,10 @@ registration_question:
         placeholder: "First and last name"
         number: "Person %number%"
         more: "Add more people"
+        puzzled_with: "You have puzzled with"
+        others: "Others on MySpeedPuzzling"
+        as_written: "Use “%name%” as written"
+        left: "{1}You can name 1 more.|[0,Inf[You can name %count% more."
     # The organiser's pages
     kind:
         one_of_list: "Choose one from your list"

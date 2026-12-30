@@ -6387,6 +6387,10 @@ registration_question:
         placeholder: "Prénom et nom"
         number: "Personne %number%"
         more: "Ajouter d'autres personnes"
+        puzzled_with: "Vous avez déjà joué avec"
+        others: "Autres sur MySpeedPuzzling"
+        as_written: "Utiliser « %name% » tel quel"
+        left: "{1}Vous pouvez encore nommer 1 personne.|[0,Inf[Vous pouvez encore nommer %count% personnes."
     # The organiser's pages
     kind:
         one_of_list: "Choisir une réponse dans votre liste"

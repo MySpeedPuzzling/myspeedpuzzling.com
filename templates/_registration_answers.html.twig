@@ -4,6 +4,7 @@
 
     - answers: SpeedPuzzling\Web\Results\OwnRegistrationAnswers
     - action (url), csrf_id, hidden (name => value): of the form
+    - suggests (bool): with an account, others are picked from suggestions
     - contact_url: where the organisers can be written to (OrganisersContactUrl)
     - inside (bool): it stands in a fold - no cards
     - refused (null|bool): on a page with several forms, whether this one came back
@@ -34,7 +35,7 @@
                 <div class="{{ is_inside ? 'mb-4' : 'card mb-3' }} own-questions" data-own-answers="{{ part }}">
                     <div{% if not is_inside %} class="card-body"{% endif %}>
                         {{ include('_part_head.html.twig', {title: ('registration_answers.' ~ part)|trans, level: is_inside ? 3 : 2}, with_context: false) }}
-                        {% for field in form.fields %}{{ include('_registration_question.html.twig', {field: field}, with_context: false) }}{% endfor %}
+                        {% for field in form.fields %}{{ include('_registration_question.html.twig', {field: field, suggests: suggests|default(false)}, with_context: false) }}{% endfor %}
                     </div>
                 </div>
             {% endif %}

@@ -251,11 +251,12 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
 
         $crawler = $this->browser->request('GET', self::JOIN);
+        self::assertResponseIsSuccessful();
         self::assertCount(5, $crawler->filter('[data-registration-question]'));
         self::assertSelectorExists('[data-registration-question="one_of_list"] legend.required');
         self::assertSame(['Shirt size', 'Which days?', 'Dinner?', 'Who comes along?', 'How many chairs?'], $crawler->filter('[data-own-questions-privacy] li')->each(static fn (Crawler $question): string => $question->text()));
         self::assertStringContainsString('The people you name are shown to the organisers.', $crawler->filter('[data-own-questions-privacy]')->text());
-        self::assertCount(5, $crawler->filter("[name=\"own[$people][people][]\"]"));
+        self::assertSame(['1', '2', '3', '4', '5'], $crawler->filter("#own-$people [data-named-puzzlers-target=\"line\"]")->each(static fn (Crawler $line): string => (string) preg_replace('/^.*\[(\d+)]$/', '$1', (string) $line->attr('name'))));
 
         // Everything to correct at once, each with whose it is and a link to it
         $typed = [$size => ['asked' => '1'], $days => ['asked' => '1', 'options' => [$friday, $saturday]], $dinner => ['asked' => '1', 'text' => 'yes'], $people => ['asked' => '1', 'people' => ['Kim <b>', '', 'Sam Sample']], $age => ['asked' => '1', 'text' => 'two']];
@@ -467,7 +468,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertCount(2, $crawler->filter('input[name="rounds[]"][checked]'));
         self::assertSelectorNotExists("#own-{$pair}[hidden]");
         self::assertInputValueSame("own[$pair][text]", 'Edge <Pieces>');
-        self::assertInputValueSame("own[$pair][people][]", 'Kim');
+        self::assertInputValueSame("own[$pair][people][1]", 'Kim');
 
         // Without the round nobody is asked about it, whatever a form still sends
         $this->post(self::CHOOSE, $crawler->filter($form), ['rounds' => [self::ROUND], 'own' => [$everybody => ['asked' => '1', 'text' => 'Brno'], $pair => ['asked' => '1', 'text' => 'Left behind']]]);
@@ -484,7 +485,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', self::ANSWERS);
         self::assertCount(2, $crawler->filter('[data-own-answers="answered"] [data-registration-question]'));
-        self::assertInputValueSame("own[$pair][people][]", 'Kim');
+        self::assertInputValueSame("own[$pair][people][1]", 'Kim');
         $this->browser->request('GET', self::EVENT_PAGE);
         self::assertSelectorExists('[data-my-registration="0"]');
     }
@@ -613,7 +614,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
     private function assertTyped(Crawler $page, array $marks, array $names, string $people): void
     {
         self::assertSame($marks, $page->filter('[data-registration-question] [checked]')->each(static fn (Crawler $mark): string => (string) $mark->attr('value')));
-        self::assertSame($names, array_values(array_filter($page->filter("[name=\"own[$people][people][]\"]")->each(static fn (Crawler $name): string => (string) $name->attr('value')))));
+        self::assertSame($names, array_values(array_filter($page->filter("#own-$people .own-question-person")->each(static fn (Crawler $name): string => (string) $name->attr('value')))));
     }
 
     private function idsThatStandTwice(Crawler $page): int

@@ -6396,6 +6396,10 @@ registration_question:
         placeholder: "Jméno a příjmení"
         number: "Osoba %number%"
         more: "Přidat další lidi"
+        puzzled_with: "Už jste spolu skládali"
+        others: "Další na MySpeedPuzzling"
+        as_written: "Použít „%name%“ tak, jak je"
+        left: "{1}Můžeš uvést ještě 1.|[0,Inf[Můžeš uvést ještě %count%."
     # The organiser's pages
     kind:
         one_of_list: "Výběr jedné možnosti z tvého seznamu"

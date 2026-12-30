@@ -6306,6 +6306,10 @@ registration_question:
         placeholder: "氏名"
         number: "%number%人目"
         more: "さらに追加"
+        puzzled_with: "一緒に組んだことがある人"
+        others: "MySpeedPuzzlingのほかのパズラー"
+        as_written: "「%name%」をそのまま使う"
+        left: "[0,Inf[あと%count%人書けます。"
     # The organiser's pages
     kind:
         one_of_list: "リストから1つ選ぶ"

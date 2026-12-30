@@ -632,6 +632,53 @@ html.native-keyboard-up .rr-bar-ground::before {
     margin-top: .5rem;
 }
 
+// Naming others with suggestions (_named_puzzlers.html.twig): the lines are what is sent, and all there is without JavaScript
+.named-puzzlers-lines {
+    @media (scripting: enabled) {
+        display: none;
+    }
+}
+
+.named-puzzlers-picker {
+    @media (scripting: none) {
+        display: none;
+    }
+
+    .copuzzler-chips:not(:empty) {
+        margin-bottom: .5rem;
+    }
+
+    .copuzzler-option--ghost {
+        color: $ink;
+    }
+}
+
+.named-puzzlers-chip {
+    padding-right: .1rem;
+
+    .copuzzler-chip__remove {
+        flex: 0 0 auto;
+        width: 44px;
+        height: 44px;
+        margin: -.25rem 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: $text-soft;
+    }
+}
+
+.named-puzzlers-head {
+    margin: .625rem 0 .375rem;
+    font-size: .875rem;
+    font-weight: 500;
+    color: $text-soft;
+}
+
+.named-puzzlers-written {
+    margin-top: .5rem;
+}
+
 .own-question-number {
     max-width: 10rem;
 }

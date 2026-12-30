@@ -59,6 +59,7 @@
                 action: path('my_registration', {competitionId: competition.id}),
                 csrf_id: csrf_id,
                 contact_url: contact_url,
+                suggests: true,
             }, with_context: false) }}
         {% endif %}
         {% if answers is null or answers.canChange %}

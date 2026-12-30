@@ -21,6 +21,31 @@ Which page may turn, the choice and the colours of the first paint: [dark-mode.m
   that sticks or floats over what scrolls: that is `$page` or `$raised`.
 - **Never dark:** pages of online events, displays, tables on other sites, the Puzzled story, print, e-mails.
 
+## Your own row
+
+One look wherever a list or a table has the viewer's own row: the ground `$primary-tint` and `$bar-coral`, the line at its side
+(purple in the dark). These places draw it. A new one takes the two names and joins the list:
+
+| Where | Drawn by |
+|---|---|
+| lists of times, a round's results, the boards of players (rating, XP) | `.times-row.is-own`, `_times.scss` |
+| rows of results | `_result-row.scss`, three layouts |
+| your time in the box of a puzzle card | `.puzzle-card-box.is-own`, `_puzzle-card.scss` |
+| your time on a result's page | `.pr-summary.is-own`, `_puzzle-result.scss` |
+| your number among the numbers of a page | `.numbers__own`, `_numbers.scss` |
+| a comparison: cards, table, league table | `.cmp-row-self`, `.is-self`, `.small-table-lit` in `.cmp-league` |
+| an event's standings, also in stages | `.small-table-lit` in `.standing-table`, `_event-rounds.scss` |
+| a league's tables and its rows on a phone | the page's own `<style>`, `league/_viewer_rows_style.html.twig` |
+| the ranking of a league's people | `.rk-row--you`, `_league-ranking.scss` |
+| your place in a bracket | `.bracket-entry-viewer`, `_bracket.scss`: ground only, a line of words and not a row |
+
+- **`.small-table-lit` alone is not "you"**: in a guide or among the countries it is the row the page is about, so it keeps the pale
+  tint of the main colour. A comparison and the standings say "you" with it.
+- **In the light** a comparison, the standings and the leagues have the ground without the line. The purple lines stand in `dark.scss`
+  behind its `@if`, that of a league's tables in their page's own style.
+- Your own ad in the partner finder and your own part of an achievement have an edge around them, no row.
+- `.table-active-player` is the standings' row on other sites. The embed is always light.
+
 ## Two dark sheets
 
 An app paints its bars itself, in colours compiled into it. The first apps with the dark look have coral bars, and a purple page between

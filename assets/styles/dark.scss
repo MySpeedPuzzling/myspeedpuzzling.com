@@ -471,6 +471,11 @@ $ins-ref-soft:                 #30355f;
     .cmp-table thead th.is-self,
     .cmp-table__cell.is-self { background: $primary-tint; }
 
+    // You in an event's standings and in the ranking of a league's people
+    .standing-table > tbody > .small-table-lit:not(.standing-stage):not(#dark) > * { background: $primary-tint; }
+    .standing-table > tbody > .small-table-lit:not(.standing-stage) > :first-child,
+    .rk-row--you .rk-line { box-shadow: $bar-coral; }
+
     // Chosen in a list at the side: as a chosen pill
     .hf-chips-vertical .hf-chip.is-selected,
     .settings-nav-item[aria-current='page'] {

@@ -283,10 +283,12 @@ final class AppearanceTest extends WebTestCase
         self::assertSame(['', self::FOLLOWS_THE_DEVICE], $styles->extract(['media']));
 
         self::assertStringContainsString('{background-color:' . $this->tintOf('dark.scss') . '!important}', $styles->last()->text());
+        self::assertStringContainsString('{box-shadow:inset 3px 0 0 ', $styles->last()->text());
 
         // Under the coral bars of an app its coral
         $inTheApp = $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => self::APP])->filter('[data-league-mine] + style');
         self::assertStringContainsString('{background-color:' . $this->tintOf('dark-coral.scss') . '!important}', $inTheApp->text());
+        self::assertStringNotContainsString('box-shadow', $inTheApp->text());
 
         $browser->getCookieJar()->set(new Cookie('msp_look', 'light'));
         self::assertCount(0, $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => ''])->filter('[data-league-mine] + style'));

@@ -6427,7 +6427,7 @@ registration_question:
         order_done: "Terminé"
         option_moved: "« %option% » est maintenant numéro %position% sur %count%."
         option_chosen: "{1}1 personne a choisi cela|[0,Inf[%count% personnes ont choisi cela"
-        options_help: "Un nouveau nom vaut pour toutes les personnes qui ont fait ce choix. Ce que vous retirez ne peut plus être choisi, mais les réponses restent."
+        options_help: "Ce que vous retirez ne peut plus être choisi, mais les réponses restent. Si vous renommez une réponse déjà choisie, nous vous demandons ce que veut dire le nouveau nom."
         options_aside: "Plus proposé, mais déjà choisi : %options%. Ajoutez le même nom pour le proposer à nouveau."
         renamed: "{1}1 personne a choisi « %old% ». Que veut dire « %new% » ?|[0,Inf[%count% personnes ont choisi « %old% ». Que veut dire « %new% » ?"
         renamed_same: "La même chose : ceux qui ont choisi « %old% » ont maintenant « %new% »"

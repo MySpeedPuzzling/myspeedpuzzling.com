@@ -3150,6 +3150,9 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 - [ ] The organiser corrects the names of people, and a pair or team, in the sheet: today only read
 - [x] The sheet calls an option put aside "no longer offered" in its lists; an undo back to it is refused
 - [ ] After 28 February 2027: the participants sheet of online events gets the table's new ways too (an open edit comes into view and stays the only one, its reason as wide as its words, a note about a cell goes when the panel opens): `asBefore` in `ParticipantsSheetCompetition`, `sheet_grid.js` and `participants_sheet_controller.js`, `.sheet-scroller-notes` in `_core.scss`
+- [ ] The question before an option is renamed: "Please choose one." in red right under its two marks instead of a red name and the line at the end of the list ("Show me" still lands there)
+- [ ] The counts: the number of "28 answers" bold like the others. "Answers already given stay." under the highest number only when there are answers
+- [ ] The sheet's panel: a question no longer asked stands after those still asked
 - [x] The counts under each question in the settings (how many of which size, how many are missing)
 - [ ] The sheet: "Not asked" as hidden words in the empty cell of a question that is not about the person
 - [ ] "Put together" for pairs and teams from the names people gave

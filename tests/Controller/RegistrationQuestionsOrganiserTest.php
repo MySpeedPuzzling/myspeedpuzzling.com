@@ -256,6 +256,8 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-option-renamed]'));
         self::assertSelectorTextContains('[data-option-renamed]', '1 person chose “Fish”. What does “Fish & chips” mean?');
         self::assertSelectorNotExists('[data-option-renamed] [checked]');
+        self::assertSelectorNotExists('[data-option-chosen]', 'nobody chose the new name');
+        self::assertSelectorExists('#' . $crawler->filter('.own-options input[name$="[0][label]"]')->attr('aria-describedby'));
         self::assertSelectorTextContains('#question-options .invalid-feedback', 'People chose an option that you renamed.');
         self::assertSelectorExists('#question-words .is-invalid[name="' . self::FIELD . '[label]"]');
 

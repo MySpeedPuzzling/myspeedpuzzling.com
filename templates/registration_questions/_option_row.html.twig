@@ -16,7 +16,7 @@
         {{ form_widget(row.children.label, {attr: {
             class: 'form-control' ~ (asks and not answer ? ' is-invalid' : ''),
             'aria-label': 'registration_question.form.option'|trans,
-            'aria-describedby': chosen > 0 ? row.vars.id ~ '_chosen' : null,
+            'aria-describedby': asks ? row.vars.id ~ '_renamed' : (chosen > 0 ? row.vars.id ~ '_chosen' : null),
             'data-action': 'keydown.enter->option-list#next',
         }|filter(value => value is not null)}) }}
         {% for direction in ['up', 'down'] %}
@@ -26,10 +26,11 @@
         {% set say = 'registration_question.form.remove_option'|trans %}
         <button type="button" class="btn btn-outline-secondary btn-icon own-option-remove" data-action="option-list#remove" title="{{ say }}" aria-label="{{ say }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     </div>
-    {% if chosen > 0 %}<div class="form-text" id="{{ row.vars.id }}_chosen" data-option-chosen>{{ 'registration_question.form.option_chosen'|trans({'%count%': chosen}) }}</div>{% endif %}
+    {# Beside the question it would be said of the new name, and the question says the number #}
+    {% if chosen > 0 and not asks %}<div class="form-text" id="{{ row.vars.id }}_chosen" data-option-chosen>{{ 'registration_question.form.option_chosen'|trans({'%count%': chosen}) }}</div>{% endif %}
     {% if asks %}
         <div class="own-option-renamed"><fieldset data-option-renamed>
-            <legend class="own-option-question">{{ 'registration_question.form.renamed'|trans({'%count%': chosen, '%old%': was, '%new%': name}) }}</legend>
+            <legend class="own-option-question" id="{{ row.vars.id }}_renamed">{{ 'registration_question.form.renamed'|trans({'%count%': chosen, '%old%': was, '%new%': name}) }}</legend>
             {% for value in ['same', 'another'] %}
                 {{ include('form/_choice.html.twig', {
                     kind: 'circle',

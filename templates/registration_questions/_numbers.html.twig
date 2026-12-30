@@ -1,7 +1,7 @@
 {#
     What people said so far, under a question in the registration settings: how many of each, and how many are still missing.
     "Not known yet" and "Not answered yet" are lines of their own, the people on the waitlist stand apart,
-    without the options none of them chose
+    without the options none of them chose and only once somebody said something
 
     - question: RegistrationQuestion; numbers: RegistrationQuestionNumbers (somebody is registered)
 #}
@@ -26,7 +26,8 @@
 {% endmacro %}
 <div class="own-question-numbers" data-own-question-numbers>
     {% if numbers.going.people > 0 %}<ul class="mng-facts mng-facts--small" data-numbers-going>{{ _self.facts(question, numbers.going, true) }}</ul>{% endif %}
-    {% if numbers.waiting.people > 0 %}
+    {# Not answered alone says nothing of them: the participants sheet has who it is #}
+    {% if numbers.waiting.answered + numbers.waiting.notKnownYet > 0 %}
         <div class="own-question-waiting" data-numbers-waiting>
             <span>{{ 'registration_question.settings.on_waitlist'|trans }}</span>
             <ul class="mng-facts mng-facts--small">{{ _self.facts(question, numbers.waiting, false) }}</ul>

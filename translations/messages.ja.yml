@@ -6346,7 +6346,7 @@ registration_question:
         order_done: "完了"
         option_moved: "「%option%」は%count%個中%position%番目になりました。"
         option_chosen: "%count%人が選びました"
-        options_help: "名前を変えると、選んだ人全員の回答も変わります。削除した選択肢はもう選べませんが、回答は残ります。"
+        options_help: "削除した選択肢はもう選べませんが、回答は残ります。すでに選ばれている選択肢の名前を変えると、新しい名前の意味をお聞きします。"
         options_aside: "現在は選べませんが、選んだ人がいます：%options%。同じ名前を追加すると、また選べるようになります。"
         renamed: "%count%人が「%old%」を選びました。「%new%」はどういう意味ですか？"
         renamed_same: "同じもの：「%old%」を選んだ人は全員「%new%」になります"

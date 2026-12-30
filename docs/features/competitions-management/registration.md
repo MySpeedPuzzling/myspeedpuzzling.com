@@ -538,7 +538,7 @@ every kind but the two with names of others**: those are built for the people wh
   said already, their answer stays - also one that still waits for the confirmation - and the organiser sees how many are above.
 - **The counts under a question** (`RegistrationAnswersForOrganisers::numbersAt()`, `RegistrationQuestionCounts`, `_numbers.html.twig`): how many people chose
   each option, "Yes" and "No", the sum of a number, how many wrote a text. "Not known yet" and "Not answered yet" are lines of their own: whoever orders shirts
-  sees how many are still missing, and no answer is not "No". The people on the waitlist stand apart, nobody who cancelled counts. Nothing while nobody is
+  sees how many are still missing, and no answer is not "No". The people on the waitlist stand apart, once one of them said something; nobody who cancelled counts. Nothing while nobody is
   registered, and nobody is waited for once the answers are deleted.
 - **Ready-made questions** (`RegistrationQuestionIdea`): "Add a question" opens a list of what many events ask. One tap fills in the words, the kind and the list, in the language the
   organiser uses; everything can be changed before it is saved, and nothing but the question itself is kept. Never one about health, allergies, ID numbers

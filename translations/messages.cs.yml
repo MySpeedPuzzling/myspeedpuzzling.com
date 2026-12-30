@@ -6436,7 +6436,7 @@ registration_question:
         order_done: "Hotovo"
         option_moved: "„%option%“ je teď %position%. z %count%."
         option_chosen: "{1}Vybral si to 1 člověk|[2,4]Vybrali si to %count% lidé|[0,Inf[Vybralo si to %count% lidí"
-        options_help: "Nový název se změní všem, kdo si možnost vybrali. Co odebereš, už si nikdo nevybere, ale odpovědi zůstanou."
+        options_help: "Co odebereš, už si nikdo nevybere, ale odpovědi zůstanou. Když přejmenuješ něco, co si lidé vybrali, zeptáme se, co nový název znamená."
         options_aside: "Už nenabízíš, ale někdo si to vybral: %options%. Když přidáš stejný název, budeš to nabízet znovu."
         renamed: "{1}„%old%“ si vybral 1 člověk. Co znamená „%new%“?|[2,4]„%old%“ si vybrali %count% lidé. Co znamená „%new%“?|[0,Inf[„%old%“ si vybralo %count% lidí. Co znamená „%new%“?"
         renamed_same: "Totéž: všichni, kdo si vybrali „%old%“, teď mají „%new%“"

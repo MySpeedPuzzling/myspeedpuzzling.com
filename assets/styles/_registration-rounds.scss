@@ -738,7 +738,11 @@ html.native-keyboard-up .rr-bar-ground::before {
     font-weight: 600;
 }
 
+// The words and their numbers follow each other where they fit
 .own-question-waiting {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .5rem;
     margin-top: .25rem;
     font-size: .875rem;
     color: $text-soft;

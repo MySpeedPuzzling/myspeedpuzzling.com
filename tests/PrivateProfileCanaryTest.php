@@ -5388,6 +5388,15 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$who}, {$url}");
                 self::assertStringNotContainsString(self::OWNER, $content, "{$who}, {$url}");
                 self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, "{$who}, {$url}");
+
+                if (CollectionListAnswers::areFetchedBy($url)) {
+                    $answers = CollectionListAnswers::everything($browser, $url, [PuzzleFixture::PUZZLE_1000_03, PuzzleFixture::PUZZLE_300]);
+                    self::assertStringContainsString(PuzzleFixture::PUZZLE_1000_03, $answers, "{$who}, {$url}");
+
+                    foreach ([self::OWNER_NAME, self::OWNER, $code] as $hers) {
+                        self::assertStringNotContainsStringIgnoringCase($hers, $answers, "{$who}, what {$url} fetches");
+                    }
+                }
             }
         }
 
@@ -5398,6 +5407,11 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 $content = $this->get($browser, $url);
                 self::assertStringContainsString('Lent to ' . self::OWNER_NAME, $content, "No canary: {$who}, {$url}");
                 self::assertStringContainsString('From ' . self::OWNER_NAME, $content, "No canary: {$who}, {$url}");
+
+                if (CollectionListAnswers::areFetchedBy($url)) {
+                    $browser->request('GET', CollectionListAnswers::address($url) . '/data.json');
+                    self::assertStringContainsStringIgnoringCase(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), "No canary: {$who}, the data of {$url}");
+                }
             }
         }
     }

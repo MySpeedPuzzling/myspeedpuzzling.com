@@ -87,7 +87,7 @@ readonly final class ResolveCollectionRows
                 : null,
             clubLent: $organizationId !== null && $asksClub ? $this->getOrganizationCollectionLoans->lentOut($organizationId) : [],
             clubTimes: $organizationId !== null && $looksAfter ? $this->getOrganizationLoanHistory->times($organizationId, self::librarianId($opened, $isTeam)) : [],
-            namesPeople: $isOwn || $looksAfter || ($collection->collectionId !== null
+            namesPeople: $isOwn || $looksAfter || $ownerStatuses->namesPeople() || ($collection->collectionId !== null
                 && $this->collectionAccess->seesWhoAdded($owner->playerId, $collection->collectionId, $collection->visibility, $organizationId)),
         );
     }

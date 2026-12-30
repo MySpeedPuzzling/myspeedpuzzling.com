@@ -893,7 +893,6 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Status: admins** (30 December 2026)
 - **Kill switch:** `VISITOR_LISTS_WINDOW=nobody`; the next page has every row again (a guest's within a minute)
 - **Not behind the switch:** the data, the rows and the list on paper are there for whoever may see the page
-- **Before `everybody`:** a visitor's search does not find the names on "Lent to …" and "From …", which rows show while the lending list is public; with every row in the page the browser's own search finds them
 - **Remove when:** it has been open for everybody for a few weeks
 
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)

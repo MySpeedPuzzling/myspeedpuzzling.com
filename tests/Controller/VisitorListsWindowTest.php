@@ -208,7 +208,8 @@ final class VisitorListsWindowTest extends WebTestCase
             $this->database->update('player', ['lend_borrow_list_visibility' => $visibility], ['id' => self::OWNER]);
             $page = $this->browser->request('GET', $url);
             $rows = $page->filter("#{$list}-list-container [data-puzzle-id]")->each(static fn (Crawler $card): array => CollectionListAnswers::sorted(array_diff_key(CollectionListAnswers::dataset($card), ['collectionFilterTarget' => true])));
-            self::assertGreaterThanOrEqual($named, substr_count($page->filter("#{$list}-list-container")->text(), $name));
+            $labels = array_filter($page->filter("#{$list}-list-container .label-pill")->each(static fn (Crawler $label): string => $label->text()), static fn (string $label): bool => str_contains($label, $name));
+            self::assertCount($named, array_unique($labels), $visibility);
 
             $this->browser->request('GET', CollectionListAnswers::address($url) . '/data.json');
             self::assertResponseIsSuccessful();
@@ -216,9 +217,11 @@ final class VisitorListsWindowTest extends WebTestCase
             $json = (string) $this->browser->getResponse()->getContent();
             $data = CollectionListAnswers::unpacked($json);
             self::assertSame($rows, array_map(static fn (array $row): array => CollectionListAnswers::sorted(array_diff_key($row, array_flip(self::ONLY_IN_THE_DATA))), $data['rows']));
-            self::assertStringNotContainsStringIgnoringCase($name, $json);
+            // Whom the rows name to this viewer the search finds, and nobody else
+            self::assertSame(count($labels), substr_count(mb_strtolower($json), mb_strtolower($name)), $visibility);
+            self::assertSame($labels !== [], str_contains($json, '"people":'), $visibility);
 
-            foreach (['solved', 'lent', 'people', 'ownerSolved'] as $column) {
+            foreach (['solved', 'lent', 'ownerSolved'] as $column) {
                 self::assertStringNotContainsString("\"{$column}\":", $json, 'A row of somebody else says nothing of it to the search.');
             }
 

@@ -218,8 +218,9 @@ kept page of a guest, the links search engines follow, "Print the list" behind a
 - **One gate** (`Services\OpenLibraryList`): the page, the data, the rows and the paper ask it who may see the list, and what they say comes
   from `ResolveSolvedRows` / `ResolveUnsolvedRows` for this viewer. A hidden result, a secret puzzle and a pair with somebody the viewer
   blocked are left out by the statements themselves, which know who looks.
-- **The data tells a visitor less than the owner** (`CollectionRowFacts::ofLibraryList()`): not what is lent out, nobody's name
-  ([loan-names.md](../features/collections/loan-names.md)). So the search does not find "Lent to …" there, as on somebody else's collection.
+- **The data tells a visitor less than the owner** (`CollectionRowFacts::ofLibraryList()`): not which puzzles are lent out. The people are
+  exactly those its rows name to this viewer ([loan-names.md](../features/collections/loan-names.md)), so the search finds "Lent to …" while
+  the lending list is open to them; on somebody else's collection too.
 - The ticks, the remembered filters and the actions stay the owner's.
 
 Tests: `VisitorListsWindowTest`, the canaries of secret puzzles and hidden results.

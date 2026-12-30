@@ -22,7 +22,7 @@ use Twig\TwigFunction;
  * page again (lending, the wishlist, moving…): a dozen streams render one, and the page's own list is not at hand there
  * (ResolveReplacedRow). A page passes it for all its puzzles at once.
  * `puzzle_offers(puzzle_id)` - the same for the "Offers (2)" line of its list behind ⋯ (_dropdown_actions_stream.html.twig).
- * `people_on_row(puzzle_id, own_statuses, wishlist_availability, club_loan, who_added)` - the people it names, for the search (PeopleOnRow).
+ * `people_on_row(puzzle_id, owner_statuses, wishlist_availability, club_loan, who_added)` - the people it names, for the search (PeopleOnRow).
  * `puzzle_row_menus()` - the lists behind ⋯ of one page of rows, every different line once (PuzzleRowMenus).
  * `removal_question(statuses, puzzle_id, collection_id, puzzle_name)` - what its "Remove from X" asks (RemovalWords).
  * `unsolved_rows(puzzle_id)` - what the signed-in player's "Unsolved puzzles" holds of it now, and how many rows there are (UnsolvedRows).

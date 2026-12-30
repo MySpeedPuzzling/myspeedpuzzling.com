@@ -43,7 +43,8 @@ readonly final class CollectionRowFacts
         public array $clubLent,
         // How often the club gave each puzzle to somebody, for whoever lends (O28)
         public array $clubTimes,
-        // Its rows name people to this viewer: the owner, whoever lends for the club, and the chosen people, who read who added a puzzle
+        // Its rows name people to this viewer: the owner, whoever lends for the club, the chosen people, who read who added a puzzle, and
+        // whoever reads a name on a loan (docs/features/collections/loan-names.md)
         public bool $namesPeople = false,
     ) {
     }
@@ -72,8 +73,8 @@ readonly final class CollectionRowFacts
     }
 
     /**
-     * Of the solved or the unsolved puzzles, for whoever may see them. A visitor's search is told of no loan and no person, as on
-     * somebody else's collection (docs/features/collections/loan-names.md)
+     * Of the solved or the unsolved puzzles, for whoever may see them. A visitor's search is told of no loan, only of
+     * the people a row names to them, as on somebody else's collection (docs/features/collections/loan-names.md)
      *
      * @param UserPuzzleStatuses $ownerStatuses the owner's as this viewer may read them (GetUserPuzzleStatuses::ofOwnerFor())
      */
@@ -93,6 +94,7 @@ readonly final class CollectionRowFacts
             clubLoans: [],
             clubLent: [],
             clubTimes: [],
+            namesPeople: $ownerStatuses->namesPeople(),
         );
     }
 
@@ -139,7 +141,7 @@ readonly final class CollectionRowFacts
     {
         return PeopleOnRow::of(
             $puzzleId,
-            $this->isOwn ? $this->ownerStatuses : null,
+            $this->ownerStatuses,
             $this->isOwn ? $this->wishlistAvailability : null,
             $this->clubLoans[$puzzleId] ?? null,
             $whoAdded,

@@ -32,6 +32,7 @@ final class LoanNamesTest extends WebTestCase
     private const string TO_A_PLAYER = PuzzleFixture::PUZZLE_1000_03;
     private const string TO_A_TYPED_NAME = PuzzleFixture::PUZZLE_1000_05;
     private const string FROM_A_PLAYER = PuzzleFixture::PUZZLE_300;
+    private const array PUZZLES = [self::TO_A_PLAYER, self::TO_A_TYPED_NAME, self::FROM_A_PLAYER];
 
     private const array EVERYBODY = ['Lent to Michael Johnson', 'Lent to Jane Doe', 'From John Doe'];
     private const array PLAYERS = ['Lent to Michael Johnson', 'Lent', 'From John Doe'];
@@ -58,9 +59,19 @@ final class LoanNamesTest extends WebTestCase
                 self::assertSame($labels, $this->labels($browser->request('GET', $url)), "{$url}, the lending list {$visibility}");
             }
 
-            $rows = '/en/collection-list/' . CollectionFixture::COLLECTION_PUBLIC . '/rows?ids=' . self::TO_A_PLAYER . ',' . self::TO_A_TYPED_NAME . ',' . self::FROM_A_PLAYER;
-            $browser->request('GET', $rows);
-            self::assertNames($labels, (string) $browser->getResponse()->getContent());
+            $list = '/en/collection-list/' . CollectionFixture::COLLECTION_PUBLIC;
+            $rows = $browser->request('GET', $list . '/rows?ids=' . implode(',', self::PUZZLES));
+            self::assertSame($labels, $this->labels($rows), "The rows asked for later, the lending list {$visibility}");
+
+            // What the search of a big list is given: the owner's alone names people
+            $browser->request('GET', $list . '/data.json');
+            self::assertResponseIsSuccessful();
+            $data = mb_strtolower((string) $browser->getResponse()->getContent());
+            self::assertStringContainsString(self::TO_A_PLAYER, $data);
+
+            foreach (['Michael Johnson', 'Jane Doe', 'John Doe'] as $name) {
+                self::assertSame($viewer === self::OWNER, str_contains($data, mb_strtolower($name)), "{$name} in the list's data");
+            }
         }
 
         self::assertSame($whilePublic, $this->labels($browser->request('GET', self::LENDING_LIST)));
@@ -132,23 +143,13 @@ final class LoanNamesTest extends WebTestCase
     }
 
     /**
-     * @param list<string> $labels
-     */
-    private static function assertNames(array $labels, string $html): void
-    {
-        foreach (['Michael Johnson', 'Jane Doe', 'John Doe'] as $place => $name) {
-            self::assertSame(str_ends_with($labels[$place], $name), str_contains($html, $name), "{$name} in the rows asked for later");
-        }
-    }
-
-    /**
      * @return list<string>
      */
     private function labels(Crawler $page): array
     {
         self::assertResponseIsSuccessful();
 
-        return array_map(fn (string $puzzleId): string => $this->label($page, $puzzleId), [self::TO_A_PLAYER, self::TO_A_TYPED_NAME, self::FROM_A_PLAYER]);
+        return array_map(fn (string $puzzleId): string => $this->label($page, $puzzleId), self::PUZZLES);
     }
 
     private function label(Crawler $page, string $puzzleId): string

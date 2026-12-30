@@ -95,7 +95,7 @@ $notHidden = $this->hiddenPlayers->sqlExclude('player.id');
 6. **Bilateral history stays readable**: lending/borrowing, completed sales, pending ratings and
    an open conversation keep showing a counterparty the viewer later blocked. (The *public* review
    list on a profile, `GetTransactionRatings::forPlayer()`, does hide a blocked reviewer.) That is the viewer's own
-   history; somebody else's loans name nobody across a block (`collections/loan-names.md`).
+   history; somebody else's loans do not name a hidden player (`collections/loan-names.md`).
 7. **Organiser/admin tooling is not filtered** (the participants sheet's profile search
    `participants_sheet_player_search`, table layout, maintainers picker —
    `SearchPlayers::fulltext(includeHidden: true)`): blocking someone must not make them

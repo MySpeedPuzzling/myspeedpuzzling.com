@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\ParticipantClaim;
 
 use SpeedPuzzling\Web\Query\GetParticipantClaimPage;
+use SpeedPuzzling\Web\Query\GetRoundsUnderAnotherName;
 use SpeedPuzzling\Web\Results\ParticipantClaimPage;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ClaimPageLimit;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ClaimTokenMemo;
+use SpeedPuzzling\Web\Services\ParticipantLinking\RoundsGoingAlong;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -44,6 +46,8 @@ final class ParticipantClaimController extends AbstractController
         private readonly CompetitionDetailUrl $competitionDetailUrl,
         private readonly ClaimTokenMemo $claimTokenMemo,
         private readonly ClaimPageLimit $claimPageLimit,
+        private readonly GetRoundsUnderAnotherName $getRoundsUnderAnotherName,
+        private readonly RoundsGoingAlong $roundsGoingAlong,
     ) {
     }
 
@@ -121,9 +125,14 @@ final class ParticipantClaimController extends AbstractController
 
     private function page(string $state, ParticipantClaimPage $page, string $token): Response
     {
+        $viewerPlayerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+
         return self::withPrivateHeaders($this->render('participant_claim/page.html.twig', [
             'state' => $state,
             'page' => $page,
+            // Not what pays for a place that goes along
+            'leaves_a_payment' => $page->viewerOtherPaid && $viewerPlayerId !== null
+                && $this->roundsGoingAlong->leavesAPaymentBehind($page->competitionId, $viewerPlayerId, $page->participantId, $this->getRoundsUnderAnotherName->ofPlayer($page->competitionId, $viewerPlayerId)),
             'token' => $token,
             'event_url' => $this->competitionDetailUrl->of($page->competitionId),
             // Back here after signing in or creating the account (validated by the sign-in pages - ReturnUrl)

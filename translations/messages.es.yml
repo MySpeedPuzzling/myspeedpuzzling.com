@@ -19842,7 +19842,15 @@ participant_linking:
         approved: "aprobado"
         join_link: "enlace de inscripción"
         join_invite: "aceptó una solicitud de equipo"
+    rounds:
+        gives_back: "{1}Devuelves tu ronda pendiente: %rounds%.|]1,Inf[Devuelves tus rondas pendientes: %rounds%."
+        gives_back_once_confirmed: "{1}Cuando el organizador lo confirme, devuelves tu ronda pendiente: %rounds%.|]1,Inf[Cuando el organizador lo confirme, devuelves tus rondas pendientes: %rounds%."
+        others_keep_theirs: "Quien juega contigo conserva su plaza."
+        choose_again: "Puedes volver a elegir rondas con el nuevo nombre mientras la inscripción esté abierta."
+        choose_again_if_free: "Puedes volver a elegir rondas con el nuevo nombre mientras la inscripción esté abierta y haya una plaza libre."
+        referee_enters: "{1}%rounds% está en marcha: después de esto, el árbitro anota tu tiempo.|]1,Inf[%rounds% están en marcha: después de esto, el árbitro anota tus tiempos."
     flash:
+        rounds_changed: "Tus rondas han cambiado desde que abriste la página. Revisa lo que devuelves y confirma de nuevo."
         requested: "Enviado: el organizador lo confirmará."
         dispute_sent: "Este nombre está vinculado a otro perfil. Hemos pedido al organizador que lo revise."
         ask_organiser: "Pide al organizador que te vincule."

@@ -19831,7 +19831,15 @@ participant_linking:
         approved: "承認済み"
         join_link: "参加リンク"
         join_invite: "チームのリクエストを承認"
+    rounds:
+        gives_back: "{1}これから行われるラウンドの参加枠を返します：%rounds%。|]1,Inf[これから行われるラウンドの参加枠を返します：%rounds%。"
+        gives_back_once_confirmed: "{1}主催者が確認すると、これから行われるラウンドの参加枠を返すことになります：%rounds%。|]1,Inf[主催者が確認すると、これから行われるラウンドの参加枠を返すことになります：%rounds%。"
+        others_keep_theirs: "一緒にプレイする人の枠はそのまま残ります。"
+        choose_again: "登録の受付中は、新しい名前でもう一度ラウンドを選べます。"
+        choose_again_if_free: "登録の受付中で空きがあれば、新しい名前でもう一度ラウンドを選べます。"
+        referee_enters: "{1}%rounds%は進行中です。この後は審判がタイムを入力します。|]1,Inf[%rounds%は進行中です。この後は審判がタイムを入力します。"
     flash:
+        rounds_changed: "ページを開いた後にラウンドが変わりました。返す内容を確認して、もう一度確定してください。"
         requested: "送信しました。主催者が確認します。"
         dispute_sent: "この名前は別のプロフィールと連携しています。主催者に確認を依頼しました。"
         ask_organiser: "主催者に連携を依頼してください。"

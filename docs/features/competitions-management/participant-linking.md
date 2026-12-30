@@ -303,6 +303,31 @@ What changes for the link, everywhere `connected_via` is read:
   link summary no longer count it as linked by themselves (open sheets refresh);
 - the player's "Leave" / "Disconnect" works as before; "Not me" (refused for a link the player made) becomes possible.
 
+#### Rounds when somebody takes over another name
+
+Picking a name of the list, "Is this you?", "This is me", a claim link and the organiser's yes in the sheet all let go of the row
+the person had. What becomes of its rounds (venue events; `GetRoundsUnderAnotherName` is the one place that sorts them, the pages
+and the handlers read it):
+
+- **Still ahead: given back**, as "Change name" always did. A payment only with its explicit yes. Whoever they play with keeps the spot.
+- **Begun, no official result: the place goes along** to the new name, unless that name has a place in the round already
+  (`RoundsGoingAlong`). It stays the same entry: table, pair or team, captain, team name and division, the round's payment, and a time
+  that waits for the judge. The sender of that time is the new name from then on: its page shows the time, can take it back, and
+  no second one is sent while it waits or is confirmed.
+- **An official result never moves by itself.** The old row stays with it, only the profile is taken off.
+- **The name has a place there too:** the old row stays while a time on it waits for the judge, so the judge can still decide.
+- All of it under the event's lock: a judge who confirms in that second confirms the entry that moved.
+- **Online events are as before** (until 28 February 2027, `docs/TODO.md`).
+
+**Said before they do it**, in the form of all four places (`Component\RoundsGivenBack`, inside the form, before its button):
+"You give back your rounds still ahead: …", with "Once the organiser confirms, …" where the organiser decides; "Whoever you play with
+keeps their spot." for a pair or team. "You can choose rounds again under the new name while registration is open." only where it is true:
+the event lets people choose, registration is open, every one of these rounds is on offer; with "and there is a free spot" when
+one is full or somebody waits for it. "Final is running: after this the referee enters your time." because a name picked
+while the clock runs sends no times (`TimeProposalOwnership`); not for the claim link, which proves who they are.
+
+The form sends back the rounds it named (`ToldRounds`). Others by now: nothing happens, and the page comes back with what is given back now.
+
 ### §4.1 Call sites moved onto it
 
 | Today | Method |
@@ -725,7 +750,7 @@ No e-mail for these (in-app; the existing notification digest carries them if th
 | Organiser | links someone with a wrong `#code` | any | as above; the preview showed "→ #CODE · Name" before confirming |
 | Two players | claim the same row at once | open | the lock serialises: first linked, second → dispute request |
 | Player | claims while the organiser links another person to the row | approval | organiser's link supersedes the request (§4); claimant notified |
-| Player already linked as another participant | claims a second row | open | switch (today's release rules: own self-joined row soft-deleted unless it holds official data or a time that waits for the judge, organiser's row only unlinked) |
+| Player already linked as another participant | claims a second row | open | switch (today's release rules: own self-joined row soft-deleted unless it holds official data or a time that waits for the judge, organiser's row only unlinked; places in begun rounds go along, §4 "Rounds when somebody takes over another name") |
 | Player | spams claims | any | one pending request per event; limiter `participant_claim` 10 per 10 min per player; 3 refusals per event ends self-claims |
 | Organiser | sends invitations repeatedly | - | per person ≤ 1 / 24 h, ≤ 3 total; per event ≤ 1,000 / day; suppression list; one-click refusal |
 | Anybody | uses invitations to learn whether an address has an account | - | nothing in the mail, the claim page or the sheet depends on it (D10) |

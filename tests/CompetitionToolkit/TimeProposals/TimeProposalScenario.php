@@ -30,8 +30,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  */
 trait TimeProposalScenario
 {
-    private const string ANNA_FINAL = 'participant_round:' . OfficialResultsFixture::ENTRY_FINAL_ANNA;
-    private const string UNNAMED_PAIR = 'team:' . OfficialResultsFixture::TEAM_UNNAMED;
+    protected const string ANNA_FINAL = 'participant_round:' . OfficialResultsFixture::ENTRY_FINAL_ANNA;
+    protected const string UNNAMED_PAIR = 'team:' . OfficialResultsFixture::TEAM_UNNAMED;
 
     private static function bus(): MessageBusInterface
     {

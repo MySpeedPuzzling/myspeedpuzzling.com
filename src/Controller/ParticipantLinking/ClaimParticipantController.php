@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
 use SpeedPuzzling\Web\Value\CompetitionTag;
 use SpeedPuzzling\Web\Value\CompetitionTagKind;
+use SpeedPuzzling\Web\Value\ToldRounds;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -92,6 +93,7 @@ final class ClaimParticipantController extends AbstractController
                 playerId: $profile->playerId,
                 participantId: $participantId,
                 releasesOwnRegistration: $request->request->getBoolean('release_paid'),
+                toldRoundIds: ToldRounds::fromRequest($request),
             ));
         } catch (HandlerFailedException $e) {
             if ($e->getPrevious() instanceof CompetitionParticipantNotFound) {
@@ -118,6 +120,8 @@ final class ClaimParticipantController extends AbstractController
                 'competition_registration.flash.release_paid_not_confirmed',
                 $this->generateUrl('join_competition', ['competitionId' => $competitionId, 'participant' => $participantId]),
             ),
+            // Said again there, too: what they give back by now
+            ClaimOutcome::RoundsChanged => $this->flashAndRedirect('warning', 'participant_linking.flash.rounds_changed', $backUrl),
             default => $this->flashAndRedirect('warning', 'participant_linking.flash.not_available', $backUrl),
         };
     }

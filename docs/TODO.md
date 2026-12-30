@@ -4264,6 +4264,9 @@ See `docs/features/event-results-import/results-import-page.md` "As built: PR 4"
 
 ## Participant linking (`docs/features/competitions-management/participant-linking.md`)
 
+- [ ] After 28 February 2027: at online events too the place in a begun round goes along to the new name, and the pages say what is given back
+      (`EventIsOnline` in `GetRoundsUnderAnotherName`)
+- [ ] "Not on the list?" on "Change name" makes a row of their own: a begun round stays with the old name there, and nothing is said about it
 - [ ] An organiser removes a person from the sheet while a time they sent waits for the judge (time proposals): neither the
       sheet nor the judge's page says that a time was waiting. "Restore" brings the person and the time back - say it at the
       removal.

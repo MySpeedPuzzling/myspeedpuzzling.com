@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ClaimLinkOutcome;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
+use SpeedPuzzling\Web\Value\ToldRounds;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -87,7 +88,7 @@ final class ParticipantClaimConfirmController extends AbstractController
                 return $this->redirect($pageUrl, Response::HTTP_SEE_OTHER);
             }
 
-            return $this->dispute($page->competitionId, $page->participantId, $profile->playerId, $request->request->getBoolean('release_paid'), $eventUrl, $pageUrl);
+            return $this->dispute($page->competitionId, $page->participantId, $profile->playerId, $request->request->getBoolean('release_paid'), ToldRounds::fromRequest($request), $eventUrl, $pageUrl);
         }
 
         $outcome = $this->messageBus->dispatch(new ClaimParticipantByToken(
@@ -96,12 +97,14 @@ final class ParticipantClaimConfirmController extends AbstractController
             playerId: $profile->playerId,
             switch: $request->request->getBoolean('switch'),
             releasesOwnRegistration: $request->request->getBoolean('release_paid'),
+            toldRoundIds: ToldRounds::fromRequest($request),
         ))->last(HandledStamp::class)?->getResult();
 
         return match ($outcome) {
             ClaimLinkOutcome::Linked => $this->linked($page->competitionId, $eventUrl),
             // Their own registration became paid after the page was shown - the page says so now, the switch asks again
             ClaimLinkOutcome::ReleaseNotConfirmed => $this->withFlash('warning', 'competition_registration.flash.release_paid_not_confirmed', $pageUrl),
+            ClaimLinkOutcome::RoundsChanged => $this->withFlash('warning', 'participant_linking.flash.rounds_changed', $pageUrl),
             ClaimLinkOutcome::AlreadyYours => $this->withFlash('info', 'participant_claim_link.flash.already_yours', $eventUrl . '#taking-part'),
             default => $this->redirect($pageUrl, Response::HTTP_SEE_OTHER),
         };
@@ -115,7 +118,10 @@ final class ParticipantClaimConfirmController extends AbstractController
         return $this->withFlash('success', 'participant_claim_link.flash.linked', $eventUrl . '#taking-part');
     }
 
-    private function dispute(string $competitionId, string $participantId, string $playerId, bool $releasesOwnRegistration, string $eventUrl, string $pageUrl): Response
+    /**
+     * @param null|list<string> $toldRoundIds
+     */
+    private function dispute(string $competitionId, string $participantId, string $playerId, bool $releasesOwnRegistration, null|array $toldRoundIds, string $eventUrl, string $pageUrl): Response
     {
         if ($this->participantClaimLimiter->create($playerId)->consume()->isAccepted() === false) {
             return $this->withFlash('warning', 'participant_linking.flash.too_many_claims', $pageUrl);
@@ -126,6 +132,7 @@ final class ParticipantClaimConfirmController extends AbstractController
             playerId: $playerId,
             participantId: $participantId,
             releasesOwnRegistration: $releasesOwnRegistration,
+            toldRoundIds: $toldRoundIds,
         ))->last(HandledStamp::class)?->getResult();
 
         if ($outcome === ClaimOutcome::DisputeSent || $outcome === ClaimOutcome::Linked || $outcome === ClaimOutcome::Requested) {
@@ -136,6 +143,7 @@ final class ParticipantClaimConfirmController extends AbstractController
             ClaimOutcome::DisputeSent => $this->withFlash('info', 'participant_claim_link.flash.dispute_sent', $eventUrl),
             ClaimOutcome::AskOrganiser => $this->withFlash('warning', 'participant_linking.flash.ask_organiser', $eventUrl),
             ClaimOutcome::ReleaseNotConfirmed => $this->withFlash('warning', 'competition_registration.flash.release_paid_not_confirmed', $pageUrl),
+            ClaimOutcome::RoundsChanged => $this->withFlash('warning', 'participant_linking.flash.rounds_changed', $pageUrl),
             ClaimOutcome::AlreadyYours => $this->withFlash('info', 'participant_claim_link.flash.already_yours', $eventUrl . '#taking-part'),
             // Unlinked meanwhile: the link itself works now - the page offers it
             default => $this->redirect($pageUrl, Response::HTTP_SEE_OTHER),

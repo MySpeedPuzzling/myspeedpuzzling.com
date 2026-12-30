@@ -1958,6 +1958,47 @@ html.platform-android .wz-main--form {
     line-height: 1;
 }
 
+// "Is it one of these?" under the day of a new event: grey in the form's card, a line above each
+.wz-same {
+    @include grey-tile;
+
+    margin-top: 1rem;
+    padding: .75rem 1rem .25rem;
+}
+
+.wz-same-title {
+    margin: 0;
+    color: $mng-ink;
+    font-weight: 600;
+}
+
+.wz-same-help {
+    margin: 0 0 .75rem;
+    color: $text;
+    font-size: .875rem;
+}
+
+.wz-same-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    align-items: center;
+    padding: .625rem 0;
+    border-top: 1px solid $mng-line;
+
+    // The name is what is compared, the link only the way there
+    > .notice-link {
+        position: relative; // its hidden words stay in it
+        font-weight: $font-weight-normal;
+    }
+}
+
+// Beside the link while its words have room, else the link stands under them
+.wz-same-main {
+    flex: 1 1 10rem;
+    min-width: 0;
+}
+
 // "Find the puzzle": the other way to it is a quiet one
 .wz [data-event-wizard-puzzle-search] .btn-link {
     text-align: left;

@@ -237,6 +237,21 @@ final class DraftCanaryTest extends WebTestCase
         // An organization's collection of a draft organization (organization-collections.md O12): its page answers like a
         // missing collection (a redirect, no surface for this provider) - OrganizationCollectionCanaryTest covers it
 
+        // "Is it one of these?" while a new event is typed (creation-wizard.md "The same event twice"): events near its day
+        // and series without a date - online here, so that no country has to be chosen
+        $sameEvent = static fn (string $name): string => '/en/new-event/same?online=1&day=15.05.2027&name=' . rawurlencode($name);
+        $onTheDay = static fn (string $id): string => "UPDATE competition SET is_online = true, date_from = '2027-05-15', date_to = '2027-05-15' WHERE id = '{$id}'";
+
+        foreach (['player' => PlayerFixture::PLAYER_REGULAR, 'admin' => PlayerFixture::PLAYER_ADMIN] as $who => $viewer) {
+            yield "same event ({$who}) - draft one-time event" => [...$draftNight, $sameEvent(OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME), $viewer, OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME, null, [$onTheDay(OrganizationFixture::COMPETITION_DRAFT_NIGHT)]];
+            yield "same event ({$who}) - draft edition of a published series" => [...$lanternDraft, $sameEvent(OrganizationFixture::EDITION_LANTERN_DRAFT_NAME), $viewer, OrganizationFixture::EDITION_LANTERN_DRAFT_NAME, null, [$onTheDay(OrganizationFixture::EDITION_LANTERN_DRAFT)]];
+            yield "same event ({$who}) - edition of a draft series" => [...$quietPines, $sameEvent(OrganizationFixture::EDITION_QUIET_PINES_1_NAME), $viewer, OrganizationFixture::EDITION_QUIET_PINES_1_NAME, null, [$onTheDay(OrganizationFixture::EDITION_QUIET_PINES_1)]];
+            yield "same event ({$who}) - draft series without a date" => [...$quietPines, $sameEvent(OrganizationFixture::SERIES_QUIET_PINES_DRAFT_NAME), $viewer, OrganizationFixture::SERIES_QUIET_PINES_DRAFT_NAME, null, [
+                "UPDATE competition SET date_from = NULL, date_to = NULL WHERE series_id = '" . OrganizationFixture::SERIES_QUIET_PINES_DRAFT . "'",
+                "UPDATE competition_series SET is_online = true WHERE id = '" . OrganizationFixture::SERIES_QUIET_PINES_DRAFT . "'",
+            ]];
+        }
+
         yield 'sitemap - draft one-time event' => [...$draftNight, self::SITEMAP, null, '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG . '<'];
         yield 'sitemap - draft edition' => [...$lanternDraft, self::SITEMAP, null, '/' . OrganizationFixture::EDITION_LANTERN_DRAFT_SLUG . '<'];
         yield 'sitemap - draft series and its editions' => [...$quietPines, self::SITEMAP, null, OrganizationFixture::SERIES_QUIET_PINES_DRAFT_SLUG];

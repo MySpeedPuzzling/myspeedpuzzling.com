@@ -19272,6 +19272,11 @@ event_wizard:
         belongs: "Kdo ji pořádá"
         belongs_help: "Můžeš zvolit organizace, ve kterých jsi v týmu."
         past_day: "Tento den už byl. Událost už proběhla?"
+    # "Is it one of these?" under the day - its title, kinds and "Open its page" are event_wizard_backfill.matches
+    same:
+        help: "Už jsou na MySpeedPuzzling. Pokud mezi nimi tvoje není, prostě pokračuj."
+        no_date: "zatím bez termínu"
+        add_date: "Přidat termín"
     puzzle:
         title: "Puzzle a formát"
         who_competes: "Kdo soutěží?"

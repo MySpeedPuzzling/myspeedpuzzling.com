@@ -97,6 +97,16 @@ final class RememberedListsTest extends WebTestCase
             self::assertStringNotContainsString('toOpen', $address);
             self::assertSame('', self::renderedLiveProps($asked)['toOpen'] ?? null, 'Read once');
 
+            // Pulled to refresh in the apps, or their own refresh: the same list, and nothing is said of last time
+            $again = ['again' => true] + $this->entry($chosen);
+            $pulled = $this->list($name, $this->browserLiveRequest($this->client, $whole, updated: ['toOpen' => json_encode($again, JSON_THROW_ON_ERROR)]));
+
+            foreach ([$pulled, $this->visit($name, $again)] as $shownAgain) {
+                self::assertSame($rows, $this->rows($name, $shownAgain), $name);
+                self::assertSame(['chosen' => $chosen, 'private' => null, 'opened' => false, 'typed' => false], $this->state($shownAgain));
+                self::assertCount(0, $shownAgain->filter('[data-testid="remembered-note"]'));
+            }
+
             // Back: as it was left, with the line, or the rows would stand higher by it
             $back = $this->back($name, $opened, $chosen);
             self::assertSame($rows, $this->rows($name, $back), $name);

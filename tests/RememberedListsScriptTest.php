@@ -24,7 +24,7 @@ final class RememberedListsScriptTest extends TestCase
      * @var array{
      *     request: mixed, opened: mixed, off: mixed, address: string, left: int, failed: bool, noAnswer: bool, path: bool, quiet: mixed, showMore: mixed, lateAnswer: mixed,
      *     everybodys: mixed, database: mixed, cleared: mixed, gone: mixed, switchedOn: mixed, switchedOff: mixed, fullLoad: mixed,
-     *     room: mixed, changed: Look, fullLoadAnswered: Look, reloaded: mixed, reloadedElse: Look, back: Look, linkWithAFilter: Look, added: Look,
+     *     room: mixed, pulled: mixed, pulledWithTheAddress: mixed, linkAfterAPull: mixed, fromAnotherPage: mixed, afterAPausePrivate: Look, afterAPauseWithTheAddress: mixed, changed: Look, fullLoadAnswered: Look, reloaded: mixed, reloadedElse: Look, back: Look, linkWithAFilter: Look, added: Look,
      * }
      */
     private static array $facts;
@@ -49,6 +49,7 @@ final class RememberedListsScriptTest extends TestCase
             'withAFilter' => null,
             'back' => null,
             'refreshInPlace' => null,
+            'afterAPause' => [['of' => 'results', 'opens' => ['chosen' => 'brand=Quillfish', 'private' => self::OF_THE_OWNER, 'seen' => self::SEEN, 'again' => true]]],
             'frame' => null,
             'somebodyElse' => null,
             'anotherPage' => null,
@@ -57,6 +58,21 @@ final class RememberedListsScriptTest extends TestCase
             'off' => null,
         ], self::$facts['request']);
         self::assertTrue(self::$facts['path'], 'The first visit in another language keeps its path for the next one');
+    }
+
+    /**
+     * The same filters, and `again` tells the server to say nothing of last time
+     */
+    public function testAPullToRefreshInTheAppsAndTheirOwnRefreshAreNoOpening(): void
+    {
+        $asked = static fn (bool $again, string $search = ''): array => ['waits' => true, 'sent' => [['toOpen', ['chosen' => 'brand=Quillfish', 'private' => self::OF_THE_OWNER, 'seen' => self::SEEN, 'again' => $again]]], 'search' => $search, 'on' => true];
+
+        self::assertSame($asked(true), self::$facts['pulled'], 'Android loads the address the page was opened with');
+        self::assertSame($asked(true, '?brand=Quillfish'), self::$facts['pulledWithTheAddress'], 'The iPhone loads the page\'s own, which does not say the private one');
+        self::assertSame($asked(false), self::$facts['fromAnotherPage'], 'A full load after another page is an opening');
+        self::assertSame([['of' => 'results', 'opens' => ['chosen' => 'brand=Quillfish', 'private' => self::OF_THE_OWNER, 'seen' => self::SEEN]]], self::$facts['linkAfterAPull'], 'So is a link to the page after a pull');
+        self::assertSame([], self::$facts['afterAPausePrivate']['sent'], 'Its request brought them: not asked twice');
+        self::assertSame(['waits' => false] + $asked(true, '?brand=Quillfish'), self::$facts['afterAPauseWithTheAddress']);
     }
 
     /**
@@ -131,6 +147,7 @@ final class RememberedListsScriptTest extends TestCase
         self::assertSame([
             'filters' => 'opens-later opens-told',
             'reload' => 'opens-later',
+            'pulled' => 'opens-later',
             'address' => 'opens-later',
             'added' => 'opens-later',
             'private' => 'opens-later opens-told',

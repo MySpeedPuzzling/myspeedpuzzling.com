@@ -19,7 +19,7 @@ final readonly class RememberedFilters
         public null|string $collection,
         /** @var array<string, string> field id => spec */
         public array $ownFields,
-        /** A page loaded again: its address says all but the private ones. It shows the list as it was left, so nothing is said of it */
+        /** A page loaded again, by a reload, a pull to refresh or the apps themselves: the list as it was left, so nothing is said of it */
         public bool $again,
         private string $newest,
         private int $rows,

@@ -238,6 +238,18 @@
         {{ m.sentence(path('my_registration', {competitionId: n.participantLinkCompetitionId}), sentence) }}
         <span class="ntf-about ntf-muted">{{ [n.participantLinkCompetitionName, n.roundName is null ? null : round_name(n.roundName, n.roundGeneratedName)]|filter(part => part)|join(', ') }}</span>
     {%- endset -%}
+{%- elseif n.isEventReminderNotification -%}
+    {#- The reader's round soon, their event tomorrow (docs/features/event-reminders.md) -#}
+    {%- set testid = 'event-reminder-notification' -%}
+    {%- set who = {name: null, icon: n.notificationType.value == 'EventTomorrow' ? 'event' : 'bi-alarm'} -%}
+    {%- if n.participantLinkCompetitionSlug is null -%}
+        {%- set event_url = path('events') -%}
+    {%- else -%}
+        {%- set event_url = n.participantLinkSeriesSlug is not null
+            ? path('edition_detail', {seriesSlug: n.participantLinkSeriesSlug, editionSlug: n.participantLinkCompetitionSlug})
+            : path('event_detail', {slug: n.participantLinkCompetitionSlug}) -%}
+    {%- endif -%}
+    {%- set text = m.sentence(event_url, event_reminder_words(n)) -%}
 {%- elseif n.isParticipantLinkNotification -%}
     {#- Participant linking (docs/features/competitions-management/participant-linking.md §9.2): an organiser's "people are
         waiting" leads to the sheet's "Asks to be linked" filter, a player's to the event page; "Not me" while the

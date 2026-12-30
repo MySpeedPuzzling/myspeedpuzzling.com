@@ -7191,6 +7191,12 @@ round_registration:
     spot_given:
         event: "You have a spot at %event%. You were on the waitlist."
         round: "You have a spot in %round% at %event%. You were on the waitlist."
+    # Reminders (docs/features/event-reminders.md): the bell and the phone
+    reminder:
+        round: "%event%: %round% starts at %time%"
+        round_soon: "%event%: %round% starts soon"
+        event: "Get ready for %event%: %when%"
+        table: "Your table: %table%"
     teammate_left:
         who: "%name%"
         pair: "%name% is no longer in your pair for %round% at %event%"
@@ -20950,6 +20956,8 @@ native_app:
             comments: "Comments"
             questions: "Questions"
             waitlist: "You have a spot!"
+            round_soon: "Your round starts soon"
+            event_tomorrow: "Your event is tomorrow"
         categories:
             messages:
                 label: "Messages"
@@ -20984,6 +20992,12 @@ native_app:
             waitlist:
                 label: "A spot from the waitlist"
                 help: "When the organiser gives you a spot"
+            round_soon:
+                label: "Your round starts soon"
+                help: "About a quarter of an hour before it, with your table when you have one"
+            event_tomorrow:
+                label: "Your event is tomorrow"
+                help: "The afternoon before, with the time and your table"
         settings:
             save: "Save"
             saved: "Your push notification settings are saved."

@@ -212,6 +212,29 @@ readonly final class NotificationRepository
     }
 
     /**
+     * Of a type that names a participant: custom_notification_fk_target_competition_participant_id finds the few of them
+     *
+     * @return list<Notification>
+     */
+    public function unreadOfParticipantsOlderThan(NotificationType $type, DateTimeImmutable $before): array
+    {
+        /** @var list<Notification> $unread */
+        $unread = $this->entityManager->createQueryBuilder()
+            ->select('notification')
+            ->from(Notification::class, 'notification')
+            ->where('notification.type = :type')
+            ->andWhere('notification.targetCompetitionParticipant IS NOT NULL')
+            ->andWhere('notification.readAt IS NULL')
+            ->andWhere('notification.notifiedAt < :before')
+            ->setParameter('type', $type)
+            ->setParameter('before', $before)
+            ->getQuery()
+            ->getResult();
+
+        return $unread;
+    }
+
+    /**
      * "You have a spot at …" told before, of the same round or - without one - of the event (SpotGivenNotifications)
      */
     public function findSpotGiven(CompetitionParticipant $participant, null|CompetitionRound $round): null|Notification

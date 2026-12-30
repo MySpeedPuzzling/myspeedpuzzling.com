@@ -18,6 +18,9 @@ enum PushCategory: string
     // A spot from the waitlist: its own switch, so that nobody misses it for having switched the other event news off
     // (docs/features/competitions-management/registration.md "A spot from the waitlist")
     case Waitlist = 'waitlist';
+    // Reminders of the player's own round and event (docs/features/event-reminders.md)
+    case RoundSoon = 'round_soon';
+    case EventTomorrow = 'event_tomorrow';
     case Catalogue = 'catalogue';
     // "A puzzler you follow added a time" - 99.7 % of all notifications, so off until the player turns it on
     case Followed = 'followed';
@@ -61,7 +64,7 @@ enum PushCategory: string
     {
         return match ($this) {
             self::Messages, self::Marketplace, self::Together, self::Followed => 'community',
-            self::Events, self::Waitlist, self::Reactions, self::Faster, self::Comments, self::Questions => 'home',
+            self::Events, self::Waitlist, self::RoundSoon, self::EventTomorrow, self::Reactions, self::Faster, self::Comments, self::Questions => 'home',
             self::Catalogue => 'puzzles',
         };
     }
@@ -72,7 +75,23 @@ enum PushCategory: string
      */
     public function androidChannel(): string
     {
-        return $this === self::Waitlist ? self::Events->value : $this->value;
+        return match ($this) {
+            self::Waitlist, self::RoundSoon, self::EventTomorrow => self::Events->value,
+            default => $this->value,
+        };
+    }
+
+    /**
+     * How long it is worth delivering to a phone that was off or without a signal
+     */
+    public function maxAgeSeconds(): int
+    {
+        return match ($this) {
+            // The round has started by then
+            self::RoundSoon => 900,
+            self::EventTomorrow => 6 * 3600,
+            default => 3600,
+        };
     }
 
     /**
@@ -137,6 +156,8 @@ enum PushCategory: string
             NotificationType::EventCommunityPhotosAdded => self::Events,
 
             NotificationType::SpotGiven => self::Waitlist,
+            NotificationType::RoundStartsSoon => self::RoundSoon,
+            NotificationType::EventTomorrow => self::EventTomorrow,
 
             NotificationType::PuzzleChangeRequestApproved,
             NotificationType::PuzzleChangeRequestPictureIsBox,

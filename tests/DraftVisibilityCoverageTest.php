@@ -100,6 +100,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetEventsViewerData.php' => self::OWN,
         'Query/GetPlayerOrganizing.php' => self::OWN . ' Their organizations (drafts included) and whether they manage a league - for their own menu and their own profile only (ViewerOrganizing takes no player id).',
         'Query/GetExportableSolvingTimes.php' => self::VIA_SOLVING_TIMES,
+        'Query/GetEventReminderFacts.php' => 'The time and the table of a reminder already written: only GetDueEventReminders decides who gets one, and it asks IsCompetitionPubliclyVisible',
         'Query/GetFastestGroups.php' => self::VIA_SOLVING_TIMES,
         'Query/GetFastestPairs.php' => self::VIA_SOLVING_TIMES,
         'Query/GetFastestPlayers.php' => self::VIA_SOLVING_TIMES,

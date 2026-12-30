@@ -11,18 +11,17 @@
         <li>{{ 'puzzle_report.form.photo_help_4'|trans }}</li>
     </ul>
 
-    <div class="d-flex gap-2 mt-3">
-        <div class="position-relative">
-            <img src="{{ asset('img/example-image-not-ok.jpg') }}" alt="Wrong example" class="rounded" width="400" height="300" style="max-height: 80px;">
-            <span class="badge bg-danger position-absolute top-0 end-0 m-1">{{ 'puzzle_report.form.photo_example_wrong'|trans }}</span>
-        </div>
-        <div class="position-relative">
-            <img src="{{ asset('img/example-image-ok.jpg') }}" alt="OK example" class="rounded" width="400" height="325" style="max-height: 80px;">
-            <span class="badge bg-info position-absolute top-0 end-0 m-1">{{ 'puzzle_report.form.photo_example_ok'|trans }}</span>
-        </div>
-        <div class="position-relative">
-            <img src="{{ asset('img/example-image-perfect.jpg') }}" alt="Perfect example" class="rounded" width="400" height="294" style="max-height: 80px;">
-            <span class="badge bg-success position-absolute top-0 end-0 m-1">{{ 'puzzle_report.form.photo_example_perfect'|trans }}</span>
-        </div>
+    {# The word under its picture, whole: a longer one ("Incorrecto") gives its column more room, very large letters begin a new line #}
+    <div class="d-flex flex-wrap align-items-end gap-2 mt-3">
+        {% for example in [
+            {picture: asset('img/example-image-not-ok.jpg'), height: 300, kind: 'closed', label: 'puzzle_report.form.photo_example_wrong'|trans},
+            {picture: asset('img/example-image-ok.jpg'), height: 325, kind: 'done', label: 'puzzle_report.form.photo_example_ok'|trans},
+            {picture: asset('img/example-image-perfect.jpg'), height: 294, kind: 'done', label: 'puzzle_report.form.photo_example_perfect'|trans},
+        ] %}
+            <div style="flex: 1 1 0; max-width: 114px;">
+                <img src="{{ example.picture }}" alt="" class="rounded d-block mb-1" width="400" height="{{ example.height }}" style="max-height: 80px; object-fit: cover;">
+                {{ include('_label.html.twig', {kind: example.kind, label: example.label}, with_context = false) }}
+            </div>
+        {% endfor %}
     </div>
 {% endblock %}{% endembed %}

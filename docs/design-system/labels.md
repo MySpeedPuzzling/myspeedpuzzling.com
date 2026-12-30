@@ -97,6 +97,9 @@ The page's class only says where (`gallery-cover-mark`, `ep-team-mark`, `result-
 A small photo gets a short word ("Not shown yet"); the whole sentence is there for a screen reader
 (`event_photos/_labels.html.twig`), and the page says it once in full above the photos.
 
+The example photos under a photo field (`puzzle/_photo_help.html.twig`) say "Wrong" with a cross, "OK" and "Perfect" with a tick: the word and
+its sign tell them apart, not a red, blue and green ground. There the label stands under the photo: on one 77 px wide "Incorrecto" broke in two.
+
 "New" has two looks, by whom it is about: coral where something is new for the one who looks (their own achievement, a brand
 they solved for the first time), grey where it is a fact for everybody (an achievement of the newest drop, a puzzler's first
 result). "Qualified" in a table is a short "Q" with the whole word for screen readers, the legend below explains it.

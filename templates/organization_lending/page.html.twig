@@ -1,0 +1,104 @@
+{% extends 'base.html.twig' %}
+
+{# "Lending" of an organization, for its team (OrganizationLendingController, organization-collections.md O26): what waits for an
+   answer, what was promised and not handed over, what was answered lately. A part with nothing in it has no heading.
+   Variables: organization (OrganizationDetail), asks (OrganizationAsks), waiting, total (int, the numbers on the tabs) #}
+
+{% block title %}{{ 'organization_lending.title'|trans }} – {{ organization.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {% set shown_first = 5 %}
+    {# As wide as on the tab "Lent out": nothing at the top moves when the tab changes #}
+    <div class="row">
+        <div class="col-xl-10">
+            {{ include('_back_button.html.twig', {url: path('organization_detail', {slug: organization.slug}), title: organization.name}, with_context = false) }}
+            {{ include('_page_head.html.twig', {title: 'organization_lending.title'|trans, facts: [organization.name]}, with_context = false) }}
+            {{ include('organization_lending/_lending_tabs.html.twig', {slug: organization.slug, tab: 'requests', waiting: waiting, total: total}, with_context = false) }}
+        </div>
+    </div>
+    <div class="row pb-4">
+        <div class="col-lg-8 col-md-10">
+
+            {% if asks.isEmpty %}
+                {{ include('_nothing_here.html.twig', {
+                    icon: 'lent',
+                    title: 'organization_lending.nothing'|trans,
+                    text: 'organization_lending.nothing_text'|trans({'%organization%': organization.name}),
+                }, with_context = false) }}
+            {% endif %}
+
+            {% if asks.toAnswer is not empty %}
+                <section class="mb-4" aria-labelledby="lending-to-answer" data-testid="lending-to-answer">
+                    {{ include('_part_head.html.twig', {title: 'organization_lending.to_answer'|trans, id: 'lending-to-answer'}, with_context = false) }}
+                    <div class="d-flex flex-column gap-2">
+                        {% for waiting in asks.toAnswer %}
+                            {% set first = waiting|first %}
+                            <div class="card card-body p-3">
+                                <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
+                                    <strong class="text-heading text-break">{{ first.askerDisplayName }}</strong>
+                                    <span class="fs-sm text-muted">{{ first.askedAt|ago }}</span>
+                                </div>
+                                {% if first.note is not null %}<p class="fs-sm fst-italic text-break mb-2">{{ first.note }}</p>{% endif %}
+                                {# The button: under the puzzles on a phone, at the right end of the card beside them #}
+                                <div class="d-md-flex align-items-center justify-content-between gap-3">
+                                    <div class="flex-grow-1" style="min-width: 0;">
+                                        {% for ask in waiting %}
+                                            {{ include('organization_lending/_puzzle.html.twig', {ask: ask, name_id: 'lending-puzzle-' ~ ask.itemId}, with_context = false) }}
+                                        {% endfor %}
+                                    </div>
+                                    <a class="flex-shrink-0 btn btn-sm btn-outline-primary btn-hit" href="{{ path('borrow_request_detail', {requestId: first.requestId}) }}" aria-label="{{ 'organization_lending.answer_name'|trans({'%name%': first.askerDisplayName}) }}">{{ 'organization_lending.answer'|trans }}</a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+
+            {% if asks.toHandOver is not empty %}
+                <section class="mb-4" aria-labelledby="lending-to-hand-over" data-testid="lending-to-hand-over">
+                    {{ include('_part_head.html.twig', {title: 'organization_lending.to_hand_over'|trans, id: 'lending-to-hand-over'}, with_context = false) }}
+                    <div class="d-flex flex-column gap-2">
+                        {% for ask in asks.toHandOver %}
+                            <div class="card card-body p-3">
+                                <div class="d-md-flex align-items-center justify-content-between gap-3">
+                                    <div class="flex-grow-1" style="min-width: 0;">
+                                        {{ include('organization_lending/_puzzle.html.twig', {ask: ask, name_id: 'lending-puzzle-' ~ ask.itemId}, with_context = false) }}
+                                        <strong class="d-block text-heading text-break">{{ 'organization_lending.for'|trans({'%name%': ask.askerDisplayName}) }}</strong>
+                                        {% if ask.answer is not null %}<div class="d-flex">{{ include('borrow_requests/_answered_by.html.twig', {answer: ask.answer}, with_context = false) }}</div>{% endif %}
+                                        <div class="mt-1 mb-1 mb-md-0"><a class="link-button link-button--quiet fs-sm" href="{{ path('borrow_request_detail', {requestId: ask.requestId}) }}" aria-describedby="lending-puzzle-{{ ask.itemId }}">{{ 'organization_lending.open_request'|trans }}</a></div>
+                                    </div>
+                                    {# Out with somebody else: first it comes back #}
+                                    {% if ask.lendFromCollectionId is not null and not ask.isOut %}
+                                        <a class="flex-shrink-0 btn btn-sm btn-outline-primary btn-hit mt-3 mt-md-0" data-turbo-frame="modal-frame" rel="nofollow" data-testid="lending-lend" aria-describedby="lending-puzzle-{{ ask.itemId }}"
+                                           href="{{ path('organization_collection_lend', {collectionId: ask.lendFromCollectionId, puzzleId: ask.puzzleId, request: ask.requestId}) }}">{{ 'borrow_request.detail.lend_to'|trans({'%name%': ask.askerDisplayName}) }}</a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+
+            {% if asks.answeredLately is not empty %}
+                <section aria-labelledby="lending-answered" data-testid="lending-answered">
+                    {{ include('_part_head.html.twig', {title: 'organization_lending.answered_lately'|trans, id: 'lending-answered'}, with_context = false) }}
+                    <div class="card card-body p-3">
+                        <ul class="list-unstyled mb-0">
+                            {% for ask in asks.answeredLately|slice(0, shown_first) %}{{ include('organization_lending/_answered.html.twig', {ask: ask}, with_context = false) }}{% endfor %}
+                        </ul>
+                        {% if asks.answeredLately|length > shown_first %}
+                            {% set older = asks.answeredLately|length - shown_first %}
+                            <details class="show-rest-list" data-controller="show-rest">
+                                {{ include('_show_rest.html.twig', {count: older, words: 'organization_lending.older'|trans({'%count%': older}), summary: true}, with_context = false) }}
+                                <ul class="list-unstyled mt-2 mb-0" data-show-rest-target="rows">
+                                    {% for ask in asks.answeredLately|slice(shown_first) %}{{ include('organization_lending/_answered.html.twig', {ask: ask}, with_context = false) }}{% endfor %}
+                                </ul>
+                            </details>
+                        {% endif %}
+                    </div>
+                </section>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

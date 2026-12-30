@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Repository\ModerationActionRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
+use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use SpeedPuzzling\Web\Value\ModerationActionType;
 use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotosGoing;
 use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestCloser;
@@ -24,6 +25,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 readonly final class AdminRemoveListingHandler
 {
     public function __construct(
+        private SellerOffersLock $sellerOffersLock,
         private ListingRequestCloser $listingRequestCloser,
         private ListingPhotosGoing $listingPhotosGoing,
         private ConversationRepository $conversationRepository,
@@ -41,7 +43,11 @@ readonly final class AdminRemoveListingHandler
      */
     public function __invoke(AdminRemoveListing $message): void
     {
-        $item = $this->sellSwapListItemRepository->get($message->sellSwapListItemId);
+        // The offer's owner, not the admin: whose offers change
+        $sellerId = $this->sellSwapListItemRepository->sellerIdOf($message->sellSwapListItemId) ?? throw new SellSwapListItemNotFound();
+        $this->sellerOffersLock->lock([$sellerId]);
+
+        $item = $this->sellSwapListItemRepository->getAsStoredNow($message->sellSwapListItemId);
         $admin = $this->playerRepository->get($message->adminId);
 
         $report = null;

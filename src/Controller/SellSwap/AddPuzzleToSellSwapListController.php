@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\SellSwap;
 
+use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\ListingPhotoLimits;
 use SpeedPuzzling\Web\FormData\AddToSellSwapListFormData;
@@ -49,6 +50,7 @@ final class AddPuzzleToSellSwapListController extends AbstractController
         readonly private ListingPhotoPublisher $listingPhotoPublisher,
         readonly private OwnedListGuard $ownedListGuard,
         readonly private GetBorrowRequests $getBorrowRequests,
+        readonly private PlayerRepository $playerRepository,
     ) {
     }
 
@@ -80,6 +82,15 @@ final class AddPuzzleToSellSwapListController extends AbstractController
         $puzzle = $this->getPuzzleOverview->byId($puzzleId);
 
         $isInSellSwapList = $this->getSellSwapListItems->isPuzzleInSellSwapList($loggedPlayer->playerId, $puzzleId);
+
+        // Said before anything is typed: the handler would refuse the finished form
+        if ($isInSellSwapList === false && $this->playerRepository->get($loggedPlayer->playerId)->marketplaceBanned) {
+            return $this->render(
+                $request->headers->get('Turbo-Frame') === 'modal-frame' ? 'sell-swap/modal.html.twig' : 'sell-swap/add_item.html.twig',
+                ['puzzle' => $puzzle, 'is_in_sell_swap_list' => false, 'selling_paused' => true],
+                new Response(status: $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
+            );
+        }
 
         // The form is only shown to members adding a new listing - nobody else pays for the events query
         $marketplaceEvents = $loggedPlayer->activeMembership && $isInSellSwapList === false

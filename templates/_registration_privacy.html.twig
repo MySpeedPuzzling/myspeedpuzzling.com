@@ -7,6 +7,7 @@
     - guest (bool): without an account. With one, include it only when `questions.saysSomething`
     - ticked (bool), error (null|string): the tick as sent, and what is wrong with it (translated)
     - names (null|ParticipantNamesShown): how the event's public pages show names
+    - own_questions (null|RegistrationQuestionForm): the organiser's own questions the form may ask
 #}
 {# The one address in the organiser's words: the tick leads straight to it. With none or several it leads to the words #}
 {% set own_url = questions.privacyUrl ?? questions.privacyText|only_link %}
@@ -18,6 +19,15 @@
     {% embed '_fold.html.twig' with {fold: {title: 'registration_privacy.who.title'|trans, test_id: 'registration-privacy'}} %}
         {% block body %}
             <p>{{ ('registration_privacy.who.organisers' ~ account ~ (guest ? '' : phone))|trans|raw }}</p>
+            {% if own_questions|default(null) %}
+                <div data-own-questions-privacy>
+                    <p class="mb-1">{{ 'registration_privacy.who.own_questions'|trans }}</p>
+                    <ul class="mb-1">
+                        {% for words in registration_question_labels(own_questions) %}<li>{{ words }}</li>{% endfor %}
+                    </ul>
+                    <p>{{ 'registration_privacy.who.own_questions_seen'|trans }}{% if own_questions.asksForPeople %} {{ 'registration_privacy.who.own_questions_people'|trans }}{% endif %}</p>
+                </div>
+            {% endif %}
             <p>{{ ('registration_privacy.who.everybody' ~ short_names)|trans|raw }} {{ ('registration_privacy.who.never' ~ phone)|trans }}</p>
             <p>{{ ('registration_privacy.who.site' ~ account ~ phone)|trans|raw }}</p>
             <p>{{ 'registration_privacy.who.contact'|trans({'%email%': constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL')}) }} <a href="{{ path('privacy_policy') }}#competitions" target="_blank" rel="noopener" data-turbo="false">{{ 'registration_privacy.who.policy'|trans }}</a></p>

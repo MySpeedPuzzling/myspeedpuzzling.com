@@ -1,0 +1,168 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Query;
+
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Results\CompetitionEvent;
+use SpeedPuzzling\Web\Results\PersonsRegistrationQuestions;
+use SpeedPuzzling\Web\Results\PersonsRounds;
+use SpeedPuzzling\Web\Results\RegistrationQuestionAsked;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
+use SpeedPuzzling\Web\Value\RegistrationQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
+use SpeedPuzzling\Web\Value\RegistrationQuestionOption;
+use SpeedPuzzling\Web\Value\RegistrationQuestionPreset;
+use SpeedPuzzling\Web\Value\RegistrationQuestionRound;
+use SpeedPuzzling\Web\Value\RoundCategory;
+
+/**
+ * The organiser's own questions for the pages people register on (docs/features/competitions-management/registration.md "Own
+ * questions"): one statement, a second one for the answers of somebody registered - and none at an event without questions.
+ * The questions are the very values CompetitionRegistrationQuestion::question() makes (GetRegistrationQuestionsTest).
+ */
+readonly final class GetRegistrationQuestions
+{
+    public function __construct(
+        private Connection $database,
+    ) {
+    }
+
+    /** Null = the event asks nothing of its own */
+    public function forSomebodyNew(CompetitionEvent $event): null|PersonsRegistrationQuestions
+    {
+        return $event->asksOwnRegistrationQuestions()
+            ? new PersonsRegistrationQuestions($this->ofCompetition($event->id), $event->registrationByRound)
+            : null;
+    }
+
+    /**
+     * For the person themselves only: it holds what they answered
+     *
+     * @param PersonsRounds $rounds what they have, where people choose their rounds
+     */
+    public function forParticipant(CompetitionEvent $event, string $participantId, PersonsRounds $rounds = new PersonsRounds()): null|PersonsRegistrationQuestions
+    {
+        return $event->asksOwnRegistrationQuestions()
+            ? new PersonsRegistrationQuestions(
+                $this->ofCompetition($event->id),
+                $event->registrationByRound,
+                $this->answersOf($participantId),
+                array_keys($rounds->rounds),
+                isFirstTime: $event->registrationByRound && $rounds->rounds === [],
+            )
+            : null;
+    }
+
+    /**
+     * @return array<string, RegistrationQuestionAsked> by id, in the organiser's order, those put aside too
+     */
+    public function ofCompetition(string $competitionId): array
+    {
+        /** @var list<array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, may_stay_open: bool, options: string, max_people: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, rounds: string}> $rows */
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+SELECT q.id, q.kind, q.preset, q.label, q.help, q.is_required, q.may_stay_open, q.options, q.max_people, q.asks_team_name, q.asks_people,
+    q.only_chosen_rounds, q.put_aside_at IS NOT NULL AS is_aside,
+    (
+        SELECT COALESCE(json_agg(json_build_object('id', cr.id, 'name', cr.name, 'generated_name', cr.generated_name, 'category', cr.category, 'team_size', cr.team_size) ORDER BY cr.starts_at, cr.id), '[]')
+        FROM competition_registration_question_round qr
+        INNER JOIN competition_round cr ON cr.id = qr.round_id
+        WHERE qr.question_id = q.id
+    ) AS rounds
+FROM competition_registration_question q
+WHERE q.competition_id = :competitionId
+ORDER BY q.position, q.id
+SQL,
+            ['competitionId' => $competitionId],
+        );
+
+        $questions = [];
+
+        foreach ($rows as $row) {
+            $questions[$row['id']] = self::asked($row);
+        }
+
+        return $questions;
+    }
+
+    private function answersOf(string $participantId): RegistrationOwnAnswers
+    {
+        /** @var list<array{question_id: string, text: null|string, option_ids: string, people: string}> $rows */
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+SELECT a.question_id, a.text, a.option_ids,
+    (SELECT COALESCE(json_agg(np.name ORDER BY np.position), '[]') FROM competition_registration_named_puzzler np WHERE np.answer_id = a.id) AS people
+FROM competition_registration_answer a
+WHERE a.participant_id = :participantId
+SQL,
+            ['participantId' => $participantId],
+        );
+
+        $answers = [];
+
+        foreach ($rows as $row) {
+            /** @var list<string> $optionIds */
+            $optionIds = json_decode($row['option_ids'], true, flags: JSON_THROW_ON_ERROR);
+            /** @var list<string> $people */
+            $people = json_decode($row['people'], true, flags: JSON_THROW_ON_ERROR);
+            $answer = new RegistrationOwnAnswer($row['text'] ?? '', $optionIds, $people);
+            // As CompetitionRegistrationAnswer::answer()
+            $answers[$row['question_id']] = $answer->isOpen() ? new RegistrationOwnAnswer(isNotKnownYet: true) : $answer;
+        }
+
+        return new RegistrationOwnAnswers($answers);
+    }
+
+    /**
+     * @param array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, may_stay_open: bool, options: string, max_people: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, rounds: string} $row
+     */
+    private static function asked(array $row): RegistrationQuestionAsked
+    {
+        /** @var list<array{id: string, label: string, aside?: bool}> $options */
+        $options = json_decode($row['options'], true, flags: JSON_THROW_ON_ERROR);
+        $kind = RegistrationQuestionKind::from($row['kind']);
+        $rounds = RegistrationQuestion::roundsThatCount($kind, self::rounds($row['rounds']));
+
+        return new RegistrationQuestionAsked(new RegistrationQuestion(
+            id: $row['id'],
+            kind: $kind,
+            label: $row['label'],
+            help: $row['help'],
+            isRequired: $row['is_required'],
+            options: array_map(RegistrationQuestionOption::fromStored(...), $options),
+            maxPeople: $kind === RegistrationQuestionKind::PairOrTeam ? RegistrationQuestion::partnersIn($rounds) : $row['max_people'] ?? 0,
+            asksTeamName: $row['asks_team_name'],
+            asksPeople: $row['asks_people'],
+            onlyChosenRounds: $row['only_chosen_rounds'],
+            roundIds: array_map(static fn (RegistrationQuestionRound $round): string => $round->id, $rounds),
+            isAside: $row['is_aside'],
+            preset: $row['preset'] !== null ? RegistrationQuestionPreset::from($row['preset']) : null,
+            mayStayOpen: $row['may_stay_open'],
+        ), $rounds);
+    }
+
+    /**
+     * @return list<RegistrationQuestionRound>
+     */
+    private static function rounds(string $json): array
+    {
+        /** @var list<array{id: string, name: string, generated_name: null|array<mixed>, category: string, team_size: null|int}> $rounds */
+        $rounds = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+
+        return array_map(static function (array $round): RegistrationQuestionRound {
+            $category = RoundCategory::from($round['category']);
+
+            return new RegistrationQuestionRound(
+                $round['id'],
+                $round['name'],
+                GeneratedRoundName::fromStored($round['generated_name']),
+                $category,
+                $category->expectedTeamSize($round['team_size']),
+            );
+        }, $rounds);
+    }
+}

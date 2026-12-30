@@ -140,6 +140,23 @@ readonly final class LentPuzzleRepository
         return $lentPuzzle instanceof LentPuzzle ? $lentPuzzle : null;
     }
 
+    /**
+     * Has the organization a puzzle lent to somebody without an account, typed like this?
+     */
+    public function isLentToName(Organization $organization, string $name): bool
+    {
+        return $this->entityManager->createQueryBuilder()
+            ->select('COUNT(lentPuzzle.id)')
+            ->from(LentPuzzle::class, 'lentPuzzle')
+            ->where('lentPuzzle.organization = :organization')
+            ->andWhere('lentPuzzle.currentHolderPlayer IS NULL')
+            ->andWhere('TRIM(lentPuzzle.currentHolderName) = :name')
+            ->setParameter('organization', $organization)
+            ->setParameter('name', $name)
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
+    }
+
     public function countByOwner(string $ownerId): int
     {
         return $this->entityManager->getRepository(LentPuzzle::class)

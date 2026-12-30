@@ -81,6 +81,15 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Both apps: the window of lending with "The whole box" picked and the keyboard open, a refused form keeps the pick; "Return all"
   in the list behind the three dots, with a note the phone's own box asks first
 
+## Offering a whole box, before anybody can (`docs/features/multi-box/README.md` "Offering a whole box", 2026-12-29)
+
+- [ ] The number on the box beside a secret puzzle: the box's own page says no number while one is hidden, an offer of "a box of 4"
+  that lists three would tell. The card says the number only when the box's page does
+- [ ] The membership is asked where the window sends `OfferBox`, like in `AddPuzzleToSellSwapListController`
+- [ ] Words in all six languages for `PuzzleIsOfferedInBox` and `PuzzleIsReserved` (a plain 409 so far), also when one puzzle of an
+  offered box is added alone
+- [ ] After a sale the page shows what became of the first puzzle only (`SaleAtHome`): the other cards need theirs
+
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
 - [ ] The name of a box and a brand typed together ("lantern nights ravensburger") find neither the box nor its puzzles: words
@@ -623,10 +632,14 @@ On both phones with an app 1.4.0:
 - [ ] Walk it on real phones: overlay + sound on two devices (camera-only quiet), "Use this time" into review and desk
 
 ## Organization collections (`docs/features/collections/organization-collections.md`, 2026-12-18)
+- [ ] Lent, returned and lent again within one process that never clears Doctrine breaks on the first loan's hand-over (`LentPuzzleTransfer` still points at the deleted loan: "A new entity was found through the relationship"). No page does it today, every step is a request of its own; whoever writes one that does (a batch, a command) clears the hand-overs in memory when a loan is deleted (`LoansReturning`)
 - [ ] A club without a member with a membership can not create its first collection (open question for Jan)
+- [ ] The team can not take a yes back (the asker can): today a puzzle that turned out to be lost or damaged stays under "To hand over"
+      on the page "Lending" until the ask expires
 - [ ] Club loans send no notifications (O18): "lent to you" / "returned" in the organization's name
 - [ ] The selection bar on an organization's collection for the team (Move to… / Remove / Lend to… several at once) -
       today one puzzle at a time from its card
+- [ ] The tab "History" of "Lending" has no search by puzzle and person, as "Lent out" has (60 rows a page)
 - [ ] Scanning into an organization's collection from multiscan (today: the adding page's scanner)
 - [ ] API v1: `organization` on the holder's collections (O19), the team's writes through the API
 - [ ] Lend/borrow history: a club loan's transfers show no owner name - "from <organization>" there too (Borrowed list and export have it)
@@ -3088,15 +3101,19 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 
 ## Own questions in the registration (`docs/features/competitions-management/registration.md` "Own questions")
 
-Built: tables, rules, messages. The privacy sentences and the privacy policy change before the first page asks anything.
+Built: tables, rules, messages, the forms with "I don't know yet" and "Your registration". The privacy policy changes before the first organiser can add a question.
 
-- [ ] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
-- [ ] "Your answers": the person sees and changes them, with and without an account
+- [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
+- [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
 - [ ] The organiser's settings: add, change, order, put aside, delete; the last day for changes; "See the form as people see it"
 - [ ] The participants sheet, its export and the summary per question; an event without questions stays the same to the byte
 - [ ] "Put together" for pairs and teams from the names people gave
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser
+- [x] "Your registration" is linked at every event that manages registration
+- [ ] After 28 February 2027: also at online events that ask no questions of their own - `RegistrationPageIsLinked` goes, with its three uses and the "online" cases of `testWhereTheCardYourEventsAndTheMailLeadToThePage`
+- [ ] "Your registration" with an account could change the phone number too; now it is below the rounds, and nowhere at an event without them
+- [ ] A round moved to another event leaves its questions behind: they stay with the old event, and one that was only about this round asks nobody any more. Taking them along would need the answers to move too
 
 ## Registration per round (`docs/features/competitions-management/registration.md` "Per round")
 
@@ -4223,6 +4240,9 @@ See `docs/features/event-results-import/results-import-page.md` "As built: PR 4"
 
 ## Participant linking (`docs/features/competitions-management/participant-linking.md`)
 
+- [ ] An organiser removes a person from the sheet while a time they sent waits for the judge (time proposals): neither the
+      sheet nor the judge's page says that a time was waiting. "Restore" brings the person and the time back - say it at the
+      removal.
 - [x] lily.srv Alloy `stage.replace` (Loki): redact claim tokens like the compete ones - `/claim/<token>`,
       `/<locale>/claim/<token>` and the encoded `%2Fclaim%2F<token>` in the sign-in page's `?return=` (the app's own logs
       and Sentry are redacted by `OnlineTokenRedactor`, R4). Done 2026-11-18 (lily.srv `bb0e6bf`, journal) - verified in

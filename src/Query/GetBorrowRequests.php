@@ -13,9 +13,11 @@ use SpeedPuzzling\Web\Results\BorrowAskOfPuzzle;
 use SpeedPuzzling\Web\Results\BorrowRequestItemOverview;
 use SpeedPuzzling\Web\Results\BorrowRequestOverview;
 use SpeedPuzzling\Web\Results\ClubsBorrowAnswer;
+use SpeedPuzzling\Web\Services\BorrowRequest\ClubsAskSql;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
 
 /**
@@ -25,7 +27,7 @@ use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
  *
  * Whoever the viewer blocks is left out (HiddenPlayers). Who asks is named to the owner even when private - asking was
  * their consent; an owner the asker can no longer see is shown by code. A private counterpart is never shown by their
- * picture.
+ * picture. A puzzle a round has hidden since it was asked for is not told to whom it is hidden from (SecretPuzzleAccess).
  */
 readonly final class GetBorrowRequests
 {
@@ -35,7 +37,9 @@ readonly final class GetBorrowRequests
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
         private PrivateProfileAccess $privateProfileAccess,
+        private ClubsAskSql $clubsAskSql,
         private ClockInterface $clock,
+        private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
     }
 
@@ -257,9 +261,23 @@ SQL;
             ->executeQuery($query, [...$params, 'now' => $this->clock->now()->format('Y-m-d H:i:s')])
             ->fetchAllAssociative();
 
-        return array_map(static function (array $row): BorrowRequestOverview {
-            /** @var list<array{item_id: string, puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, status: string, answered_at?: null|string, answered_by_viewer?: bool, answered_by_name?: null|string, answered_by_code?: null|string, lend_from?: null|string}> $items */
+        $itemsOf = [];
+
+        foreach ($rows as $row) {
+            /** @var list<array{item_id: string, puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, status: string, answered_at?: null|string, answered_by_viewer?: bool, answered_by_name?: null|string, answered_by_code?: null|string, lend_from?: null|string, is_out?: bool}> $items */
             $items = $row['items'] !== null ? json_decode($row['items'], true, flags: JSON_THROW_ON_ERROR) : [];
+            $itemsOf[$row['request_id']] = $items;
+        }
+
+        // One statement for every puzzle of the page
+        $puzzleIds = array_values(array_unique(array_column(array_merge(...array_values($itemsOf)), 'puzzle_id')));
+        $secret = $puzzleIds === [] ? [] : $this->secretPuzzleAccess->hiddenFromPlayerAmong($puzzleIds, $params['viewerId']);
+
+        return array_map(static function (array $row) use ($itemsOf, $secret): BorrowRequestOverview {
+            $items = $itemsOf[$row['request_id']];
+            // The puzzles stand by name: the hidden ones go last, in the order they were asked for - the place would tell something
+            usort($items, static fn (array $a, array $b): int => isset($secret[$a['puzzle_id']]) <=> isset($secret[$b['puzzle_id']])
+                ?: (isset($secret[$a['puzzle_id']]) ? $a['item_id'] <=> $b['item_id'] : 0));
 
             return new BorrowRequestOverview(
                 requestId: $row['request_id'],
@@ -279,11 +297,11 @@ SQL;
                 replied: $row['replied'],
                 items: array_map(static fn (array $item): BorrowRequestItemOverview => new BorrowRequestItemOverview(
                     itemId: $item['item_id'],
-                    puzzleId: $item['puzzle_id'],
-                    puzzleName: $item['puzzle_name'],
-                    piecesCount: $item['pieces_count'],
-                    manufacturerName: $item['manufacturer_name'],
-                    image: $item['image'],
+                    puzzleId: isset($secret[$item['puzzle_id']]) ? null : $item['puzzle_id'],
+                    puzzleName: isset($secret[$item['puzzle_id']]) ? null : $item['puzzle_name'],
+                    piecesCount: isset($secret[$item['puzzle_id']]) ? null : $item['pieces_count'],
+                    manufacturerName: isset($secret[$item['puzzle_id']]) ? null : $item['manufacturer_name'],
+                    image: isset($secret[$item['puzzle_id']]) ? null : $item['image'],
                     status: BorrowRequestItemStatus::from($item['status']),
                     clubsAnswer: ($item['answered_at'] ?? null) !== null ? new ClubsBorrowAnswer(
                         at: new DateTimeImmutable($item['answered_at']),
@@ -291,7 +309,8 @@ SQL;
                         playerName: $item['answered_by_name'] ?? null,
                         playerCode: $item['answered_by_code'] ?? null,
                     ) : null,
-                    lendFromCollectionId: $item['lend_from'] ?? null,
+                    lendFromCollectionId: isset($secret[$item['puzzle_id']]) ? null : ($item['lend_from'] ?? null),
+                    isLentOut: $item['is_out'] ?? false,
                 ), $items),
             );
         }, $rows);
@@ -300,30 +319,24 @@ SQL;
     /**
      * What the team of an organization reads of its own ask (organization-collections.md O25): who answered and when -
      * nobody is named who is private to the reader or has a block with them, as with "Added by" - and the collection a yes
-     * is lent from: the one it was asked from while it still holds the puzzle, else the organization's first that does.
+     * is lent from: the one it was asked from while it still holds the puzzle, else the organization's first that does. And whether the puzzle is out with somebody.
      */
     private function clubsColumns(string $viewerId): string
     {
         $viewer = EventCollectionSql::viewer($viewerId);
-        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('answerer');
-        $isBlocked = EventCollectionSql::isBlocked($viewer, 'answerer.id');
-        $isMasked = "(answerer.id <> {$viewer} AND ({$isPrivate} OR {$isBlocked}))";
+        $isMasked = $this->clubsAskSql->isAnswererMasked($viewerId, 'answerer');
+        $answeredAt = ClubsAskSql::answeredAt('item');
+        $lendFrom = ClubsAskSql::lendFrom('item');
+        $isOut = ClubsAskSql::isOut('item');
 
         return <<<SQL
 ,
-            -- Lent without an answer before: recording the loan was the answer
-            'answered_at', CASE WHEN br.organization_id IS NOT NULL THEN COALESCE(item.answered_at, CASE WHEN item.answered_by_id IS NOT NULL THEN item.closed_at END) END,
+            'answered_at', CASE WHEN br.organization_id IS NOT NULL THEN {$answeredAt} END,
             'answered_by_viewer', COALESCE(answerer.id = {$viewer}, false),
             'answered_by_name', CASE WHEN NOT {$isMasked} THEN answerer.name END,
             'answered_by_code', CASE WHEN NOT {$isMasked} THEN answerer.code END,
-            'lend_from', CASE WHEN br.organization_id IS NOT NULL AND item.status = 'yes' THEN (
-                SELECT shelf.id
-                FROM collection shelf
-                JOIN collection_item ci ON ci.collection_id = shelf.id AND ci.puzzle_id = item.puzzle_id
-                WHERE shelf.organization_id = br.organization_id
-                ORDER BY shelf.id = item.collection_id DESC NULLS LAST, shelf.id
-                LIMIT 1
-            ) END
+            'lend_from', {$lendFrom},
+            'is_out', {$isOut}
 SQL;
     }
 }

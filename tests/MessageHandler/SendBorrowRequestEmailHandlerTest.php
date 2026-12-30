@@ -15,13 +15,17 @@ use SpeedPuzzling\Web\Repository\BorrowRequestRepository;
 use SpeedPuzzling\Web\Services\BorrowRequest\BorrowRequestEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Services\EmailPreferencesLinkGenerator;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Tests\BorrowSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
+use Symfony\Bridge\Twig\Mime\BodyRenderer;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Environment;
 
 /**
  * The e-mail to the owner about a borrow request (docs/features/wishlist-availability.md): read fresh, on the
@@ -53,6 +57,7 @@ final class SendBorrowRequestEmailHandlerTest extends KernelTestCase
             mailer: $this->mailer,
             translator: $container->get(TranslatorInterface::class),
             clock: $container->get(ClockInterface::class),
+            secretPuzzleAccess: $container->get(SecretPuzzleAccess::class),
         );
 
         // PLAYER_WITH_FAVORITES follows PLAYER_REGULAR
@@ -87,6 +92,28 @@ final class SendBorrowRequestEmailHandlerTest extends KernelTestCase
         self::assertSame([['image' => null, 'name' => 'Lighthouse at Dusk', 'pieces' => 1000, 'brand' => null]], $context['puzzles']);
         self::assertIsString($context['answerUrl']);
         self::assertStringContainsString('/borrow-requests/' . $this->requestId, $context['answerUrl']);
+    }
+
+    /**
+     * Sent late: a round hid the puzzle after it was asked for
+     */
+    public function testAPuzzleHiddenMeanwhileIsNotNamed(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE puzzle SET hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '3 days', approved = false WHERE name = 'Lighthouse at Dusk'");
+        self::getContainer()->get('doctrine.orm.entity_manager')->clear();
+
+        ($this->handler)(new SendBorrowRequestEmail($this->requestId));
+
+        self::assertCount(1, $this->mailer->sent, 'The owner still learns that somebody asks');
+        $email = $this->mailer->sent[0];
+        self::assertInstanceOf(TemplatedEmail::class, $email);
+        self::assertSame([['image' => null, 'name' => 'Secret puzzle', 'pieces' => null, 'brand' => null]], $email->getContext()['puzzles']);
+        (new BodyRenderer(self::getContainer()->get(Environment::class)))->render($email);
+        $html = (string) $email->getHtmlBody();
+        self::assertStringContainsString('Secret puzzle', $html);
+        self::assertStringNotContainsString('1000 pieces', $html);
+        self::assertStringNotContainsString('Lighthouse', $html);
     }
 
     public function testNothingWhenTheOwnerSwitchedTheseEmailsOff(): void

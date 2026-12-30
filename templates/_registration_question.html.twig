@@ -1,0 +1,138 @@
+{#
+    One of the organiser's own questions as a field of a form (docs/features/competitions-management/registration.md "Own
+    questions"). Sends `own[<question>][text|options[]|people[]|unknown]` and always `[asked]`: marks that are all off send nothing of
+    their own, and an answer taken back would look like a question nobody asked. "Your registration" sends what it showed as `had`.
+
+    - field: SpeedPuzzling\Web\Results\RegistrationQuestionField
+    - marks (bool): the star and "optional" (default true)
+    - in_rounds (bool): it comes and goes with the ticked rounds (round_choice_controller.js)
+#}
+{% set question = field.asked.question %}
+{% set kind = question.kind.value %}
+{% set id = field.id %}
+{% set name = 'own[' ~ question.id ~ ']' %}
+{% set words = registration_question_label(field.asked) %}
+{% set mark = (marks ?? true) ? (field.isNeeded ? 'needed' : 'optional') : 'none' %}
+{% set help = kind != 'pair_or_team' and question.onlyChosenRounds
+    ? ('registration_question.for_rounds'|trans({'%rounds%': field.asked.rounds|map(round => round_name(round.name, round.generatedName))|join(', ')}) ~ ' ' ~ question.help)|trim
+    : question.help %}
+{# The organiser's words stay beside an error: they say what to write #}
+{% set described = [field.error ? id ~ '-error', help ? id ~ '-help']|filter(name => name)|join(' ') ?: null %}
+{% set is_group = kind in ['several_of_list', 'yes_no', 'people', 'pair_or_team'] or (kind == 'one_of_list' and not field.isSelect) %}
+{% set outer = {class: 'field', 'data-registration-question': kind}
+    |merge(in_rounds|default(false) and question.onlyChosenRounds ? {'data-round-choice-target': 'question', 'data-rounds': question.roundIds|join(' ')} : {})
+    |merge(field.isHidden ? {hidden: 'hidden'} : {}) %}
+{% set field_attributes = {id: id, class: ['form-control', field.error ? 'is-invalid' : '']|filter(name => name), required: field.isNeeded and not field.offersNotKnownYet, 'aria-invalid': field.error ? 'true' : null, 'aria-describedby': described} %}
+{% set marks_of = kind == 'yes_no'
+    ? [{value: 'yes', words: 'registration_question.yes'|trans}, {value: 'no', words: 'registration_question.no'|trans}]
+    : field.options|map(option => {value: option.id, words: option.label}) %}
+{% set chosen = kind == 'yes_no' ? [field.answer.text] : field.answer.optionIds %}
+
+{% macro person(name, id, number, value, error) %}
+    <input type="text" class="form-control own-question-person{{ error ? ' is-invalid' }}" id="{{ id }}-person-{{ number }}" name="{{ name }}[people][]" value="{{ value }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::PERSON_NAME_MAX_LENGTH') }}" autocomplete="off" placeholder="{{ 'registration_question.people.placeholder'|trans }}" aria-label="{{ 'registration_question.people.number'|trans({'%number%': number}) }}"{% if error %} aria-invalid="true"{% endif %}>
+{% endmacro %}
+{% macro people(field, name, id) %}
+    {% set most = max(field.asked.question.maxPeople, field.answer.people|length) %}
+    {% for number in 1..field.peopleAtOnce %}{{ _self.person(name, id, number, field.answer.people[number - 1]|default(''), field.error) }}{% endfor %}
+    {% if most > field.peopleAtOnce %}
+        <details class="own-question-more">
+            <summary data-action="click->registration-question#reveal">{{ own_icon('plus') }} {{ 'registration_question.people.more'|trans }}</summary>
+            {% for number in (field.peopleAtOnce + 1)..most %}{{ _self.person(name, id, number, '', false) }}{% endfor %}
+        </details>
+    {% endif %}
+{% endmacro %}
+{% macro team_name(field, name, id, label) %}
+    <input type="text" class="form-control{{ field.error and not field.asked.question.asksPeople ? ' is-invalid' }}" id="{{ id }}-name" name="{{ name }}[text]" value="{{ field.answer.text }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::TEAM_NAME_MAX_LENGTH') }}" autocomplete="off"{% if label %} aria-label="{{ label }}"{% endif %}>
+{% endmacro %}
+
+{# What the page showed them: within the field, so that the last one of a card stays its last child #}
+{% set shown_before %}
+{% if field.shown %}
+    {% set had = 'had_own[' ~ question.id ~ ']' %}
+    <input type="hidden" name="{{ had }}[text]" value="{{ field.shown.text }}">
+    {% for option in field.shown.optionIds %}<input type="hidden" name="{{ had }}[options][]" value="{{ option }}">{% endfor %}
+    {% for person in field.shown.people %}<input type="hidden" name="{{ had }}[people][]" value="{{ person }}">{% endfor %}
+    {% if field.shown.isNotKnownYet %}<input type="hidden" name="{{ had }}[unknown]" value="1">{% endif %}
+{% endif %}
+{% endset %}
+{# Below the field. The script empties the field when it is ticked, and takes the tick off when something is written #}
+{% set not_known_yet %}
+{% if field.offersNotKnownYet %}
+    {{ include('form/_choice.html.twig', {
+        id: id ~ '-unknown',
+        name: name ~ '[unknown]',
+        words: 'registration_question.not_known_yet'|trans,
+        checked: field.answer.isNotKnownYet,
+        input_attributes: {'data-registration-question-target': 'unknown', 'data-action': 'registration-question#notKnownYet'},
+    }, with_context: false) }}
+{% endif %}
+{% endset %}
+{% set acts = {'data-controller': 'registration-question', 'data-action': 'input->registration-question#known change->registration-question#known'} %}
+
+{% if is_group %}
+<fieldset {{ html_attr(outer, {id: id, tabindex: '-1', 'aria-describedby': described}, field.offersNotKnownYet ? acts : {'data-controller': 'registration-question'}) }}>
+    {{ include('form/_label.html.twig', {words: words, tag: 'legend', mark: mark}, with_context: false) }}
+    <input type="hidden" name="{{ name }}[asked]" value="1">
+    {% if kind == 'people' %}
+        {{ _self.people(field, name, id) }}
+    {% elseif kind == 'pair_or_team' %}
+        {% set part = field.isPair ? 'pair' : 'team' %}
+        <div class="form-text mt-0 mb-2">{{ 'registration_question.leave_empty'|trans }}</div>
+        {% if question.asksPeople %}
+            {{ include('form/_label.html.twig', {words: 'registration_question.with_whom'|trans, for: id ~ '-person-1'}, with_context: false) }}
+            {{ _self.people(field, name, id) }}
+            <div class="form-text">{{ 'registration_question.holds_no_place'|trans }}</div>
+        {% endif %}
+        {% if question.asksTeamName and question.asksPeople and field.isPair %}
+            <details class="own-question-more"{{ field.answer.text != '' ? ' open' }}>
+                <summary data-action="click->registration-question#reveal">{{ own_icon('plus') }} {{ 'registration_question.pair.add_name'|trans }}</summary>
+                {{ include('form/_label.html.twig', {words: 'registration_question.pair.name'|trans, for: id ~ '-name', class: 'mt-3'}, with_context: false) }}
+                {{ _self.team_name(field, name, id, null) }}
+            </details>
+        {% elseif question.asksTeamName %}
+            {{ include('form/_label.html.twig', {words: ('registration_question.' ~ part ~ '.name')|trans, for: id ~ '-name', class: question.asksPeople ? 'mt-3' : ''}, with_context: false) }}
+            {{ _self.team_name(field, name, id, null) }}
+        {% endif %}
+    {% else %}
+        <div class="own-question-marks{{ kind == 'yes_no' or field.standsBesideEachOther ? ' own-question-marks--grid' }}">
+            {% for option in marks_of %}
+                {{ include('form/_choice.html.twig', {
+                    kind: kind == 'several_of_list' ? 'tick' : 'circle',
+                    id: id ~ '-' ~ loop.index,
+                    name: name ~ (kind == 'yes_no' ? '[text]' : '[options][]'),
+                    value: option.value,
+                    words: option.words,
+                    checked: option.value in chosen,
+                }, with_context: false) }}
+            {% endfor %}
+        </div>
+        {# Marks cannot be emptied by themselves. The stylesheet shows it once one is on #}
+        {% if kind != 'several_of_list' and not field.isNeeded %}<button type="button" class="link-button link-button--quiet own-question-back" data-action="registration-question#takeBack">{{ 'registration_question.take_back'|trans }}</button>{% endif %}
+    {% endif %}
+    {% if help %}{{ include('form/_help.html.twig', {words: help, id: id ~ '-help'}, with_context: false) }}{% endif %}
+    {% if field.error %}{{ include('form/_error.html.twig', {words: field.error|trans, id: id ~ '-error'}, with_context: false) }}{% endif %}
+    {{ not_known_yet }}
+    {{ shown_before }}
+</fieldset>
+{% else %}
+<div {{ html_attr(outer, field.offersNotKnownYet ? acts : {}) }}>
+    {{ include('form/_label.html.twig', {words: words, for: id, mark: mark}, with_context: false) }}
+    <input type="hidden" name="{{ name }}[asked]" value="1">
+    {% if kind == 'one_of_list' %}
+        <select {{ html_attr(field_attributes, {class: ['form-select', field.error ? 'is-invalid' : '']|filter(name => name), name: name ~ '[options][]'}) }}>
+            <option value="">{{ field.isNeeded ? 'registration_question.choose'|trans : '' }}</option>
+            {% for option in field.options %}<option value="{{ option.id }}"{{ option.id in field.answer.optionIds ? ' selected' }}>{{ option.label }}</option>{% endfor %}
+        </select>
+    {% elseif kind == 'long_text' %}
+        <textarea {{ html_attr(field_attributes, {name: name ~ '[text]', rows: '3', maxlength: constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::LONG_TEXT_MAX_LENGTH')}) }}>{{ field.answer.text }}</textarea>
+    {% elseif kind == 'number' %}
+        <input {{ html_attr(field_attributes, {type: 'text', inputmode: 'numeric', name: name ~ '[text]', value: field.answer.text, autocomplete: 'off', class: ['form-control', 'own-question-number', field.error ? 'is-invalid' : '']|filter(name => name)}) }}>
+    {% else %}
+        <input {{ html_attr(field_attributes, {type: 'text', name: name ~ '[text]', value: field.answer.text, maxlength: constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::SHORT_TEXT_MAX_LENGTH')}) }}>
+    {% endif %}
+    {% if help %}{{ include('form/_help.html.twig', {words: help, id: id ~ '-help'}, with_context: false) }}{% endif %}
+    {% if field.error %}{{ include('form/_error.html.twig', {words: field.error|trans, id: id ~ '-error'}, with_context: false) }}{% endif %}
+    {{ not_known_yet }}
+    {{ shown_before }}
+</div>
+{% endif %}

@@ -41,7 +41,7 @@ countries and online; 15 ongoing online events; 1 in-person event without a date
 | Topic | Decision |
 |---|---|
 | Default scope | **Everywhere, for everyone, always.** No remembered or personal default. Your country is the first chip (from the profile); guests get a country guessed in the browser, offered as a chip and never applied. |
-| Favourites | **Yes, in phase 1, series included.** Signed-in players follow a one-time event or a whole series. "Your events" lists events you are going to, followed events and the next edition of every followed series, by date, each marked Going or Following. |
+| Favourites | **Yes, in phase 1, series included.** Signed-in players follow a one-time event or a whole series. "Your events" lists events you are going to or on the waitlist of, followed events and the next edition of every followed series, by date, each marked Going, On the waitlist or Following. Where the organiser asks questions of their own a line leads to "Your registration". |
 | Calendar on mobile | **Keep it and make it better**: a List \| Calendar switch, a compact month grid with the month's rows below it. |
 | Organiser tools | **In phase 1.** One "Manage events" entry point in the page header for anyone who created or maintains something, one ⋯ menu on each row they can manage, the approval status always visible. Admins see unapproved items in the list with Approve and Reject. |
 | A map | **Not now** (recommendation). 21 upcoming dates, 11 online: a map shows a few dots and needs a map library and tiles. Reconsider at 40+ upcoming in-person events. |

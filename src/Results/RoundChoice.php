@@ -84,6 +84,14 @@ readonly final class RoundChoice
         return array_values($divisions);
     }
 
+    /**
+     * @return list<string> the rounds the page lists: each of them can be ticked, or is
+     */
+    public function listedIds(): array
+    {
+        return array_map(static fn (RegistrationRound $round): string => $round->id, array_merge(...array_values($this->months())));
+    }
+
     public function offeredCount(): int
     {
         return count(array_filter($this->rounds, static fn (RegistrationRound $round): bool => $round->isOffered()));
@@ -115,6 +123,37 @@ readonly final class RoundChoice
     public function hasPaid(): bool
     {
         return $this->paymentIds() !== [];
+    }
+
+    public function hasRoundsAhead(): bool
+    {
+        return array_any($this->mine, fn (RoundRegistrant $registrant): bool => $this->rounds[$registrant->roundId]->isAhead);
+    }
+
+    /** Something they paid for goes when they give back every round still ahead */
+    public function hasPaidRoundsAhead(): bool
+    {
+        return array_any($this->mine, fn (RoundRegistrant $registrant): bool => $registrant->isPaid() && $this->rounds[$registrant->roundId]->isAhead);
+    }
+
+    /**
+     * @return list<RegistrationRound> what they can give back by themselves
+     */
+    public function cancellableRounds(): array
+    {
+        $theirs = array_filter($this->mine, fn (RoundRegistrant $registrant): bool => $registrant->isCancellable() && $this->rounds[$registrant->roundId]->isAhead);
+
+        return array_values(array_map(fn (RoundRegistrant $registrant): RegistrationRound => $this->rounds[$registrant->roundId], $theirs));
+    }
+
+    /**
+     * @return list<RegistrationRound> still ahead, theirs by the organiser's hand (a pair or team put together, the organiser's list)
+     */
+    public function organisersRounds(): array
+    {
+        $theirs = array_filter($this->mine, fn (RoundRegistrant $registrant): bool => $registrant->isCancellable() === false && $this->rounds[$registrant->roundId]->isAhead);
+
+        return array_values(array_map(fn (RoundRegistrant $registrant): RegistrationRound => $this->rounds[$registrant->roundId], $theirs));
     }
 
     /** A round of theirs is over: giving back the others does not end the registration */
@@ -183,6 +222,6 @@ readonly final class RoundChoice
     public function canChange(bool $registrationOpen): bool
     {
         return ($registrationOpen && $this->offeredCount() > 0)
-            || array_any($this->mine, fn (RoundRegistrant $registrant): bool => $registrant->isCancellable() && $this->rounds[$registrant->roundId]->isAhead);
+            || $this->cancellableRounds() !== [];
     }
 }

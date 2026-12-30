@@ -230,6 +230,12 @@ $window-list-typed-in: '.modal-body .ts-wrapper.focus.dropdown-active';
     }
 }
 
+// Brought into sight above the keyboard, a field that is wrong has the sentence under it with it, up to two lines: it went under the
+// buttons, which get higher in that moment ("One field needs another look")
+.modal-body .is-invalid:is(.form-control, .form-select) {
+    scroll-margin-bottom: 2.875rem;
+}
+
 @keyframes window-title-line {
     to { box-shadow: 0 1px 0 $line; }
 }

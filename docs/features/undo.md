@@ -105,6 +105,8 @@ Gone at once, and the message after the redirect has Undo. None of these tells a
   Afterwards both sides read "1 puzzle returned."
   Words: `RemovalWords::returnQuestion()`, `loanNotes()`, `returnedTogether()`.
 
+- **On the organization's list "Lent out"** the return asks nothing, it has an Undo: the next section.
+
 - **Withdrawing a request somebody said yes to**, one puzzle or all of it: what is reserved for the asker becomes free, and nobody can say
   yes for the other one again. Without a yes it goes at once, see below.
 - **Disconnecting a sign-in**: in the apps the question says it can be connected again only on the website.
@@ -114,6 +116,25 @@ Gone at once, and the message after the redirect has Undo. None of these tells a
   registration has its own card.
 
 "Mark as sold", a reservation, "Previously owned", photos and comments stay as they were.
+
+## Built: the return of a club's loan
+
+On the tab "Lent out" of an organization's page "Lending" (`collections/organization-collections.md` O27). The row stays, reads "Returned"
+and keeps its Undo until the page is left, so several can be taken back, each on its own.
+
+Undo makes the very same loan again: its id, start, note, collection and hand-overs; the return leaves the history
+(`PutClubLoanBackHandler`). What the loan was waits in the session of whoever recorded it (`Value\ClubLoanAsItWas`,
+`ReturnedClubLoans`, the last 50) and never in the page: a librarian is not told the name of a private borrower, nor the note.
+
+| Changed since | Undo |
+|---|---|
+| The puzzle was lent to somebody | Refused: "Nothing was changed: Camp Sight is lent to Anna now." The row shows that loan |
+| It was lent and came back once more | Refused: the first return is a part of the history |
+| Undo twice | Nothing more is written |
+| The collection left the organization, the borrower's account or the puzzle is gone | Refused |
+| The player is not on the team any more and no librarian of the collection | Refused |
+| A competition keeps the puzzle secret by now | Not refused: the row named nothing before and names nothing after |
+| Somebody else signed in on this browser | Refused |
 
 ## The card comes back where it was
 

@@ -127,7 +127,7 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $dinner = $this->ask(Kind::YesNo, new RegistrationQuestionDraft('Dinner?'));
         [$small, $medium] = $this->optionIds($size);
 
-        $this->assertMissing([$size => Refusal::Missing], new JoinCompetition(self::EVENT, self::ADMIN));
+        $this->assertMissing([$size => Refusal::MissingOrNotKnown], new JoinCompetition(self::EVENT, self::ADMIN));
         $this->assertMissing([$size => Refusal::ChooseAgain, $dinner => Refusal::ChooseAgain], $this->joining(self::ADMIN, [$size => new RegistrationOwnAnswer(optionIds: ['forged']), $dinner => new RegistrationOwnAnswer('perhaps')]));
         self::assertSame(0, $this->number("SELECT COUNT(*) FROM competition_participant WHERE competition_id = '" . self::EVENT . "'"));
 
@@ -135,13 +135,22 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $this->messageBus->dispatch($this->joining(self::ADMIN, [$size => new RegistrationOwnAnswer(optionIds: [$medium]), $elsewhere => new RegistrationOwnAnswer('forged')]));
         self::assertEquals([$size => new RegistrationOwnAnswer(optionIds: [$medium])], $this->answersOf(self::ADMIN), 'What was left open is no row');
 
+        // "I don't know yet" is a row without any content: a server of the release before reads it as not answered
+        $this->messageBus->dispatch($this->joining(self::FAVORITES, [$size => new RegistrationOwnAnswer(isNotKnownYet: true), $dinner => new RegistrationOwnAnswer(isNotKnownYet: true)]));
+        self::assertEquals([$size => new RegistrationOwnAnswer(isNotKnownYet: true)], $this->answersOf(self::FAVORITES), 'Only where it is offered');
+        self::assertSame(['text' => null, 'option_ids' => '[]'], $this->database->fetchAssociative('SELECT text, option_ids FROM competition_registration_answer WHERE text IS NULL AND option_ids::text = ?', ['[]']));
+        $this->change(self::FAVORITES, [$size => new RegistrationOwnAnswer(optionIds: [$medium])], [$size => new RegistrationOwnAnswer(isNotKnownYet: true)]);
+        $this->change(self::FAVORITES, [$size => new RegistrationOwnAnswer(isNotKnownYet: true)], [$size => new RegistrationOwnAnswer(optionIds: [$medium])]);
+        self::assertEquals([$size => new RegistrationOwnAnswer(isNotKnownYet: true)], $this->answersOf(self::FAVORITES));
+        $this->messageBus->dispatch(new LeaveCompetition(self::EVENT, self::FAVORITES));
+
         // Taken back, changed, and never against what the organiser wrote meanwhile
         $this->change(self::ADMIN, [$dinner => new RegistrationOwnAnswer('yes')], []);
         $this->change(self::ADMIN, [$dinner => new RegistrationOwnAnswer(), $size => new RegistrationOwnAnswer(optionIds: [$small])], [$dinner => new RegistrationOwnAnswer('yes'), $size => new RegistrationOwnAnswer(optionIds: [$medium])]);
         self::assertEquals([$size => new RegistrationOwnAnswer(optionIds: [$small])], $this->answersOf(self::ADMIN));
         $this->change(self::ADMIN, [$size => new RegistrationOwnAnswer(optionIds: [$medium])], [$size => new RegistrationOwnAnswer(optionIds: [$medium])]);
         self::assertEquals([$size => new RegistrationOwnAnswer(optionIds: [$small])], $this->answersOf(self::ADMIN), 'Left as their page showed it: the correction stays');
-        $this->assertMissing([$size => Refusal::Missing], new ChangeRegistrationAnswers(self::EVENT, self::ADMIN, new RegistrationOwnAnswers([$size => new RegistrationOwnAnswer()]), new RegistrationOwnAnswers([$size => new RegistrationOwnAnswer(optionIds: [$small])])));
+        $this->assertMissing([$size => Refusal::MissingOrNotKnown], new ChangeRegistrationAnswers(self::EVENT, self::ADMIN, new RegistrationOwnAnswers([$size => new RegistrationOwnAnswer()]), new RegistrationOwnAnswers([$size => new RegistrationOwnAnswer(optionIds: [$small])])));
 
         // Renamed: the answer follows. Left out: put aside when somebody chose it, else gone. An id nobody made here is a new option
         $this->messageBus->dispatch(new EditRegistrationQuestion(self::EVENT, $size, new RegistrationQuestionDraft('Size', isRequired: true, options: [new RegistrationQuestionOptionDraft('Little', $small), new RegistrationQuestionOptionDraft('L', 'forged')])));
@@ -215,14 +224,14 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
     {
         $this->byRound();
         $everybody = $this->ask(Kind::ShortText, new RegistrationQuestionDraft('Club', isRequired: true));
-        $second = $this->ask(Kind::ShortText, new RegistrationQuestionDraft('Table', isRequired: true, onlyChosenRounds: true, roundIds: [self::SECOND]));
+        $second = $this->ask(Kind::ShortText, new RegistrationQuestionDraft('Table', isRequired: true, onlyChosenRounds: true, roundIds: [self::SECOND], mayStayOpen: false));
         $both = $this->ask(Kind::ShortText, new RegistrationQuestionDraft('Both', onlyChosenRounds: true, roundIds: [self::FIRST, self::SECOND]));
 
-        $this->assertMissing([$everybody => Refusal::Missing], $this->choosing(self::ADMIN, [self::FIRST], []));
+        $this->assertMissing([$everybody => Refusal::MissingOrNotKnown], $this->choosing(self::ADMIN, [self::FIRST], []));
         $this->messageBus->dispatch($this->choosing(self::ADMIN, [self::FIRST], [$everybody => new RegistrationOwnAnswer('Riverside'), $second => new RegistrationOwnAnswer('forged')]));
         self::assertEquals([$everybody => new RegistrationOwnAnswer('Riverside')], $this->answersOf(self::ADMIN));
 
-        $this->assertMissing([$second => Refusal::Missing], $this->choosing(self::ADMIN, [self::SECOND], []));
+        $this->assertMissing([$second => Refusal::Missing], $this->choosing(self::ADMIN, [self::SECOND], [$second => new RegistrationOwnAnswer(isNotKnownYet: true)]));
         self::assertSame([self::FIRST], array_keys($this->roundsOf(self::ADMIN)));
         $this->messageBus->dispatch($this->choosing(self::ADMIN, [self::SECOND], [$second => new RegistrationOwnAnswer('By the window'), $both => new RegistrationOwnAnswer('asked before')]));
         self::assertEquals([$everybody => new RegistrationOwnAnswer('Riverside'), $second => new RegistrationOwnAnswer('By the window')], $this->answersOf(self::ADMIN));
@@ -248,7 +257,7 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $people = $this->ask(Kind::People, new RegistrationQuestionDraft('Who comes along?', maxPeople: 2));
         [$small, $medium, $large] = $this->optionIds($size);
 
-        $this->assertMissing([$size => Refusal::Missing], $this->request([]));
+        $this->assertMissing([$size => Refusal::MissingOrNotKnown], $this->request([]));
         $answers = [$size => new RegistrationOwnAnswer(optionIds: [$medium]), $gone => new RegistrationOwnAnswer('x'), $people => new RegistrationOwnAnswer(people: ['Kim', 'Sam'])];
         $this->messageBus->dispatch($this->request($answers));
         self::assertSame(0, $this->number(self::ANSWERS), 'Nothing of the event reads it before the confirmation');
@@ -304,7 +313,7 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         self::assertEquals([$club => new RegistrationOwnAnswer('By the organiser'), $people => new RegistrationOwnAnswer(people: ['Kim'])], $this->answersOf(self::ADMIN));
         self::assertSame(2, $this->number(self::ANSWERS), 'None left on the row they gave up');
         // Registering on their own instead of that name is a new registration: everything is asked, as the phone number is
-        $this->assertMissing([$club => Refusal::Missing], new JoinCompetition(self::EVENT, self::ADMIN));
+        $this->assertMissing([$club => Refusal::MissingOrNotKnown], new JoinCompetition(self::EVENT, self::ADMIN));
         self::assertSame([self::REGULAR], $this->database->fetchFirstColumn('SELECT player_id FROM competition_registration_named_puzzler'));
 
         // Let go of the name: they were this person's
@@ -318,6 +327,8 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $club = $this->ask(Kind::ShortText, new RegistrationQuestionDraft('Club'));
         $this->messageBus->dispatch($this->joining(self::FAVORITES, [$club => new RegistrationOwnAnswer('Riverside')]));
         $this->listed('Fay Favorite');
+        // Not known yet on the row that stays: what the person said wins over it
+        $this->answered(self::LISTED, $club, null);
         $this->asksForTheRow('claim');
         $this->sheet(SheetChange::player(self::LISTED, null, self::FAVORITES));
 
@@ -539,7 +550,8 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
             $options = json_decode($row['option_ids'], true);
             /** @var list<string> $people */
             $people = $this->database->fetchFirstColumn('SELECT name FROM competition_registration_named_puzzler WHERE answer_id = ? ORDER BY position', [$row['id']]);
-            $answers[$row['question_id']] = new RegistrationOwnAnswer($row['text'] ?? '', $options, $people);
+            $answer = new RegistrationOwnAnswer($row['text'] ?? '', $options, $people);
+            $answers[$row['question_id']] = $answer->isOpen() ? new RegistrationOwnAnswer(isNotKnownYet: true) : $answer;
         }
 
         return $answers;

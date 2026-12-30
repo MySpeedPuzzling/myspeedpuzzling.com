@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Exceptions\EanAlreadyAssigned;
 use SpeedPuzzling\Web\Exceptions\InvalidEan;
 use SpeedPuzzling\Web\Exceptions\TooManyWaitingSuggestions;
@@ -69,6 +70,47 @@ final class LinkEanToPuzzleHandlerTest extends KernelTestCase
             'SELECT original_ean FROM puzzle_change_request WHERE puzzle_id = :id AND proposed_ean = :ean',
             ['id' => PuzzleFixture::PUZZLE_9000, 'ean' => PuzzleFixture::EAN_UNKNOWN],
         ));
+    }
+
+    public function testWhoSuggestedTheCodeFirstWasRightToo(): void
+    {
+        $suggested = new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true);
+        $this->messageBus->dispatch($suggested);
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_UNKNOWN));
+
+        self::assertSame(PuzzleFixture::EAN_UNKNOWN, $this->puzzles->get(PuzzleFixture::PUZZLE_9000)->ean);
+
+        // Both count, each in their own name - no moderator judged either
+        $rows = $this->database->fetchAllAssociative(
+            'SELECT status, reporter_id, reviewed_by_id FROM puzzle_change_request WHERE puzzle_id = :id ORDER BY id',
+            ['id' => PuzzleFixture::PUZZLE_9000],
+        );
+        self::assertSame([
+            ['status' => 'approved', 'reporter_id' => PlayerFixture::PLAYER_REGULAR, 'reviewed_by_id' => PlayerFixture::PLAYER_REGULAR],
+            ['status' => 'approved', 'reporter_id' => PlayerFixture::PLAYER_WITH_STRIPE, 'reviewed_by_id' => PlayerFixture::PLAYER_WITH_STRIPE],
+        ], $rows);
+        self::assertSame(
+            [PlayerFixture::PLAYER_REGULAR],
+            $this->database->fetchFirstColumn("SELECT n.player_id FROM notification n JOIN puzzle_change_request r ON r.id = n.target_change_request_id WHERE r.puzzle_id = :id AND n.type = 'PuzzleChangeRequestApproved'", ['id' => PuzzleFixture::PUZZLE_9000]),
+        );
+    }
+
+    public function testASuggestionAskingForMoreKeepsWaitingAndOnesOwnIsNotCountedTwice(): void
+    {
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true));
+        $this->database->executeStatement("UPDATE puzzle_change_request SET proposed_name = 'Another name' WHERE puzzle_id = :id", ['id' => PuzzleFixture::PUZZLE_9000]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_UNKNOWN));
+
+        self::assertSame(['approved', 'pending'], $this->database->fetchFirstColumn('SELECT status FROM puzzle_change_request WHERE puzzle_id = :id ORDER BY status', ['id' => PuzzleFixture::PUZZLE_9000]));
+
+        // The player suggested it, then scanned the box on the puzzle's page
+        $this->database->executeStatement('UPDATE puzzle SET ean = NULL WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_2000]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_2000, PlayerFixture::PLAYER_REGULAR, '4005556777761', proposeOnly: true));
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_2000, PlayerFixture::PLAYER_REGULAR, '4005556777761'));
+
+        self::assertSame(['approved'], $this->database->fetchFirstColumn("SELECT status FROM puzzle_change_request WHERE puzzle_id = :id AND proposed_ean = '4005556777761'", ['id' => PuzzleFixture::PUZZLE_2000]));
     }
 
     public function testPuzzleWithADifferentCodeOnlyGetsAPendingProposalOfTheUnion(): void

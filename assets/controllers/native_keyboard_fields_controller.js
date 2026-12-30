@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { isTextField, keepDelta, keptFieldOf, keyboardOverlap, listEnd, OWN_SCROLLER, roomInUse, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
+import { boxWithRoom, isTextField, keepDelta, keptFieldOf, keyboardOverlap, listEnd, OWN_SCROLLER, roomInUse, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
 import { scrollBehavior } from '../reduced_motion.js';
 
 // The page's glide back once its room is no longer needed, at most
@@ -249,11 +249,8 @@ export default class extends Controller {
 
             const box = scroller.getBoundingClientRect();
             const sheetBox = sheet.getBoundingClientRect();
-            const { top, bottom } = field.getBoundingClientRect();
-            // A search whose results open under it asks for their room with `scroll-margin-bottom`
-            const roomBelow = parseFloat(getComputedStyle(field).scrollMarginBottom) || 0;
             const delta = sheetDelta(
-                { top, bottom: bottom + roomBelow },
+                boxWithRoom(field),
                 { top: Math.max(box.top, sheetBox.top), bottom: Math.min(box.bottom, sheetBox.bottom) },
             );
             // Never scrollBy() here: iOS 26 moves an element by it twice (keyboard.md "Fields above the keyboard")

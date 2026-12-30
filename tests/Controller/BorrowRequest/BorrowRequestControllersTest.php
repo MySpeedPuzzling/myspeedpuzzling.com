@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\BorrowRequest;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AskToBorrowPuzzles;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\BorrowRequest\BorrowRequestEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Tests\BorrowSeeding;
 use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -199,6 +201,42 @@ final class BorrowRequestControllersTest extends WebTestCase
         self::assertStringNotContainsString('Answer for each puzzle', $page->text());
         self::assertCount(1, $page->filter('.form-end button[name="chat"]'));
         self::assertStringNotContainsString('Send answers', $page->text());
+    }
+
+    /**
+     * One state, two sides: the word of the asker told the lender the opposite, or spoke of them as of somebody else.
+     */
+    #[DataProvider('provideStatesOfTwoSides')]
+    public function testAStateReadsRightOnBothSides(string $status, string $lendersWord, string $askersWord): void
+    {
+        $this->browser->getContainer()->get(MessageBusInterface::class)->dispatch(new AskToBorrowPuzzles(Uuid::uuid7()->toString(), $this->asker, [$this->owner => [$this->lighthouse]]));
+        $requestId = $this->connection()->fetchOne('SELECT id FROM borrow_request WHERE asker_id = :asker', ['asker' => $this->asker]);
+        self::assertIsString($requestId);
+
+        // The hint about a yes: while the puzzle waits, not once there is nothing left to answer or to lend
+        TestingLogin::asPlayer($this->browser, $this->owner);
+        self::assertStringContainsString('A yes opens a chat', $this->browser->request('GET', '/en/borrow-requests/' . $requestId)->filter('main')->text());
+        $this->connection()->executeStatement('UPDATE borrow_request_item SET status = :status, answered_at = ' . TestClock::SQL_NOW . ' WHERE request_id = :id', ['id' => $requestId, 'status' => $status]);
+        self::assertStringNotContainsString('A yes opens a chat', $this->browser->request('GET', '/en/borrow-requests/' . $requestId)->filter('main')->text());
+
+        foreach ([[$this->owner, '?tab=received', $lendersWord], [$this->asker, '', $askersWord]] as [$reader, $tab, $word]) {
+            TestingLogin::asPlayer($this->browser, $reader);
+
+            foreach (['/en/borrow-requests/' . $requestId, '/en/borrow-requests' . $tab] as $page) {
+                $label = $this->browser->request('GET', $page)->filter('main .card .label-pill');
+                self::assertResponseIsSuccessful();
+                self::assertSame([$word], $label->each(static fn (Crawler $pill): string => $pill->text()), $page);
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function provideStatesOfTwoSides(): iterable
+    {
+        yield 'handed over' => ['lent', 'Lent', 'Borrowed'];
+        yield 'not there any more' => ['not_owned', 'No longer have it', "Doesn't have it any more"];
     }
 
     public function testTheSignedLinkUnsubscribesOnlyOnPost(): void

@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Results\PreviouslyOwned\SaleAtHome;
 use SpeedPuzzling\Web\Value\HowPuzzleLeft;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Services\GoneListingAnswer;
+use SpeedPuzzling\Web\Services\PlayerCodeField;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,6 +43,7 @@ final class MarkAsSoldSwappedController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
         readonly private GoneListingAnswer $goneListingAnswer,
+        readonly private PlayerCodeField $playerCodeField,
         readonly private GetFavoritePlayers $getFavoritePlayers,
         readonly private GetConversationPartnersForListing $getConversationPartnersForListing,
         readonly private GetCollectionItems $getCollectionItems,
@@ -77,7 +79,7 @@ final class MarkAsSoldSwappedController extends AbstractController
         try {
             $sellSwapListItem = $this->sellSwapListItemRepository->get($itemId);
         } catch (SellSwapListItemNotFound $exception) {
-            if ($request->isMethod('POST') === false) {
+            if ($request->isMethod('POST') === false && GoneListingAnswer::isWindow($request) === false) {
                 throw $exception;
             }
 
@@ -93,6 +95,7 @@ final class MarkAsSoldSwappedController extends AbstractController
         $formData = new MarkAsSoldSwappedFormData();
         $form = $this->createForm(MarkAsSoldSwappedFormType::class, $formData);
         $form->handleRequest($request);
+        $this->playerCodeField->refuseUnknownCode($form->get('buyerInput'));
 
         // Handle POST - mark as sold/swapped
         if ($form->isSubmitted() && $form->isValid()) {
@@ -201,6 +204,10 @@ final class MarkAsSoldSwappedController extends AbstractController
             'owned_copies' => $this->getCollectionItems->ownedCopies($loggedPlayer->playerId, $puzzleId),
             // "Also add it to my list" - the member's collections for sold puzzles (CollectionType), mostly none
             'sold_lists' => $loggedPlayer->activeMembership ? $this->soldLists($loggedPlayer->playerId) : [],
+            // What was chosen before a code was refused
+            'keeps' => $request->request->getString('remove_from_collection') === '0',
+            'how_chosen' => $request->request->getString('how', 'sold'),
+            'sold_list_chosen' => $request->request->getString('sold_list'),
             'asks_how' => $sellSwapListItem->listingType === ListingType::Both,
             'borrow_asks' => $this->getBorrowRequests->openAsksOfPuzzle($loggedPlayer->playerId, $puzzleId),
             'favorite_players' => $favoritePlayers,

@@ -64,6 +64,12 @@ readonly final class EventUrls
             : $this->urlGenerator->generate('event_partners', ['slug' => $reference->slug]);
     }
 
+    /** "Your registration" of the viewer (MyRegistrationController) */
+    public function myRegistration(string $competitionId): string
+    {
+        return $this->urlGenerator->generate('my_registration', ['competitionId' => $competitionId]);
+    }
+
     public function series(null|string $slug): null|string
     {
         if ($slug === null || $slug === '') {

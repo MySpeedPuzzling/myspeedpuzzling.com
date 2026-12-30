@@ -153,11 +153,15 @@ final class RegistrationPhoneControllerTest extends WebTestCase
         self::assertResponseRedirects();
         self::assertSame([self::PHONE], $this->phones(), 'A later change of rounds leaves it alone');
 
+        // Each has a Save of its own that loads the page anew: it asks before it loses what is changed in the other
+        self::assertSame(['Your rounds', 'My phone number'], $this->partsThatAsk($this->browser->request('GET', self::CHOOSE)));
+
         $form = '[data-testid="registration-change-phone"] form';
         $crawler = $this->browser->submit($this->browser->request('GET', self::CHOOSE)->filter($form)->form(), ['phone' => '']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('[data-testid="registration-change-phone"][open] #registration-phone[aria-invalid="true"]');
         self::assertSelectorExists('input[name="rounds[]"][checked]', 'The rounds stay as they are');
+        self::assertSame([false, true], $crawler->filter('[data-controller~="leave-question"]')->each(static fn (Crawler $guard): bool => $guard->attr('data-leave-question-refused-value') === 'true'), 'Only the refused form is not saved');
         $this->browser->submit($crawler->filter($form)->form(), ['phone' => '999 888 777']);
         self::assertResponseRedirects(self::CHOOSE, 303);
         self::assertSame(['999 888 777'], $this->phones());
@@ -222,6 +226,18 @@ final class RegistrationPhoneControllerTest extends WebTestCase
     private function database(): Connection
     {
         return self::getContainer()->get(Connection::class);
+    }
+
+    /**
+     * @return list<string> the parts of the page whose form asks at the Save of another, by the name the question gives them
+     */
+    private function partsThatAsk(Crawler $page): array
+    {
+        return $page->filter('form[data-saves-part]')->each(static function (Crawler $form): string {
+            $guard = $form->closest('[data-controller~="leave-question"]') ?? new Crawler();
+
+            return preg_match('~Your changes in “([^”]+)” would be lost~', $guard->html(''), $part) === 1 ? $part[1] : '';
+        });
     }
 
     /** The newest e-mail */

@@ -47,6 +47,10 @@ final readonly class NativeAppLinks
         // The Home tab itself (/app/home, one redirect to the Hub or a guest's welcome page): the App Store's in-app
         // event "Puzzled 2026" links here - its Puzzled card is on the Home (AppHomeLinkController)
         'app_home_link' => 'home',
+        // "Your registration" of the registration e-mails (docs/features/competitions-management/registration.md): in the tab
+        // the event notifications open in (PushCategory::tab()). The personal link of somebody without an account
+        // (guest_registration_link) stays in the browser: its address is the secret
+        'my_registration' => 'home',
     ];
 
     /**

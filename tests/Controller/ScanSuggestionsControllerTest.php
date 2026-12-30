@@ -228,6 +228,29 @@ final class ScanSuggestionsControllerTest extends WebTestCase
         }
     }
 
+    /**
+     * Another player with the same box picked the puzzle, no moderator has decided yet
+     */
+    public function testAnotherPlayersWaitingPickIsSuggestedAndAYesPutsTheCodeOnThePuzzle(): void
+    {
+        $puzzle = $this->puzzle('Dunster, Somerset');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertTrue($this->link($puzzle, self::SCANNED, proposeOnly: true)['linked']);
+
+        // Their own pick is no second opinion: neither offered nor linked, however often they scan
+        self::assertSame([], $this->lookup(self::SCANNED)['suggestions']);
+        self::assertSame('not_suggested', $this->link($puzzle, self::SCANNED)['error'] ?? null);
+        self::assertNull($this->storedEan($puzzle));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $suggestions = $this->lookup(self::SCANNED)['suggestions'];
+        self::assertSame([[$puzzle, 'player']], array_map(static fn (array $row): array => [$row['id'], $row['reason']], $suggestions));
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR, (string) json_encode($suggestions), 'who picked it is nobody\'s business');
+
+        self::assertSame(['linked' => true], $this->link($puzzle, self::SCANNED));
+        self::assertSame(self::SCANNED, $this->storedEan($puzzle));
+    }
+
     public function testTheLinkNeedsItsToken(): void
     {
         $puzzle = $this->puzzle('Dogs in the garden', brandCode: '10556');

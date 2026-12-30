@@ -31,6 +31,7 @@ readonly final class RegistrationQuestionDraft
         public bool $asksPeople = false,
         public bool $onlyChosenRounds = false,
         array $roundIds = [],
+        public bool $mayStayOpen = true,
     ) {
         $this->label = self::tidy($label ?? '');
         $this->help = self::tidy($help ?? '', multiline: true);
@@ -68,6 +69,7 @@ readonly final class RegistrationQuestionDraft
             RegistrationQuestionProblem::NeverHasToBeAnswered->value => $this->isRequired && $kind->mayHaveToBeAnswered() === false,
             RegistrationQuestionProblem::NoRound->value => $asksInRounds && $this->roundIds === [],
             RegistrationQuestionProblem::WrongRound->value => $asksInRounds && $wrongRounds !== [],
+            RegistrationQuestionProblem::OneRoundOnly->value => $kind === RegistrationQuestionKind::PairOrTeam && count($this->roundIds) > 1,
         ])));
     }
 

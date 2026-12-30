@@ -100,6 +100,35 @@ final class RoundChoiceScriptTest extends TestCase
     }
 
     /**
+     * The organiser's own questions come and go with the rounds; what was typed stays in them
+     */
+    public function testAQuestionComesWithItsRound(): void
+    {
+        ['questions' => $facts] = $this->scenarios(['questions']);
+
+        self::assertSame(['card' => false, 'asked' => [false, false], 'said' => ''], $facts['solo']);
+        self::assertSame(['card' => true, 'asked' => [true, true], 'said' => '2 more questions'], $facts['teams']);
+        self::assertSame(['marked' => 0, 'changes' => ['small'], 'focused' => 'small'], $facts['back']);
+        self::assertSame('more', $facts['more']);
+        self::assertSame(['card' => false, 'asked' => [false, false], 'said' => '2 more questions'], $facts['none']);
+        self::assertSame(['card' => true, 'asked' => [true, false], 'said' => '1 more question', 'typed' => 'Typed'], $facts['pairs']);
+    }
+
+    public function testNotKnownYetAndAnAnswerNeverStandTogether(): void
+    {
+        ['notKnownYet' => $facts] = $this->scenarios(['notKnownYet']);
+
+        self::assertSame([
+            'ticked' => ['', false, true],
+            'back' => ['Kim', true, false],
+            'space' => [' ', false, true],
+            'typed' => ['Sam', false, false],
+            'marked' => ['', true, false],
+            'asked' => '1',
+        ], $facts);
+    }
+
+    /**
      * @param list<string> $names
      * @return array<string, array<string, mixed>>
      */

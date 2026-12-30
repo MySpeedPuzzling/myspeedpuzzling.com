@@ -291,6 +291,8 @@
 // The admin overview of duplicate results (docs/features/duplicate-results.md, "Admin overview")
 @import "duplicate-results";
 
+// The loans of an organization over all its collections (docs/features/collections/organization-collections.md O27)
+@import "lent-out";
 // Select several puzzles on a collection page (docs/features/collections/bulk-actions.md)
 @import "collection-selection";
 

@@ -1,15 +1,15 @@
 {# What somebody has in rounds they chose - for _registration_rounds_status.html.twig. Variables: choice (RoundChoice),
-   registrants (some of its `mine`). #}
+   registrants (some of its `mine`), teams (round id => PersonsTeam, only on "Your registration"), past_words,
+   on_page ("Your registration" says what only the organisers can change). #}
 <ul class="list-unstyled mb-2 rr-card-list" data-round-choice-state="chosen">
     {% for mine in registrants %}
         {% set round = choice.rounds[mine.roundId] %}
         <li data-my-round="{{ mine.status.value }}">
-            <span class="rr-main"><span class="rr-name">{{ round_name(round.name, round.generatedName) }}</span><span class="rr-facts">{{ [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, round.place]|filter(fact => fact)|join(' · ') }}</span></span>
-            {% if mine.isWaiting %}
-                {{ include('_label.html.twig', {kind: 'waiting', label: 'round_registration.state.waiting'|trans({'%position%': mine.waitlistPosition})}, with_context: false) }}
-            {% else %}
-                {{ include('_label.html.twig', {kind: 'you', icon: 'bi-check-lg', label: (mine.isPaid ? 'round_registration.state.paid' : 'round_registration.state.yours')|trans}, with_context: false) }}
-            {% endif %}
+            <span class="rr-main"><span class="rr-name">{{ round_name(round.name, round.generatedName) }}</span><span class="rr-facts">{{ [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, round.place]|filter(fact => fact)|join(' · ') }}</span>
+                {%- if teams[mine.roundId] is defined %}{{ include('_registration_my_team.html.twig', {team: teams[mine.roundId]}, with_context: false) }}{% endif -%}
+                {%- if on_page and round.isAhead and not mine.isCancellable %}<span class="rr-facts" data-only-organisers>{{ 'registration_answers.only_organisers'|trans }}</span>{% endif -%}
+            </span>
+            {{ include('_registration_spot.html.twig', {is_waiting: mine.isWaiting, position: mine.waitlistPosition, is_paid: mine.isPaid, is_past: past_words and not round.isAhead}, with_context: false) }}
         </li>
     {% endfor %}
 </ul>

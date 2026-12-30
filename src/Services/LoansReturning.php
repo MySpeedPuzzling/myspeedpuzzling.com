@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Repository\LentPuzzleTransferRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\OrganizationCollections\ClubLoanLock;
+use SpeedPuzzling\Web\Value\ClubLoanAsItWas;
 use SpeedPuzzling\Web\Value\LendingTransfer;
 use SpeedPuzzling\Web\Value\TransferType;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -41,10 +42,11 @@ readonly final class LoansReturning
 
     /**
      * @param list<string> $loanIds
+     * @return list<ClubLoanAsItWas> of an organization's loans among them, what Undo needs
      * @throws PlayerNotFound
      * @throws LentPuzzleNotFound gone, or neither at the player's nor theirs nor of a club they record for
      */
-    public function return(array $loanIds, string $actingPlayerId): void
+    public function return(array $loanIds, string $actingPlayerId): array
     {
         $loans = $this->all($this->lentPuzzleRepository->findByIds($loanIds), $loanIds);
         $clubLoans = array_values(array_filter($loans, static fn (LentPuzzle $loan): bool => $loan->isOrganizations()));
@@ -68,6 +70,8 @@ readonly final class LoansReturning
 
         $now = $this->clock->now();
         $transfers = [];
+        $asTheyWere = [];
+        $handOvers = $this->lentPuzzleTransferRepository->idsOfLoans($clubLoans);
 
         foreach ($loans as $loan) {
             // The lent_puzzle row is deleted below and the FK is SET NULL, so the reference is null from the start: a transfer
@@ -89,6 +93,22 @@ readonly final class LoansReturning
             );
             $this->lentPuzzleTransferRepository->save($transfer);
 
+            if ($loan->organization !== null) {
+                $asTheyWere[] = new ClubLoanAsItWas(
+                    loanId: $loan->id->toString(),
+                    organizationId: $loan->organization->id->toString(),
+                    puzzleId: $loan->puzzle->id->toString(),
+                    collectionId: $loan->collection?->id->toString(),
+                    holderId: $loan->currentHolderPlayer?->id->toString(),
+                    holderName: $loan->currentHolderName,
+                    lentAt: $loan->lentAt,
+                    notes: $loan->notes,
+                    transferIds: $handOvers[$loan->id->toString()] ?? [],
+                    returnTransferId: $transfer->id->toString(),
+                    returnedById: $actingPlayer->id->toString(),
+                );
+            }
+
             $transfers[] = new LendingTransfer(
                 $transfer->id,
                 $loan->puzzle->id,
@@ -102,7 +122,7 @@ readonly final class LoansReturning
         }
 
         if ($transfers === []) {
-            return;
+            return [];
         }
 
         $this->messageBus->dispatch(new LendingTransfersCompleted($transfers));
@@ -110,6 +130,8 @@ readonly final class LoansReturning
         foreach ($loans as $loan) {
             $this->lentPuzzleRepository->delete($loan);
         }
+
+        return $asTheyWere;
     }
 
     /**

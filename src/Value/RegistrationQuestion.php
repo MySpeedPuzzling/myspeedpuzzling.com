@@ -49,7 +49,52 @@ readonly final class RegistrationQuestion
         public array $roundIds = [],
         public bool $isAside = false,
         public null|RegistrationQuestionPreset $preset = null,
+        // Where it has to be answered "I don't know yet" is an answer, too
+        public bool $mayStayOpen = true,
     ) {
+    }
+
+    /**
+     * Its rounds as they count: a pair round the organiser made a solo one since has no pairs to ask about
+     *
+     * @param list<RegistrationQuestionRound> $rounds
+     *
+     * @return list<RegistrationQuestionRound>
+     */
+    public static function roundsThatCount(RegistrationQuestionKind $kind, array $rounds): array
+    {
+        return array_values(array_filter(
+            $rounds,
+            static fn (RegistrationQuestionRound $round): bool => $kind !== RegistrationQuestionKind::PairOrTeam || $round->category !== RoundCategory::Solo,
+        ));
+    }
+
+    /**
+     * The others in the largest pair or team of the rounds - a team round whose size the organiser did not say takes as many as
+     * a question may
+     *
+     * @param list<RegistrationQuestionRound> $rounds
+     */
+    public static function partnersIn(array $rounds): int
+    {
+        $partners = array_map(static fn (RegistrationQuestionRound $round): int => ($round->expectedTeamSize ?? self::MAX_PEOPLE + 1) - 1, $rounds);
+
+        return $partners === [] ? 0 : min(max($partners), self::MAX_PEOPLE);
+    }
+
+    /**
+     * Whether a registration, or a round added to one, asks it: with the registration everything about these rounds, with a
+     * round added later only what comes with it. Never what the person has answered already.
+     *
+     * @param list<string> $roundIds the rounds registered for now, where people choose them
+     * @param list<string> $heldRoundIds rounds they have already
+     */
+    public function isAsked(array $roundIds, bool $choosesRounds, bool $isFirstTime, array $heldRoundIds, bool $isAnswered): bool
+    {
+        return $this->isAside === false
+            && $isAnswered === false
+            && $this->isAbout($roundIds, $choosesRounds)
+            && ($isFirstTime || $this->isAbout($heldRoundIds, $choosesRounds) === false);
     }
 
     /**
@@ -75,6 +120,25 @@ readonly final class RegistrationQuestion
         return $this->isRequired && $this->kind->mayHaveToBeAnswered() && ($this->onlyChosenRounds === false || $choosesRounds);
     }
 
+    /** What to say when it was left empty - null: it may be */
+    public function refusalOfNoAnswer(bool $choosesRounds): null|RegistrationQuestionRefusal
+    {
+        return match (true) {
+            $this->hasToBeAnswered($choosesRounds) === false => null,
+            $this->offersNotKnownYet($choosesRounds) => RegistrationQuestionRefusal::MissingOrNotKnown,
+            default => RegistrationQuestionRefusal::Missing,
+        };
+    }
+
+    /**
+     * Things change until the event, so a question that has to be answered offers "I don't know yet" - unless the organiser needs
+     * the answer at once. Any other question can simply be left empty.
+     */
+    public function offersNotKnownYet(bool $choosesRounds): bool
+    {
+        return $this->mayStayOpen && $this->hasToBeAnswered($choosesRounds);
+    }
+
     /**
      * @return list<RegistrationQuestionOption>
      */
@@ -84,11 +148,24 @@ readonly final class RegistrationQuestion
     }
 
     /**
-     * What was sent as it is kept - empty when it says nothing. A part this kind does not ask for is dropped.
+     * What was sent as it is kept - empty when it says nothing. A part this kind does not ask for is dropped. Content wins over
+     * "I don't know yet": whoever wrote something knows.
      *
      * @param list<string> $chosenBefore options of the person's own earlier answer: they keep one that was put aside since
      */
     public function read(RegistrationOwnAnswer $sent, array $chosenBefore = []): RegistrationOwnAnswer|RegistrationQuestionRefusal
+    {
+        $read = $this->readContent($sent, $chosenBefore);
+
+        return $sent->isNotKnownYet && $this->isRequired && $this->mayStayOpen && $read instanceof RegistrationOwnAnswer && $read->isOpen()
+            ? new RegistrationOwnAnswer(isNotKnownYet: true)
+            : $read;
+    }
+
+    /**
+     * @param list<string> $chosenBefore
+     */
+    private function readContent(RegistrationOwnAnswer $sent, array $chosenBefore): RegistrationOwnAnswer|RegistrationQuestionRefusal
     {
         return match ($this->kind) {
             RegistrationQuestionKind::ShortText => self::readText($sent->text, self::SHORT_TEXT_MAX_LENGTH, multiline: false),
@@ -112,7 +189,7 @@ readonly final class RegistrationQuestion
     {
         $known = array_map(static fn (RegistrationQuestionOption $option): string => $option->id, $this->options);
 
-        return new RegistrationOwnAnswer($answer->text, array_values(array_intersect($answer->optionIds, $known)), $answer->people);
+        return new RegistrationOwnAnswer($answer->text, array_values(array_intersect($answer->optionIds, $known)), $answer->people, $answer->isNotKnownYet);
     }
 
     private static function readText(string $sent, int $maxLength, bool $multiline): RegistrationOwnAnswer|RegistrationQuestionRefusal

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OrganizationCollection;
 
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Exceptions\OrganizationCollectionNotPossible;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -14,12 +15,14 @@ use SpeedPuzzling\Web\Query\GetBorrowRequests;
 use SpeedPuzzling\Web\Query\GetFavoritePlayers;
 use SpeedPuzzling\Web\Query\GetOrganizationBorrowers;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
+use SpeedPuzzling\Web\Query\GetOrganizationLoanHistory;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Results\BorrowRequestItemOverview;
 use SpeedPuzzling\Web\Results\BorrowRequestOverview;
 use SpeedPuzzling\Web\Security\CollectionVoter;
 use SpeedPuzzling\Web\Services\LendBorrowParticipantParser;
+use SpeedPuzzling\Web\Services\OrganizationCollections\LentOutAnswer;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\ClubLoanSeen;
@@ -48,11 +51,13 @@ final class OrganizationCollectionLendController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
+        readonly private GetOrganizationLoanHistory $getOrganizationLoanHistory,
         readonly private GetOrganizationBorrowers $getOrganizationBorrowers,
         readonly private GetBorrowRequests $getBorrowRequests,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private LendBorrowParticipantParser $participantParser,
         readonly private GetFavoritePlayers $getFavoritePlayers,
+        readonly private LentOutAnswer $lentOutAnswer,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
     ) {
@@ -87,7 +92,11 @@ final class OrganizationCollectionLendController extends AbstractController
         $organizationId = $organization->id->toString();
         $this->secretPuzzleAccess->assertVisible($puzzleId);
         $puzzle = $this->getPuzzleOverview->byId($puzzleId);
-        $listUrl = $this->generateUrl('collection_detail', ['collectionId' => $collection->id->toString()]);
+        // Opened from a row of the tab "Lent out": that row is drawn again
+        $lentOutRow = Uuid::isValid($request->query->getString('lent_out_row')) ? $request->query->getString('lent_out_row') : null;
+        $listUrl = $lentOutRow !== null
+            ? $this->generateUrl('organization_lent_out', ['slug' => $organization->slug])
+            : $this->generateUrl('collection_detail', ['collectionId' => $collection->id->toString()]);
 
         // A librarian is told less of who has it than the team (O23)
         $librarianId = $this->isGranted(CollectionVoter::GOVERN, $collection) ? null : $player->playerId;
@@ -142,6 +151,10 @@ final class OrganizationCollectionLendController extends AbstractController
                 if ($inWindow && $request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
                     $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
+                    if ($lentOutRow !== null) {
+                        return $this->lentOutAnswer->passedOn($request, $organization->slug, $lentOutRow, $message);
+                    }
+
                     if ($ask !== null) {
                         $this->addFlash('success', $message);
 
@@ -153,6 +166,8 @@ final class OrganizationCollectionLendController extends AbstractController
                         'puzzle_name' => $puzzle->puzzleName,
                         'collection_id' => $collection->id->toString(),
                         'loan' => $loan,
+                        'times' => $this->getOrganizationLoanHistory->times($organizationId, $librarianId)[$puzzle->puzzleId] ?? 0,
+                        'slug' => $organization->slug,
                         'message' => $message,
                         'type' => 'success',
                     ]);
@@ -196,6 +211,7 @@ final class OrganizationCollectionLendController extends AbstractController
                 default => $form->get('borrowerCode')->getViewData(),
             },
             'ask' => $ask,
+            'lent_out_row' => $lentOutRow,
             'borrowers' => $this->getOrganizationBorrowers->before($organizationId, $player->playerId, $librarianId !== null ? $collection->id->toString() : null),
             'favorite_players' => $this->getFavoritePlayers->forPlayerId($player->playerId),
         ]);

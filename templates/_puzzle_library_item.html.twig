@@ -33,7 +33,7 @@
       statuses. A card put on the page again by a stream gets these and the rest from replaced_row()
     - team_lends / asks_club: the Organization of an organization's collection, for its team and librarians (lend, return) / for
       anybody else signed in (ask the club), with club_loans (puzzle id => ClubLoan, for whoever lends) / club_lent (puzzle ids
-      lent out) - the card's last row, organization_collection/_card_loan.html.twig
+      lent out) / club_times (puzzle id => how often it was lent, for whoever lends) - the card's last row, organization_collection/_card_loan.html.twig
     - in_box: its box is complete in this collection and shown as one card in front of it (collections/_box_card.html.twig)
     - menus: puzzle_row_menus() of a page with many rows - its lists behind ⋯ then keep only the numbers of their lines, and the page
       prints puzzle/_row_menus.html.twig after its rows
@@ -432,7 +432,7 @@
             {%- endif %}
         </div>
         {%- if club_lends or club_asks %}
-            {{ include('organization_collection/_card_loan.html.twig', {puzzle_id: item.puzzleId, puzzle_name: item.puzzleName, collection_id: currentCollectionId, lends: club_lends, loan: club_loan, asks: club_asks, lent_out: club_asks and item.puzzleId in club_lent}, with_context = false) }}
+            {{ include('organization_collection/_card_loan.html.twig', {puzzle_id: item.puzzleId, puzzle_name: item.puzzleName, collection_id: currentCollectionId, lends: club_lends, loan: club_loan, asks: club_asks, lent_out: club_asks and item.puzzleId in club_lent, times: club_lends ? club_times[item.puzzleId] ?? 0 : 0, slug: club_lends ? team_lends.slug : null}, with_context = false) }}
         {%- endif %}
     </div>
 </div>

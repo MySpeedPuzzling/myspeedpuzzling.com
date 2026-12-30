@@ -162,6 +162,27 @@ final class RateTransactionControllerTest extends WebTestCase
         self::assertResponseRedirects('/en/notifications');
     }
 
+    /**
+     * The window closed and the thanks waited for the next page, wherever that was
+     */
+    public function testTheThanksComeWithThePageUnderTheWindow(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $browser->request('POST', '/en/rate-transaction/' . SoldSwappedItemFixture::SOLD_RECENT, ['stars' => '5'], server: [
+            'HTTP_TURBO_FRAME' => 'modal-frame',
+            'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml',
+        ]);
+        self::assertResponseIsSuccessful();
+        $answer = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('<turbo-stream action="update" target="modal-frame">', $answer, 'the window closes');
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', $answer, 'the page comes again, with the thanks');
+
+        $thanks = static fn (): int => $browser->request('GET', '/en/notifications')->filter('[data-flash="success"]')->count();
+        self::assertSame([1, 0], [$thanks(), $thanks()]);
+    }
+
     #[TestWith([null], 'its page')]
     #[TestWith(['modal-frame'], 'its window')]
     public function testARatingWithoutStarsSaysSoAndKeepsTheWords(null|string $frame): void

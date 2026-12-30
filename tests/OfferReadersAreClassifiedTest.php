@@ -53,6 +53,7 @@ final class OfferReadersAreClassifiedTest extends TestCase
         'Query/GetOrganizationCollectionLoans.php' => [1, self::ASKS_THE_RULE],
         'Query/GetPlayerCard.php' => [1, self::COUNTS_OFFERS],
         'Query/GetPlayersDirectory.php' => [1, self::COUNTS_OFFERS],
+        'Query/GetPlayersWithUnreadMessages.php' => [1, self::BY_ID . ' Only whose offer it is; the puzzle named is the chat\'s own.'],
         'Query/GetPreviouslyOwnedPuzzles.php' => [1, self::BY_ID],
         'Query/GetPuzzleCard.php' => [1, self::ASKS_THE_RULE],
         'Query/GetPuzzleIdsForSitemap.php' => [1, self::ASKS_THE_RULE],

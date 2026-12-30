@@ -82,6 +82,40 @@ final class RegistrationQuestionTest extends TestCase
         self::assertEquals(new RegistrationOwnAnswer(optionIds: ['old']), $question->whatIsLeftOf(new RegistrationOwnAnswer(optionIds: ['deleted', 'old'])));
     }
 
+    /** Three states that must never look the same: not answered, not known yet, answered */
+    public function testNotKnownYetIsAnAnswerWithoutContent(): void
+    {
+        $sent = new RegistrationOwnAnswer(isNotKnownYet: true);
+        $question = self::question(Kind::ShortText, isRequired: true);
+        self::assertTrue($question->offersNotKnownYet(choosesRounds: false));
+        self::assertSame(Refusal::MissingOrNotKnown, $question->refusalOfNoAnswer(choosesRounds: false));
+        self::assertEquals($sent, $question->read($sent));
+        self::assertEquals(new RegistrationOwnAnswer('Kim'), $question->read(new RegistrationOwnAnswer(' Kim', isNotKnownYet: true)), 'Whoever wrote something knows');
+        self::assertSame(Refusal::TextTooLong, $question->read(new RegistrationOwnAnswer(str_repeat('a', 151), isNotKnownYet: true)));
+        self::assertEquals($sent, $question->whatIsLeftOf($sent));
+
+        // Needed at once, whatever a forged form says. One that may be left empty needs no such answer
+        $atOnce = self::question(Kind::ShortText, isRequired: true, mayStayOpen: false);
+        self::assertFalse($atOnce->offersNotKnownYet(choosesRounds: false));
+        self::assertEquals(new RegistrationOwnAnswer(), $atOnce->read($sent));
+        self::assertSame(Refusal::Missing, $atOnce->refusalOfNoAnswer(choosesRounds: false));
+        $optional = self::question(Kind::ShortText);
+        self::assertFalse($optional->offersNotKnownYet(choosesRounds: false));
+        self::assertNull($optional->refusalOfNoAnswer(choosesRounds: false));
+
+        self::assertSame([[true, true], [false, true], [false, false]], array_map(
+            static fn (RegistrationOwnAnswer $answer): array => [$answer->isEmpty(), $answer->isOpen()],
+            [new RegistrationOwnAnswer(), $sent, new RegistrationOwnAnswer('Kim')],
+        ));
+        self::assertFalse($sent->equals(new RegistrationOwnAnswer()));
+
+        // As it waits for a confirmation, and in the form that is kept
+        $answers = new RegistrationOwnAnswers([self::ID => $sent]);
+        self::assertEquals($answers, RegistrationOwnAnswers::fromStored($answers->toStored()));
+        self::assertEquals($answers, $answers->cut());
+        self::assertEquals($answers, RegistrationOwnAnswers::fromRequest(new Request(request: ['own' => [self::ID => ['asked' => '1', 'unknown' => '1']]])));
+    }
+
     public function testWhomItIsAboutAndWhoHasToAnswer(): void
     {
         $everybody = self::question(Kind::ShortText, isRequired: true);
@@ -105,7 +139,7 @@ final class RegistrationQuestionTest extends TestCase
     #[DataProvider('provideDrafts')]
     public function testTheOrganiserIsToldEverythingAtOnce(Kind $kind, RegistrationQuestionDraft $draft, Problem ...$problems): void
     {
-        self::assertSame(array_values($problems), $draft->problems($kind, null, ['solo' => false, 'pairs' => true]));
+        self::assertSame(array_values($problems), $draft->problems($kind, null, ['solo' => false, 'pairs' => true, 'teams' => true]));
     }
 
     /**
@@ -130,6 +164,7 @@ final class RegistrationQuestionTest extends TestCase
         yield 'some rounds, none chosen' => [Kind::ShortText, new RegistrationQuestionDraft('Q', onlyChosenRounds: true), Problem::NoRound];
         yield 'a round of another event' => [Kind::ShortText, new RegistrationQuestionDraft('Q', onlyChosenRounds: true, roundIds: ['solo', 'elsewhere']), Problem::WrongRound];
         yield 'a pair' => [Kind::PairOrTeam, new RegistrationQuestionDraft(asksPeople: true, roundIds: ['pairs'])];
+        yield 'pairs and teams in one question' => [Kind::PairOrTeam, new RegistrationQuestionDraft(asksPeople: true, roundIds: ['pairs', 'teams']), Problem::OneRoundOnly];
         yield 'a pair in a solo round, and it has to be answered' => [Kind::PairOrTeam, new RegistrationQuestionDraft(isRequired: true, asksPeople: true, roundIds: ['solo']), Problem::NeverHasToBeAnswered, Problem::WrongRound];
         yield 'a pair without a round that asks nothing' => [Kind::PairOrTeam, new RegistrationQuestionDraft(), Problem::AsksNothing, Problem::NoRound];
     }
@@ -179,7 +214,7 @@ final class RegistrationQuestionTest extends TestCase
     /**
      * @param null|list<string> $roundIds null = everybody
      */
-    private static function question(Kind $kind, bool $isRequired = false, null|array $roundIds = null, int $maxPeople = 2): RegistrationQuestion
+    private static function question(Kind $kind, bool $isRequired = false, null|array $roundIds = null, int $maxPeople = 2, bool $mayStayOpen = true): RegistrationQuestion
     {
         return new RegistrationQuestion(
             id: self::ID,
@@ -192,6 +227,7 @@ final class RegistrationQuestionTest extends TestCase
             asksPeople: true,
             onlyChosenRounds: $roundIds !== null,
             roundIds: $roundIds ?? [],
+            mayStayOpen: $mayStayOpen,
         );
     }
 }

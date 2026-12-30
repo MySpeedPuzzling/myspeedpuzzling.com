@@ -1,5 +1,7 @@
-{# "Going" / "Following" on a Your events card (owner: workstream C): what you said yes to is coral, what you only watch a
-   grey fact. Variables: mark ('going'|'following') #}
-{{ include('_label.html.twig', mark == 'going'
-    ? {kind: 'you', icon: 'bi-check-lg', label: 'events_organizer.mark.going'|trans, class: 'ev-mark-going'}
-    : {label: ('events_organizer.mark.' ~ mark)|trans, class: 'ev-mark-' ~ mark}, with_context = false) }}
+{# "Going" / "On the waitlist" / "Following" on a Your events card (owner: workstream C): what you said yes to is coral, waiting for
+   a spot looks as everywhere, what you only watch a grey fact. Variables: mark ('going'|'waiting'|'following') #}
+{{ include('_label.html.twig', {
+    going: {kind: 'you', icon: 'bi-check-lg', label: 'events_organizer.mark.going'|trans, class: 'ev-mark-going'},
+    waiting: {kind: 'waiting', label: 'event_detail.going.on_waitlist'|trans, class: 'ev-mark-waiting'},
+    following: {label: 'events_organizer.mark.following'|trans, class: 'ev-mark-following'},
+}[mark], with_context = false) }}

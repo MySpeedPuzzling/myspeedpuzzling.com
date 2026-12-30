@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Entity;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -596,19 +595,9 @@ class Competition implements EntityWithEvents
         return $this->registrationHasOwnQuestions && $this->endsAt() !== null;
     }
 
-    /**
-     * People can change their answers to the organiser's own questions to the end of the last day for it, else until the event's
-     * first day - and never after the event
-     */
     public function takesChangedRegistrationAnswers(DateTimeImmutable $now): bool
     {
-        $zone = $this->registrationZone();
-        $firstDay = $this->dateFrom ?? $this->dateTo;
-        $closesAt = $this->registrationAnswersUntil !== null
-            ? RegistrationAvailability::eventEndsAt($this->registrationAnswersUntil, null, $zone)
-            : ($firstDay === null ? null : new DateTimeImmutable($firstDay->format('Y-m-d') . ' 00:00:00', new DateTimeZone($zone)));
-
-        return $closesAt !== null && $now < $closesAt && $this->isOver($now) === false;
+        return $this->registrationQuestions()->takesChangedAnswers($now, $this->dateFrom, $this->dateTo, $this->registrationZone());
     }
 
     public function registrationQuestions(): RegistrationQuestions

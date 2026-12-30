@@ -74,7 +74,7 @@ final class EditSellSwapListItemController extends AbstractController
         try {
             $item = $this->sellSwapListItemRepository->get($itemId);
         } catch (SellSwapListItemNotFound $exception) {
-            if ($request->isMethod('POST') === false) {
+            if ($request->isMethod('POST') === false && GoneListingAnswer::isWindow($request) === false) {
                 throw $exception;
             }
 

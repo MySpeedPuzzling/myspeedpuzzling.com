@@ -1,0 +1,2 @@
+{# The pair or team somebody is in at one round - on their own "Your registration" only. Variable: team (PersonsTeam) #}
+<span class="rr-facts" data-my-team>{{ [team.name, team.mates ? 'registration_answers.together_with'|trans({'%names%': team.mates|join(', ')})]|filter(part => part)|join(' · ') }}</span>

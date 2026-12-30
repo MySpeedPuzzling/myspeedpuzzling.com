@@ -11,12 +11,15 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\ClubLoan;
 use SpeedPuzzling\Web\Results\ClubLoanHolder;
 use SpeedPuzzling\Web\Results\ClubLoanOffTheList;
+use SpeedPuzzling\Web\Results\OrganizationLending\LentOutPuzzle;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Value\ClubLoanAsItWas;
 use SpeedPuzzling\Web\Value\OfferedPuzzle;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
+use SpeedPuzzling\Web\Value\SearchText;
 
 /**
  * What attaching a collection to an organization, or detaching it, does to the open loans and listings around it
@@ -230,6 +233,25 @@ SQL,
     }
 
     /**
+     * The same of a loan that was returned and may come back (Undo): its row is gone, the rule reads what it said.
+     */
+    public function wasLoanOfLibrarian(ClubLoanAsItWas $loan, string $playerId): bool
+    {
+        $wasTheirs = self::sqlIsLoanOfLibrarian('lp', ':playerId');
+
+        return $this->database->executeQuery(<<<SQL
+SELECT {$wasTheirs}
+FROM (SELECT CAST(:organizationId AS uuid) AS organization_id, CAST(:puzzleId AS uuid) AS puzzle_id, CAST(:collectionId AS uuid) AS collection_id, CAST(:lentAt AS timestamp) AS lent_at) lp
+SQL, [
+            'organizationId' => $loan->organizationId,
+            'puzzleId' => $loan->puzzleId,
+            'collectionId' => $loan->collectionId,
+            'lentAt' => $loan->lentAt->format('Y-m-d H:i:s'),
+            'playerId' => $playerId,
+        ])->fetchOne() === true;
+    }
+
+    /**
      * THE rule whose loan it is (O23): it says from which collection the box went out, and whoever looks after that one has it.
      * One that does not say (lent before that was kept) could only have come from the collections that held the puzzle
      * when it began: it is the librarian's when they look after one of those and there was no other. A puzzle in
@@ -268,6 +290,17 @@ SQL;
         )->fetchFirstColumn();
 
         return $lent;
+    }
+
+    /**
+     * How many of its loans are open, of a librarian theirs - as many as everyOpen() lists.
+     */
+    public function countOpen(string $organizationId, null|string $librarianId): int
+    {
+        [$isTheirs] = $this->shownTo($librarianId);
+        $count = $this->database->executeQuery("SELECT COUNT(*) FROM lent_puzzle lp WHERE lp.organization_id = :organizationId AND {$isTheirs}", ['organizationId' => $organizationId])->fetchOne();
+
+        return is_numeric($count) ? (int) $count : 0;
     }
 
     /**
@@ -432,6 +465,78 @@ SQL,
         }
 
         return $loans;
+    }
+
+    /**
+     * Everything the organization has lent out, over all its collections or out of one, the longest out first - the tab "Lent
+     * out" of its page "Lending" (O27). For whoever may record the returns, like open(): a librarian (`$librarianId`) gets the
+     * loans of their collections alone, and no name and no note of a borrower private to them. A puzzle a competition keeps
+     * secret by now has no name, picture or search key.
+     *
+     * @return list<LentOutPuzzle>
+     */
+    public function everyOpen(string $organizationId, null|string $librarianId, null|string $collectionId = null, null|string $loanId = null): array
+    {
+        [$isTheirs, $isMasked] = $this->shownTo($librarianId);
+        $looksAfter = $librarianId === null ? '' : 'AND EXISTS (SELECT 1 FROM collection_librarian WHERE collection_librarian.collection_id = shelf.id AND collection_librarian.player_id = ' . EventCollectionSql::viewer($librarianId) . ')';
+        $only = ($collectionId !== null ? ' AND lp.collection_id = :collectionId' : '') . ($loanId !== null ? ' AND lp.id = :loanId' : '');
+        $now = $this->clock->now();
+
+        /** @var list<array{id: string, puzzle_id: string, puzzle_name: string, pieces_count: int, search_names: null|string, search_codes: null|string, manufacturer_name: null|string, image: null|string, since: string, notes: null|string, holder_name: null|string, holder_code: null|string, pass_on_from: null|string}> $rows */
+        $rows = $this->database->executeQuery(<<<SQL
+SELECT lp.id, p.id AS puzzle_id, p.name AS puzzle_name, p.pieces_count, p.search_names, p.search_codes, m.name AS manufacturer_name,
+    CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
+    COALESCE((SELECT MAX(lpt.transferred_at) FROM lent_puzzle_transfer lpt WHERE lpt.lent_puzzle_id = lp.id), lp.lent_at) AS since,
+    CASE WHEN NOT {$isMasked} THEN lp.notes END AS notes,
+    CASE WHEN NOT {$isMasked} THEN COALESCE(holder.name, lp.current_holder_name) END AS holder_name,
+    CASE WHEN NOT {$isMasked} THEN holder.code END AS holder_code,
+    (
+        SELECT shelf.id
+        FROM collection shelf
+        JOIN collection_item ci ON ci.collection_id = shelf.id AND ci.puzzle_id = lp.puzzle_id
+        WHERE shelf.organization_id = lp.organization_id {$looksAfter}
+        ORDER BY shelf.id = lp.collection_id DESC NULLS LAST, shelf.id
+        LIMIT 1
+    ) AS pass_on_from
+FROM lent_puzzle lp
+JOIN puzzle p ON p.id = lp.puzzle_id
+LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
+LEFT JOIN player holder ON holder.id = lp.current_holder_player_id
+WHERE lp.organization_id = :organizationId AND {$isTheirs}{$only}
+ORDER BY since, lp.id
+SQL, [
+            'organizationId' => $organizationId,
+            'now' => $now->format('Y-m-d H:i:s'),
+            ...($collectionId !== null ? ['collectionId' => $collectionId] : []),
+            ...($loanId !== null ? ['loanId' => $loanId] : []),
+        ])->fetchAllAssociative();
+
+        $secret = $rows === [] ? [] : $this->secretPuzzleAccess->hiddenFromViewerAmong(array_column($rows, 'puzzle_id'));
+
+        return array_map(static function (array $row) use ($secret, $now): LentOutPuzzle {
+            $isSecret = isset($secret[$row['puzzle_id']]);
+            $since = new DateTimeImmutable($row['since']);
+            $days = intdiv($now->getTimestamp() - $since->getTimestamp(), 86400);
+
+            return new LentOutPuzzle(
+                loan: new ClubLoan(
+                    loanId: $row['id'],
+                    puzzleId: $row['puzzle_id'],
+                    mayRecord: true,
+                    borrowerName: $row['holder_code'] !== null ? PlayerDisplayName::of($row['holder_name'], $row['holder_code']) : $row['holder_name'],
+                    since: $since,
+                    note: $row['notes'],
+                ),
+                puzzleName: $isSecret ? null : $row['puzzle_name'],
+                piecesCount: $isSecret ? null : $row['pieces_count'],
+                manufacturerName: $isSecret ? null : $row['manufacturer_name'],
+                image: $isSecret ? null : $row['image'],
+                searchLines: $isSecret ? '' : $row['search_names'] . $row['search_codes'] . SearchText::lines([$row['manufacturer_name']]),
+                // The window that hands it on names the puzzle
+                passOnFromCollectionId: $isSecret ? null : $row['pass_on_from'],
+                days: $days > 0 ? $days : null,
+            );
+        }, $rows);
     }
 
     /**

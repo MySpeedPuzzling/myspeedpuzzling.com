@@ -20053,7 +20053,7 @@ artists:
     puzzle_line_many: "Artistas: %names%"
     picker:
         placeholder: "Escribe el nombre del artista"
-        create: "Añadir %name% como nuevo artista"
+        create: "Añadir como nuevo artista"
         no_results: "Todavía no hay ningún artista con ese nombre: escribe el nombre completo para añadirlo"
         full: "Como máximo %count% artistas"
         remove: "Quitar"

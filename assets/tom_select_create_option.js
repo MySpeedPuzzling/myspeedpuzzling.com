@@ -1,8 +1,8 @@
 import { ownIconHtml } from './own_icon.js';
 
-// The "add it as new" row of the brand and puzzle pickers, Tom Select's `option_create`. A card of its own - it used to
+// The "add it as new" row of every picker that can add something, Tom Select's `option_create`. A card of its own - it used to
 // be a grey line that read like a hint, and players searched for a way to add a puzzle right past it. It stands below
-// the real matches (realMatchesFirst). `label` is "Add as a new puzzle" / "Add as a new brand", `input` what the player
+// the real matches (realMatchesFirst). `label` is "Add as a new puzzle" / "Add as a guest", `input` what the player
 // typed (escaped here).
 export const renderCreateOption = (label, input, escape) => `<div class="create create--new">`
     + `<span class="create__icon" aria-hidden="true">${ownIconHtml('plus')}</span>`
@@ -121,7 +121,7 @@ const fitToRoom = (tomSelect) => {
     tomSelect.hook('after', 'refreshOptions', fit);
 };
 
-// Every picker that can add something new (Jan, 2026-12-04, brands and puzzles; collections and people since): the real matches first, the first of them highlighted, so a tap at the
+// Every picker that can add something new (Jan, 2026-12-04, brands and puzzles; collections, people and artists since): the real matches first, the first of them highlighted, so a tap at the
 // top or Enter picks an existing puzzle; "Add as a new …" is the last row - on top it was the easy tap that created a
 // duplicate. Without any match it stays the only row (and so the highlighted one). Tom Select always puts the row first
 // and highlights the row after it (`addPrecedence` false); this moves it to the end once the list is built, nothing

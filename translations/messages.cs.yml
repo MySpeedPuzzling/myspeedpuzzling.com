@@ -20049,7 +20049,7 @@ artists:
     puzzle_line_many: "Autoři obrázku: %names%"
     picker:
         placeholder: "Napiš jméno autora"
-        create: "Přidat %name% jako nového autora"
+        create: "Přidat jako nového autora"
         no_results: "Autor tohoto jména tu zatím není - napiš celé jméno a přidej ho"
         full: "Nejvýš %count% autorů"
         remove: "Odebrat"

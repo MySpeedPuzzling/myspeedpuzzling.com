@@ -113,6 +113,9 @@
                         {% else %}
                             {{ kind.verb }} {{ macros.player(entry.byId, entry.byName, entry.byCode) }}
                         {% endif %}
+                        {% if entry.joinedByAdder %}
+                            &bull; the player had just added it and scanned its barcode, no moderator decided
+                        {% endif %}
                         {% if entry.proposedById is not null or entry.proposedByName is not null %}
                             {% if entry.proposedById != entry.byId %}
                                 &bull; proposed by {{ macros.player(entry.proposedById, entry.proposedByName, entry.proposedByCode) }}

@@ -32,6 +32,7 @@ final class WishlistReadersAreClassifiedTest extends TestCase
         'Query/GetUserPuzzleStatuses.php' => 'Reads both places; UserPuzzleStatuses::isWished() is the rule, $wishlist the built-in list.',
         'Query/GetWishListItems.php' => self::THE_LIST,
         'Query/IsPuzzleInUse.php' => self::ANY_REFERENCE,
+        'Query/JustAddedPuzzle.php' => self::ANY_REFERENCE,
         'Query/SearchPuzzle.php' => 'The list picked by name; a collection is picked by its own.',
         'Repository/DataImportRowRepository.php' => 'A re-read import asks whether the very wish its row made is still there.',
         'Services/MultiscanEligibility.php' => self::THE_HEART,

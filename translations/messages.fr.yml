@@ -4686,6 +4686,18 @@ competition_referees:
     "change_request": "Demande de modification"
     "merge_request": "Demande de fusion"
 "puzzle_report":
+  "same_puzzle":
+    "title": "Le même puzzle deux fois"
+    "on_this_page": "Sur cette page"
+    "has_barcode": "A ce code-barres"
+    "moderator": "Un modérateur les compare d'abord. Rien ne change d'ici là."
+    "send": "Envoyer"
+    "no_picture": "Pas encore d'image"
+    "sent": "Envoyé. Un modérateur les comparera. Merci !"
+    "joined_result": "[0,1]C'est maintenant un seul puzzle, avec votre résultat.|]1,Inf[C'est maintenant un seul puzzle, avec vos résultats."
+    "joined_collection": "C'est maintenant un seul puzzle, dans votre collection."
+    "joined": "C'est maintenant un seul puzzle. Merci !"
+    "failed": "Cela n'a pas fonctionné. Veuillez réessayer."
   "dropdown":
     "suggest_change": "Suggérer une modification"
     "suggest_change_description": "Données manquantes/incorrectes ou doublon ?"

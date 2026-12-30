@@ -1,0 +1,3 @@
+{# Somebody joined the two while the window was open: it closes, and the one puzzle's page takes the place of this one. The message is a flash. #}
+{{ include('_modal_close_stream.html.twig') }}
+<turbo-stream action="visit" url="{{ path('puzzle_detail', {puzzleId: puzzle_id}) }}" replace></turbo-stream>

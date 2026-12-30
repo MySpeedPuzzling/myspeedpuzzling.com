@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## "Yes, the same" after a scanned barcode (`docs/features/puzzles-needing-improvement.md` "Is it the same puzzle?", 2026-12-30)
+
+- [ ] Both apps: "The same puzzle twice" comes as their sheet, Android's Back closes it first, larger letters put the two under each other
+- [ ] Both apps: two puzzles joined on the page after a saved result, then Back
+
 ## The list under a field on a phone (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard", 2026-12-30)
 
 - [ ] Walk the add form with `LISTS_TO_KEYBOARD` on real phones: Safari, Chrome, both apps; Brand → Puzzle → save, the ×, "Done" and Back

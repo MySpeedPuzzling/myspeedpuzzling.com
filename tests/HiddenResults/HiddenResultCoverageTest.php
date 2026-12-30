@@ -26,6 +26,8 @@ final class HiddenResultCoverageTest extends TestCase
         'src/Query/GetPlayerProfile.php' => 'byUserId(): "has hidden results" on the owner\'s own row (checked below)',
         'src/Query/GetNotifications.php' => 'the owner\'s own "couldn\'t be shown" notification names the puzzle',
         'src/Query/GetAccountDeletionSummary.php' => 'the owner\'s own count on the last-chance page',
+        'src/Query/GetJoinedPuzzleOwnThings.php' => 'how many results of the player\'s own moved to the older puzzle, for "with your result" / "with your results" - the tracker alone, told to them alone, no name and no time',
+        'src/Query/JustAddedPuzzle.php' => 'whether somebody else is part of a waiting result on a puzzle just added - a yes/no for the player\'s own puzzle; the reason is never shown, the moderator\'s window says nothing of it',
         'src/Query/IsPuzzleInUse.php' => 'a puzzle with a waiting result is in use - a yes/no, nothing of the row',
     ];
 

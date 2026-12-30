@@ -48,6 +48,7 @@ like this since 2026-12-29; another window can join in by itself, nothing change
   `dynamic_modal_controller.js`): the window's own boxes. What the page knows already stands in it ("Move 2 puzzles", put in with
   every tick: `data-count-words`), the rest is a grey bar. The content takes its place in one frame. What changes the height of the one changes it in the other: `collections/selected_move_modal.html.twig` and
   `_selected_move_waiting.html.twig` stand side by side for that. A window without a template waits 300 ms as before.
+  "The same puzzle twice" goes one step further: its page knows all of it, so one template draws both (`puzzle-report/_same_puzzle_window`, `waiting`).
 - **After ten seconds** the sentence stands in the empty room and "Try again" in the place of the coral button; Cancel stays. It
   sends the bar's form once more.
 - **A list to choose from has its room from the start** (`.window-list-room`): it opens inside the part that scrolls, never over

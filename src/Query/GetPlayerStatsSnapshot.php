@@ -271,7 +271,9 @@ SQL;
 SELECT
     (SELECT COUNT(*) FROM puzzle_change_request WHERE reporter_id = :playerId AND status = 'approved')
     +
-    (SELECT COUNT(*) FROM puzzle_merge_request WHERE reporter_id = :playerId AND status = 'approved')
+    -- not the player's own just added puzzle they joined themselves (MergeDecisionSource::JustAdded)
+    (SELECT COUNT(*) FROM puzzle_merge_request q WHERE q.reporter_id = :playerId AND q.status = 'approved'
+        AND NOT EXISTS (SELECT 1 FROM puzzle_merge_audit a WHERE a.merge_request_id = q.id AND a.decision_source = 'just_added'))
 SQL;
 
         $value = $this->database->executeQuery($sql, ['playerId' => $playerId])->fetchOne();

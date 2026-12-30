@@ -65,7 +65,7 @@
         {# The board has its own "All 381 results" #}
         {{ include('result_page/_next.html.twig', {result: solved_puzzle, shows_all: not shows_board, can_edit: can_edit and not solved_puzzle.importedFromEvent}, with_context = false) }}
         {# While the box is at hand (RecapBarcodeHint) #}
-        {% if barcode_hint is not null %}<div class="rp-misses">{{ include('puzzle/_improvement_hint.html.twig', {hint: barcode_hint, puzzle_id: solved_puzzle.puzzleId, puzzle_name: solved_puzzle.puzzleName}, with_context = false) }}</div>{% endif %}
+        {% if barcode_hint is not null %}<div class="rp-misses">{{ include('puzzle/_improvement_hint.html.twig', {hint: barcode_hint, puzzle_id: solved_puzzle.puzzleId, puzzle_name: solved_puzzle.puzzleName, page: app.request.pathInfo}, with_context = false) }}</div>{% endif %}
 
         <div class="rp-column">
             {% if shows_tries %}{{ board }}{% endif %}

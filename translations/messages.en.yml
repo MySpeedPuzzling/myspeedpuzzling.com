@@ -5075,6 +5075,19 @@ image_editor:
     apply: "Apply"
 
 puzzle_report:
+    same_puzzle:
+        # "Yes, the same" after a scanned barcode another puzzle has: the short window, and the message once they are joined
+        title: "The same puzzle twice"
+        on_this_page: "On this page"
+        has_barcode: "Has this barcode"
+        moderator: "A moderator compares them first. Nothing changes until then."
+        send: "Send"
+        no_picture: "No picture yet"
+        sent: "Sent. A moderator will compare them. Thank you!"
+        joined_result: "[0,1]It is one puzzle now, with your result.|]1,Inf[It is one puzzle now, with your results."
+        joined_collection: "It is one puzzle now, in your collection."
+        joined: "It is one puzzle now. Thank you!"
+        failed: "That didn't go through. Please try again."
     title: "Suggest Puzzle Changes"
     dropdown:
         suggest_change: "Suggest a change"

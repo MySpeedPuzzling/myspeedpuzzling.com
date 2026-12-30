@@ -3,13 +3,14 @@
     (docs/features/puzzles-needing-improvement.md "Puzzle page hint"). A phone scans the box here, a computer opens "Suggest a
     change" at the field; a scan or a suggestion takes the line away (its streams). The page after a saved result asks for the
     barcode with it too (RecapBarcodeHint).
-    Inputs: hint (null|PuzzleImprovementHint - null while a suggestion waits), puzzle_id, puzzle_name
+    Inputs: hint (null|PuzzleImprovementHint - null while a suggestion waits), puzzle_id, puzzle_name, page (optional: the address
+    of a page that stays when its puzzle turns out to be another one, a result's - "Is it the same puzzle?")
 #}
 {% if hint is not null and not hint.isEmpty() %}
     {% set asks = hint.eanMissing ? 'barcode' : (hint.wrongPicture ? 'check' : 'picture') %}
     {# The scanner's window stays when the line goes: it is still closing then #}
     <div {% if asks == 'barcode' %}{{ stimulus_controller('improvement-scan', {
-        url: path('link_scanned_barcode', {puzzleId: '__PUZZLE__', card: 1}),
+        url: path('link_scanned_barcode', {puzzleId: '__PUZZLE__', card: 1, return: page|default(null)}),
         token: csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LinkScannedBarcodeController::CSRF_TOKEN_ID')),
     }) }} data-action="barcode-scanner:scanned->improvement-scan#scanned"{% endif %}>
         <p class="puzzle-misses" id="improvement-hint-{{ puzzle_id }}" data-nosnippet data-testid="improvement-hint">

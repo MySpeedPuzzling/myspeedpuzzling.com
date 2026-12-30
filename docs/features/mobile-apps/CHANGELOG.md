@@ -62,6 +62,8 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
 - The bundled path configuration knows the page that puts an account's old e-mail address back (`/undo-email-change/…`): its
   address carries a secret, so a long press offers no sharing. A copy of the server's as well *(both)* -
   [email-change-notice.md](../auth-hardening/email-change-notice.md)
+- The bundled path configuration knows the window "The same puzzle twice" after a scanned barcode: it opens as a sheet. A copy of the
+  server's as well *(both)* - [puzzles-needing-improvement.md](../puzzles-needing-improvement.md) "Is it the same puzzle?"
 - The windows of a choice list, a date and a time in the light look: the chosen dot in our coral instead of Android's green, and
   the buttons "Clear", "Cancel" and "Set" in the darker coral of the website's words *(Android)* - [dark-mode.md](dark-mode.md)
   "Android's own windows"

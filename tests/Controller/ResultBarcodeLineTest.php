@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -43,7 +44,7 @@ final class ResultBarcodeLineTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.rp-next + .rp-misses ' . self::LINE));
         self::assertCount(1, $crawler->filter('[data-controller~="improvement-scan"] #improvement-scan-window [data-testid="type-instead"]'));
         self::assertCount(0, $crawler->filter(self::LINE . ' .btn'), 'no button beside Share');
-        self::assertCount(1, $crawler->filter('[data-improvement-scan-url-value$="?card=1"]'), 'a barcode of another puzzle asks whether it is the same one');
+        self::assertSame(['card' => '1', 'return' => '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_08], $this->scanParameters($crawler), 'a barcode of another puzzle asks whether it is the same one, and this page stays');
 
         // A computer opens the form at the field - also for a puzzle nobody approved yet
         $browser->request('GET', (string) $crawler->filter(self::LINE . ' a')->attr('href'), server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
@@ -68,6 +69,7 @@ final class ResultBarcodeLineTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/tracking-added/' . PuzzleSolvingTimeFixture::TIME_08);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('.rp-next + div ' . self::LINE));
+        self::assertSame(['card' => '1', 'return' => '/en/tracking-added/' . PuzzleSolvingTimeFixture::TIME_08], $this->scanParameters($crawler));
     }
 
     /**
@@ -157,6 +159,18 @@ final class ResultBarcodeLineTest extends WebTestCase
         );
 
         return $browser;
+    }
+
+    /**
+     * What the scan sends along in its address
+     *
+     * @return array<array-key, mixed>
+     */
+    private function scanParameters(Crawler $page): array
+    {
+        parse_str((string) parse_url((string) $page->filter('[data-improvement-scan-url-value]')->attr('data-improvement-scan-url-value'), PHP_URL_QUERY), $parameters);
+
+        return $parameters;
     }
 
     private function isShown(KernelBrowser $browser): bool

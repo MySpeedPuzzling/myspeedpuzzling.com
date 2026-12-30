@@ -167,8 +167,10 @@ FROM puzzle_change_request
 WHERE reporter_id = :playerId AND status = 'approved'
 UNION ALL
 SELECT 'librarian' AS kind, TO_CHAR(COALESCE(reviewed_at, submitted_at), 'YYYY-MM-DD HH24:MI:SS.US') AS at
-FROM puzzle_merge_request
-WHERE reporter_id = :playerId AND status = 'approved'
+FROM puzzle_merge_request q
+WHERE q.reporter_id = :playerId AND q.status = 'approved'
+    -- as in GetPlayerStatsSnapshot
+    AND NOT EXISTS (SELECT 1 FROM puzzle_merge_audit a WHERE a.merge_request_id = q.id AND a.decision_source = 'just_added')
 SQL;
 
         return array_map(

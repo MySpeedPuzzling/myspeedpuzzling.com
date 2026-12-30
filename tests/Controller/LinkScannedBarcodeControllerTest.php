@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\Services\SamePuzzle\JustAddedPuzzleSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -21,6 +22,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class LinkScannedBarcodeControllerTest extends WebTestCase
 {
+    use JustAddedPuzzleSeeding;
+
     private const string LIST = '/en/puzzles-needing-improvement?missing=ean&collection=1';
     private const string STREAM = 'text/vnd.turbo-stream.html, text/html';
 
@@ -106,7 +109,7 @@ final class LinkScannedBarcodeControllerTest extends WebTestCase
 
     /**
      * On the puzzle's page the line turns into a card: the puzzle that has the barcode, "Is it the same puzzle?" and two answers.
-     * "Yes" opens the report of a duplicate with that puzzle picked, and only the player sends it. The list keeps its message.
+     * "Yes" opens a short window with the two, and only the player sends it. The list keeps its message.
      * A puzzle another player picked for the same code is no answer here, and its suggestion stays with the moderators.
      */
     public function testThePuzzlePageAsksWhetherItIsTheSamePuzzle(): void
@@ -127,8 +130,9 @@ final class LinkScannedBarcodeControllerTest extends WebTestCase
             static fn (Crawler $answer): array => [$answer->attr('data-same-puzzle-answer-param'), $answer->text()],
         ), 1, 0));
 
-        $yes = $card->filter('a[data-turbo-frame="modal-frame"]');
-        self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_9000 . '/suggest-change?tab=report&ean=' . PuzzleFixture::EAN_PUZZLE_300 . '&other=' . PuzzleFixture::PUZZLE_300, $yes->attr('href'));
+        $yes = $card->filter('a[data-turbo-frame="modal-frame"][data-same-puzzle-answer-param="yes"]');
+        self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_9000 . '/same-puzzle?ean=' . PuzzleFixture::EAN_PUZZLE_300 . '&other=' . PuzzleFixture::PUZZLE_300, $yes->attr('href'));
+        self::assertCount(0, $card->filter('form'), 'not theirs to join');
 
         // After "No" the sentence stays, and the way to scan the right box or to type its number
         $after = $card->filter('.puzzle-misses[hidden][data-same-puzzle-target="after"]');
@@ -137,15 +141,21 @@ final class LinkScannedBarcodeControllerTest extends WebTestCase
         $typeLink = $after->filter('a[data-improvement-scan-target="typeLink"][href$="/suggest-change?field=ean"]');
         self::assertStringNotContainsString('d-lg-inline', (string) $typeLink->attr('class'), 'no "Add it" on a computer: it would read as this barcode');
 
-        $window = $browser->click($yes->link());
+        // The short window, and the same one in the page: it opens with the tap
+        $browser->request('GET', (string) $yes->attr('href'), server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         $this->assertResponseIsSuccessful();
-        $form = $window->filter('form[name="report_duplicate_puzzle_form"]')->form();
-        self::assertSame(PuzzleFixture::PUZZLE_300, $form->getValues()['report_duplicate_puzzle_form[selectedPuzzleId]'] ?? null);
+        $window = $browser->getCrawler();
+        self::assertSame('The same puzzle twice', $window->filter('.modal-title')->text());
+        self::assertSame(['On this page', 'Has this barcode'], $window->filter('.two-puzzles-which')->each(static fn (Crawler $which): string => $which->text()));
+        self::assertSame(['Puzzle 19', 'Puzzle 11'], $window->filter('.two-puzzles-name')->each(static fn (Crawler $name): string => $name->text()));
+        self::assertSame($window->filter('.modal-body')->html(), $card->filter('#' . $yes->attr('data-window-waiting') . ', [data-modal-size] .modal-body')->last()->html());
 
+        $form = $window->filter('form')->form();
         $browser->submit($form, serverParameters: ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => self::STREAM]);
         $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('Sent. A moderator will compare them. Thank you!', (string) $browser->getResponse()->getContent());
         self::assertStringContainsString('action="remove" target="improvement-hint-' . PuzzleFixture::PUZZLE_9000 . '"', (string) $browser->getResponse()->getContent());
-        self::assertSame(1, self::getContainer()->get(Connection::class)->fetchOne('SELECT count(*) FROM puzzle_merge_request WHERE source_puzzle_id = ? AND reporter_id = ?', [PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_REGULAR]));
+        self::assertSame(1, self::getContainer()->get(Connection::class)->fetchOne('SELECT count(*) FROM puzzle_merge_request WHERE source_puzzle_id = ? AND reporter_id = ? AND scanned_ean = ?', [PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::EAN_PUZZLE_300]));
         self::assertSame('pending', self::getContainer()->get(Connection::class)->fetchOne('SELECT status FROM puzzle_change_request WHERE puzzle_id = ? AND proposed_ean = ?', [PuzzleFixture::PUZZLE_1000_01, PuzzleFixture::EAN_PUZZLE_300]));
     }
 
@@ -161,27 +171,110 @@ final class LinkScannedBarcodeControllerTest extends WebTestCase
         self::assertStringContainsString('already belongs to other puzzles. Is it one of these?', $card->text());
         $rows = $card->filter('[data-same-puzzle-answer-param="yes"] li a[data-turbo-frame="modal-frame"]');
         self::assertEqualsCanonicalizing(['Puzzle 16', 'Puzzle 17'], $rows->each(static fn (Crawler $row): string => $row->text()));
-        self::assertSame(['No, none of these'], $card->filter('.btn')->each(static fn (Crawler $answer): string => $answer->text()));
+        self::assertSame(['No, none of these'], $card->filter('.card .btn')->each(static fn (Crawler $answer): string => $answer->text()));
 
-        $picked = $rows->each(static fn (Crawler $row): null|string => $browser->request('GET', (string) $row->attr('href'))
-            ->filter('input[name="report_duplicate_puzzle_form[selectedPuzzleId]"]')->attr('value'));
-        self::assertEqualsCanonicalizing([PuzzleFixture::PUZZLE_4000, PuzzleFixture::PUZZLE_5000], $picked);
+        $picked = $rows->each(static fn (Crawler $row): string => $browser->request('GET', (string) $row->attr('href'), server: ['HTTP_TURBO_FRAME' => 'modal-frame'])->filter('.two-puzzles-name')->last()->text());
+        self::assertEqualsCanonicalizing(['Puzzle 16', 'Puzzle 17'], $picked);
     }
 
-    private function cardAfterAScan(KernelBrowser $browser, string $ean): Crawler
+    /**
+     * Of the player who has just added the puzzle "Yes" joins the two at once: the page comes again with the older one.
+     */
+    public function testTheirOwnNewPuzzleIsJoinedAtOnce(): void
     {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $this->seedJustAddedPuzzle($database);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $card = $this->cardAfterAScan($browser, PuzzleFixture::EAN_PUZZLE_300, self::NEW_PUZZLE, '/en/my-page?a=1');
+        $yes = $card->filter('button[data-same-puzzle-answer-param="yes"]');
+        $form = $card->filter('form#' . $yes->attr('form'));
+        self::assertSame('replace', $form->attr('data-turbo-action'), 'Back never leads to the puzzle that is gone');
+        $fields = array_column($form->filter('input')->each(static fn (Crawler $input): array => [$input->attr('name'), $input->attr('value')]), 1, 0);
+        self::assertSame('/en/my-page?a=1', $fields['return'] ?? null);
+        $url = (string) $form->attr('action');
+
+        // Somebody used it between the scan and the tap: the card again, with the short window open, nothing sent
+        $database->executeStatement('UPDATE puzzle_solving_time SET puzzle_id = ? WHERE id = (SELECT id FROM puzzle_solving_time WHERE player_id = ? LIMIT 1)', [self::NEW_PUZZLE, PlayerFixture::PLAYER_WITH_STRIPE]);
+        $browser->request('POST', $url, $fields, server: ['HTTP_ACCEPT' => self::STREAM]);
+        $this->assertResponseStatusCodeSame(422);
+        $again = $this->cardOf((string) $browser->getResponse()->getContent());
+        self::assertSame('true', $again->attr('data-same-puzzle-opens-value'));
+        self::assertCount(1, $again->filter('a[data-same-puzzle-target="opens"]'));
+        self::assertSame(0, $database->fetchOne('SELECT COUNT(*) FROM puzzle_merge_request WHERE source_puzzle_id = ?', [self::NEW_PUZZLE]));
+
+        $database->executeStatement('UPDATE puzzle_solving_time SET player_id = ? WHERE puzzle_id = ?', [PlayerFixture::PLAYER_REGULAR, self::NEW_PUZZLE]);
+        $windowUrl = (string) $again->filter('a[data-same-puzzle-target="opens"]')->attr('href');
+        $window = $browser->request('GET', $windowUrl, server: ['HTTP_TURBO_FRAME' => 'modal-frame'])->filter('form')->form();
+        $browser->request('POST', $url, $fields, server: ['HTTP_ACCEPT' => self::STREAM]);
+        $this->assertResponseRedirects('/en/my-page?a=1', 303);
+
+        // The second tap, without a page that stays: the older puzzle's, with the message
+        $browser->request('POST', $url, ['return' => 'https://elsewhere.example/'] + $fields, server: ['HTTP_ACCEPT' => self::STREAM]);
+        $this->assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_300, 303);
+        self::assertStringContainsString('It is one puzzle now, with your result.', $browser->followRedirect()->filter('body')->text());
+
+        // A window still open somewhere else closes and goes there too, the old address leads there
+        $browser->submit($window, serverParameters: ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => self::STREAM]);
+        self::assertStringContainsString('<turbo-stream action="visit" url="/en/puzzle/' . PuzzleFixture::PUZZLE_300 . '" replace>', (string) $browser->getResponse()->getContent());
+        $browser->request('GET', $windowUrl, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        $this->assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_300);
+        $browser->request('GET', '/en/puzzle/' . self::NEW_PUZZLE);
+        $this->assertResponseRedirects('/en/puzzle/' . PuzzleFixture::PUZZLE_300, 301);
+    }
+
+    /**
+     * What the window is not for: a page of its own, a barcode that is on no such puzzle (any more), another token.
+     */
+    public function testTheWindowIsOnlyForThePuzzlesOfTheBarcode(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $window = static fn (string $ean, string $other): string => '/en/puzzle/' . PuzzleFixture::PUZZLE_9000 . '/same-puzzle?ean=' . $ean . '&other=' . $other;
+        $long = '/en/puzzle/' . PuzzleFixture::PUZZLE_9000 . '/suggest-change?tab=report';
+
+        $browser->request('GET', $window(PuzzleFixture::EAN_PUZZLE_300, PuzzleFixture::PUZZLE_300));
+        $this->assertResponseRedirects($long . '&ean=' . PuzzleFixture::EAN_PUZZLE_300 . '&other=' . PuzzleFixture::PUZZLE_300);
+        self::assertSame(PuzzleFixture::PUZZLE_300, $browser->followRedirect()->filter('input[name="report_duplicate_puzzle_form[selectedPuzzleId]"]')->attr('value'));
+
+        foreach ([PuzzleFixture::PUZZLE_2000, PuzzleFixture::PUZZLE_9000, 'nothing'] as $other) {
+            $browser->request('GET', $window(PuzzleFixture::EAN_PUZZLE_300, $other), server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+            self::assertStringStartsWith($long, (string) $browser->getResponse()->headers->get('Location'), $other);
+        }
+
+        foreach (['', '/join'] as $path) {
+            $browser->request('POST', '/en/puzzle/' . PuzzleFixture::PUZZLE_9000 . '/same-puzzle' . $path, ['_token' => 'x', 'ean' => PuzzleFixture::EAN_PUZZLE_300, 'other' => PuzzleFixture::PUZZLE_300]);
+            $this->assertResponseStatusCodeSame(403);
+        }
+
+        self::assertSame(0, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM puzzle_merge_request WHERE scanned_ean IS NOT NULL'));
+    }
+
+    private function cardAfterAScan(KernelBrowser $browser, string $ean, string $puzzleId = PuzzleFixture::PUZZLE_9000, null|string $page = null): Crawler
+    {
+        // A new puzzle asks on the page after its saved result, its own page only once it is approved
         $scanner = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_9000)->filter('[data-controller~="improvement-scan"]');
-        $browser->request('POST', str_replace('__PUZZLE__', PuzzleFixture::PUZZLE_9000, (string) $scanner->attr('data-improvement-scan-url-value')), [
+        $url = str_replace('__PUZZLE__', $puzzleId, (string) $scanner->attr('data-improvement-scan-url-value'));
+        $browser->request('POST', $url . ($page !== null ? '&return=' . rawurlencode($page) : ''), [
             'ean' => $ean,
             '_token' => (string) $scanner->attr('data-improvement-scan-token-value'),
         ], server: ['HTTP_ACCEPT' => self::STREAM]);
 
         $this->assertResponseStatusCodeSame(422);
         $stream = (string) $browser->getResponse()->getContent();
-        self::assertStringContainsString('<turbo-stream action="replace" target="improvement-hint-' . PuzzleFixture::PUZZLE_9000 . '"', $stream);
+        self::assertStringContainsString('<turbo-stream action="replace" target="improvement-hint-' . $puzzleId . '"', $stream);
         self::assertStringNotContainsString('floating-message', $stream, 'the card says it, no red message on top');
 
-        return new Crawler((string) preg_replace('#</?(turbo-stream|template)[^>]*>#', '', $stream), 'http://localhost/')->filter('[data-testid="improvement-same"]');
+        return $this->cardOf($stream);
+    }
+
+    private function cardOf(string $stream): Crawler
+    {
+        // A template inside the card is a <div> here: the parser would keep what is in it to itself
+        $html = (string) preg_replace(['#</?turbo-stream[^>]*>|^\s*<template>#', '#<template id=#', '#</template>#'], ['', '<div class="window" id=', '</div>'], $stream);
+
+        return new Crawler($html, 'http://localhost/')->filter('[data-testid="improvement-same"]');
     }
 
     public function testACodeThatIsNoBarcodeIsRefused(): void

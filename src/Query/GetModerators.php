@@ -46,8 +46,10 @@ SELECT
         WHERE reviewed_by_id = player.id AND reviewed_at >= player.moderator_since
     ) AS reviewed_change_requests,
     (
-        SELECT COUNT(*) FROM puzzle_merge_request
-        WHERE reviewed_by_id = player.id AND reviewed_at >= player.moderator_since
+        -- not their own just added puzzle they joined themselves (MergeDecisionSource::JustAdded)
+        SELECT COUNT(*) FROM puzzle_merge_request q
+        WHERE q.reviewed_by_id = player.id AND q.reviewed_at >= player.moderator_since
+            AND NOT EXISTS (SELECT 1 FROM puzzle_merge_audit a WHERE a.merge_request_id = q.id AND a.decision_source = 'just_added')
     ) AS reviewed_merge_requests,
     GREATEST(
         (SELECT MAX(reviewed_at) FROM puzzle_change_request WHERE reviewed_by_id = player.id AND reviewed_at >= player.moderator_since),

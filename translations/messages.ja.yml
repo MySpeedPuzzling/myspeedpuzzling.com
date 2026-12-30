@@ -4605,6 +4605,18 @@ badges:
     "change_request": "変更リクエスト"
     "merge_request": "統合リクエスト"
 "puzzle_report":
+  "same_puzzle":
+    "title": "同じパズルが2つ"
+    "on_this_page": "このページのパズル"
+    "has_barcode": "このバーコードのパズル"
+    "moderator": "まずモデレーターが2つを見比べます。それまでは何も変わりません。"
+    "send": "送信"
+    "no_picture": "画像はまだありません"
+    "sent": "送信しました。モデレーターが見比べます。ありがとうございます！"
+    "joined_result": "1つのパズルになりました。あなたの結果も入っています。"
+    "joined_collection": "1つのパズルになりました。あなたのコレクションに入っています。"
+    "joined": "1つのパズルになりました。ありがとうございます！"
+    "failed": "うまくいきませんでした。もう一度お試しください。"
   "dropdown":
     "suggest_change": "変更を提案"
     "suggest_change_description": "不足/誤ったデータまたは重複？"

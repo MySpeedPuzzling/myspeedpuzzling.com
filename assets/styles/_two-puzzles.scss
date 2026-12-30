@@ -1,0 +1,69 @@
+// Two puzzles beside each other, to be compared (templates/puzzle/_two_puzzles.html.twig)
+.two-puzzles {
+    display: grid;
+    // Beside each other while each has room for 8 rem of text; `--letters` (the apps) makes that more with large letters
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(8rem * var(--letters, 1))), 1fr));
+    column-gap: .75rem;
+}
+
+.two-puzzles-one {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0 0 1rem;
+}
+
+// Pictures, names and facts of both at one height
+@supports (grid-template-rows: subgrid) {
+    .two-puzzles-one {
+        display: grid;
+        grid-row: span 4;
+        grid-template-rows: subgrid;
+    }
+}
+
+.two-puzzles-which {
+    align-self: end;
+    margin-bottom: .375rem;
+    font-size: .8125rem;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.two-puzzles-one > img,
+.two-puzzles-none {
+    width: 100%;
+    height: clamp(144px, 40vw, 200px);
+    border-radius: .75rem;
+    background: $fill;
+    object-fit: contain;
+}
+
+.two-puzzles-none {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    font-size: .8125rem;
+
+    svg {
+        width: 32px;
+        height: 32px;
+    }
+}
+
+.two-puzzles-name {
+    margin: .5rem 0 .125rem;
+    color: $ink;
+    font-weight: 500;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+.two-puzzles-facts {
+    align-self: start;
+    margin-bottom: 0;
+    font-size: .8125rem;
+}

@@ -17005,6 +17005,7 @@ only_a_puzzle:
     offer:
         intro: "Prodej ho, vyměň nebo daruj. Které puzzle to je?"
         first_the_database: "Nejdřív se přidá do databáze puzzle, s fotkou krabice. Pak vyplníš svou nabídku."
+        now_the_offer: "%puzzle% je v databázi puzzle. Teď tvoje nabídka."
     who:
         question: "Kdo ho uvidí?"
         everybody: "Všichni"

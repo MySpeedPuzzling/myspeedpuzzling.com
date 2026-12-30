@@ -64,7 +64,8 @@
                 <p class="fs-sm text-muted mb-0">{{ 'only_a_puzzle.another_one'|trans({'%button%': 'unlisted_puzzles.catalogue.button'|trans}) }}</p>
             </div>
         {% endif %}
-        {{ form_start(everybodys_form, {action: path('only_a_puzzle_new', {for: for}), attr: {'data-testid': 'only-a-puzzle-everybodys-form'}}) }}
+        {# On the way to an offer the offer's page takes this form's place: Back leads to the search, not into a form that is sent #}
+        {{ form_start(everybodys_form, {action: path('only_a_puzzle_new', {for: for}), attr: {'data-testid': 'only-a-puzzle-everybodys-form'}|merge(for ? {'data-turbo-action': 'replace'} : {})}) }}
             {{ _self.hidden_fields(new_puzzle_id, looked_at) }}
             {{ form_errors(everybodys_form) }}
             {{ include('form/_fill_in.html.twig', {form: everybodys_form}, with_context = false) }}

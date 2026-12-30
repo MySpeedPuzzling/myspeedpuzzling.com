@@ -13,6 +13,21 @@
 {% block title %}{{ heading }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
+{% macro row(puzzle, for, position) %}
+    {% set count %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset %}
+    {{ include('puzzle/_row_compact.html.twig', {
+        puzzle_id: puzzle.puzzleId,
+        href: for ? path('sellswap_add', {puzzleId: puzzle.puzzleId}) : null,
+        name: puzzle.name,
+        names: puzzle.alternativeNames,
+        image: puzzle.image,
+        ratio: puzzle.imageRatio,
+        brand: puzzle.brandName,
+        meta: [count, puzzle.brandName],
+        position: position,
+    }, with_context = false) }}
+{% endmacro %}
+
 {% block content %}
 {{ include('_page_crumbs.html.twig', {levels: [{name: 'puzzle_add.title'|trans, url: path('puzzle_add')}]}) }}
 
@@ -37,24 +52,19 @@
     {% elseif searched %}
         {% if found is not empty %}
             <h2 class="part-title mb-2">{{ 'only_a_puzzle.one_of_these'|trans }}</h2>
-            <ul class="puzzle-rows-compact list-unstyled" data-testid="only-a-puzzle-found">
-                {% for puzzle in found %}
-                    {% set count %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset %}
-                    <li>
-                        {{ include('puzzle/_row_compact.html.twig', {
-                            puzzle_id: puzzle.puzzleId,
-                            href: for ? path('sellswap_add', {puzzleId: puzzle.puzzleId}) : null,
-                            name: puzzle.name,
-                            names: puzzle.alternativeNames,
-                            image: puzzle.image,
-                            ratio: puzzle.imageRatio,
-                            brand: puzzle.brandName,
-                            meta: [count, puzzle.brandName],
-                            position: loop.index0,
-                        }, with_context = false) }}
-                    </li>
-                {% endfor %}
+            {# The first ten, the rest folded away: "None of these, add it as new" below them is found without a long way down #}
+            {% set first = found|length > 12 ? 10 : found|length %}
+            <ul class="puzzle-rows-compact list-unstyled{{ first < found|length ? ' mb-0' }}" data-testid="only-a-puzzle-found">
+                {% for puzzle in found|slice(0, first) %}<li>{{ _self.row(puzzle, for, loop.index0) }}</li>{% endfor %}
             </ul>
+            {% if first < found|length %}
+                <details class="show-rest-list mb-3" data-controller="show-rest">
+                    {{ include('_show_rest.html.twig', {count: found|length - first, summary: true}, with_context = false) }}
+                    <ul class="puzzle-rows-compact list-unstyled mb-0" data-show-rest-target="rows" data-testid="only-a-puzzle-found-rest">
+                        {% for puzzle in found|slice(first) %}<li>{{ _self.row(puzzle, for, first + loop.index0) }}</li>{% endfor %}
+                    </ul>
+                </details>
+            {% endif %}
         {% else %}
             <p class="text-muted" role="status" data-testid="only-a-puzzle-nothing">{{ 'only_a_puzzle.nothing_found'|trans }}</p>
         {% endif %}

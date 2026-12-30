@@ -16997,6 +16997,7 @@ only_a_puzzle:
     offer:
         intro: "売る、交換する、譲る。どのパズルですか？"
         first_the_database: "まず箱の写真と一緒にパズルデータベースに登録されます。そのあと出品の内容を入力します。"
+        now_the_offer: "%puzzle%をパズルデータベースに登録しました。次は出品の内容です。"
     who:
         question: "誰が見られますか？"
         everybody: "全員"

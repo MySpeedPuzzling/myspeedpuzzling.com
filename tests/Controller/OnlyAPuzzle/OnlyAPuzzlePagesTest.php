@@ -194,6 +194,28 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         self::assertResponseRedirects();
     }
 
+    public function testAfterTenFoundPuzzlesTheWayToANewOneIsNear(): void
+    {
+        TestingLogin::asPlayer($this->browser, $this->seedPairingPlayer('alone-many')->id->toString());
+        $token = (string) $this->browser->request('GET', self::SEARCH)->filter('[data-testid="only-a-puzzle-page"] input[name="_token"]')->attr('value');
+
+        foreach (range(1, 12) as $number) {
+            $this->seedCataloguePuzzle('Zq Many Lantern ' . $number, 500);
+        }
+
+        // Two or fewer more are no reason to fold anything
+        $crawler = $this->browser->request('POST', self::SEARCH, ['_token' => $token, 'search' => 'Zq Many Lantern']);
+        self::assertCount(12, $crawler->filter('[data-testid="only-a-puzzle-found"] > li'));
+        self::assertCount(0, $crawler->filter('[data-testid="only-a-puzzle-found-rest"]'));
+
+        $this->seedCataloguePuzzle('Zq Many Lantern 13', 500);
+        $crawler = $this->browser->request('POST', self::SEARCH, ['_token' => $token, 'search' => 'Zq Many Lantern']);
+        self::assertCount(10, $crawler->filter('[data-testid="only-a-puzzle-found"] > li'));
+        self::assertCount(3, $crawler->filter('details:not([open]) [data-testid="only-a-puzzle-found-rest"] > li'));
+        self::assertCount(1, $crawler->filter('[data-testid="only-a-puzzle-page"] > [data-testid="only-a-puzzle-new"]'));
+        self::assertStringContainsString('Show 3 more', $crawler->filter('details summary')->text());
+    }
+
     /**
      * "Offer a puzzle": the same search leads to the offer of the puzzle, and one that is not there is added for everybody first
      */
@@ -234,7 +256,17 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Zq Offered Meadow', $crawler->filter('main, body')->first()->text());
         self::assertCount(1, $crawler->filter('form[action="/en/sell-swap/' . $fields['new_puzzle_id'] . '/add"]'));
-        self::assertStringContainsString('Everybody sees your new puzzle now.', $crawler->filter('[data-flash="info"]')->text());
+        self::assertStringContainsString('Zq Offered Meadow is in the puzzle database. Now your offer.', $crawler->filter('[data-flash="stays"]')->text());
+        self::assertSame('/en/puzzle/' . $fields['new_puzzle_id'], $crawler->filter('form[action="/en/sell-swap/' . $fields['new_puzzle_id'] . '/add"]')->selectLink('Cancel')->attr('href'), 'No offer after all: the puzzle is there');
+
+        foreach (['cs', 'de', 'es', 'fr', 'ja'] as $locale) {
+            foreach (['/only-a-puzzle?for=offer', '/only-a-puzzle/new?for=offer'] as $path) {
+                $this->browser->request('GET', '/' . $locale . $path);
+                self::assertResponseIsSuccessful($locale . $path);
+                self::assertStringNotContainsString('only_a_puzzle.', (string) $this->browser->getResponse()->getContent(), $locale . $path);
+                self::assertStringNotContainsString('Offer a puzzle', (string) $this->browser->getResponse()->getContent(), $locale . $path);
+            }
+        }
 
         // Without a membership: what members get, before anything is typed
         TestingLogin::asPlayer($this->browser, $this->seedPairingPlayer('alone-no-member')->id->toString());
@@ -261,6 +293,7 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         $token = (string) $crawler->filter('[data-testid="only-a-puzzle-everybodys-form"] input[name="photo_stash[photo]"]')->attr('value');
         self::assertNotSame('', $token);
+        self::assertNotSame([], array_diff($this->storedFiles(), $before), 'The photo of the refused form is kept where this test looks');
 
         // "Only me" now: the page's script takes the kept photo along as its token
         $mine = $this->fieldsOf($crawler, 'only-a-puzzle-own-form');

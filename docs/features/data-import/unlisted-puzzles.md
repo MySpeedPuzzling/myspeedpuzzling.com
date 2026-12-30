@@ -136,7 +136,8 @@ Jan's pick 2026-12-29 (lab `ponly` a): a puzzle without a time and without a col
   form itself, its handlers and scripts are untouched. "Unlisted puzzles" has the button "Add a puzzle".
 - **First the search** (`/{_locale}/only-a-puzzle`): the import's own search, a POST answered 422 - what is typed may be the
   name of a private puzzle, so it never stands in an address; it goes on to the form in the session. A tap on a found
-  puzzle opens its page, which has everything (time, collection, wish list).
+  puzzle opens its page, which has everything (time, collection, wish list). Ten are shown, the rest folds away, so that "add
+  it as new" below them is near.
 - **Then "Who can see it?"** (`/{_locale}/only-a-puzzle/new`, `?who=me` for the rare one, anything else is Everybody).
   **"Everybody" stands first and is chosen** (Jan, 30 December): "Only me" is a rare case, so nobody else pays for it with a
   tap - only the button "Add a puzzle" on "Unlisted puzzles" opens it with "Only me". The line under the photo says who will see it. Two forms, only the chosen one is shown and sent;
@@ -149,7 +150,7 @@ Jan's pick 2026-12-29 (lab `ponly` a): a puzzle without a time and without a col
   - No daily limit; a limiter (`only_a_puzzle`, 120 an hour) stops a script.
 - **"Offer a puzzle"** (the third line behind the same ⋯, for members): the same two pages with `?for=offer` and their own heading. A tap on a
   found puzzle opens the form of its offer (`sellswap_add`, unchanged); one that is not there is added for Everybody first and
-  its offer comes right after. Nothing asks who can see it, and `who=me` is not heard: a private puzzle cannot be offered.
+  its offer comes right after, with a line that says the puzzle is in. Back leads to the search then, "Cancel" to the puzzle. Nothing asks who can see it, and `who=me` is not heard: a private puzzle cannot be offered.
 - **Its picture**: one, optional, stored like the photos of a player's copy (`CopyPhotoStorage`, `private/copies/<player>/`,
   re-encoded without its metadata), shown through a presigned address (15 min) on pages answered `private, no-store`. The
   files go with the puzzle ("Remove") and with the account. `GetStoredFileReferences` knows both columns: without it the daily

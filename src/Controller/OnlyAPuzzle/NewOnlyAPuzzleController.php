@@ -239,9 +239,16 @@ final class NewOnlyAPuzzleController extends AbstractController
             return null;
         }
 
+        if ($this->page->isForAnOffer()) {
+            // It stays on the page: whoever makes no offer after all has to know that the puzzle is in
+            $this->addFlash('stays', $this->translator->trans('only_a_puzzle.offer.now_the_offer', ['%puzzle%' => trim((string) $data->name)]));
+
+            return $this->redirectToRoute('sellswap_add', ['puzzleId' => $newPuzzleId->toString()]);
+        }
+
         $this->addFlash('info', $this->translator->trans('flashes.new_puzzle_public'));
 
-        return $this->redirectToRoute($this->page->isForAnOffer() ? 'sellswap_add' : 'puzzle_detail', ['puzzleId' => $newPuzzleId->toString()]);
+        return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $newPuzzleId->toString()]);
     }
 
     /**

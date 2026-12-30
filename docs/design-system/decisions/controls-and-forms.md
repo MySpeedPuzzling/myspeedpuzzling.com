@@ -790,6 +790,11 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **A chosen photo goes along to the other answer**, like everything typed: the line under it changes with it.
 - **On a phone the ⋯ stands in the title's own line**, not in a row of its own as other pages' buttons: alone there it only pushed the form down.
 - **"Use my picture as this photo" is never ticked for the player**, and photo and tick take each other away: what is seen is what is sent.
+- **"Offer a puzzle" is a line of its own in that list, with the same search** (30 December): whoever wants to sell looks for selling, not for a
+  puzzle's page. Nothing asks who can see the puzzle, an offer is for others. The message after saving stays on the offer's page: whoever makes
+  no offer after all has to know that the puzzle is in.
+- **Ten found puzzles, then "Show more"**, and "None of these, add it as new" right below: the way out is seen without a long way down. Up to
+  twelve all show, nothing folds away for one or two rows.
 - **One name for the place: "puzzle database"**, also on "Unlisted puzzles", which said "catalogue".
 - **Turned down:** "Only me" chosen at first (safer for a private picture, a tap more for nearly everybody), a line under the open puzzle list (seen only by whoever searches there), the library's ⋯ (nobody looks for it there), a fourth
   choice "Other" in the switch (narrower for everybody, for a few).

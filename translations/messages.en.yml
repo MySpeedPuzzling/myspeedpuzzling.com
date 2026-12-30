@@ -17251,6 +17251,7 @@ only_a_puzzle:
     offer:
         intro: "Sell it, swap it or give it away. Which puzzle is it?"
         first_the_database: "First it goes into the puzzle database, with a photo of its box. Then you fill in your offer."
+        now_the_offer: "%puzzle% is in the puzzle database. Now your offer."
     who:
         question: "Who can see it?"
         everybody: "Everybody"

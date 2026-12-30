@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## "Offer a puzzle" from the list beside "Add..." (`docs/features/data-import/unlisted-puzzles.md` "Added by hand", 2026-12-30)
+
+- [ ] "Scan barcode" beside the search: who offers a puzzle often holds its box.
+- [ ] A puzzle that is offered already shows only "Remove from Sell/Swap List" there: a link to change the offer.
+
 ## Data export: what is still missing (`docs/features/data-import/unlisted-puzzles.md`, 2026-12-30)
 
 - [ ] The data export holds neither the puzzles outside the puzzle database (with their own picture) nor the photos of a copy (only

@@ -17001,6 +17001,7 @@ only_a_puzzle:
     offer:
         intro: "Vendez-le, échangez-le ou donnez-le. Quel puzzle est-ce ?"
         first_the_database: "Il va d'abord dans la base de données de puzzles, avec une photo de sa boîte. Ensuite, vous remplissez votre offre."
+        now_the_offer: "%puzzle% est dans la base de données de puzzles. Maintenant, votre offre."
     who:
         question: "Qui peut le voir ?"
         everybody: "Tout le monde"

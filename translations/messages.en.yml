@@ -2018,6 +2018,15 @@ puzzle_detail:
         check:
             text: "Is this the right picture?"
             go: "Check it"
+        same:
+            taken: "This barcode already belongs to another puzzle."
+            taken_several: "This barcode already belongs to other puzzles."
+            ask: "Is it the same puzzle?"
+            ask_several: "Is it one of these?"
+            yes: "Yes, the same"
+            no: "No, a different one"
+            no_several: "No, none of these"
+            scan_again: "Scan again"
     moderation:
         heading: "Moderation"
         edit: "Edit puzzle"

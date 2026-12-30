@@ -1575,6 +1575,15 @@ competition_referees:
     "check":
       "text": "Je to správný obrázek?"
       "go": "Zkontrolovat"
+    "same":
+      "taken": "Tenhle čárový kód už má jiné puzzle."
+      "taken_several": "Tenhle čárový kód už mají jiná puzzle."
+      "ask": "Je to stejné puzzle?"
+      "ask_several": "Je to některé z těchto?"
+      "yes": "Ano, stejné"
+      "no": "Ne, jiné"
+      "no_several": "Ne, žádné z nich"
+      "scan_again": "Naskenovat znovu"
   "moderation":
     "heading": "Moderování"
     "edit": "Upravit puzzle"

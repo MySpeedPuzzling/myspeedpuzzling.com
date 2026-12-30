@@ -31,14 +31,26 @@ readonly final class RegistrationQuestionLabels
         }
 
         if ($question->kind === RegistrationQuestionKind::PairOrTeam) {
-            $round = $asked->rounds[0] ?? null;
-
-            return $this->translator->trans('registration_question.' . ($round?->category === RoundCategory::Duo ? 'pair' : 'team') . '.heading', [
-                '%round%' => $round !== null ? $this->roundNames->shown($round->name, $round->generatedName) : '',
+            return $this->translator->trans('registration_question.' . (($asked->rounds[0] ?? null)?->category === RoundCategory::Duo ? 'pair' : 'team') . '.heading', [
+                '%round%' => $this->roundOf($asked),
             ]);
         }
 
         return $question->preset !== null ? $this->translator->trans('registration_question.preset.' . $question->preset->value) : '';
+    }
+
+    /** The participants sheet and its export: "Your pair" speaks to the person, the organiser reads what they want */
+    public function forOrganisers(RegistrationQuestionAsked $asked): string
+    {
+        $question = $asked->question;
+
+        if ($question->label !== null || $question->kind !== RegistrationQuestionKind::PairOrTeam) {
+            return $this->of($asked);
+        }
+
+        return $this->translator->trans('registration_question.sheet.' . ($question->asksPeople ? 'wants_to_puzzle_with' : 'pair_or_team'), [
+            '%round%' => $this->roundOf($asked),
+        ]);
     }
 
     /**
@@ -52,5 +64,12 @@ readonly final class RegistrationQuestionLabels
             array_map(static fn (RegistrationQuestionField $field): string => $field->id(), $fields),
             array_map(fn (RegistrationQuestionField $field): string => $this->of($field->asked), $fields),
         );
+    }
+
+    private function roundOf(RegistrationQuestionAsked $asked): string
+    {
+        $round = $asked->rounds[0] ?? null;
+
+        return $round !== null ? $this->roundNames->shown($round->name, $round->generatedName) : '';
     }
 }

@@ -98,6 +98,17 @@ readonly final class RegistrationQuestionForm
     }
 
     /**
+     * @return array<string, array<string, string>> field => what the words of its mistake need
+     */
+    public function errorParameters(): array
+    {
+        return array_combine(
+            array_map(static fn (RegistrationQuestionField $field): string => $field->id(), $this->fields),
+            array_map(static fn (RegistrationQuestionField $field): array => $field->errorParameters(), $this->fields),
+        );
+    }
+
+    /**
      * @return array<string, string> field => the id its mistake is linked to
      */
     public function anchors(): array

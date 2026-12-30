@@ -6317,6 +6317,7 @@ registration_question:
     to_add_somebody: "Um jemanden hinzuzufügen, %write%."
     with_whom: "Mit wem puzzelst du?"
     holds_no_place: "Damit ist noch kein Platz reserviert. Alle melden sich selbst an."
+    name_seen_later: "Sobald die Organisation euch zusammenstellt, können alle den Namen sehen."
     people:
         placeholder: "Vor- und Nachname"
         number: "Person %number%"
@@ -6377,6 +6378,7 @@ registration_question:
         max_number_help: "Lass das Feld leer, wenn jede Zahl passt."
         max_number_answers: "Schon gegebene Antworten bleiben."
         max_people: "Wie viele Personen können sie nennen?"
+        people_help: "Sie schreiben nur Namen, niemand wird dadurch angemeldet."
     pair_or_team:
         use: "Wer mit wem puzzelt, für jede Runde"
         what: "Was möchtest du wissen?"
@@ -6521,6 +6523,8 @@ registration_question:
         filter_label: "Nach Antworten filtern"
         filter_any: "Alle Antworten"
         aside: "%question% (wird nicht mehr gefragt)"
+        wants_to_puzzle_with: "„%round%“: möchte puzzeln mit"
+        pair_or_team: "„%round%“: Paar oder Team"
         title: "Antworten auf deine Fragen"
         theirs: "Nur die Person selbst kann ändern, wen sie genannt hat."
         kept: "Diese Antworten lassen sich nicht mehr ändern."
@@ -6540,7 +6544,8 @@ registration_question:
         choose_again: "Bitte wähle etwas aus der Liste."
         too_many_people: "So viele Personen kannst du hier nicht nennen."
         person_name_too_long: "Einer der Namen ist zu lang."
-        team_name_changed: "Jemand anderes hat den Namen inzwischen geändert. Speichere noch einmal, wenn deiner gelten soll."
+        team_name_changed: "Jemand anderes hat den Namen inzwischen in „%name%“ geändert. Speichere noch einmal, wenn deiner gelten soll."
+        team_name_emptied: "Jemand anderes hat den Namen inzwischen geändert. Speichere noch einmal, wenn deiner gelten soll."
         team_name_closed: "Der Name lässt sich hier nicht mehr ändern. Die Organisation kann ihn noch korrigieren."
 
 leave_part:

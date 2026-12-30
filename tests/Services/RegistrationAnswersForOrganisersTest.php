@@ -140,6 +140,13 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
         self::assertSame([$everybody], array_keys($this->answers(Cup::PARTICIPANT_DAN)));
         self::assertSame([], $this->answers(Cup::PARTICIPANT_IVAN), 'The questions come with the first round');
         self::assertSame(['question: Where from?' => '(not answered yet)', 'question: Which table?' => null], $this->exportedAnswers(Cup::PARTICIPANT_DAN));
+
+        // "Your pair" would speak to the person: the organiser reads what they want
+        $pair = $this->ask(Kind::PairOrTeam, new Draft(asksTeamName: true, asksPeople: true, roundIds: [Cup::ROUND_PAIRS]));
+        $label = fn (): mixed => array_column($this->questions(), 'label', 'id')[$pair];
+        self::assertSame('“Pairs”: wants to puzzle with', $label());
+        $this->database->executeStatement('UPDATE competition_registration_question SET asks_people = false WHERE id = ?', [$pair]);
+        self::assertSame('“Pairs”: pair or team', $label());
     }
 
     /** 60 days after the event the answers are deleted: then a missing one says nothing any more */

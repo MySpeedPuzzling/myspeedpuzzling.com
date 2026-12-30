@@ -6397,6 +6397,7 @@ registration_question:
     to_add_somebody: "Pro přidání dalšího člověka %write%."
     with_whom: "S kým budeš skládat?"
     holds_no_place: "Místo jim to nedrží. Každý se registruje sám."
+    name_seen_later: "Až vás organizátoři dají dohromady, název uvidí všichni."
     people:
         placeholder: "Jméno a příjmení"
         number: "Osoba %number%"
@@ -6457,6 +6458,7 @@ registration_question:
         max_number_help: "Nech prázdné, pokud je v pořádku jakékoli číslo."
         max_number_answers: "Odpovědi, které už máš, zůstanou."
         max_people: "Kolik lidí můžou uvést?"
+        people_help: "Jen napíšou jména, nikoho tím neregistrují."
     pair_or_team:
         use: "Kdo s kým skládá, pro každé kolo"
         what: "Co chceš vědět?"
@@ -6601,6 +6603,8 @@ registration_question:
         filter_label: "Filtr podle odpovědí"
         filter_any: "Jakákoli odpověď"
         aside: "%question% (už se neptáte)"
+        wants_to_puzzle_with: "„%round%“: chce skládat s"
+        pair_or_team: "„%round%“: dvojice nebo tým"
         title: "Odpovědi na vaše otázky"
         theirs: "Uvedená jména může změnit jen ten, kdo je napsal."
         kept: "Tyhle odpovědi už nejde změnit."
@@ -6620,7 +6624,8 @@ registration_question:
         choose_again: "Vyber prosím ze seznamu."
         too_many_people: "Tolik lidí tu uvést nejde."
         person_name_too_long: "Jedno ze jmen je moc dlouhé."
-        team_name_changed: "Název mezitím změnil někdo jiný. Ulož znovu, pokud má platit ten tvůj."
+        team_name_changed: "Název mezitím někdo jiný změnil na „%name%“. Ulož znovu, pokud má platit ten tvůj."
+        team_name_emptied: "Název mezitím změnil někdo jiný. Ulož znovu, pokud má platit ten tvůj."
         team_name_closed: "Název už tady nejde změnit. Opravit ho ještě můžou organizátoři."
 
 leave_part:

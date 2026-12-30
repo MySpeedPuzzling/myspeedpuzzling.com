@@ -48,6 +48,16 @@ readonly final class RegistrationQuestionField
     }
 
     /**
+     * What the words of its mistake need: the name somebody else gave their pair or team meanwhile. A player's text, escaped like any other
+     *
+     * @return array<string, string>
+     */
+    public function errorParameters(): array
+    {
+        return $this->team !== null ? ['%name%' => $this->team->nameToChange] : [];
+    }
+
+    /**
      * What can be chosen, and what they chose before it was put aside
      *
      * @return list<RegistrationQuestionOption>

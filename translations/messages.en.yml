@@ -6878,6 +6878,7 @@ registration_question:
     to_add_somebody: "To add somebody, %write%."
     with_whom: "Who do you puzzle with?"
     holds_no_place: "This does not hold a spot for them. Everybody registers for themselves."
+    name_seen_later: "Once the organisers put you together, everybody can see the name."
     people:
         placeholder: "First and last name"
         number: "Person %number%"
@@ -6938,6 +6939,7 @@ registration_question:
         max_number_help: "Leave it empty if any number is fine."
         max_number_answers: "Answers already given stay."
         max_people: "How many people can they name?"
+        people_help: "They only write names, nobody is registered by it."
     pair_or_team:
         use: "Who puzzles with whom, for each round"
         what: "What do you want to know?"
@@ -7082,6 +7084,8 @@ registration_question:
         filter_label: "Filter by answers"
         filter_any: "Any answer"
         aside: "%question% (no longer asked)"
+        wants_to_puzzle_with: "“%round%”: wants to puzzle with"
+        pair_or_team: "“%round%”: pair or team"
         title: "Answers to your questions"
         theirs: "Only the person can change whom they named."
         kept: "These answers can't be changed any more."
@@ -7101,7 +7105,8 @@ registration_question:
         choose_again: "Please choose from the list."
         too_many_people: "That is more people than you can name here."
         person_name_too_long: "One of the names is too long."
-        team_name_changed: "Somebody else changed this name in the meantime. Save again to use yours."
+        team_name_changed: "Somebody else changed the name to “%name%” in the meantime. Save again to use yours."
+        team_name_emptied: "Somebody else changed this name in the meantime. Save again to use yours."
         team_name_closed: "The name can't be changed here any more. The organisers can still correct it."
 
 leave_part:

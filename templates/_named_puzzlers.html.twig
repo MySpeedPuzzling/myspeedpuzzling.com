@@ -5,11 +5,13 @@
 
     Nothing here says whether a name is kept with an account (registration.md "Own questions").
 
-    - field (RegistrationQuestionField), name, id, most (how many lines)
+    - field (RegistrationQuestionField), name, id, most (how many lines), note (null|string: below the field)
 #}
 {% set people = field.answer.people %}
 {% set most_name = constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::PERSON_NAME_MAX_LENGTH') %}
-{% set left = (1..max(1, field.asked.question.maxPeople))|map(count => 'registration_question.people.left'|trans({'%count%': count})) %}
+{# A pair is one other person: nothing to count #}
+{% set is_pair = field.asked.question.kind.value == 'pair_or_team' and field.isPair %}
+{% set left = is_pair ? [''] : (1..max(1, field.asked.question.maxPeople))|map(count => 'registration_question.people.left'|trans({'%count%': count})) %}
 {% set is_full = people|length >= field.asked.question.maxPeople %}
 <div class="named-puzzlers"
      data-controller="named-puzzlers"
@@ -43,6 +45,7 @@
             </div>
             <div class="copuzzler-options named-puzzlers-written" data-named-puzzlers-target="written" hidden></div>
         </div>
-        <div class="form-text" role="status" data-named-puzzlers-target="left">{{ is_full ? '' : left[field.asked.question.maxPeople - people|length - 1] }}</div>
     </div>
+    {% if note|default(null) %}<div class="form-text">{{ note }}</div>{% endif %}
+    <div class="form-text named-puzzlers-left" role="status" data-named-puzzlers-target="left">{{ is_full ? '' : left[field.asked.question.maxPeople - people|length - 1]|default('') }}</div>
 </div>

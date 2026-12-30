@@ -460,6 +460,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="own-questions"]');
         self::assertSelectorExists("#own-{$pair}[hidden][data-rounds=\"" . self::PAIRS . '"]');
         self::assertSelectorTextContains("#own-$pair legend", 'Your pair in “Pairs”');
+        self::assertSelectorTextSame("#own-$pair .named-puzzlers-left", '', 'A pair is one other person');
 
         $form = '.rr-page form';
         $crawler = $this->post(self::CHOOSE, $crawler->filter($form), ['rounds' => [self::ROUND, self::PAIRS], 'own' => [$everybody => ['asked' => '1', 'text' => ''], $pair => ['asked' => '1', 'text' => 'Edge <Pieces>', 'people' => ['Kim']]]]);
@@ -585,6 +586,8 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $this->browser->request('GET', self::ANSWERS);
         self::assertSelectorExists("[data-own-answers=\"open\"] #own-$question [data-controller=\"named-puzzlers\"]");
+        self::assertSelectorTextSame("#own-$question [data-name-seen-later]", 'Once the organisers put you together, everybody can see the name.');
+        self::assertSelectorTextSame("#own-$question .named-puzzlers-left", 'You can name 2 more.');
         $team = Uuid::uuid7()->toString();
         $this->database()->insert('competition_team', ['id' => $team, 'round_id' => self::PAIRS, 'name' => 'Edge <Pieces>']);
         $this->database()->executeStatement('UPDATE competition_participant_round SET team_id = ? WHERE round_id = ?', [$team, self::PAIRS]);
@@ -600,14 +603,22 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
 
         // Renamed by the other one meanwhile: said once, the second save is on purpose
         $crawler = $this->browser->request('GET', self::ANSWERS);
-        $this->database()->executeStatement("UPDATE competition_team SET name = 'Theirs' WHERE id = ?", [$team]);
+        $this->database()->executeStatement("UPDATE competition_team SET name = 'Theirs <b>' WHERE id = ?", [$team]);
         $crawler = $this->browser->submit($crawler->filter(self::ANSWERS_FORM)->form(), ["own[$question][text]" => 'Mine']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains("#own-$question-error", 'Somebody else changed this name in the meantime.');
+        self::assertSelectorTextContains("#own-$question-error", 'Somebody else changed the name to “Theirs <b>” in the meantime. Save again to use yours.');
+        self::assertSelectorTextContains("[data-registration-mistakes=\"1\"] a[href=\"#own-$question\"]", 'to “Theirs <b>” in');
         self::assertInputValueSame("own[$question][text]", 'Mine');
         $this->browser->submit($crawler->filter(self::ANSWERS_FORM)->form());
         self::assertResponseRedirects(self::ANSWERS, 303);
         self::assertSame('Mine', $this->text('SELECT name FROM competition_team WHERE id = ?', $team));
+
+        // Emptied meanwhile: there is no name to say
+        $crawler = $this->browser->request('GET', self::ANSWERS);
+        $this->database()->executeStatement("UPDATE competition_team SET name = '' WHERE id = ?", [$team]);
+        $this->browser->submit($crawler->filter(self::ANSWERS_FORM)->form(), ["own[$question][text]" => 'Again']);
+        self::assertSelectorTextContains("#own-$question-error", 'Somebody else changed this name in the meantime. Save again to use yours.');
+        $this->database()->executeStatement("UPDATE competition_team SET name = 'Mine' WHERE id = ?", [$team]);
 
         // Next to a result the name is only there to read
         $this->database()->executeStatement('UPDATE competition_team SET result_seconds = 3600 WHERE id = ?', [$team]);

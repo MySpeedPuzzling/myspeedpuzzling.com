@@ -6388,6 +6388,7 @@ registration_question:
     to_add_somebody: "Pour ajouter quelqu'un, %write%."
     with_whom: "Avec qui faites-vous le puzzle ?"
     holds_no_place: "Cela ne leur réserve pas de place. Chaque personne s'inscrit elle-même."
+    name_seen_later: "Dès que les organisateurs auront formé votre duo ou votre équipe, tout le monde pourra voir ce nom."
     people:
         placeholder: "Prénom et nom"
         number: "Personne %number%"
@@ -6448,6 +6449,7 @@ registration_question:
         max_number_help: "Laissez vide si tous les nombres conviennent."
         max_number_answers: "Les réponses déjà données restent."
         max_people: "Combien de personnes peuvent-ils nommer ?"
+        people_help: "Ils n'écrivent que des noms, cela n'inscrit personne."
     pair_or_team:
         use: "Qui joue avec qui, pour chaque manche"
         what: "Que voulez-vous savoir ?"
@@ -6592,6 +6594,8 @@ registration_question:
         filter_label: "Filtrer par réponses"
         filter_any: "Toutes les réponses"
         aside: "%question% (n'est plus posée)"
+        wants_to_puzzle_with: "« %round% » : veut jouer avec"
+        pair_or_team: "« %round% » : duo ou équipe"
         title: "Réponses à vos questions"
         theirs: "Seule cette personne peut changer les noms qu'elle a donnés."
         kept: "Ces réponses ne peuvent plus être modifiées."
@@ -6611,7 +6615,8 @@ registration_question:
         choose_again: "Veuillez choisir dans la liste."
         too_many_people: "Vous ne pouvez pas nommer autant de personnes ici."
         person_name_too_long: "L'un des noms est trop long."
-        team_name_changed: "Quelqu'un d'autre a changé ce nom entre-temps. Enregistrez à nouveau pour garder le vôtre."
+        team_name_changed: "Quelqu'un d'autre a changé ce nom en « %name% » entre-temps. Enregistrez à nouveau pour garder le vôtre."
+        team_name_emptied: "Quelqu'un d'autre a changé ce nom entre-temps. Enregistrez à nouveau pour garder le vôtre."
         team_name_closed: "Le nom ne peut plus être changé ici. Les organisateurs peuvent encore le corriger."
 
 leave_part:

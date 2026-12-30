@@ -554,8 +554,8 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
 - **Somebody in a pair or team already** (`GetPersonsTeams`, `PersonsRegistrationQuestions::teamOf()`) is asked nothing any more: "Your registration" and the personal link show who is in it,
   each free place ("Teammate 2: not known yet"), and that the organisers add somebody (a link only where they left an address, `OrganisersContactUrl::known()`). Where the
   organiser asks for a name, **anybody in it changes the name** of the pair or team itself, not an answer of their own (`RegistrationOwnQuestions::renameTeam()`). It is written into
-  the answers of the others in it who wrote one too, so the sheet's column shows the newest. Nobody is told. Refused once when somebody else changed it meanwhile (a second save is on purpose), and for good once the round has
-  begun or the pair or team has a result (`PersonsTeam::$isNameOpen`): then it stands on boards. The last day for changes holds too. The name is public on the event's pages, and the field says so. Whom they named before stays as it was.
+  the answers of the others in it who wrote one too, so the sheet's column shows the newest. Nobody is told. Refused once when somebody else changed it meanwhile (the page says the name that is there now, a second save is on purpose), and for good once the round has
+  begun or the pair or team has a result (`PersonsTeam::$isNameOpen`): then it stands on boards. The last day for changes holds too. The name is public on the event's pages, and the field says so - also before they are put together, where "Only the organisers see your answers" stands above it. Whom they named before stays as it was.
 - **A named person hears nothing yet and cannot say "This is not me".** Until they can, the name is shown to whoever wrote it and to the organisers only: on no public page, in no e-mail,
   no bell, not in the API (`NamedPuzzlersCanaryTest`).
 - **"See the form as people see it"** shows the questions with the template of the registration forms, every round ticked, without a form around them.
@@ -624,6 +624,7 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
   put aside switched off at first; a select that filters by "Answered", "Not known yet" and "Not answered yet" with counts, together with every
   other filter; and all of a person's answers in their panel. On a phone the cards say the answer the list is filtered by. A question that is not about
   somebody (none of its rounds) leaves the cell empty and counts them nowhere, as on their own page; nobody is waited for once the answers are deleted.
+  The column of a pair or team speaks to the organiser ("“Pairs”: wants to puzzle with", `RegistrationQuestionLabels::forOrganisers()`, the export too), not to the person ("Your pair in “Pairs”").
   **The organiser corrects an answer there** (change `answer`, `SheetAnswerValue`, `answer_values.js`): typed or chosen in the cell, several lines and several
   options in the person's panel, everywhere also by a paste. The rules of the person's own page, with two differences: the last day for changes does
   not bind the organiser, and a question that has to be answered may be left empty. "Not known yet" can be set and taken away where the question offers it.

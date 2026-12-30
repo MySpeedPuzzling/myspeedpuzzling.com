@@ -23,8 +23,11 @@ enum RegistrationQuestionRefusal: string
     case ChooseAgain = 'choose_again';
     case TooManyPeople = 'too_many_people';
     case PersonNameTooLong = 'person_name_too_long';
-    // Of the pair or team they are in, by somebody else in it or the organisers, since the page was opened
+    // Of the pair or team they are in, by somebody else in it or the organisers, since the page was opened. The page says the name
+    // that is there now (RegistrationQuestionField::errorParameters())
     case TeamNameChanged = 'team_name_changed';
+    // The same, and nobody has named it now
+    case TeamNameEmptied = 'team_name_emptied';
     // Its round has begun or it has a result
     case TeamNameClosed = 'team_name_closed';
 

@@ -3143,6 +3143,16 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 
 Built: tables, rules, messages, the forms with "I don't know yet", "Your registration", the organiser's pages for every kind, and the privacy policy.
 
+"Put them together", in this order:
+
+- [ ] Whoever is in a pair or team with a free place adds somebody to it on "Your registration" ("Add"); it waits for the organisers, who say yes. Until then the page says "To add somebody, write to the organisers."
+- [ ] "Put together" for pairs and teams from the names people gave
+- [ ] In the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
+- [ ] In the sheet's column whom somebody wants to puzzle with is empty once they are in the pair or team of that round; on "Your registration" it may stay
+- [ ] The dashed frame of "Use “Sar” as written" is hardly visible: the grey of the field's frame
+
+The rest:
+
 - [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
 - [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
 - [x] The organiser's settings: add, change, order, put aside, delete a short or longer text question; the last day for changes
@@ -3161,8 +3171,6 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 - [x] The counts under each question in the settings (how many of which size, how many are missing)
 - [ ] The sheet: "Not asked" as hidden words in the empty cell of a question that is not about the person
 - [x] Whoever is in a pair or team sees it on "Your registration" and changes its name
-- [ ] With "Put together": in the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
-- [ ] "Put together" for pairs and teams from the names people gave
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser
 - [x] "Your registration" is linked at every event that manages registration

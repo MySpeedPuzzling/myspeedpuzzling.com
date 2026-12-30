@@ -6318,6 +6318,7 @@ registration_question:
     to_add_somebody: "Para añadir a alguien, %write%."
     with_whom: "¿Con quién armas?"
     holds_no_place: "Esto no les reserva plaza. Cada persona se inscribe por su cuenta."
+    name_seen_later: "Cuando la organización forme la pareja o el equipo, todo el mundo podrá ver el nombre."
     people:
         placeholder: "Nombre y apellidos"
         number: "Persona %number%"
@@ -6378,6 +6379,7 @@ registration_question:
         max_number_help: "Déjalo vacío si vale cualquier número."
         max_number_answers: "Las respuestas que ya tienes se quedan."
         max_people: "¿Cuántas personas pueden nombrar?"
+        people_help: "Solo escriben nombres, nadie queda inscrito por eso."
     pair_or_team:
         use: "Quién compite con quién, en cada ronda"
         what: "¿Qué quieres saber?"
@@ -6522,6 +6524,8 @@ registration_question:
         filter_label: "Filtrar por respuestas"
         filter_any: "Cualquier respuesta"
         aside: "%question% (ya no se pregunta)"
+        wants_to_puzzle_with: "«%round%»: quiere armar puzzles con"
+        pair_or_team: "«%round%»: pareja o equipo"
         title: "Respuestas a tus preguntas"
         theirs: "Solo esa persona puede cambiar a quién ha nombrado."
         kept: "Estas respuestas ya no se pueden cambiar."
@@ -6541,7 +6545,8 @@ registration_question:
         choose_again: "Elige de la lista."
         too_many_people: "Son más personas de las que se pueden nombrar aquí."
         person_name_too_long: "Uno de los nombres es demasiado largo."
-        team_name_changed: "Alguien cambió este nombre mientras tanto. Guarda otra vez para usar el tuyo."
+        team_name_changed: "Alguien cambió el nombre a «%name%» mientras tanto. Guarda otra vez para usar el tuyo."
+        team_name_emptied: "Alguien cambió este nombre mientras tanto. Guarda otra vez para usar el tuyo."
         team_name_closed: "El nombre ya no se puede cambiar aquí. La organización todavía puede corregirlo."
 
 leave_part:

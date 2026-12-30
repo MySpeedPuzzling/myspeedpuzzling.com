@@ -195,7 +195,7 @@ readonly final class RegistrationOwnQuestions
                         if ($team->isNameOpen === false) {
                             $refusals[$id] = RegistrationQuestionRefusal::TeamNameClosed;
                         } elseif ($shown->to($id)->text !== $team->nameToChange) {
-                            $refusals[$id] = RegistrationQuestionRefusal::TeamNameChanged;
+                            $refusals[$id] = $team->nameToChange !== '' ? RegistrationQuestionRefusal::TeamNameChanged : RegistrationQuestionRefusal::TeamNameEmptied;
                         }
 
                         $renamed[$id] = [$entity, $team->id, $name];

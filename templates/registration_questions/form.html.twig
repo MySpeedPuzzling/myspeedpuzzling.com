@@ -30,7 +30,7 @@
                     <fieldset class="field" aria-describedby="question-kind-help">
                         {{ form_label(form.kind) }}
                         {{ include('form/_help.html.twig', {words: 'registration_question.form.kind_help'|trans, id: 'question-kind-help'}, with_context: false) }}
-                        {{ form_widget(form.kind) }}
+                        {{ form_widget(form.kind, {choice_helps: {people: 'registration_question.form.people_help'|trans}}) }}
                         {{ form_errors(form.kind) }}
                         {% do form.kind.setRendered %}
                     </fieldset>

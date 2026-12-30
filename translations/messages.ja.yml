@@ -6307,6 +6307,7 @@ registration_question:
     to_add_somebody: "人を追加するには、%write%。"
     with_whom: "一緒に組む人"
     holds_no_place: "相手の枠は確保されません。それぞれご自身で登録してください。"
+    name_seen_later: "主催者がペアやチームを組むと、名前はすべての人に表示されます。"
     people:
         placeholder: "氏名"
         number: "%number%人目"
@@ -6367,6 +6368,7 @@ registration_question:
         max_number_help: "どんな数でもよい場合は空欄にしてください。"
         max_number_answers: "すでにある回答はそのまま残ります。"
         max_people: "何人まで書けますか？"
+        people_help: "名前を書くだけで、その人が登録されることはありません。"
     pair_or_team:
         use: "誰と誰が組むかをラウンドごとに"
         what: "何を知りたいですか？"
@@ -6511,6 +6513,8 @@ registration_question:
         filter_label: "回答で絞り込む"
         filter_any: "すべての回答"
         aside: "%question%（現在は質問していません）"
+        wants_to_puzzle_with: "「%round%」：一緒に組みたい人"
+        pair_or_team: "「%round%」：ペアまたはチーム"
         title: "質問への回答"
         theirs: "誰の名前を書いたかを変更できるのは、本人だけです。"
         kept: "これらの回答はもう変更できません。"
@@ -6530,7 +6534,8 @@ registration_question:
         choose_again: "リストから選んでください。"
         too_many_people: "ここに入力できる人数を超えています。"
         person_name_too_long: "長すぎる名前があります。"
-        team_name_changed: "この間にほかの人が名前を変更しました。自分の名前にする場合は、もう一度保存してください。"
+        team_name_changed: "この間にほかの人が名前を「%name%」に変更しました。自分の名前にする場合は、もう一度保存してください。"
+        team_name_emptied: "この間にほかの人が名前を変更しました。自分の名前にする場合は、もう一度保存してください。"
         team_name_closed: "名前はここではもう変更できません。主催者はまだ修正できます。"
 
 leave_part:

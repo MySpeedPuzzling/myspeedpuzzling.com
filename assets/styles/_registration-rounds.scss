@@ -655,12 +655,22 @@ html.native-keyboard-up .rr-bar-ground::before {
         display: none;
     }
 
-    .copuzzler-chips:not(:empty) {
+    .copuzzler-chips:has(*) {
         margin-bottom: .5rem;
     }
 
     .copuzzler-option--ghost {
         color: $ink;
+    }
+}
+
+.named-puzzlers-left {
+    &:empty {
+        margin: 0;
+    }
+
+    @media (scripting: none) {
+        display: none;
     }
 }
 

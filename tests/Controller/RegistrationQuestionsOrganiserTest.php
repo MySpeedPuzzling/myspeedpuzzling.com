@@ -394,6 +394,7 @@ final class RegistrationQuestionsOrganiserTest extends WebTestCase
         $this->settings();
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $form = $this->browser->request('GET', self::ADD)->filter(self::FORM)->form();
+        self::assertSame(['They only write names, nobody is registered by it.'], $this->browser->getCrawler()->filter('#question-words .field-choice .form-text')->each(static fn (Crawler $help): string => $help->text()));
         $names = [self::FIELD . '[label]' => 'Who comes with you?', self::FIELD . '[kind]' => 'people'];
         $this->browser->submit($form, [...$names, self::FIELD . '[maxPeople]' => '11']);
         self::assertResponseStatusCodeSame(422);

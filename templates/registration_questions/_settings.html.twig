@@ -34,9 +34,8 @@
                                         <button type="submit" form="own-question-order" formaction="{{ path('move_registration_question', {competitionId: competition.id, questionId: question.id}) }}" name="direction" value="{{ direction }}" class="btn btn-outline-secondary btn-icon" title="{{ say }}"{{ off ? ' disabled' }}><i class="bi bi-arrow-{{ direction }}" aria-hidden="true"></i><span class="visually-hidden">{{ say }}: {{ words }}</span></button>
                                     {% endfor %}
                                 {% endif %}
-                                {% if question.kind in constant('SpeedPuzzling\\Web\\FormData\\RegistrationQuestionFormData::KINDS') %}
-                                    <a href="{{ path('edit_registration_question', {competitionId: competition.id, questionId: question.id}) }}" class="mng-quiet" title="{{ 'organizer.edit'|trans }}">{{ own_icon('edit', 'line', 'bi mng-edit-icon') }}<span class="mng-edit-word">{{ 'organizer.edit'|trans }}</span><span class="visually-hidden">: {{ words }}</span></a>
-                                {% endif %}
+                                {% set edit = question.kind.value == 'pair_or_team' ? 'edit_pair_or_team_question' : 'edit_registration_question' %}
+                                <a href="{{ path(edit, {competitionId: competition.id, questionId: question.id}) }}" class="mng-quiet" title="{{ 'organizer.edit'|trans }}">{{ own_icon('edit', 'line', 'bi mng-edit-icon') }}<span class="mng-edit-word">{{ 'organizer.edit'|trans }}</span><span class="visually-hidden">: {{ words }}</span></a>
                             </div>
                             {% if numbers[question.id] is defined and not numbers[question.id].isEmpty %}{{ include('registration_questions/_numbers.html.twig', {question: question, numbers: numbers[question.id]}, with_context: false) }}{% endif %}
                         </li>

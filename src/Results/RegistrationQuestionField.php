@@ -37,12 +37,24 @@ readonly final class RegistrationQuestionField
         private RegistrationOwnAnswer $kept = new RegistrationOwnAnswer(),
         // "I don't know yet" is an answer
         public bool $offersNotKnownYet = false,
+        // The pair or team they are in already: only its name is left to say
+        public null|PersonsTeam $team = null,
     ) {
     }
 
     public function id(): string
     {
         return RegistrationQuestionRefusal::fieldOf($this->asked->question->id);
+    }
+
+    /**
+     * What the words of its mistake need: the name somebody else gave their pair or team meanwhile. A player's text, escaped like any other
+     *
+     * @return array<string, string>
+     */
+    public function errorParameters(): array
+    {
+        return $this->team !== null ? ['%name%' => $this->team->nameToChange] : [];
     }
 
     /**
@@ -79,6 +91,26 @@ readonly final class RegistrationQuestionField
         $most = max($this->asked->question->maxPeople, count($this->answer->people));
 
         return $most <= self::MOST_PEOPLE_AT_ONCE ? max($most, 1) : max(self::MOST_PEOPLE_AT_ONCE, count($this->answer->people));
+    }
+
+    /** Whether the name of the pair or team they are in is theirs to change */
+    public function isTeamNameOpen(): bool
+    {
+        return $this->team !== null && $this->team->isNameOpen && $this->asked->question->asksTeamName;
+    }
+
+    /**
+     * The places in their pair or team nobody has yet
+     *
+     * @return list<int> their numbers after whoever is in it
+     */
+    public function freePlaces(): array
+    {
+        $mates = count($this->team->mates ?? []);
+
+        return $this->team !== null && $this->asked->question->asksPeople && $mates < $this->asked->question->maxPeople
+            ? range($mates + 1, $this->asked->question->maxPeople)
+            : [];
     }
 
     /**

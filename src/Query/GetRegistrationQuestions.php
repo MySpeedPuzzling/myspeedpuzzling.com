@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\PersonsRegistrationQuestions;
 use SpeedPuzzling\Web\Results\PersonsRounds;
 use SpeedPuzzling\Web\Results\RegistrationQuestionAsked;
 use SpeedPuzzling\Web\Value\GeneratedRoundName;
+use SpeedPuzzling\Web\Value\RegistrationNamedPerson;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Value\RegistrationQuestion;
@@ -28,6 +29,7 @@ readonly final class GetRegistrationQuestions
 {
     public function __construct(
         private Connection $database,
+        private GetPersonsTeams $getPersonsTeams,
     ) {
     }
 
@@ -46,15 +48,21 @@ readonly final class GetRegistrationQuestions
      */
     public function forParticipant(CompetitionEvent $event, string $participantId, PersonsRounds $rounds = new PersonsRounds()): null|PersonsRegistrationQuestions
     {
-        return $event->asksOwnRegistrationQuestions()
-            ? new PersonsRegistrationQuestions(
-                $this->ofCompetition($event->id),
-                $event->registrationByRound,
-                $this->answersOf($participantId),
-                array_keys($rounds->rounds),
-                isFirstTime: $event->registrationByRound && $rounds->rounds === [],
-            )
-            : null;
+        if ($event->asksOwnRegistrationQuestions() === false) {
+            return null;
+        }
+
+        $questions = $this->ofCompetition($event->id);
+        $asksPairsAndTeams = array_any($questions, static fn (RegistrationQuestionAsked $asked): bool => $asked->question->kind === RegistrationQuestionKind::PairOrTeam && $asked->question->isAside === false);
+
+        return new PersonsRegistrationQuestions(
+            $questions,
+            $event->registrationByRound,
+            $this->answersOf($participantId),
+            array_keys($rounds->rounds),
+            isFirstTime: $event->registrationByRound && $rounds->rounds === [],
+            teams: $asksPairsAndTeams ? $this->getPersonsTeams->ofParticipant($event->id, $participantId) : [],
+        );
     }
 
     /**
@@ -87,6 +95,52 @@ SQL,
         }
 
         return $questions;
+    }
+
+    /**
+     * @return array<string, RegistrationQuestionRound> by id, by their start
+     */
+    public function pairAndTeamRounds(string $competitionId): array
+    {
+        return $this->roundsWhere("cr.category <> 'solo'", $competitionId);
+    }
+
+    /**
+     * Without those a "Pair or team" question is about, also one that is no longer asked: it can be asked again
+     *
+     * @return array<string, RegistrationQuestionRound> by id, by their start
+     */
+    public function pairAndTeamRoundsNotAsked(string $competitionId): array
+    {
+        return $this->roundsWhere(
+            <<<SQL
+cr.category <> 'solo' AND NOT EXISTS (
+    SELECT 1
+    FROM competition_registration_question_round qr
+    INNER JOIN competition_registration_question q ON q.id = qr.question_id
+    WHERE qr.round_id = cr.id AND q.kind = 'pair_or_team'
+)
+SQL,
+            $competitionId,
+        );
+    }
+
+    /**
+     * @return array<string, RegistrationQuestionRound>
+     */
+    private function roundsWhere(string $condition, string $competitionId): array
+    {
+        /** @var string $rounds */
+        $rounds = $this->database->fetchOne(
+            <<<SQL
+SELECT COALESCE(json_agg(json_build_object('id', cr.id, 'name', cr.name, 'generated_name', cr.generated_name, 'category', cr.category, 'team_size', cr.team_size) ORDER BY cr.starts_at, cr.id), '[]')
+FROM competition_round cr
+WHERE cr.competition_id = :competitionId AND {$condition}
+SQL,
+            ['competitionId' => $competitionId],
+        );
+
+        return array_column(self::rounds($rounds), null, 'id');
     }
 
     private function answersOf(string $participantId): RegistrationOwnAnswers
@@ -155,7 +209,8 @@ SQL,
             $optionIds = json_decode($row['option_ids'], true, flags: JSON_THROW_ON_ERROR);
             /** @var list<string> $people */
             $people = json_decode($row['people'], true, flags: JSON_THROW_ON_ERROR);
-            $answer = new RegistrationOwnAnswer($row['text'] ?? '', $optionIds, $people);
+            // Only the names: no page and no organiser is told which account somebody was picked from
+            $answer = new RegistrationOwnAnswer($row['text'] ?? '', $optionIds, RegistrationNamedPerson::typed(...$people));
             // As CompetitionRegistrationAnswer::answer()
             $answers[$row['participant_id']][$row['question_id']] = $answer->isOpen() ? new RegistrationOwnAnswer(isNotKnownYet: true) : $answer;
         }

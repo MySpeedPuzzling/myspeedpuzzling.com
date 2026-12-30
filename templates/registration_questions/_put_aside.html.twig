@@ -1,0 +1,6 @@
+{# "Do not ask this any more", below the form of a question that is asked: `competition`, `question` (RegistrationQuestionAsked) #}
+<form method="post" class="mt-4" action="{{ path('put_registration_question_aside', {competitionId: competition.id, questionId: question.question.id}) }}" data-question-put-aside>
+    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\RegistrationQuestions\\AbstractRegistrationQuestionsController::CSRF_TOKEN_ID')) }}">
+    <button type="submit" class="btn btn-outline-secondary" name="aside" value="1">{{ 'registration_question.form.put_aside'|trans }}</button>
+    <p class="form-text">{{ 'registration_question.form.put_aside_help'|trans }}</p>
+</form>

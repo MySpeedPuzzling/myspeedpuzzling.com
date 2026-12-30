@@ -852,6 +852,14 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertSelectorExists('[data-registration-contact] a[href$="' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG . '"]');
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your registration with an organisation');
 
+        // In a pair the organisers put together, its name typed by somebody in it
+        $pair = Uuid::uuid7()->toString();
+        $connection->insert('competition_team', ['id' => $pair, 'round_id' => $round, 'name' => 'Team ' . self::PAYLOAD]);
+        $connection->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id, team_id) SELECT ?, id, ?, ? FROM competition_participant WHERE competition_id = ? AND player_id = ?', [Uuid::uuid7()->toString(), $round, $pair, $event, PlayerFixture::PLAYER_ADMIN]);
+        $browser->request('GET', '/en/my-registration/' . $event);
+        self::assertSelectorExists('[data-registration-question="pair_or_team"] .own-question-mates');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your registration in a pair');
+
         $connection->executeStatement("UPDATE competition SET registration_answers_until = '2026-10-13' WHERE id = ?", [$event]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $browser->request('GET', '/en/my-registration/' . $event);

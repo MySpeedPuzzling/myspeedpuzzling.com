@@ -515,8 +515,7 @@ be filled in". `RegistrationPhoneQuestion`, `Competition::$registrationPhoneQues
 
 ## Own questions
 
-An organiser adds questions of their own to the registration: a T-shirt size, a pair's or team's name, who comes along. **Organisers can add
-every kind but the two with names of others**: those are built for the people who register, but no organiser's page offers them yet (docs/TODO.md "Own questions in the registration").
+An organiser adds questions of their own to the registration: a T-shirt size, a pair's or team's name, who comes along.
 
 - **Kinds** (`RegistrationQuestionKind`): short text, long text, number, one of a list, several of a list, yes or no, people (names, up to
   the number the organiser says) and "Pair or team" (name of the pair or team and / or the names of the others). A preset (`RegistrationQuestionPreset`,
@@ -524,7 +523,7 @@ every kind but the two with names of others**: those are built for the people wh
 - **The organiser's pages:** "Your own questions" in the registration settings (`templates/registration_questions/`, controllers in
   `Controller/RegistrationQuestions`) lists them in their order, each with its counts (below).
   A question has a page of its own, new and to change: the words, an explanation, the kind (`RegistrationQuestionFormData::KINDS`: what the page
-  offers; a question of another kind has no page) with its list or highest number, who is asked where people choose their rounds, whether it has to be answered and "I don't know yet".
+  offers; "Pair or team" has its own, below) with its list, its highest number or how many people can be named, who is asked where people choose their rounds and there are at least two (with one everybody is in it; a question that is about it already shows the choice), whether it has to be answered and "I don't know yet".
   Everything there is saved at once and leads back to the list; a refused form answers 422 with what was typed. A question is deleted only when it is put aside:
   "No longer asked" stands under the list, its buttons send the one form below the settings (`own-question-order`), each to its own address.
 - **The list people choose from** (`_options.html.twig`, `option_list_controller.js`): a line for each option; "Change the order" swaps the × of every line for an
@@ -543,7 +542,22 @@ every kind but the two with names of others**: those are built for the people wh
 - **Ready-made questions** (`RegistrationQuestionIdea`): "Add a question" opens a list of what many events ask. One tap fills in the words, the kind and the list, in the language the
   organiser uses; everything can be changed before it is saved, and nothing but the question itself is kept. Never one about health, allergies, ID numbers
   or birth dates, also not hidden in a choice (lunch is a menu, never what somebody cannot eat). "T-shirt size" alone keeps no words: it asks everybody in their own language
-  (`RegistrationQuestionPreset`), so only its sizes can be changed. "Name of your team or partner" is a plain text until "Pair or team" has its page.
+  (`RegistrationQuestionPreset`), so only its sizes can be changed. 
+- **"Pair or team"** stands first in that list where people choose their rounds and one of them is for pairs or teams
+  (`AddPairOrTeamQuestionsController`): two ticks (who they puzzle with, the name), and the rounds. Each ticked round gets a question of its own
+  (`AddPairOrTeamQuestions`, all or none), a round never a second one - also while the first is no longer asked. Later the ticks change, never the round.
+  Everywhere else "Name of your team or partner" stands in the list, a plain text; never both.
+- **A named person may be a player's account** (`RegistrationNamedPerson`): picked from the suggestions, or only typed; without an account always typed.
+  The words are the answer, and nothing on the person's page says whether the account was kept (`RegistrationOwnQuestions::withAccounts()`: only when the search shows
+  that player by these very words, `SearchPlayers::namesToPick()`). **The account is never kept across a block, whoever made it, but the suggestions still offer somebody who blocked
+  the person, as every search here does: a block works one way, and leaving them out in this one field - or saying that the account was not kept - would tell of it.** Do not "repair" that.
+- **Somebody in a pair or team already** (`GetPersonsTeams`, `PersonsRegistrationQuestions::teamOf()`) is asked nothing any more: "Your registration" and the personal link show who is in it,
+  each free place ("Teammate 2: not known yet"), and that the organisers add somebody (a link only where they left an address, `OrganisersContactUrl::known()`). Where the
+  organiser asks for a name, **anybody in it changes the name** of the pair or team itself, not an answer of their own (`RegistrationOwnQuestions::renameTeam()`). It is written into
+  the answers of the others in it who wrote one too, so the sheet's column shows the newest. Nobody is told. Refused once when somebody else changed it meanwhile (the page says the name that is there now, a second save is on purpose), and for good once the round has
+  begun or the pair or team has a result (`PersonsTeam::$isNameOpen`): then it stands on boards. The last day for changes holds too. The name is public on the event's pages, and the field says so - also before they are put together, where "Only the organisers see your answers" stands above it. Whom they named before stays as it was.
+- **A named person hears nothing yet and cannot say "This is not me".** Until they can, the name is shown to whoever wrote it and to the organisers only: on no public page, in no e-mail,
+  no bell, not in the API (`NamedPuzzlersCanaryTest`).
 - **"See the form as people see it"** shows the questions with the template of the registration forms, every round ticked, without a form around them.
 - **The last day for changes** ("People can change their answers until") is a field of the settings, there once the event has a question. A settings page opened
   before that does not send it, and then the day stays as it is.
@@ -610,6 +624,7 @@ every kind but the two with names of others**: those are built for the people wh
   put aside switched off at first; a select that filters by "Answered", "Not known yet" and "Not answered yet" with counts, together with every
   other filter; and all of a person's answers in their panel. On a phone the cards say the answer the list is filtered by. A question that is not about
   somebody (none of its rounds) leaves the cell empty and counts them nowhere, as on their own page; nobody is waited for once the answers are deleted.
+  The column of a pair or team speaks to the organiser ("“Pairs”: wants to puzzle with", `RegistrationQuestionLabels::forOrganisers()`, the export too), not to the person ("Your pair in “Pairs”").
   **The organiser corrects an answer there** (change `answer`, `SheetAnswerValue`, `answer_values.js`): typed or chosen in the cell, several lines and several
   options in the person's panel, everywhere also by a paste. The rules of the person's own page, with two differences: the last day for changes does
   not bind the organiser, and a question that has to be answered may be left empty. "Not known yet" can be set and taken away where the question offers it.

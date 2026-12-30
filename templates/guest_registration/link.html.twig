@@ -41,7 +41,7 @@
             {% set phone_error = refused_action == 'person' and refusal starts with 'registration_phone.' %}
             {% if refusal and refused_action in ['rounds', 'answers'] and missing is not empty %}
                 {% set wrong = refused_action == 'answers' ? answers : own_questions %}
-                {{ include('_registration_mistakes.html.twig', {errors: missing, fields: wrong ? wrong.anchors : {}, labels: registration_question_labels(refused_action == 'answers' and answers ? answers.all : own_questions)}, with_context: false) }}
+                {{ include('_registration_mistakes.html.twig', {errors: missing, fields: wrong ? wrong.anchors : {}, own_parameters: refused_action == 'answers' and answers ? answers.all.errorParameters : {}, labels: registration_question_labels(refused_action == 'answers' and answers ? answers.all : own_questions)}, with_context: false) }}
             {% elseif refusal and not name_error and not phone_error %}
                 <div role="alert" data-guest-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: refusal|trans}, with_context = false) }}</div>
             {% endif %}
@@ -213,6 +213,7 @@
                             csrf_id: csrf_id,
                             hidden: {action: 'answers'},
                             contact_url: contact_url,
+                            known_contact_url: known_contact_url,
                             inside: true,
                             refused: refused_action == 'answers',
                         }, with_context: false) }}

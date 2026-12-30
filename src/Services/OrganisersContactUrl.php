@@ -24,6 +24,12 @@ readonly final class OrganisersContactUrl
 
     public function of(CompetitionEvent $competition): string
     {
+        return $this->known($competition) ?? $this->competitionDetailUrl->of($competition->id);
+    }
+
+    /** Null = the organisers left no address, only the event's page here */
+    public function known(CompetitionEvent $competition): null|string
+    {
         $series = $competition->seriesId !== null ? $this->getCompetitionSeries->byId($competition->seriesId) : null;
         $organization = $competition->organization ?? $series?->organization;
 
@@ -31,6 +37,6 @@ readonly final class OrganisersContactUrl
             return $this->urlGenerator->generate('organization_detail', ['slug' => $organization->slug]);
         }
 
-        return $competition->link ?? $series->link ?? $this->competitionDetailUrl->of($competition->id);
+        return $competition->link ?? $series?->link;
     }
 }

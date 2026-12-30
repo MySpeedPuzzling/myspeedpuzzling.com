@@ -1,6 +1,6 @@
 {% extends 'registration_questions/_layout.html.twig' %}
 
-{# "What do you want to ask?" (ChooseRegistrationQuestionController): `usual`, `more` (list<RegistrationQuestionIdea>), `too_many` (string|null) = why there is no room for one more #}
+{# "What do you want to ask?" (ChooseRegistrationQuestionController): `usual`, `more` (list<RegistrationQuestionIdea>), `asks_pairs_and_teams` (a pairs or teams round is not asked yet), `too_many` (string|null) = why there is no room for one more #}
 
 {% set page_title = 'registration_question.start.title'|trans %}
 
@@ -14,6 +14,7 @@
         {% if too_many is null %}
             <div class="mng-card mng-card--list">
                 <ul class="mng-list">
+                    {% if asks_pairs_and_teams %}{{ include('event_manage/_link_row.html.twig', {icon: 'bi-people', label: 'registration_question.kind.pair_or_team', value: 'registration_question.pair_or_team.use'|trans, unset: true, url: path('add_pair_or_team_questions', {competitionId: competition.id}), attr: 'data-question-pair-or-team'}, with_context: false) }}{% endif %}
                     {{ _self.ideas(usual, competition) }}
                     {{ include('event_manage/_link_row.html.twig', {icon: 'edit', label: 'registration_question.start.own', value: 'registration_question.start.own_help'|trans, unset: true, url: path('add_registration_question', {competitionId: competition.id}), attr: 'data-question-own'}, with_context: false) }}
                 </ul>

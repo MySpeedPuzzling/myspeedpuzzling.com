@@ -129,6 +129,7 @@ final class MyRegistrationController extends AbstractController
             'teams' => $this->getPersonsTeams->ofPlayer($competitionId, $profile->playerId),
             'answers' => $answers,
             'contact_url' => $this->organisersContactUrl->of($competition),
+            'known_contact_url' => $this->organisersContactUrl->known($competition),
             'errors' => $errors,
             'csrf_id' => self::CSRF_PREFIX . $competitionId,
         ], $errors !== [] ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);

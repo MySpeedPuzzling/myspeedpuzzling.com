@@ -1,0 +1,51 @@
+{#
+    Naming other puzzlers in a question of the organisers, for somebody signed in (named_puzzlers_controller.js): those named as pills,
+    one field below that suggests players while typing. What is sent are the lines, one for each name; without JavaScript they are
+    what stands here. The field has a name too: what was typed and not added is sent as well.
+
+    Nothing here says whether a name is kept with an account (registration.md "Own questions").
+
+    - field (RegistrationQuestionField), name, id, most (how many lines), note (null|string: below the field)
+#}
+{% set people = field.answer.people %}
+{% set most_name = constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::PERSON_NAME_MAX_LENGTH') %}
+{# A pair is one other person: nothing to count #}
+{% set is_pair = field.asked.question.kind.value == 'pair_or_team' and field.isPair %}
+{% set left = is_pair ? [''] : (1..max(1, field.asked.question.maxPeople))|map(count => 'registration_question.people.left'|trans({'%count%': count})) %}
+{% set is_full = people|length >= field.asked.question.maxPeople %}
+<div class="named-puzzlers"
+     data-controller="named-puzzlers"
+     data-action="change@window->named-puzzlers#changedOutside"
+     data-named-puzzlers-mine-url-value="{{ path('my_co_puzzlers') }}"
+     data-named-puzzlers-search-url-value="{{ path('player_search_autocomplete', {format: 'co-puzzler'}) }}"
+     data-named-puzzlers-me-value="{{ logged_user.profile.playerId|default('') }}"
+     data-named-puzzlers-most-value="{{ field.asked.question.maxPeople }}"
+     data-named-puzzlers-texts-value="{{ {remove: 'copuzzler_picker.remove'|trans, asWritten: 'registration_question.people.as_written'|trans, left: left}|json_encode }}">
+    <div class="named-puzzlers-lines">
+        {% for number in 1..most %}
+            <input type="text" class="form-control own-question-person{{ field.error ? ' is-invalid' }}" id="{{ id }}-person-{{ number }}" name="{{ name }}[people][{{ number }}]" value="{{ people[number - 1].name|default('') }}" maxlength="{{ most_name }}" autocomplete="off" placeholder="{{ 'registration_question.people.placeholder'|trans }}" aria-label="{{ 'registration_question.people.number'|trans({'%number%': number}) }}" data-named-puzzlers-target="line">
+            <input type="hidden" name="{{ name }}[players][{{ number }}]" value="{{ people[number - 1].playerId|default('') }}" data-named-puzzlers-target="player">
+        {% endfor %}
+    </div>
+    <div class="named-puzzlers-picker">
+        <div class="copuzzler-chips" data-named-puzzlers-target="chips">
+            {% for person in people %}
+                <span class="copuzzler-option named-puzzlers-chip"><span class="copuzzler-avatar copuzzler-avatar--icon" aria-hidden="true"><i class="bi bi-person"></i></span><span class="copuzzler-option__title">{{ person.name }}</span><button type="button" class="copuzzler-chip__remove" aria-label="{{ 'copuzzler_picker.remove'|trans({'%name%': person.name}) }}" data-action="named-puzzlers#remove"><i class="bi bi-x-lg" aria-hidden="true"></i></button></span>
+            {% endfor %}
+        </div>
+        <div data-named-puzzlers-target="adding"{{ is_full ? ' hidden' }}>
+            <input type="text" class="form-control{{ field.error ? ' is-invalid' }}" id="{{ id }}-search" name="{{ name }}[people][typed]" maxlength="{{ most_name }}" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="{{ 'registration_question.people.placeholder'|trans }}" aria-label="{{ 'registration_question.people.placeholder'|trans }}"{% if field.error %} aria-invalid="true"{% endif %} data-named-puzzlers-target="field" data-action="focus->named-puzzlers#open input->named-puzzlers#typed keydown.enter->named-puzzlers#enter">
+            <div data-named-puzzlers-target="known" hidden>
+                <div class="named-puzzlers-head">{{ 'registration_question.people.puzzled_with'|trans }}</div>
+                <div class="copuzzler-options" data-named-puzzlers-target="knownList"></div>
+            </div>
+            <div data-named-puzzlers-target="found" hidden>
+                <div class="named-puzzlers-head">{{ 'registration_question.people.others'|trans }}</div>
+                <div class="copuzzler-options" data-named-puzzlers-target="foundList"></div>
+            </div>
+            <div class="copuzzler-options named-puzzlers-written" data-named-puzzlers-target="written" hidden></div>
+        </div>
+    </div>
+    {% if note|default(null) %}<div class="form-text">{{ note }}</div>{% endif %}
+    <div class="form-text named-puzzlers-left" role="status" data-named-puzzlers-target="left">{{ is_full ? '' : left[field.asked.question.maxPeople - people|length - 1]|default('') }}</div>
+</div>

@@ -30,7 +30,7 @@
                     <fieldset class="field" aria-describedby="question-kind-help">
                         {{ form_label(form.kind) }}
                         {{ include('form/_help.html.twig', {words: 'registration_question.form.kind_help'|trans, id: 'question-kind-help'}, with_context: false) }}
-                        {{ form_widget(form.kind) }}
+                        {{ form_widget(form.kind, {choice_helps: {people: 'registration_question.form.people_help'|trans}}) }}
                         {{ form_errors(form.kind) }}
                         {% do form.kind.setRendered %}
                     </fieldset>
@@ -42,7 +42,8 @@
                 {% endif %}
             {% endif %}
                 {% if form.options is defined %}{{ include('registration_questions/_options.html.twig', {options: form.options, chosen: chosen, saved: options, preset: preset}, with_context: false) }}{% endif %}
-                {% if form.maxNumber is defined %}<div class="own-question-limit">{{ form_row(form.maxNumber) }}</div>{% endif %}
+                {% if form.maxPeople is defined %}<div class="own-question-people">{{ form_row(form.maxPeople) }}</div>{% endif %}
+                {% if form.maxNumber is defined %}<div class="own-question-limit">{{ form_row(form.maxNumber, {help: 'registration_question.form.max_number_help'|trans ~ (answers > 0 ? ' ' ~ 'registration_question.form.max_number_answers'|trans)}) }}</div>{% endif %}
             </div>
 
             {% if form.onlyChosenRounds is defined %}
@@ -88,11 +89,7 @@
         {{ form_end(form) }}
 
         {% if question and not question.question.isAside %}
-            <form method="post" class="mt-4" action="{{ path('put_registration_question_aside', {competitionId: competition.id, questionId: question.question.id}) }}" data-question-put-aside>
-                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\RegistrationQuestions\\AbstractRegistrationQuestionsController::CSRF_TOKEN_ID')) }}">
-                <button type="submit" class="btn btn-outline-secondary" name="aside" value="1">{{ 'registration_question.form.put_aside'|trans }}</button>
-                <p class="form-text">{{ 'registration_question.form.put_aside_help'|trans }}</p>
-            </form>
+            {{ include('registration_questions/_put_aside.html.twig', {competition: competition, question: question}, with_context: false) }}
         {% endif %}
     </div>
 {% endblock %}

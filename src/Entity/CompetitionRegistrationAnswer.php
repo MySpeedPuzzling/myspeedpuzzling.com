@@ -20,6 +20,7 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\RegistrationNamedPerson;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 
 /**
@@ -50,6 +51,9 @@ class CompetitionRegistrationAnswer
     #[OrderBy(['position' => 'ASC'])]
     public Collection $namedPuzzlers;
 
+    /**
+     * @param array<string, Player> $players the people named in the answer who have an account, by id
+     */
     public function __construct(
         #[Id]
         #[Immutable]
@@ -65,22 +69,27 @@ class CompetitionRegistrationAnswer
         public CompetitionParticipant $participant,
         RegistrationOwnAnswer $answer,
         DateTimeImmutable $answeredAt,
+        array $players = [],
     ) {
         $this->namedPuzzlers = new ArrayCollection();
-        $this->change($answer, $answeredAt);
+        $this->change($answer, $answeredAt, $players);
     }
 
-    public function change(RegistrationOwnAnswer $answer, DateTimeImmutable $at): void
+    /**
+     * @param array<string, Player> $players by id, those newly picked - whoever is named already is known
+     */
+    public function change(RegistrationOwnAnswer $answer, DateTimeImmutable $at, array $players = []): void
     {
         $this->text = $answer->text === '' ? null : $answer->text;
         $this->optionIds = $answer->optionIds;
         $this->answeredAt = $at;
 
-        if ($answer->people !== $this->answer()->people) {
+        if ($answer->namesTheSame($this->answer()) === false) {
+            $players += $this->namedPlayers();
             $this->namedPuzzlers->clear();
 
-            foreach ($answer->people as $position => $name) {
-                $this->namedPuzzlers->add(new CompetitionRegistrationNamedPuzzler(Uuid::uuid7(), $this, $position, $name));
+            foreach ($answer->people as $position => $person) {
+                $this->namedPuzzlers->add(new CompetitionRegistrationNamedPuzzler(Uuid::uuid7(), $this, $position, $person->name, $players[$person->playerId ?? ''] ?? null));
             }
         }
     }
@@ -88,21 +97,13 @@ class CompetitionRegistrationAnswer
     /** The same person goes on with another row of theirs at the event */
     public function copyTo(CompetitionParticipant $participant): self
     {
-        $copy = new self(Uuid::uuid7(), $this->question, $participant, $this->answer(), $this->answeredAt);
-        $copy->becomeSameAs($this);
-
-        return $copy;
+        return new self(Uuid::uuid7(), $this->question, $participant, $this->answer(), $this->answeredAt, $this->namedPlayers());
     }
 
     /** Written over: the row it stands on is somebody else's from now on */
     public function becomeSameAs(self $other): void
     {
-        $this->change($other->answer(), $other->answeredAt);
-        $players = array_values($other->namedPuzzlers->map(static fn (CompetitionRegistrationNamedPuzzler $named): null|Player => $named->player)->toArray());
-
-        foreach (array_values($this->namedPuzzlers->toArray()) as $position => $named) {
-            $named->link($players[$position]);
-        }
+        $this->change($other->answer(), $other->answeredAt, $other->namedPlayers());
     }
 
     public function answer(): RegistrationOwnAnswer
@@ -110,9 +111,25 @@ class CompetitionRegistrationAnswer
         $answer = new RegistrationOwnAnswer(
             $this->text ?? '',
             $this->optionIds,
-            array_values($this->namedPuzzlers->map(static fn (CompetitionRegistrationNamedPuzzler $named): string => $named->name)->toArray()),
+            array_values($this->namedPuzzlers->map(static fn (CompetitionRegistrationNamedPuzzler $named): RegistrationNamedPerson => new RegistrationNamedPerson($named->name, $named->player?->id->toString()))->toArray()),
         );
 
         return $answer->isOpen() ? new RegistrationOwnAnswer(isNotKnownYet: true) : $answer;
+    }
+
+    /**
+     * @return array<string, Player> by id
+     */
+    private function namedPlayers(): array
+    {
+        $players = [];
+
+        foreach ($this->namedPuzzlers as $named) {
+            if ($named->player !== null) {
+                $players[$named->player->id->toString()] = $named->player;
+            }
+        }
+
+        return $players;
     }
 }

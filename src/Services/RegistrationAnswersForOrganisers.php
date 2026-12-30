@@ -65,7 +65,7 @@ SQL,
             questions: array_values(array_map(
                 fn (RegistrationQuestionAsked $one): ParticipantsSheetQuestion => new ParticipantsSheetQuestion(
                     $one->question->id,
-                    $this->labels->of($one),
+                    $this->labels->forOrganisers($one),
                     $one->question->isAside,
                     $waitsForAnswers && $one->question->isAside === false ? self::edit($one->question->kind) : null,
                     self::maxLength($one->question->kind),

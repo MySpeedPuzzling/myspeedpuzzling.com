@@ -88,7 +88,7 @@ SELECT c.id, c.capacity AS capacity, (
     SELECT COUNT(*) FROM competition_participant cp WHERE cp.competition_id = c.id AND {$going}
 ) AS taken
 FROM competition c
-WHERE c.id = :competitionId AND c.registration_managed AND NOT c.registration_by_round
+WHERE c.id = :competitionId AND c.registration_managed
 SQL,
                 ['competitionId' => $competitionId],
             ),

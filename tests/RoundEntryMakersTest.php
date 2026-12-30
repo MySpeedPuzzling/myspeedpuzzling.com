@@ -17,9 +17,16 @@ final class RoundEntryMakersTest extends TestCase
     /** The rounds go with it, or it is told another way: RoundRegistrations::roundIsGoing() */
     private const array WHOLE_ROUNDS = ['ConvertCompetitionToSeriesHandler.php', 'DeleteCompetitionHandler.php', 'DeleteCompetitionRoundHandler.php', 'DeleteCompetitionSeriesHandler.php'];
 
+    /**
+     * It brings back the entries together with the registrations, waits and spots they had, row by row, or nothing at all when a
+     * spot is somebody else's by now. Told, RoundRegistrations would work these rows out anew. That every row of the event is as it
+     * was, other people's too: ApprovalUndoTest::testEverythingIsAsItWas()
+     */
+    private const array BROUGHT_BACK = ['ApprovalUndo.php'];
+
     public function testEveryMakerOfAnEntryTellsTheRegistrations(): void
     {
-        $makers = $this->told('/new CompetitionParticipantRound\(|->handOverTo\((?!\$newHolder)/', '/->entries(?:Made|Changed)\(/');
+        $makers = array_diff_key($this->told('/new CompetitionParticipantRound\(|->handOverTo\((?!\$newHolder)/', '/->entries(?:Made|Changed)\(/'), array_flip(self::BROUGHT_BACK));
 
         self::assertNotEmpty($makers);
 
@@ -31,7 +38,7 @@ final class RoundEntryMakersTest extends TestCase
 
     public function testEverybodyWhoRemovesAnEntryTellsTheRegistrations(): void
     {
-        $removers = array_diff_key($this->told('/articipantRoundRepository->delete\(|->handOverTo\((?!\$newHolder)|DELETE FROM competition_participant_round\b/', '/->entries(?:Removed|Changed)\(/'), array_flip(self::WHOLE_ROUNDS));
+        $removers = array_diff_key($this->told('/articipantRoundRepository->delete\(|->handOverTo\((?!\$newHolder)|DELETE FROM competition_participant_round\b/', '/->entries(?:Removed|Changed)\(/'), array_flip([...self::WHOLE_ROUNDS, ...self::BROUGHT_BACK]));
 
         self::assertNotEmpty($removers);
 

@@ -501,7 +501,7 @@ changed, and from what.
   never in the answer to the page), and the undo names that step (`undoes: {changeset, group}`). `ApprovalUndo` brings back exactly
   that: rows, places with table and division, rounds and payments, the sender of a waiting time, the phone number and answers that went
   along (as they are by now), and the request waits again. **Or nothing:** a result, a payment, a round or a link changed since, or a
-  free spot that is somebody else's by now, is the usual "changed meanwhile". No receipt (90 days, another event's, a page from
+  free spot (of a round or of the whole event) that is somebody else's by now, is the usual "changed meanwhile". No receipt (90 days, another event's, a page from
   before) → only the link is taken back, and a warning says that the place stays (`place_not_moved_back`). An approval and its undo each go in a change set
   of their own (`alone` in `sheet_changes.js`). What does not come back: bells that went out; after a dispute the phone number
   and answers of the person who was linked before. Online events: as before (`docs/TODO.md`).

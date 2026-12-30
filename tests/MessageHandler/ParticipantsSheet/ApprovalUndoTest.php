@@ -93,6 +93,27 @@ final class ApprovalUndoTest extends KernelTestCase
         yield 'taken out of the round' => ["DELETE FROM competition_participant_round WHERE id = '{$entry}'"];
         yield 'linked again since' => ["UPDATE competition_participant SET connected_at = '2026-10-14 12:30:00' WHERE id = '{$ben}'"];
         yield 'the free spot is somebody else\'s' => [self::somebodyTakesTheSpot()];
+        yield 'the event\'s free spot is somebody else\'s' => [self::somebodyTakesTheEventsSpot()];
+    }
+
+    /**
+     * The event has a limit of its own beside those of its rounds, and it is full again
+     */
+    private static function somebodyTakesTheEventsSpot(): string
+    {
+        $event = Cup::COMPETITION_RESULTS_CUP;
+
+        return <<<SQL
+WITH somebody AS (
+    INSERT INTO competition_participant (id, competition_id, name, source, registration_status)
+    VALUES (gen_random_uuid(), '{$event}', 'Somebody New', 'self_joined', 'reserved')
+    RETURNING competition_id
+)
+UPDATE competition SET capacity = 1 + (
+    SELECT COUNT(*) FROM competition_participant person WHERE person.competition_id = competition.id AND person.deleted_at IS NULL
+)
+WHERE id IN (SELECT competition_id FROM somebody)
+SQL;
     }
 
     /**

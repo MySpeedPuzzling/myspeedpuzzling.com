@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { boxWithRoom, isTextField, keepDelta, keptFieldOf, keyboardOverlap, listEnd, OWN_SCROLLER, roomInUse, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
+import { boxWithRoom, boxWithWords, isTextField, keepDelta, keptFieldOf, keyboardOverlap, listEnd, OWN_SCROLLER, roomInUse, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
 import { fitList, LIST_AT_MOST, listsFillTheScreen, roomBesideHelp, WINDOW_FIELDS } from '../list_end.js';
 import { closeList, giveCloseButton, nameInField, takeCloseButton, wordsAbove } from '../list_words.js';
 import { scrollBehavior } from '../reduced_motion.js';
@@ -298,7 +298,7 @@ export default class extends Controller {
 
             const visibleTop = visibleClientTop(this.viewport, window.scrollY);
             const delta = keepDelta(
-                kept.field.getBoundingClientRect(),
+                kept.onlyAtPageEnd ? boxWithWords(kept.field) : kept.field.getBoundingClientRect(),
                 kept.submit ? kept.submit.getBoundingClientRect() : null,
                 visibleTop,
                 visibleTop + this.viewport.height,

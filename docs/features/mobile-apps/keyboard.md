@@ -399,7 +399,9 @@ form's button; what stands on the keyboard by itself (a docked bar, a conversati
 the page ends soon after the field, it stayed under the keyboard and could not be scrolled up by hand. Measured in the app (iPhone 17 Pro
 simulator): "Add to the puzzle database" ended its last field at 488 of the 343 px that are left, "Only a puzzle" its barcode at 568 of
 369. Such a page gets the composers' spacer now (`ensureRoom()`), and the field ends 8 px above the bar (`onlyAtPageEnd` of `keptFieldOf()`,
-`pageEnd()`). Where the page is long enough nothing is moved: WebKit does it, and two scrolls would be two moves. Only the field comes up,
+`pageEnd()`). The sentence under the field, its help
+or what is wrong with it, comes up in the same move (`boxWithWords()`, by the field's `aria-describedby`): the bar cut it in half.
+Where the page is long enough nothing is moved: WebKit does it, and two scrolls would be two moves. Field and sentence come up,
 its form's button with it only by the class `keyboard-keep`. Not in a window, a `<dialog>`, a fixed bar or a picker; not on Android.
 Tests: `NativeKeyboardKeepScriptTest` (`last-field`).
 

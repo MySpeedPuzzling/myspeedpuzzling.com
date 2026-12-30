@@ -76,6 +76,20 @@ export function boxWithRoom(field) {
 }
 
 /**
+ * The box of a field with what is said under it: its help or, after a refusal, what is wrong with it (`aria-describedby`,
+ * templates/form/_help.html.twig, _error.html.twig). The accessory bar cut that sentence in half
+ */
+export function boxWithWords(field) {
+    const { top, bottom } = field.getBoundingClientRect();
+    const ends = (field.getAttribute('aria-describedby') || '').split(/\s+/)
+        .map((id) => (id === '' ? null : field.ownerDocument.getElementById(id))?.getBoundingClientRect())
+        .filter((words) => words && words.bottom > words.top)
+        .map((words) => words.bottom);
+
+    return { top, bottom: Math.max(bottom, ...ends) };
+}
+
+/**
  * The focused field of a kept form: {field, submit} (submit = the form's first visible submit button, or null), else
  * null. In any other form a field is kept too, by itself. A text of several lines: WebKit brings up only the caret's line,
  * the field's lower edge stayed under the accessory bar ("Additional info" of a result). A field of one line: WebKit brings

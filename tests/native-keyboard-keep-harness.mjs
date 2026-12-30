@@ -650,6 +650,19 @@ if (input.scenario === 'composer') {
     };
     placed['other-field'] = [880, 928];
     facts.last = await at('other-field', END);
+    // With the sentence under it; one that is not shown has no place
+    const words = window.document.createElement('div');
+    words.id = 'other-field_error1';
+    window.document.body.append(words);
+    window.document.getElementById('other-field').setAttribute('aria-describedby', 'other-field_help other-field_error1');
+    facts.wordsNotShown = await at('other-field', END);
+    placed['other-field_error1'] = [932, 953];
+    facts.words = await at('other-field', END);
+    // Words longer than what is left: the field's top stays in sight
+    placed['other-field'] = [640, 688];
+    placed['other-field_error1'] = [692, 995];
+    facts.longWords = await at('other-field', END);
+    window.document.getElementById('other-field').removeAttribute('aria-describedby');
     // Higher up the page is long enough: WebKit does it
     placed['other-field'] = [500, 548];
     facts.higher = await at('other-field', 100);

@@ -277,6 +277,12 @@ final class NativeKeyboardKeepScriptTest extends TestCase
 
         // At 555-603 of the screen, 362 px are left: its end to 8 px above the bar
         self::assertSame(['scrolls' => [249], 'bottom' => 354, 'room' => 313, 'glides' => [325], 'roomAfter' => null], $facts['last'], 'one move up, one glide back to the end of the page');
+        self::assertSame($facts['last'], $facts['wordsNotShown'], 'a sentence that is not shown takes no room');
+        self::assertIsArray($facts['words']);
+        self::assertSame([[274], 329], [$facts['words']['scrolls'], $facts['words']['bottom']], 'the sentence under it (21 px, 4 px below) comes up with it, in the same move');
+        self::assertIsArray($facts['longWords']);
+        self::assertSame([[307], 56], [$facts['longWords']['scrolls'], $facts['longWords']['bottom']], 'words longer than what is left: up only until the top of the field reaches the top');
+
         self::assertIsArray($facts['higher']);
         self::assertSame([[], null], [$facts['higher']['scrolls'], $facts['higher']['room']], 'the page goes on below: WebKit brings the field up');
 

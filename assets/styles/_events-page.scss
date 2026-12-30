@@ -319,20 +319,46 @@
     color: $ev-muted;
 }
 
-// "6 looking for a partner" and "Your registration" under one of the viewer's events: above the name's stretched link, else a
-// tap opens the event. 24 px high to a finger, the words where they were
+// "Your registration" and "6 looking for a partner" under one of the viewer's events. Two of them under each other stand as far
+// apart as a finger needs; a mouse needs no more than the lines
+.ev-your-links {
+    --ev-link-line: 1.125rem;
+    --ev-link-hit: 44px;
+    --ev-link-above: .5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--ev-link-hit) - var(--ev-link-line)) .75rem;
+    margin-top: .25rem;
+
+    :where(html.platform-android) & {
+        --ev-link-hit: 48px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        --ev-link-hit: 24px;
+        --ev-link-above: .1875rem;
+    }
+}
+
+// Above the name's stretched link, else a tap opens the event. The words stand where they are, the room for the finger grows
+// down, over the card's edge, and only as far up as the line above, never to the name
 .ev-your-partners {
     position: relative;
     z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: .3125rem;
-    margin: .0625rem .75rem -.1875rem 0;
-    padding: .1875rem 0;
     color: $primary-ink;
     font-size: .75rem;
     font-weight: 500;
+    line-height: var(--ev-link-line);
     text-decoration: none;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: calc(-1 * var(--ev-link-above)) 0 calc(var(--ev-link-line) + var(--ev-link-above) - var(--ev-link-hit));
+    }
 
     &:hover {
         text-decoration: underline;

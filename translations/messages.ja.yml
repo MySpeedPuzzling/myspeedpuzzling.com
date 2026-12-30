@@ -6231,6 +6231,11 @@ registration_question:
         too_many_people: "ここに入力できる人数を超えています。"
         person_name_too_long: "長すぎる名前があります。"
 
+leave_part:
+    title: "別の部分がまだ保存されていません"
+    text: "「%part%」の変更は失われます。"
+    save: "それ以外を保存"
+
 registration_answers:
     title: "あなたの回答"
     still_open: "{1}未回答1件|[0,Inf[未回答%count%件"

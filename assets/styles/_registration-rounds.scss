@@ -641,6 +641,8 @@ html.native-keyboard-up .rr-bar-ground::before {
         display: inline-flex;
         align-items: center;
         gap: .5rem;
+        // Two lines on a small phone fill the 44 px
+        padding-top: .5rem;
         min-height: 44px;
         font-weight: 500;
         color: $text-soft;

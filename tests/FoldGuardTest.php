@@ -33,6 +33,7 @@ final class FoldGuardTest extends TestCase
         '_event_registration_card.html.twig' => [1, self::FORM],
         '_event_registration_rounds.html.twig' => [1, self::FORM],
         '_footer.html.twig' => [1, self::ROW],
+        '_registration_question.html.twig' => [2, self::FORM],
         'competition_toolkit/_card_participant_links.html.twig' => [1, self::FORM],
         'competition_toolkit/_tool.html.twig' => [1, self::ROW],
         'competition_toolkit/divisions.html.twig' => [1, self::FORM],

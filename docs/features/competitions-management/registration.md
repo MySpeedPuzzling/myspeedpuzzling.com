@@ -565,6 +565,8 @@ anything** (docs/TODO.md "Own questions in the registration").
   answers, until when these can be changed and whom to write to (`OrganisersContactUrl`: the organisation's page, also of the series, else the event's or the series' own address, else the event's page here). Always there, also after the
   last day. Without an account the personal link is that page, the answers a fold on it that stands open while something is not answered. The registration card, "Your events" and the e-mails lead
   there where the organiser asks questions of their own; other events look as before. Never cached.
+  Typed answers are never lost without a word: leaving asks "Leave without saving?", and on the personal link, where every part has a Save of its own,
+  saving one part asks before it loses what is typed in another (`docs/design-system/windows.md` "Leaving with something not saved").
 - **The answers on it:** what is still open first, then what they answered. The page sends along what it showed (`had_own`), and only what differs is
   written. A question still open holds nothing back. After the last day the same as plain lines, always what is kept; nothing once they are deleted. The card
   counts what is open while it can be answered.

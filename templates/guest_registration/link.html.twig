@@ -158,11 +158,12 @@
                     {# Without a round nothing of the registration is left - unless one of theirs is over. Also asked of somebody
                        whose payment waits for a round: giving it up ends it too #}
                     {% set ends = (choice.mine is not empty or paid_ahead) and not choice.hasRoundsOver %}
-                    {% embed '_fold.html.twig' with {fold: {title: ('round_registration.card.' ~ (choice.mine is empty ? 'choose' : (choice.canAdd(is_open) ? 'add_or_change' : 'change')))|trans, id: 'change-rounds', open: refused_action == 'rounds' or asks_for_more or choice.mine is empty, wide: true, test_id: 'guest-change-rounds'}} %}{% block body %}
+                    {% set rounds_title = ('round_registration.card.' ~ (choice.mine is empty ? 'choose' : (choice.canAdd(is_open) ? 'add_or_change' : 'change')))|trans %}
+                    {% embed '_fold.html.twig' with {fold: {title: rounds_title, id: 'change-rounds', open: refused_action == 'rounds' or asks_for_more or choice.mine is empty, wide: true, test_id: 'guest-change-rounds'}} %}{% block body %}
                         {# Rounds the e-mail's link ticked are no change of theirs: it counts from the first touch #}
                         {% import '_leave_question.html.twig' as leave_question %}
                         <div {{ leave_question.guard(true, refused_action == 'rounds') }}>
-                        <form method="post" action="{{ form_url }}"{% if own_questions %} novalidate{% endif %}
+                        <form method="post" action="{{ form_url }}" data-saves-part{% if own_questions %} novalidate{% endif %}
 
                               data-controller="round-choice"
                               data-action="change->round-choice#update"
@@ -195,7 +196,7 @@
                                 <button type="submit" class="btn btn-primary" data-round-choice-target="submit">{{ 'round_registration.page.save'|trans }}</button>
                             </div>
                         </form>
-                        {{ leave_question.window() }}
+                        {{ leave_question.window(part: rounds_title) }}
                         </div>
                     {% endblock %}{% endembed %}
                 {% endif %}
@@ -208,11 +209,15 @@
                             hidden: {action: 'answers'},
                             contact_url: contact_url,
                             inside: true,
+                            refused: refused_action == 'answers',
                         }, with_context: false) }}
                     {% endblock %}{% endembed %}
                 {% endif %}
-                {% embed '_fold.html.twig' with {fold: {title: ('guest_registration.link.change_person' ~ (has_phone ? '_phone'))|trans, open: refused_action == 'person', wide: true, test_id: 'guest-change-person'}} %}{% block body %}
-                    <form method="post" action="{{ form_url }}">
+                {% set person_title = ('guest_registration.link.change_person' ~ (has_phone ? '_phone'))|trans %}
+                {% embed '_fold.html.twig' with {fold: {title: person_title, open: refused_action == 'person', wide: true, test_id: 'guest-change-person'}} %}{% block body %}
+                    {% import '_leave_question.html.twig' as leave_question %}
+                    <div {{ leave_question.guard(true, refused_action == 'person') }}>
+                    <form method="post" action="{{ form_url }}" data-saves-part>
                         <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
                         <input type="hidden" name="action" value="person">
                         <input type="hidden" name="had_name" value="{{ person.had_name }}">
@@ -233,6 +238,8 @@
                         </div>
                         <button type="submit" class="btn btn-primary">{{ 'round_registration.page.save'|trans }}</button>
                     </form>
+                    {{ leave_question.window(part: person_title) }}
+                    </div>
                 {% endblock %}{% endembed %}
                 {% if view.claimToken %}
                     {% embed '_fold.html.twig' with {fold: {title: 'guest_registration.connect.title'|trans, open: false, wide: true, test_id: 'guest-change-connect'}} %}{% block body %}

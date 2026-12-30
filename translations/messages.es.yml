@@ -6242,6 +6242,11 @@ registration_question:
         too_many_people: "Son más personas de las que se pueden nombrar aquí."
         person_name_too_long: "Uno de los nombres es demasiado largo."
 
+leave_part:
+    title: "Otra parte aún no está guardada"
+    text: "Se perderían tus cambios en «%part%»."
+    save: "Guardar sin ellos"
+
 registration_answers:
     title: "Tus respuestas"
     still_open: "{1}1 sin responder|[0,Inf[%count% sin responder"

@@ -6802,6 +6802,11 @@ registration_question:
         too_many_people: "That is more people than you can name here."
         person_name_too_long: "One of the names is too long."
 
+leave_part:
+    title: "Another part is not saved yet"
+    text: "Your changes in “%part%” would be lost."
+    save: "Save without them"
+
 registration_answers:
     title: "Your answers"
     still_open: "{1}1 still open|[0,Inf[%count% still open"

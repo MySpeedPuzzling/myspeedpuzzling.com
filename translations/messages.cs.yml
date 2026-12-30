@@ -6321,6 +6321,11 @@ registration_question:
         too_many_people: "Tolik lidí tu uvést nejde."
         person_name_too_long: "Jedno ze jmen je moc dlouhé."
 
+leave_part:
+    title: "Jiná část ještě není uložená"
+    text: "Změny v části „%part%“ by se ztratily."
+    save: "Uložit bez nich"
+
 registration_answers:
     title: "Tvoje odpovědi"
     still_open: "{1}1 čeká na odpověď|[2,4]%count% čekají na odpověď|[0,Inf[%count% čeká na odpověď"

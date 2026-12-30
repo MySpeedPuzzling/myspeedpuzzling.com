@@ -6,6 +6,7 @@
     - action (url), csrf_id, hidden (name => value): of the form
     - contact_url: where the organisers can be written to (OrganisersContactUrl)
     - inside (bool): it stands in a fold - no cards
+    - refused (null|bool): on a page with several forms, whether this one came back
 #}
 {% set is_inside = inside|default(false) %}
 {% macro lines(form) %}
@@ -23,7 +24,9 @@
 {% endmacro %}
 {% if answers.canChange %}
     <p>{{ answers.lastDay ? 'registration_answers.until_day'|trans({'%date%': answers.lastDay|events_date('yMMMMd')}) : 'registration_answers.until_event'|trans }} {{ 'registration_answers.who_sees_them'|trans }}</p>
-    <form method="post" action="{{ action }}" novalidate>
+    {% import '_leave_question.html.twig' as leave_question %}
+    <div {{ leave_question.guard(true, refused ?? null) }}>
+    <form method="post" action="{{ action }}" data-saves-part novalidate>
         <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
         {% for name, value in hidden|default({}) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
         {% for part, form in {open: answers.open, answered: answers.answered} %}
@@ -38,6 +41,8 @@
         {% endfor %}
         {{ include('form/_end.html.twig', {main: 'registration_answers.save'|trans}, with_context: false) }}
     </form>
+    {{ leave_question.window(part: 'registration_answers.title'|trans) }}
+    </div>
 {% else %}
     {% set write %}<a href="{{ contact_url }}" class="link-underline text-reset"{% if contact_url starts with 'http' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'registration_answers.write_to_organisers'|trans }}</a>{% endset %}
     <p>{{ answers.lastDay ? 'registration_answers.closed_day'|trans({'%date%': answers.lastDay|events_date('yMMMMd')}) : 'registration_answers.closed_event'|trans }} {{ 'registration_answers.closed_then'|trans|e|replace({'%write%': write})|raw }}</p>

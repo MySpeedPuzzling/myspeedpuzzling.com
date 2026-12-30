@@ -239,7 +239,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
     public function testOneTapLeadsToWhatIsStillOpenAndAfterTheLastDayToTheOrganisers(): void
     {
         $this->settings();
-        $partner = $this->ask(Kind::ShortText, new Draft('Who do you puzzle with?', isRequired: true));
+        $partner = $this->ask(Kind::ShortText, new Draft('Who do you puzzle with?', help: 'A first name is enough.', isRequired: true));
         $food = $this->ask(Kind::ShortText, new Draft('Anything you cannot eat?'));
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $this->post(self::JOIN, $this->browser->request('GET', self::JOIN)->filter(self::CONFIRM), ['self_join' => '1', 'own' => [$partner => ['asked' => '1', 'unknown' => '1']]]);
@@ -247,11 +247,12 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertSame(1, preg_match('~href="[^"]*(/en/my-registration/[^"]+)"~', $this->newestMail(), $mailed));
         $this->database()->executeStatement("UPDATE competition_participant SET registration_status = 'waitlisted' WHERE competition_id = ? AND player_id = ?", [self::EVENT, PlayerFixture::PLAYER_ADMIN]);
 
-        foreach (['web' => NativeChromeTest::WEB, 'ios' => NativeChromeTest::ios(), 'android' => NativeChromeTest::android()] as $where => $userAgent) {
+        foreach (['web' => NativeChromeTest::WEB, 'ios' => NativeChromeTest::ios('leave-guard'), 'android' => NativeChromeTest::android('leave-guard')] as $where => $userAgent) {
             $this->browser->setServerParameter('HTTP_USER_AGENT', $userAgent);
             $card = $this->browser->request('GET', '/en/events')->filter('.ev-your-event:has([data-your-registration])');
             self::assertCount(1, $card, $where);
             self::assertSame('On the waitlist', $card->filter('.ev-mark-waiting')->text(), $where);
+            self::assertStringNotContainsString('·', $card->filter('.ev-your-meta')->text(), $where);
 
             foreach ([$mailed[1], (string) $card->filter('[data-your-registration]')->attr('href')] as $address) {
                 $page = $this->browser->request('GET', $address);
@@ -259,6 +260,9 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
                 self::assertCount(1, $page->filter("[data-own-answers=\"open\"] input[name=\"own[$partner][text]\"]"), $where);
                 self::assertNotNull($page->filter("[name=\"own[$partner][unknown]\"]")->attr('checked'), $where);
                 self::assertCount(1, $page->filter('.rr-page button[type="submit"]'), $where);
+                self::assertStringContainsString('13 Dec', $page->filter('.page-head-facts')->text(), "$where: when it is");
+                self::assertCount(1, $page->filter('[data-controller~="leave-question"] form [name^="own["][type="text"]')->first(), "$where: \"Add or change rounds\" asks before typed answers are lost");
+                self::assertCount($where === 'web' ? 0 : 1, $page->filter('[data-controller~="leave-question"][data-controller~="native-leave-guard"]'), "$where: the Back of the app asks too");
             }
         }
 
@@ -267,6 +271,8 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertCount(1, $page->filter("[data-registration-mistakes=\"1\"] a[href=\"#own-$partner\"]"));
         self::assertInputValueSame("own[$food][text]", 'No nuts');
+        self::assertSelectorTextSame("#own-$partner-help", 'A first name is enough.', 'The organiser\'s words stay beside the error');
+        self::assertSame("own-$partner-error own-$partner-help", $page->filter("[name=\"own[$partner][text]\"]")->attr('aria-describedby'));
         self::assertSame(1, $this->rows('competition_registration_answer'), 'A refused form changes nothing');
 
         // The event's name is a link over the whole card: under it a tap on this one would open the event
@@ -364,6 +370,16 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         $answers = '[data-testid="guest-change-answers"]';
         $crawler = $this->browser->request('GET', $link[0]);
         self::assertSame(0, $this->idsThatStandTwice($crawler));
+
+        // Every part has a Save of its own, and each loads the page anew: it asks before it loses what is typed in another
+        self::assertSame(['Add or change rounds', 'Your answers', 'Change my name or country'], $crawler->filter('form[data-saves-part]')->each(static function (Crawler $form): string {
+            self::assertCount(1, $guard = $form->closest('[data-controller~="leave-question"]') ?? new Crawler());
+            $fold = trim((string) $form->closest('details')?->filter('.fold-title')->text());
+            self::assertStringContainsString('Your changes in “' . $fold . '” would be lost.', $guard->html());
+
+            return $fold;
+        }));
+        self::assertCount(0, $crawler->filter('form[data-saves-part] [name="action"][value="cancel"]'), 'Ending the registration has words of its own');
         $crawler = $this->browser->submit($crawler->filter($answers . ' form')->form(), ["own[$size][text]" => '']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists($answers . "[open] #own-{$size}[aria-invalid=\"true\"]");
@@ -405,7 +421,8 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
 
     private function idsThatStandTwice(Crawler $page): int
     {
-        $ids = $page->filter('main [id]')->each(static fn (Crawler $one): string => (string) $one->attr('id'));
+        // What a <template> holds is not in the page
+        $ids = $page->filter('main [id]')->reduce(static fn (Crawler $one): bool => $one->closest('template') === null)->each(static fn (Crawler $one): string => (string) $one->attr('id'));
 
         return count($ids) - count(array_unique($ids));
     }

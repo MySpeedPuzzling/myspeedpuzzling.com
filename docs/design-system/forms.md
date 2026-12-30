@@ -156,7 +156,8 @@ once in `app.js`; what is shown and how: `assets/first_wrong_field.js`). After e
   the focus going to another field or the keyboard opening ends it at once (`holdInPlace()` in `assets/keep_place.js`; while
   it holds, `holdStill()` next to it does not).
 - With a mouse the focus goes into the field, with a finger around it: the keyboard would cover the other mistakes. It is given once; where a
-  page has given it itself (`autofocus`), it stays there.
+  page has given it itself (`autofocus`), it stays there. Who tapped another field before the script's turn keeps it: neither the focus nor
+  the page moves.
 - Nothing happens while somebody types, on a page that is only opened, or on Back.
 - A script that refuses by itself calls `showThisField()`, or `moveIntoSight()` for what is no field. Never a `scrollIntoView` of its own.
 - A form with `data-turbo="false"` is heard of by the line at its end only (`form/_end.html.twig`), so it needs that line.

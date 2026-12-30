@@ -114,6 +114,11 @@ async function held(above, under = '') {
 
 const inWindow = (inside, id = 'modal-frame') => `<main>${wrong('under', 10)}</main><div class="modal" id="window"><turbo-frame id="${id}">${form(inside)}</turbo-frame></div>`;
 
+// Somebody is in this field: a tap or Tab, then the focus
+const goInto = (id, by = new window.Event('pointerdown', { bubbles: true })) => { byId(id).dispatchEvent(by); byId(id).focus(); };
+const tab = () => new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true });
+const other = '<div class="field" data-y="150"><input id="other"></div>';
+
 const scenarios = {
     async 'a page: the topmost mistake as it is seen, not the first in the code'() {
         await open(onPage(fine));
@@ -274,6 +279,80 @@ const scenarios = {
         await settle();
         assert.deepEqual([moved, given], [['about'], ['about']]);
     },
+    async 'whoever is in another field before the script has its turn keeps it: nothing moves'() {
+        for (const by of [undefined, tab()]) {
+            await open(onPage(fine));
+            sent();
+            document.body.innerHTML = onPage(other + wrong('high', 900));
+            tell(document, 'turbo:render');
+            window.scrollTo(0, 0);
+            goInto('other', by);
+            await settle();
+            assert.deepEqual([moved, given, document.activeElement.id, pageAt], [[], ['other'], 'other', 0]);
+        }
+    },
+    async 'in another field between the page that moved and the focus: it keeps the focus'() {
+        await open(onPage(fine));
+        sent();
+        document.body.innerHTML = onPage(other + wrong('high', 900));
+        tell(document, 'turbo:render');
+        window.scrollTo(0, 0);
+
+        for (let ms = 0; ms < 100 && moved.length === 0; ms++) {
+            await clock.advance(1);
+        }
+
+        assert.deepEqual([moved, given], [['high-place'], []], 'the first of the two frames');
+        const at = pageAt;
+        goInto('other');
+        await settle();
+        assert.deepEqual([moved, given, document.activeElement.id, pageAt], [['high-place'], ['other'], 'other', at]);
+    },
+    async 'in another field of a window or of what a stream brought: the same'() {
+        await open(inWindow(fine));
+        sent({ frame: 'modal-frame' });
+        const detail = { render: (current, next) => { current.innerHTML = next; } };
+        tell(byId('modal-frame'), 'turbo:before-frame-render', detail);
+        detail.render(byId('modal-frame'), form(other + wrong('high', 900)));
+        await settle();
+        moved = [];
+        goInto('other');
+        tell(byId('modal-frame'), 'turbo:frame-render');
+        tell(byId('modal-frame'), 'turbo:frame-load');
+        await settle();
+        assert.deepEqual([moved, given], [[], ['other']], 'a window');
+
+        await open(onPage(fine));
+        sent({ contentType: 'text/vnd.turbo-stream.html' });
+        const stream = { render: async () => { byId('form').innerHTML = other + wrong('high', 900); } };
+        tell(document.body, 'turbo:before-stream-render', stream);
+        await stream.render();
+        goInto('other');
+        await settle();
+        assert.deepEqual([moved, given], [[], ['other']], 'a stream');
+    },
+    async 'a focus nobody asked for since is no choice: the mistake gets it as ever'() {
+        await open(onPage(other));
+        sent();
+        // Still on the old page, then Turbo gives the focus back to the field of the same id
+        goInto('other');
+        given = [];
+        document.body.innerHTML = onPage(other + wrong('high', 900));
+        tell(document, 'turbo:render');
+        window.scrollTo(0, 0);
+        byId('other').focus();
+        await settle();
+        assert.deepEqual([moved, given], [['high-place'], ['other', 'high']], 'given back');
+
+        await open(onPage(fine));
+        sent();
+        document.body.innerHTML = onPage(other + wrong('high', 900));
+        tell(document, 'turbo:render');
+        window.scrollTo(0, 0);
+        byId('form').dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+        await settle();
+        assert.deepEqual([moved, given], [['high-place'], ['high']], 'a tap beside every field');
+    },
     async 'a window: its own form, never the page under it'() {
         await open(inWindow(fine));
         await frameBack('modal-frame', form(wrong('high', 900)));
@@ -355,6 +434,18 @@ moved = [];
 tell(document, 'turbo:load');
 await settle();
 results['a later page that is only opened'] = moved.length === 0 ? 'ok' : JSON.stringify(moved);
+
+// The same first page on a slow phone: somebody is in a field before the scripts are there. A second installation that only hears of this load
+const through = (target, own) => new Proxy({}, { get: (_, name) => own[name] ?? (typeof target[name] === 'function' ? target[name].bind(target) : target[name]) });
+const heard = {};
+installRefusedForms(through(window, { document: through(document, { addEventListener: (name, listener) => { heard[name] = listener; } }) }));
+document.body.innerHTML = onPage(other + wrong('high', 900) + end);
+byId('other').focus();
+moved = [];
+given = [];
+heard['turbo:load']();
+await settle();
+results['a form the browser sent itself, a field tapped while the page was loading'] = JSON.stringify([moved, given, document.activeElement.id]) === '[[],[],"other"]' ? 'ok' : JSON.stringify([moved, given]);
 
 for (const [name, run] of Object.entries(scenarios)) {
     finger = false;

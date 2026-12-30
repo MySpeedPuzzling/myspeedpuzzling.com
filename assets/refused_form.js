@@ -5,6 +5,7 @@
 // - It wakes up with the answer to a sent form: 422, or a window that came back with a marked field (a window may answer 200).
 //   A page that is only opened, Back, a check while somebody types (a Live Component asks without a form) never does it.
 // - The page is moved before the refused form is painted. The focus is given once.
+// - Who was faster and is in another field already keeps it, with the keyboard: neither the focus nor the page moves.
 // - Then the mistake keeps its place until the page is finished: the pickers above it are built, their pictures are there
 //   (holdInPlace() in keep_place.js, which also says what ends it before).
 // - A refused form without a visible mistake moves nothing: the page stays at its top, where Turbo puts it.
@@ -22,6 +23,7 @@ import { PAGES_AS_BEFORE } from './native_window_dim.js';
 
 const OWN_WAY = '[data-controller~="organizer-landing"] [data-organizer-refused], [data-controller~="wizard-step"]';
 const WINDOW = '.modal, dialog';
+const FIELD = 'input, select, textarea';
 /** From the answer to the last part of it on the page */
 const WAITS_MS = 10 * 1000;
 
@@ -33,7 +35,12 @@ export function installRefusedForms(win = window) {
     const frames = new WeakMap();
     let refused = null;
     let next = null;
+    // The field somebody went into since the answer is on the page: a tap or Tab, then the focus. Turbo gives the focus from
+    // before back without one, and so does `autofocus`
+    let byHand = false;
+    let chosen = null;
 
+    const isInOwnField = (root) => chosen !== null && chosen === doc.activeElement && root.contains(chosen);
     const page = () => doc.querySelector('main') ?? doc.body;
     const now = () => (refused !== null && Date.now() < refused.until && doc.querySelector(PAGES_AS_BEFORE) === null ? refused : null);
 
@@ -47,6 +54,10 @@ export function installRefusedForms(win = window) {
         const about = sentencesIn(root).filter((sentence) => said.has(wordsOf(sentence)) || !answer.before.has(wordsOf(sentence)));
         about.forEach((sentence) => said.add(wordsOf(sentence)));
 
+        if (isInOwnField(root)) {
+            return;
+        }
+
         const before = win.scrollY;
         const place = showTopmostMistake(root, { about, focus: withFocus ? (isTouchFirst(win) ? 'place' : 'field') : null });
 
@@ -54,6 +65,14 @@ export function installRefusedForms(win = window) {
             holdInPlace(place);
         }
     };
+
+    ['pointerdown', 'touchstart', 'mousedown'].forEach((name) => doc.addEventListener(name, () => { byHand = true; }, { capture: true, passive: true }));
+    doc.addEventListener('keydown', ({ key }) => { byHand ||= key === 'Tab'; }, true);
+    doc.addEventListener('focusin', ({ target }) => {
+        if (refused !== null && byHand && target.matches(FIELD)) {
+            chosen = target;
+        }
+    });
 
     // Somebody goes on to another page, which is only opened
     doc.addEventListener('turbo:visit', () => {
@@ -89,6 +108,8 @@ export function installRefusedForms(win = window) {
         const isWindow = frame !== null && doc.getElementById(frame)?.closest(WINDOW) != null;
 
         refused = null;
+        chosen = null;
+        byHand = false;
 
         if (isRefused || (statusCode === 200 && !redirected && form.method === 'post' && isWindow)) {
             refused = {
@@ -104,6 +125,8 @@ export function installRefusedForms(win = window) {
 
     // The whole page. Turbo scrolls it to its top right after this event, still before the next frame
     doc.addEventListener('turbo:render', () => {
+        byHand = false;
+
         if (now() !== null) {
             showSoon(page);
         }
@@ -118,6 +141,7 @@ export function installRefusedForms(win = window) {
             const { render } = detail;
             detail.render = (current, sent) => {
                 render(current, sent);
+                byHand = false;
                 win.queueMicrotask(() => show(partOf(frame), false));
             };
         }
@@ -140,6 +164,7 @@ export function installRefusedForms(win = window) {
         const { render } = detail;
         detail.render = async (stream) => {
             await render(stream);
+            byHand = false;
             showSoon(() => (now()?.inside?.isConnected ? refused.inside : page()));
         };
     });
@@ -150,6 +175,8 @@ export function installRefusedForms(win = window) {
 
         if (entry?.type === 'navigate' && doc.querySelector('main .form-end-wrong') !== null) {
             refused = { onlyFields: false, before: new Set(), frame: null, inside: null, isStream: false, until: Date.now() + WAITS_MS };
+            // Read and tapped before the scripts were there
+            chosen = doc.activeElement?.matches(`:is(${FIELD}):not([autofocus])`) ? doc.activeElement : null;
             show(page(), true);
             refused = null;
         }

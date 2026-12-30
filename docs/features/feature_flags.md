@@ -824,6 +824,15 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Before `everybody`:** the whole list can be printed, and the search finds the owner's comments and the names of the people a puzzle is lent to (`docs/TODO.md` "Long lists")
 - **Remove when:** it has been open for everybody for a few weeks
 
+## A big list of solved puzzles with a part of its rows (`SOLVED_WINDOW`)
+
+- **Feature:** the same for the page "Solved puzzles" of the player themself, from 300 puzzles on (`docs/design-system/long-lists.md` "The solved puzzles the same way")
+- **Switch:** `SolvedWindow::rowsOf()` - `SOLVED_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. A guest and a visitor have every row in the page whatever it says
+- **Why a switch of its own:** `COLLECTION_WINDOW` goes to everybody first; this page is looked at on production before it follows
+- **Status: admins** (30 December 2026). `solved_list_data` and `solved_list_rows` answer the owner alone, switch or not; `solved_puzzles_print` prints everybody's own list
+- **Kill switch:** `SOLVED_WINDOW=nobody`; the next page has every row again
+- **Remove when:** it has been open for everybody for a few weeks
+
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)
 
 - **Feature:** the line "Your streak on your home screen" in the list of what a membership unlocks (`templates/membership/_benefits.html.twig`, item `streak_widget`; `docs/features/mobile-apps/widget.md` "My puzzling"). Only the line: the widget itself has no flag, it ships with the apps' version 1.1.0

@@ -51,6 +51,7 @@ const { default: FilterController } = await import('../assets/controllers/collec
 const { default: LoanController } = await import('../assets/controllers/organization_loan_controller.js');
 const { default: AddFormController } = await import('../assets/controllers/puzzle_collection_form_controller.js');
 const { putBack, takeOff } = await import('../assets/taken_off.js');
+const { installHeldRow } = await import('../assets/held_row.js');
 const { setData } = await import('../assets/row_data.js');
 const { default: SelectionController } = await import('../assets/controllers/collection_selection_controller.js');
 
@@ -201,12 +202,12 @@ const OWNER_CARDS = CARDS.map((c, index) => ({ ...c, ownerSolved: c.id === 'p5' 
 const checkedChips = () => [...document.querySelectorAll('input[type="radio"]:checked')].map((chip) => `${chip.name}=${chip.value}`);
 
 // A full box in front of its first puzzle's card (collections/_box_card.html.twig)
-function putBox(name, ids) {
+function putBox(name, ids, id = 'b1') {
     ids.forEach((id) => document.querySelector(`[data-puzzle-id="${id}"]`).classList.add('collection-in-box'));
-    document.querySelector('.collection-in-box').insertAdjacentHTML('beforebegin', `<div class="col-12 collection-box" data-collection-filter-target="box" data-name="${name}" data-search="\n${name}\n" data-box-puzzles='${JSON.stringify(ids)}'>
+    document.querySelector('.collection-in-box').insertAdjacentHTML('beforebegin', `<div class="col-12 collection-box" data-collection-filter-target="box" data-box-id="${id}" data-name="${name}" data-search="\n${name}\n" data-box-puzzles='${JSON.stringify(ids)}'>
         <input type="checkbox" data-collection-selection-target="boxCheckbox" data-action="click->collection-selection#toggleBox">
         <a href="#box">${name}</a>
-        <button type="button" aria-expanded="false" data-action="collection-filter#toggleBox">One by one</button><span data-box-lent hidden><span data-box-lent-count>0</span></span></div>`);
+        <button type="button" class="collection-box-toggle" aria-expanded="false" data-action="collection-filter#toggleBox">One by one</button><span data-box-lent hidden><span data-box-lent-count>0</span></span></div>`);
 }
 
 const root = () => document.querySelector('[data-controller~="collection-filter"]');
@@ -219,6 +220,73 @@ const seen = () => [...document.querySelectorAll('#list > *')]
     .map(({ item }) => item.dataset.puzzleId ?? item.dataset.name);
 
 const scenarios = {
+    // The page that loads itself again after a loan: what it came with is a closed box, its puzzles where they were added
+    boxStaysOpen: async () => {
+        const facts = () => ({ seen: seen(), dom: domOrder(), said: document.querySelector('.collection-box-toggle').getAttribute('aria-expanded'), kept: root().dataset.openBoxes ?? '' });
+        const comesAgain = async (openBoxes) => {
+            await mount(CARDS);
+            putBox('happy days', ['p4', 'p2']);
+            const page = document.body.innerHTML;
+            document.body.innerHTML = '';
+            await settle();
+            document.body.innerHTML = page;
+            if (openBoxes !== '') root().dataset.openBoxes = openBoxes;
+            await settle();
+
+            return facts();
+        };
+
+        const closed = await comesAgain('');
+        document.querySelector('.collection-box-toggle').click();
+        await settle();
+        const opened = facts();
+        const again = await comesAgain(opened.kept);
+        document.querySelector('.collection-box-toggle').click();
+        await settle();
+        const closedAgain = facts();
+
+        return { closed, opened, again, closedAgain, gone: await comesAgain('another-box') };
+    },
+    // "1 lent" makes the card of an open box a line higher: the row under it stays where it was
+    boxGrowsAboveARow: async () => {
+        await mount(CARDS.map((c) => ({ ...c, lent: '0' })));
+        document.querySelectorAll('[data-puzzle-id]').forEach((row) => { row.id = `library-collection-${row.dataset.puzzleId}`; });
+        putBox('happy days', ['p4', 'p2']);
+        await settle();
+        document.querySelector('.collection-box-toggle').click();
+        await settle();
+        const { prototype } = window.HTMLElement;
+        const { scrollBy } = window;
+        const moved = [];
+        // 100 px a card, the box 21 more with its number; the list begins on the screen
+        const topOf = (element) => {
+            const place = [...document.querySelectorAll('#list > *')].indexOf(element);
+            const box = document.querySelector('[data-box-id]');
+
+            return place * 100 + (element !== box && !document.querySelector('[data-box-lent]').hidden && box.compareDocumentPosition(element) & 4 ? 21 : 0);
+        };
+        prototype.getClientRects = () => [{}];
+        prototype.getBoundingClientRect = function () { const top = topOf(this); return { top, bottom: top + 100 }; };
+        window.scrollBy = ({ top }) => moved.push(top);
+        const lentIs = async (lent) => {
+            const card = document.querySelector('[data-puzzle-id="p2"]');
+            const next = card.cloneNode(true);
+            next.dataset.lent = lent;
+            card.replaceWith(next);
+            await settle();
+
+            return moved.splice(0);
+        };
+        installHeldRow(document);
+        document.querySelector('[data-puzzle-id="p2"] span').click();
+        const facts = { lent: await lentIs('1'), again: await lentIs('1'), returned: await lentIs('0') };
+        // Those of Element are back
+        delete prototype.getClientRects;
+        delete prototype.getBoundingClientRect;
+        window.scrollBy = scrollBy;
+
+        return facts;
+    },
     // Where the focus goes after "Remove from" and Undo, and whether its frame is seen: only for who uses the keyboard
     async undoRing() {
         const rings = [];

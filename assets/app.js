@@ -66,6 +66,7 @@ import { installAnchorAfterForm } from './anchor_after_form.js';
 import { installBackOnTheWeb } from './back_in_place.js';
 import { keepEntryOverReload } from './entry_over_reload.js';
 import { installErrorPage } from './error_page.js';
+import { installHeldRow } from './held_row.js';
 import { installKeptRows } from './kept_rows.js';
 import { installRememberedResults } from './remembered_results.js';
 import { installStayInPlace } from './stay_in_place.js';
@@ -151,6 +152,7 @@ installRememberedResults(Turbo.session);
 
 // A page loaded again after a change in a window over it stays in its place (stay_in_place.js)
 installStayInPlace(Turbo.session);
+installHeldRow();
 
 // A form that leads to a place on a page (`#hidden-results`) opens it there (anchor_after_form.js)
 installAnchorAfterForm();

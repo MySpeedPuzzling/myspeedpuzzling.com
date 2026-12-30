@@ -23,8 +23,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Process\ExecutableFinder;
-use Symfony\Component\Process\Process;
 
 /**
  * What a collection's page fetches (docs/design-system/long-lists.md) says exactly what the page says, to every kind of viewer:
@@ -90,7 +88,7 @@ final class CollectionListAnswersTest extends WebTestCase
             $this->assertSaysWhatThePageSays(self::PAGE, $viewer);
             $this->browser->request('GET', CollectionListAnswers::address(self::PAGE) . '/data.json');
 
-            return array_map(static fn (array $row): string => ($row['comment'] ?? '-') . '|' . ($row['people'] ?? '-'), array_column($this->unpacked((string) $this->browser->getResponse()->getContent())['rows'], null, 'puzzleId'));
+            return array_map(static fn (array $row): string => ($row['comment'] ?? '-') . '|' . ($row['people'] ?? '-'), array_column(CollectionListAnswers::unpacked((string) $this->browser->getResponse()->getContent())['rows'], null, 'puzzleId'));
         };
 
         $owners = $said(self::OWNER);
@@ -244,9 +242,9 @@ final class CollectionListAnswersTest extends WebTestCase
         self::assertResponseIsSuccessful("{$who}: {$url}");
         CollectionListAnswers::assertNeverKept($this->browser);
         $json = (string) $this->browser->getResponse()->getContent();
-        $data = $this->unpacked($json);
+        $data = CollectionListAnswers::unpacked($json);
 
-        $rows = $cards->each(static fn (Crawler $card): array => self::sorted(array_diff_key(self::dataset($card), array_flip(self::NOT_IN_THE_DATA))));
+        $rows = $cards->each(static fn (Crawler $card): array => CollectionListAnswers::sorted(array_diff_key(CollectionListAnswers::dataset($card), array_flip(self::NOT_IN_THE_DATA))));
 
         // The comments, and who has a puzzle: for the owner's own search, for nobody else's - also where their rows show them
         foreach ($this->viewer === self::OWNER ? [] : ['shelf', 'Somebody', 'Wombat', 'Lender'] as $word) {
@@ -255,7 +253,7 @@ final class CollectionListAnswersTest extends WebTestCase
         }
 
         self::assertStringNotContainsString(self::OWNER, $json, $who);
-        self::assertSame($rows, array_map(self::sorted(...), $data['rows']), "{$who}: {$url}");
+        self::assertSame($rows, array_map(CollectionListAnswers::sorted(...), $data['rows']), "{$who}: {$url}");
         self::assertSame($boxes->each(static fn (Crawler $box): array => [$box->attr('data-name'), $box->attr('data-search'), $box->attr('data-box-puzzles')]), array_map(
             static fn (array $box): array => [$box['name'], $box['search'], json_encode($box['puzzles'], JSON_THROW_ON_ERROR)],
             $data['boxes'],
@@ -293,78 +291,14 @@ final class CollectionListAnswersTest extends WebTestCase
         CollectionListAnswers::assertNeverKept($this->browser);
         self::assertSame($asked, $answer->filter('[data-puzzle-id]')->each(static fn (Crawler $row): null|string => $row->attr('data-puzzle-id')));
 
-        $onThePage = self::rowsOf($page->filter('ul[data-lines]')->count() > 0 ? RowMenus::opened($page) : $page);
-        $brought = self::rowsOf($answer->filter('ul[data-lines]')->count() > 0 ? RowMenus::opened($answer) : $answer);
+        $onThePage = CollectionListAnswers::rowsOf($page->filter('ul[data-lines]')->count() > 0 ? RowMenus::opened($page) : $page);
+        $brought = CollectionListAnswers::rowsOf($answer->filter('ul[data-lines]')->count() > 0 ? RowMenus::opened($answer) : $answer);
 
         self::assertCount(count($asked) + count($boxIds), $brought);
 
         foreach ($brought as $id => $row) {
             self::assertSame($onThePage[$id] ?? null, $row, "{$who}: {$url}, {$id}");
         }
-    }
-
-    /**
-     * @return array<string, string> by the row's id
-     */
-    private static function rowsOf(Crawler $page): array
-    {
-        $rows = [];
-
-        $page->filter('[data-puzzle-id][data-collection-filter-target], .collection-box')->each(static function (Crawler $row) use (&$rows): void {
-            // The numbers count the lines of their own answer; opened they are the same lines. A form's token is written anew each time
-            $rows[$row->attr('data-puzzle-id') ?? (string) $row->attr('data-box-puzzles')] = (string) preg_replace(['~ data-lines="[^"]*"~', '~(name="_token" value=")[^"]*~'], ['', '$1'], $row->outerHtml());
-        });
-
-        return $rows;
-    }
-
-    /**
-     * As `element.dataset` gives them
-     *
-     * @return array<string, string>
-     */
-    private static function dataset(Crawler $element): array
-    {
-        $dataset = [];
-
-        foreach ($element->getNode(0)->attributes ?? [] as $attribute) {
-            if (str_starts_with($attribute->nodeName, 'data-')) {
-                $dataset[lcfirst(str_replace('-', '', ucwords(substr($attribute->nodeName, 5), '-')))] = (string) $attribute->nodeValue;
-            }
-        }
-
-        return $dataset;
-    }
-
-    /**
-     * @param array<mixed> $row
-     * @return array<mixed>
-     */
-    private static function sorted(array $row): array
-    {
-        self::assertIsString($row['artists']);
-        // JSON of two languages: the same list, other escapes
-        $row['artists'] = json_decode($row['artists'], true, flags: JSON_THROW_ON_ERROR);
-        ksort($row);
-
-        return $row;
-    }
-
-    /**
-     * @return array{rows: list<array<string, string>>, boxes: list<array{id: string, name: string, search: string, puzzles: list<string>}>}
-     */
-    private function unpacked(string $json): array
-    {
-        $node = new ExecutableFinder()->find('node');
-        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
-        $process = new Process([$node, __DIR__ . '/../../list-rows-data-harness.mjs']);
-        $process->setInput('[' . $json . ']');
-        $process->mustRun();
-
-        /** @var array{0: array{rows: list<array<string, string>>, boxes: list<array{id: string, name: string, search: string, puzzles: list<string>}>}} $unpacked */
-        $unpacked = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
-
-        return $unpacked[0];
     }
 
     private function signIn(null|string $playerId): void

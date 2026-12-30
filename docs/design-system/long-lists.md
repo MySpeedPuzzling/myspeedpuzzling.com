@@ -148,6 +148,24 @@ words above the list are the same code as on a page with every row (`collection_
 Tests: `CollectionWindowTest` (who gets it, what the page says, Back), `FarRowsScriptTest` (the script), `tests/far-rows-browser.mjs` (what
 stands still, Back picture by picture).
 
+## The solved puzzles the same way
+
+One's own page "Solved puzzles" from 300 puzzles on, behind `SOLVED_WINDOW` ([feature_flags.md](../features/feature_flags.md)). Everything
+above holds, by the same scripts; `Services\ListWindow` decides for every such list which rows its page comes with, `CollectionWindow`
+and `SolvedWindow` say which list and for whom. What is different:
+
+- **The answers** (`solved_list_data`, `solved_list_rows`) are the owner's alone, also of a public list: everybody else's page has every
+  row and asks for nothing. The data has the format of a collection's; a solved puzzle has no comment, no box and no copies.
+- **One statement in three shapes** (`GetPlayerSolvedPuzzles::solvedList()`): the ids, the data and the rows. **Why:** a hidden result, an
+  unfinished one, a secret puzzle and a pair with somebody blocked are then left out of all of them or of none
+  (`GetPlayerSolvedPuzzlesTest` compares the shapes).
+- **The search finds the people** a row names ("Lent to …"), in a short list too: a person who looks for a name would find it with the
+  browser's own search, so ours has to.
+- **"Print the list"** (`solved_puzzles_print`) stands behind a ⋯ that only a big list has.
+- A row is never taken off by an action: a puzzle stays solved when it is lent or sold. The action draws the row anew.
+
+Tests: `SolvedWindowTest`, `FarRowsScriptTest`, the canaries of hidden results and of secret puzzles.
+
 ## The place in a list
 
 - **Back** brings the rows that were opened, the filters and the old place, on the web and in the apps (`data-kept-rows`, `Value\KeptRows`, `kept_rows.js`; the rule is in
@@ -160,6 +178,11 @@ stands still, Back picture by picture).
   loads the page again in its place, with the opened rows, on the web and in the apps (`stay_in_place.js`; the rows are asked for with
   the header Back uses). The visit keeps its history entry, so a list opened in steps finds "Show all" and the reader's row again
   (`rows_in_steps.js`, `far_rows.js`). The page starts at the top when something stands there that must be read, and on Home.
+- **In a library's list the row somebody acted on stays at its height, not the pixel** (`held_row.js`): lent or returned, one puzzle or
+  a whole box. When the row is gone, the next one that was on the screen holds the place; when it is inside a closed box, the box's
+  card does, never behind the head of the page. A box opened with "Show one by one" stays open (`data-open-boxes` on the list), also a
+  filtered one; on Back boxes are closed as before. **Why:** what stands above the row can grow ("4 lent" on the card of its box,
+  one more filter), and a box that closed itself hid the row one had just used.
 - **When the list's filters leave the edited result out**, the message says so instead of "Edited information has been saved."
   (`EditedResultInList`). A new list of own results with filters calls it, as `PlayerSolvedPuzzles` and `MyDataController` do
   (`EditedResultInListTest`).

@@ -167,6 +167,36 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['p1', 'p2', 'p3', 'p5'], $facts['takenApart']);
     }
 
+    /**
+     * After a loan the page loads itself again: a box somebody opened stays open (assets/stay_in_place.js hands it over).
+     */
+    public function testAnOpenedBoxIsOpenAgainOnThePageThatLoadsItselfAgain(): void
+    {
+        ['boxStaysOpen' => $facts] = $this->scenarios(['boxStaysOpen']);
+
+        $closed = ['seen' => ['p1', 'happy days', 'p3', 'p5'], 'dom' => ['p1', 'p2', 'p3', 'p4', 'p5'], 'said' => 'false', 'kept' => ''];
+        $opened = ['seen' => ['p1', 'happy days', 'p4', 'p2', 'p3', 'p5'], 'dom' => ['p1', 'p4', 'p2', 'p3', 'p5'], 'said' => 'true', 'kept' => 'b1'];
+        self::assertSame([
+            'closed' => $closed,
+            'opened' => $opened,
+            // Same rows in the same order, also in the DOM
+            'again' => $opened,
+            'closedAgain' => array_replace($closed, ['dom' => $opened['dom']]),
+            // The box somebody opened is not on this list any more
+            'gone' => array_replace($closed, ['kept' => 'another-box']),
+        ], $facts);
+    }
+
+    /**
+     * Lent from a row of an open box: its card says "1 lent" and can be a line higher, the row stays (assets/held_row.js).
+     */
+    public function testTheRowStaysWhenTheCardOfItsBoxGrows(): void
+    {
+        ['boxGrowsAboveARow' => $facts] = $this->scenarios(['boxGrowsAboveARow']);
+
+        self::assertSame(['lent' => [21], 'again' => [], 'returned' => [-21]], $facts);
+    }
+
     public function testAFilteredBoxStaysOneCardWhileAllOfItsPuzzlesPass(): void
     {
         ['boxFilters' => $facts] = $this->scenarios(['boxFilters']);

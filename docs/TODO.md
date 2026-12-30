@@ -11,7 +11,8 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Web base image (`docs/ci-pipeline.md` "Base image", 2026-12-29)
 
-- [ ] Hardening: Dependabot alerts of this repository are off, and no gate looks for known holes in PHP and JavaScript packages
+- [ ] Hardening: known holes in the packages webpack builds the site with (GitHub's alerts, `npm audit`) - most go with
+  `npm audit fix`, the rest needs a newer `@symfony/webpack-encore` and jsdom; they never reach a browser
 - [ ] Hardening: the web containers run as root with Docker's default capabilities - a user of their own, `cap_drop`
 - [ ] Hardening: npm, git and other build tools are in the production image (most findings with a fix are in npm's packages)
 - [ ] Hardening: a Content Security Policy (none on the home page)

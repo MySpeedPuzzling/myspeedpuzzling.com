@@ -1,0 +1,43 @@
+name: Dependencies
+
+# Known security holes in our PHP and JavaScript packages (docs/ci-pipeline.md "Known holes in packages").
+# On purpose apart from test.yml: a hole published overnight must not stop a deploy that has nothing to do with it.
+# - pull request: a change of the packages may not bring (or keep) a known hole
+# - daily: a hole published since - the run fails, and GitHub's alerts (Security tab) say the same
+on:
+    pull_request:
+        paths:
+            - 'composer.json'
+            - 'composer.lock'
+            - 'package.json'
+            - 'package-lock.json'
+            - '.github/workflows/dependencies.yml'
+    schedule:
+        # UTC, before the working day
+        -   cron: '23 5 * * *'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    php:
+        runs-on: ubuntu-latest
+        container: ghcr.io/myspeedpuzzling/web-base-php85:main
+        steps:
+            -   uses: actions/checkout@v7
+            # Every severity, development packages too
+            -   run: composer audit --locked --abandoned=report
+
+    javascript:
+        runs-on: ubuntu-latest
+        container: ghcr.io/myspeedpuzzling/web-base-php85:main
+        steps:
+            -   uses: actions/checkout@v7
+            # What reaches the browser = "dependencies" in package.json; a package the site's code imports belongs there.
+            # "devDependencies" (webpack and its helpers) only run while we build: GitHub's alerts list their holes
+            -   run: npm audit --package-lock-only --omit=dev --audit-level=high

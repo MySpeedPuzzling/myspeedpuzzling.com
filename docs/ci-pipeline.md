@@ -259,6 +259,20 @@ before Docker#10 (the last one on Debian 12)
 `sha256:beebce0c84113240107c4e6cdcfb88fefe132fa1597b9470dff7dbc382199566` - going
 back to it also needs #2174 reverted, its tests expect the dates of Debian 13.
 
+## Known holes in packages (`dependencies.yml`)
+
+Two things watch for them since 2026-12-30:
+
+- **GitHub's alerts** (Security tab of the repository) list every known hole in every lock file, `tools/` too. Only the
+  alerts are on: nothing opens pull requests by itself.
+- **`dependencies.yml`** runs on a pull request that changes the packages, every day, and by hand. PHP: any known hole
+  fails it, development packages too. JavaScript: high and critical ones in what reaches the browser, which is
+  `dependencies` in `package.json` - so a package the site's code imports belongs there, not in `devDependencies`
+  (tom-select moved). Symfony's own `@symfony/ux-*` come from Composer and are checked there.
+
+It is **not** part of `test.yml` on purpose: a hole is published at any hour (two for openspout, which only our tests use,
+came 90 minutes before the Debian 13 release), and that must not stop a deploy that has nothing to do with it.
+
 ## Carried build assets
 
 Each image carries recent builds' hashed `/build` files (see

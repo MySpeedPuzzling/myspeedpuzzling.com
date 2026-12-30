@@ -1,0 +1,4 @@
+{# Some rows of "Unsolved puzzles" on their own (Controller\UnsolvedPuzzles\UnsolvedListRowsController), with the lines behind their ⋯ #}
+{% set menus = puzzle_row_menus() %}
+{{ include('unsolved_puzzles/_rows.html.twig') }}
+{{ include('puzzle/_row_menus.html.twig', {menus: menus}, with_context = false) }}

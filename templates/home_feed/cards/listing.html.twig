@@ -1,8 +1,13 @@
 {# A listing (D-listing): the seller as the marketplace shows them - name and country flag, never a city. In All only the
    viewer's wishlist matches; under Market every listing the marketplace shows them. #}
+{% set box = row.box %}
+{# A whole box: the offers of a puzzle in it that may be shown, this one among them #}
+{% set offer_url = box is null or box.puzzles is not empty ? path('marketplace_puzzle', {puzzleId: box is null ? row.puzzleId : box.puzzleIds|first}) : path('marketplace') %}
+{% set box_note = box is null or box.saidCount is null ? null : 'puzzle_box.count'|trans({'%count%': box.saidCount}) %}
+{% set box_pieces = box is null or box.pieces is empty ? null : 'pieces_count'|trans({'%count%': box.pieces|join(', ')})|striptags|replace({'&nbsp;': ' '}) %}
 {% set seller_name = row.actor is not null and not row.actor.isPrivate ? player_display_name(row.actor.playerName, row.actor.playerCode) : null %}
 <article class="hf-card hf-row-card hf-card-listing" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ row.occurredAt|date('U') }}">
-    <span class="hf-row-thumb diff-corner-host">{{ lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, row.puzzleImageRatio, hiDpiFilter: 'puzzle_medium') }}{{ include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) }}</span>
+    <span class="hf-row-thumb diff-corner-host">{% if box is not null %}{{ include('puzzle/_box_mini.html.twig', {box: box, whole: true}, with_context = false) }}{% else %}{{ lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, row.puzzleImageRatio, hiDpiFilter: 'puzzle_medium') }}{{ include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) }}{% endif %}</span>
     <header class="hf-card-head">
         <div class="hf-people">
             {% if row.actor is not null %}{{ include('home_feed/_person.html.twig', {member: row.actor}) }}{% endif %}
@@ -10,19 +15,19 @@
         <div class="hf-head-end">
             {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}
             {{ include('home_feed/_menu.html.twig', {
-            list: {title: row.puzzleName, picture: row.puzzleImage, pieces: row.piecesCount, brand: row.brandName},
+            list: {title: row.puzzleName, picture: row.puzzleImage, pieces: row.piecesCount, brand: row.brandName, note: box_note},
             card: card,
             row: row,
             step: feed_chip.value == 'market' ? null : 'wishlist',
             hide_name: seller_name,
-            open_url: path('marketplace_puzzle', {puzzleId: row.puzzleId}),
+            open_url: offer_url,
             open_label: 'home_feed.menu.open_listing'|trans,
         }) }}
         </div>
     </header>
     {# The compact row: the puzzle with the price right-aligned, then pieces, brand, "For sale" and the condition as items #}
     <div class="hf-row-line">
-        <span class="hf-puzzle-name" id="{{ card.domId }}-head" title="{{ row.puzzleName }}">{{ row.puzzleName }}</span>
+        <span class="hf-puzzle-name" id="{{ card.domId }}-head" title="{{ row.puzzleName }}">{% if box is not null %}{{ include('puzzle/_box_lead.html.twig') }}{% endif %}{{ row.puzzleName }}</span>
         {% if row.price is not null and row.price > 0 and row.listingType in ['sell', 'both'] %}
             <span class="hf-row-result hf-price">{{ row.price|price_in(row.currency) }}</span>
         {% endif %}
@@ -30,11 +35,11 @@
     {{ include('home_feed/_meta.html.twig', {
         pieces: row.piecesCount,
         brand: row.brandName,
-        items: [{icon: 'offer', text: ('home_feed.card.listing.' ~ row.listingType)|trans}, {icon: 'condition', text: ('sell_swap_list.condition.' ~ row.condition)|trans}],
+        items: (box_note is null ? [] : [{icon: 'several', text: box_note}])|merge(box_pieces is null ? [] : [{icon: 'puzzle', text: box_pieces}])|merge(box is null or box.brands is empty ? [] : [{icon: 'brand', text: box.brands|join(', '), class: 'hf-meta-brand'}])|merge([{icon: 'offer', text: ('home_feed.card.listing.' ~ row.listingType)|trans}, {icon: 'condition', text: ('sell_swap_list.condition.' ~ row.condition)|trans}]),
     }) }}
     {% if row.onWishlist %}
         <p class="hf-facts"><span class="result-fact result-fact-win">{{ own_icon('wish', 'on', 'bi') }}<span>{{ 'home_feed.card.listing.on_wishlist'|trans }}</span></span></p>
     {% endif %}
-    <a class="stretched-link hf-card-link" href="{{ path('marketplace_puzzle', {puzzleId: row.puzzleId}) }}" aria-label="{{ 'home_feed.menu.open_listing'|trans }}"></a>
+    <a class="stretched-link hf-card-link" href="{{ offer_url }}" aria-label="{{ 'home_feed.menu.open_listing'|trans }}"></a>
     <footer class="feed-card-footer hf-card-foot"></footer>
 </article>

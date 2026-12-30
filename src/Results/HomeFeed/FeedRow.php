@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\HomeFeed;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Results\OfferedBox;
 use SpeedPuzzling\Web\Value\FeedEventKind;
 use SpeedPuzzling\Web\Value\FeedFacts;
 use SpeedPuzzling\Web\Value\GeneratedRoundName;
@@ -57,6 +58,8 @@ readonly final class FeedRow
         // series), or a series pick without an edition (competitionName null, the series alone)
         public null|string $seriesSlug = null,
         public null|string $seriesName = null,
+        // A whole box is offered: `puzzleName` is its name, `puzzleImage` its picture, and there is no puzzleId
+        public null|OfferedBox $box = null,
     ) {
     }
 

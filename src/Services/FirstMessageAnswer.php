@@ -8,6 +8,8 @@ use SpeedPuzzling\Web\Entity\SellSwapListItem;
 use SpeedPuzzling\Web\Results\MessageRecipient;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\RefusedFirstMessage;
+use SpeedPuzzling\Web\Services\Messaging\OffersInChats;
+use SpeedPuzzling\Web\Value\ChatOffer;
 use SpeedPuzzling\Web\Value\FirstMessageRefusal;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,6 +24,7 @@ readonly final class FirstMessageAnswer
 {
     public function __construct(
         private Environment $twig,
+        private OffersInChats $offersInChats,
     ) {
     }
 
@@ -46,6 +49,7 @@ readonly final class FirstMessageAnswer
             'recipient' => $recipient,
             'sell_swap_list_item' => $offer,
             'puzzle' => $puzzle,
+            'offered_box' => $offer === null ? null : $this->offersInChats->boxesAmong([new ChatOffer($offer->id->toString(), null, $offer->boxName)])[0] ?? null,
             'prefill_message' => $prefill,
             'refused' => $refused,
         ]);

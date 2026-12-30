@@ -77,14 +77,14 @@ export default class extends Controller {
                 return;
             }
 
-            // Unticked as well: Undo brings the very same card back (taken_off.js)
+            // Lent and borrowed, or borrowed and one's own: the puzzle's other row is still there, on the other tab or far from the page
             const still = new Set(this.checkboxTargets.filter((box) => box.checked).map((box) => box.value));
-            gone.forEach((box) => {
-                this.show(box, false);
-                this.selected.delete(box.value);
-            });
-            // Lent and borrowed: the puzzle's row on the other tab is there, and ticked
-            gone.filter((box) => still.has(box.value)).forEach((box) => this.selected.add(box.value));
+            const goneRows = new Set(gone.map((box) => this.rowOf(box)));
+            const left = gone.filter(({ value }) => !still.has(value) && !this.list?.hasAnotherRow(value, goneRows));
+
+            // Unticked as well: Undo brings the very same card back (taken_off.js)
+            gone.forEach((box) => this.show(box, false));
+            left.forEach(({ value }) => this.selected.delete(value));
             this.update();
         });
     }
@@ -140,9 +140,11 @@ export default class extends Controller {
         this.set(changed, checkbox.checked);
     }
 
-    // Its puzzle, or its box
+    // What its row is called, or its box
     rowOf(checkbox) {
-        return checkbox.closest('[data-box-id]')?.dataset.boxId ?? checkbox.value;
+        const row = checkbox.closest('[data-box-id], [data-row-key]')?.dataset;
+
+        return row?.boxId ?? row?.rowKey ?? checkbox.value;
     }
 
     // The whole box at once

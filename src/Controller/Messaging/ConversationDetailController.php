@@ -14,8 +14,9 @@ use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Services\AskToBringMessage;
 use SpeedPuzzling\Web\Services\MercureTopicCollector;
 use SpeedPuzzling\Web\Services\MessageRecipients;
+use SpeedPuzzling\Web\Services\Messaging\OffersInChats;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Value\ChatOffer;
 use SpeedPuzzling\Web\Value\ConversationStatus;
 use SpeedPuzzling\Web\Value\PrefetchRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -38,7 +39,7 @@ final class ConversationDetailController extends AbstractController
         readonly private ClockInterface $clock,
         readonly private MessageRecipients $messageRecipients,
         readonly private AskToBringMessage $askToBringMessage,
-        readonly private SecretPuzzleAccess $secretPuzzleAccess,
+        readonly private OffersInChats $offersInChats,
     ) {
     }
 
@@ -91,22 +92,31 @@ final class ConversationDetailController extends AbstractController
 
         $puzzleContext = null;
         if ($conversation->puzzle !== null) {
-            // A competition may keep the picture secret long after the listing was written about
-            $imageHidden = $conversation->puzzle->isImageHiddenAt($this->clock->now());
-            // Hidden altogether: as on the marketplace, only the listing's seller still reads which puzzle it is
-            $isSecret = $conversation->sellSwapListItem?->player->id->toString() !== $loggedPlayer->playerId
-                && $this->secretPuzzleAccess->isHiddenFromViewer($conversation->puzzle->id->toString());
+            $offer = new ChatOffer(
+                $conversation->sellSwapListItem?->id->toString(),
+                $conversation->puzzle->id->toString(),
+                $conversation->boxName,
+                $conversation->sellSwapListItem?->player->id->toString() === $loggedPlayer->playerId,
+            );
+            // A competition may keep the picture secret long after the listing was written about. A box leaves such a puzzle
+            // out by itself
+            $imageHidden = $conversation->boxName === null && $conversation->puzzle->isImageHiddenAt($this->clock->now());
+            // Hidden altogether: as on the marketplace, only the listing's seller still reads what it is
+            $isSecret = $this->offersInChats->secretAmong([$offer], $loggedPlayer->playerId) !== [];
+            $box = $isSecret ? null : $this->offersInChats->boxesAmong([$offer])[0] ?? null;
+            $isPuzzleShown = $isSecret === false && $box === null;
             $imageHidden = $imageHidden || $isSecret;
             $puzzleContext = [
-                'id' => $isSecret ? null : $conversation->puzzle->id->toString(),
-                'name' => $isSecret ? null : $conversation->puzzle->name,
-                'image' => $imageHidden ? null : $conversation->puzzle->image,
-                'imageRatio' => $imageHidden ? null : $conversation->puzzle->imageRatio,
+                'id' => $isPuzzleShown ? $conversation->puzzle->id->toString() : null,
+                'name' => $isSecret ? null : $box->name ?? $conversation->puzzle->name,
+                'image' => $imageHidden ? null : ($box === null ? $conversation->puzzle->image : $box->picture()),
+                'imageRatio' => $imageHidden || $box !== null ? null : $conversation->puzzle->imageRatio,
                 'imageHidden' => $imageHidden,
-                'piecesCount' => $isSecret ? null : $conversation->puzzle->piecesCount,
+                'piecesCount' => $isPuzzleShown ? $conversation->puzzle->piecesCount : null,
+                'box' => $box,
             ];
 
-            if ($isSecret === false && $conversation->puzzle->manufacturer !== null) {
+            if ($isPuzzleShown && $conversation->puzzle->manufacturer !== null) {
                 $puzzleContext['manufacturerName'] = $conversation->puzzle->manufacturer->name;
             }
 

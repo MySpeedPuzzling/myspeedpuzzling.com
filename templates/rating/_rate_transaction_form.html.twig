@@ -4,17 +4,22 @@
     ? (listing_type == 'sell' ? 'rating.sold_to' : 'rating.swapped_with')
     : (listing_type == 'sell' ? 'rating.bought_from' : 'rating.swapped_with') %}
 {% set person %}{{ with_whom|trans }}: <strong>{{ player_display_name(other_player.name, other_player.code) }}</strong>{% endset %}
-{{ include('puzzle/_row_alone.html.twig', {
-    puzzle_id: sold_swapped_item.puzzle.id,
-    link: false,
-    name: sold_swapped_item.puzzle.name,
-    pieces: sold_swapped_item.puzzle.piecesCount,
-    brand: sold_swapped_item.puzzle.manufacturer.name ?? null,
-    image: puzzle_image_hidden ? null : sold_swapped_item.puzzle.image,
-    ratio: sold_swapped_item.puzzle.imageRatio,
-    facts: [listing_type in ['sell', 'swap'] ? null : listing_type|capitalize, person],
-    class: 'mb-4',
-}, with_context = false) }}
+{% set facts = [listing_type in ['sell', 'swap'] ? null : listing_type|capitalize, person] %}
+{% if box|default(null) is null %}
+    {{ include('puzzle/_row_alone.html.twig', {
+        puzzle_id: sold_swapped_item.puzzle.id,
+        link: false,
+        name: sold_swapped_item.puzzle.name,
+        pieces: sold_swapped_item.puzzle.piecesCount,
+        brand: sold_swapped_item.puzzle.manufacturer.name ?? null,
+        image: puzzle_image_hidden ? null : sold_swapped_item.puzzle.image,
+        ratio: sold_swapped_item.puzzle.imageRatio,
+        facts: facts,
+        class: 'mb-4',
+    }, with_context = false) }}
+{% else %}
+    {{ include('sell-swap/_offer_head.html.twig', {puzzle: null, box: box, facts: facts}, with_context = false) }}
+{% endif %}
 
 <form method="post"
       action="{{ path('rate_transaction', {soldSwappedItemId: sold_swapped_item.id}) }}"

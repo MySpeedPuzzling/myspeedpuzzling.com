@@ -1502,6 +1502,8 @@ competition_referees:
     "remove_question": "Die Schachtel %box% mit allen Puzzles darin von deiner Verkauf/Tausch-Liste entfernen? Preis, Zustand und Fotos des Angebots gehen mit. Offene Anfragen werden geschlossen; wer gefragt oder geschrieben hat, bekommt Bescheid."
     "removed": "Die Schachtel wurde von deiner Verkauf/Tausch-Liste entfernt."
     "available_again": "Die Schachtel ist nicht mehr reserviert und wieder verfügbar."
+    "whole_box": "die ganze Schachtel %box%"
+    "whole_box_for": "%price% für die ganze Schachtel %box%"
     "sold":
       "remove": "Puzzles auch aus meiner Sammlung entfernen"
       "remove_help": "Kommentare, deine eigenen Felder und Fotos bleiben in „Ehemalige Puzzles“ (Meine Daten) erhalten. Schalte es aus, wenn du die Puzzles noch hast."
@@ -4253,7 +4255,7 @@ badges:
     "button": "Als reserviert markieren"
     "confirm": "Reservierung bestätigen"
     "reserved_for_input": "Reserviert für"
-    "reserved_for_input_help": "Gib den Spielercode (z.B. #ABC123) oder Namen ein. Leer lassen, wenn unbekannt."
+    "reserved_for_input_help": "Gib den Spielercode (z.B. #ABC123) oder Namen ein. Leer lassen, wenn unbekannt. Einen Namen, den du hier einträgst, siehst nur du. Ein ausgewählter Spieler sieht „Für dich reserviert“."
     "reserved_for_input_placeholder": "#ABC123 oder Name..."
     "title": "Als reserviert markieren"
   "on_marketplace": "Auf dem Marktplatz"
@@ -4734,6 +4736,7 @@ badges:
   "ignored_notice": "Diese Konversationsanfrage wurde ignoriert."
   "ignored_status": "Ignoriert"
   "interested_in_puzzle": "%name% interessiert sich für dein Puzzle"
+  "interested_in_box": "%name% interessiert sich für deine Schachtel"
   "jump_to_latest": "Zur neuesten Nachricht"
   "max_characters": "Maximal 2000 Zeichen."
   "message_empty": "Die Nachricht darf nicht leer sein."
@@ -4785,6 +4788,20 @@ badges:
     "listing_sold_to_this_puzzler": "Du hast dieses Puzzle an diesen Puzzler verkauft/getauscht."
     "listing_sold_to_you": "Dieses Puzzle wurde an dich verkauft/getauscht."
     "listing_removed": "Dieses Angebot wurde vom Verkäufer entfernt."
+    "box":
+      "listing_reserved_for_you": "Diese Schachtel wurde für dich reserviert."
+      "listing_reserved_for_this_puzzler": "Diese Schachtel wurde für diesen Puzzler reserviert."
+      "listing_reserved_for_someone_else": "Diese Schachtel wurde für jemand anderen reserviert."
+      "listing_reserved": "Diese Schachtel wurde reserviert."
+      "listing_reservation_removed": "Diese Schachtel ist nicht mehr reserviert und wieder verfügbar."
+      "listing_sold_to_you": "Diese Schachtel wurde an dich verkauft/getauscht."
+      "listing_sold_to_this_puzzler": "Du hast diese Schachtel an diesen Puzzler verkauft/getauscht."
+      "listing_sold_to_someone_else": "Diese Schachtel wurde an jemand anderen verkauft/getauscht."
+      "listing_sold": "Diese Schachtel wurde an jemand anderen verkauft/getauscht."
+      "preview":
+        "listing_reserved": "Schachtel wurde reserviert"
+        "listing_reservation_removed": "Schachtel ist wieder verfügbar"
+        "listing_sold": "Schachtel wurde verkauft/getauscht"
     "preview":
       "listing_reservation_removed": "Puzzle ist wieder verfügbar"
       "listing_reserved": "Puzzle wurde reserviert"
@@ -6455,6 +6472,13 @@ registration_answers:
     closed_meanwhile: "Der letzte Tag für Änderungen ist vorbei. Es wurde nichts geändert."
 
 round_registration:
+    # The bell, when somebody gives their place in the pair or team back
+    teammate_left:
+        who: "%name%"
+        pair: "%name% ist nicht mehr in deinem Paar: %round%, %event%"
+        team: "%name% ist nicht mehr in deinem Team: %round%, %event%"
+        event: "%name% ist in mehreren Runden nicht mehr in deinem Paar oder Team: %event%"
+        somebody: "Jemand"
     category:
         duo: "Paare - jede Person meldet sich selbst an"
         team: "Teams - jedes Mitglied meldet sich selbst an"

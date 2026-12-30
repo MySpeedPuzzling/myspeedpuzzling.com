@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\SolvedPuzzles;
 
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
+use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
+use SpeedPuzzling\Web\Results\CollectionRowFacts;
 use SpeedPuzzling\Web\Services\CollectionListData;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
-use SpeedPuzzling\Web\Services\ResolveSolvedRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,7 +23,7 @@ final class SolvedListDataController
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
-        readonly private ResolveSolvedRows $resolveSolvedRows,
+        readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private ResolvePuzzleListInsights $resolvePuzzleListInsights,
     ) {
     }
@@ -42,7 +43,7 @@ final class SolvedListDataController
 
         return new JsonResponse(CollectionListData::of(
             $entries,
-            $this->resolveSolvedRows->ownersFacts($player),
+            CollectionRowFacts::ofOwnList($this->getUserPuzzleStatuses->byPlayerId($player->playerId)),
             $this->resolvePuzzleListInsights->forViewer($player, array_column($entries, 'puzzleId')),
         ), headers: $neverKept);
     }

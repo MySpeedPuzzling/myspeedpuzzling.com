@@ -79,6 +79,12 @@ final class RememberedFiltersScriptTest extends TestCase
         self::assertSame(['opens' => self::KEPT, 'writes' => 0], self::$facts['edited']);
     }
 
+    /** The page of a big list may begin with an older row (docs/design-system/long-lists.md): that is not a list before something was added */
+    public function testAFilterChangedFarDownABigListIsKept(): void
+    {
+        self::assertSame('pieces=500', self::$facts['changedFarDown']);
+    }
+
     public function testTheLastOfTwoTabsWinsAndOffStaysOff(): void
     {
         self::assertSame('pieces=500', self::$facts['twoTabs']);

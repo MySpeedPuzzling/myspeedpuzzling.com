@@ -16,7 +16,7 @@
 
         {# Puzzle context #}
         <div class="mb-3">
-            {{ include('messaging/_puzzle_of_listing.html.twig', {puzzle: puzzle, item: sell_swap_list_item, link: false}, with_context = false) }}
+            {{ include('messaging/_puzzle_of_listing.html.twig', {puzzle: puzzle, item: sell_swap_list_item, box: offered_box|default(null), link: false}, with_context = false) }}
         </div>
 
         {# Message form #}

@@ -1,8 +1,8 @@
 {#
-    What a window about the seller's own offer is about: the puzzle, or the whole box (docs/features/multi-box/README.md "What an
+    What a window about an offer or a sale is about: the puzzle, or the whole box (docs/features/multi-box/README.md "What an
     offer of a box shows").
 
-    Variables: puzzle (Puzzle, the offer's first one), box (null|OfferedBox)
+    Variables: puzzle (Puzzle, the offer's first one), box (null|OfferedBox); facts (list, optional, of a box only): one more line of facts
 #}
 {% if box is null %}
     {{ include('puzzle/_row_alone.html.twig', {
@@ -21,6 +21,8 @@
         <div class="box-choice-text">
             <b>{{ include('puzzle/_box_lead.html.twig') }}{{ box.name }}</b>
             {{ include('marketplace/_offer_box_facts.html.twig', {box: box}, with_context = false) }}
+            {% set facts = facts|default([])|filter(fact => fact is not empty) %}
+            {% if facts is not empty %}<div class="offer-meta facts-line facts-line--auto">{% for fact in facts %}<span>{{ fact }}</span>{{ ' ' }}{% endfor %}</div>{% endif %}
         </div>
     </div>
 {% endif %}

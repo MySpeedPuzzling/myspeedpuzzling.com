@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller\UnsolvedPuzzles;
+
+use SpeedPuzzling\Web\Services\ResolveUnsolvedRows;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\UnsolvedRows;
+use SpeedPuzzling\Web\Value\AskedRows;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * Some rows of one's own list "Unsolved puzzles", as they stand on its page (docs/design-system/long-lists.md): `ids` = the names
+ * of its rows (UnsolvedPuzzleItem::rowKey()), comma separated. They come in the order asked; what is not on the list (any more) is left out. Anybody else gets an empty 404.
+ */
+final class UnsolvedListRowsController extends AbstractController
+{
+    public function __construct(
+        readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private UnsolvedRows $unsolvedRows,
+        readonly private ResolveUnsolvedRows $resolveUnsolvedRows,
+    ) {
+    }
+
+    #[Route(path: '/{_locale}/unsolved-puzzles-list/{playerId}/rows', name: 'unsolved_list_rows', methods: ['GET'])]
+    public function __invoke(Request $request, string $playerId): Response
+    {
+        // The owner's own view of the list: never kept by a browser or anything between, nor by a search engine
+        $neverKept = ['Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex, nofollow'];
+        $player = $this->retrieveLoggedUserProfile->getProfile();
+
+        if ($player === null || $player->playerId !== $playerId) {
+            return new Response('', Response::HTTP_NOT_FOUND, $neverKept);
+        }
+
+        $ids = AskedRows::idsOf($request, 'ids');
+
+        if ($ids === null || $ids === [] || count($ids) > AskedRows::MOST_AT_ONCE) {
+            return new Response('', Response::HTTP_BAD_REQUEST, $neverKept);
+        }
+
+        $items = $this->unsolvedRows->ofKeys($player->playerId, $ids);
+
+        return $this->render(
+            'unsolved_puzzles/_rows_answer.html.twig',
+            $this->resolveUnsolvedRows->templateParameters($player, $player, $items),
+            new Response(headers: $neverKept),
+        );
+    }
+}

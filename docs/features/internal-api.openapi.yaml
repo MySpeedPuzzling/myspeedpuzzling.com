@@ -6210,11 +6210,12 @@ components:
     AiMarketRecord:
       type: object
       description: A listing offered now (kind listing) or a completed sale/swap (kind sale). Every key on every record, null where it does not apply. A side that is not a registered player is null.
-      required: [kind, id, puzzleId, sellerId, buyerId, listingType, price, currency, condition, listedAt, completedAt, status]
+      required: [kind, id, puzzleId, puzzleIds, sellerId, buyerId, listingType, price, currency, condition, listedAt, completedAt, status]
       properties:
         kind: { type: string, enum: [listing, sale] }
         id: { type: string, format: uuid }
         puzzleId: { type: string, format: uuid }
+        puzzleIds: { type: [array, "null"], items: { type: string, format: uuid }, description: "Every puzzle of a whole box offered or sold as one (puzzleId is the first): the price is for all of them. Null for one puzzle." }
         sellerId: { type: [string, "null"], format: uuid }
         buyerId: { type: [string, "null"], format: uuid, description: "A sale's buyer; a listing's reserved-for player." }
         listingType: { type: string, enum: [sell, swap, both, free] }

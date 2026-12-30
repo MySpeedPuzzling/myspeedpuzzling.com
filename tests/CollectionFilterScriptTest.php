@@ -387,6 +387,16 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['shown' => ['p1', 'p2', 'p3', 'p4', 'p5'], 'address' => '', 'count' => '5'], $facts['somebodyElses']);
     }
 
+    /**
+     * The filters from last time bring the same rows as the ones chosen by hand, with an offer of a whole box among them
+     */
+    public function testTheFiltersFromLastTimeFindABox(): void
+    {
+        $facts = $this->scenarios(['rememberedWithABox'])['rememberedWithABox'];
+
+        self::assertSame(['byHand' => ['p1', 'p3', 'box'], 'remembered' => ['p1', 'p3', 'box'], 'note' => true], $facts);
+    }
+
     public function testAListThatIsNoFlexRowMovesTheCardsAtOnce(): void
     {
         ['block' => $facts] = $this->scenarios(['block']);

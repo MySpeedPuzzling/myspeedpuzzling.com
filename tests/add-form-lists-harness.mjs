@@ -297,21 +297,24 @@ function scannerParts(shared, typed) {
     };
 }
 
-// `timeCheck`: a refused save's question about the time (first_try/_notice.html.twig), `confirmed` = "Yes, it's right" given
+// `ownPuzzle`: the edit form's puzzle of the result (EditTimeController, own_puzzle)
+// `timeCheck`: a refused save's question about the time (first_try/_notice.html.twig), `confirmed` = "Yes, it's right" given,
+// `move` = the first try is ticked and "Make this result my first try" was the answer
 const TIME_KEY = 'key-of-this-time';
 const timeNotice = (confirmed) => `<div data-pace-checked>${confirmed ? 'Said right' : `<button type="button" id="yes" data-action="first-try-check#confirmPace" data-first-try-check-key-param="${TIME_KEY}">Yes</button>`}</div>`;
-const timeCheckParts = ({ confirmed }) => `<input type="hidden" name="first_try_resolution" value="" data-first-try-check-target="resolution">
+const timeCheckParts = ({ confirmed, move = false }) => `<input type="checkbox" name="first_try" value="1"${move ? ' checked' : ''} data-first-try-check-target="checkbox">
+        <input type="hidden" name="first_try_resolution" value="${move ? 'move' : ''}" data-first-try-check-target="resolution">
         <input type="hidden" name="pace_confirmed" value="${confirmed ? TIME_KEY : ''}" data-first-try-check-target="paceConfirmed">
         <input type="hidden" value="0" data-first-try-check-target="hours"><input type="hidden" value="9" data-first-try-check-target="minutes"><input type="hidden" value="30" data-first-try-check-target="seconds">
         <div data-first-try-check-target="notice">${timeNotice(confirmed)}</div>`;
 
-function page({ timeCheck = null, brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false, typed = false, brandSearch = ['name', 'eanPrefix'], takesSameBrand = false, noFailedWords = false, noNewNames = false }) {
+function page({ timeCheck = null, brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, ownPuzzle = null, card = false, scanner = false, sharedCode = false, typed = false, brandSearch = ['name', 'eanPrefix'], takesSameBrand = false, noFailedWords = false, noNewNames = false }) {
     // `noNewNames`: the edit form - its brands are in the page, nothing is added, a search without a hit says so
     const nothing = 'data-list-nothing-found="Nothing for “%query%”"';
     const scan = scanner ? scannerParts(sharedCode, typed) : { values: '', markup: '', ean: '' };
     return `<form data-ppm-validator-active-puzzle-pieces-value="500"${timeCheck ? ' data-controller="first-try-check" data-first-try-check-url-value="/en/time-check" data-first-try-check-pace-value="true"' : ''}>
         ${timeCheck ? timeCheckParts(timeCheck) : ''}
-        <div data-controller="time-form-autocomplete"${noNewNames ? ' data-time-form-autocomplete-allow-new-value="false"' : ''}${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}${card ? ' data-time-form-autocomplete-options-on-demand-value="true"' : ''}${scan.values}>
+        <div data-controller="time-form-autocomplete"${noNewNames ? ' data-time-form-autocomplete-allow-new-value="false"' : ''}${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}${ownPuzzle ? ` data-time-form-autocomplete-own-puzzle-value="${attribute(ownPuzzle)}"` : ''}${card ? ' data-time-form-autocomplete-options-on-demand-value="true"' : ''}${scan.values}>
             ${scan.markup}
             ${card ? '<div id="card" data-time-form-autocomplete-target="chosenCard"><button type="button" id="cross" data-action="click->time-form-autocomplete#replacePuzzle"></button></div><div id="pickers" class="hidden" data-time-form-autocomplete-target="pickerCard"></div>' : ''}
             <input type="text" name="puzzle_add_form[brand]" value="${brand}" required
@@ -693,7 +696,7 @@ function watchPicker(form, open) {
     if (open) { tom.focus(); }
 
     return () => ({
-        ...seen,
+        ...structuredClone(seen),
         sameElement: shown !== null && shown === tom.control.querySelector('.item'),
         order: Object.values(tom.options).sort((a, b) => a.$order - b.$order).map((option) => option.value),
         rows: tom.isOpen ? Array.from(tom.dropdown_content.querySelectorAll('.option')).map((row) => row.dataset.value) : [],
@@ -915,6 +918,15 @@ async function scenario(item) {
         facts.competitionRowsWhileLoading = rows(competitionTom);
     }
 
+    // The name the form came back with taken out by its cross while the brand's puzzles are on their way ('' = nothing
+    // else typed)
+    if (item.retypePuzzle !== undefined) {
+        const puzzleTom = form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect;
+        puzzleTom.clear();
+        if (item.retypePuzzle !== '') { puzzleTom.createItem(item.retypePuzzle); }
+        await settle();
+    }
+
     // "Yes, it's right" about the time, while the brand's puzzles are on their way
     if (item.sayTimeRight) {
         form.querySelector('#yes').click();
@@ -936,12 +948,29 @@ async function scenario(item) {
     await settle();
 
     if (picker) { facts.picker = picker(); }
+    // The cross on the shown puzzle: a typed one is gone from the list too, as Tom Select does with what was typed
+    if (item.takeOutPuzzle) {
+        const puzzleTom = form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect;
+        puzzleTom.clear();
+        await settle();
+        facts.optionsAfterTakingOut = Object.keys(puzzleTom.options);
+    }
     if (item.page?.timeCheck) {
         facts.time = {
             confirmed: form.querySelector('[name="pace_confirmed"]').value,
             judged: form.querySelector('[data-pace-checked]') !== null,
             asked: world.fetched.filter((url) => url.includes('/time-check')).length,
         };
+    }
+    if (item.page?.timeCheck?.move) {
+        const answer = () => form.querySelector('[name="first_try_resolution"]').value;
+        facts.move = { afterList: answer() };
+        // Something the answer about the first try has nothing to do with, then something it was given for
+        for (const [name, field] of [['afterAComment', '#time'], ['afterAnotherTime', '[data-first-try-check-target="minutes"]']]) {
+            form.querySelector(field).value = '12';
+            form.querySelector(field).dispatchEvent(new window.Event('change', { bubbles: true }));
+            facts.move[name] = answer();
+        }
     }
     if (item.reconnectAtMs) { brandTom = brandInput.tomselect; }
     facts.brandTextAfterList = brandTom.control_input.value;

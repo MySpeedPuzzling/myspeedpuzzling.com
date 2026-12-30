@@ -33,6 +33,8 @@ export default class extends Controller {
         this.confirmedFor = this.hasDuplicateConfirmedTarget && this.duplicateConfirmedTarget.value === '1' ? this.duplicateKey() : null;
         // What the form held when "Yes, it's right" was chosen about the time (the field holds the server's key of it)
         this.paceConfirmedFor = this.hasPaceConfirmedTarget && this.paceConfirmedTarget.value !== '' ? this.duplicateKey() : null;
+        // What the form held when "Make this result my first try" was chosen
+        this.movedFor = this.resolutionTarget.value !== '' ? this.duplicateKey() : null;
         // What the form held when the notice shown was made
         this.noticeFor = null;
 
@@ -44,8 +46,9 @@ export default class extends Controller {
 
             this.forgetStaleAnswers();
 
-            // "Make this result my first try" was an answer to what the form held then - never carry it over
-            if (!this.hasCheckboxTarget || event.target !== this.checkboxTarget) {
+            // "Make this result my first try" was an answer to what the form held then - never carry it over. A change of
+            // nothing it was about (a comment, the brand's list that joins the chosen puzzle) leaves it
+            if (this.movedFor !== this.duplicateKey() || this.isOtherMode()) {
                 this.resolutionTarget.value = '';
             }
 
@@ -97,6 +100,7 @@ export default class extends Controller {
 
     move() {
         this.resolutionTarget.value = 'move';
+        this.movedFor = this.duplicateKey();
         this.check();
     }
 

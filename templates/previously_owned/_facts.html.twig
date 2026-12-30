@@ -1,13 +1,16 @@
 {#
     How one "Previously owned" entry left, as the sold/swapped history words it: "Sold · 3 Dec 2026 · 25 EUR · to Jana",
-    "2 copies" when more than one left together. The facts of a .facts-line--auto, which draws the dots.
+    "25 EUR for the whole box Cats" as one fact when it went with a box, "2 copies" when more than one left together. The facts of a .facts-line--auto, which draws the dots.
 
     Variables: row (PreviouslyOwnedRow)
 #}
 <span>{{ include('_label.html.twig', {kind: {sold: 'sell', swapped: 'swap'}[row.how.value] ?? null, label: ('previously_owned.how.' ~ row.how.value)|trans}, with_context = false) }}</span>
 <span>{{ result_date(row.leftAt, null, 'compact') }}</span>
-{% if row.price is not null and row.price > 0 %}
-    <span data-testid="previously-owned-price">{{ row.price|price_in(row.currency) }}</span>
+{% set price = row.price is not null and row.price > 0 ? row.price|price_in(row.currency) : null %}
+{% if price is not null %}
+    <span data-testid="previously-owned-price">{{ row.boxName is null ? price : 'puzzle_box.offer.whole_box_for'|trans({'%price%': price, '%box%': row.boxName}) }}</span>
+{% elseif row.boxName is not null %}
+    <span data-testid="previously-owned-box">{{ 'puzzle_box.offer.whole_box'|trans({'%box%': row.boxName}) }}</span>
 {% endif %}
 {% if row.hasCounterparty %}
     <span>{{ ('previously_owned.counterparty.' ~ row.how.value)|trans({'%name%': row.buyerPlayerId is not null ? player_display_name(row.buyerPlayerName, row.buyerPlayerCode) : row.buyerName}) }}</span>

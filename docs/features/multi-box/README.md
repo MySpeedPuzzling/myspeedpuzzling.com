@@ -446,6 +446,29 @@ API say the first puzzle only; and the window that makes an offer.
   is left, and only its first puzzle can still hide it: which other puzzles were in it is not kept with a request. Accepted, the
   name was read before.
 
+### Around an offer of a box
+
+Every place that speaks of an offer names the box: the copied `box_name`, never its first puzzle, which can be the hidden one. What
+is inside comes from `GetOfferedBoxes` (`ofOffers()`, `ofSales()`), asked once per page and only with a box on it.
+
+- **Chats** (`Services\Messaging\OffersInChats`): list, requests, head of the chat, "New message", the site's lines ("reserved for you")
+  on the page and live, the mail about unread messages, reports. Whoever may not see one of the puzzles reads "Secret puzzle",
+  the seller reads the name. A line of the site is the same for both sides, so it is only words while any of the puzzles is not out
+  (`GetOfferedBoxes::hidesOne()`) - also an approved one hidden by hand, as in a chat about one puzzle. That one hides neither
+  the chat nor the box's name there: it is only left out of what is inside. When the offer is gone,
+  the name is left, and only the first puzzle can still hide it - as in the requests, accepted.
+- **Sales**: history, the window for a rating, ratings, the bell. A sale has no photo of the box, only its puzzles' pictures. The bell,
+  its push and a rating say the name alone. "Previously owned" keeps one entry per puzzle, each with "£40 for the whole box Cats" as
+  one fact, or four rows would read as four prices. The buyer gets no "Add to collection" under the line in the chat: it adds one
+  puzzle.
+- **Home**: name, "4 puzzles", every number of pieces. It leads to the offers of the first puzzle that may be shown.
+- **"What will you bring?"** is searched by all the names, brands and pieces of the box. A picture its round keeps back is left out.
+- **The player's download**: two last columns, `box_name` and `box_puzzles`; the puzzle's columns describe the first one that may be shown.
+  **For the ai repository**: `puzzleIds`, no name.
+- **Public API**: every field about a puzzle describes the first one that may be shown, `box` has the name and the shown ones. An
+  offer without any is left out. Why not the box itself in those fields: a program that does not know `box` gets one real puzzle.
+- Guards: `BoxOffersAroundTest` (every place with a hidden puzzle first and last), `SellSwapBoxOffersTest`, `OfferReadersAreClassifiedTest`.
+
 ## Checked after the release (2026-12-23)
 
 - **Sandbox**, as a moderator: a box of four by hand with its photo, the prepared card of a 24-day calendar, eleven puzzles of

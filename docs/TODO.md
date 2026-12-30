@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The list under a field on a phone (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard", 2026-12-30)
+
+- [ ] Walk the add form with `LISTS_TO_KEYBOARD` on real phones: Safari, Chrome, both apps; Brand → Puzzle → save, the ×, "Done" and Back
+- [ ] The brand field of the scanner's "Puzzle not found" sheet on the website: it sits low, its list opens under the keyboard. Look first at what a real
+  Safari does there by itself
+- [ ] Then `LISTS_TO_KEYBOARD=everybody`, a few weeks later the switch goes
+- [ ] After 28 February: the pink ground of typed letters on online events' pages (`.links-as-before` in `_tom-select.scss`) and
+  `staysAsItIs()` in `ListsToKeyboard` go
+
 ## "Offer a puzzle" from the list beside "Add..." (`docs/features/data-import/unlisted-puzzles.md` "Added by hand", 2026-12-30)
 
 - [ ] "Scan barcode" beside the search: who offers a puzzle often holds its box.
@@ -96,9 +105,16 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] A box of more than six puzzles names none on its card: found by a puzzle's name or by "On my wishlist", nothing says why. It
   should say that one puzzle ("With Lanterns on the River"); the query does not know which one it was
 - [ ] The puzzle page and the wishlist do not say that an offer of the puzzle is a whole box
-- [ ] Public API and chats, Home, history, ratings, exports: the box, not its first puzzle
 - [ ] Accepted: when an offer is gone, a request knows only its first puzzle. Another puzzle of the box that is still secret does not hide
   the box's name from the other side any more. The same kind as the rating of a finished sale and the text in the bell
+- [ ] Accepted: the same in a chat whose offer was sold or taken off. The box's name stays, only its first puzzle can still hide it
+- [ ] The buyer of a box gets no "Add to collection" in the chat (it adds one puzzle); a window for all of them would need to
+  know the puzzles of the sale
+
+## The box to tick on an event's Sell/Swap offers (`docs/features/marketplace/12-listing-requests.md`, 2026-12-29)
+
+- [ ] A player without a membership who came by an event's link (`?event_collection=`) can lose the box to tick on the one row an action
+  answers with: the answer does not know the page's address
 
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
@@ -3140,7 +3156,9 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser
 - [x] "Your registration" is linked at every event that manages registration
-- [ ] After 28 February 2027: also at online events that ask no questions of their own - `RegistrationPageIsLinked` goes, with its three uses and the "online" cases of `testWhereTheCardYourEventsAndTheMailLeadToThePage`
+- [ ] After 28 February 2027: also at online events that ask no questions of their own - `RegistrationPageIsLinked` goes, with its four uses (one is the bell's line about somebody who left a pair or team) and the "online" cases of `testWhereTheCardYourEventsAndTheMailLeadToThePage`
+- [x] Somebody leaves a pair or team: the others read it in the bell, and the personal link shows the pair or team
+- [ ] "Kim named you as a teammate" in the bell, once people can name their pair or team in the registration
 - [ ] "Your registration" with an account could change the phone number too; now it is below the rounds, and nowhere at an event without them
 - [ ] A round moved to another event leaves its questions behind: they stay with the old event, and one that was only about this round asks nobody any more. Taking them along would need the answers to move too
 
@@ -4466,7 +4484,7 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] Walk the page in the iOS and Android apps (camera, photo, date field).
 
 ## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
-- [ ] Then somebody else's collection, unsolved, the wishlist
+- [ ] Then somebody else's collection, the wishlist
 - [ ] A reload in the browser after "Show all" of a list opened in steps can end below the list, at the page's foot: the browser scrolls
   before the rows are open again. Any length, older than the big lists; not in the apps
 - [ ] A gallery saved, "My fields" values saved and a Partner Finder listing saved still load the page again from its top (a plain

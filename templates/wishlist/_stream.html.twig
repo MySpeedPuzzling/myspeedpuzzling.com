@@ -18,7 +18,9 @@
 {{ include('_modal_close_stream.html.twig') }}
 
 {% set page = {'collection-detail': 'collection', 'unsolved-detail': 'unsolved', 'solved-detail': 'solved'}[context|default('detail')] ?? null %}
-{% if page is not null %}
+{% if page == 'unsolved' %}
+    {{ include('unsolved_puzzles/_changed_rows_stream.html.twig') }}
+{% elseif page is not null %}
     {# A page of cards: the whole card anew #}
     {% if item is not null %}
         {{ include('_library_item_stream.html.twig', {

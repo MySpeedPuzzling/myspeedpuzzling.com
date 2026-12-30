@@ -8,8 +8,10 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\ConversationOverview;
+use SpeedPuzzling\Web\Results\OfferedBox;
+use SpeedPuzzling\Web\Services\Messaging\OffersInChats;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
-use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Value\ChatOffer;
 use SpeedPuzzling\Web\Value\ConversationStatus;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
@@ -27,7 +29,7 @@ SQL;
         private Connection $database,
         private ClockInterface $clock,
         private PrivateProfileAccess $privateProfileAccess,
-        private SecretPuzzleAccess $secretPuzzleAccess,
+        private OffersInChats $offersInChats,
     ) {
     }
 
@@ -62,6 +64,7 @@ SELECT
     c.status,
     c.last_message_at,
     c.sell_swap_list_item_id,
+    c.box_name,
     (
         c.initiator_id = :playerId
         AND c.sell_swap_list_item_id IS NULL
@@ -138,14 +141,15 @@ SQL;
             ->executeQuery($query, $params)
             ->fetchAllAssociative();
 
-        $secret = $this->secretOf($data, $playerId);
+        [$secret, $boxes] = $this->offersOf($data, $playerId);
 
-        return array_map(static function (array $row) use ($secret): ConversationOverview {
+        return array_map(static function (array $row) use ($secret, $boxes): ConversationOverview {
             /** @var array{
              *     conversation_id: string,
              *     status: string,
              *     last_message_at: null|string,
              *     sell_swap_list_item_id: null|string,
+             *     box_name: null|string,
              *     other_player_hidden: bool,
              *     other_player_id: string,
              *     other_player_name: null|string,
@@ -167,6 +171,9 @@ SQL;
              */
 
             $isSecret = isset($secret[$row['conversation_id']]);
+            $box = $isSecret ? null : $boxes[$row['conversation_id']] ?? null;
+            // Of a box nothing of its first puzzle: it can be the one that is kept secret
+            $isPuzzleShown = $isSecret === false && $box === null;
 
             return new ConversationOverview(
                 conversationId: $row['conversation_id'],
@@ -179,13 +186,15 @@ SQL;
                 lastMessageAt: $row['last_message_at'] !== null ? new DateTimeImmutable($row['last_message_at']) : null,
                 unreadCount: (int) $row['unread_count'],
                 status: ConversationStatus::from($row['status']),
-                puzzleName: $isSecret ? null : $row['puzzle_name'],
-                puzzleId: $isSecret ? null : $row['puzzle_id'],
+                puzzleName: $isSecret ? null : $box->name ?? $row['puzzle_name'],
+                puzzleId: $isPuzzleShown ? $row['puzzle_id'] : null,
                 sellSwapListItemId: $row['sell_swap_list_item_id'],
-                puzzleImage: $isSecret ? null : $row['puzzle_image'],
-                puzzleImageRatio: $isSecret === false && $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
-                puzzleImageHidden: $row['puzzle_image_hidden'],
+                puzzleImage: $isPuzzleShown ? $row['puzzle_image'] : null,
+                puzzleImageRatio: $isPuzzleShown && $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+                puzzleImageHidden: $box === null && $row['puzzle_image_hidden'],
                 isPuzzleSecret: $isSecret,
+                box: $box,
+                isAboutBox: $row['box_name'] !== null,
                 listingType: $row['listing_type'],
                 listingPrice: $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
                 lastMessageSentByMe: (bool) ($row['last_message_sent_by_me'] ?? false),
@@ -207,6 +216,7 @@ SELECT
     c.last_message_at,
     c.created_at,
     c.sell_swap_list_item_id,
+    c.box_name,
     c.initiator_id AS other_player_id,
     ip.name AS other_player_name,
     ip.code AS other_player_code,
@@ -244,15 +254,16 @@ SQL;
             ])
             ->fetchAllAssociative();
 
-        $secret = $this->secretOf($data, $playerId);
+        [$secret, $boxes] = $this->offersOf($data, $playerId);
 
-        return array_map(static function (array $row) use ($secret): ConversationOverview {
+        return array_map(static function (array $row) use ($secret, $boxes): ConversationOverview {
             /** @var array{
              *     conversation_id: string,
              *     status: string,
              *     last_message_at: null|string,
              *     created_at: string,
              *     sell_swap_list_item_id: null|string,
+             *     box_name: null|string,
              *     other_player_id: string,
              *     other_player_name: null|string,
              *     other_player_code: string,
@@ -270,6 +281,9 @@ SQL;
              */
 
             $isSecret = isset($secret[$row['conversation_id']]);
+            $box = $isSecret ? null : $boxes[$row['conversation_id']] ?? null;
+            // Of a box nothing of its first puzzle: it can be the one that is kept secret
+            $isPuzzleShown = $isSecret === false && $box === null;
 
             return new ConversationOverview(
                 conversationId: $row['conversation_id'],
@@ -282,13 +296,15 @@ SQL;
                 lastMessageAt: $row['last_message_at'] !== null ? new DateTimeImmutable($row['last_message_at']) : new DateTimeImmutable($row['created_at']),
                 unreadCount: 0,
                 status: ConversationStatus::from($row['status']),
-                puzzleName: $isSecret ? null : $row['puzzle_name'],
-                puzzleId: $isSecret ? null : $row['puzzle_id'],
+                puzzleName: $isSecret ? null : $box->name ?? $row['puzzle_name'],
+                puzzleId: $isPuzzleShown ? $row['puzzle_id'] : null,
                 sellSwapListItemId: $row['sell_swap_list_item_id'],
-                puzzleImage: $isSecret ? null : $row['puzzle_image'],
-                puzzleImageRatio: $isSecret === false && $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
-                puzzleImageHidden: $row['puzzle_image_hidden'],
+                puzzleImage: $isPuzzleShown ? $row['puzzle_image'] : null,
+                puzzleImageRatio: $isPuzzleShown && $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+                puzzleImageHidden: $box === null && $row['puzzle_image_hidden'],
                 isPuzzleSecret: $isSecret,
+                box: $box,
+                isAboutBox: $row['box_name'] !== null,
                 listingType: $row['listing_type'],
                 listingPrice: $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
                 listingCurrency: $row['listing_currency'],
@@ -309,6 +325,7 @@ SELECT
     c.last_message_at,
     c.created_at,
     c.sell_swap_list_item_id,
+    c.box_name,
     c.initiator_id AS other_player_id,
     ip.name AS other_player_name,
     ip.code AS other_player_code,
@@ -367,15 +384,16 @@ SQL;
             ])
             ->fetchAllAssociative();
 
-        $secret = $this->secretOf($data, $playerId);
+        [$secret, $boxes] = $this->offersOf($data, $playerId);
 
-        return array_map(static function (array $row) use ($secret): ConversationOverview {
+        return array_map(static function (array $row) use ($secret, $boxes): ConversationOverview {
             /** @var array{
              *     conversation_id: string,
              *     status: string,
              *     last_message_at: null|string,
              *     created_at: string,
              *     sell_swap_list_item_id: null|string,
+             *     box_name: null|string,
              *     other_player_id: string,
              *     other_player_name: null|string,
              *     other_player_code: string,
@@ -396,6 +414,9 @@ SQL;
              */
 
             $isSecret = isset($secret[$row['conversation_id']]);
+            $box = $isSecret ? null : $boxes[$row['conversation_id']] ?? null;
+            // Of a box nothing of its first puzzle: it can be the one that is kept secret
+            $isPuzzleShown = $isSecret === false && $box === null;
 
             return new ConversationOverview(
                 conversationId: $row['conversation_id'],
@@ -408,13 +429,15 @@ SQL;
                 lastMessageAt: $row['last_message_at'] !== null ? new DateTimeImmutable($row['last_message_at']) : new DateTimeImmutable($row['created_at']),
                 unreadCount: 0,
                 status: ConversationStatus::from($row['status']),
-                puzzleName: $isSecret ? null : $row['puzzle_name'],
-                puzzleId: $isSecret ? null : $row['puzzle_id'],
+                puzzleName: $isSecret ? null : $box->name ?? $row['puzzle_name'],
+                puzzleId: $isPuzzleShown ? $row['puzzle_id'] : null,
                 sellSwapListItemId: $row['sell_swap_list_item_id'],
-                puzzleImage: $isSecret ? null : $row['puzzle_image'],
-                puzzleImageRatio: $isSecret === false && $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
-                puzzleImageHidden: $row['puzzle_image_hidden'],
+                puzzleImage: $isPuzzleShown ? $row['puzzle_image'] : null,
+                puzzleImageRatio: $isPuzzleShown && $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+                puzzleImageHidden: $box === null && $row['puzzle_image_hidden'],
                 isPuzzleSecret: $isSecret,
+                box: $box,
+                isAboutBox: $row['box_name'] !== null,
                 listingType: $row['listing_type'],
                 listingPrice: $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
                 listingCurrency: $row['listing_currency'],
@@ -425,25 +448,22 @@ SQL;
     }
 
     /**
-     * The conversations whose puzzle a round has hidden since and the player may not see: as on the marketplace, a listing's
-     * seller still reads which one it is (SecretPuzzlesOnLists::sqlOffer()). One statement for the whole list.
+     * What the conversations are about: those a round has hidden since from this player (as on the marketplace, a listing's
+     * seller still reads which one it is), and the whole boxes. One statement for the whole list, two more with a box in it.
      *
      * @param array<array<string, mixed>> $rows
-     * @return array<string, true> by conversation id
+     * @return array{0: array<array-key, true>, 1: array<array-key, OfferedBox>} by conversation id
      */
-    private function secretOf(array $rows, string $playerId): array
+    private function offersOf(array $rows, string $playerId): array
     {
-        $puzzles = [];
+        $offers = [];
 
         foreach ($rows as $row) {
-            if (is_string($row['conversation_id']) && is_string($row['puzzle_id']) && $row['listing_is_viewers'] !== true) {
-                $puzzles[$row['conversation_id']] = $row['puzzle_id'];
-            }
+            /** @var array{conversation_id: string, sell_swap_list_item_id: null|string, puzzle_id: null|string, box_name: null|string, listing_is_viewers: bool} $row */
+            $offers[$row['conversation_id']] = new ChatOffer($row['sell_swap_list_item_id'], $row['puzzle_id'], $row['box_name'], $row['listing_is_viewers']);
         }
 
-        $hidden = $puzzles === [] ? [] : $this->secretPuzzleAccess->hiddenFromPlayerAmong($puzzles, $playerId);
-
-        return array_fill_keys(array_keys(array_filter($puzzles, static fn (string $puzzleId): bool => isset($hidden[$puzzleId]))), true);
+        return [$this->offersInChats->secretAmong($offers, $playerId), $this->offersInChats->boxesAmong($offers)];
     }
 
     /**

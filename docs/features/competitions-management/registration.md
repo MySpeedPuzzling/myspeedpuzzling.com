@@ -581,9 +581,14 @@ short and longer text questions so far**; the other kinds are built for the peop
   (`RegistrationChangeWindow`); afterwards it is there to read, in the past ("You had a spot"). A
   round that began is closed and what is closed says so. Cancelling then gives back only what is ahead (`RoundRegistrations::keepWhatBegan()`, on the server for every way
   to cancel): the round that began and the registration stay. It
-  names the pair or team they are in (`GetPersonsTeams`: the event's public names; one's own pair or team is whole, also with somebody they blocked). Never cached.
+  names the pair or team they are in (`GetPersonsTeams`: the event's public names; one's own pair or team is whole, also with somebody they blocked), and so does the page of the personal link. Never cached.
   Typed answers are never lost without a word: leaving asks "Leave without saving?", and on the personal link, where every part has a Save of its own,
   saving one part asks before it loses what is typed in another (`docs/design-system/windows.md` "Leaving with something not saved").
+- **Somebody leaves a pair or team** (`TeammateLeftNotifications`, kind `TeammateLeft`): whoever gives their own place back - cancelling, also by the personal link, or
+  taking another name of the event - is told of in the bell of everybody with an account who stays: "Kim is no longer in your pair for Pairs at …", and
+  one line "Kim is no longer in your pair or team for several rounds at …" for several rounds at once. It opens "Your registration". No push, no e-mail, nothing to the organisers, and nothing about what an
+  organiser changes. Only rounds still ahead, never a draft or hidden event, and not yet the online events `RegistrationPageIsLinked` leaves out. The name is the one the event's pages
+  show; across a block, either way, it is "Somebody".
 - **The answers on it:** what is still open first, then what they answered. The page sends along what it showed (`had_own`), and only what differs is
   written. A question still open holds nothing back. After the last day the same as plain lines, always what is kept; nothing once they are deleted. The card
   counts what is open while it can be answered.

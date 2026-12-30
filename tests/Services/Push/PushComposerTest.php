@@ -37,9 +37,9 @@ final class PushComposerTest extends KernelTestCase
     public static function typesAndLocales(): iterable
     {
         foreach (NotificationType::cases() as $type) {
-            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleChangeRequestAlreadyApplied || $type === NotificationType::PuzzleBoxChangeClosed) {
+            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleChangeRequestAlreadyApplied || $type === NotificationType::PuzzleBoxChangeClosed || $type === NotificationType::TeammateLeft) {
                 // In-app only (testARecordingToCheckIsNeverPushed, testEventCommunityPhotosAreNeverPushed, testAHelpfulMarkIsNeverPushed,
-                // testASuggestionThePuzzleHasAlreadyIsNeverPushed, PuzzleBoxChangeReviewTest::testWhatClosesByItselfIsAQuietLine)
+                // testSomebodyWhoLeftThePairIsNeverPushed, testASuggestionThePuzzleHasAlreadyIsNeverPushed, PuzzleBoxChangeReviewTest::testWhatClosesByItselfIsAQuietLine)
                 continue;
             }
 
@@ -212,6 +212,13 @@ final class PushComposerTest extends KernelTestCase
     /**
      * venue-parts.md §7: that somebody solved a round in advance is the hosts' secret - not for a lock screen
      */
+    public function testSomebodyWhoLeftThePairIsNeverPushed(): void
+    {
+        self::bootKernel();
+
+        self::assertNull(self::getContainer()->get(PushComposer::class)->forNotification(self::notification(NotificationType::TeammateLeft), self::ID, 'en'));
+    }
+
     public function testARecordingToCheckIsNeverPushed(): void
     {
         self::bootKernel();

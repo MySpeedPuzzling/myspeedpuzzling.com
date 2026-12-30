@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\SellSwap;
 
-use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\RemoveListingReservation;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetMarketplaceListings;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
-use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
+use SpeedPuzzling\Web\Services\Messaging\OffersInChats;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\WholeBoxOfferAnswer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -33,11 +32,10 @@ final class RemoveReservationController extends AbstractController
         readonly private SellSwapListItemRepository $sellSwapListItemRepository,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private GetCollectionItems $getCollectionItems,
-        readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetSellSwapListItems $getSellSwapListItems,
         readonly private GetMarketplaceListings $getMarketplaceListings,
-        readonly private ClockInterface $clock,
+        readonly private OffersInChats $offersInChats,
         readonly private WholeBoxOfferAnswer $wholeBoxOfferAnswer,
     ) {
     }
@@ -128,8 +126,8 @@ final class RemoveReservationController extends AbstractController
                         'message' => $message,
                         'puzzle_context' => [
                             'itemId' => $itemId,
-                            'name' => $sellSwapListItem->puzzle->name,
-                            'image' => $sellSwapListItem->puzzle->isImageHiddenAt($this->clock->now()) ? null : $sellSwapListItem->puzzle->image,
+                            'name' => $sellSwapListItem->boxName ?? $sellSwapListItem->puzzle->name,
+                            'image' => $this->offersInChats->pictureOf($sellSwapListItem),
                             'reserved' => false,
                         ],
                         'other_player' => [
@@ -163,9 +161,6 @@ final class RemoveReservationController extends AbstractController
 
                 $templateParams['item'] = $collectionItem;
                 $templateParams['collection_id'] = $collectionId;
-            } elseif ($context === 'unsolved-detail') {
-                $unsolvedItem = $this->getUnsolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
-                $templateParams['item'] = $unsolvedItem;
             } elseif ($context === 'solved-detail') {
                 $solvedItem = $this->getPlayerSolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
                 $templateParams['item'] = $solvedItem;

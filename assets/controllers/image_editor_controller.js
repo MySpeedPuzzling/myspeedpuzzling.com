@@ -206,7 +206,7 @@ export default class extends Controller {
             cropBoxResizable: true,
             toggleDragModeOnDblclick: false,
             minContainerWidth: 200,
-            // With large letters the picture gives way to the words (_image-editor.scss)
+            // On a low phone and with large letters the picture gives way to the buttons (_image-editor.scss)
             minContainerHeight: 120,
         });
 

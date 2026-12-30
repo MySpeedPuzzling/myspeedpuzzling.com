@@ -93,7 +93,7 @@ book, a chalkboard, an arcade screen (a player's report, 2026-12). `crop_trust` 
 ## Row layout (phone first, Vroni's feedback 2026-11)
 
 The shared row of a puzzle (`.puzzle-rows` / `.puzzle-row`, `puzzle-search-filters.md` "A puzzle in a list"): edge to edge on a
-phone, two columns of white cards from 992 px, "9×" of the shared facts, then all badges in one wrapping row
+phone, two columns of plain rows from 744 px, two columns of white cards from 992 px, "9×" of the shared facts, then all badges in one wrapping row
 (`#improvement-badges-<puzzleId>`). What is different here:
 
 - The picture opens big in the lightbox (`zoom` of `puzzle/_row_picture`; the list is one `.gallery` for `gallery_controller.js`, as on

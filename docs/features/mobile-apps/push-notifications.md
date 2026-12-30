@@ -18,6 +18,9 @@ and its body is the message text, like any messenger (no "says:").
 | `together` | partner finder, guest links, pair/team renamed, group time edited | on |
 | `events` | official results, event result claims, participant linking, spreadsheet imports, unlisted puzzles found, "Your time-lapse is ready" (`OnlineTimelapseReady`) | on |
 | `waitlist` | "You have a spot at …" (`SpotGiven`, registration.md "A spot from the waitlist") - Android: in the channel of `events` | on |
+| `round_soon` | "Your round starts soon" (`RoundStartsSoon`, `docs/features/event-reminders.md`) - Android: `events`; worth delivering for 15 minutes | on |
+| `stopwatch_running` | "Your stopwatch is still running" (`StopwatchStillRunning`, `docs/features/stopwatch.md` "Still running") - Android: `events` | on |
+| `event_tomorrow` | "Your event is tomorrow" (`EventTomorrow`, same doc) - Android: `events`; worth delivering for 6 hours | on |
 | `catalogue` | change/merge request decided, change of a box decided, "Same box" answered, moderator role / invitation | on |
 | `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications; opens the list of times) and "added your shared result" for a partner who follows them (`TimeAddedWithYou`, the same words and switch; opens the bell) | **off** |
 

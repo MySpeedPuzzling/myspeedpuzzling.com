@@ -39,7 +39,10 @@ The rules: "The One Button Rule", "The Focus Rule". Why: [decisions](decisions/c
   as wide as on the sign-in pages, and it grows with the letters. It begins where the text begins; on a page whose text stands in the middle it
   gets `mx-auto`. Two that belong together: the class on the box around them. In a window it fills the window.
 - **Two answers to one question** ("It is this one", "Not this one"): `.two-answers` around them. A phone has one under the other, from 576 px
-  they stand beside each other, as wide as their words, from where the text begins. A form's end has a row of its own ([forms.md](forms.md#the-end-of-a-form)).
+  they stand beside each other, as wide as their words, from where the text begins; in a card whose text stands in the middle they do too
+  (`justify-content-center`). The buttons are its direct children, else they are not as wide as the phone: one form around both, or
+  `form="…"` when each sends its own. A no that sends something ("Deny", "Ignore") is a white button, never plain words.
+  A form's end has a row of its own ([forms.md](forms.md#the-end-of-a-form)).
 - **Only an icon:** `.btn-icon`, a circle of 44 px (48 in the Android app; `.btn-sm` and `.btn-xs` as high as the buttons beside them).
   `.btn-icon-until-sm` / `-until-xl`: a circle only below that width, where the word is hidden; `.btn-icon-md-until-xxl`: only between the
   two. Only the stopwatch and ⋯ go without a word, always with an `aria-label`.

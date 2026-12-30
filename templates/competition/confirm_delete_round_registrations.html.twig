@@ -28,7 +28,8 @@
                 <p class="form-text mt-2 mb-0">{{ 'round_registration.delete_round.no_email'|trans }} <a href="{{ path('registrations_by_round', {competitionId: competition_id, roundId: round.id}) }}">{{ 'round_registration.delete_round.who'|trans }}</a></p>
             </div>
             {{ include('form/_choice.html.twig', {id: 'confirm-registrations', name: 'confirm_registrations', value: registrations.hash, words: 'round_registration.delete_round.checkbox'|trans, required: true}, with_context: false) }}
-            {{ include('form/_end.html.twig', {main: 'official_results.delete_round.submit'|trans, main_attributes: {class: ['btn-delete']}, cancel: {href: cancel_url, words: 'official_results.delete_round.cancel'|trans}, class: 'mt-0'}, with_context: false) }}
+            {# The answer to a sent form: in the apps Back leads past the page the round stands on, so Cancel stays #}
+            {{ include('form/_end.html.twig', {main: 'official_results.delete_round.submit'|trans, main_attributes: {class: ['btn-delete']}, cancel: {href: cancel_url, words: 'official_results.delete_round.cancel'|trans, stays: true}, class: 'mt-0'}, with_context: false) }}
         </form>
     </div>
 {% endblock %}

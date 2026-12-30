@@ -170,6 +170,15 @@ enum NotificationType: string
     // either way. In-app only (no push), one per event and asker ever
     case NamedAsTeammate = 'NamedAsTeammate';
 
+    // Reminders of the reader's own round and event (docs/features/event-reminders.md), written by a job every five
+    // minutes. Target = their participant, and the round (of EventTomorrow their first one, if any); no actor
+    case RoundStartsSoon = 'RoundStartsSoon';
+    case EventTomorrow = 'EventTomorrow';
+
+    // The reader's stopwatch has been running for twelve hours (docs/features/stopwatch.md "Still running"), once per
+    // stopwatch. Target = the stopwatch; no actor
+    case StopwatchStillRunning = 'StopwatchStillRunning';
+
     // Players added photos to the Community tab of an event the reader organises (docs/features/galleries.md §4.8, Q 9):
     // one while unread per organiser and event, in-app only (no push), naming no uploader - no actor. Target = the event
     case EventCommunityPhotosAdded = 'EventCommunityPhotosAdded';

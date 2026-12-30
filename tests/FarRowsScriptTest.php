@@ -33,6 +33,12 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame(['1 0', '1 2', '1 0', '1 2'], $facts['numbers']);
     }
 
+    public function testTheScriptAndTheStylesPutTwoRowsInALineFromTheSameWidthOn(): void
+    {
+        self::assertSame(1, preg_match('~^\$puzzle-rows-two: (\d+px);~m', (string) file_get_contents(__DIR__ . '/../assets/styles/_variables.scss'), $styles));
+        self::assertStringContainsString("const TWO_IN_A_LINE = '(min-width: {$styles[1]})';", (string) file_get_contents(__DIR__ . '/../assets/rows_window.js'));
+    }
+
     public function testASearchFindsRowsThatAreNotInThePage(): void
     {
         $facts = $this->scenario('search');

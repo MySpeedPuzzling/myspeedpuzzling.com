@@ -521,6 +521,10 @@ sending:
       "distribution": "Distribución"
       "ranking": "Clasificación"
 "stopwatch":
+  # The bell and the phone, after twelve hours
+  still_running:
+    unnamed: "Tu cronómetro ha superado las 12 horas. ¿Sigues con el puzzle?"
+    named: "Tu cronómetro «%name%» ha superado las 12 horas. ¿Sigues con el puzzle?"
   "meta":
     "title": "Cronómetro"
   "title": "Cronómetro"
@@ -4147,7 +4151,6 @@ badges:
     "title": "Lista de Deseos"
   "title": "Lista de Deseos"
   "title_other": "Lista de Deseos de %name%"
-  "description": "Puzzles que quieres conseguir"
   "edit":
     "title": "Editar lista de deseos"
     "meta":
@@ -6630,6 +6633,12 @@ round_registration:
     spot_given:
         event: "Tienes plaza en %event%. Estabas en la lista de espera."
         round: "Tienes plaza: %round%, %event%. Estabas en la lista de espera."
+    # Reminders (docs/features/event-reminders.md): the bell and the phone
+    reminder:
+        round: "%event%: %round% empieza a las %time%"
+        round_soon: "%event%: %round% empieza pronto"
+        event: "Prepárate para %event%: %when%"
+        table: "Tu mesa: %table%"
     teammate_left:
         who: "%name%"
         pair: "%name% ya no está en tu pareja: %round%, %event%"
@@ -6945,7 +6954,9 @@ event_photos:
         summary_failed: "Subidas: %done% de %total%, con error: %failed%"
         retry: "Reintentar"
         show: "Ver las fotos nuevas"
-        leave: "Todavía se están subiendo fotos. ¿Salir de la página de todos modos?"
+        leave: "¿Salir de la página? Todavía se están subiendo fotos."
+        leave_stay: "Quedarme aquí"
+        leave_go: "Salir"
         error_unreadable: "No es una foto que podamos usar"
         error_upload: "No se pudo subir"
         error_not_saved: "No guardada"
@@ -15456,6 +15467,8 @@ borrow_request:
     sheet:
         title: "Pedir prestado"
         intro: "Cada persona recibe una solicitud con sus puzzles. Puedes pasar un puzzle a otra persona o quitarlo."
+        from_people: "{1}Gente que sigues podría prestarte este puzzle.|[0,Inf[Gente que sigues podría prestarte estos puzzles."
+        ask_fewest: "Pedir a las menos personas posibles el mayor número de puzzles."
         nothing_to_ask: "Ahora mismo nadie que sigas puede prestarte los puzzles elegidos."
         note_label: "Nota para %name%"
         truncated: "Puedes pedir como máximo %count% puzzles a la vez: aquí solo están los primeros %count%."
@@ -15541,12 +15554,10 @@ wishlist_availability:
         favorites: "Lo tiene alguien que sigues"
         organizations: "Para pedir prestado a una organización"
     banner:
-        marketplace: "{1}<strong>1 de los %total% puzzles de tu lista de deseos</strong> está ahora en el mercado.|[0,Inf[<strong>%count% de los %total% puzzles de tu lista de deseos</strong> están ahora en el mercado."
-        marketplace_list: "{1}<strong>1 de los %total% puzzles de esta lista</strong> está ahora en el mercado.|[0,Inf[<strong>%count% de los %total% puzzles de esta lista</strong> están ahora en el mercado."
-        shipped: "{0}Ninguno se envía a tu país.|{1}1 de ellos se envía a tu país.|]1,Inf[%count% de ellos se envían a tu país."
-        see_on_marketplace: "Verlos en el mercado"
-        borrow: "{1}Gente que sigues podría prestarte <strong>1 puzzle</strong> de esta lista.|[0,Inf[Gente que sigues podría prestarte <strong>%count% puzzles</strong> de esta lista."
-        ask_fewest: "Pedir a las menos personas posibles el mayor número de puzzles."
+        marketplace: "{1}1 está en el mercado%shipped%.|[0,Inf[%count% están en el mercado%shipped%."
+        shipped: "{0}, ninguno se envía a tu país|{1}, 1 se envía a tu país|]1,Inf[, %count% se envían a tu país"
+        see_on_marketplace: "{1}Verlo|[0,Inf[Verlos"
+        borrow: "{1}Gente que sigues podría prestarte 1 puzzle de esta lista.|[0,Inf[Gente que sigues podría prestarte %count% puzzles de esta lista."
 listing_request:
     marketplace_hint: "Marca puzzles de uno o varios vendedores y pídelos todos a la vez."
     bar:
@@ -20695,6 +20706,9 @@ native_app:
             comments: "Comentarios"
             questions: "Preguntas"
             waitlist: "¡Tienes plaza!"
+            round_soon: "Tu ronda empieza pronto"
+            event_tomorrow: "Tu evento es mañana"
+            stopwatch_running: "Tu cronómetro sigue en marcha"
         categories:
             messages:
                 label: "Mensajes"
@@ -20729,6 +20743,15 @@ native_app:
             waitlist:
                 label: "Una plaza de la lista de espera"
                 help: "Cuando la organización te da una plaza"
+            round_soon:
+                label: "Tu ronda empieza pronto"
+                help: "Más o menos un cuarto de hora antes, con tu mesa si tienes una"
+            event_tomorrow:
+                label: "Tu evento es mañana"
+                help: "La tarde anterior, con la hora y tu mesa"
+            stopwatch_running:
+                label: "Tu cronómetro sigue en marcha"
+                help: "Después de 12 horas, por si se te olvidó"
         settings:
             save: "Guardar"
             saved: "Tus ajustes de notificaciones push se han guardado."
@@ -22975,7 +22998,6 @@ site_search:
         organizers: "Organizadores"
         brands: "Marcas"
         events: "Eventos"
-    pieces: "%count% piezas"
     solved: "resuelto %count%×"
     private_profile: "Perfil privado"
     favorite: "Siguiendo"

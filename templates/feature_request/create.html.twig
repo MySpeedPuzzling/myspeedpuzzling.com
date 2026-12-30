@@ -23,6 +23,6 @@
                 {{ form_row(form.description, {attr: form.description.vars.attr|merge(keep)|merge({'data-kept-words-place-value': 'new-request-description'})}) }}
             {% endblock %}
         {% endembed %}
-        {{ include('form/_end.html.twig', {main: 'feature_requests.form.submit'|trans, cancel: is_web() ? {href: path('feature_requests')} : null, form: form}, with_context: false) }}
+        {{ include('form/_end.html.twig', {main: 'feature_requests.form.submit'|trans, cancel: {href: path('feature_requests')}, form: form}, with_context: false) }}
     {{ form_end(form) }}
 {% endblock %}

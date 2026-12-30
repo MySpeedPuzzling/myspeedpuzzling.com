@@ -161,7 +161,7 @@ final class SiteSearchControllerTest extends WebTestCase
             $crawler = $this->page($userAgent, $url, $viewer);
             $panel = $crawler->filter('[data-controller~="site-search"]');
             self::assertCount(0, $panel->filter('[data-action="click->barcode-scanner#toggle"]'));
-            self::assertCount(1, $panel->filter('[data-site-search-target="scanButton"][data-bs-target="#membersExclusiveModal"] .ci-locked'));
+            self::assertCount(1, $panel->filter('[data-site-search-target="scanButton"][data-bs-target="#membersExclusiveModal"] .ss-lock'));
             self::assertCount(1, $crawler->filter('#membersExclusiveModal'));
             if (str_contains($url, '/native/')) {
                 self::assertSame('true', $panel->attr('data-native-search-scan-locked-value'));

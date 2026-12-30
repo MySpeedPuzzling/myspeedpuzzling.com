@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Entity\PuzzlingTeam;
 use SpeedPuzzling\Web\Services\NotificationCounts\NotificationCountChanges;
 use SpeedPuzzling\Web\Value\NotificationList;
 use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\StopwatchStatus;
 
 readonly final class NotificationRepository
 {
@@ -209,6 +210,51 @@ readonly final class NotificationRepository
             ->getSingleScalarResult();
 
         return (int) $count > 0;
+    }
+
+    /**
+     * Of a type that names a participant: custom_notification_fk_target_competition_participant_id finds the few of them
+     *
+     * @return list<Notification>
+     */
+    public function unreadOfParticipantsOlderThan(NotificationType $type, DateTimeImmutable $before): array
+    {
+        /** @var list<Notification> $unread */
+        $unread = $this->entityManager->createQueryBuilder()
+            ->select('notification')
+            ->from(Notification::class, 'notification')
+            ->where('notification.type = :type')
+            ->andWhere('notification.targetCompetitionParticipant IS NOT NULL')
+            ->andWhere('notification.readAt IS NULL')
+            ->andWhere('notification.notifiedAt < :before')
+            ->setParameter('type', $type)
+            ->setParameter('before', $before)
+            ->getQuery()
+            ->getResult();
+
+        return $unread;
+    }
+
+    /**
+     * "Your stopwatch passed 12 hours" of one that does not run any more
+     *
+     * @return list<Notification>
+     */
+    public function unreadOfStoppedStopwatches(): array
+    {
+        /** @var list<Notification> $unread */
+        $unread = $this->entityManager->createQueryBuilder()
+            ->select('notification')
+            ->from(Notification::class, 'notification')
+            ->join('notification.targetStopwatch', 'stopwatch')
+            ->where('notification.targetStopwatch IS NOT NULL')
+            ->andWhere('notification.readAt IS NULL')
+            ->andWhere('stopwatch.status <> :running')
+            ->setParameter('running', StopwatchStatus::Running)
+            ->getQuery()
+            ->getResult();
+
+        return $unread;
     }
 
     /**

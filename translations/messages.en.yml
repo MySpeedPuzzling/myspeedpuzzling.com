@@ -581,6 +581,10 @@ puzzle_times:
             ranking: "Rankings"
 
 stopwatch:
+    # The bell and the phone, after twelve hours
+    still_running:
+        unnamed: "Your stopwatch passed 12 hours. Still puzzling?"
+        named: "Your stopwatch “%name%” passed 12 hours. Still puzzling?"
     meta:
         title: "Stopwatch"
     title: "Stopwatch"
@@ -4790,7 +4794,6 @@ wish_list:
         title: "Wish List"
     title: "Wish List"
     title_other: "Wish List of %name%"
-    description: "Puzzles you want to get"
     edit:
         title: "Edit Wish List"
         meta:
@@ -7191,6 +7194,12 @@ round_registration:
     spot_given:
         event: "You have a spot at %event%. You were on the waitlist."
         round: "You have a spot in %round% at %event%. You were on the waitlist."
+    # Reminders (docs/features/event-reminders.md): the bell and the phone
+    reminder:
+        round: "%event%: %round% starts at %time%"
+        round_soon: "%event%: %round% starts soon"
+        event: "Get ready for %event%: %when%"
+        table: "Your table: %table%"
     teammate_left:
         who: "%name%"
         pair: "%name% is no longer in your pair for %round% at %event%"
@@ -7507,7 +7516,9 @@ event_photos:
         summary_failed: "%done% of %total% uploaded, %failed% failed"
         retry: "Retry"
         show: "Show the new photos"
-        leave: "Photos are still uploading. Leave the page anyway?"
+        leave: "Leave the page? Photos are still uploading."
+        leave_stay: "Stay here"
+        leave_go: "Leave"
         error_unreadable: "Not a photo we can use"
         error_upload: "Upload failed"
         error_not_saved: "Not saved"
@@ -15702,6 +15713,8 @@ borrow_request:
     sheet:
         title: "Ask to borrow"
         intro: "Each person gets one request listing their puzzles. You can move a puzzle to someone else or leave it out."
+        from_people: "{1}People you follow could lend you this puzzle.|[0,Inf[People you follow could lend you these puzzles."
+        ask_fewest: "Ask the fewest people for the most puzzles."
         nothing_to_ask: "Nobody you follow can lend the puzzles you picked right now."
         note_label: "Note to %name%"
         truncated: "You can ask for up to %count% puzzles at once - only the first %count% are on this sheet."
@@ -15787,12 +15800,10 @@ wishlist_availability:
         favorites: "Somebody you follow has it"
         organizations: "To borrow from an organization"
     banner:
-        marketplace: "{1}<strong>1 of your %total% wishlist puzzles</strong> is on the marketplace right now.|[0,Inf[<strong>%count% of your %total% wishlist puzzles</strong> are on the marketplace right now."
-        marketplace_list: "{1}<strong>1 of %total% puzzles on this list</strong> is on the marketplace right now.|[0,Inf[<strong>%count% of %total% puzzles on this list</strong> are on the marketplace right now."
-        shipped: "{0}None of them ships to you.|{1}1 of them ships to you.|]1,Inf[%count% of them ship to you."
-        see_on_marketplace: "See them on the marketplace"
-        borrow: "{1}People you follow could lend you <strong>1 puzzle</strong> from this list.|[0,Inf[People you follow could lend you <strong>%count% puzzles</strong> from this list."
-        ask_fewest: "Ask the fewest people for the most puzzles."
+        marketplace: "{1}1 is on the marketplace%shipped%.|[0,Inf[%count% are on the marketplace%shipped%."
+        shipped: "{0}, none ships to you|{1}, 1 ships to you|]1,Inf[, %count% ship to you"
+        see_on_marketplace: "{1}See it|[0,Inf[See them"
+        borrow: "{1}People you follow could lend you 1 puzzle from this list.|[0,Inf[People you follow could lend you %count% puzzles from this list."
 listing_request:
     marketplace_hint: "Tick puzzles from one or more sellers and ask for all of them at once."
     bar:
@@ -20948,6 +20959,9 @@ native_app:
             comments: "Comments"
             questions: "Questions"
             waitlist: "You have a spot!"
+            round_soon: "Your round starts soon"
+            event_tomorrow: "Your event is tomorrow"
+            stopwatch_running: "Your stopwatch is still running"
         categories:
             messages:
                 label: "Messages"
@@ -20982,6 +20996,15 @@ native_app:
             waitlist:
                 label: "A spot from the waitlist"
                 help: "When the organiser gives you a spot"
+            round_soon:
+                label: "Your round starts soon"
+                help: "About a quarter of an hour before it, with your table when you have one"
+            event_tomorrow:
+                label: "Your event is tomorrow"
+                help: "The afternoon before, with the time and your table"
+            stopwatch_running:
+                label: "Your stopwatch is still running"
+                help: "After 12 hours, in case you forgot it"
         settings:
             save: "Save"
             saved: "Your push notification settings are saved."
@@ -23228,7 +23251,6 @@ site_search:
         organizers: "Organizers"
         brands: "Brands"
         events: "Events"
-    pieces: "%count% pcs"
     solved: "solved %count%×"
     private_profile: "Private profile"
     favorite: "Following"

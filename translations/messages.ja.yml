@@ -521,6 +521,10 @@ sending:
       "distribution": "分布"
       "ranking": "ランキング"
 "stopwatch":
+  # The bell and the phone, after twelve hours
+  still_running:
+    unnamed: "ストップウォッチが12時間を超えました。まだパズル中ですか？"
+    named: "ストップウォッチ「%name%」が12時間を超えました。まだパズル中ですか？"
   "meta":
     "title": "ストップウォッチ"
   "title": "ストップウォッチ"
@@ -4138,7 +4142,6 @@ badges:
     "title": "ウィッシュリストに追加"
   "already_in_list": "このパズルは既にウィッシュリストにあります。"
   "auto_remove_enabled": "自動削除有効"
-  "description": "入手したいパズル"
   "edit":
     "meta":
       "title": "ウィッシュリストを編集"
@@ -6619,6 +6622,12 @@ round_registration:
     spot_given:
         event: "%event%の枠が取れました。キャンセル待ちからの繰り上げです。"
         round: "%event%「%round%」の枠が取れました。キャンセル待ちからの繰り上げです。"
+    # Reminders (docs/features/event-reminders.md): the bell and the phone
+    reminder:
+        round: "%event%：%round%は%time%に始まります"
+        round_soon: "%event%：%round%がまもなく始まります"
+        event: "%event%の準備をしましょう：%when%"
+        table: "あなたのテーブル：%table%"
     teammate_left:
         who: "%name%さん"
         pair: "%name%があなたのペアから抜けました：%event%「%round%」"
@@ -6934,7 +6943,9 @@ event_photos:
         summary_failed: "%total% 枚中 %done% 枚をアップロード、%failed% 枚は失敗しました"
         retry: "再試行"
         show: "新しい写真を表示"
-        leave: "写真をアップロード中です。このページを離れますか？"
+        leave: "このページを離れますか？写真をアップロード中です。"
+        leave_stay: "このまま続ける"
+        leave_go: "離れる"
         error_unreadable: "使用できない写真です"
         error_upload: "アップロードに失敗しました"
         error_not_saved: "保存されていません"
@@ -15447,6 +15458,8 @@ borrow_request:
     sheet:
         title: "借りたいとお願いする"
         intro: "それぞれの人に、その人のパズルをまとめたお願いが1件届きます。パズルを別の人に移したり、外したりできます。"
+        from_people: "フォロー中の人が、これらのパズルを貸してくれるかもしれません。"
+        ask_fewest: "最少の人数で最多のパズルをお願いする。"
         nothing_to_ask: "選んだパズルを今貸せるフォロー中の人はいません。"
         note_label: "%name%さんへのメモ"
         truncated: "一度にお願いできるのは%count%個までです。ここには最初の%count%個だけ表示しています。"
@@ -15532,12 +15545,10 @@ wishlist_availability:
         favorites: "フォロー中の人が持っている"
         organizations: "団体から借りられる"
     banner:
-        marketplace: "ウィッシュリストの<strong>%total%個中%count%個</strong>が今マーケットプレイスにあります。"
-        marketplace_list: "このリストの<strong>%total%個中%count%個</strong>が今マーケットプレイスにあります。"
-        shipped: "{0}あなたの国へ発送されるものはありません。|]0,Inf[そのうち%count%個はあなたの国へ発送されます。"
-        see_on_marketplace: "マーケットプレイスで見る"
-        borrow: "フォロー中の人が、このリストの<strong>%count%個</strong>を貸してくれるかもしれません。"
-        ask_fewest: "最少の人数で最多のパズルをお願いする。"
+        marketplace: "%count%個がマーケットプレイスにあります%shipped%。"
+        shipped: "{0}（あなたの国へ発送されるものはありません）|]0,Inf[（うち%count%個はあなたの国へ発送されます）"
+        see_on_marketplace: "見る"
+        borrow: "フォロー中の人が、このリストの%count%個を貸してくれるかもしれません。"
 listing_request:
     marketplace_hint: "1人または複数の出品者のパズルにチェックを入れて、まとめてリクエストできます。"
     bar:
@@ -20684,6 +20695,9 @@ native_app:
             comments: "コメント"
             questions: "質問"
             waitlist: "枠が取れました！"
+            round_soon: "あなたのラウンドがまもなく始まります"
+            event_tomorrow: "明日はイベントです"
+            stopwatch_running: "ストップウォッチがまだ動いています"
         categories:
             messages:
                 label: "メッセージ"
@@ -20718,6 +20732,15 @@ native_app:
             waitlist:
                 label: "キャンセル待ちからの繰り上げ"
                 help: "主催者があなたに枠を用意したとき"
+            round_soon:
+                label: "あなたのラウンドがまもなく始まります"
+                help: "約15分前に、テーブルが決まっていればテーブルも一緒にお知らせします"
+            event_tomorrow:
+                label: "明日はイベントです"
+                help: "前日の午後に、時間とテーブルをお知らせします"
+            stopwatch_running:
+                label: "ストップウォッチがまだ動いています"
+                help: "12時間後に、止め忘れのお知らせをします"
         settings:
             save: "保存"
             saved: "プッシュ通知の設定を保存しました。"
@@ -22964,7 +22987,6 @@ site_search:
         organizers: "主催者"
         brands: "ブランド"
         events: "イベント"
-    pieces: "%count%ピース"
     solved: "%count%回完成"
     private_profile: "非公開プロフィール"
     favorite: "フォロー中"

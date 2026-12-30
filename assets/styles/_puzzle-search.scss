@@ -5,9 +5,9 @@ $puzzle-search-skeleton-row: 5.4375rem;
 
 // The deferred skeleton (placeholder macro) is built from the same boxes as the real controls - the field, the pills - so it
 // has their heights at every width and the list does not jump when the render lands
-// Eight rows are taller than a phone: the words after ten seconds stand where the third row is
+// Eight rows under each other are taller than a phone: the words after ten seconds stand where the third row is
 .ls-shapes:has(.puzzle-search-skeleton) ~ .ls-slow {
-    @include media-breakpoint-down(lg) {
+    @media (max-width: #{$puzzle-rows-two - .02px}) {
         right: -1rem;
         left: -1rem;
         height: calc(6 * #{$puzzle-search-skeleton-row} + .5rem);

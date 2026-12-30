@@ -149,7 +149,7 @@ final class LendingWindowTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame($title, $page->filter("{$glass} .members-glass__title")->text());
         self::assertCount(1, $page->filter("{$glass} button[data-bs-target=\"#membersExclusiveModal\"]"));
-        self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, $page->filter('a.btn-quiet')->attr('href'), 'Cancel');
+        self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, $page->filter('.form-end > a.form-end-cancel')->attr('href'), 'Cancel');
         self::assertCount(0, $page->filter('form'));
 
         $window = $browser->request('GET', $url, server: self::WINDOW)->filter('#modal-frame .modal-body');

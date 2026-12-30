@@ -387,6 +387,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **From 576 px on a page too (29 December, live):** a small tablet held upright and a phone on its side had the phone's
   long bars, one below the other. They get the computer's row; three buttons fit in it in German. A window keeps 768 px, its width
   is not the screen's.
+- **The last ends made by hand (30 December):** a pick holds for the thing on every page. A question without fields ("Is this you?",
+  "Accept", another app that asks for access) takes the two answers of [buttons.md](../buttons.md) and not a form's end: the answers stand
+  where the text begins, right under the question, and the no is an answer, not a way out.
+- **No Cancel on any page of the apps (30 December):** it was drawn with the pick and built only here and there. The shared part decides now,
+  so no page can forget it. Back is always at the top, two ways back would be one too many. "Later" and "Keep it" stay: they answer
+  the page's question.
 
 ### "Is it one of these?" while a new event is typed (30 December, the designer's drawing)
 
@@ -409,6 +415,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the example only in the card you chose (shorter, but seen only after the choice); a tap that chooses, then
   Continue (time to change one's mind, but a second tap, and on a phone the bar covers the next card).
 - **Use something else when:** the answer is saved with a form: then it is a choice and shows what is chosen.
+
+### An answer with an icon inside a form (30 December)
+
+- **What:** in the wizards the icon stands beside the title and the text starts at the card's edge, as on "What do you want to add?". No
+  circle: the chosen card has the coral edge, a light ground and a tick in its corner. Two answers stand side by side, three and
+  more one under another; three of a word each fill one line on a computer.
+- **The problem:** circle and icon together pushed every text about 85 px to the right on a 390 px phone.
+- **Why this one:** Jan's idea for the cards of `kinds`. There a tap goes straight on; here the answer is saved with the form, so the card
+  has to show what is chosen. The tick is there because colour alone does not reach everybody.
+- **A question nobody answered:** its cards get the red edge, there is no circle to be red.
+- **Use something else when:** the answers have no icon: they keep the circle.
 
 ### The event wizard's bar (`wbar`, 26 December, live)
 

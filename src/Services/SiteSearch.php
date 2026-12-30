@@ -8,7 +8,10 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Query\GetOrganizations;
 use SpeedPuzzling\Web\Query\GetOwnCopiesOfPuzzles;
+use SpeedPuzzling\Web\Query\GetOwnMarksOnPuzzles;
+use SpeedPuzzling\Web\Query\GetPlayerBestSoloTimes;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
+use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\SearchBrands;
 use SpeedPuzzling\Web\Query\SearchEvents;
 use SpeedPuzzling\Web\Query\SearchPlayers;
@@ -85,6 +88,9 @@ readonly final class SiteSearch
         private SiteSearchFolds $folds,
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private GetOwnCopiesOfPuzzles $getOwnCopiesOfPuzzles,
+        private GetOwnMarksOnPuzzles $getOwnMarksOnPuzzles,
+        private GetPlayerBestSoloTimes $getPlayerBestSoloTimes,
+        private GetPuzzleDifficulty $getPuzzleDifficulty,
         private GetPuzzleBoxes $getPuzzleBoxes,
         private PuzzleSearchFallback $puzzleSearchFallback,
     ) {
@@ -216,11 +222,11 @@ readonly final class SiteSearch
             $type = SiteSearchResults::ALL;
         }
 
-        // "You own this": the signed-in viewer's own copies of the puzzles shown - one statement, puzzles found only
-        $viewerId = $puzzles !== [] ? $this->retrieveLoggedUserProfile->getProfile()?->playerId : null;
-        $ownCopies = $viewerId !== null
-            ? $this->getOwnCopiesOfPuzzles->ofPlayer($viewerId, array_map(static fn (PuzzleOverview $puzzle): string => $puzzle->puzzleId, $puzzles))
-            : [];
+        // What a puzzle's row says to the signed-in viewer: "You own this", the tick or the heart, their best time and for
+        // members the difficulty. One statement each about the puzzles shown, none without a puzzle - never a read of
+        // everything the player has: this runs with every typed letter
+        $viewer = $puzzles !== [] ? $this->retrieveLoggedUserProfile->getProfile() : null;
+        $puzzleIds = array_map(static fn (PuzzleOverview $puzzle): string => $puzzle->puzzleId, $puzzles);
 
         return new SiteSearchResults(
             query: $typed,
@@ -233,9 +239,12 @@ readonly final class SiteSearch
             order: self::order($tiers),
             counts: $counts,
             type: $type,
-            ownCopies: $ownCopies,
+            ownCopies: $viewer !== null ? $this->getOwnCopiesOfPuzzles->ofPlayer($viewer->playerId, $puzzleIds) : [],
             boxes: $boxes,
             correctedQuery: $fallback?->correctedQuery,
+            marks: $viewer !== null ? $this->getOwnMarksOnPuzzles->ofPlayer($viewer->playerId, $puzzleIds) : null,
+            myTimes: $viewer !== null ? $this->getPlayerBestSoloTimes->forPuzzles($viewer->playerId, $puzzleIds) : [],
+            difficulties: $viewer !== null && $viewer->activeMembership ? $this->getPuzzleDifficulty->forPuzzleList($puzzleIds) : null,
         );
     }
 

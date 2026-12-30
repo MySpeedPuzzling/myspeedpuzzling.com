@@ -838,6 +838,13 @@
     }
   }
 
+  // The one that is shown is as wide as the search, not one of two columns
+  @media (min-width: $puzzle-rows-two) and (max-width: 991.98px) {
+    .puzzle-rows > .collection-box {
+      width: 100%;
+    }
+  }
+
   .is-expanded > .puzzle-search-boxes-rest {
     display: none;
   }

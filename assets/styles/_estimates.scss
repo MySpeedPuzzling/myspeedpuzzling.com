@@ -723,7 +723,7 @@ $est-question-ground: $stays-dark !default; // under the white "?" at a guessed 
 .lu-sheet {
     &--popover {
         --#{$prefix}modal-padding: 1rem;
-        --#{$prefix}modal-header-padding: 1rem 1rem 0;
+        --#{$prefix}modal-header-padding: 1rem 1rem #{$modal-title-room};
 
         .lu-sheet__dialog {
             position: fixed;

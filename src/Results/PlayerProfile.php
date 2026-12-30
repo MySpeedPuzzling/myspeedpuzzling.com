@@ -367,6 +367,11 @@ readonly final class PlayerProfile
         return $this->emailUndeliverable !== null || $this->emailVerificationReminder;
     }
 
+    public function showsLendBorrowListTo(null|string $viewerId): bool
+    {
+        return $this->playerId === $viewerId || $this->lendBorrowListVisibility === CollectionVisibility::Public;
+    }
+
     public function mainCollectionLook(): CollectionLook
     {
         return CollectionLook::ofMainCollection($this->collectionIcon, $this->collectionColor);

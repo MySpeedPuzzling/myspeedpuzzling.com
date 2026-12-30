@@ -10,7 +10,8 @@ namespace SpeedPuzzling\Web\Api\V1;
  * id when they are a registered player (null for a person entered by name
  * only, or for a returned puzzle with no holder) and the display name (the
  * registered player's name or, without one, "#" and their code, the free-text
- * name, or "" for a returned puzzle).
+ * name, or "" for a returned puzzle). To anybody but the list's owner a name
+ * typed by hand, and a player this viewer may not see, is null and "" as well.
  */
 final class LentPuzzleCounterpartyResponse
 {

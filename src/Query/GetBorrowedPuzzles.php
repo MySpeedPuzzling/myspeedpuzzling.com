@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\BorrowedPuzzleOverview;
 use SpeedPuzzling\Web\Results\UnsolvedPuzzleItem;
+use SpeedPuzzling\Web\Services\LoanNames;
 use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
@@ -20,22 +21,29 @@ readonly final class GetBorrowedPuzzles
         private Connection $database,
         private ClockInterface $clock,
         private SecretPuzzlesOnLists $secretPuzzlesOnLists,
+        private LoanNames $loanNames,
     ) {
     }
 
     /**
+     * @param bool $toThemselves the list is told to the player whose it is: everybody is named. To anybody else only whom LoanNames
+     *     names, the others without name, id and picture
      * @return array<BorrowedPuzzleOverview>
      */
-    public function byHolderId(string $holderId): array
+    public function byHolderId(string $holderId, bool $toThemselves = false): array
     {
         $shown = $this->secretPuzzlesOnLists->sqlOnListOf($holderId, 'lp.puzzle_id');
+        $typedName = $toThemselves
+            ? 'COALESCE(lp.owner_name, (SELECT lending_club.name FROM organization lending_club WHERE lending_club.id = lp.organization_id))'
+            : LoanNames::SQL_CLUB;
+        $onlyNamed = $toThemselves ? '' : $this->loanNames->sqlOnlyNamed('owner');
         $query = <<<SQL
 SELECT
     lp.id as lent_puzzle_id,
     lp.notes,
     lp.lent_at,
     -- A club's loan is "from <organization>" (organization-collections.md O7)
-    COALESCE(lp.owner_name, (SELECT lending_club.name FROM organization lending_club WHERE lending_club.id = lp.organization_id)) as owner_text_name,
+    {$typedName} as owner_text_name,
     p.id as puzzle_id,
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
@@ -50,7 +58,7 @@ SELECT
 FROM lent_puzzle lp
 JOIN puzzle p ON lp.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
-LEFT JOIN player owner ON lp.owner_player_id = owner.id
+LEFT JOIN player owner ON lp.owner_player_id = owner.id{$onlyNamed}
 WHERE lp.current_holder_player_id = :holderId
 AND (lp.owner_player_id IS NULL OR lp.owner_player_id != :holderId){$shown}
 ORDER BY lp.lent_at DESC

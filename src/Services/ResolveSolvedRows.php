@@ -43,7 +43,7 @@ readonly final class ResolveSolvedRows
             'items' => $items,
             'player' => $owner,
             'isOwnProfile' => $isOwn,
-            'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($owner->playerId),
+            'puzzle_statuses' => $this->getUserPuzzleStatuses->ofOwnerFor($owner, $viewer?->playerId),
             ...$this->resolvePuzzleListInsights->forRows($viewer, array_column($items, 'puzzleId'))->templateParameters(),
         ];
     }

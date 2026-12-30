@@ -51,6 +51,8 @@ Two answers for a page that holds only some of a collection's rows (next part). 
   404, whatever the reason. Both answers are `private, no-store`, a refusal too.
 - **What a row says that hangs on the whole list** (its box is complete, it can be ticked, "solved by the owner" is told at all) is
   decided on the whole list also when only some rows are asked for (`Services\ResolveCollectionRows::facts()`).
+  A row an action answers with comes from there as well (`Services\ResolveReplacedRow`); it reads the whole list only for a Practice
+  list and for a free player's Wishlist one, and leaves the complete box to the page's script.
 - A new data attribute that a filter or an order reads goes into the card **and** into `CollectionListData`: `CollectionListAnswersTest`
   compares the two for every kind of viewer and fails when one is missing. A canary that opens a collection asks both answers too
   (`tests/CollectionListAnswers.php`).

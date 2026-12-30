@@ -49,6 +49,31 @@ final class ListingPhotosGoingCoverageTest extends TestCase
         self::assertSame([], $missing, 'These files close listing requests or delete a listing but leave its public photos: call ListingPhotosGoing::listingsGoing() next to ListingRequestCloser::listingsGoing(), before the delete.');
     }
 
+    /**
+     * A chat loaded in the same request must not point at a deleted listing: the next flush would fail (a puzzle merge did)
+     */
+    public function testTheChatsLetGoOfTheListingBeforeItIsDeleted(): void
+    {
+        $seen = 0;
+        $root = (string) realpath(__DIR__ . '/../src');
+
+        /** @var \SplFileInfo $file */
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $code = $file->getExtension() === 'php' ? (string) file_get_contents($file->getPathname()) : '';
+
+            if (preg_match(self::DELETE, $code, $delete, PREG_OFFSET_CAPTURE) !== 1) {
+                continue;
+            }
+
+            $seen++;
+            $chats = strpos($code, '$conversation->listingLeft()');
+            self::assertNotFalse($chats, $file->getFilename() . ' deletes a listing but its chats still point at it: call Conversation::listingLeft() for ConversationRepository::findAllByListItems() before.');
+            self::assertLessThan($delete[0][1], $chats, $file->getFilename() . ': the chats let go before the listing is deleted.');
+        }
+
+        self::assertGreaterThanOrEqual(4, $seen);
+    }
+
     public function testThePhotosGoBeforeTheListingIsDeleted(): void
     {
         $root = (string) realpath(__DIR__ . '/../src');

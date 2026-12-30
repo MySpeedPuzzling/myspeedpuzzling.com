@@ -23,6 +23,12 @@ A Live Component draws its form again by itself, so the `form_theme` line stands
 the classes `is-invalid`, `invalid-feedback`, `form-text` are those of Symfony's Bootstrap theme; the name has the class
 `field-label` instead of `form-label` (the old " * Required" hangs on that one).
 
+## How wide
+
+From 576 px a search or writing field is at most 640 px wide (`_field-width.scss`), on a computer too. It is a maximum: a field beside others
+keeps its column, and a field's own smaller `max-width` wins. Left out: the form of a result, the chat's writing bar (as wide as its conversation),
+and until 28 February 2027 the pages of online events, the Results desk and the participants sheet.
+
 ## Star or "optional"
 
 Marks show only where a form has both kinds. All needed (sign in) or one field: nothing. All optional: no marks, the one line "You

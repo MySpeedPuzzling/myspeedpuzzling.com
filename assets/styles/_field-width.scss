@@ -1,0 +1,15 @@
+// Search and writing fields: at most 640 px, never from edge to edge of a tablet or a computer (docs/design-system/forms.md).
+// Everything stands in :where(), so a field's own max-width always wins.
+//
+// Left out: the form of a result (a layout of its own, _result-form.scss), the chat's writing bar (as wide as its
+// conversation), and until 28 February 2027 the pages of online events, the Results desk and the participants sheet
+// (docs/TODO.md).
+
+$field-widest: 640px;
+$field-width-left-out: '.conversation-input, .result-form *, .results-desk *, .participants-sheet *';
+
+@media (min-width: 576px) {
+    :where(body:not(.links-as-before)) :where(.form-control, .form-select, .ts-wrapper, .input-group, .search-field):where(:not(#{$field-width-left-out})) {
+        max-width: $field-widest;
+    }
+}

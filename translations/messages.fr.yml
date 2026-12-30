@@ -15140,6 +15140,11 @@ borrow_request:
         move: "Demander à quelqu'un d'autre"
         ask_instead: "Demander plutôt à %name%"
         leave_out: "Retirer ce puzzle"
+        intro_organizations: "Chaque personne et chaque organisation reçoit une seule demande avec ses puzzles. Vous pouvez confier un puzzle à quelqu'un d'autre ou le retirer."
+        note_label_organization: "Message pour %name%"
+        ask_organization_instead: "Demander plutôt à %name%"
+        read_by_team: "L'équipe de l'organisation lit votre demande."
+        read_by_librarians: "L'équipe de l'organisation et les responsables de sa collection lisent votre demande."
     skip:
         unavailable: "personne à qui demander"
         already_asked: "déjà demandé"

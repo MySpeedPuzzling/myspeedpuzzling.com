@@ -15145,6 +15145,11 @@ borrow_request:
         move: "Jemand anderen fragen"
         ask_instead: "Stattdessen %name% fragen"
         leave_out: "Dieses Puzzle weglassen"
+        intro_organizations: "Jede Person und jede Organisation bekommt eine Anfrage mit ihren Puzzles. Du kannst ein Puzzle jemand anderem zuordnen oder weglassen."
+        note_label_organization: "Notiz an %name%"
+        ask_organization_instead: "Stattdessen %name% fragen"
+        read_by_team: "Das Team der Organisation liest deine Anfrage."
+        read_by_librarians: "Das Team der Organisation und die Betreuung ihrer Sammlung lesen deine Anfrage."
     skip:
         unavailable: "niemand zum Fragen"
         already_asked: "schon angefragt"

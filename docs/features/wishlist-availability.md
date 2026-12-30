@@ -70,6 +70,8 @@ the chat; what a chat already says stays. Whoever may see the puzzle (its organi
    cover: whoever can lend the most, then whoever adds the most of the rest; ties to whoever owns more, then by name).
 2. "Ask to borrow" opens the sheet (`borrow_ask_sheet`, modal): one group per person, puzzles as chips (✕ leaves one
    out, "Ask … instead" moves it to another owner - `borrow_ask_sheet_controller.js`), an optional note ≤ 200.
+   What no person can lend goes to an organization the asker follows that has it, in a group after the people
+   (`organization-collections.md` O31).
 3. Send (`borrow_ask_send`) dispatches `AskToBorrowPuzzles`: one `borrow_request` per owner with a
    `borrow_request_item` per puzzle. Everything is checked again; skipped puzzles get a reason - every failure of the
    candidate rule is "unavailable", so a block can never be told apart from a puzzle that left the collection. A
@@ -125,5 +127,5 @@ not be asked for. The line names the first of the organization's collections in 
 ## Cost
 
 Wishlist page: +1 statement for everybody (offers), +4 for its owner (offers, candidates, own open asks, organizations they follow). Marketplace:
-none (the filter is a condition, the label a column of the page's rows). Ask sheet: 3 (wishes, candidates, open asks).
+none (the filter is a condition, the label a column of the page's rows). Ask sheet: 3 (wishes, candidates, open asks), a fourth for the puzzles no person can lend.
 A Wishlist collection: +4 for its owner, none for anybody else, and the same for each part of its rows fetched later.

@@ -15136,6 +15136,11 @@ borrow_request:
         move: "別の人にお願いする"
         ask_instead: "代わりに%name%さんにお願いする"
         leave_out: "このパズルを外す"
+        intro_organizations: "それぞれの人と団体に、そのパズルをまとめたお願いが1件届きます。パズルを別の相手に移したり、外したりできます。"
+        note_label_organization: "%name%へのメモ"
+        ask_organization_instead: "代わりに%name%にお願いする"
+        read_by_team: "団体のチームがあなたのお願いを読みます。"
+        read_by_librarians: "団体のチームとコレクションの係があなたのお願いを読みます。"
     skip:
         unavailable: "お願いできる人がいません"
         already_asked: "お願い済み"

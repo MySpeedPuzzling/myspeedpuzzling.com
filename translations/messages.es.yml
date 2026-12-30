@@ -15145,6 +15145,11 @@ borrow_request:
         move: "Pedírselo a otra persona"
         ask_instead: "Pedírselo a %name%"
         leave_out: "Quitar este puzzle"
+        intro_organizations: "Cada persona y cada organización recibe una solicitud con sus puzzles. Puedes pasar un puzzle a otra persona o quitarlo."
+        note_label_organization: "Nota para %name%"
+        ask_organization_instead: "Pedírselo a %name%"
+        read_by_team: "El equipo de la organización lee tu solicitud."
+        read_by_librarians: "El equipo de la organización y los responsables de su colección leen tu solicitud."
     skip:
         unavailable: "nadie a quien pedírselo"
         already_asked: "ya solicitado"

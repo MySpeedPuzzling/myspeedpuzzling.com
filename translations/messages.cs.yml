@@ -15144,6 +15144,11 @@ borrow_request:
         move: "Požádat někoho jiného"
         ask_instead: "Požádat raději %name%"
         leave_out: "Toto puzzle vynechat"
+        intro_organizations: "Každý člověk i každá organizace dostane jednu žádost se svými puzzle. Puzzle můžeš přesunout k někomu jinému nebo vynechat."
+        note_label_organization: "Vzkaz pro %name%"
+        ask_organization_instead: "Požádat raději %name%"
+        read_by_team: "Tvou žádost si přečte tým organizace."
+        read_by_librarians: "Tvou žádost si přečte tým organizace a knihovníci její kolekce."
     skip:
         unavailable: "není koho požádat"
         already_asked: "už požádáno"

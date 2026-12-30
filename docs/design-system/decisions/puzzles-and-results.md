@@ -894,3 +894,11 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours: whether to show their name is the librarian's own decision, made at the moment it happens. The main button, so that silence is
   the exception and nobody waits for a puzzle they were promised.
 - **Turned down:** the chat at once, as for the team. A question before the yes ("may we show your name?"): one more step before every answer.
+
+### An organization on the sheet that asks for several puzzles (30 December)
+
+- **What:** a group after the people, with the sign of an organization, who reads the request, the puzzles and one note.
+- **The problem:** several wishes at once could be asked of people alone; a club's shelf took one window per puzzle.
+- **Why this one:** ours: people first, because a friend lends more easily than a club has to organise. The club only where no person can.
+- **Turned down:** the organization as one more name behind "Ask someone else" at every puzzle: most people would then read about clubs in a
+  window that is about their friends.

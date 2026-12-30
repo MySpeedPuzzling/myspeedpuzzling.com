@@ -1920,6 +1920,8 @@ competition_referees:
     "known_box": "どちらも箱「%name%」に入っている別々のパズルです。"
     "yes": "はい、同じパズルが2つあります"
     "no": "いいえ、別のパズルです"
+    "this_puzzle": "このパズル"
+    "picked": "選んだパズル"
   "offer":
     "already_in_box": "%puzzle%はすでに箱「%box%」で出品しています。1つのパズルを出品できるのは1か所だけです。"
     "puzzle_reserved": "%puzzle%は予約済みです。先にその予約を解除してから、箱ごと出品してください。"

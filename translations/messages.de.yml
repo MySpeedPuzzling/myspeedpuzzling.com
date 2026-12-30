@@ -1507,6 +1507,8 @@ competition_referees:
     "known_box": "Beide sind als verschiedene Puzzles in der Schachtel %name%."
     "yes": "Ja, zweimal dasselbe Puzzle"
     "no": "Nein, verschiedene Puzzles"
+    "this_puzzle": "Dieses Puzzle"
+    "picked": "Deine Auswahl"
   "offer":
     "already_in_box": "Du bietest %puzzle% schon in der Schachtel %box% an. Ein Puzzle kann nur in einem Angebot sein."
     "puzzle_reserved": "Du hast %puzzle% für jemanden reserviert. Hebe zuerst diese Reservierung auf, dann biete die ganze Schachtel an."

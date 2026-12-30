@@ -117,7 +117,12 @@ final class PuzzleBoxPagesTest extends WebTestCase
 
         $asked = $this->browser->request('POST', $url, $report, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertResponseStatusCodeSame(422);
-        self::assertCount(2, $asked->filter('[data-role="same-picture"] figure'));
+        $compared = $asked->filter('[data-role="same-picture"] .two-puzzles-one');
+        self::assertSame(['This puzzle', 'The one you picked'], $compared->filter('.two-puzzles-which')->each(static fn (Crawler $which): string => $which->text()));
+        self::assertSame(
+            $this->database->fetchFirstColumn('SELECT name FROM puzzle WHERE id IN (:a, :b) ORDER BY id = :a DESC', ['a' => self::A, 'b' => self::B]),
+            $compared->filter('.two-puzzles-name')->each(static fn (Crawler $name): string => $name->text()),
+        );
 
         $other = $this->browser->request('POST', $url, [...$report, 'same_picture' => 'no'], server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertResponseStatusCodeSame(422);

@@ -1223,6 +1223,8 @@ sending:
     "known_box": "Los dos están en la caja %name%, como puzzles distintos."
     "yes": "Sí, el mismo puzzle dos veces"
     "no": "No, son puzzles distintos"
+    "this_puzzle": "Este puzzle"
+    "picked": "El puzzle elegido"
   "offer":
     "already_in_box": "Ya ofreces %puzzle% en la caja %box%. Un puzzle solo puede estar en una oferta."
     "puzzle_reserved": "Tienes %puzzle% reservado para alguien. Elimina primero esa reserva y después ofrece la caja entera."

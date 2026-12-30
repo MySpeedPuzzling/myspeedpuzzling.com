@@ -744,22 +744,6 @@
   }
 }
 
-// "Is it the same picture?" - two boxes with one barcode, as big as the screen lets them
-.same-picture {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: .75rem;
-  margin-bottom: 1rem;
-
-  img {
-    width: 100%;
-    height: clamp(9rem, 40vw, 15rem);
-    border-radius: .75rem;
-    background: $fill;
-    object-fit: contain;
-  }
-}
-
 // The moderators' "Boxes" (templates/admin/puzzle_boxes.html.twig, puzzle_box_card.html.twig)
 .puzzle-box-row {
   display: grid;

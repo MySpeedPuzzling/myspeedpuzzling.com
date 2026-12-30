@@ -65,7 +65,7 @@ final readonly class PuzzleLibraryItemsFactory
             $ownerPlayerId,
         );
 
-        return array_values(array_map(
+        return array_map(
             fn (WishListItemOverview $item): WishlistItemResponse => new WishlistItemResponse(
                 wishlistItemId: $item->wishListItemId,
                 puzzleId: $item->puzzleId,
@@ -81,7 +81,7 @@ final readonly class PuzzleLibraryItemsFactory
                 solves: $insights->solves($item->puzzleId),
             ),
             $items,
-        ));
+        );
     }
 
     /**

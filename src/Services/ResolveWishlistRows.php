@@ -48,7 +48,7 @@ readonly final class ResolveWishlistRows
     public function templateParameters(PlayerProfile $owner, null|PlayerProfile $viewer, array $items, array $listedIds): array
     {
         $isOwn = $viewer?->playerId === $owner->playerId;
-        $puzzleIds = array_values(array_column($items, 'puzzleId'));
+        $puzzleIds = array_column($items, 'puzzleId');
         // The viewer's own lists: their heart, tick and loans
         $statuses = $this->getUserPuzzleStatuses->byPlayerId($viewer?->playerId);
         $availability = $this->resolveWishlistAvailability->forViewer($viewer, $owner->playerId, $listedIds, $statuses);

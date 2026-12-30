@@ -174,6 +174,7 @@ final class ManageCompetitionRegistrationController extends AbstractController
             'places_error' => $placesError,
             'questions' => array_values($questions),
             'answers' => $questions !== [] ? $this->answersForOrganisers->countAnswered($competitionId) : [],
+            'numbers' => $questions !== [] && $competition->registrationManaged ? $this->answersForOrganisers->numbersAt($competitionId) : [],
             'partly_paid' => $competition->registrationByRound ? $this->getRoundRegistrations->countPartlyPaid($competitionId) : 0,
             'counts' => $this->countCompetitionRegistrations->of($competitionId),
             // Switched on, they are asked to choose - the page says how many

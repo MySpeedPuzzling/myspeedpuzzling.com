@@ -151,7 +151,7 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
         'online_stage_settings' => ['spectators_allowed', 'broadcast_enabled', 'stage_screen_share'],
         'online_lounge' => ['chat', 'hands_forced'],
         'competition_registration_question' => [
-            'kind', 'preset', 'label', 'help', 'is_required', 'may_stay_open', 'position', 'options', 'max_people', 'asks_team_name', 'asks_people',
+            'kind', 'preset', 'label', 'help', 'is_required', 'may_stay_open', 'position', 'options', 'max_people', 'max_number', 'asks_team_name', 'asks_people',
             'only_chosen_rounds',
         ],
         'competition_registration_question_round' => [],
@@ -265,7 +265,7 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
         'competition_registration_question' => [
             'kind' => 'one_of_list', 'preset' => 'shirt_size', 'label' => 'Your shirt', 'help' => 'They run small', 'is_required' => true, 'may_stay_open' => false,
             'position' => 4, 'options' => '[{"id": "a", "aside": false, "label": "Small"}, {"id": "b", "aside": false, "label": "Large"}]',
-            'max_people' => 3, 'asks_team_name' => true, 'asks_people' => true, 'only_chosen_rounds' => true,
+            'max_people' => 3, 'max_number' => 7, 'asks_team_name' => true, 'asks_people' => true, 'only_chosen_rounds' => true,
         ],
         'online_slide' => ['position' => 0, 'not_before_start' => true, 'bytes' => 123, 'width' => 640, 'height' => 360],
     ];

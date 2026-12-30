@@ -60,6 +60,44 @@ readonly final class RegistrationAnswersOfEvent
         return $shown;
     }
 
+    /**
+     * How many people say what to every question that is asked, in the organiser's order
+     *
+     * @param list<RegistrantInRounds> $people whoever is registered now
+     *
+     * @return array<string, RegistrationQuestionNumbers> question id => the numbers
+     */
+    public function count(array $people): array
+    {
+        $going = [];
+        $waiting = [];
+
+        foreach ($people as $person) {
+            $answers = $this->answers[$person->participantId] ?? new RegistrationOwnAnswers();
+
+            foreach ($this->theirs($answers, $person->roundIds()) as $id => $asked) {
+                if ($person->waitsFor($asked->question)) {
+                    $waiting[$id][] = $answers->to($id);
+                } else {
+                    $going[$id][] = $answers->to($id);
+                }
+            }
+        }
+
+        $numbers = [];
+
+        foreach ($this->asked as $id => $asked) {
+            if ($asked->question->isAside === false) {
+                $numbers[$id] = new RegistrationQuestionNumbers(
+                    RegistrationQuestionCounts::of($asked->question, $going[$id] ?? [], $this->waitsForAnswers),
+                    RegistrationQuestionCounts::of($asked->question, $waiting[$id] ?? [], $this->waitsForAnswers),
+                );
+            }
+        }
+
+        return $numbers;
+    }
+
     public function question(string $id): null|RegistrationQuestion
     {
         return ($this->asked[$id] ?? null)?->question;

@@ -1,0 +1,36 @@
+{#
+    What people said so far, under a question in the registration settings: how many of each, and how many are still missing.
+    "Not known yet" and "Not answered yet" are lines of their own, the people on the waitlist stand apart,
+    without the options none of them chose and only once somebody said something
+
+    - question: RegistrationQuestion; numbers: RegistrationQuestionNumbers (somebody is registered)
+#}
+{% macro facts(question, counts, with_nobody) %}
+    {% if counts.byOption is not empty %}
+        {% for id, people in counts.byOption|filter(people => with_nobody or people > 0) %}
+            {% if question.kind.value == 'yes_no' %}
+                {% set words = ('registration_question.' ~ id)|trans %}
+            {% else %}
+                {% set option = question.options|find(one => one.id == id) %}
+                {% set words = option.isAside ? 'registration_question.settings.option_aside'|trans({'%option%': option.label}) : option.label %}
+            {% endif %}
+            <li>{{ words }} <strong>{{ people }}</strong></li>
+        {% endfor %}
+    {% elseif counts.answered > 0 %}
+        <li>{{ 'registration_question.settings.answers'|trans({'%count%': counts.answered}) }}</li>
+        {% if question.kind.value == 'number' %}<li>{{ 'registration_question.settings.together'|trans }} <strong>{{ counts.sum }}</strong></li>{% endif %}
+    {% endif %}
+    {% if counts.aboveTheLimit > 0 %}<li>{{ 'registration_question.settings.above_the_limit'|trans({'%limit%': question.maxNumber}) }} <strong>{{ counts.aboveTheLimit }}</strong></li>{% endif %}
+    {% if counts.notKnownYet > 0 %}<li>{{ 'registration_question.sheet.not_known_yet'|trans }} <strong>{{ counts.notKnownYet }}</strong></li>{% endif %}
+    {% if counts.notAnswered > 0 %}<li>{{ 'registration_question.sheet.not_answered'|trans }} <strong>{{ counts.notAnswered }}</strong></li>{% endif %}
+{% endmacro %}
+<div class="own-question-numbers" data-own-question-numbers>
+    {% if numbers.going.people > 0 %}<ul class="mng-facts mng-facts--small" data-numbers-going>{{ _self.facts(question, numbers.going, true) }}</ul>{% endif %}
+    {# Not answered alone says nothing of them: the participants sheet has who it is #}
+    {% if numbers.waiting.answered + numbers.waiting.notKnownYet > 0 %}
+        <div class="own-question-waiting" data-numbers-waiting>
+            <span>{{ 'registration_question.settings.on_waitlist'|trans }}</span>
+            <ul class="mng-facts mng-facts--small">{{ _self.facts(question, numbers.waiting, false) }}</ul>
+        </div>
+    {% endif %}
+</div>

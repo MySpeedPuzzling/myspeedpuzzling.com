@@ -41,6 +41,8 @@ abstract class AbstractRegistrationQuestionFormController extends AbstractRegist
 
         return $this->createForm(RegistrationQuestionFormType::class, $data, [
             'is_new' => $isNew,
+            'is_ready_made' => $data->preset !== null,
+            'kind' => $isNew && $data->preset === null ? null : $data->kind,
             'rounds' => array_map(fn (RegistrationRound $round): string => $this->roundNames->shown($round->name, $round->generatedName), $rounds),
         ]);
     }
@@ -58,11 +60,19 @@ abstract class AbstractRegistrationQuestionFormController extends AbstractRegist
                 RegistrationQuestionProblem::LabelMissing, RegistrationQuestionProblem::LabelTooLong, RegistrationQuestionProblem::TextInvalid => 'label',
                 RegistrationQuestionProblem::HelpTooLong => 'help',
                 RegistrationQuestionProblem::NoRound, RegistrationQuestionProblem::WrongRound => 'roundIds',
+                RegistrationQuestionProblem::TooFewOptions, RegistrationQuestionProblem::TooManyOptions, RegistrationQuestionProblem::OptionTooLong,
+                RegistrationQuestionProblem::OptionTwice, RegistrationQuestionProblem::ChosenOptionRenamed => 'options',
+                RegistrationQuestionProblem::NumberLimitOutOfRange => 'maxNumber',
                 default => null,
             };
             $error = new FormError($this->translator->trans('registration_question.problem.' . $problem->value, ['%limit%' => match ($problem) {
                 RegistrationQuestionProblem::LabelTooLong => RegistrationQuestion::LABEL_MAX_LENGTH,
                 RegistrationQuestionProblem::HelpTooLong => RegistrationQuestion::HELP_MAX_LENGTH,
+                RegistrationQuestionProblem::TooFewOptions => RegistrationQuestion::MIN_OPTIONS,
+                RegistrationQuestionProblem::TooManyOptions => RegistrationQuestion::MAX_OPTIONS,
+                RegistrationQuestionProblem::OptionTooLong => RegistrationQuestion::OPTION_MAX_LENGTH,
+                RegistrationQuestionProblem::NumberLimitOutOfRange => RegistrationQuestion::NUMBER_MAX,
+                RegistrationQuestionProblem::TooManyKept => RegistrationQuestion::MAX_KEPT,
                 default => RegistrationQuestion::MAX_IN_USE,
             }]));
             ($field !== null && $form->has($field) ? $form->get($field) : $form)->addError($error);

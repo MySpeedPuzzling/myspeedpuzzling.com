@@ -2,25 +2,27 @@
 
 {#
     A question of the organiser's own, new or there already (AddRegistrationQuestionController, EditRegistrationQuestionController).
-    Variables: competition, form, question (RegistrationQuestionAsked, null = new), answers (how many people answered it).
+    Variables: competition, form, question (RegistrationQuestionAsked, null = new), answers (how many people answered it), preset (a
+    ready-made question: it has no words to write), chosen (option id => people), options (option id => as it is saved).
 #}
 
-{% set page_title = (question ? 'registration_question.form.title_edit' : 'registration_question.form.title_new')|trans %}
+{% set page_title = preset ? ('registration_question.preset.' ~ preset.value)|trans : (question ? 'registration_question.form.title_edit' : 'registration_question.form.title_new')|trans %}
 {% set refused = form.vars.submitted and not form.vars.valid %}
 {% set list_url = path('manage_competition_registration', {competitionId: competition.id}) ~ '#registration-own-questions' %}
 
 {% block event_content %}
     {% form_theme form 'form/fields.html.twig' %}
     <div class="mng-narrow" data-registration-question-form>
-        {{ include('organizer/_section_head.html.twig', {title: page_title}, with_context: false) }}
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: preset ? 'registration_question.form.ready_made'|trans : null}, with_context: false) }}
         {{ form_start(form, {attr: {class: 'mng-form', novalidate: 'novalidate', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
             {{ include('event_manage/_refused.html.twig', {refused: refused, landing: 'question-words', text: form.vars.errors|map(error => error.message)|join(' ')}, with_context: false) }}
             {% if answers > 0 %}
                 {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'registration_question.form.answered'|trans({'%count%': answers}), text: 'registration_question.form.answered_help'|trans, attr: 'data-question-answered'}, with_context: false) }}
             {% endif %}
-            {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
+            {% if not preset %}{{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}{% endif %}
 
-            <div class="mng-card mng-form-card" id="question-words">
+            <div class="mng-card mng-form-card{{ form.kind is defined ? ' own-question-by-kind' }}" id="question-words">
+            {% if not preset %}
                 {{ form_row(form.label, {help_stays: true, help: 'registration_question.form.label_help'|trans ~ ' ' ~ 'registration_question.form.never_ask'|trans}) }}
                 {{ form_row(form.help) }}
                 {% if form.kind is defined %}
@@ -38,6 +40,9 @@
                         <div>{{ ('registration_question.kind.' ~ question.question.kind.value)|trans }}</div>
                     </div>
                 {% endif %}
+            {% endif %}
+                {% if form.options is defined %}{{ include('registration_questions/_options.html.twig', {options: form.options, chosen: chosen, saved: options, preset: preset}, with_context: false) }}{% endif %}
+                {% if form.maxNumber is defined %}<div class="own-question-limit">{{ form_row(form.maxNumber) }}</div>{% endif %}
             </div>
 
             {% if form.onlyChosenRounds is defined %}

@@ -51,7 +51,7 @@ final class SheetAnswerValue
      * What the organiser wrote, as it is kept - by the rules of the person's own page, except that an organiser may leave a
      * question open that has to be answered: they correct somebody's answer, they do not give it.
      *
-     * @param null|string $kept what is there now: an option put aside since stays with whoever chose it
+     * @param null|string $kept what is there now: an option put aside since stays with whoever chose it, and so does a number above a new limit
      *
      * @return array{value: null|string, reason: null|string} reason = why not (SheetChangeOutcome::QUESTION_REASONS, or `answer_` and a RegistrationQuestionRefusal)
      */
@@ -63,7 +63,7 @@ final class SheetAnswerValue
             return ['value' => null, 'reason' => 'answer_' . RegistrationQuestionRefusal::TextInvalid->value];
         }
 
-        $read = $question->read($sent, self::read($question, $kept)->optionIds ?? []);
+        $read = $question->read($sent, self::read($question, $kept) ?? new RegistrationOwnAnswer());
 
         return match (true) {
             $read instanceof RegistrationQuestionRefusal => ['value' => null, 'reason' => 'answer_' . $read->value],

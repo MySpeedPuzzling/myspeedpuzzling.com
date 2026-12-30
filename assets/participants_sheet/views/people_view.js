@@ -2147,7 +2147,7 @@ export class PeopleView {
 
         const question = questionOfColumn(this.competition, col);
 
-        return question !== null ? answerOptions(question, query, this.say('answer_not_known_yet'), answerValue(answerOf(person, question.id))) : [];
+        return question !== null ? answerOptions(question, query, this.say('answer_not_known_yet'), answerValue(answerOf(person, question.id)), (option) => this.say('answer_option_aside', { option })) : [];
     }
 
     async playerOptions(query, person) {

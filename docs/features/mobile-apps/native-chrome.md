@@ -629,9 +629,11 @@ asks too, with the page's own window - one question everywhere, no texts in the 
   show it on the way back until the page is there again. "Discard" left at once, so the question stood in that picture. Now the
   visit waits until the question is closed (`question_gone.js`, about a third of a second). Not in it: the grey behind the
   iPhone's bars, which clears a moment later, may still be in the picture.
-- **So is the list behind ⋯** (2026-12-29, web only, iPhone app): the page a line opens is asked for two drawn frames after the list
-  is off the page (`visitsWaitUntilDrawn()` in `native_way_out.js`), else the list was seen again for a moment on the way back. It
-  and the wait for "Back is free" are one wait, the later one counts; nothing drawn for a second: the page is opened anyway.
+- **So is the list behind ⋯** (2026-12-29, web only, iPhone app): the page a line opens is asked for once the list is
+  off the page and two frames in a row came in time, at most 40 ms after the one before (`visitsWaitUntilDrawn()` in
+  `native_way_out.js`), else the list was seen again for a moment on the way back. Two frames of any length were not enough right
+  after the app's start, when they come late. A page is never told that a frame is on the glass, so this is a good guess and no
+  promise; after 300 ms the page is opened anyway. It and the wait for "Back is free" are one wait, the later one counts.
 - A second tap on Me still goes to the menu (above) - no question there.
 - **The host on air** (2026-12-22, web only): the stage page holds Back the same way
   while the host is seen or heard ("You are live." - `on_air_guard.js`, venue-parts.md §3 "As built: the host stays on

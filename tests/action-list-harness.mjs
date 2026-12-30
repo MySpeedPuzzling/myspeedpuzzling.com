@@ -30,7 +30,7 @@ for (const name of ['document', 'Element', 'HTMLElement', 'Node', 'Event', 'Cust
 globalThis.window = window;
 // The frames of a page nothing holds up, unless a scenario lets them come late
 let framesAfter = 0;
-globalThis.requestAnimationFrame = (callback) => setTimeout(callback, framesAfter);
+globalThis.requestAnimationFrame = (callback) => setTimeout(() => callback(performance.now()), framesAfter);
 globalThis.cancelAnimationFrame = (frame) => clearTimeout(frame);
 const popovers = (on) => {
     for (const name of ['showPopover', 'hidePopover']) {
@@ -413,13 +413,21 @@ const scenarios = {
             pick();
             assert.equal(list.hasAttribute('popover') || $('.action-list-shade') !== null, false, 'gone at once');
             assert.deepEqual(visits, [], 'not before that is drawn');
-            await wait(100);
+            await wait(150);
             assert.deepEqual(visits.splice(0), [['/edit', true]]);
             assert.equal(Object.hasOwn(adapter, 'visitProposedToLocation'), false, 'the app\'s own way is back');
 
+            framesAfter = 70;
+            pick();
+            await wait(200);
+            assert.deepEqual(visits, [], 'two frames are not enough while they come late');
+            framesAfter = 15;
+            await wait(120);
+            assert.equal(visits.splice(0).length, 1, 'the phone keeps up again');
+
             framesAfter = 60_000;
             pick();
-            await wait(1100);
+            await wait(400);
             assert.equal(visits.splice(0).length, 1, 'a page that draws nothing: the link is not dead');
         } finally {
             framesAfter = 0;

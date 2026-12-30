@@ -428,6 +428,28 @@ const scenarios = {
             assert.equal(adapter.visitProposedToLocation, kept);
             delete adapter.visitProposedToLocation;
 
+            // Chromium says when the frame after a tap was shown
+            let report;
+            window.PerformanceObserver = class {
+                static supportedEntryTypes = ['event'];
+                constructor(callback) { report = (name) => callback({ getEntries: () => [{ name }] }); }
+                observe() {}
+                disconnect() { report = null; }
+            };
+            pick();
+            await wait(120);
+            report('pointerup');
+            await wait(20);
+            assert.deepEqual(visits, [], 'the frames came in time, the tap was not shown yet');
+            report('click');
+            await wait(20);
+            assert.equal(visits.splice(0).length, 1);
+            assert.equal(report, null, 'and listens no longer');
+            pick();
+            await wait(350);
+            assert.equal(visits.splice(0).length, 1, 'no report of a very quick tap: the link is not dead');
+            delete window.PerformanceObserver;
+
             framesAfter = 70;
             pick();
             await wait(200);

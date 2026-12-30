@@ -22,33 +22,55 @@ const DRAWN_PATIENCE_MS = 300;
  * A page is not told when its frame is on the glass. Right after the app's start the frames come late, and two of them were not
  * enough: so two in a row that came in time.
  */
-const drawn = () => new Promise((resolve) => {
+const framesComeInTime = (isOver) => new Promise((resolve) => {
     let last = null;
     let inTime = 0;
-    let isOver = false;
 
-    const end = () => {
-        isOver = true;
-        clearTimeout(limit);
-        resolve();
-    };
-    const limit = setTimeout(end, DRAWN_PATIENCE_MS);
     const frame = (now) => {
-        if (isOver) {
-            return;
-        }
-
         inTime = last !== null && now - last <= KEEPS_UP_MS ? inTime + 1 : 0;
         last = now;
 
-        if (inTime === 2) {
-            end();
+        if (inTime === 2 || isOver()) {
+            resolve();
         } else {
             requestAnimationFrame(frame);
         }
     };
 
     requestAnimationFrame(frame);
+});
+
+/*
+ * Chromium does say it, about a tap: its report (Event Timing) comes once the frame after the tap was shown. On Android what was
+ * under the list is painted first, and two frames in time were over before that.
+ */
+const tapWasShown = (isOver) => new Promise((resolve) => {
+    if (window.nativePlatform !== 'android' || !window.PerformanceObserver?.supportedEntryTypes?.includes('event')) {
+        resolve();
+
+        return;
+    }
+
+    const reports = new window.PerformanceObserver((list) => {
+        if (isOver() || list.getEntries().some(({ name }) => name === 'click')) {
+            reports.disconnect();
+            resolve();
+        }
+    });
+    // The shortest there is
+    reports.observe({ type: 'event', durationThreshold: 16 });
+});
+
+const drawn = () => new Promise((resolve) => {
+    let isOver = false;
+    const end = () => {
+        isOver = true;
+        clearTimeout(limit);
+        resolve();
+    };
+    const limit = setTimeout(end, DRAWN_PATIENCE_MS);
+
+    Promise.all([framesComeInTime(() => isOver), tapWasShown(() => isOver)]).then(end);
 });
 
 /** The apps show their own picture of a page on the way back to it */

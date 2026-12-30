@@ -6805,8 +6805,9 @@ registration_question:
 registration_answers:
     title: "Your answers"
     still_open: "{1}1 still open|[0,Inf[%count% still open"
-    until_day: "You can change them until %date%."
-    until_event: "You can change them until the event begins."
+    until_day: "You can change your answers until %date%."
+    until_event: "You can change your answers until the event begins."
+    who_sees_them: "Only the organisers see them."
     open: "Not answered yet"
     answered: "What you answered"
     not_answered: "Not answered"

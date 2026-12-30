@@ -104,7 +104,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         $crawler = $this->post(self::JOIN, $crawler->filter(self::CONFIRM), ['self_join' => '1', 'own' => $typed]);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(
-            ["#own-$size" => 'Shirt size: Please answer this question, or tick “I don\'t know yet”.', "#own-$age" => 'How many chairs?: Please write a whole number.'],
+            ["#own-$size" => 'Shirt size: Please answer this question, or tick “I don\'t know yet”.', "#own-$age" => 'How many chairs? Please write a whole number.'],
             array_column($crawler->filter('[data-registration-mistakes="2"] a')->each(static fn (Crawler $link): array => [(string) $link->attr('href'), $link->text()]), 1, 0),
         );
         self::assertCount(2, $crawler->filter("#own-$size, #own-{$age}[aria-invalid=\"true\"]"));
@@ -261,6 +261,9 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
             }
         }
 
+        // The event's name is a link over the whole card: under it a tap on this one would open the event
+        self::assertMatchesRegularExpression('~\n\.ev-your-partners \{[^}]*position: relative;\s+z-index: 1;~', (string) file_get_contents(__DIR__ . '/../../assets/styles/_events-page.scss'));
+
         // Nothing to press after the last day: whom to write to, at an event without any address its page here
         $this->database()->executeStatement("UPDATE competition SET registration_answers_until = '2026-10-13', link = NULL WHERE id = ?", [self::EVENT]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
@@ -325,7 +328,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         // Said on the form, never "Check your e-mail"
         $crawler = $this->post(self::GUEST, $crawler->filter('[data-guest-registration-form]'), $fields + ['own' => [$size => ['asked' => '1', 'text' => str_repeat('x', 5000)]]]);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains("[data-registration-mistakes=\"1\"] a[href=\"#own-$size\"]", 'Where from?: The answer is too long.');
+        self::assertSelectorTextContains("[data-registration-mistakes=\"1\"] a[href=\"#own-$size\"]", 'Where from? The answer is too long.');
         self::assertCount(0, self::getMailerMessages());
 
         $this->post(self::GUEST, $crawler->filter('[data-guest-registration-form]'), $fields + ['own' => [$size => ['asked' => '1', 'text' => 'Brno']]]);
@@ -356,7 +359,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         $crawler = $this->browser->submit($crawler->filter($answers . ' form')->form(), ["own[$size][text]" => '']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists($answers . "[open] #own-{$size}[aria-invalid=\"true\"]");
-        self::assertSelectorTextSame("[data-registration-mistakes=\"1\"] a[href=\"#own-$size\"]", 'Where from?: Please answer this question.');
+        self::assertSelectorTextSame("[data-registration-mistakes=\"1\"] a[href=\"#own-$size\"]", 'Where from? Please answer this question.');
         $this->browser->submit($crawler->filter($answers . ' form')->form(), ["own[$size][text]" => 'Olomouc']);
         self::assertResponseRedirects($link[0], 303);
         self::assertSame('Olomouc', $this->text('SELECT text FROM competition_registration_answer WHERE question_id = ?', $size));

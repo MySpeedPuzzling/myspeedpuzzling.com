@@ -6244,8 +6244,9 @@ registration_question:
 registration_answers:
     title: "Deine Antworten"
     still_open: "{1}1 noch offen|[0,Inf[%count% noch offen"
-    until_day: "Du kannst sie bis %date% ändern."
-    until_event: "Du kannst sie ändern, bis das Event beginnt."
+    until_day: "Du kannst deine Antworten bis %date% ändern."
+    until_event: "Du kannst deine Antworten ändern, bis das Event beginnt."
+    who_sees_them: "Nur die Organisation sieht sie."
     open: "Noch nicht beantwortet"
     answered: "Was du geantwortet hast"
     not_answered: "Nicht beantwortet"

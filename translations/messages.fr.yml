@@ -6315,8 +6315,9 @@ registration_question:
 registration_answers:
     title: "Vos réponses"
     still_open: "{1}1 sans réponse|[0,Inf[%count% sans réponse"
-    until_day: "Vous pouvez les modifier jusqu'au %date%."
-    until_event: "Vous pouvez les modifier jusqu'au début de l'événement."
+    until_day: "Vous pouvez modifier vos réponses jusqu'au %date%."
+    until_event: "Vous pouvez modifier vos réponses jusqu'au début de l'événement."
+    who_sees_them: "Seuls les organisateurs les voient."
     open: "Pas encore de réponse"
     answered: "Ce que vous avez répondu"
     not_answered: "Sans réponse"

@@ -6324,8 +6324,9 @@ registration_question:
 registration_answers:
     title: "Tvoje odpovědi"
     still_open: "{1}1 čeká na odpověď|[2,4]%count% čekají na odpověď|[0,Inf[%count% čeká na odpověď"
-    until_day: "Změnit je můžeš do: %date%."
-    until_event: "Změnit je můžeš, dokud událost nezačne."
+    until_day: "Odpovědi můžeš změnit do: %date%."
+    until_event: "Odpovědi můžeš změnit, dokud událost nezačne."
+    who_sees_them: "Vidí je jen organizátoři."
     open: "Zatím bez odpovědi"
     answered: "Už zodpovězené"
     not_answered: "Bez odpovědi"

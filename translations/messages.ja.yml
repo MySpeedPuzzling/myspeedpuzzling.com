@@ -6234,8 +6234,9 @@ registration_question:
 registration_answers:
     title: "あなたの回答"
     still_open: "{1}未回答1件|[0,Inf[未回答%count%件"
-    until_day: "%date%まで変更できます。"
-    until_event: "イベントが始まるまで変更できます。"
+    until_day: "回答は%date%まで変更できます。"
+    until_event: "回答はイベントが始まるまで変更できます。"
+    who_sees_them: "見られるのは主催者だけです。"
     open: "まだ回答していない質問"
     answered: "回答した内容"
     not_answered: "未回答"

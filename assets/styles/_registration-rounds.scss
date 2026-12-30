@@ -590,6 +590,11 @@ html.native-keyboard-up .rr-bar-ground::before {
     margin-bottom: 0;
 }
 
+// A question after the tick "I don't know yet" of the one before, as after a group of marks
+.own-questions div.field:has(> .field-choice) + .field {
+    margin-top: .875rem;
+}
+
 // Without JavaScript nothing brings a question in when its round is ticked: all of them are there, each says its rounds
 @media (scripting: none) {
     .own-questions[hidden],

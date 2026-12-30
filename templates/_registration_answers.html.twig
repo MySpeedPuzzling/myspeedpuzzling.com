@@ -22,7 +22,7 @@
     </dl>
 {% endmacro %}
 {% if answers.canChange %}
-    <p>{{ answers.lastDay ? 'registration_answers.until_day'|trans({'%date%': answers.lastDay|events_date('yMMMMd')}) : 'registration_answers.until_event'|trans }} {{ 'registration_question.who_sees'|trans }}</p>
+    <p>{{ answers.lastDay ? 'registration_answers.until_day'|trans({'%date%': answers.lastDay|events_date('yMMMMd')}) : 'registration_answers.until_event'|trans }} {{ 'registration_answers.who_sees_them'|trans }}</p>
     <form method="post" action="{{ action }}" novalidate>
         <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
         {% for name, value in hidden|default({}) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}

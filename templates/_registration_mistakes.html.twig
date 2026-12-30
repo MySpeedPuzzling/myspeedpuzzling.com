@@ -11,7 +11,7 @@
             <ul>
                 {% for field, id in fields %}
                     {# data-turbo="false": Turbo would load the page anew for a link within it, and what was typed would be gone #}
-                    {% if errors[field] is defined %}<li><a href="#{{ id }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump">{% if labels[field] is defined %}{{ labels[field] }}: {% endif %}{{ errors[field]|trans(error_parameters) }}</a></li>{% endif %}
+                    {% if errors[field] is defined %}<li><a href="#{{ id }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump">{% if labels[field] is defined %}{{ labels[field] }}{{ labels[field]|slice(-1) in ['?', '？'] ? ' ' : ': ' }}{% endif %}{{ errors[field]|trans(error_parameters) }}</a></li>{% endif %}
                 {% endfor %}
             </ul>
         {% endblock %}

@@ -319,12 +319,16 @@
     color: $ev-muted;
 }
 
-// "6 looking for a partner" under one of the viewer's events - the way into its partner finder
+// "6 looking for a partner" and "Your registration" under one of the viewer's events: above the name's stretched link, else a
+// tap opens the event. 24 px high to a finger, the words where they were
 .ev-your-partners {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: .3125rem;
-    margin-top: .25rem;
+    margin: .0625rem .75rem -.1875rem 0;
+    padding: .1875rem 0;
     color: $primary-ink;
     font-size: .75rem;
     font-weight: 500;

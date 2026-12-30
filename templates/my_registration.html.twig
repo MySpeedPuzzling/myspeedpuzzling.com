@@ -46,7 +46,7 @@
             }, with_context: false) }}
         {% endif %}
         {% if answers is null or answers.canChange %}
-            <p class="small text-muted" data-registration-contact>{{ 'registration_answers.a_question'|trans }} <a href="{{ contact_url }}" class="link-underline text-reset"{% if contact_url starts with 'http' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'registration_answers.write_to_them'|trans }}</a></p>
+            <p class="small text-muted mt-3" data-registration-contact>{{ 'registration_answers.a_question'|trans }} <a href="{{ contact_url }}" class="link-underline text-reset"{% if contact_url starts with 'http' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'registration_answers.write_to_them'|trans }}</a></p>
         {% endif %}
     </div>
 {% endblock %}

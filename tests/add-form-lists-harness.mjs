@@ -574,7 +574,7 @@ async function sharedCodeScenario(item, form, application) {
 
 // A brand chosen like a person does it and then keys, wherever the cursor is, while the brand's puzzles are on their way
 // (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {into: 'brand'|'puzzle'} | {keys: text} | {pieces} | {brandCode} | {typedEan} | {press: key} | {wait: ms} | {tap: 'time'} | {leave: true} (to no field) |
-// {scanBrands: [{id, name}]} | {tapRow: true} (the first brand in the open list) | {viewport: height} | {again: 'list'|'field'} | {toAgain: true} (Tab to it)
+// {scanBrands: [{id, name}]} | {tapRow: true} (the first brand in the open list) | {tapOffer: true} ("Add as a new brand") | {viewport: height} | {again: 'list'|'field'} | {toAgain: true} (Tab to it)
 async function keysScenario(item, form, application) {
     const tom = (name) => form.querySelector(`[name="puzzle_add_form[${name}]"]`).tomselect;
     const CODES = { Enter: 13, Backspace: 8, ArrowDown: 40, Escape: 27, Tab: 9 };
@@ -627,6 +627,7 @@ async function keysScenario(item, form, application) {
             window.visualViewport.dispatchEvent(new window.Event('resize'));
         }
         if (step.tapRow) { rowsOf('brand')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true })); }
+        if (step.tapOffer) { tom('brand').dropdown_content.querySelector('.create').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true })); }
         if (step.into) { tom(step.into).focus(); await wait(20); }
         if (step.keys) { keys(step.keys); }
         // At once, not key by key: signs the harness's keys stand for something else in

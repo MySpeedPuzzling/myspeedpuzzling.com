@@ -81,6 +81,22 @@ final readonly class WishlistAvailability
         return $this->asked[$puzzleId] ?? [];
     }
 
+    /**
+     * Everybody a wished puzzle's row names (wishlist/_availability_chips.html.twig): the search of the list finds them
+     *
+     * @return list<string>
+     */
+    public function namesOn(string $puzzleId): array
+    {
+        $asked = array_map(static fn (AskedBorrow $ask): string => $ask->ownerDisplayName(), $this->askedFor($puzzleId));
+
+        // Asked somebody already: the row says only where that stands
+        return $asked !== [] ? $asked : [
+            ...array_map(static fn (BorrowCandidate $owner): string => $owner->ownerDisplayName(), $this->ownersFor($puzzleId)),
+            ...array_map(static fn (OrganizationBorrowCandidate $organization): string => $organization->organizationName, $this->organizationsFor($puzzleId)),
+        ];
+    }
+
     public function puzzlesOnMarketplace(): int
     {
         return count($this->offers);

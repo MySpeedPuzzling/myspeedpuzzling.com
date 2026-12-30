@@ -866,6 +866,15 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Kill switch:** `UNSOLVED_WINDOW=nobody`; the next page has every row again
 - **Remove when:** it has been open for everybody for a few weeks
 
+## A big wishlist with a part of its rows (`WISHLIST_WINDOW`)
+
+- **Feature:** the same for the wishlist of the player themself, from 300 puzzles on (`docs/design-system/long-lists.md` "The wishlist the same way")
+- **Switch:** `WishlistWindow::rowsOf()` - `WISHLIST_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. A guest and a visitor have every row in the page whatever it says
+- **Why a switch of its own:** as `SOLVED_WINDOW`; it is the only one of these lists that says who could lend a puzzle
+- **Status: admins** (30 December 2026). `wishlist_data` and `wishlist_rows` answer the owner alone, switch or not; `wishlist_print` prints everybody's own list
+- **Kill switch:** `WISHLIST_WINDOW=nobody`; the next page has every row again
+- **Remove when:** it has been open for everybody for a few weeks
+
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)
 
 - **Feature:** the line "Your streak on your home screen" in the list of what a membership unlocks (`templates/membership/_benefits.html.twig`, item `streak_widget`; `docs/features/mobile-apps/widget.md` "My puzzling"). Only the line: the widget itself has no flag, it ships with the apps' version 1.1.0

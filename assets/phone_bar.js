@@ -2,6 +2,9 @@
  * The website's bar on a phone (templates/phone_bar/, docs/design-system/phone-bar.md) leaves while the keyboard is up: Safari
  * and Chrome lay the keyboard over the page, a bar at its end would float above it. <html> gets `is-typing`, the styles do the
  * rest (_phone-bar.scss).
+ *
+ * The Android app has no such bar, but its web view becomes lower with the keyboard and the pills at the page's end come up with
+ * it: the class is set there too (`with-the-keyboard` in _comparison-entry.scss). The iPhone app says it with a class of its own.
  */
 import { KEYBOARD_UP } from './native_keyboard_keep.js';
 
@@ -23,8 +26,9 @@ export function isTyping(field, viewport, layoutHeight, tallest) {
 
 export function installPhoneBar() {
     const viewport = window.visualViewport;
+    const androidApp = window.nativePlatform === 'android';
 
-    if (!viewport || window.isNativeApp === true) {
+    if (!viewport || (window.isNativeApp === true && !androidApp)) {
         return;
     }
 
@@ -39,7 +43,7 @@ export function installPhoneBar() {
 
         document.documentElement.classList.toggle(
             'is-typing',
-            document.body.classList.contains('has-phone-bar') && isTyping(field, viewport, window.innerHeight, tallest),
+            (androidApp || document.body.classList.contains('has-phone-bar')) && isTyping(field, viewport, window.innerHeight, tallest),
         );
     };
 
@@ -49,6 +53,10 @@ export function installPhoneBar() {
     // The next field has the focus only after this one lost it
     document.addEventListener('focusout', () => window.setTimeout(update, 60));
     document.addEventListener('turbo:load', update);
+
+    if (androidApp) {
+        return;
+    }
 
     const fit = () => window.fitPhoneBar?.();
     window.addEventListener('resize', fit);

@@ -267,6 +267,10 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(UNSOLVED_WINDOW)', 'admins');
     $parameters->set('unsolvedWindow', '%env(string:UNSOLVED_WINDOW)%');
 
+    // And for the wishlist (docs/features/feature_flags.md "WISHLIST_WINDOW")
+    $parameters->set('env(WISHLIST_WINDOW)', 'admins');
+    $parameters->set('wishlistWindow', '%env(string:WISHLIST_WINDOW)%');
+
     // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per
     // phone: nobody | admins | everybody, any other word = nobody
     $parameters->set('env(SIDE_MENU_IOS)', 'everybody');
@@ -341,6 +345,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$collectionWindowAudience', '%collectionWindow%')
         ->bind('$solvedWindowAudience', '%solvedWindow%')
         ->bind('$unsolvedWindowAudience', '%unsolvedWindow%')
+        ->bind('$wishlistWindowAudience', '%wishlistWindow%')
         ->bind('$sideMenuIos', '%sideMenuIos%')
         ->bind('$sideMenuAndroid', '%sideMenuAndroid%')
         ->bind('$phoneBarWeb', '%phoneBarWeb%')

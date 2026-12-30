@@ -349,8 +349,9 @@ more in the way of things … further down, an option to move or hide it, or jus
   same on the web, iOS and Android - Material's FAB hides on scroll, iOS minimizes its bars on scroll.
 - **Away while the keyboard is up** (2026-12-30), pill and tab, with the same move: on a page scrolled for the field it came up
   with the keyboard and lay over the button that posts a comment. The mixin `with-the-keyboard` in `_comparison-entry.scss`:
-  `native-keyboard-up` (iPhone app) and `is-typing` (the website on a phone, `phone_bar.js`). The "Your event is live" pill does the
-  same. Not on the online event pages (`links-as-before`) before March 2027. The Android app has no such class: open.
+  `native-keyboard-up` (iPhone app) and `is-typing` (the website on a phone and the Android app, whose web view becomes lower with
+  the keyboard: `phone_bar.js`, no release needed). The "Your event is live" pill does the same. Not on the online event pages
+  (`links-as-before`) before March 2027.
 - **Put aside**: a chevron at the pill's end ("Move the Compare button aside") turns it into a small tab on the right
   edge (chevron + count, 40 px); the tab ("Show the Compare button, N in your line-up") brings it back. Both look small
   but take a finger: an invisible `::after` hit area of at least 48 × 48 px (Android's 48 dp, more than iOS's 44 pt),

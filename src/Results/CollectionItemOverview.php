@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
-readonly final class CollectionItemOverview
+readonly final class CollectionItemOverview implements PuzzleListRow
 {
     public function __construct(
         public string $collectionItemId,
@@ -31,6 +31,11 @@ readonly final class CollectionItemOverview
         // Not the owner's own add - who it was: GetWhoAddedPuzzles, and only for a viewer who may know (CollectionAccess::seesWhoAdded())
         public bool $addedBySomeoneElse = false,
     ) {
+    }
+
+    public function rowKey(): string
+    {
+        return $this->puzzleId;
     }
 
     /**

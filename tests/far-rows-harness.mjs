@@ -486,6 +486,31 @@ const scenarios = {
         return { before, after, seen, again, count: state().count };
     },
 
+    // A wish from far down the list, found by the search: it leaves, and comes back with Undo
+    async wishlist() {
+        kindOfList = 'wishlist';
+        makeList(400);
+        await page();
+        await settle();
+        const id = `library-wishlist-${idOf(300)}`;
+        const find = async () => { type('puzzle 0101'); await settle(); const found = here(); type(''); await settle(); return found; };
+        const all = puzzles;
+        const before = await find();
+        // Found by the search, removed there, and the whole list again
+        type('puzzle 0101');
+        await settle();
+        puzzles = all.filter(({ number }) => number !== 300);
+        await stream(`<turbo-stream action="take_off" target="${id}"><template></template></turbo-stream>`, () => takeOff(id));
+        type('');
+        await settle();
+        const gone = { count: state().count, found: await find() };
+        puzzles = all;
+        await stream(`<turbo-stream action="put_back" target="${id}"></turbo-stream>`, () => putBack(id));
+        await settle();
+
+        return { before, gone, back: { count: state().count, found: await find() } };
+    },
+
     // Puzzle 300 is borrowed (the first row) and one's own (the 301st): two rows, one puzzle
     async twoRowsOfOnePuzzle() {
         kindOfList = 'unsolved';

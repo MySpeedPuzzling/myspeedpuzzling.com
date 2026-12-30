@@ -31,6 +31,7 @@ final readonly class SilentFormSubmissionGuard implements EventSubscriberInterfa
         'collection_print' => 'the list on paper: the page posts its puzzles in their order with data-turbo="false" into a new tab - a page to print, never a Turbo form',
         'solved_puzzles_print' => 'the solved puzzles on paper, the same way',
         'unsolved_puzzles_print' => 'the unsolved puzzles on paper, the same way',
+        'wishlist_print' => 'the wishlist on paper, the same way',
         'claim_announcement_modal' => 'a settled page asks for its announcement modal - a fetch() of announcement_modal_controller.js that puts the answer in the page, never a Turbo form',
         'admin_presence_change_request' => 'the presence heartbeat of a review page - a fetch() of moderation_presence_controller.js that puts the answer in the page, never a Turbo form',
         'admin_presence_merge_request' => 'the presence heartbeat of a review page - a fetch() of moderation_presence_controller.js that puts the answer in the page, never a Turbo form',

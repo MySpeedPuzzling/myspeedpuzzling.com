@@ -11,7 +11,7 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
- * What the page of a collection, or of the solved or unsolved puzzles, fetches: the whole list as data and rows by their ids (docs/design-system/long-lists.md). A
+ * What the page of a collection, or of the solved or unsolved puzzles or a wishlist, fetches: the whole list as data and rows by their ids (docs/design-system/long-lists.md). A
  * canary that opens a collection's page asks these too - {@see self::everything()} - for whoever may open the page and whoever
  * may not. That the two say what the page says is CollectionListAnswersTest's.
  */
@@ -42,11 +42,11 @@ final class CollectionListAnswers
     }
 
     /**
-     * For a walk over many pages: is this one a collection's, or the solved or unsolved puzzles?
+     * For a walk over many pages: is this one a collection's, or the solved or unsolved puzzles, a wishlist?
      */
     public static function areFetchedBy(string $pageUrl): bool
     {
-        return preg_match('~/((puzzle-)?collection|(un)?solved-puzzles)/[^/?]+$~', $pageUrl) === 1;
+        return preg_match('~/((puzzle-)?collection|(un)?solved-puzzles|wish-list)/[^/?]+$~', $pageUrl) === 1;
     }
 
     /**
@@ -66,7 +66,7 @@ final class CollectionListAnswers
 
     public static function address(string $pageUrl): string
     {
-        return str_replace(['/collection/', '/puzzle-collection/', '/solved-puzzles/', '/unsolved-puzzles/'], ['/collection-list/', '/main-collection-list/', '/solved-puzzles-list/', '/unsolved-puzzles-list/'], $pageUrl);
+        return str_replace(['/collection/', '/puzzle-collection/', '/solved-puzzles/', '/unsolved-puzzles/', '/wish-list/'], ['/collection-list/', '/main-collection-list/', '/solved-puzzles-list/', '/unsolved-puzzles-list/', '/wishlist-list/'], $pageUrl);
     }
 
     /**

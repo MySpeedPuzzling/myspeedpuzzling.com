@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PopularPuzzlesSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\LiveComponentBrowserRequests;
 use SpeedPuzzling\Web\Value\PopularWindow;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -28,6 +29,7 @@ use Twig\Environment;
 final class PuzzlesPopularViewTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
+    use LiveComponentBrowserRequests;
     use PopularPuzzlesSeeding;
 
     private const string ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 MySpeedPuzzling Android/1.0.0; build/1200; Hotwire Native Android; bridge-components: []';
@@ -182,6 +184,34 @@ final class PuzzlesPopularViewTest extends WebTestCase
             self::assertSame($comesLater, str_contains((string) $list->attr('data-action'), 'live:connect->live#$render'), $query);
             self::assertCount(1, $crawler->filter('#puzzle-search'), $query);
         }
+    }
+
+    /**
+     * Turbo scrolls to the old place as soon as the page is there: a list that came after it was still empty then
+     */
+    public function testBackToAFilteredListBringsItsRowsWithThePage(): void
+    {
+        foreach (['?pieces=500', '?search=Puzzle'] as $query) {
+            $rows = fn (Crawler $crawler): array => $crawler->filter('#puzzle-search [id^="puzzle-list-item-"]')->extract(['id']);
+
+            $first = $this->browser->request('GET', '/en/puzzle' . $query);
+            self::assertSame([], $rows($first), 'A new visit: the page first');
+
+            // The list's own word about itself, as Back sends it (assets/kept_rows.js)
+            $shown = $this->browserLiveRequest($this->browser, $first->filter('#puzzle-search'));
+            $kept = (string) $shown->filter('#puzzle-search')->attr('data-kept-rows');
+            self::assertNotSame([], $rows($shown));
+
+            $back = $this->browser->request('GET', '/en/puzzle' . $query, server: [
+                'HTTP_X_KEPT_ROWS' => rawurlencode('[' . $kept . ']'),
+            ]);
+            self::assertResponseIsSuccessful();
+            self::assertSame($rows($shown), $rows($back), $query);
+            self::assertCount(0, $back->filter('[data-testid="remembered-note"]'));
+        }
+
+        $this->browser->request('GET', '/en/puzzle');
+        self::assertNull($this->browser->getCrawler()->filter('#puzzle-search')->attr('data-kept-rows'), 'The starting view comes with its rows anyway.');
     }
 
     public function testAPickedWindowRendersWithThePageAndAllTimeIsTheMostSolvedList(): void

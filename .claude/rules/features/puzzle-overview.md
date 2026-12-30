@@ -29,7 +29,8 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
 - **The tab's places** (`_shortcuts.html.twig`, `docs/design-system/shortcuts.md`): one sliding row under the title in the apps and
   wherever the computer's top bar does not stand; there the head has its three buttons instead. `ShortcutsTest`
 - **One `PuzzleSearch` tag with its own id** (`puzzle-search`), deferred or not: the apps' refresh after Back finds the list by its
-  id, and two tags in an `{% if %}` on the address have two (`docs/features/mobile-apps/native-chrome.md`)
+  id, and two tags in an `{% if %}` on the address have two (`docs/features/mobile-apps/native-chrome.md`). Deferred only on a new
+  visit with a filter: on Back (`X-Kept-Rows`) the rows come with the page, or its old place is not there yet (`PuzzlesController`)
 - **Popular now** (PR 1, 2026-12-07): with no term and no filter `PuzzleSearch` opens on the strips **Trending**, then
   **At events this week**, then "Popular" with the switch **This week | This month | All time** (10 rows + "Show more"
   20 at a time from the cached top 100, then "Browse all puzzles" → All time), then the catalogue-browse section -

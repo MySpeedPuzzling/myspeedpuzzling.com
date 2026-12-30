@@ -42,12 +42,12 @@
        All time's initial_puzzles_v8), so the synchronous render is cheap and ships crawlable puzzle links + content in
        the initial HTML - in every window: `period` alone keeps it (docs/features/puzzle-overview/popular-puzzles.md).
        Filtered/search deep links keep loading="defer" for a fast first paint - those states are noindexed or
-       canonicalized to the clean URL anyway. #}
+       canonicalized to the clean URL anyway. Back to one brings its rows at once (PuzzlesController). #}
     {# Whoever is signed in can have it open the way they left it (docs/design-system/filters.md "Remember my filters") #}
     {% if logged_user.profile is not null %}<div data-controller="remembered-list">{% endif %}
     {# One tag with an id of its own: the library makes one from the file and the line. The apps' refresh of a page after Back finds
        the component by it - the filters are in the address by then, so with another id the list went and came back from its start #}
-    <twig:PuzzleSearch id="puzzle-search" :loading="app.request.query.keys|filter(key => key != 'period')|length > 0 ? 'defer' : null" />
+    <twig:PuzzleSearch id="puzzle-search" :loading="list_comes_later ? 'defer' : null" />
     {% if logged_user.profile is not null %}</div>{% endif %}
 
     {# The database in numbers, then plain links into the catalogue pages - the most solved brands, the A–Z

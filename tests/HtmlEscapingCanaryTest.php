@@ -1198,7 +1198,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
 
         // The organiser's own words about the data (registration.md "Who gets my data?"), a link that is none included
         foreach (['reserved', 'waitlisted', 'rounds'] as $kind) {
-            foreach (['text' => self::PAYLOAD, 'link' => 'https://example.com/' . self::PAYLOAD] as $what => $words) {
+            foreach (['text' => self::PAYLOAD, 'link' => 'https://example.com/' . self::PAYLOAD, 'sentence' => self::PAYLOAD . ' at https://example.com/' . self::PAYLOAD . '.'] as $what => $words) {
                 yield "registration, privacy $what - $kind" => ["emails/competition_registration_$kind.html.twig", [
                     'competitionName' => 'Cup',
                     'rounds' => [new RegistrationEmailRound('Evening', new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],

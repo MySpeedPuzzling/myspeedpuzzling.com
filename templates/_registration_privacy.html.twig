@@ -8,7 +8,8 @@
     - ticked (bool), error (null|string): the tick as sent, and what is wrong with it (translated)
     - names (null|ParticipantNamesShown): how the event's public pages show names
 #}
-{% set own_url = questions.privacyUrl %}
+{# The one address in the organiser's words: the tick leads straight to it. With none or several it leads to the words #}
+{% set own_url = questions.privacyUrl ?? questions.privacyText|only_link %}
 {% set own_link = own_url ? {href: own_url, target: '_blank', rel: 'noopener nofollow ugc', 'data-turbo': 'false'} : null %}
 {% set account = guest ? '' : '_account' %}
 {% set phone = questions.asksForPhone ? '_phone' : '' %}
@@ -21,9 +22,9 @@
             <p>{{ ('registration_privacy.who.site' ~ account ~ phone)|trans|raw }}</p>
             <p>{{ 'registration_privacy.who.contact'|trans({'%email%': constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL')}) }} <a href="{{ path('privacy_policy') }}#competitions" target="_blank" rel="noopener" data-turbo="false">{{ 'registration_privacy.who.policy'|trans }}</a></p>
             {% if questions.privacyText %}
-                <p id="registration-privacy-text" class="rp-own" tabindex="-1">
+                <p id="registration-privacy-text" class="rp-own text-break" tabindex="-1">
                     <strong>{{ 'registration_privacy.who.own_text'|trans }}</strong><br>
-                    {% if own_link %}<a {{ html_attr(own_link) }}>{{ questions.privacyUrlWords }}</a>{% else %}{{ questions.privacyText|nl2br }}{% endif %}
+                    {% if questions.privacyUrl %}<a {{ html_attr(own_link) }}>{{ questions.privacyUrlWords }}</a>{% else %}{{ questions.privacyText|chat_links(new_tab: true)|nl2br }}{% endif %}
                 </p>
             {% endif %}
         {% endblock %}
@@ -40,10 +41,10 @@
         required: true,
         class: 'rp-tick',
         own_link: own_link,
-        own_words: questions.privacyUrlWords,
+        own_words: questions.privacyUrlWords(own_url),
     } only %}
         {% block more %}
-            <div class="form-text">
+            <div class="form-text text-break">
                 {%- if own_link -%}
                     {{ 'registration_privacy.read_it'|trans }} <a {{ html_attr(own_link) }}>{{ own_words }}</a>
                 {%- else -%}

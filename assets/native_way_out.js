@@ -89,6 +89,8 @@ function visitsWait(until) {
     }
 
     asking?.goOn();
+    // The app's own stands on the prototype. On Android native_kept_answer.js has put one before it
+    const before = Object.getOwnPropertyDescriptor(adapter, 'visitProposedToLocation');
     let visit = null;
     let answers = 0;
     const mine = {
@@ -110,8 +112,11 @@ function visitsWait(until) {
 
             asking = null;
             clearTimeout(limit);
-            // The app's own again, it stands on the prototype
             delete adapter.visitProposedToLocation;
+
+            if (before) {
+                Object.defineProperty(adapter, 'visitProposedToLocation', before);
+            }
 
             if (visit !== null) {
                 adapter.visitProposedToLocation(...visit);

@@ -419,6 +419,15 @@ const scenarios = {
                 assert.equal(Object.hasOwn(adapter, 'visitProposedToLocation'), false, 'the app\'s own way is back');
             }
 
+            // native_kept_answer.js has a way of its own there on Android: it is asked, and stays for the next page
+            const kept = (url) => visits.push([url, 'kept']);
+            adapter.visitProposedToLocation = kept;
+            pick();
+            await wait(150);
+            assert.deepEqual(visits.splice(0), [['/edit', 'kept']]);
+            assert.equal(adapter.visitProposedToLocation, kept);
+            delete adapter.visitProposedToLocation;
+
             framesAfter = 70;
             pick();
             await wait(200);

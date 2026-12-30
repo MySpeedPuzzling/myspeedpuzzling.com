@@ -103,7 +103,7 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   began and the registration stay (`RoundRegistrations::keepWhatBegan()`, a guest's link too). One's own
   pair or team is shown whole, also with somebody they blocked (`GetPersonsTeams`), by the event's public names; the personal link shows it too.
   Whoever gives their own place in a pair or team back is told of in the others' bell (`TeammateLeftNotifications`, asked before the entries go; across a block "Somebody"): a new way to leave calls it.
-- **Own questions** (doc "Own questions"; `registration_has_own_questions`; the organiser's pages, `Controller/RegistrationQuestions`, offer short and longer texts so far): all limits are constants
+- **Own questions** (doc "Own questions"; `registration_has_own_questions`; the organiser's pages, `Controller/RegistrationQuestions`, offer every kind but the two with names of others so far): all limits are constants
   of `RegistrationQuestion` and hold on the server; `RegistrationOwnQuestions` says who is asked and keeps the answers. "No answer" is no row, a row without
   content is "not known yet" (`RegistrationOwnAnswer`: `isEmpty()` = no row, `isOpen()` = either of the two): a reader tells the three states apart.
   "Pair or team" never has to be answered, a question whose rounds are gone asks nobody. Only the person and the organisers may see an answer:

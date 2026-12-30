@@ -636,6 +636,110 @@ html.native-keyboard-up .rr-bar-ground::before {
     max-width: 10rem;
 }
 
+// The organiser writes a question: only what the chosen kind asks for (without a choice of kinds it is all the page has)
+.own-question-by-kind:not(:has([value='one_of_list']:checked, [value='several_of_list']:checked)) .own-options-part,
+.own-question-by-kind:not(:has([value='number']:checked)) .own-question-limit {
+    display: none;
+}
+
+.own-options {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.own-option + .own-option {
+    margin-top: .5rem;
+}
+
+.own-option-line {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+
+    .form-control {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .btn-icon {
+        flex: none;
+    }
+}
+
+.own-option-move,
+.own-options-done {
+    display: none;
+}
+
+.is-ordering {
+    .own-option-move {
+        display: inline-flex;
+    }
+
+    .own-options-done {
+        display: inline-flex;
+    }
+
+    .own-option-remove,
+    .own-options-add,
+    .own-options-order {
+        display: none;
+    }
+}
+
+.own-options-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .75rem;
+    justify-content: space-between;
+    margin-top: .25rem;
+
+    [hidden] {
+        display: none;
+    }
+
+    > .own-options-order,
+    > .own-options-done {
+        margin-left: auto;
+    }
+
+    > .own-options-order {
+        margin-right: -.625rem;
+    }
+}
+
+// Asked beside a name that people chose and that is another one now
+.own-option-renamed {
+    margin: .5rem 0 1rem;
+    padding-left: 1rem;
+    border-left: 3px solid $warning;
+}
+
+.own-option-question {
+    margin-bottom: .25rem;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+@media (scripting: none) {
+    .own-option .btn-icon,
+    .own-options-foot {
+        display: none !important;
+    }
+}
+
+.own-question-numbers strong {
+    color: $text;
+    font-weight: 600;
+}
+
+.own-question-waiting {
+    margin-top: .25rem;
+    font-size: .875rem;
+    color: $text-soft;
+}
+
 .own-question-more {
     > summary {
         display: inline-flex;

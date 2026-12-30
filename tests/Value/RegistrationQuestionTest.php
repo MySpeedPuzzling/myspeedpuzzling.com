@@ -55,6 +55,7 @@ final class RegistrationQuestionTest extends TestCase
         yield 'a number written anyhow' => [Kind::Number, $text(' 0１ 200 '), $text('1200')];
         yield 'the highest number' => [Kind::Number, $text('999999'), $text('999999')];
         yield 'too high' => [Kind::Number, $text('1000000'), Refusal::NumberInvalid];
+        yield 'above every limit, however many digits' => [Kind::Number, $text(str_repeat('9', 40)), Refusal::NumberInvalid];
         yield 'below nought' => [Kind::Number, $text('-1'), Refusal::NumberInvalid];
         yield 'a part' => [Kind::Number, $text('1.5'), Refusal::NumberInvalid];
         yield 'no number' => [Kind::Number, $text('two'), Refusal::NumberInvalid];
@@ -77,9 +78,31 @@ final class RegistrationQuestionTest extends TestCase
     public function testAnOptionPutAsideStaysWithWhoChoseItBefore(): void
     {
         $question = self::question(Kind::OneOfList);
-        self::assertEquals(new RegistrationOwnAnswer(optionIds: ['old']), $question->read(new RegistrationOwnAnswer(optionIds: ['old']), chosenBefore: ['old']));
+        self::assertEquals(new RegistrationOwnAnswer(optionIds: ['old']), $question->read(new RegistrationOwnAnswer(optionIds: ['old']), new RegistrationOwnAnswer(optionIds: ['old'])));
         self::assertSame(['s', 'm'], array_column($question->offeredOptions(), 'id'));
         self::assertEquals(new RegistrationOwnAnswer(optionIds: ['old']), $question->whatIsLeftOf(new RegistrationOwnAnswer(optionIds: ['deleted', 'old'])));
+    }
+
+    /** The organiser says how many: a number above it is refused, one that was there before the limit stays with whoever gave it */
+    public function testANumberIsNotAboveTheOrganisersLimit(): void
+    {
+        $question = self::question(Kind::Number, maxNumber: 4);
+        $five = new RegistrationOwnAnswer('5');
+        self::assertEquals(new RegistrationOwnAnswer('4'), $question->read(new RegistrationOwnAnswer('4')));
+        self::assertSame(Refusal::NumberTooHigh, $question->read($five));
+        self::assertEquals($five, $question->read(new RegistrationOwnAnswer(' 05 '), $five));
+        self::assertSame(Refusal::NumberTooHigh, $question->read(new RegistrationOwnAnswer('6'), $five));
+        self::assertEquals($five, $question->whatIsLeftOf($five), 'Given before somebody confirmed their address: never lost');
+        self::assertTrue($question->isAboveTheLimit($five));
+        self::assertFalse($question->isAboveTheLimit(new RegistrationOwnAnswer('4')));
+        self::assertFalse($question->isAboveTheLimit(new RegistrationOwnAnswer()));
+        self::assertFalse(self::question(Kind::Number)->isAboveTheLimit(new RegistrationOwnAnswer('999999')));
+    }
+
+    public function testOtherCapitalsOrSpacesAreNoOtherName(): void
+    {
+        $option = new RegistrationQuestionOption('m', 'With meat');
+        self::assertSame([false, false, false, true, true], array_map($option->isRenamedBy(...), ['With meat', 'with  MEAT', 'Withmeat', 'Without meat', 'With méat']));
     }
 
     /** Three states that must never look the same: not answered, not known yet, answered */
@@ -158,6 +181,10 @@ final class RegistrationQuestionTest extends TestCase
         yield 'twenty options' => [Kind::OneOfList, new RegistrationQuestionDraft('Q', options: $list(...array_map(strval(...), range(1, 20))))];
         yield 'one more' => [Kind::OneOfList, new RegistrationQuestionDraft('Q', options: $list(...array_map(strval(...), range(1, 21)))), Problem::TooManyOptions];
         yield 'long and twice' => [Kind::SeveralOfList, new RegistrationQuestionDraft('Q', options: $list(str_repeat('a', 51), 'Fish', 'fish ')), Problem::OptionTooLong, Problem::OptionTwice];
+        yield 'the highest limit' => [Kind::Number, new RegistrationQuestionDraft('Q', maxNumber: 999_999)];
+        yield 'a limit nobody can reach' => [Kind::Number, new RegistrationQuestionDraft('Q', maxNumber: 1_000_000), Problem::NumberLimitOutOfRange];
+        yield 'a limit that takes only nought' => [Kind::Number, new RegistrationQuestionDraft('Q', maxNumber: 0), Problem::NumberLimitOutOfRange];
+        yield 'a limit left behind by another kind' => [Kind::ShortText, new RegistrationQuestionDraft('Q', maxNumber: 0)];
         yield 'ten people' => [Kind::People, new RegistrationQuestionDraft('Q', maxPeople: 10)];
         yield 'eleven' => [Kind::People, new RegistrationQuestionDraft('Q', maxPeople: 11), Problem::PeopleOutOfRange];
         yield 'nobody' => [Kind::People, new RegistrationQuestionDraft('Q', maxPeople: 0), Problem::PeopleOutOfRange];
@@ -214,7 +241,7 @@ final class RegistrationQuestionTest extends TestCase
     /**
      * @param null|list<string> $roundIds null = everybody
      */
-    private static function question(Kind $kind, bool $isRequired = false, null|array $roundIds = null, int $maxPeople = 2, bool $mayStayOpen = true): RegistrationQuestion
+    private static function question(Kind $kind, bool $isRequired = false, null|array $roundIds = null, int $maxPeople = 2, bool $mayStayOpen = true, null|int $maxNumber = null): RegistrationQuestion
     {
         return new RegistrationQuestion(
             id: self::ID,
@@ -228,6 +255,7 @@ final class RegistrationQuestionTest extends TestCase
             onlyChosenRounds: $roundIds !== null,
             roundIds: $roundIds ?? [],
             mayStayOpen: $mayStayOpen,
+            maxNumber: $maxNumber,
         );
     }
 }

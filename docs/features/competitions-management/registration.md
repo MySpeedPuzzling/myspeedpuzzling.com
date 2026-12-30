@@ -516,20 +516,34 @@ be filled in". `RegistrationPhoneQuestion`, `Competition::$registrationPhoneQues
 ## Own questions
 
 An organiser adds questions of their own to the registration: a T-shirt size, a pair's or team's name, who comes along. **Organisers can add
-short and longer text questions so far**; the other kinds are built for the people who register, but no organiser's page offers them yet (docs/TODO.md "Own questions in the registration").
+every kind but the two with names of others**: those are built for the people who register, but no organiser's page offers them yet (docs/TODO.md "Own questions in the registration").
 
 - **Kinds** (`RegistrationQuestionKind`): short text, long text, number, one of a list, several of a list, yes or no, people (names, up to
   the number the organiser says) and "Pair or team" (name of the pair or team and / or the names of the others). A preset (`RegistrationQuestionPreset`,
   the shirt size) brings its words in every language; the organiser's own words win.
 - **The organiser's pages:** "Your own questions" in the registration settings (`templates/registration_questions/`, controllers in
-  `Controller/RegistrationQuestions`) lists them in their order, each with how many people answered (`RegistrationAnswersForOrganisers::countAnswered()`).
-  A question has a page of its own, new and to change: the words, an explanation, short or longer text (`RegistrationQuestionFormData::KINDS`: what the page
-  offers; a question of another kind has no page), who is asked where people choose their rounds, whether it has to be answered and "I don't know yet".
+  `Controller/RegistrationQuestions`) lists them in their order, each with its counts (below).
+  A question has a page of its own, new and to change: the words, an explanation, the kind (`RegistrationQuestionFormData::KINDS`: what the page
+  offers; a question of another kind has no page) with its list or highest number, who is asked where people choose their rounds, whether it has to be answered and "I don't know yet".
   Everything there is saved at once and leads back to the list; a refused form answers 422 with what was typed. A question is deleted only when it is put aside:
   "No longer asked" stands under the list, its buttons send the one form below the settings (`own-question-order`), each to its own address.
-- **Ready-made questions** (`RegistrationQuestionIdea`): "Add a question" opens a list of what many events ask. One tap fills in the words, in the language the
+- **The list people choose from** (`_options.html.twig`, `option_list_controller.js`): a line for each option; "Change the order" swaps the × of every line for an
+  arrow up and down (no dragging: arrows work with a finger, a keyboard and in the apps). The server takes the lines in the order they stand, empty ones do
+  not count. Without JavaScript the names can be changed and emptied, not moved.
+- **Renaming an option changes it for everybody who chose it**, so "M" is not made "L" by mistake: when somebody registered now chose it, the
+  page asks in its line whether the new name means the same or is a new option, with neither chosen beforehand (`RegistrationQuestionProblem::ChosenOptionRenamed`, checked in the
+  handler; the yes holds only for the name it was said of). A new option leaves the old one with whoever chose it, put aside. Other capitals or
+  spaces ask nothing. The name of an option put aside, added again, is that option again with everybody who chose it.
+- **A number** is a whole one from 0 to 999,999, or to the highest number the organiser sets (`max_number`; none = any). Lowered below what somebody
+  said already, their answer stays - also one that still waits for the confirmation - and the organiser sees how many are above.
+- **The counts under a question** (`RegistrationAnswersForOrganisers::numbersAt()`, `RegistrationQuestionCounts`, `_numbers.html.twig`): how many people chose
+  each option, "Yes" and "No", the sum of a number, how many wrote a text. "Not known yet" and "Not answered yet" are lines of their own: whoever orders shirts
+  sees how many are still missing, and no answer is not "No". The people on the waitlist stand apart, nobody who cancelled counts. Nothing while nobody is
+  registered, and nobody is waited for once the answers are deleted.
+- **Ready-made questions** (`RegistrationQuestionIdea`): "Add a question" opens a list of what many events ask. One tap fills in the words, the kind and the list, in the language the
   organiser uses; everything can be changed before it is saved, and nothing but the question itself is kept. Never one about health, allergies, ID numbers
-  or birth dates. "Name of your team or partner" is a plain text until "Pair or team" has its page.
+  or birth dates, also not hidden in a choice (lunch is a menu, never what somebody cannot eat). "T-shirt size" alone keeps no words: it asks everybody in their own language
+  (`RegistrationQuestionPreset`), so only its sizes can be changed. "Name of your team or partner" is a plain text until "Pair or team" has its page.
 - **"See the form as people see it"** shows the questions with the template of the registration forms, every round ticked, without a form around them.
 - **The last day for changes** ("People can change their answers until") is a field of the settings, there once the event has a question. A settings page opened
   before that does not send it, and then the day stays as it is.
@@ -552,7 +566,7 @@ short and longer text questions so far**; the other kinds are built for the peop
 - **Changed by the person** (`ChangeRegistrationAnswers`) to the end of `registration_answers_until`, at the latest until the event begins. Only
   what they changed on their page is written: an organiser's correction stays. A question that has to be answered since they registered
   locks nobody out. An answer about a round given up later stays on the row until the registration ends.
-- **The organiser changes a question:** a renamed option keeps its id, so the answers follow; one left out is put aside when somebody chose it, else
+- **The organiser changes a question:** a renamed option keeps its id, so the answers follow (asked before, see above); one left out is put aside when somebody chose it, else
   gone. A question is put aside (not asked, answers stay) before it can be deleted (answers go too). The kind never changes.
 - **Without an account** the answers wait in `guest_registration.own_answers`. The confirmation refuses nothing, whatever the organiser
   changed meanwhile: answers to what is gone are dropped.
@@ -599,7 +613,7 @@ short and longer text questions so far**; the other kinds are built for the peop
   **The organiser corrects an answer there** (change `answer`, `SheetAnswerValue`, `answer_values.js`): typed or chosen in the cell, several lines and several
   options in the person's panel, everywhere also by a paste. The rules of the person's own page, with two differences: the last day for changes does
   not bind the organiser, and a question that has to be answered may be left empty. "Not known yet" can be set and taken away where the question offers it.
-  An option put aside stays with whoever chose it and cannot be chosen. What the person changed meanwhile is the sheet's usual conflict. Names of people and
+  An option put aside stays with whoever chose it, is called "M (no longer offered)" in the lists and cannot be chosen. What the person changed meanwhile is the sheet's usual conflict. Names of people and
   "Pair or team" are only read. The change trail of 90 days keeps that an answer changed, never the answer (as for the phone number).
   Names of others are text: whose account they belong to is not in the page's data. **An event without questions has the state, the version and the
   export it always had** (`RegistrationAnswersForOrganisersTest`).

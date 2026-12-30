@@ -1,0 +1,49 @@
+{#
+    The list people choose from: a line for each option, "+ Add an option", "Change the order" (option_list_controller.js)
+
+    - options: the form's collection; chosen (option id => people), saved (option id => RegistrationQuestionOption)
+    - preset (RegistrationQuestionPreset|null): the sizes in one line first, the lines behind "Change the sizes"
+#}
+{% set aside = saved|filter(option => option.isAside) %}
+{% set is_chosen = chosen|filter(people => people > 0) is not empty %}
+{# Another name for what people chose, also when the page came back for something else #}
+{% set asking = [] %}
+{% for row in options|filter(row => row.vars.submitted) %}
+    {% set id = row.vars.data.id ?? '' %}
+    {% set name = (row.vars.data.label ?? '')|trim %}
+    {% if chosen[id]|default(0) > 0 and saved[id] is defined and name != '' and saved[id].isRenamedBy(name) %}{% set asking = asking|merge([row.vars.name]) %}{% endif %}
+{% endfor %}
+{% set lines %}
+    <div data-controller="option-list" data-option-list-index-value="{{ options|length }}" data-option-list-max-value="{{ constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::MAX_OPTIONS') }}" data-option-list-moved-value="{{ 'registration_question.form.option_moved'|trans }}">
+        <ul class="own-options" data-option-list-target="list">
+            {% for row in options %}
+                {% set id = row.vars.data.id ?? '' %}
+                {{ include('registration_questions/_option_row.html.twig', {row: row, was: (saved[id] ?? null) ? saved[id].label : null, chosen: chosen[id] ?? 0, asks: row.vars.name in asking}, with_context: false) }}
+            {% endfor %}
+        </ul>
+        <template data-option-list-target="template">{{ include('registration_questions/_option_row.html.twig', {row: options.vars.prototype}, with_context: false) }}</template>
+        <div class="own-options-foot">
+            <button type="button" class="mng-quiet mng-quiet--edge own-options-add" data-option-list-target="add" data-action="option-list#add">{{ own_icon('plus', 'line', 'bi') }}{{ 'registration_question.form.add_option'|trans }}</button>
+            <button type="button" class="mng-quiet own-options-order" data-option-list-target="order" data-action="option-list#order"><i class="bi bi-arrow-down-up" aria-hidden="true"></i>{{ 'registration_question.form.change_order'|trans }}</button>
+            <button type="button" class="btn btn-outline-secondary own-options-done" data-option-list-target="done" data-action="option-list#done">{{ 'registration_question.form.order_done'|trans }}</button>
+        </div>
+        <input type="hidden" name="list_changed" value="" data-option-list-target="changed">
+        <p class="visually-hidden" aria-live="polite" data-option-list-target="status"></p>
+    </div>
+    {% if is_chosen %}{{ include('form/_help.html.twig', {words: 'registration_question.form.options_help'|trans}, with_context: false) }}{% endif %}
+    {% if aside is not empty %}<div class="form-text" data-options-aside>{{ 'registration_question.form.options_aside'|trans({'%options%': aside|map(option => option.label)|join(', ')}) }}</div>{% endif %}
+    {{ form_errors(options) }}
+{% endset %}
+<fieldset class="field own-options-part" id="question-options">
+    {{ include('form/_label.html.twig', {words: (preset ? 'registration_question.preset.shirt_size_list' : 'registration_question.form.options')|trans, tag: 'legend'}, with_context: false) }}
+    {% if preset %}
+        <div data-question-sizes>{{ options|map(row => row.vars.data.label ?? '')|filter(label => label != '')|join(', ') }}</div>
+        <details class="own-question-more"{{ options.vars.errors|length > 0 or asking is not empty ? ' open' }}>
+            <summary>{{ own_icon('edit', 'line', 'bi') }} {{ 'registration_question.preset.shirt_size_change'|trans }}</summary>
+            {{ lines }}
+        </details>
+    {% else %}
+        {{ lines }}
+    {% endif %}
+    {% do options.setRendered %}
+</fieldset>

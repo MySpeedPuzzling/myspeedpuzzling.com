@@ -16,6 +16,8 @@
 {% set help = kind != 'pair_or_team' and question.onlyChosenRounds
     ? ('registration_question.for_rounds'|trans({'%rounds%': field.asked.rounds|map(round => round_name(round.name, round.generatedName))|join(', ')}) ~ ' ' ~ question.help)|trim
     : question.help %}
+{# The highest number, before somebody writes a higher one #}
+{% if kind == 'number' and question.maxNumber is not null %}{% set help = (help ~ ' ' ~ 'registration_question.at_most'|trans({'%limit%': question.maxNumber}))|trim %}{% endif %}
 {# An address in it is a link, as in the event's own text #}
 {% set help_words %}{{ (help ?? '')|chat_links(new_tab: true)|nl2br }}{% endset %}
 {# The organiser's words stay beside an error: they say what to write #}

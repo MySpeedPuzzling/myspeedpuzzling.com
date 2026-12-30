@@ -568,6 +568,11 @@ export class PersonEditor {
         return (question.options ?? []).filter((option) => option.aside !== true || chosenIds(value).includes(option.id));
     }
 
+    /** "M (no longer offered)": it is there because they chose it, and gone once they choose another one. */
+    choiceName(option) {
+        return option.aside === true ? this.say('answer_option_aside', { option: option.label }) : option.label;
+    }
+
     answerFieldHtml(question, value) {
         const key = `${QUESTION_COLUMN}${question.id}`;
         const id = `${this.id}-${key}`;
@@ -579,7 +584,7 @@ export class PersonEditor {
         if (question.edit === 'several') {
             return `<fieldset class="sheet-person-field" data-answer="${escapeHtml(question.id)}" data-several="${key}">
                     <legend class="form-label">${escapeHtml(question.label)}</legend>
-                    ${this.choicesOf(question, value).map((option) => `<div class="form-check"><input class="form-check-input" type="checkbox" id="${id}-${escapeHtml(option.id)}" value="${escapeHtml(option.id)}" data-focus-key="${key}-${escapeHtml(option.id)}"><label class="form-check-label" for="${id}-${escapeHtml(option.id)}">${escapeHtml(option.label)}</label></div>`).join('')}
+                    ${this.choicesOf(question, value).map((option) => `<div class="form-check"><input class="form-check-input" type="checkbox" id="${id}-${escapeHtml(option.id)}" value="${escapeHtml(option.id)}" data-focus-key="${key}-${escapeHtml(option.id)}"><label class="form-check-label" for="${id}-${escapeHtml(option.id)}">${escapeHtml(this.choiceName(option))}</label></div>`).join('')}
                     ${tick}
                     ${this.fieldStateHtml(key)}
                 </fieldset>`;
@@ -590,7 +595,7 @@ export class PersonEditor {
             text: `<input type="text" class="form-control" ${attributes} autocomplete="off" enterkeyhint="done">`,
             number: `<input type="text" class="form-control" ${attributes} inputmode="numeric" autocomplete="off" enterkeyhint="done">`,
             lines: `<textarea class="form-control" rows="5" ${attributes}></textarea>`,
-            one: `<select class="form-select" ${attributes}><option value="">${escapeHtml(this.say('answer_not_answered'))}</option>${this.choicesOf(question, value).map((option) => `<option value="${escapeHtml(valueOfIds([option.id]))}">${escapeHtml(option.label)}</option>`).join('')}${question.notKnownYet === true ? `<option value="${NOT_KNOWN_YET_VALUE}">${notKnown}</option>` : ''}</select>`,
+            one: `<select class="form-select" ${attributes}><option value="">${escapeHtml(this.say('answer_not_answered'))}</option>${this.choicesOf(question, value).map((option) => `<option value="${escapeHtml(valueOfIds([option.id]))}">${escapeHtml(this.choiceName(option))}</option>`).join('')}${question.notKnownYet === true ? `<option value="${NOT_KNOWN_YET_VALUE}">${notKnown}</option>` : ''}</select>`,
         }[question.edit];
 
         return `<div data-answer="${escapeHtml(question.id)}">${this.fieldHtml(key, question.label, input + (question.edit === 'one' ? '' : tick))}</div>`;

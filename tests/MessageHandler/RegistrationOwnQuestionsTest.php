@@ -84,6 +84,13 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $this->messageBus->dispatch($oneMore);
         $this->assertProblems([Problem::TooManyQuestions], new PutRegistrationQuestionAside(self::EVENT, $second, aside: false));
 
+        // The answers of those no longer asked are kept too: at some point there are too many of them
+        $kept = $this->number("SELECT COUNT(*) FROM competition_registration_question WHERE competition_id = '" . self::EVENT . "'");
+        $this->database->executeStatement("INSERT INTO competition_registration_question (id, competition_id, kind, position, label, options, is_required, may_stay_open, asks_team_name, asks_people, only_chosen_rounds, created_at, put_aside_at) SELECT gen_uuid_v7(), competition_id, kind, position, label, options, is_required, may_stay_open, asks_team_name, asks_people, only_chosen_rounds, created_at, created_at FROM competition_registration_question, generate_series(1, ?) WHERE id = ?", [RegistrationQuestion::MAX_KEPT - $kept, $second]);
+        $this->database->executeStatement("UPDATE competition_registration_question SET put_aside_at = created_at WHERE label = 'Q5' AND competition_id = ?", [self::EVENT]);
+        $this->forget();
+        $this->assertProblems([Problem::TooManyKept], new AddRegistrationQuestion(self::EVENT, Uuid::uuid7(), Kind::YesNo, new RegistrationQuestionDraft('One more still')));
+
         // Another event's question is not theirs
         foreach ([new EditRegistrationQuestion(CompetitionFixture::COMPETITION_WJPC_2024, $first, new RegistrationQuestionDraft('Mine')), new DeleteRegistrationQuestion(CompetitionFixture::COMPETITION_WJPC_2024, $second)] as $message) {
             $this->assertThrows(RegistrationQuestionNotFound::class, $message);
@@ -153,7 +160,7 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $this->assertMissing([$size => Refusal::MissingOrNotKnown], new ChangeRegistrationAnswers(self::EVENT, self::ADMIN, new RegistrationOwnAnswers([$size => new RegistrationOwnAnswer()]), new RegistrationOwnAnswers([$size => new RegistrationOwnAnswer(optionIds: [$small])])));
 
         // Renamed: the answer follows. Left out: put aside when somebody chose it, else gone. An id nobody made here is a new option
-        $this->messageBus->dispatch(new EditRegistrationQuestion(self::EVENT, $size, new RegistrationQuestionDraft('Size', isRequired: true, options: [new RegistrationQuestionOptionDraft('Little', $small), new RegistrationQuestionOptionDraft('L', 'forged')])));
+        $this->messageBus->dispatch(new EditRegistrationQuestion(self::EVENT, $size, new RegistrationQuestionDraft('Size', isRequired: true, options: [new RegistrationQuestionOptionDraft('Little', $small, confirmedLabel: 'Little'), new RegistrationQuestionOptionDraft('L', 'forged')])));
         self::assertSame(['Little' => false, 'L' => false], $this->optionsLeft($size));
         self::assertNotContains('forged', $this->optionIds($size));
         $this->messageBus->dispatch(new EditRegistrationQuestion(self::EVENT, $size, new RegistrationQuestionDraft('Size', isRequired: true, options: self::options('XL', '2XL'))));
@@ -247,6 +254,72 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         self::assertSame(1, $this->number('SELECT COUNT(*) FROM competition_registration_question_round'));
         $this->messageBus->dispatch(new DeleteCompetitionRound(self::FIRST, self::EVENT));
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_registration_question_round'));
+    }
+
+    /** "M" made "L" would change what people ordered: the organiser says which of the two it is */
+    public function testAnOptionPeopleChoseIsRenamedOnlyOnPurpose(): void
+    {
+        $this->byRound(on: false);
+        $size = $this->ask(Kind::OneOfList, new RegistrationQuestionDraft('Size', options: self::options('S', 'M')));
+        [$small, $medium] = $this->optionIds($size);
+        $chose = new RegistrationOwnAnswer(optionIds: [$medium]);
+        $this->messageBus->dispatch($this->joining(self::ADMIN, [$size => $chose]));
+        $edit = static fn (RegistrationQuestionOptionDraft ...$options): EditRegistrationQuestion => new EditRegistrationQuestion(self::EVENT, $size, new RegistrationQuestionDraft('Size', options: array_values($options)));
+        $kept = new RegistrationQuestionOptionDraft('Small', $small);
+
+        $this->assertProblems([Problem::ChosenOptionRenamed], $edit($kept, new RegistrationQuestionOptionDraft('L', $medium)));
+        $this->assertProblems([Problem::ChosenOptionRenamed], $edit($kept, new RegistrationQuestionOptionDraft('L', $medium, confirmedLabel: 'XL')));
+        // Said together with everything else that is wrong
+        $this->assertProblems([Problem::OptionTwice, Problem::ChosenOptionRenamed], $edit(new RegistrationQuestionOptionDraft('L', $small), new RegistrationQuestionOptionDraft('L', $medium)));
+        self::assertSame(['S' => false, 'M' => false], $this->optionsLeft($size));
+
+        // Nobody chose the small one, and capitals are no other name
+        $this->messageBus->dispatch($edit($kept, new RegistrationQuestionOptionDraft('m', $medium)));
+        self::assertSame(['Small' => false, 'm' => false], $this->optionsLeft($size));
+        $this->messageBus->dispatch($edit($kept, new RegistrationQuestionOptionDraft('Medium', $medium, confirmedLabel: 'Medium')));
+        self::assertSame([$small, $medium], $this->optionIds($size));
+
+        // Another thing: whoever chose it keeps it, and it comes back under its name with everybody who chose it
+        $this->messageBus->dispatch($edit($kept, new RegistrationQuestionOptionDraft('L')));
+        self::assertSame(['Small' => false, 'L' => false, 'Medium' => true], $this->optionsLeft($size));
+        self::assertEquals([$size => $chose], $this->answersOf(self::ADMIN));
+        $this->messageBus->dispatch($edit($kept, new RegistrationQuestionOptionDraft('medium')));
+        self::assertSame(['Small' => false, 'medium' => false], $this->optionsLeft($size));
+        self::assertSame([$small, $medium], $this->optionIds($size));
+
+        // Only somebody who cancelled chose it: nothing to ask, but it is still what they said
+        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = NOW() WHERE id = ?', [$this->rowOf(self::ADMIN)]);
+        $this->forget();
+        $this->messageBus->dispatch($edit($kept, new RegistrationQuestionOptionDraft('XL', $medium)));
+        self::assertSame(['Small' => false, 'XL' => false], $this->optionsLeft($size));
+        $this->messageBus->dispatch($edit($kept, new RegistrationQuestionOptionDraft('XXL')));
+        self::assertSame(['Small' => false, 'XXL' => false, 'XL' => true], $this->optionsLeft($size));
+    }
+
+    /** A limit lowered below what somebody said already: theirs stays, also while it waits for the confirmation */
+    public function testTheHighestNumberIsForAnswersFromNowOn(): void
+    {
+        $this->byRound(on: false, withoutAccount: true);
+        $chairs = $this->ask(Kind::Number, new RegistrationQuestionDraft('Chairs', maxNumber: 5));
+        $five = new RegistrationOwnAnswer('5');
+        $this->assertMissing([$chairs => Refusal::NumberTooHigh], $this->joining(self::ADMIN, [$chairs => new RegistrationOwnAnswer('6')]));
+        $this->messageBus->dispatch($this->joining(self::ADMIN, [$chairs => $five]));
+        $this->messageBus->dispatch($this->request([$chairs => $five]));
+        $this->assertProblems([Problem::NumberLimitOutOfRange], new EditRegistrationQuestion(self::EVENT, $chairs, new RegistrationQuestionDraft('Chairs', maxNumber: 0)));
+        $this->messageBus->dispatch(new EditRegistrationQuestion(self::EVENT, $chairs, new RegistrationQuestionDraft('Chairs', maxNumber: 2)));
+
+        $id = $this->database->fetchOne('SELECT id FROM guest_registration WHERE competition_id = ?', [self::EVENT]);
+        self::assertIsString($id);
+        $this->messageBus->dispatch(new ConfirmGuestRegistration(self::EVENT, $id));
+        self::assertSame(['5', '5'], $this->database->fetchFirstColumn('SELECT text FROM competition_registration_answer WHERE question_id = ?', [$chairs]));
+
+        // Sent again as it is with another answer beside it, or changed
+        $other = $this->ask(Kind::YesNo, new RegistrationQuestionDraft('Dinner?'));
+        $this->change(self::ADMIN, [$chairs => $five, $other => new RegistrationOwnAnswer('yes')], [$chairs => $five]);
+        self::assertEquals([$chairs => $five, $other => new RegistrationOwnAnswer('yes')], $this->answersOf(self::ADMIN));
+        $this->assertMissing([$chairs => Refusal::NumberTooHigh], new ChangeRegistrationAnswers(self::EVENT, self::ADMIN, new RegistrationOwnAnswers([$chairs => new RegistrationOwnAnswer('3')]), new RegistrationOwnAnswers([$chairs => $five])));
+        $this->change(self::ADMIN, [$chairs => new RegistrationOwnAnswer('2')], [$chairs => $five]);
+        self::assertSame('2', $this->answersOf(self::ADMIN)[$chairs]->text);
     }
 
     public function testWithoutAnAccountTheAnswersWaitAndNothingTheOrganiserChangesStopsTheConfirmation(): void

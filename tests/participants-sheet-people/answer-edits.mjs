@@ -66,6 +66,11 @@ export default function (test) {
         assert.deepEqual(cleanAnswer(TEXT, '=eleven char'), { reason: 'answer_text_too_long' });
         assert.deepEqual(cleanAnswer(NUMBER, '=０１2'), { value: '=12' });
         assert.deepEqual(cleanAnswer(NUMBER, '=1.5'), { reason: 'answer_number_invalid' });
+        const limited = { ...NUMBER, limit: 4 };
+        assert.deepEqual(cleanAnswer(limited, '=4'), { value: '=4' });
+        assert.deepEqual(cleanAnswer(limited, '=5'), { reason: 'answer_number_too_high' });
+        assert.deepEqual(cleanAnswer(limited, '= 05', '=5'), { value: '=5' }, 'given before the limit');
+        assert.deepEqual(cleanAnswer(limited, '=6', '=5'), { reason: 'answer_number_too_high' });
         assert.deepEqual(cleanAnswer(NUMBER, '?'), { reason: 'question_changed' }, 'only where the question takes it');
         assert.deepEqual(cleanAnswer(DAYS, '=sa,fr'), { value: '=fr,sa' }, 'in the order of the question');
         assert.deepEqual(cleanAnswer(SIZE, '=s,m'), { reason: 'answer_choose_again' });
@@ -76,6 +81,7 @@ export default function (test) {
         assert.deepEqual(cleanAnswer(DAYS, '=sa,su', '=fr'), { reason: 'answer_choose_again' });
         assert.deepEqual(answerOptions(SIZE, '', KNOWN, null).map((option) => option.value), ['=s', '=m', '?']);
         assert.deepEqual(answerOptions(SIZE, '', KNOWN, '=old').map((option) => option.value), ['=s', '=m', '=old', '?']);
+        assert.deepEqual(answerOptions(SIZE, 'xxl', KNOWN, '=old', (label) => `${label} (gone)`).map((option) => [option.label, option.exact]), [['S', false], ['M, wide', false], ['XXL (gone)', true], [KNOWN, false]]);
         assert.deepEqual(answerOptions(NUMBER, '', KNOWN), []);
         // Opened on the answer there is: all of them, that one marked as the exact match
         assert.deepEqual(answerOptions(SIZE, SIZE.options[1].label, KNOWN, '=m').map((option) => [option.value, option.exact]), [['=s', false], ['=m', true], ['?', false]]);

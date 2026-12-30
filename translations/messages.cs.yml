@@ -6377,8 +6377,11 @@ registration_question:
     not_known_yet: "Ještě nevím"
     added: "{1}Níže je 1 další otázka|[2,4]Níže jsou %count% další otázky|[0,Inf[Níže je %count% dalších otázek"
     for_rounds: "Týká se: %rounds%."
+    at_most: "Nejvýš %limit%."
     preset:
         shirt_size: "Velikost trička"
+        shirt_size_list: "Velikosti"
+        shirt_size_change: "Změnit velikosti"
     pair:
         heading: "Tvoje dvojice v kole „%round%“"
         add_name: "Přidat název dvojice"
@@ -6395,6 +6398,10 @@ registration_question:
         more: "Přidat další lidi"
     # The organiser's pages
     kind:
+        one_of_list: "Výběr jedné možnosti z tvého seznamu"
+        several_of_list: "Výběr několika možností z tvého seznamu"
+        yes_no: "Ano nebo ne"
+        number: "Číslo"
         short_text: "Krátký text"
         long_text: "Delší text"
     form:
@@ -6420,6 +6427,22 @@ registration_question:
         save: "Uložit otázku"
         put_aside: "Už se na to neptat"
         put_aside_help: "Odpovědi zůstanou. Později se můžeš zeptat znovu."
+        ready_made: "Tuto otázku vidí každý ve svém jazyce."
+        options: "Tvůj seznam"
+        option: "Možnost"
+        add_option: "Přidat možnost"
+        remove_option: "Odebrat"
+        change_order: "Změnit pořadí"
+        order_done: "Hotovo"
+        option_moved: "„%option%“ je teď %position%. z %count%."
+        option_chosen: "{1}Vybral si to 1 člověk|[2,4]Vybrali si to %count% lidé|[0,Inf[Vybralo si to %count% lidí"
+        options_help: "Nový název se změní všem, kdo si možnost vybrali. Co odebereš, už si nikdo nevybere, ale odpovědi zůstanou."
+        options_aside: "Už nenabízíš, ale někdo si to vybral: %options%. Když přidáš stejný název, budeš to nabízet znovu."
+        renamed: "{1}„%old%“ si vybral 1 člověk. Co znamená „%new%“?|[2,4]„%old%“ si vybrali %count% lidé. Co znamená „%new%“?|[0,Inf[„%old%“ si vybralo %count% lidí. Co znamená „%new%“?"
+        renamed_same: "Totéž: všichni, kdo si vybrali „%old%“, teď mají „%new%“"
+        renamed_another: "Novou možnost: jim zůstane „%old%“ a nikdo další si „%old%“ už nevybere"
+        max_number: "Nejvyšší číslo"
+        max_number_help: "Nech prázdné, pokud je v pořádku jakékoli číslo. Odpovědi, které už máš, zůstanou."
     problem:
         label_missing: "Napiš prosím svou otázku."
         label_too_long: "Otázka je moc dlouhá: nejvýš %limit% znaků."
@@ -6429,6 +6452,13 @@ registration_question:
         wrong_round: "Jedno z kol už k téhle události nepatří. Vyber prosím znovu."
         too_many_questions: "Událost může mít nejvýš %limit% otázek. Nejdřív se na jednu z nich přestaň ptát."
         still_asked: "Na tuhle otázku se zase ptáš, proto jsme ji nesmazali."
+        too_few_options: "Napiš aspoň %limit% možnosti."
+        too_many_options: "Seznam může mít nejvýš %limit% možností."
+        option_too_long: "Jedna z možností je moc dlouhá: nejvýš %limit% znaků."
+        option_twice: "Dvě možnosti mají stejný název."
+        chosen_option_renamed: "Možnost, kterou si už lidé vybrali, má jiný název. Pod názvem vyber, co tím myslíš."
+        number_limit_out_of_range: "Napiš číslo od 1 do %limit%."
+        too_many_kept: "U události uchováváme nejvýš %limit% otázek, i s těmi, na které se už neptáš. Nejdřív jednu z nich smaž."
     flash:
         added: "Tvoje otázka je teď součástí registrace."
         saved: "Otázka je uložená."
@@ -6456,6 +6486,12 @@ registration_question:
         aside: "Už se neptáme"
         aside_help: "Odpovědi, které lidé dali, jsou pořád v tabulce účastníků."
         ask_again: "Znovu se ptát"
+        one_of_list: "Jedna ze seznamu"
+        several_of_list: "Několik ze seznamu"
+        option_aside: "%option% (už se nenabízí)"
+        together: "Dohromady"
+        above_the_limit: "Nad tvým limitem %limit%"
+        on_waitlist: "Na čekací listině, nahoře nepočítáno:"
     start:
         title: "Na co se chceš zeptat?"
         help: "Nápad ti otázku předvyplní. Než ji uložíš, můžeš všechno změnit."
@@ -6487,6 +6523,42 @@ registration_question:
         heard_about:
             label: "Odkud nás znáš?"
             use: "Ať víš, kde příště událost oznámit"
+        shirt_size:
+            label: "Velikost trička"
+            use: "Uvidíš, kolik jakých velikostí potřebuješ"
+        first_competition:
+            label: "Je to tvoje první soutěž?"
+            use: "Abyste přivítali nováčky"
+        lunch:
+            label: "Oběd"
+            use: "Ať objednáš správný počet"
+            options:
+                no_lunch: "Bez oběda"
+                with_meat: "S masem"
+                vegetarian: "Vegetariánský"
+                vegan: "Veganský"
+        age_group:
+            label: "Věková skupina"
+            use: "Pro vyhlášení cen"
+            options:
+                junior: "Junioři"
+                adult: "Dospělí"
+                senior: "Senioři"
+        spectators:
+            label: "Kolik lidí se s tebou přijde dívat?"
+            use: "Kvůli židlím"
+        swap_or_sell:
+            label: "Přivezeš puzzle na výměnu nebo prodej?"
+            use: "Pro stůl na výměnu"
+        help_out:
+            label: "Můžeš pomoct s přípravou nebo rozhodováním?"
+            use: "Ať najdeš pomocníky"
+        parking:
+            label: "Potřebuješ parkovací místo?"
+            use: "Kvůli parkovišti"
+        photos:
+            label: "Můžeme tě fotit?"
+            use: "Ať to ví fotograf"
     delete:
         question: "Smazat „%question%“?"
         with_answers: "{1}Smaže se i 1 odpověď na ni. Nejde to vrátit.|[2,4]Smažou se i %count% odpovědi na ni. Nejde to vrátit.|[0,Inf[Smaže se i %count% odpovědí na ni. Nejde to vrátit."
@@ -6515,6 +6587,7 @@ registration_question:
         text_invalid: "Některé znaky v odpovědi nejde uložit. Napiš ji prosím znovu."
         text_too_long: "Odpověď je moc dlouhá. Zkrať ji prosím."
         number_invalid: "Napiš prosím celé číslo."
+        number_too_high: "Tohle číslo je moc vysoké."
         choose_again: "Vyber prosím ze seznamu."
         too_many_people: "Tolik lidí tu uvést nejde."
         person_name_too_long: "Jedno ze jmen je moc dlouhé."

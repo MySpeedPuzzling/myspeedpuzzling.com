@@ -1,0 +1,48 @@
+{#
+    One line of the list people choose from (registration_questions/_options.html.twig, option_list_controller.js)
+
+    - row: the RegistrationQuestionOptionFormType view, or the collection's prototype
+    - was (string|null): how it is called now, for one that is saved; chosen (int): how many people chose it
+#}
+{% set chosen = chosen|default(0) %}
+{% set name = row.children.label.vars.value|default('') %}
+{# Another name for what people chose: asked beside it, never decided for the organiser #}
+{% set asks = asks|default(false) %}
+{% set answer = row.vars.data ? row.vars.data.answer : null %}
+<li class="own-option" data-option-list-target="row">
+    {{ form_widget(row.children.id) }}
+    <div class="own-option-line">
+        {{ form_widget(row.children.label, {attr: {
+            class: 'form-control' ~ (asks and not answer ? ' is-invalid' : ''),
+            'aria-label': 'registration_question.form.option'|trans,
+            'aria-describedby': chosen > 0 ? row.vars.id ~ '_chosen' : null,
+            'data-action': 'keydown.enter->option-list#next',
+        }|filter(value => value is not null)}) }}
+        {% for direction in ['up', 'down'] %}
+            {% set say = ('registration_question.settings.move_' ~ direction)|trans %}
+            <button type="button" class="btn btn-outline-secondary btn-icon own-option-move" data-action="option-list#move" data-option-list-by-param="{{ direction == 'up' ? -1 : 1 }}" title="{{ say }}" aria-label="{{ say }}"><i class="bi bi-arrow-{{ direction }}" aria-hidden="true"></i></button>
+        {% endfor %}
+        {% set say = 'registration_question.form.remove_option'|trans %}
+        <button type="button" class="btn btn-outline-secondary btn-icon own-option-remove" data-action="option-list#remove" title="{{ say }}" aria-label="{{ say }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+    {% if chosen > 0 %}<div class="form-text" id="{{ row.vars.id }}_chosen" data-option-chosen>{{ 'registration_question.form.option_chosen'|trans({'%count%': chosen}) }}</div>{% endif %}
+    {% if asks %}
+        <fieldset class="own-option-renamed" data-option-renamed>
+            <legend class="own-option-question">{{ 'registration_question.form.renamed'|trans({'%count%': chosen, '%old%': was, '%new%': name}) }}</legend>
+            <input type="hidden" name="{{ row.children.renameOf.vars.full_name }}" value="{{ name }}">
+            {% for value in ['same', 'another'] %}
+                {{ include('form/_choice.html.twig', {
+                    kind: 'circle',
+                    id: row.children.rename.vars.id ~ '_' ~ value,
+                    name: row.children.rename.vars.full_name,
+                    value: value,
+                    words: ('registration_question.form.renamed_' ~ value)|trans({'%old%': was, '%new%': name}),
+                    checked: answer == value,
+                }, with_context: false) }}
+            {% endfor %}
+        </fieldset>
+    {% endif %}
+    {% do row.setRendered %}
+    {% do row.children.renameOf.setRendered %}
+    {% do row.children.rename.setRendered %}
+</li>

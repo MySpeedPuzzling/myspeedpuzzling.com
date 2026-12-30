@@ -3,7 +3,8 @@
     once, the last day for changes with the form around it. The move buttons send a form of their own
     (_settings_forms.html.twig): a form cannot stand in another.
 
-    - competition, form (the settings'), questions (list<RegistrationQuestionAsked>), answers (question id => people), here
+    - competition, form (the settings'), questions (list<RegistrationQuestionAsked>), answers (question id => people), numbers (question
+      id => RegistrationQuestionNumbers), here
 #}
 {% set asked = questions|filter(one => not one.question.isAside) %}
 {% set most = constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::MAX_IN_USE') %}
@@ -21,11 +22,11 @@
                             <div class="mng-row-main">
                                 <div class="mng-row-title">{{ words }}</div>
                                 <ul class="mng-facts mng-facts--small">
-                                    <li>{{ ('registration_question.kind.' ~ question.kind.value)|trans }}</li>
+                                    <li>{{ (question.kind.hasOptions ? 'registration_question.settings.' ~ question.kind.value : 'registration_question.kind.' ~ question.kind.value)|trans }}</li>
                                     <li>{% if not question.onlyChosenRounds %}{{ 'registration_question.settings.everybody'|trans }}{% elseif one.rounds is empty %}{{ 'registration_question.settings.nobody'|trans }}{% else %}{{ one.rounds|map(round => round_name(round.name, round.generatedName))|join(', ') }}{% endif %}</li>
                                     {% if question.isRequired %}<li>{{ 'registration_question.form.required'|trans }}</li>{% endif %}
-                                    {% if answers[question.id]|default(0) > 0 %}<li>{{ 'registration_question.settings.answers'|trans({'%count%': answers[question.id]}) }}</li>{% endif %}
                                 </ul>
+                                {% if numbers[question.id] is defined and not numbers[question.id].isEmpty %}{{ include('registration_questions/_numbers.html.twig', {question: question, numbers: numbers[question.id]}, with_context: false) }}{% endif %}
                             </div>
                             <div class="mng-row-aside">
                                 {% if asked|length > 1 %}

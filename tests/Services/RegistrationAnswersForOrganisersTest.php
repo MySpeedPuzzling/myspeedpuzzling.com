@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\GetParticipantsSheetVersion;
 use SpeedPuzzling\Web\Query\GetRegistrationQuestions;
 use SpeedPuzzling\Web\Services\CompetitionParticipantExporter;
 use SpeedPuzzling\Web\Services\CompetitionParticipantImporter;
+use SpeedPuzzling\Web\Services\RegistrationAnswersForOrganisers;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture as Cup;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\ColumnMapping;
@@ -149,6 +150,56 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
         self::assertSame([$from], array_keys($this->answers(Cup::PARTICIPANT_EVA)));
         $this->event(['date_from' => '2026-08-01']);
         self::assertSame([], $this->answers(Cup::PARTICIPANT_EVA));
+    }
+
+    /** Whoever orders shirts sees how many of each, how many are still missing, and who may not come at all apart from them */
+    public function testTheCountsUnderAQuestion(): void
+    {
+        $size = $this->ask(Kind::OneOfList, new Draft('Size', isRequired: true, options: [new Option('S'), new Option('M'), new Option('L')]));
+        $boxes = $this->ask(Kind::Number, new Draft('Boxes', maxNumber: 4));
+        $dinner = $this->ask(Kind::YesNo, new Draft('Dinner?'));
+        $aside = $this->ask(Kind::ShortText, new Draft('No longer asked'));
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new PutRegistrationQuestionAside(self::EVENT, $aside));
+        /** @var list<string> $options */
+        $options = $this->database->fetchFirstColumn("SELECT one->>'id' FROM competition_registration_question, jsonb_array_elements(options::jsonb) one WHERE competition_registration_question.id = ?", [$size]);
+        $this->database->executeStatement("UPDATE competition_registration_question SET options = jsonb_set(options::jsonb, '{2,aside}', 'true') WHERE id = ?", [$size]);
+        $chosen = static fn (string $id): string => json_encode([$id], JSON_THROW_ON_ERROR);
+        $people = $this->database->fetchOne('SELECT COUNT(*) FROM competition_participant WHERE competition_id = ? AND deleted_at IS NULL', [self::EVENT]);
+        self::assertIsInt($people);
+
+        $this->answer($size, Cup::PARTICIPANT_IVAN, null, $chosen($options[1]));
+        $this->answer($size, Cup::PARTICIPANT_DAN, null);
+        $this->answer($size, Cup::PARTICIPANT_ANNA, null, $chosen($options[1]));
+        $this->answer($size, Cup::PARTICIPANT_EVA, null, $chosen($options[0]));
+        $this->answer($boxes, Cup::PARTICIPANT_IVAN, '7');
+        $this->answer($boxes, Cup::PARTICIPANT_DAN, '2');
+        $this->answer($dinner, Cup::PARTICIPANT_IVAN, 'no');
+        $this->database->update('competition_participant', ['registration_status' => 'waitlisted'], ['id' => Cup::PARTICIPANT_ANNA]);
+        $this->database->update('competition_participant', ['deleted_at' => '2026-10-01 10:00:00'], ['id' => Cup::PARTICIPANT_EVA]);
+
+        $numbers = self::getContainer()->get(RegistrationAnswersForOrganisers::class)->numbersAt(self::EVENT);
+        self::assertSame([$size, $boxes, $dinner], array_keys($numbers));
+        $going = $numbers[$size]->going;
+        self::assertSame([$people - 2, 1, 1, $people - 4], [$going->people, $going->answered, $going->notKnownYet, $going->notAnswered]);
+        self::assertSame([$options[0] => 0, $options[1] => 1], $going->byOption, 'S that nobody wants is a line too, L that is no longer offered only with somebody');
+        self::assertSame([1, [$options[0] => 0, $options[1] => 1]], [$numbers[$size]->waiting->people, $numbers[$size]->waiting->byOption]);
+        self::assertSame([2, 9, 1], [$numbers[$boxes]->going->answered, $numbers[$boxes]->going->sum, $numbers[$boxes]->going->aboveTheLimit]);
+        self::assertSame([['yes' => 0, 'no' => 1], $people - 3], [$numbers[$dinner]->going->byOption, $numbers[$dinner]->going->notAnswered], 'No answer is not "No"');
+
+        // Two months after the event nobody is waited for
+        $this->event(['date_from' => '2026-08-01']);
+        self::assertSame(0, self::getContainer()->get(RegistrationAnswersForOrganisers::class)->numbersAt(self::EVENT)[$dinner]->going->notAnswered);
+    }
+
+    /** Where people choose their rounds a question is about those in its round: a place, or only a wait for one */
+    public function testTheCountsOfAQuestionForOneRound(): void
+    {
+        $this->event(['registration_by_round' => 'true']);
+        $pairs = $this->ask(Kind::YesNo, new Draft('Bring a table?', onlyChosenRounds: true, roundIds: [Cup::ROUND_PAIRS]));
+        $inIt = $this->database->fetchOne('SELECT COUNT(*) FROM competition_participant_round place INNER JOIN competition_participant person ON person.id = place.participant_id WHERE place.round_id = ? AND person.deleted_at IS NULL', [Cup::ROUND_PAIRS]);
+        self::assertIsInt($inIt);
+        $numbers = self::getContainer()->get(RegistrationAnswersForOrganisers::class)->numbersAt(self::EVENT)[$pairs];
+        self::assertSame([$inIt, 0], [$numbers->going->people, $numbers->waiting->people]);
     }
 
     public function testTheImportReadsNothingFromTheAnswers(): void

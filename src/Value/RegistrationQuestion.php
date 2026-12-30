@@ -27,6 +27,7 @@ readonly final class RegistrationQuestion
     public const int LONG_TEXT_MAX_LENGTH = 1000;
     public const int TEAM_NAME_MAX_LENGTH = 100;
     public const int NUMBER_MAX_DIGITS = 6;
+    public const int NUMBER_MAX = 999_999;
     public const int MAX_PEOPLE = 10;
     public const int PERSON_NAME_MAX_LENGTH = 100;
 
@@ -51,6 +52,8 @@ readonly final class RegistrationQuestion
         public null|RegistrationQuestionPreset $preset = null,
         // Where it has to be answered "I don't know yet" is an answer, too
         public bool $mayStayOpen = true,
+        // The highest number the organiser takes, null = NUMBER_MAX
+        public null|int $maxNumber = null,
     ) {
     }
 
@@ -147,35 +150,39 @@ readonly final class RegistrationQuestion
         return array_values(array_filter($this->options, static fn (RegistrationQuestionOption $option): bool => $option->isAside === false));
     }
 
+    /** Given before the organiser lowered the limit: it stays */
+    public function isAboveTheLimit(RegistrationOwnAnswer $answer): bool
+    {
+        return $this->kind === RegistrationQuestionKind::Number && $this->maxNumber !== null && (int) $answer->text > $this->maxNumber;
+    }
+
     /**
      * What was sent as it is kept - empty when it says nothing. A part this kind does not ask for is dropped. Content wins over
      * "I don't know yet": whoever wrote something knows.
      *
-     * @param list<string> $chosenBefore options of the person's own earlier answer: they keep one that was put aside since
+     * @param RegistrationOwnAnswer $before the person's own earlier answer: they keep an option that was put aside since, and a number
+     *     above a limit that came later
      */
-    public function read(RegistrationOwnAnswer $sent, array $chosenBefore = []): RegistrationOwnAnswer|RegistrationQuestionRefusal
+    public function read(RegistrationOwnAnswer $sent, RegistrationOwnAnswer $before = new RegistrationOwnAnswer()): RegistrationOwnAnswer|RegistrationQuestionRefusal
     {
-        $read = $this->readContent($sent, $chosenBefore);
+        $read = $this->readContent($sent, $before);
 
         return $sent->isNotKnownYet && $this->isRequired && $this->mayStayOpen && $read instanceof RegistrationOwnAnswer && $read->isOpen()
             ? new RegistrationOwnAnswer(isNotKnownYet: true)
             : $read;
     }
 
-    /**
-     * @param list<string> $chosenBefore
-     */
-    private function readContent(RegistrationOwnAnswer $sent, array $chosenBefore): RegistrationOwnAnswer|RegistrationQuestionRefusal
+    private function readContent(RegistrationOwnAnswer $sent, RegistrationOwnAnswer $before): RegistrationOwnAnswer|RegistrationQuestionRefusal
     {
         return match ($this->kind) {
             RegistrationQuestionKind::ShortText => self::readText($sent->text, self::SHORT_TEXT_MAX_LENGTH, multiline: false),
             RegistrationQuestionKind::LongText => self::readText($sent->text, self::LONG_TEXT_MAX_LENGTH, multiline: true),
-            RegistrationQuestionKind::Number => self::readNumber($sent->text),
+            RegistrationQuestionKind::Number => $this->readNumber($sent->text, $before->text),
             RegistrationQuestionKind::YesNo => match ($sent->text) {
                 '', 'yes', 'no' => new RegistrationOwnAnswer($sent->text),
                 default => RegistrationQuestionRefusal::ChooseAgain,
             },
-            RegistrationQuestionKind::OneOfList, RegistrationQuestionKind::SeveralOfList => $this->readOptions($sent->optionIds, $chosenBefore),
+            RegistrationQuestionKind::OneOfList, RegistrationQuestionKind::SeveralOfList => $this->readOptions($sent->optionIds, $before->optionIds),
             RegistrationQuestionKind::People => $this->readPeople($sent->people),
             RegistrationQuestionKind::PairOrTeam => $this->readPairOrTeam($sent),
         };
@@ -204,7 +211,7 @@ readonly final class RegistrationQuestion
         return mb_strlen($text) > $maxLength ? RegistrationQuestionRefusal::TextTooLong : new RegistrationOwnAnswer($text);
     }
 
-    private static function readNumber(string $sent): RegistrationOwnAnswer|RegistrationQuestionRefusal
+    private function readNumber(string $sent, string $before): RegistrationOwnAnswer|RegistrationQuestionRefusal
     {
         if (CustomValues::isStorableText($sent, multiline: true) === false) {
             return RegistrationQuestionRefusal::NumberInvalid;
@@ -217,9 +224,13 @@ readonly final class RegistrationQuestion
             return new RegistrationOwnAnswer();
         }
 
-        return preg_match('/^0*(\d{1,' . self::NUMBER_MAX_DIGITS . '})$/', $digits, $number) === 1
-            ? new RegistrationOwnAnswer((string) (int) $number[1])
-            : RegistrationQuestionRefusal::NumberInvalid;
+        if (preg_match('/^0*(\d{1,' . self::NUMBER_MAX_DIGITS . '})$/', $digits, $number) !== 1) {
+            return RegistrationQuestionRefusal::NumberInvalid;
+        }
+
+        $read = new RegistrationOwnAnswer((string) (int) $number[1]);
+
+        return $this->isAboveTheLimit($read) && $read->text !== $before ? RegistrationQuestionRefusal::NumberTooHigh : $read;
     }
 
     /**

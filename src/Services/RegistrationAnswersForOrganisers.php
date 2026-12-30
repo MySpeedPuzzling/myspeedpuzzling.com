@@ -9,13 +9,18 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\MessageHandler\EraseParticipantEmailsHandler;
 use SpeedPuzzling\Web\Query\GetRegistrationQuestions;
+use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetQuestion;
+use SpeedPuzzling\Web\Results\PersonsRounds;
+use SpeedPuzzling\Web\Results\RegistrantInRounds;
 use SpeedPuzzling\Web\Results\RegistrationAnswersOfEvent;
 use SpeedPuzzling\Web\Results\RegistrationQuestionAsked;
+use SpeedPuzzling\Web\Results\RegistrationQuestionNumbers;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RegistrationQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use SpeedPuzzling\Web\Value\RegistrationQuestionOption;
+use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -29,6 +34,7 @@ readonly final class RegistrationAnswersForOrganisers
     public function __construct(
         private Connection $database,
         private GetRegistrationQuestions $getRegistrationQuestions,
+        private GetRoundRegistrations $getRoundRegistrations,
         private RegistrationQuestionLabels $labels,
         private TranslatorInterface $translator,
         private ClockInterface $clock,
@@ -68,6 +74,7 @@ SQL,
                         : $one->question->options,
                     $one->question->offersNotKnownYet($choosesRounds),
                     $waitsForAnswers && $one->question->isAside === false && in_array($one->question->kind, [RegistrationQuestionKind::People, RegistrationQuestionKind::PairOrTeam], true),
+                    $one->question->maxNumber,
                 ),
                 $asked,
             )),
@@ -101,6 +108,34 @@ SQL,
             RegistrationQuestionKind::Number => RegistrationQuestion::NUMBER_MAX_DIGITS,
             default => null,
         };
+    }
+
+    /**
+     * How many people say what, for the counts under each question in the registration settings: nobody who cancelled, the people
+     * on the waitlist apart. Only at an event with questions - two statements more than atEvent(), three where people choose
+     * their rounds.
+     *
+     * @return array<string, RegistrationQuestionNumbers> question id => the numbers, those put aside left out
+     */
+    public function numbersAt(string $competitionId): array
+    {
+        $answers = $this->atEvent($competitionId);
+        /** @var array<string, null|string> $statuses */
+        $statuses = $this->database->fetchAllKeyValue(
+            'SELECT id, registration_status FROM competition_participant WHERE competition_id = :competitionId AND deleted_at IS NULL',
+            ['competitionId' => $competitionId],
+        );
+        $rounds = $answers->choosesRounds ? $this->getRoundRegistrations->ofCompetition($competitionId) : null;
+
+        return $answers->count(array_map(
+            static fn (string $id, null|string $status): RegistrantInRounds => new RegistrantInRounds(
+                $id,
+                $status === RegistrationStatus::Waitlisted->value,
+                $rounds !== null ? $rounds[$id] ?? new PersonsRounds() : null,
+            ),
+            array_keys($statuses),
+            $statuses,
+        ));
     }
 
     /**

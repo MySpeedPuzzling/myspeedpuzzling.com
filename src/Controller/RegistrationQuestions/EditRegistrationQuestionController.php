@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\FormData\RegistrationQuestionFormData;
 use SpeedPuzzling\Web\Message\EditRegistrationQuestion;
 use SpeedPuzzling\Web\Query\GetRegistrationQuestions;
 use SpeedPuzzling\Web\Services\RegistrationAnswersForOrganisers;
+use SpeedPuzzling\Web\Value\RegistrationQuestionProblem;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -36,6 +37,8 @@ final class EditRegistrationQuestionController extends AbstractRegistrationQuest
         $data = RegistrationQuestionFormData::fromQuestion($asked->question);
         $form = $this->form($event, $data, isNew: false);
         $form->handleRequest($request);
+        // How many people chose each option
+        $people = $asked->question->kind->hasOptions() ? $getRegistrationQuestions->peopleByChosenOption($asked->question->id) : [];
 
         if ($form->isSubmitted() && $form->isValid()) {
             $problems = $this->problemsOf(new EditRegistrationQuestion($event->id, $asked->question->id, $data->draft()));
@@ -47,12 +50,20 @@ final class EditRegistrationQuestionController extends AbstractRegistrationQuest
             }
 
             $this->say($form, $problems);
+        } elseif ($form->isSubmitted()) {
+            $this->say($form, [
+                ...$data->problemsOfTheKind(),
+                ...($data->draft()->renamesWhatPeopleChose($asked->question->options, $people) ? [RegistrationQuestionProblem::ChosenOptionRenamed] : []),
+            ]);
         }
 
         return $this->render('registration_questions/form.html.twig', [
             'competition' => $event,
             'form' => $form,
             'question' => $asked,
+            'preset' => $data->preset,
+            'chosen' => $people,
+            'options' => array_column($asked->question->options, null, 'id'),
             'answers' => $answersForOrganisers->countAnswered($event->id)[$asked->question->id] ?? 0,
         ]);
     }

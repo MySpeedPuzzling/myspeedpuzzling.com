@@ -64,7 +64,7 @@ export function valueText(question, value) {
  * The value as the server keeps it, or why it does not take it (its reason codes). Unlike the person, an organiser may leave a
  * question open that has to be answered.
  *
- * @param {string|null} kept what is there now: an option put aside since stays with whoever chose it
+ * @param {string|null} kept what is there now: an option put aside since stays with whoever chose it, and so does a number above a new limit
  * @returns {{value: string|null}|{reason: string}}
  */
 export function cleanAnswer(question, value, kept = null) {
@@ -94,7 +94,14 @@ export function cleanAnswer(question, value, kept = null) {
             return { value: null };
         }
 
-        return /^\d+$/.test(number) && number.length <= (question.max ?? 6) ? { value: `${GIVEN}${number}` } : { reason: 'answer_number_invalid' };
+        if (!/^\d+$/.test(number) || number.length > (question.max ?? 6)) {
+            return { reason: 'answer_number_invalid' };
+        }
+
+        // One given before the limit was lowered stays
+        return question.limit !== undefined && Number(number) > question.limit && `${GIVEN}${number}` !== kept
+            ? { reason: 'answer_number_too_high' }
+            : { value: `${GIVEN}${number}` };
     }
 
     const text = question.edit === 'lines' ? (cleanOptionalText(typed.replace(/\r\n?/g, '\n')) ?? '') : cleanName(typed);
@@ -137,7 +144,7 @@ export function typedAnswer(question, text, notKnownYet, kept = null) {
 }
 
 /** The editor's list in the grid: what can be chosen, and "Not known yet" where the question takes it. */
-export function answerOptions(question, query, notKnownYet, kept = null) {
+export function answerOptions(question, query, notKnownYet, kept = null, asideName = (label) => label) {
     const wanted = foldSearchText(String(query ?? '').trim());
     // The cell opens with what it says: every option is there to choose instead, until something else is typed
     const isAsItSays = kept !== null && wanted === foldSearchText(kept === NOT_KNOWN_YET_VALUE ? notKnownYet : valueText(question, kept));
@@ -145,7 +152,7 @@ export function answerOptions(question, query, notKnownYet, kept = null) {
     const options = question.edit === 'one'
         ? (question.options ?? [])
             .filter((option) => (option.aside !== true || chosenIds(kept).includes(option.id)) && matches(option.label))
-            .map((option) => ({ label: option.label, value: `${GIVEN}${option.id}`, exact: wanted !== '' && foldSearchText(option.label) === wanted }))
+            .map((option) => ({ label: option.aside === true ? asideName(option.label) : option.label, value: `${GIVEN}${option.id}`, exact: wanted !== '' && foldSearchText(option.label) === wanted }))
         : [];
 
     if (question.notKnownYet === true && (question.edit !== 'one' || matches(notKnownYet))) {

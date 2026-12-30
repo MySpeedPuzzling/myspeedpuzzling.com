@@ -170,6 +170,7 @@ an icon that has one.
 | `league` | a league |
 | `referee` | referees, judges |
 | `nametag` | name tags |
+| `shirt` | T-shirts of an event: the size somebody wears |
 | `checkin` | check-in at an event |
 | `participants` | the people of an event; 18 px or more, the heads are small |
 | `organization` | an organisation, a club; 20 px or more where the line has room |

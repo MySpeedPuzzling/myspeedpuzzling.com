@@ -11,7 +11,8 @@
  * - A form Turbo sends: nothing more, Turbo asks here (installQuestion).
  * - A form with Turbo off: also `onsubmit` with window.askFirst(event), see previously_owned/_delete.html.twig.
  * - A button a script listens to: also `onclick` with window.askFirstOnClick(event), see RoundTableManager.html.twig.
- * - A script: `await ask(question, { yes, danger, opener })`.
+ * - A script: `await ask(question, { yes, danger, opener })`. `leaving`: "yes" leaves with something unfinished, so the answer that
+ *   stays is the main button and the other one has red words, as in "Leave without saving?" (_leave_question.html.twig).
  *
  * After "yes" to a form the question stays, its verb busy, until the answer is there: a second press has nothing to hit.
  * A lost connection is said in the question, and the verb sends the form once more.
@@ -50,11 +51,11 @@ export function splitQuestion(message) {
 
 /**
  * @param {string} message
- * @param {{yes?: string|null, no?: string|null, danger?: boolean, opener?: Element|null, form?: HTMLFormElement|null, submitter?: Element|null}} options
+ * @param {{yes?: string|null, no?: string|null, danger?: boolean, leaving?: boolean, opener?: Element|null, form?: HTMLFormElement|null, submitter?: Element|null}} options
  *        `form`: what is sent after "yes" - the question waits for its answer
  * @returns {Promise<boolean>}
  */
-export function ask(message, { yes = null, no = null, danger = false, opener = null, form = null, submitter = null } = {}) {
+export function ask(message, { yes = null, no = null, danger = false, leaving = false, opener = null, form = null, submitter = null } = {}) {
     const box = isApp() || !yes ? null : document.getElementById('question');
 
     if (typeof box?.showModal !== 'function') {
@@ -68,12 +69,12 @@ export function ask(message, { yes = null, no = null, danger = false, opener = n
     }
 
     return new Promise((resolve) => {
-        current = new Question(box, { message, yes, no, danger, opener: opener ?? document.activeElement, form, submitter, resolve });
+        current = new Question(box, { message, yes, no, danger: danger || leaving, leaving, opener: opener ?? document.activeElement, form, submitter, resolve });
     });
 }
 
 class Question {
-    constructor(box, { message, yes, no, danger, opener, form, submitter, resolve }) {
+    constructor(box, { message, yes, no, danger, leaving, opener, form, submitter, resolve }) {
         this.box = box;
         this.opener = opener;
         this.form = form;
@@ -82,7 +83,10 @@ class Question {
         this.noWords = no;
         this.busy = false;
         this.listeners = new AbortController();
-        this.part = (name) => box.querySelector(`[data-question-${name}]`);
+        // Leaving: the two change places
+        const places = leaving ? { yes: 'no', no: 'yes' } : {};
+        this.part = (name) => box.querySelector(`[data-question-${places[name] ?? name}]`);
+        this.cancelWords = box.querySelector('[data-question-no]').dataset;
 
         const { title, text } = splitQuestion(message);
         this.part('title').textContent = title;
@@ -90,8 +94,10 @@ class Question {
         this.part('text').hidden = text === '';
         this.part('failed').hidden = true;
         this.part('yes').textContent = yes;
-        this.part('yes').classList.toggle('btn-delete', danger);
-        this.part('yes').classList.toggle('btn-primary', !danger);
+        const look = (name, classes) => ['btn-delete', 'btn-primary', 'btn-outline-secondary', 'question-no']
+            .forEach((known) => this.part(name).classList.toggle(known, classes.includes(known)));
+        look('yes', [danger ? 'btn-delete' : 'btn-primary']);
+        look('no', leaving ? ['btn-primary'] : ['btn-outline-secondary', 'question-no']);
         this.wait(false);
 
         const { signal } = this.listeners;
@@ -227,14 +233,14 @@ class Question {
         this.box.setAttribute('aria-busy', String(busy));
         this.part('yes').disabled = busy;
         this.part('no').disabled = busy;
-        this.part('no').textContent = this.noWords ?? this.part('no').dataset.questionNo;
+        this.part('no').textContent = this.noWords ?? this.cancelWords.questionNo;
 
         if (busy) {
             // Online events' pages stay as they are until March 2027 (docs/TODO.md)
             showRing(this.part('yes'), { inMiddle: document.body.classList.contains('links-as-before') });
             this.part('failed').hidden = true;
             this.slow = setTimeout(() => {
-                this.part('no').textContent = this.part('no').dataset.questionClose;
+                this.part('no').textContent = this.cancelWords.questionClose;
                 this.part('no').disabled = false;
             }, SLOW_MS);
         } else {

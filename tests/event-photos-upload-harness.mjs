@@ -18,7 +18,12 @@ const { JSDOM } = require('jsdom');
 
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
 const fakes = {
-    '@hotwired/turbo': `export function visit(url, options) { globalThis.world.visits.push({ url, action: options?.action ?? null }); }`,
+    '@hotwired/turbo': `export function visit(url, options) {
+        globalThis.world.visits.push({ url, action: options?.action ?? null });
+        const asked = new window.CustomEvent('turbo:before-visit', { cancelable: true, detail: { url } });
+        document.dispatchEvent(asked);
+        globalThis.world.stopped += asked.defaultPrevented ? 1 : 0;
+    }`,
     'photo_upload.js': `
         export function photoType(file) { return file.type || ''; }
         export function reportPhotoUpload(url, payload) { globalThis.world.reports.push(payload); }
@@ -58,7 +63,7 @@ registerHooks({
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/events/wjpc-2024/photos?view=official', pretendToBeVisual: true });
 const { window } = dom;
 
-for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FormData', 'File', 'Blob']) {
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FormData', 'File', 'Blob', 'AbortController', 'AbortSignal']) {
     globalThis[name] = window[name] ?? globalThis[name];
 }
 
@@ -67,7 +72,7 @@ window.URL.createObjectURL = (file) => 'blob:' + file.name;
 window.URL.revokeObjectURL = () => {};
 globalThis.URL = window.URL;
 
-const world = { uploads: [], reports: [], calls: [], visits: [], confirms: [], confirmAnswer: false };
+const world = { uploads: [], reports: [], calls: [], visits: [], stopped: 0, confirms: [], confirmAnswer: false };
 globalThis.world = world;
 window.confirm = (text) => {
     world.confirms.push(text);
@@ -99,7 +104,7 @@ const texts = {
     waiting: 'Waiting', uploading: 'Uploading', progress_one: 'Uploading %percent% %', added: 'Added', failed: 'Not uploaded',
     summary: '%done% of %total% uploaded', summary_failed: '%done% of %total% uploaded, %failed% failed',
     error_unreadable: 'Not a photo', error_upload: 'Upload failed', error_not_saved: 'Not saved', error_gone: 'Expired',
-    error_limit: 'The event is full', stopped_limit: 'The event is full.', leave: 'Leave anyway?',
+    error_limit: 'The event is full', stopped_limit: 'The event is full.', leave: 'Leave the page? Still uploading.', leave_stay: 'Stay here', leave_go: 'Leave',
 };
 
 const mount = (rightsConfirmed = false) => {
@@ -141,10 +146,89 @@ const reset = () => {
     world.reports = [];
     world.calls = [];
     world.visits = [];
+    world.stopped = 0;
     world.confirms = [];
 };
 
+// A link: Turbo tells of the visit before it goes
+const clickLink = (url = 'https://example.test/en/next') => {
+    const visit = new window.CustomEvent('turbo:before-visit', { cancelable: true, detail: { url } });
+    document.dispatchEvent(visit);
+
+    return visit;
+};
+const unloadPrevented = () => {
+    const unload = new window.Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+
+    return unload.defaultPrevented;
+};
+// The site's own question as templates/_question.html.twig prints it
+const withQuestion = () => {
+    document.body.insertAdjacentHTML('beforeend', `<dialog id="question"><h2 data-question-title></h2><p data-question-text></p><p data-question-failed hidden></p>
+        <button type="button" class="btn btn-outline-secondary question-no" data-question-no="Cancel" data-question-close="Close">Cancel</button><button type="button" class="btn btn-primary question-yes" data-question-yes></button></dialog>`);
+    const box = document.getElementById('question');
+    box.showModal = () => box.setAttribute('open', '');
+    box.close = () => { box.removeAttribute('open'); box.dispatchEvent(new window.Event('close')); };
+
+    return box;
+};
+
 const scenarios = {
+    // A link while photos go up, on the website: the visit waits for the site's own question. "Stay here" leaves everything as it
+    // is, "Leave" goes on and nothing asks a second time
+    async leaving() {
+        reset();
+        mount(true);
+        const box = withQuestion();
+        await settle();
+        pick(document.body.firstElementChild, ['a.jpg']);
+        await settle();
+
+        const first = { prevented: clickLink().defaultPrevented };
+        await settle(400);
+        const words = [...box.querySelectorAll('h2, p:not([data-question-failed]), button')].map((part) => part.textContent);
+        const looks = [...box.querySelectorAll('button')].map((button) => button.className);
+        box.querySelector('[data-question-yes]').click();
+        await settle();
+        const stayed = { ...first, open: box.hasAttribute('open'), visits: world.visits.length, uploading: world.uploads[0].state, browserAsks: unloadPrevented() };
+
+        // Escape stays too
+        clickLink();
+        await settle(400);
+        box.dispatchEvent(new window.Event('cancel', { cancelable: true }));
+        await settle();
+        stayed.afterEscape = { open: box.hasAttribute('open'), visits: world.visits.length };
+
+        clickLink();
+        await settle(400);
+        box.querySelector('[data-question-no]').click();
+        await settle();
+
+        return { words, looks, stayed, left: { visits: world.visits, stopped: world.stopped, browserAsks: unloadPrevented() }, confirms: world.confirms.length };
+    },
+
+    // In the apps the system's box asks and the next page is a screen above this one, which goes on uploading: it asks again
+    async leavingInTheApp() {
+        reset();
+        window.isNativeApp = true;
+        const element = mount(true);
+        withQuestion();
+        await settle();
+        pick(element, ['a.jpg']);
+        await settle();
+        world.confirmAnswer = true;
+        clickLink();
+        await settle();
+        const left = { visits: world.visits.length, stopped: world.stopped, confirms: [...world.confirms] };
+        world.confirmAnswer = false;
+        clickLink();
+        await settle();
+        window.isNativeApp = false;
+
+        return { left, again: { visits: world.visits.length, confirms: world.confirms.length } };
+    },
+
     // Seven photos (one no photo): nothing before the rights; three at a time; a place is free only once its attach is
     // answered; never more than three tokens held; all added = the page is read again in place
     async queue() {
@@ -180,9 +264,9 @@ const scenarios = {
         const unload = new window.Event('beforeunload', { cancelable: true });
         window.dispatchEvent(unload);
         world.confirmAnswer = false;
-        const visit = new window.Event('turbo:before-visit', { cancelable: true });
-        document.dispatchEvent(visit);
-        afterFirst.busyLeave = { unloadPrevented: unload.defaultPrevented, visitPrevented: visit.defaultPrevented, asked: world.confirms.length };
+        const visit = clickLink();
+        await settle();
+        afterFirst.busyLeave = { unloadPrevented: unload.defaultPrevented, visitPrevented: visit.defaultPrevented, asked: world.confirms.length, visits: world.visits.length };
 
         // Everything else goes up and is attached
         let guard = 0;

@@ -356,7 +356,7 @@ The client controller is `event_photos_upload_controller.js`, modelled on `copy_
 - a queue with concurrency 3;
 - per-tile progress, Waiting and Retry;
 - a summary line "38 of 40 uploaded, 2 failed: Retry";
-- the page asks before leaving while the queue runs (`beforeunload` on the web; in the apps pull-to-refresh is off on the page, 6.7).
+- the page asks before leaving while the queue runs: a link with the site's own question, a reload or a closed tab with the browser's (`beforeunload`); in the apps with the system's box, and pull-to-refresh is off on the page (6.7).
 
 There is no multipart fallback. Without `DIRECT_PHOTO_UPLOADS` the upload button is hidden and replaced with a one-line note.
 

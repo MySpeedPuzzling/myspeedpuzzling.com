@@ -1,12 +1,13 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { say } from '../floating_message.js';
 
 /**
  * The event team arranges its Official photos (templates/event_photos/_official_team_tiles.html.twig,
  * docs/features/galleries.md §4.2): drag a photo to another place (SortableJS - on a touch screen after a long press, so
  * a swipe still scrolls and a tap still opens the viewer). The page's new order is POSTed as JSON
  * (ReorderOfficialPhotosController, the page's token as `X-CSRF-Token`); when it is not saved the photos go back to
- * where they were and the grid says so.
+ * where they were and a floating message says so.
  */
 export default class extends Controller {
     static targets = ['photo'];
@@ -89,7 +90,7 @@ export default class extends Controller {
 
         if (this.failedValue !== '') {
             this.element.setAttribute('data-order-failed', '');
-            window.alert(this.failedValue);
+            say(this.failedValue, 'danger');
         }
     }
 }

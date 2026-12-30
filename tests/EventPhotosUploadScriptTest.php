@@ -37,7 +37,7 @@ final class EventPhotosUploadScriptTest extends TestCase
         self::assertSame(['uploads' => 3, 'attaches' => 2, 'first' => ['body' => ['photo_id' => $photoId, 'photo_token' => 'tok-a', 'rights' => '1'], 'csrf' => 'page-csrf']], $queue['whileAttaching']);
 
         // One answered: its place goes to the next photo. Leaving now asks first - the browser and a Turbo visit alike
-        self::assertSame(['uploads' => 4, 'busyLeave' => ['unloadPrevented' => true, 'visitPrevented' => true, 'asked' => 1]], $queue['afterFirst']);
+        self::assertSame(['uploads' => 4, 'busyLeave' => ['unloadPrevented' => true, 'visitPrevented' => true, 'asked' => 1, 'visits' => 0]], $queue['afterFirst']);
 
         self::assertLessThanOrEqual(3, $queue['maxHeld'], 'A token is let go by its attach - never more than the running uploads');
         self::assertSame([6, 6, '6 of 6 uploaded'], [$queue['uploads'], $queue['attached'], $queue['summary']]);
@@ -107,6 +107,25 @@ final class EventPhotosUploadScriptTest extends TestCase
         self::assertSame(['tok-a', 'tok-b', 'tok-a2'], array_column($bodies, 'photo_token'));
         self::assertSame($bodies[0]['photo_id'], $bodies[2]['photo_id']);
         self::assertNotSame($bodies[0]['photo_id'], $bodies[1]['photo_id']);
+    }
+
+    public function testALinkWhilePhotosGoUpAsksWithTheSitesOwnQuestion(): void
+    {
+        ['leaving' => $leaving, 'leavingInTheApp' => $app] = $this->scenarios(['leaving', 'leavingInTheApp']);
+
+        // As "Leave without sending?" (_leave_question.html.twig): "Stay here" is the main button, the last one, "Leave" has red words
+        self::assertSame(['Leave the page?', 'Still uploading.', 'Leave', 'Stay here'], $leaving['words']);
+        self::assertSame(['btn btn-delete', 'btn btn-primary question-yes'], $leaving['looks']);
+        self::assertSame(['prevented' => true, 'open' => false, 'visits' => 0, 'uploading' => 'uploading', 'browserAsks' => true, 'afterEscape' => ['open' => false, 'visits' => 0]], $leaving['stayed']);
+        self::assertSame(
+            ['visits' => [['url' => 'https://example.test/en/next', 'action' => null]], 'stopped' => 0, 'browserAsks' => false],
+            $leaving['left'],
+            'After "Leave" neither the visit nor the browser asks again',
+        );
+        self::assertSame(0, $leaving['confirms'], "The browser's grey box never opens");
+
+        self::assertSame(['visits' => 1, 'stopped' => 0, 'confirms' => ['Leave the page? Still uploading.']], $app['left']);
+        self::assertSame(['visits' => 1, 'confirms' => 2], $app['again'], 'The page under the next screen still asks');
     }
 
     public function testAPhotoTheServerRefusesIsNeverRetried(): void

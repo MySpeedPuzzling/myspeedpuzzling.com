@@ -23,8 +23,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * The event creation wizard's entry, "What do you want to add?" (W-creation-wizard-research.md §3.1) - where every "Add
  * event" leads (the classic create form was retired 2026-11-18: its old URL redirects here, AddCompetitionController).
- * The answer comes back to this page as `?kind=` (a GET form - nothing is saved here, nothing is chosen beforehand) and is
- * sent on by target(), the one place that knows where each answer goes. Nothing else is asked here: an organization named
+ * Every answer is a link to its first step: target() is the one place that knows where each one goes. An address that names
+ * the answer (`?kind=`, how it was sent until 2026-12-30) is sent on there. Nothing else is asked here: an organization named
  * by the address is kept on every link, anybody else is asked on the first step.
  *
  * What was left half way through a wizard comes first (UnfinishedWizards), then "New dates for one of your series?" - a
@@ -64,12 +64,17 @@ final class EventWizardEntryController extends AbstractController
             return $this->redirect($this->target($choice, $organizationId, EventWizardStructureTemplate::tryFrom($request->query->getString('structure'))));
         }
 
+        $ways = [];
+
+        foreach (EventWizardEntryChoice::cases() as $way) {
+            $ways[$way->value] = $this->target($way, $organizationId);
+        }
+
         [$unfinished, $series] = $this->unfinishedWizards->split($player->playerId, $this->getManagedSeries->forPlayer($player->playerId, $organizationId));
 
         return $this->render('event_wizard/entry.html.twig', [
             'unfinished' => $unfinished,
-            'choices' => EventWizardEntryChoice::cases(),
-            'organization_id' => $organizationId,
+            'ways' => $ways,
             // "An online evening" - one card per organisation with an online venue whose team the player is on
             'online_evenings' => $this->getOnlineEvenings->organizationsOf($player->playerId),
             // "New dates for one of your series?" - before the question, for whom runs a series already

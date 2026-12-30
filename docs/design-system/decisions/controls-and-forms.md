@@ -205,7 +205,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 ### Your series in the event wizard (`wser`, 26 December, live)
 
-- **What:** each series stays a small card. **Why this one:** ours, following his choice of the option cards above.
+- **What:** each series stays a small card, with the same grey arrow as the cards under it (30 December). **Why this one:** ours, following his choice of the option cards above.
 - **Turned down:** a list with lines: the names are easier to read down the page, but on a computer it is taller.
 
 ### A league's divisions (`ldiv`, `dldiv`, 26 December, live)
@@ -396,11 +396,26 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** asking before the save, as for an event that already happened (one more step for everybody, and here it is
   mostly a new event); showing everything of the same weekend and country (mostly strangers' events: soon nobody reads it).
 
+### "What do you want to add?" (`kinds`, 30 December)
+
+- **What:** two groups, "You were there" and "You organise it, or it is coming up". Every card says in one sentence what it is and has an
+  example, always seen. A tap on a card opens its first step: no circle, no Continue. "Compare them" opens one window with
+  everything one club runs.
+- **The problem:** Jan could not tell "An event that already happened" from the others: it said when, the difference is who, so an
+  organiser whose event is over lands in the players' form. And a yearly championship was added as a series.
+- **Why this one:** a tap goes straight on: Jan's pick, his reason is not recorded; the texts from the card's edge are his own idea,
+  they save a lot of room on a phone. Ours for the tap: one tap less, and a wrong card costs one Back, to the same place.
+- **The example always seen:** you compare the examples with your own event and never tap to find out. **Cost:** a longer page.
+- **Turned down:** the example only in the card you chose (shorter, but seen only after the choice); a tap that chooses, then
+  Continue (time to change one's mind, but a second tap, and on a phone the bar covers the next card).
+- **Use something else when:** the answer is saved with a form: then it is a choice and shows what is chosen.
+
 ### The event wizard's bar (`wbar`, 26 December, live)
 
 - **What:** Back and Continue stay at the bottom of the screen in "Add an event". It is the exception to "no bar that stays"
   on a page.
-- **Why this one:** ours: you tap a kind of event and go on at once, without scrolling past the others. **Cost:** it covers a
+- **Why this one:** ours: you answer and go on at once, without scrolling past the rest. The first page has no bar any more, its cards
+  lead on by themselves (30 December). **Cost:** it covers a
   strip of the page until you reach its end.
 - **Turned down:** the two buttons at the end, as when you add a time: nothing is covered, but on a phone nothing tells you
   that Continue is further down.

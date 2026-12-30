@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Results;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
-readonly final class WishListItemOverview
+readonly final class WishListItemOverview implements PuzzleListRow
 {
     public function __construct(
         public string $wishListItemId,
@@ -24,5 +24,10 @@ readonly final class WishListItemOverview
         public bool $removeOnCollectionAdd,
         public DateTimeImmutable $addedAt,
     ) {
+    }
+
+    public function rowKey(): string
+    {
+        return $this->puzzleId;
     }
 }

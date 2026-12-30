@@ -71,6 +71,14 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame(['before' => [], 'after' => [5, 300], 'seen' => [400], 'again' => "adam\n", 'count' => '1 puzzle'], $this->scenario('solvedList'));
     }
 
+    /** The wishlist (Services\WishlistWindow): its rows have names of their own */
+    public function testAWishThatIsNotInThePageLeavesTheList(): void
+    {
+        $facts = $this->scenario('wishlist');
+        self::assertSame([[300], ['count' => '399 puzzles', 'found' => []]], [$facts['before'], $facts['gone']]);
+        self::assertSame(['count' => '400 puzzles', 'found' => [300]], $facts['back']);
+    }
+
     /** "Unsolved puzzles" (Services\UnsolvedWindow): borrowed and one's own of the same puzzle, one of them far from the page */
     public function testTwoRowsOfOnePuzzleAreTwoRows(): void
     {

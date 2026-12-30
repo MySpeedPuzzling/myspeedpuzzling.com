@@ -137,7 +137,7 @@ class PageLook(private val activity: () -> MainActivity?, private val location: 
         val stillCounts = word.question() ?: return
         val view = webView?.takeIf { FileChooserCamera.isOwnPage(it.url, BuildConfig.BASE_URL) } ?: return
         view.evaluateJavascript(Look.QUESTION) { answer ->
-            if (stillCounts() && webView === view) Look.answered(answer?.trim('"'))?.let(::become)
+            if (stillCounts() && webView === view) Look.answered(answer)?.let(::become)
         }
     }
 

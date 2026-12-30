@@ -62,10 +62,12 @@ enum class Look {
             "var c=('; '+document.cookie).match(/; msp_look=(light|dark)(?:;|$)/);" +
             "return (c?c[1]:'auto')+(e.getAttribute('data-native-appearance-page-value')==='light'?' light':'')})()"
 
-        /** The page's answer to QUESTION; null for everything else: as if it had not answered */
+        /** The page's answer to QUESTION as a WebView hands it over, a text in quotes; null for everything else: as if it had not answered */
         fun answered(answer: String?): Page? {
-            if (answer == "none") return Page.Silent
-            val words = answer?.split(" ") ?: return null
+            if (answer == null || answer.length < 2 || !answer.startsWith('"') || !answer.endsWith('"')) return null
+            val text = answer.substring(1, answer.length - 1)
+            if (text == "none") return Page.Silent
+            val words = text.split(" ")
             if (words.size > 2 || words.getOrElse(1) { "light" } != "light") return null
             return said(words[0], words.getOrNull(1))
         }

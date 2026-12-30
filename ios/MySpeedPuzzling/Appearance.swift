@@ -98,11 +98,11 @@ final class PageLook {
 
     struct AskedPage {
         let url: URL?
-        let ask: (@escaping @MainActor (Any?) -> Void) -> Void
+        let ask: @MainActor (@escaping @MainActor (Any?) -> Void) -> Void
     }
 
     /// Another one in the tests
-    lazy var pageToAsk: () -> AskedPage? = { [weak self] in
+    lazy var pageToAsk: @MainActor () -> AskedPage? = { [weak self] in
         guard let webView = (self?.screen as? Visitable)?.visitableView.webView else { return nil }
         return AskedPage(url: webView.url) { answer in
             webView.evaluateJavaScript(Look.question) { result, _ in answer(result) }

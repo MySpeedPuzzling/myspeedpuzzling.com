@@ -8,11 +8,12 @@ final class PageLookTests: XCTestCase {
     private var before: Look.Setting?
     private var answer: (@MainActor (Any?) -> Void)?
     private var asked = 0
-    private let screen = Screen(url: Environment.baseURL.appendingPathComponent("en/compare"))
+    private var screen: Screen!
 
     override func setUp() async throws {
         try XCTSkipUnless(Environment.darkLookEnabled)
         before = Appearance.shared.setting
+        screen = Screen(url: Environment.baseURL.appendingPathComponent("en/compare"))
         // The page has changed its address since: its message was dropped
         lies(at: URL(string: "?kind=pairs", relativeTo: Environment.baseURL.appendingPathComponent("en/compare"))!.absoluteURL)
         screen.pageLook.said(.said(.dark, staysLight: false))
@@ -20,7 +21,7 @@ final class PageLookTests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        screen.pageLook.said(.said(before ?? .auto, staysLight: false))
+        screen?.pageLook.said(.said(before ?? .auto, staysLight: false))
     }
 
     func testAPageWithTheWordInItsHtmlIsWhatItSays() {

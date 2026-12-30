@@ -124,6 +124,8 @@ export default class extends Controller {
     _missGeneration = 0;
     _pendingLink = null;
     _brandChanging = false;
+    // The brand's list joins the puzzle that is chosen already (_keepPuzzleInList()): nobody chose anything just now
+    _listJoinsPuzzle = false;
     // The last scan whose code the catalogue knows - {ean, puzzles, rejected}: the player can say the box is another one
     _sharedCode = null;
     // What the last lookup found - {ean, puzzles, boxes, separate}: the boxes its question is drawn with, and whether a new
@@ -1162,8 +1164,8 @@ export default class extends Controller {
         this._missedCodePuzzleChanged(value);
         this.offerSameBox();
 
-        // The cross on a scanned puzzle opened the picker for the right name
-        if (!askedForName) {
+        // The cross on a scanned puzzle opened the picker for the right name; the list's coming leaves the cursor alone
+        if (!askedForName && !this._listJoinsPuzzle) {
             this.puzzleTarget.tomselect.blur();
         }
     }
@@ -1229,17 +1231,19 @@ export default class extends Controller {
                         this._takePuzzles(this.withOwnPuzzle(data, brandValue), wait);
                     } else if (data) {
                         const existingValue = this.puzzleTarget.tomselect.getValue();
+                        const list = this.withOwnPuzzle(data, brandValue);
 
-                        this.updatePuzzleSelectValues(this.withOwnPuzzle(data, brandValue), openDropdown);
+                        if (!this._keepPuzzleInList(existingValue, list)) {
+                            this.updatePuzzleSelectValues(list, openDropdown);
 
-                        // In the data, never getOption(): that finds only the rows drawn (50 at most), so a puzzle further
-                        // down a big brand's list - picked before a refused save - was dropped
-                        if (existingValue && this.puzzleTarget.tomselect.options[existingValue]) {
-                            this.puzzleTarget.tomselect.setValue(existingValue);
-                        } else if (existingValue && !this.uuidRegex.test(existingValue)) {
-                            // User typed a new puzzle name while the options were being
-                            // fetched - recreate it instead of silently dropping the value
-                            this.puzzleTarget.tomselect.createItem(existingValue);
+                            if (existingValue && this.puzzleTarget.tomselect.options[existingValue]) {
+                                // Not in the brand's list, but among the puzzles of a scanned code
+                                this.puzzleTarget.tomselect.setValue(existingValue);
+                            } else if (existingValue && !this.uuidRegex.test(existingValue)) {
+                                // User typed a new puzzle name while the options were being
+                                // fetched - recreate it instead of silently dropping the value
+                                this.puzzleTarget.tomselect.createItem(existingValue);
+                            }
                         }
 
                         if (this.initialPuzzleValue && !this.puzzleTarget.tomselect.options[this.initialPuzzleValue] && !this.uuidRegex.test(this.initialPuzzleValue)) {
@@ -1298,6 +1302,52 @@ export default class extends Controller {
         }
 
         return { results: [...data.results, ownPuzzle.option] };
+    }
+
+    /**
+     * The chosen puzzle is in the brand's list: only the options around it change, the puzzle itself is never taken out
+     * and put back. The list comes on its own (after a refused save a moment after the page, on a slow line much later),
+     * and an iPhone drops the tap of a finger that is down while the picker's shown puzzle is swapped: the date or the
+     * hours did not open. False = nothing done: no puzzle, a typed one, one the list does not have
+     */
+    _keepPuzzleInList(value, data) {
+        const puzzleTom = this.puzzleTarget.tomselect;
+        const refused = this._sharedCode?.rejected && this._sharedCode.puzzles.some((puzzle) => puzzle.id === value);
+        const row = data.results.find((option) => option.value === value);
+
+        if (!this.uuidRegex.test(value) || refused || !row) {
+            return false;
+        }
+
+        const shown = puzzleTom.options[value]?.text;
+
+        // Opened before it was here, the list shows the chosen puzzle alone: that row stays where it is, marked, and the
+        // others come under it - at its own place in the list another puzzle would be under the finger, or under Enter
+        if (!puzzleTom.isOpen) {
+            // Without the filter Tom Select keeps the chosen puzzle's old option, and the list's row would not get in
+            puzzleTom.clearOptions(() => false);
+            puzzleTom.clearActiveOption();
+        }
+
+        puzzleTom.addOptions(data);
+        this._fitListToSharedCode();
+
+        // A stand-in (the bare id of a puzzle the browser restored) gets the name of the list's row
+        if (row.text !== shown) {
+            puzzleTom.updateOption(value, row);
+        } else {
+            Object.assign(puzzleTom.options[value], row);
+        }
+
+        // A closed list stays closed
+        puzzleTom.refreshOptions(false);
+
+        // Heard as before by the form's checks and hints: the page's start is silent, this is where they learn its pieces
+        this._listJoinsPuzzle = true;
+        puzzleTom.trigger('change', value);
+        this._listJoinsPuzzle = false;
+
+        return true;
     }
 
     updatePuzzleSelectValues(data, openDropdown) {

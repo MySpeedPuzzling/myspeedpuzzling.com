@@ -138,6 +138,9 @@ Jan's pick 2026-12-29 (lab `ponly` a): a puzzle without a time and without a col
   name of a private puzzle, so it never stands in an address; it goes on to the form in the session. A tap on a found
   puzzle opens its page, which has everything (time, collection, wish list). Ten are shown, the rest folds away, so that "add
   it as new" below them is near.
+- **Back from a found puzzle, its offer or the form shows the same search again**, on the web and in the apps: the word, the list, the
+  opened rest and the place. The page says the word in `data-kept-rows`, and only Back's own request hands it over, in the header
+  `X-Kept-Rows` (`kept_rows.js`, `RequestedKeptRows::searchOf()`). A page opened anew starts empty.
 - **Then "Who can see it?"** (`/{_locale}/only-a-puzzle/new`, `?who=me` for the rare one, anything else is Everybody).
   **"Everybody" stands first and is chosen** (Jan, 30 December): "Only me" is a rare case, so nobody else pays for it with a
   tap - only the button "Add a puzzle" on "Unlisted puzzles" opens it with "Only me". The line under the photo says who will see it. Two forms, only the chosen one is shown and sent;

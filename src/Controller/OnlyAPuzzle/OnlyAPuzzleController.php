@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\OnlyAPuzzle;
 
 use SpeedPuzzling\Web\Controller\DataImport\ImportsHomeController;
 use SpeedPuzzling\Web\Query\GetImportPuzzleScreen;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\Unlisted\OnlyAPuzzlePage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,11 +20,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *
  * The search is a POST although it changes nothing: what is typed may be the name of a private puzzle, and nothing of it may
  * stand in an address. A full-page POST never answers 200 (Turbo Drive would drop it): 422 with the results.
+ *
+ * Back from a puzzle opens this address anew: its request says what was searched for (assets/kept_rows.js), in a header.
  */
 final class OnlyAPuzzleController extends AbstractController
 {
     public function __construct(
         readonly private OnlyAPuzzlePage $page,
+        readonly private RequestedKeptRows $requestedKeptRows,
     ) {
     }
 
@@ -36,15 +40,17 @@ final class OnlyAPuzzleController extends AbstractController
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(Request $request): Response
     {
-        $searched = $request->isMethod('POST');
+        $isSent = $request->isMethod('POST');
+        $searchBefore = $isSent ? null : $this->requestedKeptRows->searchOf(OnlyAPuzzlePage::KEPT_AS);
+        $searched = $isSent || $searchBefore !== null;
         $typed = '';
 
         if ($searched) {
-            if ($this->isCsrfTokenValid(OnlyAPuzzlePage::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
+            if ($isSent && $this->isCsrfTokenValid(OnlyAPuzzlePage::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
                 throw $this->createAccessDeniedException();
             }
 
-            $typed = trim(mb_substr($request->request->getString('search'), 0, 200));
+            $typed = trim(mb_substr($searchBefore ?? $request->request->getString('search'), 0, 200));
             $this->page->rememberTyped($typed);
         } else {
             // A new start: the form opened from here must not show the name of an earlier search
@@ -61,7 +67,7 @@ final class OnlyAPuzzleController extends AbstractController
             'locked' => $this->page->isForAnOffer() && $this->page->mayOffer() === false,
             'too_short' => $searched && GetImportPuzzleScreen::isSearchable($typed) === false,
             'found' => $searched ? $this->page->search($typed) : [],
-        ], new Response(status: $searched ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        ], new Response(status: $isSent ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 

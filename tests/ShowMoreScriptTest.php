@@ -54,6 +54,8 @@ final class ShowMoreScriptTest extends TestCase
             'table' => ['t2 tap', 'is-expanded'],
             // Rows that a computer shows and a phone does not: the first one that waited on this screen
             'between' => ['b3 tap', 'is-expanded'],
+            // Opened rows come opened with Back: only these, and only where the list asks for it
+            'kept' => [false, 'k1 tap', true, false, false],
             'fewer' => [1, 'Show 2 more', false],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }

@@ -69,8 +69,8 @@ final class LendBorrowListDetailController extends AbstractController
         // For non-members viewing their own profile (but with borrowed items), show limited view
         $hasMembership = $loggedPlayerProfile !== null && $loggedPlayerProfile->activeMembership;
 
-        $lentPuzzles = $this->getLentPuzzles->byOwnerId($player->playerId, toThemselves: $isOwnProfile);
-        $borrowedPuzzles = $this->getBorrowedPuzzles->byHolderId($player->playerId, toThemselves: $isOwnProfile);
+        $lentPuzzles = $this->getLentPuzzles->byOwnerId($player->playerId, $loggedPlayerProfile?->playerId);
+        $borrowedPuzzles = $this->getBorrowedPuzzles->byHolderId($player->playerId, $loggedPlayerProfile?->playerId);
 
         return $this->render('lend-borrow/detail.html.twig', [
             'lentPuzzles' => $lentPuzzles,

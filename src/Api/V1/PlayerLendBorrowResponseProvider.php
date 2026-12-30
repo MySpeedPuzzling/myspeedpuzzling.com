@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Api\V1;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Services\Api\ApiTokenOwner;
 use SpeedPuzzling\Web\Services\Api\PuzzleLibraryItemsFactory;
 use SpeedPuzzling\Web\Services\Api\PuzzleLibraryVisibility;
 
@@ -25,6 +26,7 @@ final readonly class PlayerLendBorrowResponseProvider implements ProviderInterfa
         private GetPlayerProfile $getPlayerProfile,
         private PuzzleLibraryVisibility $visibility,
         private PuzzleLibraryItemsFactory $itemsFactory,
+        private ApiTokenOwner $tokenOwner,
     ) {
     }
 
@@ -37,7 +39,7 @@ final readonly class PlayerLendBorrowResponseProvider implements ProviderInterfa
         $profile = $this->getPlayerProfile->byId($playerId);
 
         $items = $this->visibility->isVisibleToTokenOwner($profile, $profile->lendBorrowListVisibility)
-            ? $this->itemsFactory->lendBorrow($playerId, toThemselves: $this->visibility->isOwnedByTokenOwner($profile))
+            ? $this->itemsFactory->lendBorrow($profile->playerId, viewerId: $this->tokenOwner->profile()?->playerId)
             : [];
 
         return new LendBorrowResponse(

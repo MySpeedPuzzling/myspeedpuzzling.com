@@ -26,13 +26,15 @@ readonly final class GetBorrowedPuzzles
     }
 
     /**
-     * @param bool $toThemselves the list is told to the player whose it is: everybody is named. To anybody else only whom LoanNames
-     *     names, the others without name, id and picture
+     * @param null|string $viewerId who reads the list, null = a guest. The player whose it is reads everybody's name and every note;
+     *     anybody else only whom LoanNames names (the others without name, id and picture), and the note of a loan of their own
      * @return array<BorrowedPuzzleOverview>
      */
-    public function byHolderId(string $holderId, bool $toThemselves = false): array
+    public function byHolderId(string $holderId, null|string $viewerId): array
     {
         $shown = $this->secretPuzzlesOnLists->sqlOnListOf($holderId, 'lp.puzzle_id');
+        $toThemselves = $viewerId === $holderId;
+        $note = LoanNames::sqlNote('lp.owner_player_id', $toThemselves, $viewerId);
         $typedName = $toThemselves
             ? 'COALESCE(lp.owner_name, (SELECT lending_club.name FROM organization lending_club WHERE lending_club.id = lp.organization_id))'
             : LoanNames::SQL_CLUB;
@@ -40,7 +42,7 @@ readonly final class GetBorrowedPuzzles
         $query = <<<SQL
 SELECT
     lp.id as lent_puzzle_id,
-    lp.notes,
+    {$note} as notes,
     lp.lent_at,
     -- A club's loan is "from <organization>" (organization-collections.md O7)
     {$typedName} as owner_text_name,
@@ -65,7 +67,7 @@ ORDER BY lp.lent_at DESC
 SQL;
 
         $data = $this->database
-            ->executeQuery($query, ['holderId' => $holderId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')])
+            ->executeQuery($query, ['holderId' => $holderId, 'now' => $this->clock->now()->format('Y-m-d H:i:s'), ...($toThemselves || $viewerId === null ? [] : ['viewerId' => $viewerId])])
             ->fetchAllAssociative();
 
         return array_map(static function (array $row): BorrowedPuzzleOverview {

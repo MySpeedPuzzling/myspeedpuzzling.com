@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetAffiliateSupporters;
 use SpeedPuzzling\Web\Query\GetReferralClicks;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\ChartColour;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -132,8 +133,8 @@ final class AffiliateDashboardController extends AbstractController
             'datasets' => [
                 [
                     'data' => $values,
-                    'backgroundColor' => 'rgba(254, 64, 66, 0.75)',
-                    'hoverBackgroundColor' => '#fe4042',
+                    'backgroundColor' => ChartColour::OwnBars->value,
+                    'hoverBackgroundColor' => ChartColour::Own->value,
                     'borderRadius' => 3,
                     'maxBarThickness' => 28,
                 ],

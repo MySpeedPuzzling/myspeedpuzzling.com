@@ -20,8 +20,6 @@ use Symfony\UX\Chartjs\Model\Chart;
 readonly final class RatingHistoryChartFactory
 {
     private const string LINE = ChartColour::You->value;
-    private const string FILL = 'rgba(232, 72, 75, 0.12)';
-    private const string FILL_SMALL = 'rgba(232, 72, 75, 0.14)';
     private const string INK = ChartColour::Ink->value;
     private const string INK_MUTED = ChartColour::InkSoft->value;
     private const string GRID = ChartColour::Grid->value;
@@ -109,7 +107,7 @@ readonly final class RatingHistoryChartFactory
             'datasets' => [[
                 'data' => $data,
                 'borderColor' => self::LINE,
-                'backgroundColor' => $small ? self::FILL_SMALL : self::FILL,
+                'backgroundColor' => ChartColour::ownArea($small ? 0.14 : 0.12),
                 // Under the line on both charts - Chart.js's 'start' is the bottom edge, also on the reversed place axis
                 'fill' => 'start',
                 'borderWidth' => $small ? 2.5 : 2,

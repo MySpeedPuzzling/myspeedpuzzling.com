@@ -182,7 +182,7 @@ readonly final class InsightsFramesChartsFactory
                 ], $candidates),
                 'pointRadius' => array_map(static fn (ResolveCandidate $candidate): float => round(min(11.0, 3.0 + sqrt(max(0, $candidate->soloResultsCount)) / 3.0), 1), $candidates),
                 'pointHoverRadius' => array_map(static fn (ResolveCandidate $candidate): float => round(min(13.0, 5.0 + sqrt(max(0, $candidate->soloResultsCount)) / 3.0), 1), $candidates),
-                'backgroundColor' => $set === 'shelf' ? 'rgba(232, 72, 75, 0.8)' : self::SURFACE,
+                'backgroundColor' => $set === 'shelf' ? ChartColour::OwnPoint->value : self::SURFACE,
                 'borderColor' => InsightsChartsFactory::COLOR_YOU,
                 'borderWidth' => 1.5,
             ];

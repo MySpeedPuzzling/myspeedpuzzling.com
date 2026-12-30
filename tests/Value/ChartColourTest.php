@@ -25,15 +25,26 @@ final class ChartColourTest extends TestCase
         self::assertNotSame([], $onlyPurple[1]);
         self::assertSame([], array_intersect($onlyPurple[1], $known[1]));
 
-        foreach (ChartColour::cases() as $colour) {
-            self::assertSame(1, preg_match('~^var\(--chart-([a-z0-9-]+)(, rgba\([0-9., ]+\))?\)$~', $colour->value, $name), $colour->value);
-            self::assertContains($name[1], isset($name[2]) ? $onlyPurple[1] : $known[1], $colour->name);
+        foreach ([...array_column(ChartColour::cases(), 'value'), ChartColour::ownArea(0.18)] as $colour) {
+            self::assertSame(1, preg_match('~^var\(--chart-([a-z0-9-]+)(, rgba\([0-9., ]+\))?\)$~', $colour, $name), $colour);
+            self::assertContains($name[1], isset($name[2]) ? $onlyPurple[1] : $known[1], $colour);
         }
 
         foreach (['assets/chart_colours.js', 'assets/controllers/statistics_activity_controller.js'] as $script) {
             preg_match_all("~chartColour\('([^']+)'\)~", (string) file_get_contents($root . '/' . $script), $used);
             self::assertNotSame([], $used[1], $script);
             self::assertSame([], array_diff($used[1], $known[1], $onlyPurple[1]), $script);
+        }
+    }
+
+    /** The site's coral typed into a chart stays coral on the purple dark look. The pictures drawn on the server keep theirs */
+    public function testNoChartTypesTheCoralItself(): void
+    {
+        $files = (new Finder())->files()->in(dirname(__DIR__, 2) . '/src')->name('*.php')->contains('ChartBuilderInterface');
+        self::assertGreaterThan(8, count($files));
+
+        foreach ($files as $file) {
+            self::assertSame(0, preg_match('~232, ?72, ?75|254, ?64, ?66|254, ?105, ?106|#(?:fe696a|e8484b)~i', $file->getContents()), $file->getRelativePathname() . ': take a name of ChartColour');
         }
     }
 

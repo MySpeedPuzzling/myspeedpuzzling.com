@@ -38,6 +38,8 @@ them would look broken. So there are two sheets, and a page links **one** of the
   purple needs its coral one there. A line that only a second colour makes necessary stands behind `@if $primary-fill != $primary`.
 - **An app that updates never mixes them:** the new app says the new word with its first request, both sheets are tracked by Turbo
   (another one = a full load), and the apps run no service worker.
+- **The offline page's button** is purple in the dark since the same change, without a new `CACHE_VERSION`: that would make every
+  visitor load all files again for one button. A browser that kept the old page has it in coral until the next version.
 - It goes when the last app with coral bars is gone ([TODO](../TODO.md)): the file, `DarkSheet`, the entry and `appearance-purple`.
 
 ## Why only a third of it is sent

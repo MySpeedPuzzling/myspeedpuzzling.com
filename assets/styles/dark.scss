@@ -420,6 +420,7 @@ $ins-ref-soft:                 #30355f;
     @if $primary-fill != $primary {
         --chart-own: #{$chart-you};
         --chart-own-soft: #{rgba($chart-you, .6)};
+        --chart-own-area: #{rgba($chart-you, .2)};
         --chart-own-edge: #{$primary-ink};
         --chart-bars: #{rgba($chart-other, .6)};
         --chart-bars-tail: #{rgba($chart-other, .3)};

@@ -1,0 +1,12 @@
+{# The tabs of an organization's page "Lending", for its team - a librarian has one page of it alone and no tabs
+   (organization-collections.md O26, O27). Drawn again when a loan comes back (_lent_changed_stream.html.twig).
+   Variables: slug, tab ('requests'|'lent_out'), waiting (int: requests to answer), total (int: puzzles out now) #}
+{{ include('_tabs.html.twig', {
+    label: 'organization_lending.title'|trans,
+    class: 'mb-3',
+    attr: {id: 'lending-tabs'},
+    tabs: [
+        {label: 'organization_lending.requests'|trans, url: path('organization_lending', {slug: slug}), active: tab == 'requests', waiting: waiting},
+        {label: 'organization_collection.lend.lent_out'|trans, url: path('organization_lent_out', {slug: slug}), active: tab == 'lent_out', count: total},
+    ],
+}, with_context = false) }}

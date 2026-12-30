@@ -1,0 +1,24 @@
+{#
+    Something happened to a loan on the tab "Lent out" (Services\OrganizationCollections\LentOutAnswer): its row is drawn again,
+    the page keeps its place, search and order.
+    Variables: organization, desk (LoansDesk), replaces (null|string: the loan whose row it is, null = the page stays as it is), row
+    (null|LentOutPuzzle: null = the row goes), undo, spoken (see _lent_row.html.twig), message (null|string), type, waiting, total
+#}
+{% if replaces is not null %}
+    {% if row is null %}
+        <turbo-stream action="remove" target="lent-out-{{ replaces }}"></turbo-stream>
+    {% else %}
+        <turbo-stream action="replace" target="lent-out-{{ replaces }}">
+            <template>{{ include('organization_lending/_lent_row.html.twig', {row: row, slug: organization.slug, undo: undo, spoken: spoken ?? message}, with_context = false) }}</template>
+        </turbo-stream>
+    {% endif %}
+    {% if desk.isTeam %}
+        <turbo-stream action="replace" target="lending-tabs">
+            <template>{{ include('organization_lending/_lending_tabs.html.twig', {slug: organization.slug, tab: 'lent_out', waiting: waiting, total: total}, with_context = false) }}</template>
+        </turbo-stream>
+    {% endif %}
+{% endif %}
+{% if message is not null %}
+    {{ include('_modal_close_stream.html.twig') }}
+    {{ include('_toast_stream.html.twig', {message: message, type: type}, with_context = false) }}
+{% endif %}

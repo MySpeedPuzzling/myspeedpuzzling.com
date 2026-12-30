@@ -125,8 +125,11 @@ final class OrganizationLendingTest extends WebTestCase
             TestingLogin::asPlayer($this->browser, $viewer);
             $this->browser->request('GET', self::PAGE);
             self::assertResponseStatusCodeSame(404, $viewer);
-            self::assertSame([false, false], $this->linksShown(), $viewer);
+            // A librarian's collection leads to what is lent out, never to the requests (O27)
+            self::assertSame([$viewer === $librarian, false], $this->linksShown(), $viewer);
         }
+
+        self::assertSame([self::PAGE . '/lent-out'], $this->browser->request('GET', '/en/collection/' . self::COLLECTION)->filter('main a[href*="/lending"]')->each(static fn (Crawler $link): string => (string) $link->attr('href')));
 
         foreach ([self::HOLDER, self::TEAM] as $viewer) {
             $this->pageOf($viewer);

@@ -248,6 +248,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the name as an underlined link (it still looked like the way to a person); "Lend to …" that only refuses while the
   puzzle is out.
 
+### What an organization has lent out (30 December)
+
+- **What:** a tab of its page "Lending": one white area with thin lines, on a computer the puzzle, the person and the buttons in three columns. One button a row, "Returned"; the rest is behind ⋯. How long
+  a puzzle is out is said in days, in grey. After "Returned" the row stays, reads "Returned" and has an Undo.
+- **The problem:** the loans of a club stood on the cards of each collection. After a club evening somebody with a pile of boxes had to find
+  every card, and a loan with a note asked a question each time.
+- **Turned down:** a card for each loan like the requests beside it (those are answered one by one, here somebody looks through 50 rows); red for a long loan (the club sets no term, and it would blame somebody); the row going away at once, with an Undo in the floating
+  message (the next return takes the message's place, so the one before could not be taken back any more).
+
 ### A box's names in other languages (28 December, ours)
 
 - **What:** the same as on a puzzle: the name in the reader's language small under the main one, all names under "Also known as"

@@ -1,0 +1,70 @@
+{# One puzzle an organization has lent out (LentOutPuzzle): who has it since when, the note, "Returned" - or just returned, with an
+   Undo until the page is left. A stream draws the whole row again (_lent_changed_stream.html.twig).
+   `data-came-back` takes it out of the list's count. To the list's script the row is its loan (`data-puzzle-id`): a puzzle kept secret leaves no id in the page.
+   Variables: row (LentOutPuzzle), slug, undo (null|UndoOffer: it has just come back), spoken (null|string: read out, once) #}
+{% set loan = row.loan %}
+{% set undo = undo|default(null) %}
+{% set spoken = spoken|default(null) %}
+{% set is_secret = row.puzzleName is null %}
+{% set name = row.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans %}
+{% set name_id = 'lent-out-puzzle-' ~ loan.loanId %}
+<li id="lent-out-{{ loan.loanId }}" data-testid="lent-out-row"{% if undo is not null %} data-came-back{% endif %} data-collection-filter-target="item" data-puzzle-id="{{ loan.loanId }}"
+    data-search="{{ row.searchLines }}" data-people="{{ loan.borrowerName|default('')|search_fold }}" data-comment="{{ loan.note|default('')|search_fold }}"
+    {%- if not is_secret %} data-name="{{ name|search_fold }}"{% endif %}{% if row.manufacturerName is not null %} data-brand="{{ row.manufacturerName|search_fold }}"{% endif %}>
+    <div class="lent-out-row" data-controller="organization-loan"{% if spoken is not null %} data-organization-loan-message-value="{{ spoken }}"{% endif %}>
+        {{ include('messaging/_puzzle.html.twig', {
+            puzzle_id: loan.puzzleId,
+            secret: is_secret,
+            link: undo is null,
+            name: name,
+            why: is_secret ? 'organization_collection.lend.secret_why'|trans : null,
+            name_id: name_id,
+            pieces: row.piecesCount,
+            brand: row.manufacturerName,
+            image: row.image,
+        }, with_context = false) }}
+        <div style="min-width: 0;">
+            {# Just returned: the name stays, by it somebody notices that it was the wrong row #}
+            <div class="facts-line">
+                {% if undo is null or loan.borrowerName is not null %}<span><strong class="text-heading text-break">{{ loan.borrowerName ?? 'organization_collection.lend.lent_out'|trans }}</strong></span>{% endif %}
+                {% if undo is not null %}
+                    <span class="fs-sm text-muted text-nowrap" data-testid="lent-out-came-back"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'organization_lending.came_back'|trans }}</span>
+                {% elseif loan.since is not null %}
+                    <span class="fs-sm text-muted">{{ 'organization_lending.since'|trans({'%date%': result_date(loan.since, null, 'compact')}) }}{% if row.days is not null %} ({{ 'organization_lending.days'|trans({'%count%': row.days}) }}){% endif %}</span>
+                {% endif %}
+            </div>
+            {% if undo is null and loan.note|default('')|trim is not empty %}<div class="fs-sm text-muted text-break mt-1" data-testid="lent-out-note">{{ loan.note|nl2br }}</div>{% endif %}
+        </div>
+        {% if undo is null %}
+            <div class="lent-out-actions">
+                <form action="{{ path('organization_loan_returned', {slug: slug, loanId: loan.loanId}) }}" method="post">
+                    <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
+                    <button type="submit" class="btn btn-sm btn-outline-primary btn-hit" aria-describedby="{{ name_id }}" data-testid="lent-out-returned" data-organization-loan-target="focus">{{ 'organization_collection.lend.returned_button'|trans }}</button>
+                </form>
+                {# A puzzle kept secret can only come back #}
+                {% if not is_secret %}
+                    <div class="dropdown">
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-icon btn-hit" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}" aria-describedby="{{ name_id }}">{{ include('_more_icon.html.twig', with_context = false) }}</button>
+                        <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: name, pieces: row.piecesCount, brand: row.manufacturerName, picture: row.image}, with_context = false) }}>
+                            {% if row.passOnFromCollectionId is not null %}
+                                <li><a class="dropdown-item" href="{{ path('organization_collection_lend', {collectionId: row.passOnFromCollectionId, puzzleId: loan.puzzleId, lent_out_row: loan.loanId}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="lent-out-pass-on">
+                                    {{- include('action_list/_line.html.twig', {icon: 'lent', label: 'organization_collection.lend.pass_on'|trans}, with_context = false) -}}
+                                </a></li>
+                            {% endif %}
+                            <li><a class="dropdown-item" href="{{ path('puzzle_detail', {puzzleId: loan.puzzleId}) }}">
+                                {{- include('action_list/_line.html.twig', {icon: 'puzzle', label: 'organization_lending.open_puzzle'|trans}, with_context = false) -}}
+                            </a></li>
+                        </ul>
+                    </div>
+                {% endif %}
+            </div>
+        {% else %}
+            <div class="lent-out-actions">
+                <form action="{{ undo.url }}" method="post">
+                    {% for field, value in undo.fields %}<input type="hidden" name="{{ field }}" value="{{ value }}">{% endfor %}
+                    <button type="submit" class="btn btn-sm btn-outline-secondary btn-hit" aria-describedby="{{ name_id }}" data-testid="lent-out-undo" data-organization-loan-target="focus">{{ 'puzzle_toggles.undo'|trans }}</button>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+</li>

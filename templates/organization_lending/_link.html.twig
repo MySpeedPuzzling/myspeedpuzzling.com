@@ -1,7 +1,8 @@
-{# The way to an organization's page "Lending", for its team alone, with how many requests wait for an answer - on its
-   collections' pages and at "Our puzzles" (organization-collections.md O26). Variables: slug, waiting (int) #}
+{# The way to an organization's page "Lending", for its team with how many requests wait for an answer - on its collections' pages and at
+   "Our puzzles" (organization-collections.md O26). A librarian comes to what is lent out, the requests are the team's (O27).
+   Variables: slug, waiting (int, null = a librarian) #}
 <p class="small mb-2" data-testid="organization-lending-link">
-    <a href="{{ path('organization_lending', {slug: slug}) }}">{{ own_icon('lent', 'line', 'bi me-1') }}{{ 'organization_lending.title'|trans }}
+    <a href="{{ path(waiting is null ? 'organization_lent_out' : 'organization_lending', {slug: slug}) }}">{{ own_icon('lent', 'line', 'bi me-1') }}{{ (waiting is null ? 'organization_collection.lend.lent_out' : 'organization_lending.title')|trans }}
         {%- if waiting > 0 %}<span class="visually-hidden">, {{ 'organization_lending.waiting'|trans({'%count%': waiting}) }}</span>{% endif -%}
     </a>
     {%- if waiting > 0 %} <span aria-hidden="true">{{ include('_label.html.twig', {kind: 'unread', label: waiting}, with_context = false) }}</span>{% endif %}

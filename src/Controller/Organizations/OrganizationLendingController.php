@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Organizations;
 use SpeedPuzzling\Web\Exceptions\OrganizationNotFound;
 use SpeedPuzzling\Web\Query\GetOrganization;
 use SpeedPuzzling\Web\Query\GetOrganizationAsks;
+use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,6 +24,7 @@ final class OrganizationLendingController extends AbstractController
     public function __construct(
         readonly private GetOrganization $getOrganization,
         readonly private GetOrganizationAsks $getOrganizationAsks,
+        readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
         readonly private CollectionAccess $collectionAccess,
     ) {
     }
@@ -52,9 +54,13 @@ final class OrganizationLendingController extends AbstractController
             throw new OrganizationNotFound();
         }
 
+        $asks = $this->getOrganizationAsks->forTeamMember($organization->id, $viewerId);
         $response = $this->render('organization_lending/page.html.twig', [
             'organization' => $organization,
-            'asks' => $this->getOrganizationAsks->forTeamMember($organization->id, $viewerId),
+            'asks' => $asks,
+            // As the number beside the links here counts them: requests, not puzzles
+            'waiting' => count($asks->toAnswer),
+            'total' => count($this->getOrganizationCollectionLoans->lentOut($organization->id)),
         ]);
         $response->headers->addCacheControlDirective('no-store');
 

@@ -1,0 +1,83 @@
+// What an organization has lent out (organization_lending/lent_out.html.twig): one white area with thin lines between the rows, from
+// edge to edge on a phone. From md three columns: the puzzle, who has it since when, what can be done.
+//
+// The lines are drawn in each row, not between two: a search hides rows and an order moves them. The last one's is covered by the
+// list. No `overflow: hidden`, it would cut the menu behind ⋯.
+.lent-out {
+    @include white-card;
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        position: relative;
+        padding: .75rem 1rem;
+
+        &::after {
+            content: '';
+            position: absolute;
+            right: 1rem;
+            bottom: 0;
+            left: 1rem;
+            height: 1px;
+            background: $line;
+        }
+    }
+
+    // After the rows' own room, which it takes over on a phone
+    @include list-edge-to-edge('> li');
+
+    &::after {
+        content: '';
+        position: absolute;
+        right: 1rem;
+        bottom: 0;
+        left: 1rem;
+        height: 1px;
+        background: $card;
+    }
+
+    // Nothing found: no empty card
+    &:not(:has(> li:not([style*="none"]))) {
+        display: none;
+    }
+
+    @media (max-width: 575.98px) {
+        border-top: 1px solid $line;
+        border-radius: 0;
+        background: $row-ground-on-a-phone;
+        box-shadow: none;
+
+        > li::after {
+            right: 0;
+            left: 0;
+        }
+
+        &::after {
+            content: none;
+        }
+    }
+}
+
+.lent-out-actions {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .75rem;
+}
+
+@include media-breakpoint-up(md) {
+    .lent-out-row {
+        display: grid;
+        // The last column as wide in every row, so the persons stand under one another
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(13.5rem, auto);
+        gap: 1rem;
+        align-items: center;
+    }
+
+    .lent-out-actions {
+        justify-content: flex-end;
+        margin-top: 0;
+    }
+}

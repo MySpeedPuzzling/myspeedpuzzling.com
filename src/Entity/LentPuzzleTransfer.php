@@ -75,6 +75,15 @@ class LentPuzzleTransfer
     }
 
     /**
+     * An organization's loan came back and that was undone (PutClubLoanBackHandler): the return had taken the loan off its
+     * hand-overs, this is one of them.
+     */
+    public function returnTakenBack(LentPuzzle $loan): void
+    {
+        $this->lentPuzzle = $loan;
+    }
+
+    /**
      * A merge moved this transfer onto the survivor (a bulk update, ApprovePuzzleMergeRequestHandler) and was undone -
      * back on the puzzle it was recorded for (RevertPuzzleMergeRequestHandler).
      */

@@ -4236,6 +4236,9 @@ See `docs/features/event-results-import/results-import-page.md` "As built: PR 4"
 
 ## Participant linking (`docs/features/competitions-management/participant-linking.md`)
 
+- [ ] An organiser removes a person from the sheet while a time they sent waits for the judge (time proposals): neither the
+      sheet nor the judge's page says that a time was waiting. "Restore" brings the person and the time back - say it at the
+      removal.
 - [x] lily.srv Alloy `stage.replace` (Loki): redact claim tokens like the compete ones - `/claim/<token>`,
       `/<locale>/claim/<token>` and the encoded `%2Fclaim%2F<token>` in the sign-in page's `?return=` (the app's own logs
       and Sentry are redacted by `OnlineTokenRedactor`, R4). Done 2026-11-18 (lily.srv `bb0e6bf`, journal) - verified in

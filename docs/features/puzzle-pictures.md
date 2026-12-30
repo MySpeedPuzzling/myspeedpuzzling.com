@@ -25,10 +25,15 @@ its **box**, because the box tells two editions apart: brand, number, pieces. Th
 
 ### Where it shows
 
-Only on the puzzle's page: small, on the corner of the main picture, with the word "Box". A tap opens it in the same viewer.
+On the puzzle's page: small, on the corner of the main picture, with the word "Box". A tap opens it in the same viewer.
 It is a CSS background: the page keeps one `<img>` of the puzzle, the one search engines take, and `og:image` and the
 structured data name the main picture. It costs no statement (`GetPuzzleSummary` reads it with
-`GetPuzzlePictures::sqlBoxPicture()`). Lists, the puzzle card, event pages, rounds, displays, overlays and the API do not
+`GetPuzzlePictures::sqlBoxPicture()`).
+
+On the puzzle's card only in the large picture, as the second one; the card itself shows the main one (`GetPuzzleCard`, the same
+column). The box of several puzzles below costs the card one statement, asked only with a main picture and no box picture of its own.
+
+Lists, event pages, rounds, displays, overlays and the API do not
 have it.
 
 **A puzzle sold with others in one box** ([multi-box](multi-box/README.md)) shows the picture of that box while it has no box

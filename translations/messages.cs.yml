@@ -27302,6 +27302,7 @@ puzzle_card:
     fastest_pair: "Nejrychlejší dvojice"
     fastest_team: "Nejrychlejší tým"
     open_picture: "Otevřít obrázek puzzle %name% v plné velikosti"
+    open_two_pictures: "Otevřít dva obrázky puzzle %name% v plné velikosti, puzzle a jeho krabici"
 
 # A typed text found nothing, a typing mistake in it was repaired (_search_repair_line.html.twig)
 search_repair:

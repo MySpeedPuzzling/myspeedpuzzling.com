@@ -27302,6 +27302,7 @@ puzzle_card:
     fastest_pair: "Schnellstes Paar"
     fastest_team: "Schnellstes Team"
     open_picture: "Bild von %name% in voller Größe öffnen"
+    open_two_pictures: "Zwei Bilder von %name% in voller Größe öffnen, das Puzzle und seine Schachtel"
 
 # A typed text found nothing, a typing mistake in it was repaired (_search_repair_line.html.twig)
 search_repair:

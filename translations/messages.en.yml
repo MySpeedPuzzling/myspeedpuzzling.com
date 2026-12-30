@@ -27565,6 +27565,7 @@ puzzle_card:
     fastest_pair: "Fastest pair"
     fastest_team: "Fastest team"
     open_picture: "Open the picture of %name% full size"
+    open_two_pictures: "Open the two pictures of %name% full size, the puzzle and its box"
 
 # A typed text found nothing, a typing mistake in it was repaired (_search_repair_line.html.twig)
 search_repair:

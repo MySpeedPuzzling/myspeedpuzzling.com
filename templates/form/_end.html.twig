@@ -29,7 +29,7 @@
 <div {{ html_attr({class: ['form-end', class ?? '']|filter(name => name)}, attributes ?? {}) }}>
     {% if end_wrong %}
         <p class="form-end-wrong invalid-feedback d-block">
-            {{- (end_wrong.all_empty ? 'forms.end.missing' : 'forms.end.check')|trans({'%count%': end_wrong.count}) }} <a href="#{{ end_wrong.first }}" data-turbo="false">{{ 'forms.end.go_to_first'|trans({'%count%': end_wrong.count}) }}</a>
+            {{- (end_wrong.all_empty ? 'forms.end.missing' : 'forms.end.check')|trans({'%count%': end_wrong.count}) }} <a href="#{{ end_wrong.first }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#field">{{ 'forms.end.go_to_first'|trans({'%count%': end_wrong.count}) }}</a>
         </p>
     {% endif %}
     {% if main_href is defined %}

@@ -23,7 +23,7 @@ final class OwnTimesTogetherScriptTest extends TestCase
         $process->setTimeout(60);
         $process->mustRun();
 
-        $facts = static fn (string $ticked, string $off, string $first, bool $all, string $button): array => ['ticked' => $ticked, 'off' => $off, 'first' => $first, 'all' => $all, 'buttons' => [$button, $button]];
+        $facts = static fn (string $ticked, string $off, string $first, bool|string $all, string $button): array => ['ticked' => $ticked, 'off' => $off, 'first' => $first, 'all' => $all, 'buttons' => [$button, $button]];
 
         self::assertSame([
             'opened' => $facts('abc', 'd', '', false, 'three'),
@@ -32,7 +32,7 @@ final class OwnTimesTogetherScriptTest extends TestCase
             'oneMoreIsAFirstTryToo' => $facts('acd', 'b', 'acd', true, 'three'),
             'oneWasNot' => $facts('acd', 'b', 'cd', false, 'three'),
             'cameBack' => $facts('acd', 'b', 'cd', false, 'three'),
-            'nothing' => $facts('', '', 'cd', false, 'none off'),
+            'nothing' => $facts('', '', 'cd', 'off', 'none off'),
             'sent' => $facts('a', '', 'cd', false, 'one off'),
             'noAnswerCame' => $facts('a', '', 'cd', false, 'one'),
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));

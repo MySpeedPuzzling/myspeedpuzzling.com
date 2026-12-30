@@ -48,7 +48,7 @@ const facts = () => ({
     ticked: ['a', 'b', 'c', 'd'].filter((key) => box(key).checked).join(''),
     off: ['a', 'b', 'c', 'd'].filter((key) => box(key).disabled).join(''),
     first: ['a', 'b', 'c', 'd'].filter((key) => box(`first-${key}`).checked).join(''),
-    all: box('all').checked,
+    all: box('all').disabled ? 'off' : box('all').checked,
     buttons: [...window.document.querySelectorAll('button')].map((button) => `${button.textContent}${button.disabled ? ' off' : ''}`),
 });
 const tap = (...ids) => {

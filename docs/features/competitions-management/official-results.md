@@ -363,7 +363,7 @@ A round whose results are published leads its public page (`event_round_results`
     event without published results no statement; a connected player up to four (own entries of the solo rounds, of the
     pair/team rounds, their times in those rounds, their results on those puzzles). `OwnOfficialTimesTest`.
 - **Several at once** (the same page, `add_own_official_times`, 2026-12): with two times or more that raise no question the list
-  begins with one form: a row per time, ticked from the start, and one button "Add 9 times" above them (once more below more
+  begins with one form: a row per time, ticked from the start, and one button "Add these 9 times" above them (once more below more
   than five). Why: a weekly league leaves a player with a dozen results, and each cost a visit to the add form.
   - **Who has a tick** is one rule, `OfficialTimesSavedTogether`, asked by the page and again by the handler: a time of a single
     person that "Add to my profile" would save without the add form asking anything. No tick, only its own button, for: a pair or
@@ -381,7 +381,7 @@ A round whose results are published leads its public page (`event_round_results`
     second tap waits for the lock, finds the time on the profile and counts it as added.
   - The answer is a redirect to the list; what was added is carried by the session and said once, above the rows. The list is a
     frame that brings those words into view when they are not (`autoscroll`, the lower button). The added rows stay where they stood as
-    "On your profile", a refused one stands first under "One by one".
+    "On your profile", a refused one stands first under "One by one", "Show me" beside those words leads to it.
   - **Source `official_entry`** (`SolvingTimeSource`): news in the feed like any result, but no bell to followers for each (twenty at once);
     left out of Night Owl and the hours chart, because the moment of saving says nothing about the hour of the solve.
   - Without the script the button says "Add the chosen times" and the server takes the first 20. The ticks live in

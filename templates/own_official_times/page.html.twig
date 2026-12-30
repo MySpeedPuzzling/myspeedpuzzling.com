@@ -25,7 +25,7 @@
             test_id: 'own-official-times-none',
         }, with_context = false) }}
     {% else %}
-        {# A frame: the answer to "Add 9 times" comes in the place of the list. Turbo brings its first part, what became of the times,
+        {# A frame: the answer to "Add these 9 times" comes in the place of the list. Turbo brings its first part, what became of the times,
            into view when the lower button was tapped; it does not move the page when that is in view already #}
         <turbo-frame id="own-official-times" class="d-block" target="_top" autoscroll data-autoscroll-block="nearest">
             {% set with_tick = times.countWithTick %}
@@ -40,7 +40,7 @@
             {% if times.oneByOne is not empty %}
                 <ul class="result-rows result-rows-small list-unstyled mb-4" data-own-official-times-list>
                     {% for time in times.oneByOne %}
-                        {{ include('own_official_times/_row.html.twig', {time: time, reference: reference, competition_id: times.event.id, position: together|length + loop.index}, with_context = false) }}
+                        {{ include('own_official_times/_row.html.twig', {time: time, reference: reference, competition_id: times.event.id, position: together|length + loop.index, first_not_added: loop.first and times.notAddedHaveTheirButtons and times.saved.notAdded is not empty}, with_context = false) }}
                     {% endfor %}
                 </ul>
             {% endif %}

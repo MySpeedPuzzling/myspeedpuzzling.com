@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\OfficialResults;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Results\SavedOfficialTimes;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\RoundResults\OwnOfficialTimes;
 use SpeedPuzzling\Web\Services\RoundResults\SaveOfficialTimesTogether;
 use SpeedPuzzling\Web\Value\OfficialTimeChoice;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -16,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * "Add 9 times" of "Your official times" (docs/features/competitions-management/official-results.md "Several at once"):
+ * "Add these 9 times" of "Your official times" (docs/features/competitions-management/official-results.md "Several at once"):
  * saves the ticked rows for the signed-in player and answers with the list, which says what became of them. The form sends
  * only which rows, with the result each said, and which were a first try - the times are read here again.
  */
@@ -24,6 +26,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class AddOwnOfficialTimesController extends AbstractController
 {
     public function __construct(
+        private readonly OwnOfficialTimes $ownOfficialTimes,
         private readonly SaveOfficialTimesTogether $saveOfficialTimesTogether,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
@@ -49,6 +52,11 @@ final class AddOwnOfficialTimesController extends AbstractController
 
         if ($profile === null) {
             return $this->redirectToRoute('my_profile');
+        }
+
+        // As the list itself. An answer kept for a list that is not there would be said when the event is public again
+        if ($this->ownOfficialTimes->hasList($competitionId) === false) {
+            throw new CompetitionNotFound();
         }
 
         if ($this->isCsrfTokenValid('own_official_times_' . $competitionId, $request->request->getString('_token'))) {

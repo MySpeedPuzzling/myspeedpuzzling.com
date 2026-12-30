@@ -52,7 +52,7 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         self::assertCount(0, $list->filter('input[name="first_tries[]"][checked]'));
         self::assertCount(0, $list->filter('[data-own-official-times-list]'));
         // Above the first row and once more under the last one
-        self::assertSame(['Add 10 times', 'Add 10 times'], $list->filter('.own-times-button-counted')->each(static fn (Crawler $label): string => $label->text()));
+        self::assertSame(['Add these 10 times', 'Add these 10 times'], $list->filter('.own-times-button-counted')->each(static fn (Crawler $label): string => $label->text()));
 
         // While the page stands open, a time is typed on the fifth puzzle by hand
         $this->typeATime(self::puzzle(5), '0:50:12');
@@ -72,6 +72,9 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         self::assertSame([1, 2, 3, 4, 6, 7, 8, 9, 10], self::weeks($answer, '[data-own-official-times-ticks]'), 'The saved ones stay where they stood.');
         self::assertCount(9, $answer->filter('[data-own-official-times-ticks] [data-official-on-profile]'));
         self::assertSame([5], self::weeks($answer, '[data-own-official-times-list]'));
+        // "Show me" leads to it
+        self::assertSame('#own-official-time-not-added', $answer->filter('[data-own-official-times-saved] .is-waiting a')->attr('href'));
+        self::assertStringEndsWith('05', (string) $answer->filter('#own-official-time-not-added')->attr('data-own-official-time'));
         self::assertCount(0, $answer->filter('input[name="times[]"]'));
 
         $saved = $this->saved();
@@ -130,10 +133,15 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         // Taken back into a draft, and an online event: no list and nothing saved
         foreach (['approved_at = NULL, rejected_at = NULL', 'approved_at = ' . TestClock::SQL_NOW . ', is_online = true'] as $change) {
             $this->database()->executeStatement("UPDATE competition SET {$change} WHERE id = :id", ['id' => F::COMPETITION_RESULTS_CUP]);
-            $this->send($token, $mine);
+            $this->browser->request('POST', self::LIST_URL, ['_token' => $token, 'times' => $mine]);
             self::assertResponseStatusCodeSame(404);
             self::assertSame([], $this->saved());
         }
+
+        // Public again: nothing is said about what was sent meanwhile
+        $this->database()->executeStatement('UPDATE competition SET is_online = false WHERE id = :id', ['id' => F::COMPETITION_RESULTS_CUP]);
+        self::assertCount(0, $this->browser->request('GET', self::LIST_URL)->filter('[data-own-official-times-saved]'));
+        self::assertResponseIsSuccessful();
     }
 
     /**

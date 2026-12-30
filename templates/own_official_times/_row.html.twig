@@ -1,11 +1,11 @@
 {#
     One of the player's official times (OwnOfficialTime): the row of a short list of results (.result-rows-small, as
     "Hidden for now"), what they can do with it under it.
-    Variables: time, reference (CompetitionReference), competition_id, position
+    Variables: time, reference (CompetitionReference), competition_id, position, first_not_added (bool): where "Show me" leads
 #}
 {% set round = time.round %}
 {% set round_words = round_name(round.name, round.generatedName) %}
-<li data-own-official-time="{{ time.entryRef }}" data-state="{{ time.state.value }}">
+<li data-own-official-time="{{ time.entryRef }}" data-state="{{ time.state.value }}"{% if first_not_added ?? false %} id="own-official-time-not-added" tabindex="-1"{% endif %}>
     <div class="puzzle-row puzzle-row-small">
         {{ include('puzzle/_row_picture.html.twig', {puzzle_id: time.puzzleId, name: time.puzzleName, brand: time.manufacturerName, image: time.puzzleImage, ratio: time.puzzleImageRatio, statuses: null, with_difficulty: false, small: true, position: position}, with_context = false) }}
         <div class="puzzle-row-body">

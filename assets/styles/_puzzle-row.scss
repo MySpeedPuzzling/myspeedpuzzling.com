@@ -763,6 +763,11 @@ $puzzle-rows-compact-narrow: 312px;
         grid-row: 2;
         grid-column: 2 / -1;
         padding-left: 0;
+
+        // A line of its own has room for "pcs"
+        .unfinished-result-unit {
+            display: inline;
+        }
     }
 
     .own-time-tick-facts {
@@ -883,7 +888,8 @@ $puzzle-rows-compact-narrow: 312px;
 }
 
 // Under the header, when the answer to the lower button is brought into view
-.own-times-saved {
+.own-times-saved,
+#own-official-time-not-added {
     scroll-margin-top: calc(var(--header-height, 101px) + .75rem);
 }
 

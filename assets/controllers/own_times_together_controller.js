@@ -85,6 +85,11 @@ export default class extends Controller {
         this.buttonTargets.forEach((button) => {
             button.disabled = count === 0 || this.isSending;
         });
+
+        // Nothing chosen: there is nothing to say this about
+        if (this.hasAllFirstTriesTarget) {
+            this.allFirstTriesTarget.disabled = count === 0;
+        }
     }
 
     remember() {

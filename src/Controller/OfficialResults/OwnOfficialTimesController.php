@@ -56,7 +56,7 @@ final class OwnOfficialTimesController extends AbstractController
 
         $times = $this->ownOfficialTimes->ofCompetition(strtolower($competitionId), $profile->playerId) ?? throw new CompetitionNotFound();
 
-        // The answer to "Add 9 times", said once
+        // The answer to "Add these 9 times", said once
         $saved = SavedOfficialTimes::fromArray($request->getSession()->remove(SavedOfficialTimes::SESSION_KEY . $times->event->id));
         $times = $times->with(
             // One that could not be saved a moment ago gets no tick again: the same tap would fail again

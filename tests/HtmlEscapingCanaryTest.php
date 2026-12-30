@@ -989,6 +989,32 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertStringContainsString('from Riverbend ' . self::ESCAPED, $content, 'The ask does not name the organization - no canary.');
     }
 
+    /**
+     * "In the collection of {organization}" on a follower's wishlist (organization-collections.md O29): the name is a link
+     * inside a |raw translation
+     */
+    public function testOrganizationNameOnAFollowersWishlist(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $organization = OrganizationFixture::ORGANIZATION_RIVERBEND;
+        $connection->update('organization', ['name' => 'Riverbend ' . self::PAYLOAD], ['id' => $organization]);
+        $connection->update('collection', ['organization_id' => $organization, 'visibility' => 'public', 'shown_to_followers' => 'true'], ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+        $follower = PlayerFixture::PLAYER_REGULAR;
+        $connection->delete('followed_competition', ['player_id' => $follower]);
+        $connection->insert('followed_competition', ['id' => Uuid::uuid7()->toString(), 'player_id' => $follower, 'organization_id' => $organization, 'created_at' => TestClock::sqlParameter()]);
+        $connection->delete('wish_list_item', ['player_id' => $follower]);
+        $connection->delete('collection_item', ['player_id' => $follower, 'puzzle_id' => PuzzleFixture::PUZZLE_1000_04]);
+        $connection->insert('wish_list_item', ['id' => Uuid::uuid7()->toString(), 'player_id' => $follower, 'puzzle_id' => PuzzleFixture::PUZZLE_1000_04, 'added_at' => TestClock::sqlParameter()]);
+
+        TestingLogin::asPlayer($browser, $follower);
+        $browser->request('GET', '/en/wish-list/' . $follower);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        $this->assertEscaped($content, 'organization on a wishlist');
+        self::assertStringContainsString('In the collection of Riverbend ' . self::ESCAPED . '</span>', $content, 'The wishlist does not name the organization - no canary.');
+    }
+
     public function testOrganizationNameOnTheEventsPage(): void
     {
         $browser = self::createClient();

@@ -680,6 +680,69 @@
     }
 }
 
+// "In the collection of … Ask to borrow". On a touch screen the ask stands under the words and its 44 px (48 in the Android app) reach
+// up over them, where nothing else is to tap: two organizations are 8 px apart and no two areas meet. Under a label that leads
+// somewhere (`is-under-link`) they reach down instead, the label's own area ends where the words begin.
+.wishlist-organizations {
+    --room: 8px;
+
+    html.platform-android & {
+        --room: 12px;
+    }
+
+    &.is-under-link {
+        margin-top: calc(var(--room) - 2px);
+    }
+
+    // Above a card's stretched link
+    .link-button {
+        z-index: 1;
+    }
+
+    .link-button::before {
+        top: auto;
+        bottom: 0;
+        transform: translateX(-50%);
+    }
+
+    &.is-under-link .link-button::before {
+        bottom: calc(var(--room) * -1);
+    }
+
+    &.is-under-link > details {
+        margin-top: var(--room);
+    }
+}
+
+.wishlist-organization {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    + .wishlist-organization {
+        margin-top: var(--room);
+    }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .wishlist-organizations {
+        --room: 4px;
+
+        &.is-under-link {
+            margin-top: 4px;
+        }
+
+        .link-button::before {
+            content: none;
+        }
+    }
+
+    .wishlist-organization {
+        flex-flow: row wrap;
+        column-gap: .75rem;
+    }
+}
+
 // Where the viewer's ask stands, under the wish list button of a favorite's puzzle (borrow_requests/_ask_owner_action.html.twig)
 .ask-owner:has(> .label-link) {
     margin-top: .125rem;

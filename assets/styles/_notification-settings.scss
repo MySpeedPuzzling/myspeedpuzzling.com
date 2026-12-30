@@ -73,6 +73,12 @@ $ns-android-outline: #79747e !default;
     border-top: 0;
 }
 
+// One switch under the heading of an ordinary card: the card has the room around it already
+.ns-in-card > .ns-row {
+    padding: 0;
+    border-top: 0;
+}
+
 .ns-row-main {
     display: flex;
     flex: 1 1 auto;

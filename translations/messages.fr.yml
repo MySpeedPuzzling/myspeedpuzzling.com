@@ -15202,10 +15202,14 @@ wishlist_availability:
     favorites_have_it: "{1}%names% l'a|[0,Inf[%names% l'ont"
     favorites_have_it_more: "%names% et %count% autres l'ont"
     favorites_lent_out: "{1}%names% l'a, prêté en ce moment|[0,Inf[%names% l'ont, tous prêtés en ce moment"
+    organization_has_it: "Dans la collection de %organization%"
+    organizations_more: "{1}et 1 autre|[0,Inf[et %count% autres"
+    ask_organization_label: "Demander à emprunter %puzzle% à %organization%"
     filter:
         offers: "Sur le marché"
         ships_to_me: "Expédié chez moi"
         favorites: "Quelqu'un que vous suivez l'a"
+        organizations: "À emprunter à une organisation"
     banner:
         marketplace: "{1}<strong>1 des %total% puzzles de votre liste de souhaits</strong> est en ce moment sur le marché.|[0,Inf[<strong>%count% des %total% puzzles de votre liste de souhaits</strong> sont en ce moment sur le marché."
         marketplace_list: "{1}<strong>1 des %total% puzzles de cette liste</strong> est en ce moment sur le marché.|[0,Inf[<strong>%count% des %total% puzzles de cette liste</strong> sont en ce moment sur le marché."
@@ -25990,6 +25994,13 @@ organization_collection:
             nobody: "Personne d'autre n'est encore dans l'équipe."
             confirm: "Confier %collection% à quelqu'un d'autre ? Les champs personnels et les photos que %name% a ajoutés à ces exemplaires sont supprimés définitivement. Les puzzles, leurs commentaires, qui les a ajoutés et les prêts restent."
             confirm_librarians: "{1}Sa personne responsable reste aussi.|[0,Inf[Ses %count% responsables restent aussi."
+        followers:
+            title: "Sur les listes de souhaits"
+            switch: "Montrer ces puzzles sur les listes de souhaits des personnes qui nous suivent"
+            help: "Elles ne le voient que sur leur propre liste de souhaits et peuvent demander à emprunter."
+            private: "Seule l'équipe voit cette collection pour le moment, donc personne ne la trouve sur sa liste de souhaits."
+            private_choose: "Choisissez d'abord qui peut la voir"
+            shared: "Seules les personnes choisies pour cette collection la trouvent sur leur liste de souhaits."
         detach:
             title: "La retirer de l'organisation"
             lead: "La collection redevient celle de la personne qui la garde et quitte la page de %organization%."

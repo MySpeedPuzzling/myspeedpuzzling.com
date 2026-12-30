@@ -15452,10 +15452,14 @@ wishlist_availability:
     favorites_have_it: "{1}%names% has it|[0,Inf[%names% have it"
     favorites_have_it_more: "%names% and %count% more have it"
     favorites_lent_out: "{1}%names% has it, lent out right now|[0,Inf[%names% have it, all lent out right now"
+    organization_has_it: "In the collection of %organization%"
+    organizations_more: "{1}and 1 more|[0,Inf[and %count% more"
+    ask_organization_label: "Ask %organization% to lend %puzzle%"
     filter:
         offers: "On the marketplace"
         ships_to_me: "Ships to me"
         favorites: "Somebody you follow has it"
+        organizations: "To borrow from an organization"
     banner:
         marketplace: "{1}<strong>1 of your %total% wishlist puzzles</strong> is on the marketplace right now.|[0,Inf[<strong>%count% of your %total% wishlist puzzles</strong> are on the marketplace right now."
         marketplace_list: "{1}<strong>1 of %total% puzzles on this list</strong> is on the marketplace right now.|[0,Inf[<strong>%count% of %total% puzzles on this list</strong> are on the marketplace right now."
@@ -26257,6 +26261,13 @@ organization_collection:
             nobody: "Nobody else is on the team yet."
             confirm: "Hand %collection% over? The fields and photos that %name% added to these copies for themselves are deleted for good. The puzzles, their comments, who added them and the loans stay."
             confirm_librarians: "{1}Its librarian stays too.|[0,Inf[Its %count% librarians stay too."
+        followers:
+            title: "On wishlists"
+            switch: "Show these puzzles on the wishlists of people who follow us"
+            help: "Followers see it only on their own wishlist and can ask to borrow."
+            private: "Only the team sees this collection now, so nobody finds it on their wishlist."
+            private_choose: "Choose first who can see it"
+            shared: "Only the people chosen for this collection find it on their wishlist."
         detach:
             title: "Take it out of the organization"
             lead: "The collection becomes its keeper's own again and leaves the page of %organization%."

@@ -15207,10 +15207,14 @@ wishlist_availability:
     favorites_have_it: "{1}%names% hat es|[0,Inf[%names% haben es"
     favorites_have_it_more: "%names% und %count% weitere haben es"
     favorites_lent_out: "{1}%names% hat es, gerade verliehen|[0,Inf[%names% haben es, gerade alle verliehen"
+    organization_has_it: "In der Sammlung von %organization%"
+    organizations_more: "{1}und 1 weitere|[0,Inf[und %count% weitere"
+    ask_organization_label: "%puzzle% bei %organization% zum Ausleihen anfragen"
     filter:
         offers: "Auf dem Marktplatz"
         ships_to_me: "Versand zu mir"
         favorites: "Jemand, dem du folgst, hat es"
+        organizations: "Bei einer Organisation ausleihbar"
     banner:
         marketplace: "{1}<strong>1 von %total% Puzzles deiner Wunschliste</strong> ist gerade auf dem Marktplatz.|[0,Inf[<strong>%count% von %total% Puzzles deiner Wunschliste</strong> sind gerade auf dem Marktplatz."
         marketplace_list: "{1}<strong>1 von %total% Puzzles auf dieser Liste</strong> ist gerade auf dem Marktplatz.|[0,Inf[<strong>%count% von %total% Puzzles auf dieser Liste</strong> sind gerade auf dem Marktplatz."
@@ -25994,6 +25998,13 @@ organization_collection:
             nobody: "Noch ist niemand sonst im Team."
             confirm: "%collection% übergeben? Die eigenen Felder und Fotos, die %name% zu diesen Exemplaren hat, werden endgültig gelöscht. Die Puzzles, ihre Kommentare, wer sie hinzugefügt hat und die Verleihungen bleiben."
             confirm_librarians: "{1}Auch die Person, die sie betreut, bleibt.|[0,Inf[Auch die %count% Personen, die sie betreuen, bleiben."
+        followers:
+            title: "Auf Wunschlisten"
+            switch: "Diese Puzzles auf den Wunschlisten der Leute zeigen, die uns folgen"
+            help: "Wer euch folgt, sieht es nur auf der eigenen Wunschliste und kann das Ausleihen anfragen."
+            private: "Diese Sammlung sieht gerade nur das Team, also findet sie niemand auf der Wunschliste."
+            private_choose: "Wählt zuerst, wer sie sehen kann"
+            shared: "Nur die für diese Sammlung ausgewählten Leute finden sie auf ihrer Wunschliste."
         detach:
             title: "Aus der Organisation lösen"
             lead: "Die Sammlung gehört wieder der Person, die sie führt, und verschwindet von der Seite von %organization%."

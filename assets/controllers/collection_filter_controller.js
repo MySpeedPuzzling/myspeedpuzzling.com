@@ -56,8 +56,8 @@ export default class extends Controller {
         "ownerSolvedChip",   // Somebody else's collection page: "" all, "1" / "0" solved by the owner - items carry
                              // data-owner-solved, only for a viewer who may know them (CollectionOwnerSolves)
         "lentChip",          // Collection page, the owner's: "" all, "0" at home, "1" lent out - items carry data-lent
-        "availability",      // Wishlist availability checkboxes - value "offers" / "shipsToMe" / "favorites" keeps items whose
-                             // data-offers / data-ships-to-me / data-favorites is above 0 (docs/features/wishlist-availability.md)
+        "availability",      // Wishlist availability checkboxes - value "offers" / "shipsToMe" / "favorites" / "organizations" keeps items whose
+                             // data-offers / data-ships-to-me / data-favorites / data-organizations is above 0 (docs/features/wishlist-availability.md)
         "listingType",       // Listing type: "" any, "swap", "sell", "free" (sell-swap)
         "priceMin",          // Price min input (sell-swap)
         "priceMax",          // Price max input (sell-swap)

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -13,13 +14,13 @@ use Symfony\Component\Routing\RouterInterface;
 
 /**
  * The apps carry the web header's avatar dropdown: the same items, from the same list (_account_menu_items.html.twig -
- * Jan 2026-12-02), drawn as "Your account" tiles, and the pages to read among them (How progress works, Getting started)
- * as chips. Where they are depends on the shell:
- * - with the native top bar (`top-bar`): on the Profile tab's "You" page (Jan's "Variant C", 2026-12-05) - and no
- *   longer in the ☰ sheet;
- * - older shells: on the More page (/more), as before.
+ * Jan 2026-12-02). Where they are and how they look depends on the shell:
+ * - with the native top bar (`top-bar`), and on the website's bar: on the page "Me", four shortcuts and lines in groups
+ *   (Jan's pick of 2026-12-22) - and no longer in the ☰ sheet;
+ * - older shells: on the More page (/more), as "Your account" tiles, and the pages to read among them (How progress works,
+ *   Getting started) as chips.
  * This fails when the list and a surface drift apart: every item of the dropdown is there exactly once, and each part
- * keeps the dropdown's order.
+ * keeps the dropdown's order. Only the four shortcuts have an order of their own.
  */
 final class NativeAccountMenuParityTest extends WebTestCase
 {
@@ -45,8 +46,31 @@ final class NativeAccountMenuParityTest extends WebTestCase
 
             $you = $browser->request('GET', '/native/en/you', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')]);
             self::assertResponseIsSuccessful();
-            $this->assertSameItems($webItems, $you, '[data-testid="native-you-account"]', '[data-testid="native-you-learn"]');
+            $this->assertTheItemsOfMe($webItems, $you);
+
+            // The website's own page of a phone's bar is the same one
+            $this->assertTheItemsOfMe($webItems, $browser->request('GET', '/en/me'));
         }
+    }
+
+    public function testWhereEachItemStandsOnMe(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR);
+        // Lines that only some players have
+        $database = $browser->getContainer()->get(Connection::class);
+        self::assertSame(1, $database->executeStatement('UPDATE player SET achievements_opted_out = false, experience_system_opted_out = false WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]));
+        $page = $browser->request('GET', '/en/me');
+
+        // The library first and something of one's own activity instead of the rankings (Jan)
+        self::assertSame(['puzzle_library', 'player_statistics', 'insights', 'my_galleries'], $this->routes($page->filter('[data-testid="me-shortcuts"] a'), []));
+        $puzzling = ['puzzled_story', 'activity_calendar', 'player_favorite_puzzlers', 'player_achievements', 'xp_history', 'pairs_and_teams', 'puzzle_picker'];
+        self::assertSame([], array_values(array_diff($this->routes($page->filter('[data-testid="me-puzzling"] a'), []), $puzzling)));
+        self::assertSame(['my_data', 'data_imports', 'export_puzzler_data'], $this->routes($page->filter('[data-testid="me-data"] a'), ['unlisted_puzzles' => 'only who has some']));
+        self::assertSame(['membership', 'affiliate_dashboard', 'settings'], $this->routes($page->filter('[data-testid="me-account"] a'), ['organized_events' => 'only an organiser']));
+        self::assertSame(['progression_hub', 'getting_started'], $this->routes($page->filter('[data-testid="native-you-learn"] a'), []));
+
+        // "New" for as long as the dropdown says it
+        self::assertCount(2, $page->filter('[data-testid="me-shortcuts"] a > .label-pill--new'));
     }
 
     public function testTheMenuSheetOfATopBarShellLeavesThemToTheYouPage(): void
@@ -92,6 +116,23 @@ final class NativeAccountMenuParityTest extends WebTestCase
         self::assertNotEmpty($items);
 
         return $items;
+    }
+
+    /** @param list<string> $webItems */
+    private function assertTheItemsOfMe(array $webItems, Crawler $page): void
+    {
+        $shortcuts = $this->routes($page->filter('[data-testid="me-shortcuts"] a'), []);
+        self::assertCount(4, $shortcuts);
+        $items = $shortcuts;
+
+        foreach (['me-puzzling', 'me-data', 'me-account', 'native-you-learn'] as $group) {
+            $lines = $this->routes($page->filter('[data-testid="' . $group . '"] a'), self::APP_ONLY + self::WEB_ONLY);
+            self::assertCount(count($lines), array_unique($lines));
+            self::assertSame(array_values(array_intersect($webItems, $lines)), $lines, "{$group} keeps the dropdown's order");
+            $items = [...$items, ...$lines];
+        }
+
+        self::assertSame($this->sorted($webItems), $this->sorted($items), 'The page "Me" and the web\'s avatar dropdown differ - an item of _account_menu_items.html.twig without its place there (`me`)?');
     }
 
     /** @param list<string> $webItems */

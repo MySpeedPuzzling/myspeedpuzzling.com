@@ -67,6 +67,14 @@
   "next": "次は何を？"
   "referrals": "紹介"
 
+# The page "Me" (native/you.html.twig): the numbers on the player's card, a group of its list
+"me_page":
+  "solved": "完成"
+  "this_month": "今月"
+  "this_year": "今年"
+  "last_year": "昨年"
+  "data": "あなたのデータ"
+
 "footer":
   "created_with_love": "%simona%と%jan%によってパズルとコードへの愛を込めて作成されました"
   "tagline": "MySpeedPuzzlingは世界最大のスピードパズルプラットフォームであり、ジグソーパズルのタイムトラッカーです。"

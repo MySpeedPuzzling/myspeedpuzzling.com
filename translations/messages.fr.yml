@@ -67,6 +67,14 @@
   "next": "Et ensuite ?"
   "referrals": "Parrainage"
 
+# The page "Me" (native/you.html.twig): the numbers on the player's card, a group of its list
+"me_page":
+  "solved": "Assemblés"
+  "this_month": "Ce mois-ci"
+  "this_year": "Cette année"
+  "last_year": "L'an dernier"
+  "data": "Vos données"
+
 "footer":
   "created_with_love": "Créé avec amour pour les puzzles et le code par %simona% et %jan%"
   "tagline": "MySpeedPuzzling est la plus grande plateforme de speed puzzling au monde et un tracker de temps de puzzle."

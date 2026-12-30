@@ -414,7 +414,7 @@ final class NativeEndpointsTest extends WebTestCase
     /**
      * The player card names the player once (Jan's F15): a named player gets "#CODE · Member" under the name, a player
      * without a name is shown as their #CODE (PlayerDisplayName) and the line below holds only the badges - none at all
-     * for a non-member. "Your account" stays as a heading for screen readers.
+     * for a non-member. The lines under it stand in groups with a heading each.
      */
     public function testTheYouPageNamesThePlayerOnce(): void
     {
@@ -425,7 +425,7 @@ final class NativeEndpointsTest extends WebTestCase
         $crawler = $browser->request('GET', '/native/en/you', server: $topBar);
         self::assertSame('Sarah Williams', trim($crawler->filter('.native-menu-me-name')->text()));
         self::assertSame(['#PLAYER4', 'Member'], $crawler->filter('.native-menu-me-meta > span')->each(static fn ($span): string => trim($span->text())));
-        self::assertSame('Your account', trim($crawler->filter('h2.visually-hidden')->text()));
+        self::assertSame(['Your puzzling', 'Your data', 'Account', 'Help'], $crawler->filter('[data-testid="native-you"] h2')->each(static fn ($heading): string => trim($heading->text())));
 
         $browser->getContainer()->get(Connection::class)->executeStatement(
             'UPDATE player SET name = NULL WHERE id IN (:stripe, :regular)',

@@ -391,7 +391,7 @@ first rows of tiles.
 web's markup, `tiles` the sheet's tiles (an item's `short` label when it has one; the `learn` group left out), `chips`
 only the `learn` items (How progress works, Getting started). The web-only items (My profile, referrals, Log out)
 stay literal markup behind `is_web()` / `account_menu_logout`. The computer's own menu "Me" is a second list on purpose
-(`desk_bar/_me.html.twig`, `docs/design-system/top-bar.md`); `DeskBarTest` holds the two together. The "You" page draws the same tiles and chips. **The web's HTML is byte-identical** to the old partial:
+(`desk_bar/_me.html.twig`, `docs/design-system/top-bar.md`); `DeskBarTest` holds the two together. The "You" page draws the same list in its `me-…` modes (four shortcuts, then lines in groups: "You page" below). **The web's HTML is byte-identical** to the old partial:
 the control-flow lines are untouched and the macro reproduces each item's old bytes (`nested`, `spacer`, `rel` /
 `rel_first`, `testid` are only about that markup) - checked on 218 header renders (guest, player, member, moderator,
 admin, a player with both opt-outs and unlisted puzzles; web and an old-shell app UA; 4 locales; every page that
@@ -477,14 +477,13 @@ deploy.
   the profile became the tab's root until the next reset). Older shells (no `top-bar`) keep the profile as the tab's
   root and the full `/more`: their avatar opens it, so each item stays in one place for every shell. A guest at
   `/you` is sent to the gate; a guest's Profile tab is the gate as before.
-- **The page** (`native/you.html.twig`, same design as the sheet): the player row (picture, name, `#CODE`, the Member
-  pill) - it opens `player_profile` itself (no `my_profile` redirect), pushed on the Profile tab, Back returns; then
-  "Your account" tiles + Membership (D5 rules as in the sheet) and the dropdown's two chips (How progress works,
-  Getting started); Log out last (`native-you-sign-out`, the sign-out landing `native_signed_out` as from anywhere).
+- **The page** (`native/you.html.twig`; since 2026-12-30 Jan's pick "Shortcuts and a list", the same as the website's
+  Me - docs/design-system/phone-bar.md "Me"): the player's card (picture with the level ring, name, `#CODE`, the Member pill, three
+  numbers) - it opens `player_profile` itself (no `my_profile` redirect), pushed on the Profile tab, Back returns; four
+  shortcuts; the other items as lines in groups, Membership among them (D5 rules as in the sheet); Log out last
+  (`native-you-sign-out`, the sign-out landing `native_signed_out` as from anywhere). It comes from the server, no app version needed.
   Moderation stays in the ☰ sheet; Delete account stays in its legal links (the store reviewers' spot).
-- **Jan's F15 tweaks** (2026-12-05): the player card has a soft shadow (and only a hairline border); "Your account" is a
-  heading for screen readers only (`visually-hidden`), the tiles sit closer under the card; the chips keep the tiles'
-  gap above them; Log out has the danger outline. A player without a name shows the `#CODE` once (the title,
+- **Jan's F15 tweaks** (2026-12-05): Log out has the danger outline. A player without a name shows the `#CODE` once (the title,
   `PlayerDisplayName`) - the line below carries only the Member pill, and none at all for a non-member (the same in the
   older shells' More page). A short page no longer scrolls into white on iOS 26 (F15b): body's `min-height: 100vh` is
   the web view's full height while the page's viewport ends above the glass tab bar - in the apps body takes `100dvh`

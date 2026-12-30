@@ -68,6 +68,14 @@ top_bar:
     next: "What to solve next"
     referrals: "Referrals"
 
+# The page "Me" (native/you.html.twig): the numbers on the player's card, a group of its list
+me_page:
+    solved: "Solved"
+    this_month: "This month"
+    this_year: "This year"
+    last_year: "Last year"
+    data: "Your data"
+
 footer:
     created_with_love: "Created with love for puzzles and code by %simona% and %jan%"
     tagline: "MySpeedPuzzling is the world's largest speed puzzling platform and jigsaw puzzle time tracker."

@@ -31,6 +31,31 @@ picture with the level ring.
   moderators' pages light nothing. (In the apps every place keeps its own pages, so there the place somebody came from stays lit.)
 - **Its links are links:** what asks before something unsaved is lost asks here too.
 
+## Me
+
+Everything that is the player's own, the same page on the website and as the Me tab of the apps
+([native-chrome.md](../features/mobile-apps/native-chrome.md) "You page"). Jan's pick of 22 December 2026, "Shortcuts and a list".
+
+1. **The player's card:** face with the level ring, name, code, Member. The whole card opens the profile. In it, with thin lines and no boxes
+   ([numbers.md](numbers.md)): Solved, This month, Rating.
+2. **Four shortcuts:** Puzzle library, Statistics, Insights, My galleries. The library first.
+3. **Everything else as lines** (`native/_menu_line.html.twig`) under a heading: Your puzzling, Your data, Account, Help. Log out last.
+
+- **One list.** The items, their conditions and signs come from `_account_menu_items.html.twig`, as the picture's menu of a tablet. There every
+  item says its place on Me (`me`) and its icon (`me_icon`); an item without a place fails `NativeAccountMenuParityTest`. Only Membership is
+  this page's own.
+- **The numbers** (`GetMyNumbers`, one statement) are those of the player's Statistics page and of the widgets: alone, in a pair and in a team,
+  never a result that waits for its check, never an unfinished one. So "Solved" may be lower than the number of results on the profile, which
+  counts every result. The month is the player's own. A result known only to its year counts in no month, but in its year.
+- **No rating** (none yet, or left the rankings): this year instead. In January that would be the month once more, so last year. When that has
+  nothing either, two numbers stand alone: never a lock, an empty box or a second zero. Before the first solve there are no numbers.
+- **Never old:** the website's page is not stored, and the apps load it again whenever its tab is shown (`NativeSnapshotPolicy::REVISIT_ROUTES`).
+- **Little room:** under 375 px the shortcuts stand two by two with the icon beside the word, with large letters one below the other, and the
+  three numbers become lines. Styles: `_me-page.scss`, the lines `_side-menu.scss`.
+- **The same list elsewhere:** the computer's menu Me has a pick of its own (`desk` D5, [top-bar.md](top-bar.md)). The picture's menu of a
+  tablet (576-991 px) is still the old list and gets its look with the tablets. The page `/native/{locale}/more` of app versions without the
+  top bar keeps its tiles on purpose: it goes away with those versions.
+
 ## The header
 
 ☰ · logo · search · messages · bell. A guest: ☰ · logo · search · "Sign in". It is the header of before with other styles, so there is one bell and

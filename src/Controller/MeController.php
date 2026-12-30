@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Controller\Native\NativeSignInGateController;
+use SpeedPuzzling\Web\Query\GetMyNumbers;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,6 +22,7 @@ final class MeController extends AbstractController
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private PlatformDetector $platformDetector,
+        readonly private GetMyNumbers $getMyNumbers,
     ) {
     }
 
@@ -42,8 +44,9 @@ final class MeController extends AbstractController
             return $this->redirectToRoute('native_you');
         }
 
-        $response = $this->retrieveLoggedUserProfile->getProfile() !== null
-            ? $this->render('native/you.html.twig')
+        $player = $this->retrieveLoggedUserProfile->getProfile();
+        $response = $player !== null
+            ? $this->render('native/you.html.twig', ['numbers' => $this->getMyNumbers->of($player)])
             : $this->render('native/sign_in_gate.html.twig', [
                 'tab' => NativeSignInGateController::PROFILE,
                 'reason' => NativeSignInGateController::PROFILE,

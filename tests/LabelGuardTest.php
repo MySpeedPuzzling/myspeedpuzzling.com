@@ -58,7 +58,6 @@ final class LabelGuardTest extends TestCase
         'live-event-pill' => 'the floating link to an event that runs',
         'members-tag' => 'the mark of what members have (members_only/_tag.html.twig)',
         'mng-pill' => 'the pages of an online event keep it until they follow',
-        'native-menu-tile-pill' => 'its words are labels, the class only places them',
         'offer-badge' => 'its words are labels, the class only places them',
         'online-stage-badge' => 'a commentator seat\'s on-air state, changed by the live page (as on the Stage and the Broadcast)',
         'page-head-badge' => 'its words are labels, the class only places them',

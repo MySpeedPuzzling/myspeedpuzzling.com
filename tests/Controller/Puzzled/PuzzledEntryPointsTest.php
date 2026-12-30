@@ -70,8 +70,8 @@ final class PuzzledEntryPointsTest extends WebTestCase
         ];
 
         if ($player !== null) {
-            // The apps: the "You" page of a top-bar shell, the More page of an older one - tiles of the same list
-            $pages['the apps\' "You" page'] = ['/native/en/you', ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')], '[data-testid="native-you-account"] a.native-menu-tile[href="' . self::STORY_URL . '"]'];
+            // The apps: the "You" page of a top-bar shell, the More page of an older one - lines and tiles of the same list
+            $pages['the apps\' "You" page'] = ['/native/en/you', ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')], '[data-testid="me-puzzling"] a.menu-line[href="' . self::STORY_URL . '"]'];
             $pages['an older shell\'s More page'] = ['/native/en/more', ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state')], 'a.native-menu-tile[href="' . self::STORY_URL . '"]'];
         }
 
@@ -131,10 +131,10 @@ final class PuzzledEntryPointsTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')]);
         self::assertNull($crawler->filter('[data-testid="puzzled-entry-hub"] a.puzzled-entry__title')->attr('data-turbo'));
 
-        // A tile of the apps carries the short name only
+        // A line of the apps carries the short name only
         $crawler = $browser->request('GET', '/native/en/you', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')]);
-        self::assertSame('Puzzled 2026', trim($crawler->filter('a.native-menu-tile[href="' . self::STORY_URL . '"]')->text()));
-        self::assertNull($crawler->filter('a.native-menu-tile[href="' . self::STORY_URL . '"]')->attr('data-turbo'));
+        self::assertSame('Puzzled 2026', trim($crawler->filter('a.menu-line[href="' . self::STORY_URL . '"]')->text()));
+        self::assertNull($crawler->filter('a.menu-line[href="' . self::STORY_URL . '"]')->attr('data-turbo'));
 
         // The ☰ sheet of a top-bar shell is about the site: the player's own items are on the "You" page
         $crawler = $browser->request('GET', '/native/en/menu', server: ['HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state', 'top-bar')]);
@@ -202,7 +202,7 @@ final class PuzzledEntryPointsTest extends WebTestCase
             $entries = [
                 ['/en/hub', [], '[data-testid="puzzled-entry-hub"]'],
                 [self::ORDINARY_PAGE, [], '.navbar-avatar-toggle + .dropdown-menu a[data-testid="menu-puzzled"]'],
-                ['/native/en/you', $app, 'a.native-menu-tile[href="' . self::STORY_URL . '"]'],
+                ['/native/en/you', $app, 'a.menu-line[href="' . self::STORY_URL . '"]'],
                 ['/native/en/more', ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state')], 'a.native-menu-tile[href="' . self::STORY_URL . '"]'],
             ];
         }

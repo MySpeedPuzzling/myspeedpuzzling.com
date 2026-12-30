@@ -1891,6 +1891,8 @@ competition_referees:
     "remove_question": "箱「%box%」を中のパズルごと売買・交換リストから削除しますか？価格、状態、写真も一緒に削除されます。受付中のリクエストは終了し、リクエストやメッセージをくれた人には通知されます。"
     "removed": "箱が売買・交換リストから削除されました。"
     "available_again": "箱の予約が解除され、再び受付中になりました。"
+    "whole_box": "箱「%box%」まるごと"
+    "whole_box_for": "箱「%box%」まるごとで%price%"
     "sold":
       "remove": "中のパズルをコレクションからも削除する"
       "remove_help": "コメント、自分の項目、写真は「手放したパズル」（マイデータ）に保管されます。まだパズルを持っている場合はオフにしてください。"
@@ -4708,6 +4710,7 @@ badges:
   "ignored_notice": "この会話リクエストは無視されました。"
   "ignored_status": "無視済み"
   "interested_in_puzzle": "%name%があなたのパズルに興味を持っています"
+  "interested_in_box": "%name%があなたの箱に興味を持っています"
   "jump_to_latest": "最新のメッセージへ移動"
   "max_characters": "最大2000文字。"
   "message_empty": "メッセージは空にできません。"
@@ -4759,6 +4762,20 @@ badges:
     "listing_sold_to_this_puzzler": "このパズルをこのパズラーに売却/交換しました。"
     "listing_sold_to_you": "このパズルはあなたに売却/交換されました。"
     "listing_removed": "この出品は出品者によって削除されました。"
+    "box":
+      "listing_reserved_for_you": "この箱はあなたに予約されました。"
+      "listing_reserved_for_this_puzzler": "この箱はこのパズラーに予約されました。"
+      "listing_reserved_for_someone_else": "この箱は他の人に予約されました。"
+      "listing_reserved": "この箱は予約されました。"
+      "listing_reservation_removed": "この箱の予約が解除され、再び利用可能になりました。"
+      "listing_sold_to_you": "この箱はあなたに売却/交換されました。"
+      "listing_sold_to_this_puzzler": "この箱をこのパズラーに売却/交換しました。"
+      "listing_sold_to_someone_else": "この箱は他の人に売却/交換されました。"
+      "listing_sold": "この箱は他の人に売却/交換されました。"
+      "preview":
+        "listing_reserved": "箱が予約されました"
+        "listing_reservation_removed": "箱が再び利用可能になりました"
+        "listing_sold": "箱が売却/交換されました"
     "preview":
       "listing_reservation_removed": "パズルが再び利用可能になりました"
       "listing_reserved": "パズルが予約されました"

@@ -278,6 +278,17 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   overflow-wrap: anywhere;
 }
 
+// In a list of small rows as small as the facts of one puzzle there
+.puzzle-rows-compact,
+.history-rows,
+.history-puzzle {
+  .offer-meta,
+  .offer-box-names {
+    font-size: .8125rem;
+    line-height: 1.5;
+  }
+}
+
 .offer-facts {
   display: flex;
   flex-wrap: wrap;

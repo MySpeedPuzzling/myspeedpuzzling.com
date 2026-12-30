@@ -1065,8 +1065,9 @@ SELECT * FROM (
         NULL::varchar AS merge_request_rejection_reason,
         -- Rating notification fields
         ssi.id AS sold_swapped_item_id,
-        puzzle.name AS rating_puzzle_name,
-        CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS rating_puzzle_image,
+        -- A whole box by its name; no picture, its first puzzle can be one that is kept secret
+        COALESCE(ssi.box_name, puzzle.name) AS rating_puzzle_name,
+        CASE WHEN ssi.box_name IS NOT NULL OR puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS rating_puzzle_image,
         CASE
             WHEN ssi.seller_id = notification.player_id THEN COALESCE(NULLIF(BTRIM(buyer.name), ''), '#' || UPPER(buyer.code))
             ELSE COALESCE(NULLIF(BTRIM(seller.name), ''), '#' || UPPER(seller.code))
@@ -1229,8 +1230,8 @@ SELECT * FROM (
         COALESCE(NULLIF(BTRIM(initiator.name), ''), '#' || UPPER(initiator.code)) AS conversation_initiator_name,
         initiator.avatar AS conversation_initiator_avatar,
         (conv.sell_swap_list_item_id IS NOT NULL) AS conversation_is_marketplace,
-        conv_puzzle.name AS conversation_puzzle_name,
-        CASE WHEN conv_puzzle.hide_image_until IS NOT NULL AND conv_puzzle.hide_image_until > :now::timestamp THEN NULL ELSE conv_puzzle.image END AS conversation_puzzle_image,
+        COALESCE(conv.box_name, conv_puzzle.name) AS conversation_puzzle_name,
+        CASE WHEN conv.box_name IS NOT NULL OR conv_puzzle.hide_image_until > :now::timestamp THEN NULL ELSE conv_puzzle.image END AS conversation_puzzle_image,
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Export;
 
+use SpeedPuzzling\Web\Results\Export\ExportableBox;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CollectionOrder;
@@ -227,10 +228,10 @@ readonly final class PuzzleLibraryExportBuilder
             ),
             new ExportSection(
                 name: 'sell_swap',
-                description: 'Your sell/swap list. Prices are in the currency your list uses today.',
-                columns: [...ExportableSellSwapItem::COLUMNS, ...self::PUZZLE_COLUMNS],
+                description: 'Your sell/swap list. Prices are in the currency your list uses today. With a box_name the offer and its price are for the whole box; box_puzzles are the puzzles in it, the row shows the first of them.',
+                columns: [...ExportableSellSwapItem::COLUMNS, ...self::PUZZLE_COLUMNS, ...ExportableBox::COLUMNS],
                 rows: array_map(
-                    static fn (ExportableSellSwapItem $item): array => [...$item->toColumns($currency), ...$puzzleColumns($item->puzzle)],
+                    static fn (ExportableSellSwapItem $item): array => [...$item->toColumns($currency), ...$puzzleColumns($item->puzzle), ...ExportableBox::toColumns($item->box)],
                     $sellSwap,
                 ),
             ),
@@ -245,19 +246,19 @@ readonly final class PuzzleLibraryExportBuilder
             ),
             new ExportSection(
                 name: 'sold_swapped',
-                description: 'Puzzles you sold, swapped or gave away. currency is the one your list had at the time; sales from before 26 December 2026 got the one you used that day, and it is empty when your list had none.',
-                columns: [...ExportableSoldSwappedItem::COLUMNS, ...self::PUZZLE_COLUMNS],
+                description: 'Puzzles you sold, swapped or gave away. currency is the one your list had at the time; sales from before 26 December 2026 got the one you used that day, and it is empty when your list had none. With a box_name the whole box went for that price.',
+                columns: [...ExportableSoldSwappedItem::COLUMNS, ...self::PUZZLE_COLUMNS, ...ExportableBox::COLUMNS],
                 rows: array_map(
-                    static fn (ExportableSoldSwappedItem $item): array => [...$item->toColumns(), ...$puzzleColumns($item->puzzle)],
+                    static fn (ExportableSoldSwappedItem $item): array => [...$item->toColumns(), ...$puzzleColumns($item->puzzle), ...ExportableBox::toColumns($item->box)],
                     $soldSwapped,
                 ),
             ),
             new ExportSection(
                 name: 'previously_owned',
-                description: 'Puzzles that left your home - sold, swapped or given away - with what they kept: the comment, the collections they were in, your own fields and how many photos. price, currency and buyer come from the sale (sold_swapped).',
-                columns: [...ExportablePreviouslyOwned::COLUMNS, ...self::PUZZLE_COLUMNS],
+                description: 'Puzzles that left your home - sold, swapped or given away - with what they kept: the comment, the collections they were in, your own fields and how many photos. price, currency and buyer come from the sale (sold_swapped); with a box_name they are for the whole box, and each of its puzzles has a row.',
+                columns: [...ExportablePreviouslyOwned::COLUMNS, ...self::PUZZLE_COLUMNS, ...ExportableBox::COLUMNS],
                 rows: array_map(
-                    static fn (ExportablePreviouslyOwned $item): array => [...$item->toColumns($systemCollectionName), ...$puzzleColumns($item->puzzle)],
+                    static fn (ExportablePreviouslyOwned $item): array => [...$item->toColumns($systemCollectionName), ...$puzzleColumns($item->puzzle), ...ExportableBox::toColumns($item->box)],
                     $previouslyOwned,
                 ),
                 customColumns: $previouslyOwnedFields->labels,

@@ -166,7 +166,9 @@ readonly final class ReportConversationHandler
             'Started: ' . $conversation->createdAt->format('Y-m-d'),
         ];
 
-        if ($conversation->puzzle !== null) {
+        if ($conversation->boxName !== null) {
+            $lines[] = 'About the box: ' . $conversation->boxName;
+        } elseif ($conversation->puzzle !== null) {
             $lines[] = sprintf('About the puzzle: %s (%d pieces)', $conversation->puzzle->name, $conversation->puzzle->piecesCount);
         }
 

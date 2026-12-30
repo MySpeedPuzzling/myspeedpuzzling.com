@@ -10,7 +10,8 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PendingRequestNotification;
 use SpeedPuzzling\Web\Results\UnreadMessageNotification;
 use SpeedPuzzling\Web\Results\UnreadMessageSummary;
-use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Services\Messaging\OffersInChats;
+use SpeedPuzzling\Web\Value\ChatOffer;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 readonly final class GetPlayersWithUnreadMessages
@@ -29,7 +30,7 @@ SQL;
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
-        private SecretPuzzleAccess $secretPuzzleAccess,
+        private OffersInChats $offersInChats,
     ) {
     }
 
@@ -186,6 +187,8 @@ SELECT
     COUNT(cm.id) as unread_count,
     pz.id as puzzle_id,
     pz.name as puzzle_name,
+    c.sell_swap_list_item_id as listing_id,
+    c.box_name,
     COALESCE(sli.player_id = :playerId, false) as listing_is_players,
     c.id as conversation_id
 FROM chat_message cm
@@ -213,8 +216,11 @@ SQL;
             ->fetchAllAssociative();
 
         // A puzzle a round has hidden since is not named to whoever may not see it; a listing's seller still reads theirs
-        $theirs = array_filter($rows, static fn (array $row): bool => $row['puzzle_id'] !== null && $row['listing_is_players'] === false);
-        $secret = $theirs === [] ? [] : $this->secretPuzzleAccess->hiddenFromPlayerAmong(array_filter(array_column($theirs, 'puzzle_id'), is_string(...)), $playerId);
+        $offers = array_map(static function (array $row): ChatOffer {
+            /** @var array{listing_id: null|string, puzzle_id: null|string, box_name: null|string, listing_is_players: bool} $row */
+            return new ChatOffer($row['listing_id'], $row['puzzle_id'], $row['box_name'], $row['listing_is_players']);
+        }, array_column($rows, null, 'conversation_id'));
+        $secret = $this->offersInChats->secretAmong($offers, $playerId);
 
         return array_map(static function (array $row) use ($secret): UnreadMessageSummary {
             /** @var array{
@@ -223,6 +229,7 @@ SQL;
              *     unread_count: int|string,
              *     puzzle_id: null|string,
              *     puzzle_name: null|string,
+             *     box_name: null|string,
              *     listing_is_players: bool,
              *     conversation_id: string,
              * } $row
@@ -232,7 +239,7 @@ SQL;
                 senderName: PlayerDisplayName::of($row['sender_name'], $row['sender_code']),
                 senderCode: $row['sender_code'],
                 unreadCount: (int) $row['unread_count'],
-                puzzleName: $row['listing_is_players'] === false && isset($secret[$row['puzzle_id'] ?? '']) ? null : $row['puzzle_name'],
+                puzzleName: isset($secret[$row['conversation_id']]) ? null : $row['box_name'] ?? $row['puzzle_name'],
                 conversationId: $row['conversation_id'],
             );
         }, $rows);

@@ -8,8 +8,12 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\EventOfferChoice;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\ListingType;
+use SpeedPuzzling\Web\Value\OfferedPuzzle;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
+use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
@@ -23,6 +27,8 @@ readonly final class GetEventOfferChoices
         private Connection $database,
         private ClockInterface $clock,
         private GetMarketplaceEvents $getMarketplaceEvents,
+        private GetOfferedBoxes $getOfferedBoxes,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
@@ -43,6 +49,8 @@ readonly final class GetEventOfferChoices
         $roundKeepsPicture = RoundPuzzleReveal::sqlCompetitionKeepsPictureJoin('p', ':competitionId', 'event_picture');
         $imageHidden = '(p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) OR event_picture.kept IS TRUE';
 
+        $namesOfBox = OfferedPuzzle::sqlSearchKeyOfBox('search_names', 'ssli.id', $this->secretPuzzlesOnLists->sqlFoundBy('offered'));
+
         $query = <<<SQL
 SELECT
     ssli.id AS item_id,
@@ -52,7 +60,8 @@ SELECT
     ssli.reserved,
     p.id AS puzzle_id,
     p.name AS puzzle_name,
-    p.search_names,
+    ssli.box_name,
+    CASE WHEN ssli.box_name IS NULL THEN p.search_names ELSE {$namesOfBox} END AS search_names,
     p.pieces_count,
     CASE WHEN {$imageHidden} THEN NULL ELSE p.image END AS image,
     CASE WHEN {$imageHidden} THEN NULL ELSE p.image_ratio END AS image_ratio,
@@ -91,7 +100,12 @@ SQL;
             ])
             ->fetchAllAssociative();
 
-        return array_map(static function (array $row): EventOfferChoice {
+        $boxes = $this->getOfferedBoxes->ofOffers(array_filter(
+            array_column(array_filter($rows, static fn (array $row): bool => $row['box_name'] !== null), 'item_id'),
+            is_string(...),
+        ), $competitionId);
+
+        return array_map(static function (array $row) use ($boxes): EventOfferChoice {
             /**
              * @var array{
              *     item_id: string,
@@ -101,6 +115,7 @@ SQL;
              *     reserved: bool,
              *     puzzle_id: string,
              *     puzzle_name: string,
+             *     box_name: null|string,
              *     search_names: null|string,
              *     pieces_count: int,
              *     image: null|string,
@@ -114,21 +129,24 @@ SQL;
             /** @var list<string> $alsoAt */
             $alsoAt = $row['also_at'] !== null ? json_decode($row['also_at'], true, flags: JSON_THROW_ON_ERROR) : [];
 
+            $box = $boxes[$row['item_id']] ?? null;
+
             return new EventOfferChoice(
                 itemId: $row['item_id'],
-                puzzleId: $row['puzzle_id'],
-                puzzleName: $row['puzzle_name'],
-                searchNames: $row['search_names'],
-                piecesCount: $row['pieces_count'],
-                manufacturerName: $row['manufacturer_name'],
-                image: $row['image'],
-                imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
+                puzzleId: $box === null ? $row['puzzle_id'] : null,
+                puzzleName: $box->name ?? $row['puzzle_name'],
+                searchNames: $box === null ? $row['search_names'] : $row['search_names'] . PuzzleSearchKeys::boxNames($box->name, new PuzzleNames()),
+                piecesCount: $box === null ? $row['pieces_count'] : null,
+                manufacturerName: $box === null ? $row['manufacturer_name'] : null,
+                image: $box === null ? $row['image'] : null,
+                imageRatio: $box === null && $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
                 listingType: ListingType::from($row['listing_type']),
                 price: $row['price'] !== null ? (float) $row['price'] : null,
                 condition: PuzzleCondition::from($row['condition']),
                 reserved: (bool) $row['reserved'],
                 bringing: (bool) $row['bringing'],
                 alsoAt: $alsoAt,
+                box: $box,
             );
         }, $rows);
     }

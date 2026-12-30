@@ -1533,6 +1533,8 @@ competition_referees:
     "remove_question": "Retirer la boîte %box% de votre liste vente/échange, avec tous ses puzzles ? Son prix, son état et ses photos disparaissent aussi. Les demandes en cours sont closes ; les personnes qui ont demandé ou écrit sont prévenues."
     "removed": "La boîte a été retirée de votre liste vente/échange."
     "available_again": "La boîte n'est plus réservée et est de nouveau disponible."
+    "whole_box": "la boîte entière %box%"
+    "whole_box_for": "%price% pour la boîte entière %box%"
     "sold":
       "remove": "Retirer aussi ses puzzles de ma collection"
       "remove_help": "Les commentaires, vos propres champs et les photos sont conservés dans Anciens puzzles (Mes données). Désactivez cette option si vous avez encore les puzzles."
@@ -4789,6 +4791,7 @@ competition_referees:
   "ignored_notice": "Cette demande de conversation a été ignorée."
   "ignored_status": "Ignoré"
   "interested_in_puzzle": "%name% est intéressé par votre puzzle"
+  "interested_in_box": "%name% est intéressé par votre boîte"
   "jump_to_latest": "Aller au message le plus récent"
   "max_characters": "Maximum 2000 caractères."
   "message_empty": "Le message ne peut pas être vide."
@@ -4840,6 +4843,20 @@ competition_referees:
     "listing_sold_to_this_puzzler": "Vous avez vendu/échangé ce puzzle à ce puzzler."
     "listing_sold_to_you": "Ce puzzle vous a été vendu/échangé."
     "listing_removed": "Cette annonce a été supprimée par le vendeur."
+    "box":
+      "listing_reserved_for_you": "Cette boîte a été réservée pour vous."
+      "listing_reserved_for_this_puzzler": "Cette boîte a été réservée pour ce puzzler."
+      "listing_reserved_for_someone_else": "Cette boîte a été réservée pour quelqu'un d'autre."
+      "listing_reserved": "Cette boîte a été réservée."
+      "listing_reservation_removed": "Cette boîte n'est plus réservée et est à nouveau disponible."
+      "listing_sold_to_you": "Cette boîte vous a été vendue/échangée."
+      "listing_sold_to_this_puzzler": "Vous avez vendu/échangé cette boîte à ce puzzler."
+      "listing_sold_to_someone_else": "Cette boîte a été vendue/échangée à quelqu'un d'autre."
+      "listing_sold": "Cette boîte a été vendue/échangée à quelqu'un d'autre."
+      "preview":
+        "listing_reserved": "La boîte a été réservée"
+        "listing_reservation_removed": "La boîte est à nouveau disponible"
+        "listing_sold": "La boîte a été vendue/échangée"
     "preview":
       "listing_reservation_removed": "Le puzzle est à nouveau disponible"
       "listing_reserved": "Le puzzle a été réservé"

@@ -48,4 +48,51 @@ SQL;
     )
 SQL;
     }
+
+    /**
+     * The puzzle a row about an offer or a sale describes: its own one, of a whole box the first that may be shown (null when
+     * none may) - the same one as GetOfferedBoxes and the public API. Needs the parameter `:now`.
+     *
+     * @param string $row the alias of `sell_swap_list_item` or `sold_swapped_item`
+     * @param 'sell_swap_list_item_box_puzzle'|'sold_swapped_item_box_puzzle' $others
+     */
+    public static function sqlDescribedBy(string $row, string $others): string
+    {
+        $owner = $others === 'sold_swapped_item_box_puzzle' ? 'sale_id' : 'listing_id';
+
+        return <<<SQL
+CASE WHEN {$row}.box_name IS NULL THEN {$row}.puzzle_id ELSE (
+        SELECT shown.id
+        FROM (
+            SELECT {$row}.puzzle_id, 0 AS position
+            UNION ALL
+            SELECT other_puzzle.puzzle_id, other_puzzle.position FROM {$others} other_puzzle WHERE other_puzzle.{$owner} = {$row}.id
+        ) inside
+        JOIN puzzle shown ON shown.id = inside.puzzle_id
+        WHERE COALESCE(GREATEST(shown.hide_until, shown.hide_image_until) <= :now::timestamp, true)
+        ORDER BY inside.position, shown.id
+        LIMIT 1
+    ) END
+SQL;
+    }
+
+    /**
+     * What a search field finds a whole box by: one stored key (`search_names`, `search_codes`) of all its puzzles.
+     *
+     * @param string $listingId the offer's id, a column
+     * @param string $foundBy SecretPuzzlesOnLists::sqlFoundBy('offered'): never by a hidden puzzle
+     */
+    public static function sqlSearchKeyOfBox(string $key, string $listingId, string $foundBy): string
+    {
+        $pairs = self::pairs();
+
+        return <<<SQL
+(
+        SELECT string_agg(in_box.{$key}, '' ORDER BY in_box.id)
+        FROM {$pairs} offered
+        JOIN puzzle in_box ON in_box.id = offered.puzzle_id
+        WHERE offered.listing_id = {$listingId}{$foundBy}
+    )
+SQL;
+    }
 }

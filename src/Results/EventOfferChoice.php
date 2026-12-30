@@ -19,11 +19,12 @@ readonly final class EventOfferChoice
      */
     public function __construct(
         public string $itemId,
-        public string $puzzleId,
+        // Null = a whole box: `puzzleName` is its name, the rest is in `box`
+        public null|string $puzzleId,
         public string $puzzleName,
         // The puzzle's stored search key: every name, folded
         public null|string $searchNames,
-        public int $piecesCount,
+        public null|int $piecesCount,
         public null|string $manufacturerName,
         public null|string $image,
         public null|float $imageRatio,
@@ -33,15 +34,19 @@ readonly final class EventOfferChoice
         public bool $reserved,
         public bool $bringing,
         public array $alsoAt,
+        public null|OfferedBox $box = null,
     ) {
     }
 
     /**
      * What the picker's search reads (event_offers_picker_controller.js): every name of the puzzle, its brand and its
-     * piece count, one per line, folded like the typed words (SearchText).
+     * piece count, one per line, folded like the typed words (SearchText). Of a box those of every puzzle it shows.
      */
     public function searchText(): string
     {
-        return ($this->searchNames ?? "\n") . SearchText::fold($this->manufacturerName ?? '') . "\n" . $this->piecesCount . "\n";
+        $brands = $this->box?->brands() ?? [$this->manufacturerName ?? ''];
+        $pieces = $this->box?->pieces() ?? [$this->piecesCount];
+
+        return ($this->searchNames ?? "\n") . implode('', array_map(static fn (string $brand): string => SearchText::fold($brand) . "\n", $brands)) . implode("\n", $pieces) . "\n";
     }
 }

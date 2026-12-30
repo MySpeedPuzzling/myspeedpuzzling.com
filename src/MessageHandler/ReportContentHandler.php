@@ -237,7 +237,8 @@ readonly final class ReportContentHandler
 
         return [$item->player, self::lines([
             'Seller' => self::playerLabel($item->player),
-            'Puzzle' => sprintf('%s (%d pieces)', $item->puzzle->name, $item->puzzle->piecesCount),
+            'Box' => $item->boxName,
+            'Puzzle' => $item->boxName !== null ? null : sprintf('%s (%d pieces)', $item->puzzle->name, $item->puzzle->piecesCount),
             'Listing' => sprintf('%s, %s, price %s', $item->listingType->value, $item->condition->value, $item->price ?? '-'),
             'Comment' => $item->comment,
         ])];

@@ -16,7 +16,8 @@ use SpeedPuzzling\Web\Value\ListingType;
 readonly final class ChatPuzzle
 {
     public function __construct(
-        public string $puzzleId,
+        // Null = a whole box: `name` is its name, and nothing of its first puzzle is here
+        public null|string $puzzleId,
         public string $name,
         public null|int $piecesCount,
         public null|string $brand,
@@ -25,16 +26,38 @@ readonly final class ChatPuzzle
         // What the listing asks for now; none once it was sold or removed. Written by the template, in the reader's language
         public null|float $price,
         public null|string $currency,
+        public null|OfferedBox $box = null,
     ) {
     }
 
-    public static function fromPuzzle(null|Puzzle $puzzle, null|SellSwapListItem $listing, DateTimeImmutable $now): null|self
+    public static function ofBox(OfferedBox $box, null|float $price, null|string $currency): self
     {
+        return new self(
+            puzzleId: null,
+            name: $box->name,
+            piecesCount: null,
+            brand: null,
+            image: null,
+            imageRatio: null,
+            price: $price,
+            currency: $currency,
+            box: $box,
+        );
+    }
+
+    public static function fromPuzzle(null|Puzzle $puzzle, null|SellSwapListItem $listing, DateTimeImmutable $now, null|OfferedBox $box = null): null|self
+    {
+        $settings = $listing?->player->sellSwapListSettings;
+        $price = self::price($listing?->listingType->value, $listing?->price);
+        $currency = $settings->customCurrency ?? ($settings?->currency !== 'custom' ? $settings?->currency : null);
+
+        if ($box !== null) {
+            return self::ofBox($box, $price, $currency);
+        }
+
         if ($puzzle === null || $puzzle->isImageHiddenAt($now)) {
             return null;
         }
-
-        $settings = $listing?->player->sellSwapListSettings;
 
         return new self(
             puzzleId: $puzzle->id->toString(),
@@ -43,8 +66,8 @@ readonly final class ChatPuzzle
             brand: $puzzle->manufacturer?->name,
             image: $puzzle->image,
             imageRatio: $puzzle->imageRatio,
-            price: self::price($listing?->listingType->value, $listing?->price),
-            currency: $settings->customCurrency ?? ($settings?->currency !== 'custom' ? $settings?->currency : null),
+            price: $price,
+            currency: $currency,
         );
     }
 

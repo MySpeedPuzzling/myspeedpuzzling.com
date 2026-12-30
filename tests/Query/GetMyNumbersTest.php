@@ -84,9 +84,9 @@ final class GetMyNumbersTest extends WebTestCase
         self::assertSame(1, $this->numbers($clock)?->thisMonth);
 
         $this->database->executeStatement("UPDATE player SET timezone = 'Pacific/Auckland' WHERE id = :id", ['id' => $this->player->id->toString()]);
-        self::assertSame(1, $this->numbers($clock)->thisMonth);
+        self::assertSame(1, $this->numbers($clock)?->thisMonth);
         $this->solve('2026-11-01');
-        self::assertSame(2, $this->numbers($clock)->thisMonth);
+        self::assertSame(2, $this->numbers($clock)?->thisMonth);
     }
 
     /** The rating; without one this year, in January last year - and nothing rather than a second zero */
@@ -109,7 +109,7 @@ final class GetMyNumbersTest extends WebTestCase
         $entityManager->persist(new PlayerElo(Uuid::uuid7(), $this->player, 500, TestClock::now(), 1741.6));
         $entityManager->flush();
         self::assertSame('rating', $this->numbers()?->third());
-        self::assertSame(1742, $this->numbers()->rating);
+        self::assertSame(1742, $this->numbers()?->rating);
 
         // Who left the rankings sees no rating, as in the apps' widget
         $this->database->executeStatement('UPDATE player SET ranking_opted_out = true WHERE id = :id', ['id' => $this->player->id->toString()]);

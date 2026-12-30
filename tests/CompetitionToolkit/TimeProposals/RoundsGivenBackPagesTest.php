@@ -28,8 +28,9 @@ final class RoundsGivenBackPagesTest extends WebTestCase
     private const string GIVES_BACK = 'You give back your round still ahead: Group B.';
     private const string AGAIN = ' You can choose rounds again under the new name while registration is open.';
     private const string AGAIN_IF_FREE = ' You can choose rounds again under the new name while registration is open and there is a free spot.';
+    private const string ONLY_THE_ORGANISER = ' You can\'t choose them again yourself, only the organiser can put you back.';
     private const string CHANGED = 'Your rounds have changed since you opened the page.';
-    private const string REFEREE = ' Final is running: after this the referee enters your time.';
+    private const string REFEREE = ' Final is running: if you change now, the referee enters your time.';
 
     private KernelBrowser $browser;
 
@@ -52,6 +53,8 @@ final class RoundsGivenBackPagesTest extends WebTestCase
         self::assertSame(self::GIVES_BACK . self::AGAIN . self::REFEREE, $this->said(self::COMPETITOR_PAGE));
         // The link proves who they are: their time still counts
         self::assertSame(self::GIVES_BACK . self::AGAIN, $this->said(self::CLAIM_LINK));
+
+        self::assertCount(1, $this->browser->getCrawler()->filter('[data-claim-stay]'), 'and a way out that changes nothing');
 
         // The organiser decides first - by the link nobody does
         self::db()->executeStatement("UPDATE competition SET participant_claims = 'approval' WHERE id = ?", [Cup::COMPETITION_RESULTS_CUP]);
@@ -82,14 +85,21 @@ final class RoundsGivenBackPagesTest extends WebTestCase
     {
         self::roundsAreChosen();
 
+        self::assertCount(1, $this->form($this->browser->request('GET', self::CLAIM_LINK))->filter('.notice.is-info'));
+
         // Full, and theirs goes to somebody else
         self::db()->update('competition_round', ['registration_capacity' => 1], ['id' => Cup::ROUND_GROUP_B]);
         self::assertSame(self::GIVES_BACK . self::AGAIN_IF_FREE, $this->said(self::CLAIM_LINK));
 
         // The organiser puts people into rounds, or the registration is over
         self::db()->executeStatement('UPDATE competition SET registration_by_round = false WHERE id = ?', [Cup::COMPETITION_RESULTS_CUP]);
-        self::assertSame(self::GIVES_BACK, $this->said(self::CLAIM_LINK));
+        self::assertSame(self::GIVES_BACK . self::ONLY_THE_ORGANISER, $this->said(self::CLAIM_LINK));
         self::db()->executeStatement('UPDATE competition SET registration_by_round = true, registration_closes_at = ? WHERE id = ?', [TestClock::now()->modify('-1 hour')->format('Y-m-d H:i:s'), Cup::COMPETITION_RESULTS_CUP]);
+        self::assertSame(self::GIVES_BACK . self::ONLY_THE_ORGANISER, $this->said(self::CLAIM_LINK));
+        self::assertCount(1, $this->form($this->browser->request('GET', self::CLAIM_LINK))->filter('.notice.is-waiting'), 'orange: it may be gone for good');
+
+        // Not open yet: they cannot choose now, and will
+        self::db()->executeStatement('UPDATE competition SET registration_opens_at = ?, registration_closes_at = NULL WHERE id = ?', [TestClock::now()->modify('+1 hour')->format('Y-m-d H:i:s'), Cup::COMPETITION_RESULTS_CUP]);
         self::assertSame(self::GIVES_BACK, $this->said(self::CLAIM_LINK));
     }
 

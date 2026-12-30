@@ -19783,6 +19783,7 @@ participant_claim_link:
         other_paid: "Tvoje zaplacená registrace jako %other% bude uvolněna."
         release_paid_confirm: "Ano, uvolnit mou zaplacenou registraci, jakmile organizátor potvrdí, že toto jméno je moje"
         switch: "Přepnout na %name%"
+        stay: "Zůstat jako %name%"
     flash:
         linked: "Propojeno – toto jméno na seznamu účastníků jsi teď ty."
         already_yours: "Toto jméno už je propojené s tebou."
@@ -19844,7 +19845,8 @@ participant_linking:
         others_keep_theirs: "Kdo hraje s tebou, o místo nepřijde."
         choose_again: "Pod novým jménem si můžeš kola znovu vybrat, dokud je registrace otevřená."
         choose_again_if_free: "Pod novým jménem si můžeš kola znovu vybrat, dokud je registrace otevřená a je volné místo."
-        referee_enters: "{1}%rounds% právě běží: tvůj čas pak zapíše rozhodčí.|]1,Inf[%rounds% právě běží: tvoje časy pak zapíše rozhodčí."
+        only_the_organiser: "Znovu si je už nevybereš, vrátit tě do nich může jen pořadatel."
+        referee_enters: "{1}%rounds% právě běží: když teď změníš jméno, zapíše tvůj čas rozhodčí.|]1,Inf[%rounds% právě běží: když teď změníš jméno, zapíše tvoje časy rozhodčí."
     flash:
         rounds_changed: "Od otevření stránky se tvoje kola změnila. Podívej se, co vracíš, a potvrď to znovu."
         requested: "Odesláno – organizátor to potvrdí."

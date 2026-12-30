@@ -20037,6 +20037,7 @@ participant_claim_link:
         other_paid: "Your paid registration as %other% will be let go of."
         release_paid_confirm: "Yes, let go of my paid registration once the organiser confirms this name is mine"
         switch: "Switch to %name%"
+        stay: "Stay %name%"
     flash:
         linked: "Linked - this name on the participant list is you now."
         already_yours: "You are linked to this name already."
@@ -20099,7 +20100,8 @@ participant_linking:
         others_keep_theirs: "Whoever you play with keeps their spot."
         choose_again: "You can choose rounds again under the new name while registration is open."
         choose_again_if_free: "You can choose rounds again under the new name while registration is open and there is a free spot."
-        referee_enters: "{1}%rounds% is running: after this the referee enters your time.|]1,Inf[%rounds% are running: after this the referee enters your times."
+        only_the_organiser: "You can't choose them again yourself, only the organiser can put you back."
+        referee_enters: "{1}%rounds% is running: if you change now, the referee enters your time.|]1,Inf[%rounds% are running: if you change now, the referee enters your times."
     flash:
         rounds_changed: "Your rounds have changed since you opened the page. Check what you give back, then confirm again."
         requested: "Sent - the organiser will confirm it."

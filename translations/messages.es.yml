@@ -19787,6 +19787,7 @@ participant_claim_link:
         other_paid: "Se liberará tu inscripción pagada como %other%."
         release_paid_confirm: "Sí, liberar mi inscripción pagada cuando el organizador confirme que este nombre es mío"
         switch: "Cambiar a %name%"
+        stay: "Seguir como %name%"
     flash:
         linked: "Vinculado: este nombre de la lista de participantes ahora eres tú."
         already_yours: "Ya estás vinculado a este nombre."
@@ -19848,7 +19849,8 @@ participant_linking:
         others_keep_theirs: "Quien juega contigo conserva su plaza."
         choose_again: "Puedes volver a elegir rondas con el nuevo nombre mientras la inscripción esté abierta."
         choose_again_if_free: "Puedes volver a elegir rondas con el nuevo nombre mientras la inscripción esté abierta y haya una plaza libre."
-        referee_enters: "{1}%rounds% está en marcha: después de esto, el árbitro anota tu tiempo.|]1,Inf[%rounds% están en marcha: después de esto, el árbitro anota tus tiempos."
+        only_the_organiser: "No puedes volver a elegirlas por tu cuenta, solo el organizador puede apuntarte de nuevo."
+        referee_enters: "{1}%rounds% está en marcha: si cambias ahora, el árbitro anota tu tiempo.|]1,Inf[%rounds% están en marcha: si cambias ahora, el árbitro anota tus tiempos."
     flash:
         rounds_changed: "Tus rondas han cambiado desde que abriste la página. Revisa lo que devuelves y confirma de nuevo."
         requested: "Enviado: el organizador lo confirmará."

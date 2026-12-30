@@ -319,12 +319,19 @@ and the handlers read it):
 - All of it under the event's lock: a judge who confirms in that second confirms the entry that moved.
 - **Online events are as before** (until 28 February 2027, `docs/TODO.md`).
 
-**Said before they do it**, in the form of all four places (`Component\RoundsGivenBack`, inside the form, before its button):
-"You give back your rounds still ahead: …", with "Once the organiser confirms, …" where the organiser decides; "Whoever you play with
-keeps their spot." for a pair or team. "You can choose rounds again under the new name while registration is open." only where it is true:
-the event lets people choose, registration is open, every one of these rounds is on offer; with "and there is a free spot" when
-one is full or somebody waits for it. "Final is running: after this the referee enters your time." because a name picked
-while the clock runs sends no times (`TimeProposalOwnership`); not for the claim link, which proves who they are.
+**Said before they do it**, in the form of all four places (`Component\RoundsGivenBack`, inside the form, before its button). What
+they lose is the title, so it is seen without reading the rest: "You give back your rounds still ahead: …", with "Once the
+organiser confirms, …" where the organiser decides. Then in short paragraphs:
+
+- "Whoever you play with keeps their spot." for a pair or team.
+- Whether they can have the rounds again, only what is true now. The event lets people choose, registration is open and every one of
+  these rounds is on offer: "You can choose rounds again under the new name while registration is open.", with "and there is a free
+  spot" when one is full or somebody waits for it. Else "You can't choose them again yourself, only the organiser can put you back."
+  These last two may cost the spot for good, so the notice is orange. Before the registration opens nothing is said.
+- "Final is running: if you change now, the referee enters your time." because a name picked while the clock runs sends no times
+  (`TimeProposalOwnership`); the title when it is all there is to say. Not for the claim link, which proves who they are.
+
+The claim link has a quiet way out too, "Stay …" with the name they have, to the event's page.
 
 The form sends back the rounds it named (`ToldRounds`). Others by now: nothing happens, and the page comes back with what is given back now.
 

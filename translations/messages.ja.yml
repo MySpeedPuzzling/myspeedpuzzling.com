@@ -19776,6 +19776,7 @@ participant_claim_link:
         other_paid: "%other% としての支払い済みの登録は手放されます。"
         release_paid_confirm: "はい、この名前が私のものだと主催者が確認したら、支払い済みの登録を手放します"
         switch: "%name% に切り替える"
+        stay: "%name% のままにする"
     flash:
         linked: "連携しました。参加者リストのこの名前があなたになりました。"
         already_yours: "この名前とはすでに連携しています。"
@@ -19837,7 +19838,8 @@ participant_linking:
         others_keep_theirs: "一緒にプレイする人の枠はそのまま残ります。"
         choose_again: "登録の受付中は、新しい名前でもう一度ラウンドを選べます。"
         choose_again_if_free: "登録の受付中で空きがあれば、新しい名前でもう一度ラウンドを選べます。"
-        referee_enters: "{1}%rounds%は進行中です。この後は審判がタイムを入力します。|]1,Inf[%rounds%は進行中です。この後は審判がタイムを入力します。"
+        only_the_organiser: "自分でもう一度選ぶことはできません。戻せるのは主催者だけです。"
+        referee_enters: "{1}%rounds%は進行中です。今切り替えると、審判がタイムを入力します。|]1,Inf[%rounds%は進行中です。今切り替えると、審判がタイムを入力します。"
     flash:
         rounds_changed: "ページを開いた後にラウンドが変わりました。返す内容を確認して、もう一度確定してください。"
         requested: "送信しました。主催者が確認します。"

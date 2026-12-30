@@ -30,6 +30,10 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 #[AsTwigComponent]
 final class RoundsGivenBack
 {
+    private const string AGAIN = 'choose_again';
+    private const string AGAIN_IF_FREE = 'choose_again_if_free';
+    private const string ONLY_THE_ORGANISER = 'only_the_organiser';
+
     public string $competitionId = '';
 
     /** The personal link proves who they are: connected at once whatever the event's rule, and their times still count */
@@ -41,6 +45,10 @@ final class RoundsGivenBack
     private null|RoundsUnderAnotherName $rounds = null;
 
     private null|bool $isConfirmedFirst = null;
+
+    private null|string $again = null;
+
+    private bool $isAgainKnown = false;
 
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -59,62 +67,92 @@ final class RoundsGivenBack
         return implode(',', $this->rounds()->givenBackRoundIds());
     }
 
-    /**
-     * @return list<string>
-     */
-    public function getSentences(): array
+    /** What they lose, or that the referee enters their time; null = nothing becomes of their rounds */
+    public function getTitle(): null|string
     {
-        $rounds = $this->rounds();
-        $sentences = [];
+        $givenBack = $this->rounds()->givenBack;
 
-        if ($rounds->givenBack !== []) {
-            $sentences[] = $this->translator->trans($this->isConfirmedFirst() ? 'participant_linking.rounds.gives_back_once_confirmed' : 'participant_linking.rounds.gives_back', [
-                '%count%' => count($rounds->givenBack),
-                '%rounds%' => $this->names($rounds->givenBack),
-            ]);
-
-            if ($rounds->othersKeepTheirSpot()) {
-                $sentences[] = $this->translator->trans('participant_linking.rounds.others_keep_theirs');
-            }
-
-            $again = $this->choosingAgain($rounds);
-
-            if ($again !== null) {
-                $sentences[] = $this->translator->trans($again);
-            }
+        if ($givenBack === []) {
+            return $this->running();
         }
 
-        $running = $rounds->leftToTheReferee();
-
-        if ($running !== [] && $this->byLink === false && $this->isConfirmedFirst() === false) {
-            $sentences[] = $this->translator->trans('participant_linking.rounds.referee_enters', ['%count%' => count($running), '%rounds%' => $this->names($running)]);
-        }
-
-        return $sentences;
+        return $this->translator->trans($this->isConfirmedFirst() ? 'participant_linking.rounds.gives_back_once_confirmed' : 'participant_linking.rounds.gives_back', [
+            '%count%' => count($givenBack),
+            '%rounds%' => $this->names($givenBack),
+        ]);
     }
 
     /**
-     * Said only where it is true: they choose their rounds themselves here, now, and every one of these is on offer
+     * @return list<string>
      */
-    private function choosingAgain(RoundsUnderAnotherName $rounds): null|string
+    public function getParagraphs(): array
+    {
+        $rounds = $this->rounds();
+
+        if ($rounds->givenBack === []) {
+            return [];
+        }
+
+        $others = $rounds->othersKeepTheirSpot() ? 'participant_linking.rounds.others_keep_theirs' : null;
+        $again = $this->choosingAgain();
+        $after = implode(' ', array_map(fn (string $key): string => $this->translator->trans($key), array_filter([$others, $again !== null ? 'participant_linking.rounds.' . $again : null])));
+
+        return array_values(array_filter([$after, $this->running()]));
+    }
+
+    /** The spot may be gone for good */
+    public function isAtRisk(): bool
+    {
+        return $this->rounds()->givenBack !== [] && in_array($this->choosingAgain(), [self::ONLY_THE_ORGANISER, self::AGAIN_IF_FREE], true);
+    }
+
+    private function running(): null|string
+    {
+        $running = $this->rounds()->leftToTheReferee();
+
+        return $running !== [] && $this->byLink === false && $this->isConfirmedFirst() === false
+            ? $this->translator->trans('participant_linking.rounds.referee_enters', ['%count%' => count($running), '%rounds%' => $this->names($running)])
+            : null;
+    }
+
+    /**
+     * Whether they can have these rounds again: only what is true now. Before the registration opens nothing is said - they
+     * cannot choose yet, and will
+     */
+    private function choosingAgain(): null|string
+    {
+        if ($this->isAgainKnown === false) {
+            $this->again = $this->readChoosingAgain();
+            $this->isAgainKnown = true;
+        }
+
+        return $this->again;
+    }
+
+    private function readChoosingAgain(): null|string
     {
         $competition = $this->competitionRepository->get($this->competitionId);
-
         // Publicly visible: nobody takes over a name elsewhere
-        if ($competition->takesRegistrationsByRound() === false || $competition->registrationAvailability($this->clock->now(), true) !== RegistrationAvailability::Open) {
-            return null;
+        $availability = $competition->registrationAvailability($this->clock->now(), true);
+
+        if ($competition->takesRegistrationsByRound() === false) {
+            return self::ONLY_THE_ORGANISER;
+        }
+
+        if ($availability !== RegistrationAvailability::Open) {
+            return $availability === RegistrationAvailability::NotYetOpen ? null : self::ONLY_THE_ORGANISER;
         }
 
         $all = $this->getRegistrationRounds->ofCompetition($this->competitionId);
-        $named = array_map(static fn (RoundUnderAnotherName $round): null|RegistrationRound => $all[$round->roundId] ?? null, $rounds->givenBack);
+        $named = array_map(static fn (RoundUnderAnotherName $round): null|RegistrationRound => $all[$round->roundId] ?? null, $this->rounds()->givenBack);
 
         if (array_any($named, static fn (null|RegistrationRound $round): bool => $round === null || $round->isOffered() === false)) {
-            return null;
+            return self::ONLY_THE_ORGANISER;
         }
 
         return array_any($named, static fn (null|RegistrationRound $round): bool => $round !== null && ($round->isFull() || $round->waiting > 0))
-            ? 'participant_linking.rounds.choose_again_if_free'
-            : 'participant_linking.rounds.choose_again';
+            ? self::AGAIN_IF_FREE
+            : self::AGAIN;
     }
 
     private function isConfirmedFirst(): bool

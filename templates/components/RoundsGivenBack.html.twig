@@ -2,8 +2,12 @@
     What becomes of the viewer's rounds when they take over another name of the event - inside the form that does it, before
     its button (participant-linking.md "Rounds when somebody takes over another name"). Nothing to see for whoever has none.
 #}
-{% set sentences = this.sentences %}
-{% if sentences is not empty %}
-    <div class="mb-3" role="status" data-rounds-given-back>{{ include('_notice.html.twig', {kind: 'info', inside: true, text: sentences|join(' ')}, with_context = false) }}</div>
+{% set title = this.title %}
+{% if title is not null %}
+    <div class="mb-3" role="status" data-rounds-given-back>
+        {% embed '_notice.html.twig' with {kind: this.isAtRisk ? 'waiting' : 'info', inside: true, title: title, paragraphs: this.paragraphs} only %}
+            {% block body %}{% for paragraph in paragraphs %}<p>{{ paragraph }}</p> {% endfor %}{% endblock %}
+        {% endembed %}
+    </div>
 {% endif %}
 <input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Value\\ToldRounds::FIELD') }}" value="{{ this.told }}">

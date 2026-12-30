@@ -52,7 +52,17 @@ readonly final class OtherProposal
             }
 
             if ($request->hasImageChange() && $other->proposedImage !== null) {
-                $others['Image'][] = new self($other->id, $other->submittedAt, $who, [], $other->proposedImage);
+                $others['Image'][] = new self(
+                    $other->id,
+                    $other->submittedAt,
+                    $who . match (true) {
+                        $other->proposesBoxPicture() === $request->proposesBoxPicture() => '',
+                        $other->proposesBoxPicture() => ' as the box picture',
+                        default => ' as the main picture',
+                    },
+                    [],
+                    $other->proposedImage,
+                );
             }
         }
 

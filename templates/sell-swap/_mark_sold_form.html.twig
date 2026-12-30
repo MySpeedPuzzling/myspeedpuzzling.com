@@ -14,21 +14,26 @@
 <input type="hidden" name="collection_id" value="{{ collection_id|default('') }}">
 
 {# What the sale does at home (docs/features/collections/home-collection/README.md "Selling and swapping"):
-   owned_copies = the most copies over the seller's items of the puzzle (0 = none) #}
-{% set owned_copies = owned_copies|default(0) %}
+   owned_copies = the most copies over the seller's items of the puzzle, of a whole box of each puzzle they own; [] = none.
+   A box never says how many puzzles it means: one of them can be hidden #}
+{% set owned_copies = owned_copies|default([]) %}
+{% set of_box = box|default(null) is not null %}
+{% set most_copies = owned_copies is empty ? 0 : max(owned_copies) %}
 <div class="mb-3">
     {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'previously_owned.dialog.leaves_list'|trans}, with_context = false) }}
 </div>
 
-{% if owned_copies > 1 %}
+{# Of a box with both kinds the switch speaks for all of it #}
+{% if most_copies > 1 and not (of_box and 1 in owned_copies) %}
     <div class="sold-at-home mb-3" data-testid="sold-copies-line">
         <i class="bi bi-layers" aria-hidden="true"></i>
         <div>
-            <div class="fw-medium">{{ 'previously_owned.dialog.copies'|trans({'%count%': owned_copies - 1, '%owned%': owned_copies}) }}</div>
+            <div class="fw-medium">{{ of_box ? 'puzzle_box.offer.sold.copies'|trans : 'previously_owned.dialog.copies'|trans({'%count%': most_copies - 1, '%owned%': most_copies}) }}</div>
             <div class="fs-sm text-muted">{{ 'previously_owned.dialog.copies_help'|trans }}</div>
         </div>
     </div>
-{% elseif owned_copies == 1 %}
+{% endif %}
+{% if 1 in owned_copies %}
     <div class="sold-at-home mb-3">
         {# Unticked sends "0" (the hidden input), ticked sends "1" after it #}
         <input type="hidden" name="remove_from_collection" value="0">
@@ -36,15 +41,15 @@
             kind: 'switch',
             id: 'sold-remove-' ~ item_id,
             name: 'remove_from_collection',
-            checked: true,
-            words: 'previously_owned.dialog.remove'|trans,
-            help: 'previously_owned.dialog.remove_help'|trans,
+            checked: not keeps|default(false),
+            words: (of_box ? 'puzzle_box.offer.sold.remove' : 'previously_owned.dialog.remove')|trans,
+            help: (of_box ? 'puzzle_box.offer.sold.remove_help' ~ (most_copies > 1 ? '_more') : 'previously_owned.dialog.remove_help')|trans,
             input_attributes: {'data-testid': 'sold-remove-switch'},
         }, with_context: false) }}
     </div>
 {% endif %}
 
-{% if asks_how|default(false) and owned_copies > 0 %}
+{% if asks_how|default(false) and owned_copies is not empty %}
     <fieldset class="field" data-testid="sold-how">
         {{ include('form/_label.html.twig', {tag: 'legend', words: 'previously_owned.dialog.how'|trans}, with_context: false) }}
         <div class="d-flex flex-wrap gap-4">
@@ -54,7 +59,7 @@
                     id: 'sold-how-' ~ how ~ '-' ~ item_id,
                     name: 'how',
                     value: how,
-                    checked: loop.first,
+                    checked: how == (how_chosen|default('sold')),
                     words: ('previously_owned.how.' ~ how)|trans,
                 }, with_context: false) }}
             {% endfor %}
@@ -73,6 +78,7 @@
                 id: 'sold-list-' ~ item_id,
                 name: 'sold_list',
                 value: sold_list_id,
+                checked: sold_list_chosen|default('') == sold_list_id,
                 words: 'collections.sold.add_to'|trans({'%collection%': sold_lists[sold_list_id]}),
                 label_class: 'text-break',
                 input_attributes: {'data-testid': 'sold-list-switch'},
@@ -83,7 +89,7 @@
                 <select class="form-select" id="sold-list-{{ item_id }}" name="sold_list">
                     <option value="">{{ 'collections.sold.no_list'|trans }}</option>
                     {% for id, name in sold_lists %}
-                        <option value="{{ id }}">{{ name }}</option>
+                        <option value="{{ id }}"{{ sold_list_chosen|default('') == id ? ' selected' }}>{{ name }}</option>
                     {% endfor %}
                 </select>
             </div>

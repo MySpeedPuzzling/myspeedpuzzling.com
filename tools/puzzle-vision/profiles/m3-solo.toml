@@ -141,10 +141,13 @@ tags = "1.0.0+fusion@tax1.0.0"
 crop_trust = "1.1.0+logit8-wholeflat"
 
 [daily]
-# new / stale images (~60 a day: ~20 min with the model loads, describe ~11 of them), new finished photos, then derive;
+# new / stale images (200-350 a night in December 2026, describe ~15 s each), new finished photos, then derive;
 # crop proposals off until Jan says the moderators' queue may get them (2026-11-04) - 50 a night once he does
 phases = ["artwork", "embed", "apple", "features", "cpu", "describe"]
 derive = true
+# of the 6-hour window: pictures until 04:30 at the latest, then finished photos + derive (1.8-3.3 h measured in
+# December 2026), then the unfinished pictures again until 07:30 - Jan works on this machine by day
+derive_reserve_hours = 3
 propose_crops = 0
 
 [launchd]

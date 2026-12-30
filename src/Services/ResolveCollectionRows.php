@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services;
 
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
+use SpeedPuzzling\Web\Query\GetOrganizationLoanHistory;
 use SpeedPuzzling\Web\Query\GetPlayerPuzzleTimes;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
@@ -33,6 +34,7 @@ readonly final class ResolveCollectionRows
         private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         private GetPlayerPuzzleTimes $getPlayerPuzzleTimes,
         private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
+        private GetOrganizationLoanHistory $getOrganizationLoanHistory,
         private CollectionAccess $collectionAccess,
         private CollectionOwnerSolves $collectionOwnerSolves,
         private ResolveCollectionDisplay $resolveCollectionDisplay,
@@ -84,6 +86,7 @@ readonly final class ResolveCollectionRows
                 ? ($this->getPlayerPuzzleTimes->forPuzzles($owner->playerId, $puzzleIds) ?: null)
                 : null,
             clubLent: $organizationId !== null && $asksClub ? $this->getOrganizationCollectionLoans->lentOut($organizationId) : [],
+            clubTimes: $organizationId !== null && $looksAfter ? $this->getOrganizationLoanHistory->times($organizationId, self::librarianId($opened, $isTeam)) : [],
         );
     }
 
@@ -145,6 +148,7 @@ readonly final class ResolveCollectionRows
             'wishlist_availability' => $facts->wishlistAvailability,
             'club_loans' => $facts->clubLoans,
             'club_lent' => $facts->clubLent,
+            'club_times' => $facts->clubTimes,
             // "My times" tells it already when it is on
             'practice_times' => $display->mode->showsTimes() ? null : $facts->practiceTimes,
             // "Ask to borrow" on a favorite's cards

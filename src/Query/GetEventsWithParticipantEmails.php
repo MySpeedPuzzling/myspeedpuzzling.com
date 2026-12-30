@@ -38,6 +38,12 @@ WHERE COALESCE(c.date_to, c.date_from) IS NOT NULL
     AND (
         EXISTS (SELECT 1 FROM competition_participant cp WHERE cp.competition_id = c.id AND (cp.email IS NOT NULL OR cp.phone IS NOT NULL))
         OR EXISTS (SELECT 1 FROM guest_registration gr WHERE gr.competition_id = c.id)
+        OR (c.registration_has_own_questions AND EXISTS (
+            SELECT 1
+            FROM competition_registration_question question
+            INNER JOIN competition_registration_answer answer ON answer.question_id = question.id
+            WHERE question.competition_id = c.id
+        ))
     )
 ORDER BY c.id
 SQL,

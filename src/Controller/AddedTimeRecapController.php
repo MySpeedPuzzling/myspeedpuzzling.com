@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Query\GetSolvingTimePrediction;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Query\HasUsedAppSince;
+use SpeedPuzzling\Web\Query\HasVerifiedEmail;
 use SpeedPuzzling\Web\Repository\ResultAutoRemovalRepository;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
@@ -30,6 +31,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerSkillCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapGroupPredictionCards;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapPredictionCards;
+use SpeedPuzzling\Web\Services\Recap\RecapBarcodeHint;
 use SpeedPuzzling\Web\Services\Recap\RecapHeroBuilder;
 use SpeedPuzzling\Web\Services\Recap\RecapTriesBuilder;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
@@ -48,8 +50,8 @@ final class AddedTimeRecapController extends AbstractController
     /** The apps ask for a store rating only after this many results (docs/features/mobile-apps/review-prompt.md) */
     private const int REVIEW_PROMPT_RESULTS = 5;
 
-    /** … and only once the player has used this app for this long (Jan 2026-12-15: not new users, they get used to it first) */
-    private const string REVIEW_PROMPT_APP_AGE = '-28 days';
+    /** … and only once the player has used this app for this long (Jan 2026-12-29: a week or more, new users get used to it first) */
+    private const string REVIEW_PROMPT_APP_AGE = '-14 days';
 
     public function __construct(
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
@@ -71,8 +73,10 @@ final class AddedTimeRecapController extends AbstractController
         readonly private PlatformDetector $platformDetector,
         readonly private CountPlayerSolves $countPlayerSolves,
         readonly private HasUsedAppSince $hasUsedAppSince,
+        readonly private HasVerifiedEmail $hasVerifiedEmail,
         readonly private RecapHeroBuilder $recapHeroBuilder,
         readonly private AddFormSameBox $addFormSameBox,
+        readonly private RecapBarcodeHint $recapBarcodeHint,
         #[Autowire(param: 'resultPhotos')]
         readonly private bool $resultPhotos,
     ) {
@@ -218,19 +222,26 @@ final class AddedTimeRecapController extends AbstractController
         $hero = $this->recapHeroBuilder->build($solvingPuzzle, $ranking, $puzzleHistory, $viewerTookPart, $isNewcomer);
         $solvedOn = $solvingPuzzle->finishedAt ?? $solvingPuzzle->trackedAt;
 
-        // The store's own rating window in the apps: the solver, right after a save, with enough results, after weeks with
-        // the app - never depending on how the result went. The phone decides the rest
-        // (docs/features/mobile-apps/review-prompt.md)
+        // "Add the next puzzle" (docs/features/multi-box/README.md)
+        $boxAsksForNext = $viewerIsOwner && $this->addFormSameBox->asksForNext($request, $solvingPuzzle->puzzleId);
+
+        // The store's own rating window in the apps: the solver with a verified e-mail, right after a save, with enough
+        // results, after a while with the app, and not while the page asks something itself - never depending on how the
+        // result went. The phone decides the rest (docs/features/mobile-apps/review-prompt.md)
         $askForReview = $celebrate
             && $viewerIsOwner
+            && $duplicates === []
+            && !$boxAsksForNext
             && $this->platformDetector->hasBridgeComponent('review-prompt')
             && $this->hasUsedAppSince->check($viewer->playerId, $this->platformDetector->detect(), $this->clock->now()->modify(self::REVIEW_PROMPT_APP_AGE))
+            && $this->hasVerifiedEmail->check($viewer->playerId)
             && $this->countPlayerSolves->hasAtLeast($viewer->playerId, self::REVIEW_PROMPT_RESULTS);
 
         return $this->render('added_time_recap.html.twig', [
             'ask_for_review' => $askForReview,
-            // A new puzzle said to share a box: "Add the next puzzle" (docs/features/multi-box/README.md)
-            'box_asks_for_next' => $viewerIsOwner && $this->addFormSameBox->asksForNext($request, $solvingPuzzle->puzzleId),
+            // A new puzzle said to share a box
+            'box_asks_for_next' => $boxAsksForNext,
+            'barcode_hint' => $this->recapBarcodeHint->forResult($solvingPuzzle, $viewer?->playerId, $boxAsksForNext),
             'duplicates' => $duplicates,
             'viewer_player_id' => $viewer?->playerId,
             'viewer_is_member' => $viewerIsMember,

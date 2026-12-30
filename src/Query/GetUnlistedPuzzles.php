@@ -9,6 +9,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\UnlistedPuzzleNotFound;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 /**
  * THE reader of a player's unlisted puzzles (docs/features/data-import/unlisted-puzzles.md) - for their own pages
@@ -35,19 +36,21 @@ SQL;
     }
 
     /**
-     * A page of the player's list, the suggested ones first, then by name. One statement.
+     * A page of the player's list, the suggested ones first, then by name; `$firstId`, the one just added, before all. One
+     * statement.
      *
-     * @return list<array{id: string, name: string, brandText: null|string, piecesCount: null|int, results: int, owned: bool, wishList: bool, suggested: bool, paired: bool}>
+     * @return list<array{id: string, name: string, brandText: null|string, piecesCount: null|int, results: int, owned: bool, wishList: bool, suggested: bool, paired: bool, pictureThumbnailPath: null|string}>
      */
-    public function page(string $ownerPlayerId, int $limit, int $offset): array
+    public function page(string $ownerPlayerId, int $limit, int $offset, null|string $firstId = null): array
     {
         if (Uuid::isValid($ownerPlayerId) === false) {
             return [];
         }
 
         $listed = self::SQL_LISTED;
+        $atHome = OwnedCollectionItem::joinedCondition('own_collection');
 
-        /** @var list<array{id: string, name: string, brand_text: null|string, pieces_count: null|int, results: int, owned: bool, wish_list: bool, suggested: bool, paired: bool}> $rows */
+        /** @var list<array{id: string, name: string, brand_text: null|string, pieces_count: null|int, results: int, owned: bool, wish_list: bool, suggested: bool, paired: bool, picture_thumbnail_path: null|string}> $rows */
         $rows = $this->database->executeQuery(<<<SQL
 SELECT
     unlisted_puzzle.id,
@@ -55,16 +58,24 @@ SELECT
     unlisted_puzzle.brand_text,
     unlisted_puzzle.pieces_count,
     (SELECT COUNT(*) FROM unlisted_result result WHERE result.unlisted_puzzle_id = unlisted_puzzle.id AND result.converted_at IS NULL) AS results,
-    EXISTS (SELECT 1 FROM unlisted_ownership mark WHERE mark.unlisted_puzzle_id = unlisted_puzzle.id AND mark.kind = 'owned' AND mark.converted_at IS NULL) AS owned,
+    EXISTS (
+        SELECT 1
+        FROM unlisted_ownership mark
+        LEFT JOIN collection own_collection ON own_collection.id = mark.collection_id
+        WHERE mark.unlisted_puzzle_id = unlisted_puzzle.id
+            AND mark.converted_at IS NULL
+            AND (mark.kind = 'owned' OR (mark.kind = 'in_collection' AND {$atHome}))
+    ) AS owned,
     EXISTS (SELECT 1 FROM unlisted_ownership mark WHERE mark.unlisted_puzzle_id = unlisted_puzzle.id AND mark.kind = 'wish_list' AND mark.converted_at IS NULL) AS wish_list,
     unlisted_puzzle.suggested_puzzle_id IS NOT NULL AND unlisted_puzzle.paired_at IS NULL AS suggested,
-    unlisted_puzzle.paired_at IS NOT NULL AS paired
+    unlisted_puzzle.paired_at IS NOT NULL AS paired,
+    unlisted_puzzle.picture_thumbnail_path
 FROM unlisted_puzzle
 WHERE unlisted_puzzle.player_id = :ownerPlayerId
     AND {$listed}
-ORDER BY (unlisted_puzzle.suggested_puzzle_id IS NOT NULL AND unlisted_puzzle.paired_at IS NULL) DESC, LOWER(unlisted_puzzle.name), unlisted_puzzle.id
+ORDER BY (unlisted_puzzle.id = CAST(:firstId AS UUID)) IS TRUE DESC, (unlisted_puzzle.suggested_puzzle_id IS NOT NULL AND unlisted_puzzle.paired_at IS NULL) DESC, LOWER(unlisted_puzzle.name), unlisted_puzzle.id
 LIMIT :limit OFFSET :offset
-SQL, ['ownerPlayerId' => $ownerPlayerId, 'limit' => max(1, $limit), 'offset' => max(0, $offset)])->fetchAllAssociative();
+SQL, ['ownerPlayerId' => $ownerPlayerId, 'limit' => max(1, $limit), 'offset' => max(0, $offset), 'firstId' => $firstId !== null && Uuid::isValid($firstId) ? $firstId : null])->fetchAllAssociative();
 
         return array_map(static fn (array $row): array => [
             'id' => $row['id'],
@@ -76,7 +87,76 @@ SQL, ['ownerPlayerId' => $ownerPlayerId, 'limit' => max(1, $limit), 'offset' => 
             'wishList' => $row['wish_list'],
             'suggested' => $row['suggested'],
             'paired' => $row['paired'],
+            'pictureThumbnailPath' => $row['picture_thumbnail_path'],
         ], $rows);
+    }
+
+    /**
+     * The ones the player put into this collection of theirs by hand (null = the main one), the latest first, and how many
+     * there are. An imported "I own it" names no collection of the site and is on no collection's page. One statement.
+     *
+     * @return array{total: int, puzzles: list<array{id: string, name: string, brandText: null|string, piecesCount: null|int, pictureThumbnailPath: null|string}>}
+     */
+    public function inCollection(string $ownerPlayerId, null|string $collectionId, int $limit): array
+    {
+        if (Uuid::isValid($ownerPlayerId) === false || ($collectionId !== null && Uuid::isValid($collectionId) === false)) {
+            return ['total' => 0, 'puzzles' => []];
+        }
+
+        /** @var list<array{id: string, name: string, brand_text: null|string, pieces_count: null|int, picture_thumbnail_path: null|string, total: int}> $rows */
+        $rows = $this->database->executeQuery(<<<SQL
+SELECT
+    unlisted_puzzle.id,
+    unlisted_puzzle.name,
+    unlisted_puzzle.brand_text,
+    unlisted_puzzle.pieces_count,
+    unlisted_puzzle.picture_thumbnail_path,
+    COUNT(*) OVER () AS total
+FROM unlisted_puzzle
+JOIN unlisted_ownership mark ON mark.unlisted_puzzle_id = unlisted_puzzle.id
+WHERE unlisted_puzzle.player_id = :ownerPlayerId
+    AND mark.kind = 'in_collection'
+    AND mark.collection_id IS NOT DISTINCT FROM CAST(:collectionId AS UUID)
+    AND mark.converted_at IS NULL
+ORDER BY mark.created_at DESC, unlisted_puzzle.id DESC
+LIMIT :limit
+SQL, ['ownerPlayerId' => $ownerPlayerId, 'collectionId' => $collectionId, 'limit' => max(1, $limit)])->fetchAllAssociative();
+
+        return [
+            'total' => $rows[0]['total'] ?? 0,
+            'puzzles' => array_map(static fn (array $row): array => [
+                'id' => $row['id'],
+                'name' => $row['name'],
+                'brandText' => $row['brand_text'],
+                'piecesCount' => $row['pieces_count'],
+                'pictureThumbnailPath' => $row['picture_thumbnail_path'],
+            ], $rows),
+        ];
+    }
+
+    /**
+     * The player's own collections (never the main one) that hold such a puzzle - what the question before deleting one of
+     * them says. One statement.
+     *
+     * @return list<string> collection ids
+     */
+    public function collectionsWithSome(string $ownerPlayerId): array
+    {
+        if (Uuid::isValid($ownerPlayerId) === false) {
+            return [];
+        }
+
+        /** @var list<string> $ids */
+        $ids = $this->database->executeQuery(<<<SQL
+SELECT DISTINCT mark.collection_id
+FROM unlisted_ownership mark
+WHERE mark.player_id = :ownerPlayerId
+    AND mark.kind = 'in_collection'
+    AND mark.collection_id IS NOT NULL
+    AND mark.converted_at IS NULL
+SQL, ['ownerPlayerId' => $ownerPlayerId])->fetchFirstColumn();
+
+        return $ids;
     }
 
     /**
@@ -141,19 +221,19 @@ SQL, ['ownerPlayerId' => $ownerPlayerId, 'importRowIds' => $importRowIds], ['imp
      * The numbers above the list - and, with `$matchedSince`, the puzzles that left it because everything of them
      * was matched since then (their page still holds the match's Undo), the latest first, at most 50. One statement.
      *
-     * @return array{puzzles: int, results: int, suggested: int, matched: list<array{id: string, name: string, pairedAt: DateTimeImmutable}>}
+     * @return array{puzzles: int, results: int, suggested: int, hasImports: bool, matched: list<array{id: string, name: string, pairedAt: DateTimeImmutable}>}
      */
     public function summary(string $ownerPlayerId, null|DateTimeImmutable $matchedSince = null): array
     {
         if (Uuid::isValid($ownerPlayerId) === false) {
-            return ['puzzles' => 0, 'results' => 0, 'suggested' => 0, 'matched' => []];
+            return ['puzzles' => 0, 'results' => 0, 'suggested' => 0, 'hasImports' => false, 'matched' => []];
         }
 
         $listed = self::SQL_LISTED;
 
         $notListed = str_replace(['unlisted_puzzle.', 'left_result', 'left_mark'], ['matched.', 'matched_result', 'matched_mark'], $listed);
 
-        /** @var false|array{puzzles: int, results: int, suggested: int, matched: null|string} $row */
+        /** @var false|array{puzzles: int, results: int, suggested: int, has_imports: bool, matched: null|string} $row */
         $row = $this->database->executeQuery(<<<SQL
 SELECT
     (
@@ -169,6 +249,8 @@ SELECT
             LIMIT 50
         ) recent
     ) AS matched,
+    -- "Your imports" is a level above the list only for a player who has one
+    EXISTS (SELECT 1 FROM data_import WHERE data_import.player_id = :ownerPlayerId AND data_import.status <> 'discarded') AS has_imports,
     COUNT(*) AS puzzles,
     COALESCE(SUM((SELECT COUNT(*) FROM unlisted_result result WHERE result.unlisted_puzzle_id = unlisted_puzzle.id AND result.converted_at IS NULL)), 0)::int AS results,
     COUNT(*) FILTER (WHERE unlisted_puzzle.suggested_puzzle_id IS NOT NULL AND unlisted_puzzle.paired_at IS NULL) AS suggested
@@ -178,7 +260,7 @@ WHERE unlisted_puzzle.player_id = :ownerPlayerId
 SQL, ['ownerPlayerId' => $ownerPlayerId, 'matchedSince' => $matchedSince?->format('Y-m-d H:i:s')])->fetchAssociative();
 
         if ($row === false) {
-            return ['puzzles' => 0, 'results' => 0, 'suggested' => 0, 'matched' => []];
+            return ['puzzles' => 0, 'results' => 0, 'suggested' => 0, 'hasImports' => false, 'matched' => []];
         }
 
         $matched = [];
@@ -189,7 +271,7 @@ SQL, ['ownerPlayerId' => $ownerPlayerId, 'matchedSince' => $matchedSince?->forma
             }
         }
 
-        return ['puzzles' => $row['puzzles'], 'results' => $row['results'], 'suggested' => $row['suggested'], 'matched' => $matched];
+        return ['puzzles' => $row['puzzles'], 'results' => $row['results'], 'suggested' => $row['suggested'], 'hasImports' => $row['has_imports'], 'matched' => $matched];
     }
 
     /**
@@ -198,7 +280,7 @@ SQL, ['ownerPlayerId' => $ownerPlayerId, 'matchedSince' => $matchedSince?->forma
      *
      * @return array{
      *     id: string, name: string, brandText: null|string, piecesCount: null|int, eans: list<string>, brandCodes: list<string>,
-     *     pictureUrl: null|string, createdAt: DateTimeImmutable, fileName: null|string, importId: null|string,
+     *     pictureUrl: null|string, picturePath: null|string, pictureThumbnailPath: null|string, addedByHand: bool, hasImports: bool, createdAt: DateTimeImmutable, fileName: null|string, importId: null|string,
      *     pairedPuzzleId: null|string, pairedAt: null|DateTimeImmutable, suggestedPuzzleId: null|string, unlistedLeft: int,
      *     results: list<array{id: string, seconds: null|int, solvedOn: null|string, datePrecision: null|string, type: string, people: list<string>, firstAttempt: null|bool, comment: null|string, unlisted: bool, solvingTimeId: null|string, keptReason: null|string}>,
      *     marks: list<array{id: string, kind: string, comment: null|string, collectionLabel: null|string, unlisted: bool, keptReason: null|string}>,
@@ -215,7 +297,7 @@ SQL, ['ownerPlayerId' => $ownerPlayerId, 'matchedSince' => $matchedSince?->forma
 
         $parameters = ['ownerPlayerId' => $ownerPlayerId, 'unlistedPuzzleId' => $unlistedPuzzleId];
 
-        /** @var false|array{id: string, name: string, brand_text: null|string, pieces_count: null|int, eans: string, brand_codes: string, picture_url: null|string, created_at: string, file_name: null|string, import_id: null|string, paired_puzzle_id: null|string, paired_at: null|string, suggested_puzzle_id: null|string} $puzzle */
+        /** @var false|array{id: string, name: string, brand_text: null|string, pieces_count: null|int, eans: string, brand_codes: string, picture_url: null|string, picture_path: null|string, picture_thumbnail_path: null|string, added_by_hand: bool, has_imports: bool, created_at: string, file_name: null|string, import_id: null|string, paired_puzzle_id: null|string, paired_at: null|string, suggested_puzzle_id: null|string} $puzzle */
         $puzzle = $this->database->executeQuery(<<<SQL
 SELECT
     unlisted_puzzle.id,
@@ -225,6 +307,10 @@ SELECT
     unlisted_puzzle.eans,
     unlisted_puzzle.brand_codes,
     unlisted_puzzle.picture_url,
+    unlisted_puzzle.picture_path,
+    unlisted_puzzle.picture_thumbnail_path,
+    unlisted_puzzle.created_by_import_id IS NULL AS added_by_hand,
+    EXISTS (SELECT 1 FROM data_import own_import WHERE own_import.player_id = :ownerPlayerId AND own_import.status <> 'discarded') AS has_imports,
     unlisted_puzzle.created_at,
     -- The file it came from - the player's own import only
     data_import.file_name,
@@ -266,8 +352,10 @@ SQL, $parameters)->fetchAllAssociative();
 
         /** @var list<array{id: string, kind: string, comment: null|string, collection_label: null|string, converted_at: null|string, kept_reason: null|string}> $marks */
         $marks = $this->database->executeQuery(<<<SQL
-SELECT mark.id, mark.kind, mark.comment, mark.collection_label, mark.converted_at, mark.kept_reason
+SELECT mark.id, mark.kind, mark.comment, COALESCE(own_collection.name, mark.collection_label) AS collection_label, mark.converted_at, mark.kept_reason
 FROM unlisted_ownership mark
+LEFT JOIN collection own_collection ON own_collection.id = mark.collection_id
+    AND own_collection.player_id = mark.player_id
 WHERE mark.unlisted_puzzle_id = :unlistedPuzzleId
     AND mark.player_id = :ownerPlayerId
 ORDER BY mark.kind, mark.id
@@ -301,6 +389,10 @@ SQL, $parameters)->fetchAllAssociative();
             'eans' => self::strings($puzzle['eans']),
             'brandCodes' => self::strings($puzzle['brand_codes']),
             'pictureUrl' => $puzzle['picture_url'],
+            'picturePath' => $puzzle['picture_path'],
+            'pictureThumbnailPath' => $puzzle['picture_thumbnail_path'],
+            'addedByHand' => $puzzle['added_by_hand'],
+            'hasImports' => $puzzle['has_imports'],
             'createdAt' => new DateTimeImmutable($puzzle['created_at']),
             'fileName' => $puzzle['file_name'],
             'importId' => $puzzle['import_id'],

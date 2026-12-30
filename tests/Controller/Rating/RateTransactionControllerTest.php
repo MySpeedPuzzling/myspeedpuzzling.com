@@ -162,6 +162,27 @@ final class RateTransactionControllerTest extends WebTestCase
         self::assertResponseRedirects('/en/notifications');
     }
 
+    /**
+     * The window closed and the thanks waited for the next page, wherever that was
+     */
+    public function testTheThanksComeWithThePageUnderTheWindow(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $browser->request('POST', '/en/rate-transaction/' . SoldSwappedItemFixture::SOLD_RECENT, ['stars' => '5'], server: [
+            'HTTP_TURBO_FRAME' => 'modal-frame',
+            'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml',
+        ]);
+        self::assertResponseIsSuccessful();
+        $answer = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('<turbo-stream action="update" target="modal-frame">', $answer, 'the window closes');
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', $answer, 'the page comes again, with the thanks');
+
+        $thanks = static fn (): int => $browser->request('GET', '/en/notifications')->filter('[data-flash="success"]')->count();
+        self::assertSame([1, 0], [$thanks(), $thanks()]);
+    }
+
     #[TestWith([null], 'its page')]
     #[TestWith(['modal-frame'], 'its window')]
     public function testARatingWithoutStarsSaysSoAndKeepsTheWords(null|string $frame): void
@@ -178,5 +199,31 @@ final class RateTransactionControllerTest extends WebTestCase
         self::assertSame('Please select a rating between 1 and 5 stars.', $crawler->filter('#stars_error1')->text());
         self::assertSame('Quick and friendly', $crawler->filter('textarea[name="review_text"]')->text());
         self::assertSame('/en/notifications', $crawler->filter('input[name="return"]')->attr('value'));
+    }
+
+    /**
+     * Rated in another tab meanwhile, or too late: the window swallows a flash, and with it went what was written
+     */
+    #[TestWith([null], 'its page')]
+    #[TestWith(['modal-frame'], 'its window')]
+    public function testADealThatCannotBeRatedSaysSoAndGivesTheWordsBack(null|string $frame): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $url = '/en/rate-transaction/' . SoldSwappedItemFixture::SOLD_01;
+        $why = 'You cannot rate this transaction. It may have already been rated or the rating window has expired.';
+
+        $crawler = $browser->request('POST', $url, ['stars' => '4', 'review_text' => 'Quick & <b>friendly</b>'], server: $frame === null ? [] : ['HTTP_TURBO_FRAME' => $frame]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($why, $crawler->filter('.notice')->text());
+        self::assertSame('Quick & <b>friendly</b>', $crawler->filter('textarea#review_text[readonly]')->text());
+        self::assertCount(0, $crawler->filter('form[action*="rate-transaction"]'), 'nothing to send again');
+
+        if ($frame !== null) {
+            $crawler = $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => $frame]);
+            self::assertResponseIsSuccessful();
+            self::assertSame($why, $crawler->filter('#modal-frame .notice')->text());
+            self::assertCount(0, $crawler->filter('form, textarea'));
+        }
     }
 }

@@ -216,6 +216,21 @@
     }
 }
 
+// Nothing but the list behind the dots: a row of its own would only push the page down ("Add...")
+.page-head--dots-beside {
+    @include media-breakpoint-down($title-wide-from) {
+        flex-wrap: nowrap;
+
+        > .page-head-text {
+            flex: 1 1 auto;
+        }
+
+        > .page-head-buttons {
+            flex: none;
+        }
+    }
+}
+
 .page-head-beside {
     flex: none;
 

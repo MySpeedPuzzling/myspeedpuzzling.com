@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
 const stubs = {
-    '@hotwired/turbo': 'export const session = { restorationIdentifier: "visit-1" };',
+    '@hotwired/turbo': 'export const session = { restorationIdentifier: "visit-1", navigator: { currentVisit: { action: "advance" } } };',
     'tom-select': `export default class TomSelect {
         constructor(select) { this.select = select; this.options = Object.fromEntries([...select.options].map((option) => [option.value, option])); }
         clear() { this.select.value = ''; }
@@ -124,6 +124,8 @@ const numberOf = (id) => Number(id.slice(-12));
 const BRANDS = ['Trefl', 'Ravensburger'];
 let puzzles;
 let box;
+// 'solved' = the page "Solved puzzles": other names of the rows, and no comments
+let kindOfList = 'collection';
 let asked;
 let answers;
 
@@ -152,7 +154,7 @@ const data = () => ({
     boxes: box === null ? [] : [[box.id, box.name, `${box.name}\n`, box.puzzles.map((id) => puzzles.findIndex(({ number }) => number === numberOf(id)))]],
 });
 
-const row = ({ number, name, pieces, brand, solved, mark = '', comment = null }) => `<div class="col-12" id="library-collection-${idOf(number)}" data-collection-filter-target="item" data-puzzle-id="${idOf(number)}" data-pieces-count="${pieces}" data-search="${name}\n${BRANDS[brand].toLowerCase()}\n" data-manufacturer="${BRANDS[brand]}" data-brand="${BRANDS[brand].toLowerCase()}" data-solved="${solved}" data-name="${name}" data-ean=""${comment === null ? '' : ` data-comment="${comment}" data-people=""`}><input type="checkbox" value="${idOf(number)}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle"><a href="#" class="puzzle-row-name">${name}</a><span class="puzzle-row-mark puzzle-mark-${idOf(number)}">${mark}</span><ul data-lines="0 ${number % 2 + 1}"></ul></div>`;
+const row = ({ number, name, pieces, brand, solved, mark = '', comment = null, people = null }) => `<div class="col-12" id="library-${kindOfList}-${idOf(number)}"${people === null ? '' : ` data-people="${people}"`} data-collection-filter-target="item" data-puzzle-id="${idOf(number)}" data-pieces-count="${pieces}" data-search="${name}\n${BRANDS[brand].toLowerCase()}\n" data-manufacturer="${BRANDS[brand]}" data-brand="${BRANDS[brand].toLowerCase()}" data-solved="${solved}" data-name="${name}" data-ean=""${comment === null ? '' : ` data-comment="${comment}" data-people=""`}><input type="checkbox" value="${idOf(number)}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle"><a href="#" class="puzzle-row-name">${name}</a><span class="puzzle-row-mark puzzle-mark-${idOf(number)}">${mark}</span><ul data-lines="0 ${number % 2 + 1}"></ul></div>`;
 const boxCard = () => `<div class="collection-box" data-collection-filter-target="box" data-box-id="${box.id}" data-name="${box.name}" data-search="${box.name}\n" data-box-puzzles='${JSON.stringify(box.puzzles)}'><button type="button" class="opens" data-action="collection-filter#toggleBox">Show one by one</button></div>`;
 // Two answers number the same lines in another way, and write a token in another way
 const menuLines = (lines) => `<template id="row-menu-lines" data-close="Close">${lines.map((line) => `<li><form><input type="hidden" name="_token" value="${Math.random()}">${line}</form></li>`).join('')}</template>`;
@@ -187,7 +189,7 @@ globalThis.fetch = window.fetch = async (address, { signal }) => {
 
 const words = (message) => `data-filter-words='${JSON.stringify({ message, locale: 'en' })}'`;
 
-async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage = false, layout = {} } = {}) {
+async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage = false, layout = {}, remember = null } = {}) {
     application.stop();
     document.body.replaceChildren();
     await pause(1);
@@ -202,8 +204,9 @@ async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage =
     const template = document.createElement('template');
     template.innerHTML = `<div data-controller="collection-filter collection-selection" data-collection-filter-sort-key-value="sort" data-collection-filter-data-url-value="/en/collection-list/1/data.json" data-collection-filter-rows-url-value="/en/collection-list/1/rows?display=off">
         <form id="print" data-action="submit->collection-filter#listToPrint"><input type="hidden" name="puzzles"></form>
-        <div class="filter-place"><input id="list-search" data-collection-filter-target="search" data-action="input->collection-filter#typed">
-            <span data-collection-filter-target="visibleCount" ${words('%count% puzzle|%count% puzzles')}>${puzzles.length} puzzles</span></div>
+        <div class="filter-place"${remember === null ? '' : ' data-collection-filter-target="place"'}><div class="filter-bar"><button id="filter-all"><span class="filter-pill-count"></span><span data-filters-on ${words('%count% on')}></span></button></div><input id="list-search" data-collection-filter-target="search" data-action="input->collection-filter#typed">
+            <span data-collection-filter-target="visibleCount" ${words('%count% puzzle|%count% puzzles')} data-filter-words-of="%found% of %count%[ puzzles]">${puzzles.length} puzzles</span></div>
+        ${remember === null ? '' : `<input type="checkbox" data-remembers='${JSON.stringify(remember)}' data-collection-filter-target="remember">`}
         <select data-collection-filter-target="manufacturer" data-action="change->collection-filter#filter"><option value="">Any</option></select>
         ${['', '1', '0'].map((value) => `<input type="radio" name="solved" value="${value}" ${value === '' ? 'checked' : ''} data-collection-filter-target="solvedChip" data-filter-of="solved" data-url-param="solved" data-action="change->collection-filter#filter">`).join('')}
         ${['', 'name', 'easiest'].map((value, index) => `<button type="button" data-collection-filter-target="sortChoice" data-sort="${value}" data-action="collection-filter#sort"${index === 0 ? ' aria-current="true"' : ''}><span class="action-list-icon"></span>${value}</button>`).join('')}
@@ -216,7 +219,7 @@ async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage =
         <button type="button" id="select-all" data-action="collection-selection#selectAll"></button>
         <div hidden data-collection-selection-target="bar"><span data-collection-selection-target="count"></span><span data-collection-selection-target="inputs"></span></div>
     </div>`;
-    if (isHiddenByThePage) template.content.querySelector('#collection-list-container').style.visibility = 'hidden';
+    if (isHiddenByThePage) template.content.firstElementChild.classList.add('opens-later');
     document.body.append(template.content);
     await application.start();
     await Promise.resolve();
@@ -329,7 +332,7 @@ const scenarios = {
         makeList(400);
         answers.takes = 30;
         await page({ storage: { sort: 'name' }, isHiddenByThePage: true });
-        const before = { ...state(), listIsSeen: part('rows').parentElement.style.visibility === '' };
+        const before = { ...state(), listIsSeen: $('.opens-later') === null };
         const seen = new Set();
         const watch = setInterval(() => { if (!part('rows').hidden) seen.add(here()[0]); }, 1);
         await settle();
@@ -337,6 +340,39 @@ const scenarios = {
         const after = state();
 
         return { before, after, firstRowsSeen: [...seen] };
+    },
+
+    // "Remember my filters": they are in the address before the list is asked for, so the rest is as by a link
+    async remembered() {
+        makeList(400);
+        const key = 'msp-filters:ada:collection:1';
+        const seen = { newest: '2026-12-05T10:00:00', rows: 400 };
+        const storage = { [key]: JSON.stringify({ v: 1, at: 1, seen, chosen: 'brand=Trefl&solved=1' }) };
+        const remember = { player: 'ada', list: 'collection:1', seen };
+        const kept = () => JSON.parse(localStorage.getItem(key)).chosen;
+        answers.takes = 30;
+        await page({ storage, isHiddenByThePage: true, remember });
+        const before = { ...state(), listIsSeen: $('.opens-later') === null, address: location.search };
+        const firstRows = new Set();
+        const watch = setInterval(() => { if (!part('rows').hidden) firstRows.add(here().slice(0, 3).join()); }, 1);
+        await settle();
+        clearInterval(watch);
+        const after = { ...state(), brand: $('select').value, kept: kept() };
+
+        // A redirect: Turbo puts the page's own address back before the list is known
+        await page({ storage, remember });
+        window.history.replaceState(null, '', '/en/collection/1');
+        document.dispatchEvent(new Event('turbo:load'));
+        await settle();
+        const redirected = { brand: $('select').value, address: location.search, count: state().count };
+
+        // Something chosen before the list is known: the kept brand, not in its field yet, is not lost
+        await page({ storage, remember });
+        pick('0');
+        const early = kept();
+        await settle();
+
+        return { before, after, firstRowsSeen: [...firstRows], redirected, early, late: { kept: kept(), address: location.search } };
     },
 
     // The address has a filter whose choices only the data knows
@@ -413,6 +449,37 @@ const scenarios = {
         await settle();
 
         return { ...state(), has60: here().includes(60) };
+    },
+
+    // "Solved puzzles": a loan draws the row anew, wherever it stands
+    async solvedList() {
+        kindOfList = 'solved';
+        makeList(400);
+        await page();
+        await settle();
+        const lent = async (number, people) => {
+            Object.assign(puzzles[number - 1], { people });
+            const target = `library-solved-${idOf(number)}`;
+            const html = row(puzzles[number - 1]);
+            await stream(`<turbo-stream action="replace" target="${target}"><template>${html}</template></turbo-stream>`, () => { const old = document.getElementById(target); if (old) old.outerHTML = html; });
+        };
+        const find = async (word) => { type(word); await settle(); const found = here(); type(''); await settle(); return found; };
+        const before = await find('zoe');
+        await lent(300, 'zoe lender\n');
+        await lent(5, 'zoe lender\n');
+        const after = await find('zoe');
+        // Seen, scrolled away from, and changed then: never as it was before
+        type('puzzle 0001');
+        await settle();
+        const seen = here();
+        type('');
+        await settle();
+        await lent(400, 'adam\n');
+        type('adam');
+        await settle();
+        const again = $(`#library-solved-${idOf(400)}`)?.dataset.people ?? null;
+
+        return { before, after, seen, again, count: state().count };
     },
 
     async changes() {
@@ -638,7 +705,7 @@ const scenarios = {
         };
 
         return {
-            kept: Object.entries(visit).filter(([key]) => key.startsWith('msp-far-rows')).map(([key, value]) => { const { rows, ...place } = JSON.parse(value); return [key, place, span(rows.map(([id]) => numberOf(id)))]; }),
+            kept: Object.entries(visit).filter(([key]) => key.startsWith('msp-far-rows')).map(([key, value]) => { const { rows, near, above, isEnd, order, orderKey, ...place } = JSON.parse(value); return [key, place, span(rows.map(([id]) => numberOf(id))), near === undefined ? null : [span(near.map(([id]) => numberOf(id))), above, order, isEnd]]; }),
             back: await back(),
             moved: await back(() => window.dispatchEvent(new Event('wheel'))),
             ...await deep(),
@@ -741,10 +808,16 @@ const scenarios = {
         await scrollTo(500 + 700 * 100 + 30);
         const edge = () => { const card = [...part('rows').children].find((child) => child.dataset.emptyPlace === undefined && child.getBoundingClientRect().bottom > 0); return [numberOf(card.dataset.puzzleId), card.getBoundingClientRect().top]; };
         const away = [edge(), state().count];
+        // The Undo is tapped: the row that had the focus is let go before the answer is there, the message goes with it
+        document.activeElement.blur();
+        await scrollTo(500 + 760 * 100 + 30);
+        await scrollTo(500 + 700 * 100 + 30);
+        const neighbours = here().filter((number) => number > 90 && number < 120).length;
         putBack(id);
         await standStill();
+        const focus = numberOf(document.activeElement.closest('[data-puzzle-id]')?.dataset.puzzleId ?? idOf(0));
 
-        return { away, back: [edge(), state().count], order: here().every((number, index, all) => index === 0 || number > all[index - 1]) };
+        return { away, neighbours, focus, back: [edge(), state().count], order: here().every((number, index, all) => index === 0 || number > all[index - 1]) };
     },
 
     // Shift over rows that are not in the page, two rows in a line, a phone turned

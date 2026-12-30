@@ -12,11 +12,13 @@ use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Results\MarketplaceEvent;
 use SpeedPuzzling\Web\Results\MarketplaceListingItem;
 use SpeedPuzzling\Web\Results\MarketplaceListingsCount;
+use SpeedPuzzling\Web\Results\OfferedBox;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
 use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\ListingType;
+use SpeedPuzzling\Web\Value\OfferedPuzzle;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
@@ -33,6 +35,9 @@ use SpeedPuzzling\Web\Value\WishedPuzzle;
  * - Every row of a page carries its labels, computed in the same statement for the page's rows only: `bringingTo`
  *   for everyone, `sellerGoesTo` for the `$viewerId` - see MarketplaceListingItem.
  *
+ * An offer of a whole box (docs/features/multi-box/README.md "Offering a whole box") is one row: one of its puzzles has to
+ * pass every filter about a puzzle together, foundOffers().
+ *
  * @phpstan-import-type MarketplaceEventDatabaseRow from MarketplaceEvent
  *
  * @phpstan-type ListingDatabaseRow array{
@@ -42,6 +47,7 @@ use SpeedPuzzling\Web\Value\WishedPuzzle;
  *     pieces_count: int,
  *     puzzle_image: string|null,
  *     puzzle_image_ratio: string|null,
+ *     box_name: string|null,
  *     manufacturer_name: string|null,
  *     listing_type: string,
  *     price: string|null,
@@ -73,6 +79,8 @@ readonly final class GetMarketplaceListings
     ssli.id AS item_id,
     p.id AS puzzle_id,
     p.name AS puzzle_name,
+    ssli.box_name,
+    COALESCE(ssli.box_name, p.name) AS offer_name,
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
@@ -96,10 +104,10 @@ readonly final class GetMarketplaceListings
 
     // The photos the seller shows on the listing (docs/features/collections/home-collection/README.md "On a listing") -
     // counted for the page's rows only, by the index (listing_id, position). None while the puzzle's picture is
-    // embargoed: a seller's photo of a secret box would give it away
+    // embargoed, of a box that of any of its puzzles (photoCount()): a seller's photo of a secret box would give it away
     private const string PHOTO_COUNT = ',
     (SELECT COUNT(*) FROM sell_swap_list_item_photo lp JOIN puzzle hp ON hp.id = page.puzzle_id
-     WHERE lp.listing_id = page.item_id AND (hp.hide_image_until IS NULL OR hp.hide_image_until <= :now::timestamp)) AS photo_count';
+     WHERE lp.listing_id = page.item_id AND (hp.hide_image_until IS NULL OR hp.hide_image_until <= :now::timestamp)';
 
     private const string FROM = '
 FROM sell_swap_list_item ssli
@@ -122,8 +130,6 @@ JOIN player pl ON ssli.player_id = pl.id';
     // Members only (MarketplaceListing gates it, like the difficulty filter); unrated puzzles last either way
     public const array DIFFICULTY_SORTS = ['easiest', 'hardest'];
 
-    private const string DIFFICULTY_JOIN = "\nLEFT JOIN puzzle_difficulty pd ON pd.puzzle_id = p.id";
-
     private const array EVENT_COLUMN_NAMES = [
         'id', 'name', 'shortcut', 'slug', 'date_from', 'date_to',
         'location', 'location_country_code', 'series_name', 'series_slug',
@@ -136,6 +142,7 @@ JOIN player pl ON ssli.player_id = pl.id';
         private SecretPuzzlesOnLists $secretPuzzlesOnLists,
         private PrivateProfileAccess $privateProfileAccess,
         private GetMarketplaceEvents $getMarketplaceEvents,
+        private GetOfferedBoxes $getOfferedBoxes,
     ) {
     }
 
@@ -193,6 +200,7 @@ JOIN player pl ON ssli.player_id = pl.id';
             event: $event,
             wishlistPlayerId: self::validUuid($wishlistPlayerId),
             artistId: $artistId,
+            withScore: $hasSearch && $sort === 'relevance',
         );
 
         $bringing = $event !== null ? self::sqlBringing() : 'false';
@@ -205,22 +213,18 @@ JOIN player pl ON ssli.player_id = pl.id';
 
         if ($hasSearch && $sort === 'relevance') {
             $matchScore = ',
-    ' . $textSearch->score('p') . ' AS match_score';
+    found.match_score';
         }
 
-        // Sorting by difficulty reads the score through the tier filter's join (a PK lookup), or joins it itself.
-        // Measured on the dev copy (1,482 listings, 2026-10-04): page 1 7.3 ms vs 10 ms for "newest" - the join
-        // makes the planner hash the listings instead of every puzzle. No index on the score would help: it is
+        // Measured on the dev copy (1,482 listings, 2026-10-04): page 1 by difficulty 7.3 ms vs 10 ms for "newest" - the
+        // join makes the planner hash the listings instead of every puzzle. No index on the score would help: it is
         // sorted after the join, which starts from the listings.
         $difficultyScore = '';
 
         if (in_array($sort, self::DIFFICULTY_SORTS, true)) {
-            $difficultyScore = ',
-    pd.difficulty_score';
-
-            if ($difficultyTiers === []) {
-                $joins .= self::DIFFICULTY_JOIN;
-            }
+            [$difficultyJoin, $score] = self::difficultyOfOffer(hardest: $sort === 'hardest');
+            $difficultyScore = ",\n    {$score} AS difficulty_score";
+            $joins .= $difficultyJoin;
         }
 
         $orderKeys = self::orderKeys($sort, $hasSearch, $event !== null);
@@ -256,10 +260,10 @@ SQL;
         // "On your wishlist" on the page's rows (docs/features/wishlist-availability.md) - with an event too
         $wishlistColumn = $viewerId !== null
             ? ",
-    " . WishedPuzzle::condition(':viewerWishlistId', 'page.puzzle_id') . ' AS on_viewer_wishlist'
+    " . WishedPuzzle::inOffer(':viewerWishlistId', 'page.item_id', $this->secretPuzzlesOnLists->sqlFoundBy('offered')) . ' AS on_viewer_wishlist'
             : '';
 
-        $photoCount = self::PHOTO_COUNT;
+        $photoCount = $this->photoCount();
         $query = <<<SQL
 {$with}SELECT page.*{$labelColumns}{$wishlistColumn}{$photoCount}
 FROM (
@@ -281,7 +285,9 @@ SQL;
             ->executeQuery($query, $params, $types)
             ->fetchAllAssociative();
 
-        return array_map(self::hydrate(...), $rows);
+        $boxes = $this->boxesOf($rows, $event);
+
+        return array_map(static fn (array $row): MarketplaceListingItem => self::hydrate($row, $boxes), $rows);
     }
 
     public function byItemId(string $itemId): MarketplaceListingItem
@@ -291,7 +297,7 @@ SQL;
         $from = self::FROM;
         [$with, $labelColumns, $labelJoins, $labelParams] = $this->labels(null);
 
-        $photoCount = self::PHOTO_COUNT;
+        $photoCount = $this->photoCount();
 
         $query = <<<SQL
 {$with}SELECT page.*{$labelColumns}{$photoCount}
@@ -316,7 +322,7 @@ SQL;
             throw new SellSwapListItemNotFound();
         }
 
-        return self::hydrate($row);
+        return self::hydrate($row, $this->boxesOf([$row]));
     }
 
     /**
@@ -436,19 +442,23 @@ SQL;
     }
 
     /**
+     * The brand filter's options with the number of offers each finds - an offer once per brand, a box under every brand in it.
+     *
      * @return array<array{manufacturer_id: string, manufacturer_name: string, listing_count: int}>
      */
     public function getManufacturersWithActiveListings(): array
     {
-        $shown = $this->secretPuzzlesOnLists->sqlOffer('ssli');
+        $shown = $this->secretPuzzlesOnLists->sqlOffer('ssli') . $this->secretPuzzlesOnLists->sqlFoundBy('offered');
+        $pairs = OfferedPuzzle::pairs();
 
         $query = <<<SQL
 SELECT
     m.id AS manufacturer_id,
     m.name AS manufacturer_name,
-    COUNT(*) AS listing_count
+    COUNT(DISTINCT ssli.id) AS listing_count
 FROM sell_swap_list_item ssli
-JOIN puzzle p ON ssli.puzzle_id = p.id
+JOIN {$pairs} offered ON offered.listing_id = ssli.id
+JOIN puzzle p ON offered.puzzle_id = p.id
 JOIN manufacturer m ON p.manufacturer_id = m.id
 WHERE ssli.published_on_marketplace = true{$shown}
 GROUP BY m.id, m.name
@@ -473,17 +483,20 @@ SQL;
     public function getArtistsWithActiveListings(): array
     {
         $hidden = PuzzleArtists::sqlHidden('p');
+        $shown = $this->secretPuzzlesOnLists->sqlOffer('ssli');
+        $pairs = OfferedPuzzle::pairs();
 
         $query = <<<SQL
 SELECT
     a.id AS artist_id,
     a.name AS artist_name,
-    COUNT(*) AS listing_count
+    COUNT(DISTINCT ssli.id) AS listing_count
 FROM sell_swap_list_item ssli
-JOIN puzzle p ON ssli.puzzle_id = p.id
+JOIN {$pairs} offered ON offered.listing_id = ssli.id
+JOIN puzzle p ON offered.puzzle_id = p.id
 JOIN puzzle_artist pa ON pa.puzzle_id = p.id
 JOIN artist a ON a.id = pa.artist_id
-WHERE ssli.published_on_marketplace = true
+WHERE ssli.published_on_marketplace = true{$shown}
     AND NOT {$hidden}
 GROUP BY a.id, a.name
 ORDER BY listing_count DESC, a.name ASC, a.id
@@ -520,23 +533,26 @@ SQL;
         null|string $event,
         null|string $wishlistPlayerId = null,
         null|string $artistId = null,
+        bool $withScore = false,
     ): array {
         [$difficultyJoin, $difficultyCondition, $ratedTiers] = self::difficultyFilter($difficultyTiers);
 
-        $conditions = $this->hiddenPlayers->sqlExclude('pl.id') . $this->secretPuzzlesOnLists->sqlOffer('ssli') . $difficultyCondition;
+        $conditions = $this->hiddenPlayers->sqlExclude('pl.id') . $this->secretPuzzlesOnLists->sqlOffer('ssli');
+        // What is asked of a puzzle (alias p of foundOffers(), not the page's own)
+        $ofPuzzle = $difficultyCondition;
         $params = [];
         $types = [];
 
         $textSearch = PuzzleTextSearch::fromUserInput($searchTerm);
 
         if ($textSearch->isEmpty() === false) {
-            $conditions .= '
+            $ofPuzzle .= '
     AND ' . $textSearch->condition('p');
             $params = [...$params, ...$textSearch->parameters($this->clock->now())];
         }
 
         if ($manufacturerId !== null && $manufacturerId !== '') {
-            $conditions .= '
+            $ofPuzzle .= '
     AND p.manufacturer_id = :manufacturerId';
             $params['manufacturerId'] = $manufacturerId;
         }
@@ -546,25 +562,25 @@ SQL;
         // nothing
         if ($artistId !== null && $artistId !== '') {
             if (Uuid::isValid($artistId)) {
-                $conditions .= '
+                $ofPuzzle .= '
     AND p.id IN (SELECT pa.puzzle_id FROM puzzle_artist pa WHERE pa.artist_id = :artistId)
     AND NOT ' . PuzzleArtists::sqlHidden('p');
                 $params['artistId'] = strtolower($artistId);
                 $params['now'] = $this->clock->now()->format('Y-m-d H:i:s');
             } else {
-                $conditions .= '
+                $ofPuzzle .= '
     AND false';
             }
         }
 
         if ($piecesMin !== null) {
-            $conditions .= '
+            $ofPuzzle .= '
     AND p.pieces_count >= :piecesMin';
             $params['piecesMin'] = $piecesMin;
         }
 
         if ($piecesMax !== null) {
-            $conditions .= '
+            $ofPuzzle .= '
     AND p.pieces_count <= :piecesMax';
             $params['piecesMax'] = $piecesMax;
         }
@@ -634,15 +650,15 @@ SQL;
         }
 
         if ($puzzleId !== null && $puzzleId !== '') {
-            $conditions .= '
+            $ofPuzzle .= '
     AND p.id = :puzzleId';
             $params['puzzleId'] = $puzzleId;
         }
 
         // "On my wishlist" (docs/features/wishlist-availability.md)
         if ($wishlistPlayerId !== null) {
-            $conditions .= '
-    AND ' . WishedPuzzle::condition(':wishlistPlayerId', 'ssli.puzzle_id');
+            $ofPuzzle .= '
+    AND ' . WishedPuzzle::condition(':wishlistPlayerId', 'offered.puzzle_id');
             $params['wishlistPlayerId'] = $wishlistPlayerId;
         }
 
@@ -651,7 +667,68 @@ SQL;
             $types['difficultyTiers'] = ArrayParameterType::INTEGER;
         }
 
-        return [$difficultyJoin, $conditions, $params, $types];
+        $joins = $ofPuzzle === ''
+            ? ''
+            : $this->foundOffers($difficultyJoin, $ofPuzzle, $withScore ? $textSearch->score('p') : null);
+
+        return [$joins, $conditions, $params, $types];
+    }
+
+    /**
+     * The offers with a puzzle that passes every filter about a puzzle: of a box one and the same puzzle has to ("Trefl" +
+     * "500 pieces" is a 500-piece Trefl in it), never one that is hidden or whose picture is. As a join `found`: one row per
+     * offer, with the best match of its puzzles when the list is ordered by it.
+     */
+    private function foundOffers(string $joins, string $ofPuzzle, null|string $score): string
+    {
+        $pairs = OfferedPuzzle::pairs();
+        $found = $this->secretPuzzlesOnLists->sqlFoundBy('offered');
+        $matchScore = $score === null ? '' : ",\n        MAX({$score}) AS match_score";
+
+        return <<<SQL
+
+JOIN (
+    SELECT offered.listing_id{$matchScore}
+    FROM {$pairs} offered
+    JOIN puzzle p ON p.id = offered.puzzle_id{$joins}
+    WHERE true{$found}{$ofPuzzle}
+    GROUP BY offered.listing_id
+) found ON found.listing_id = ssli.id
+SQL;
+    }
+
+    /**
+     * An offer's difficulty for the order: of a box its easiest puzzle, or its hardest - of those with a rating, and without
+     * a hidden one, whose difficulty would tell something. The other puzzles as one set, not a question per offer.
+     *
+     * @return array{string, string} joins, the score
+     */
+    private static function difficultyOfOffer(bool $hardest): array
+    {
+        $firstHidden = PuzzleArtists::sqlHidden('p');
+        $otherHidden = PuzzleArtists::sqlHidden('other_p');
+        [$one, $ofBoth] = $hardest ? ['MAX', 'GREATEST'] : ['MIN', 'LEAST'];
+
+        return [
+            <<<SQL
+
+LEFT JOIN puzzle_difficulty pd ON pd.puzzle_id = p.id
+LEFT JOIN (
+    SELECT other_puzzle.listing_id, {$one}(other_pd.difficulty_score) AS difficulty_score
+    FROM sell_swap_list_item_box_puzzle other_puzzle
+    JOIN puzzle other_p ON other_p.id = other_puzzle.puzzle_id
+    JOIN puzzle_difficulty other_pd ON other_pd.puzzle_id = other_puzzle.puzzle_id
+    WHERE NOT {$otherHidden}
+    GROUP BY other_puzzle.listing_id
+) in_box ON in_box.listing_id = ssli.id
+SQL,
+            "{$ofBoth}(CASE WHEN ssli.box_name IS NOT NULL AND {$firstHidden} THEN NULL ELSE pd.difficulty_score END, in_box.difficulty_score)",
+        ];
+    }
+
+    private function photoCount(): string
+    {
+        return self::PHOTO_COUNT . $this->secretPuzzlesOnLists->sqlNoPictureInBoxHidden('page.item_id') . ') AS photo_count';
     }
 
     /**
@@ -758,8 +835,8 @@ SQL;
             $hasSearch && $sort === 'relevance' => ['match_score DESC', 'added_at DESC'],
             $sort === 'price_asc' => ['price ASC NULLS LAST', 'added_at DESC'],
             $sort === 'price_desc' => ['price DESC NULLS LAST', 'added_at DESC'],
-            $sort === 'name_asc' => ['puzzle_name ASC', 'added_at DESC'],
-            $sort === 'name_desc' => ['puzzle_name DESC', 'added_at DESC'],
+            $sort === 'name_asc' => ['offer_name ASC', 'added_at DESC'],
+            $sort === 'name_desc' => ['offer_name DESC', 'added_at DESC'],
             $sort === 'easiest' => ['difficulty_score ASC NULLS LAST', 'added_at DESC'],
             $sort === 'hardest' => ['difficulty_score DESC NULLS LAST', 'added_at DESC'],
             default => ['added_at DESC'],
@@ -784,11 +861,24 @@ SQL;
     }
 
     /**
-     * @param array<string, mixed> $row
+     * @param array<array<string, mixed>> $rows
+     * @return array<string, OfferedBox>
      */
-    private static function hydrate(array $row): MarketplaceListingItem
+    private function boxesOf(array $rows, null|string $event = null): array
+    {
+        $ofBoxes = array_filter($rows, static fn (array $row): bool => $row['box_name'] !== null);
+
+        return $this->getOfferedBoxes->ofOffers(array_filter(array_column($ofBoxes, 'item_id'), is_string(...)), $event);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, OfferedBox> $boxes
+     */
+    private static function hydrate(array $row, array $boxes): MarketplaceListingItem
     {
         /** @var ListingDatabaseRow $row */
+        $box = $boxes[$row['item_id']] ?? null;
         $currency = null;
         $customCurrency = null;
         $shippingCost = null;
@@ -808,11 +898,11 @@ SQL;
         return new MarketplaceListingItem(
             itemId: $row['item_id'],
             puzzleId: $row['puzzle_id'],
-            puzzleName: $row['puzzle_name'],
-            piecesCount: (int) $row['pieces_count'],
-            puzzleImage: $row['puzzle_image'],
-            puzzleImageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
-            manufacturerName: $row['manufacturer_name'],
+            puzzleName: $box->name ?? $row['puzzle_name'],
+            piecesCount: $box === null ? (int) $row['pieces_count'] : $box->pieces()[0] ?? 0,
+            puzzleImage: $box === null ? $row['puzzle_image'] : $box->picture(),
+            puzzleImageRatio: $box === null && $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+            manufacturerName: $box === null ? $row['manufacturer_name'] : ($box->brands()[0] ?? null),
             listingType: $row['listing_type'],
             price: $row['price'] !== null ? (float) $row['price'] : null,
             condition: $row['condition'],
@@ -837,6 +927,7 @@ SQL;
             photoCount: (int) ($row['photo_count'] ?? 0),
             bringingTo: self::eventLabel($row, 'bringing_to'),
             sellerGoesTo: self::eventLabel($row, 'seller_goes_to'),
+            box: $box,
         );
     }
 
@@ -897,7 +988,7 @@ SQL;
         }
 
         return [
-            self::DIFFICULTY_JOIN,
+            "\n    LEFT JOIN puzzle_difficulty pd ON pd.puzzle_id = p.id",
             "\n    AND (" . implode(' OR ', $conditions) . ')',
             $ratedTiers,
         ];

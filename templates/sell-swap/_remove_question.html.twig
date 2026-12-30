@@ -1,0 +1,3 @@
+{#- "Remove it?" about an offer. Variables: box (null|string): the name of the whole box that goes. Stands in an attribute, so it is
+    escaped here, as HTML -#}
+{{- box|default(null) is null ? 'sell_swap_list.remove.confirm'|trans : 'puzzle_box.offer.remove_question'|trans({'%box%': box}) -}}

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\PuzzleReport;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\BoxPictureChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\SuggestionWaitsAlready;
@@ -21,13 +22,14 @@ use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
 use SpeedPuzzling\Web\Services\ArtistProposals;
+use SpeedPuzzling\Web\Results\FiledPuzzleSuggestions;
+use SpeedPuzzling\Web\Services\PuzzlePictures\BoxPictureToSuggest;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\WaitingSuggestionWords;
 use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
-use SpeedPuzzling\Web\Value\PuzzleProposalField;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -52,6 +54,7 @@ final class ProposeChangesController extends AbstractController
         private readonly FormPhotoStash $formPhotoStash,
         private readonly ArtistProposals $artistProposals,
         private readonly WaitingSuggestionWords $waitingSuggestionWords,
+        private readonly BoxPictureToSuggest $boxPictureToSuggest,
     ) {
     }
 
@@ -84,13 +87,16 @@ final class ProposeChangesController extends AbstractController
         // waits the form says so - a merge takes the suggestion along
         $locks = $this->getPendingPuzzleProposals->locks($puzzleId);
         $answer = null;
+        $noRoomForBoth = false;
+        $boxPictureChanged = false;
 
         // Every name with its language - the overview has the names, not the main title's language
         $record = $this->getPuzzleRecord->byId($puzzleId) ?? throw new PuzzleNotFound();
 
         $proposeFormData = ProposePuzzleChangesFormData::forPuzzle($record, $puzzle);
 
-        $proposeForm = $this->createForm(ProposePuzzleChangesFormType::class, $proposeFormData);
+        $boxPictureNow = $this->boxPictureToSuggest->now($puzzleId);
+        $proposeForm = $this->createForm(ProposePuzzleChangesFormType::class, $proposeFormData, ['with_box_photo' => $boxPictureNow !== null]);
 
         // Create report form for display (handled by ReportDuplicatePuzzleController on POST)
         $reportForm = $this->createForm(ReportDuplicatePuzzleFormType::class, new ReportDuplicatePuzzleFormData());
@@ -143,6 +149,8 @@ final class ProposeChangesController extends AbstractController
                 || $formData->eanList()->toStored() !== EanList::fromStored($puzzle->puzzleEan)->toStored()
                 || $formData->brandCodeList()->toStored() !== BrandCodeList::fromStored($puzzle->puzzleIdentificationNumber)->toStored()
                 || $proposesPicture
+                || $formData->boxPhoto !== null
+                || $formData->wrongBoxPicture !== null
                 || ($formData->eanAbsent && $record->eanAbsent === false)
                 || $artistsChanged;
 
@@ -156,10 +164,28 @@ final class ProposeChangesController extends AbstractController
                 } catch (SuggestionWaitsAlready $exception) {
                     // Nothing to correct - somebody, or they themselves, suggested the same. What they typed stays
                     $answer = $this->translator->trans('puzzle_report.waiting.already', ['%value%' => $this->waitingSuggestionWords->line($exception->values)]);
-                } catch (TooManyWaitingSuggestions) {
-                    $answer = $this->translator->trans('puzzle_report.waiting.too_many', ['%count%' => TooManyWaitingSuggestions::MAX]);
+                } catch (BoxPictureChangedMeanwhile) {
+                    // What was called wrong is gone or another one by now: nothing was sent, they look at it again
+                    $boxPictureChanged = true;
+                } catch (TooManyWaitingSuggestions $exception) {
+                    // Room for one of the two only: nothing was sent, said at the picture that is the second one
+                    $noRoomForBoth = $exception->room > 0;
+                    $answer = $noRoomForBoth ? null : $this->translator->trans('puzzle_report.waiting.too_many', ['%count%' => TooManyWaitingSuggestions::MAX]);
                 }
             }
+        }
+
+        $keptPhotos = $this->formPhotoStash->keep($proposeForm, $restoredPhotos, $loggedPlayer->playerId);
+
+        // After the photos are kept: nothing is wrong with the photo itself, and one with an error is not
+        if ($noRoomForBoth) {
+            $aboutPhoto = $proposeFormData->boxPhoto !== null;
+            $proposeForm->get($aboutPhoto ? 'boxPhoto' : 'wrongBoxPicture')
+                ->addError(new FormError($this->translator->trans($aboutPhoto ? 'puzzle_report.waiting.room_for_one' : 'puzzle_report.waiting.room_for_one_wrong')));
+        }
+
+        if ($boxPictureChanged) {
+            $proposeForm->addError(new FormError($this->translator->trans('puzzle_report.form.box_changed_meanwhile')));
         }
 
         $templateParams = [
@@ -174,7 +200,8 @@ final class ProposeChangesController extends AbstractController
             'suggestions' => $this->waitingSuggestionWords->forForm($locks, $loggedPlayer->playerId),
             // Not filed, and nothing is wrong with the form
             'answer' => $answer,
-            'kept_photos' => $this->formPhotoStash->keep($proposeForm, $restoredPhotos, $loggedPlayer->playerId),
+            'kept_photos' => $keptPhotos,
+            'box_picture_now' => $boxPictureNow,
         ];
 
         // Determine if form has validation errors (for proper Turbo handling)
@@ -195,6 +222,7 @@ final class ProposeChangesController extends AbstractController
      * A valid proposal: filed - or "nothing changed" when it changes nothing.
      *
      * @throws SuggestionWaitsAlready
+     * @throws BoxPictureChangedMeanwhile
      * @throws TooManyWaitingSuggestions
      *
      * @param array<string, null|string> $restoredPhotos
@@ -247,16 +275,19 @@ final class ProposeChangesController extends AbstractController
             proposedEanAbsent: $formData->eanAbsent,
             proposedArtists: $artistsChanged && $formData->artists !== null ? ArtistChoices::fromSubmitted($formData->artists) : null,
             turnCurrentPicture: $formData->turnOfCurrentPicture(),
+            proposedBoxPhoto: $formData->boxPhoto,
+            boxChangeRequestId: $formData->boxPhoto !== null || $formData->wrongBoxPicture !== null ? Uuid::uuid7()->toString() : null,
+            wrongBoxPictureFingerprint: $formData->wrongBoxPicture,
         ));
 
         $this->formPhotoStash->forget($restoredPhotos, $playerId);
 
-        /** @var list<PuzzleProposalField> $waitedAlready */
-        $waitedAlready = $envelope->last(HandledStamp::class)?->getResult() ?? [];
-        $message = $this->translator->trans('puzzle_report.flash.changes_submitted');
+        $filed = $envelope->last(HandledStamp::class)?->getResult();
+        assert($filed instanceof FiledPuzzleSuggestions);
+        $message = $this->translator->trans($filed->count > 1 ? 'puzzle_report.flash.changes_submitted_two' : 'puzzle_report.flash.changes_submitted');
 
-        if ($waitedAlready !== []) {
-            $message .= ' ' . $this->translator->trans('puzzle_report.waiting.rest_filed', ['%fields%' => $this->waitingSuggestionWords->labels($waitedAlready)]);
+        if ($filed->waitedAlready !== []) {
+            $message .= ' ' . $this->translator->trans('puzzle_report.waiting.rest_filed', ['%fields%' => $this->waitingSuggestionWords->labels($filed->waitedAlready)]);
         }
 
         // From the window only: the full page answered with a stream stays on its form (.claude/rules/frontend.md)

@@ -14,6 +14,18 @@ use Sentry\SentryBundle\Integration\RequestFetcher;
 use Sentry\SentryBundle\Sentry;
 use Sentry\SentrySdk;
 use Sentry\Stacktrace;
+use SpeedPuzzling\Web\Entity\Competition;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionRegistrationAnswer;
+use SpeedPuzzling\Web\Entity\CompetitionRegistrationQuestion;
+use SpeedPuzzling\Web\Message\ChangeGuestRegistration;
+use SpeedPuzzling\Web\Message\ChangeGuestRegistrationAnswers;
+use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
+use SpeedPuzzling\Web\Results\PersonsRegistrationQuestions;
+use SpeedPuzzling\Web\Results\RegistrationQuestionAsked;
+use SpeedPuzzling\Web\Results\RegistrationQuestionField;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\ChangeRegistrationPhone;
@@ -31,6 +43,8 @@ use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RegistrationPhoneQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\SheetChange;
 use SpeedPuzzling\Web\Value\SheetChangeField;
@@ -55,7 +69,7 @@ final class RegistrationSentryScrubberTest extends WebTestCase
     private const string EMAIL = 'typed-here@example.com';
     private const string PHONE = '012 345 678';
 
-    private const array ROUTES = ['guest_registration', 'guest_registration_link', 'join_competition', 'choose_registration_rounds', 'participants_sheet_changes'];
+    private const array ROUTES = ['guest_registration', 'guest_registration_link', 'join_competition', 'choose_registration_rounds', 'my_registration', 'participants_sheet_changes'];
 
     public function testEveryRegistrationFormInEveryLanguageWithholdsWhatWasTyped(): void
     {
@@ -84,7 +98,7 @@ final class RegistrationSentryScrubberTest extends WebTestCase
             $checked++;
         }
 
-        self::assertSame(25, $checked, 'Four forms in six languages, and what the organisers type into their sheet');
+        self::assertSame(31, $checked, 'Five forms in six languages, and what the organisers type into their sheet');
     }
 
     public function testOtherPagesKeepTheirBody(): void
@@ -100,12 +114,25 @@ final class RegistrationSentryScrubberTest extends WebTestCase
     public function testTheMessagesAreSerialisedWithoutThem(): void
     {
         $serializer = new GenericObjectSerializer();
+        $own = new RegistrationOwnAnswers([self::EVENT => new RegistrationOwnAnswer(self::TYPED, people: [self::TYPED])]);
+        $participant = new CompetitionParticipant(Uuid::uuid7(), 'Kim', null, self::createStub(Competition::class));
+        $answered = new CompetitionRegistrationAnswer(Uuid::uuid7(), self::createStub(CompetitionRegistrationQuestion::class), $participant, $own->to(self::EVENT), new \DateTimeImmutable('2026-10-14 12:00:00'));
+        $participant->ownRegistrationAnswers->add($answered);
         $sent = (string) json_encode([
             $serializer(new RequestGuestRegistration(competitionId: self::EVENT, name: self::TYPED, email: self::EMAIL, country: null, locale: 'en', answers: new RegistrationAnswers(phone: self::PHONE))),
             $serializer(new JoinCompetition(self::EVENT, PlayerFixture::PLAYER_ADMIN, answers: new RegistrationAnswers(phone: self::PHONE))),
             $serializer(new ChooseRegistrationRounds(self::EVENT, PlayerFixture::PLAYER_ADMIN, [], answers: new RegistrationAnswers(phone: self::PHONE))),
             $serializer(new ChangeRegistrationPhone(self::EVENT, PlayerFixture::PLAYER_ADMIN, self::PHONE, self::PHONE)),
             $serializer(new ApplyParticipantSheetChanges(self::EVENT, PlayerFixture::PLAYER_ADMIN, null, [new SheetChangeGroup('a', [SheetChange::field(self::EVENT, SheetChangeField::Phone, self::PHONE, self::PHONE)])])),
+            $serializer(new JoinCompetition(self::EVENT, PlayerFixture::PLAYER_ADMIN, answers: new RegistrationAnswers(ownAnswers: $own))),
+            $serializer(new ChangeGuestRegistration(self::EVENT, self::EVENT, [], ownAnswers: $own)),
+            $serializer(new ChangeGuestRegistrationAnswers(self::EVENT, self::EVENT, $own, $own)),
+            $serializer(new ChangeRegistrationAnswers(self::EVENT, PlayerFixture::PLAYER_ADMIN, $own, $own)),
+            $serializer($own),
+            $serializer(new PersonsRegistrationQuestions([], false, $own)),
+            $serializer(new RegistrationQuestionField(new RegistrationQuestionAsked(new RegistrationQuestion(self::EVENT, RegistrationQuestionKind::ShortText, 'Q')), $own->to(self::EVENT), false, shown: $own->to(self::EVENT))),
+            $serializer($answered),
+            $serializer($participant),
             $serializer(new RenameGuestRegistration(self::EVENT, Uuid::uuid7()->toString(), self::TYPED, null, self::TYPED, null, self::PHONE, self::PHONE)),
         ]);
 

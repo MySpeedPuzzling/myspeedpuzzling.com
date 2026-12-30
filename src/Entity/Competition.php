@@ -109,6 +109,19 @@ class Competition implements EntityWithEvents
     public RegistrationPhoneQuestion $registrationPhoneQuestion = RegistrationPhoneQuestion::Off;
 
     /**
+     * The registration has questions of the organiser's own, asked or put aside (registration.md "Own questions"): without
+     * it nothing looks for a question or an answer. Kept by the handlers that add, delete and copy them.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $registrationHasOwnQuestions = false;
+
+    /** The last day people can change their answers to them - null: until the event begins */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $registrationAnswersUntil = null;
+
+    /**
      * Competitor pages & QR (docs/features/competitions-management/toolkit/B-qr-competitor-page.md §2) - the defaults
      * are the behaviour before the toolkit; changeCompetitorPageSettings() / competitorPageSettings().
      */
@@ -559,6 +572,32 @@ class Competition implements EntityWithEvents
         $this->registrationPrivacyText = $questions->privacyText;
         $this->registrationPrivacyTick = $questions->privacyTick;
         $this->registrationPhoneQuestion = $questions->phoneQuestion;
+        $this->registrationAnswersUntil = $questions->answersUntil;
+    }
+
+    /** Moved with the dates of a copy (DuplicateCompetition) */
+    public function changeRegistrationAnswersUntil(null|DateTimeImmutable $day): void
+    {
+        $this->registrationAnswersUntil = $day;
+    }
+
+    public function changeHasOwnRegistrationQuestions(bool $has): void
+    {
+        $this->registrationHasOwnQuestions = $has;
+    }
+
+    /**
+     * Not before the event has a date: the answers are deleted 60 days after its last day (EraseParticipantEmails), as the
+     * phone number
+     */
+    public function asksOwnRegistrationQuestions(): bool
+    {
+        return $this->registrationHasOwnQuestions && $this->endsAt() !== null;
+    }
+
+    public function takesChangedRegistrationAnswers(DateTimeImmutable $now): bool
+    {
+        return $this->registrationQuestions()->takesChangedAnswers($now, $this->dateFrom, $this->dateTo, $this->registrationZone());
     }
 
     public function registrationQuestions(): RegistrationQuestions
@@ -568,6 +607,7 @@ class Competition implements EntityWithEvents
             $this->registrationPrivacyTick,
             $this->registrationPhoneQuestion,
             hasEventDate: $this->dateFrom !== null || $this->dateTo !== null,
+            answersUntil: $this->registrationAnswersUntil,
         );
     }
 
@@ -579,6 +619,7 @@ class Competition implements EntityWithEvents
     {
         $this->registrationOpensAt = $shift->apply($this->registrationOpensAt, $this->registrationZone());
         $this->registrationClosesAt = $shift->apply($this->registrationClosesAt, $this->registrationZone());
+        $this->registrationAnswersUntil = $shift->apply($this->registrationAnswersUntil);
     }
 
     public function changeCompetitorPageSettings(CompetitorPageSettings $settings): void

@@ -65,6 +65,26 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame(['Trefl', '200 puzzles', '1..99 (50)'], [self::at($address, 'after', 'brand'), self::at($address, 'after', 'count'), self::at($address, 'after', 'rows')]);
     }
 
+    /** "Solved puzzles" (Services\SolvedWindow): its rows have names of their own */
+    public function testARowOfTheSolvedPuzzlesThatIsNotInThePageIsDrawnAnew(): void
+    {
+        self::assertSame(['before' => [], 'after' => [5, 300], 'seen' => [400], 'again' => "adam\n", 'count' => '1 puzzle'], $this->scenario('solvedList'));
+    }
+
+    /** "Remember my filters": the first picture is the filtered one, here too */
+    public function testFiltersFromLastTimeAreThereBeforeTheFirstRows(): void
+    {
+        $facts = $this->scenario('remembered');
+
+        self::assertSame([true, 'waiting', null, true], [self::at($facts, 'before', 'rowsHidden'), self::at($facts, 'before', 'waits'), self::at($facts, 'before', 'count'), self::at($facts, 'before', 'listIsSeen')]);
+        self::assertSame(['1,7,13'], $facts['firstRowsSeen'], 'Never the first rows of the whole list');
+        self::assertSame(['67 of 400 puzzles', 'Trefl', 'brand=Trefl&solved=1'], [self::at($facts, 'after', 'count'), self::at($facts, 'after', 'brand'), self::at($facts, 'after', 'kept')]);
+        self::assertSame(['brand' => 'Trefl', 'address' => '?brand=Trefl&solved=1', 'count' => '67 of 400 puzzles'], $facts['redirected']);
+        // The brand is in its field only once the list is known: a filter changed before that does not lose it
+        self::assertSame('brand=Trefl&solved=1', $facts['early']);
+        self::assertSame(['kept' => 'brand=Trefl&solved=0', 'address' => '?brand=Trefl&solved=0'], $facts['late']);
+    }
+
     public function testWithoutTheListThePageStaysUsableAndNeverSaysNothingFound(): void
     {
         $facts = $this->scenario('noList');
@@ -208,7 +228,7 @@ final class FarRowsScriptTest extends TestCase
     {
         $facts = $this->scenario('place');
 
-        self::assertSame([['msp-far-rows:visit-1:/en/collection/1', ['height' => 5080, 'row' => '01a00000-0000-7000-8000-000000000031', 'top' => -40], '1..43 (43)']], $facts['kept'], "The browser's own Back: kept under the list's address.");
+        self::assertSame([['msp-far-rows:visit-1:/en/collection/1', ['height' => 5080, 'row' => '01a00000-0000-7000-8000-000000000031', 'top' => -40], '1..43 (43)', ['16..43 (28)', 1500, '', false]]], $facts['kept'], "The browser's own Back: kept under the list's address.");
         // 30 rows above it, each 5 and then 7 px higher than before
         self::assertSame([-40, -40], self::at($facts, 'back', 'at'));
         self::assertSame(['data'], self::at($facts, 'back', 'together'), 'Rows the page came with are not asked for.');
@@ -262,6 +282,7 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame([[702, -30], '999 puzzles'], $facts['away']);
         self::assertSame([[702, -30], '1000 puzzles'], $facts['back']);
         self::assertTrue($facts['order']);
+        self::assertSame([0, 702], [$facts['neighbours'], $facts['focus']], 'None of its neighbours is in the page: the keys go on from the screen.');
     }
 
     public function testRowsOfALineComeAndGoTogether(): void

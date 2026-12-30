@@ -37,6 +37,13 @@
         {% set chosen = chosen|merge({(pill.key): chosen[pill.key] is defined ? chosen[pill.key] ~ ', ' ~ words : words}) %}
     {% endfor %}
     {% set results_count = this.resultsCount %}
+    {% set remember = this.remember %}
+    {# "12 of 214 results" on one's own list while a filter is on. The word in [ ] is only heard on a computer, as in writeCountOf() #}
+    {% set count_words = 'player_results.count'|trans({'%count%': results_count, '%number%': results_count|plain_number}) %}
+    {% set says_of_all = remember is not null and chosen is not empty %}
+    {% if says_of_all %}
+        {% set count_words %}{{ 'filters.remembered.count_results'|trans({'%found%': results_count|plain_number, '%count%': this.allResultsCount|plain_number})|e|replace({'[': '<span class="filter-count-unit">', ']': '</span>'})|raw }}{% endset %}
+    {% endif %}
     {# Nothing found has its own "Clear all", so the one by the count goes: never two in view #}
     {% set clear = results_count == 0 ? null : 'resetFilters' %}
     {% set filters_order %}
@@ -269,11 +276,25 @@
                     {{ include('filters/_part.html.twig', {key: key, icon: locked.icon, label: locked.label|trans, locked: true}, with_context = false) }}
                 {% endfor %}
             {% endif %}
+
+            {% if remember is not null %}
+                {{ include('filters/_remember.html.twig', {
+                    id: 'results-remember',
+                    remember: remember,
+                    attributes: {'data-remembered-results-target': 'switch', 'data-action': 'change->remembered-results#remember'},
+                }, with_context = false) }}
+            {% endif %}
         {% endset %}
+        {% if remember is not null %}
+            <span hidden data-remembered-results-target="state" data-state="{{ this.rememberedState|json_encode }}"></span>
+            {% if this.asLastTime and chosen is not empty and results_count > 0 %}
+                <p class="filter-note" role="status" data-testid="remembered-note"><i class="bi bi-sliders" aria-hidden="true"></i><span>{{ 'filters.remembered.opened'|trans }}</span></p>
+            {% endif %}
+        {% endif %}
         {{ include('filters/_sheet.html.twig', {
             id: 'solved-puzzles-filters',
             parts: parts,
-            show: 'puzzle_search.filters.show_results'|trans({'%count%': results_count}),
+            show: 'filters.show_results'|trans({'%count%': results_count}),
             clear: 'resetFilters',
             is_filtered: chosen is not empty,
         }, with_context = false) }}
@@ -288,8 +309,8 @@
         }, with_context = false),
         bar: include('filters/_bar.html.twig', {pills: pills, action: 'toggleFilter', sheet: 'solved-puzzles-filters', remove: 'removeFilter', clear: clear}, with_context = false),
         end: include('filters/_row_end.html.twig', {
-            count: 'player_results.count'|trans({'%count%': results_count, '%number%': results_count|plain_number}),
-            count_attributes: {class: ['visually-hidden'], id: 'solved-puzzles-count'},
+            count: count_words,
+            count_attributes: {class: says_of_all ? ['ls-list'] : ['visually-hidden'], id: 'solved-puzzles-count'},
             clear: chosen is empty ? null : clear,
             after: filters_order,
         }, with_context = false),
@@ -303,6 +324,7 @@
     {% set shown_rows = this.shownRows %}
     {% set placing_summary = this.placingSummary %}
     <div class="ls-list">
+    {{ include('filters/_remembered_rows.html.twig', {remember: this.remember, shapes: include('result/_rows_waiting.html.twig', with_context = false)}, with_context = false) }}
     {% if placing_summary is not null %}
         <p class="text-body-secondary fs-sm mb-2" data-testid="placing-summary">
             {{ 'profile.placing_summary'|trans({

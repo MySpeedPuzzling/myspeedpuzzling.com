@@ -519,6 +519,14 @@ final class PuzzleAddControllerTest extends WebTestCase
         $this->assertResponseRedirects();
         self::assertSame(PuzzleFixture::EAN_SHARED_4000_5000, $database->fetchOne('SELECT ean FROM puzzle WHERE id = :id', ['id' => $ids['new_puzzle_id']]));
         self::assertSame(3, $database->fetchOne('SELECT COUNT(*) FROM puzzle WHERE ean = :ean', ['ean' => PuzzleFixture::EAN_SHARED_4000_5000]));
+
+        // It is public from now on, before any moderator looked - the words after saving say so
+        $said = $browser->followRedirect()->filter('[data-flash="info"]')->each(static fn (Crawler $message): string => $message->text());
+        self::assertCount(1, $said);
+        self::assertStringContainsString('Everybody sees your new puzzle now. A moderator will check it.', $said[0]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+        $browser->request('GET', '/en/puzzle/' . $ids['new_puzzle_id']);
+        self::assertResponseIsSuccessful();
     }
 
     /**

@@ -43,7 +43,7 @@ final class FormPhotoStash implements ResetInterface
     // `photo_metadata[<field>]`: the browser's summary of the photo it sends (assets/photo_metadata.js), JSON
     public const string METADATA_REQUEST_KEY = 'photo_metadata';
     // The file fields of every form using it - "photo" is the one of "Suggest a change", "logo" the event/series forms',
-    // "boxPhoto" the box picture of the moderators' "Edit puzzle"
+    // "boxPhoto" the box picture of "Suggest a change" and of the moderators' "Edit puzzle"
     public const array FIELDS = ['puzzlePhoto', 'finishedPuzzlesPhoto', 'photo', 'logo', 'boxPhoto'];
 
     /** @var array<string, string> field => token of a photo the storage did not hand over in this request */

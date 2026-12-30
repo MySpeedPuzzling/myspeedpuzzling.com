@@ -51,10 +51,10 @@
                     {% if organization.about %}
                         <section class="ev-detail-section" aria-labelledby="org-about-title" data-org-about>
                             <h2 class="ev-detail-section-title" id="org-about-title">{{ 'organization_page.about'|trans }}</h2>
-                            <p class="ev-org-about-text">{{ organization.about|nl2br }}</p>
+                            <p class="ev-org-about-text text-break">{{ organization.about|chat_links|nl2br }}</p>
                         </section>
                     {% endif %}
-                    {{ include('organization/_collections.html.twig', {collections: collections, is_team: is_collection_team|default(false)}, with_context = false) }}
+                    {{ include('organization/_collections.html.twig', {collections: collections, is_team: is_collection_team|default(false), slug: organization.slug, lending_waiting: lending_waiting|default(null)}, with_context = false) }}
                 </div>
             {% endif %}
             {{ include('organization/_coming_up.html.twig') }}

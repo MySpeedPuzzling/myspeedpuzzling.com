@@ -59,6 +59,7 @@
                                         {# No link: a tap on a puzzle must not throw the notes away #}
                                         {{ include('messaging/_puzzle.html.twig', {
                                             puzzle_id: listing.puzzleId,
+                                            box: listing.box,
                                             link: false,
                                             name: listing.puzzleName,
                                             pieces: listing.piecesCount,
@@ -101,7 +102,7 @@
                                                 input_attributes: {'data-action': 'listing-ask-sheet#offerChanged'},
                                                 puzzle: own,
                                             } only %}
-                                                {% block words %}{{ puzzle.puzzleName }} <span class="text-muted">· {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>{% endblock %}
+                                                {% block words %}{% if puzzle.box is not null %}{{ include('puzzle/_box_lead.html.twig') }}{% endif %}{{ puzzle.puzzleName }} <span class="text-muted">· {{ 'pieces_count'|trans({'%count%': puzzle.box is null ? puzzle.piecesCount : puzzle.box.pieces|join(', ')})|raw }}</span>{% endblock %}
                                             {% endembed %}
                                         {% endfor %}
                                     </div>

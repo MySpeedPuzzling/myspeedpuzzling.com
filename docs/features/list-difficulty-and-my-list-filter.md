@@ -20,9 +20,8 @@ System and custom collections, wishlist, unsolved, solved, sell/swap (with the c
 - Data: `ResolvePuzzleListInsights::forViewer()` → `GetPuzzleListInsights::forPuzzles()` = **one query per page**
   however long the list; `puzzle_difficulty` is joined only for members. Spread into `render()` via
   `PuzzleListInsights::templateParameters()` (`puzzle_insights`, `insights_with_difficulty`).
-- A library card a turbo stream puts on the page again asks for its own insights (`puzzle_row_insights()`, 2026-12-23), so it keeps
-  them and the chips still find it. The sell/swap list's card (`sell-swap/`) shows neither until reload and is never hidden
-  by the chips.
+- A card a turbo stream puts on the page again - a library row, an offer on the seller's own list - gets what the page gives it from
+  `Services\ResolveReplacedRow` (2026-12-30), so the chips and the sorting still find it.
 - Icon markup lives once: `_difficulty_icon.html.twig` macro (also used by `_puzzle_item.html.twig`),
   `DifficultyTier::icon()` / `translationKey()`. The sell/swap item wrapper lives once in `sell-swap/_item.html.twig`.
 

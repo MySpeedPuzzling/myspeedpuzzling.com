@@ -7,13 +7,14 @@ namespace SpeedPuzzling\Web\Services\PuzzleBoxes;
 use SpeedPuzzling\Web\FormData\PuzzleNamesFormData;
 use SpeedPuzzling\Web\FormType\PuzzleNamesType;
 use SpeedPuzzling\Web\Results\PuzzleBoxEditor;
+use SpeedPuzzling\Web\Value\PuzzleBoxNames;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * The names of a box on the moderators' card and in the box editor: the names editor of a puzzle, as one field of their
- * forms (admin/_puzzle_box_fields.html.twig). The token is the form's around it.
+ * The names of a box on the moderators' card, in the box editor and in the players' "Suggest a change": the names editor of a
+ * puzzle, as one field of their forms (admin/_puzzle_box_fields.html.twig). The token is the form's around it.
  */
 readonly final class BoxNamesForm
 {
@@ -30,6 +31,14 @@ readonly final class BoxNamesForm
     public function of(PuzzleBoxEditor $editor): FormInterface
     {
         return $this->create(PuzzleNamesFormData::fromNames($editor->name, $editor->nameLanguage, $editor->alternativeNames));
+    }
+
+    /**
+     * @return FormInterface<PuzzleNamesFormData>
+     */
+    public function ofNames(PuzzleBoxNames $names): FormInterface
+    {
+        return $this->create(PuzzleNamesFormData::fromNames($names->name, $names->language, $names->others));
     }
 
     /**

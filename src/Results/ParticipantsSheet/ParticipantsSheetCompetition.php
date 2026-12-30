@@ -25,11 +25,13 @@ readonly final class ParticipantsSheetCompetition implements \JsonSerializable
         public null|string $claimPolicyChosen = null,
         // People choose their rounds (registration.md "Per round") - said only then
         public bool $registrationByRound = false,
+        /** @var list<ParticipantsSheetQuestion> the organiser's own (registration.md "Own questions") - said only where there are any */
+        public array $questions = [],
     ) {
     }
 
     /**
-     * @return array{id: string, name: string, isOnline: bool, registrationManaged: bool, capacity: null|int, eventUrl: string, editUrl: string, claimPolicy: string, claimPolicyChosen: null|string, registrationByRound?: true}
+     * @return array{id: string, name: string, isOnline: bool, registrationManaged: bool, capacity: null|int, eventUrl: string, editUrl: string, claimPolicy: string, claimPolicyChosen: null|string, registrationByRound?: true, questions?: list<ParticipantsSheetQuestion>}
      */
     public function jsonSerialize(): array
     {
@@ -44,6 +46,7 @@ readonly final class ParticipantsSheetCompetition implements \JsonSerializable
             'claimPolicy' => $this->claimPolicy,
             'claimPolicyChosen' => $this->claimPolicyChosen,
             ...($this->registrationByRound ? ['registrationByRound' => true] : []),
+            ...($this->questions !== [] ? ['questions' => $this->questions] : []),
         ];
     }
 }

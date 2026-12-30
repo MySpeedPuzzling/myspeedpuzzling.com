@@ -56,13 +56,13 @@ final class PrivateAddressCanaryTest extends WebTestCase
         confirm context count country cursor date day days delete_return display division done duplicate_confirmed ean edition entrant
         entries entriesKnown entry error event event_collection events favorites field filter first first_attempt flags flow
         focus for form format frame from from_detail from_round group group_players hear hint ids import input joined kind labels lang last
-        layout league left limit list locale makes merge method missing mode moment month months name new next nextAfter not_on_list notice obs offset
+        layout league left lent_out_row limit list live locale makes merge method missing mode moment month months name new next nextAfter not_on_list notice obs offset
         online onlyFavorites order organization origin other_player_id own owner pace pace_confirmed page paper part participant
         path people period photo pieces plan player popover priceLookupKey productId prompt propose puzzle puzzlers q query
         recurring ref request resolution return returnTo return_title round round_choice row rows saved scope search seconds seed
         seen select sent series sheet show shown signals_page since skip social social_link_provider social_link_result sort
-        source sourceCollectionId standing start status step store structure suggested_for suggested_seconds summary surface tab table tag
-        taken team tests theme ticked tier time to total type tz view viewer waitlist was weak_signals week';
+        source sourceCollectionId standing start status step store structure suggest suggested_for suggested_seconds summary surface tab table tag taken_back
+        taken team tests theme ticked tier time to total type tz view viewer waitlist was weak_signals week who';
 
     /**
      * Names that may well be a secret, and are none only where they are read today (variables and parameters). Another

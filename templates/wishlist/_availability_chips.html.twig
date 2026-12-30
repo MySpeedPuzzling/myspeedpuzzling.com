@@ -1,17 +1,21 @@
 {#
     Under a wishlist card (docs/features/wishlist-availability.md): marketplace offers for everybody; for the list's owner
-    also the favorites who could lend it and where their own ask stands. Expects `item`, `wishlist_availability`.
+    also the favorites who could lend it, the organizations they follow that have it, and where their own ask stands. Expects `item`, `wishlist_availability`.
 #}
 {% set offers = wishlist_availability.offersFor(item.puzzleId) %}
 {% set owners = wishlist_availability.ownersFor(item.puzzleId) %}
 {% set asked = wishlist_availability.askedFor(item.puzzleId) %}
+{# Asked somebody already: where that stands is all there is to say #}
+{% set organizations = asked is empty ? wishlist_availability.organizationsFor(item.puzzleId) : [] %}
+{# Two say their name each, from three on the others wait behind the first #}
+{% set named = organizations|length > 2 ? 1 : organizations|length %}
+{% set list_url = collection.collectionId|default(null) is not null ? path('collection_detail', {collectionId: collection.collectionId}) : path('wish_list_detail', {playerId: collection.playerId}) %}
 
-{% if offers is not null or owners is not empty or asked is not empty %}
+{% if offers is not null or owners is not empty or asked is not empty or organizations is not empty %}
     {# Links under each other stand far enough apart for each to keep its 44px, 48 in the Android app #}
     <div class="wishlist-availability d-flex flex-column {{ (offers is not null ? 1 : 0) + asked|length > 1 ? 'is-apart' : 'gap-1' }} mt-1 fs-sm">
         {% if offers is not null %}
             <div class="d-flex flex-wrap align-items-center gap-1">
-                {% set list_url = collection.collectionId|default(null) is not null ? path('collection_detail', {collectionId: collection.collectionId}) : path('wish_list_detail', {playerId: collection.playerId}) %}
                 {{ include('_label.html.twig', {
                     kind: 'offer',
                     url: path('marketplace_puzzle', {puzzleId: item.puzzleId, return: list_url, return_title: collection.name}),
@@ -58,6 +62,30 @@
                     {{ 'wishlist_availability.favorites_have_it_more'|trans({'%names%': names|slice(0, 2)|join(', '), '%count%': names|length - 2}) }}
                 {% endif %}
             </div>
+        {% endif %}
+
+        {% if organizations is not empty %}
+        <div class="wishlist-organizations{{ offers is not null and owners is empty ? ' is-under-link' }}">
+        {% for organization in organizations|slice(0, named) %}
+            {{ include('wishlist/_organization_line.html.twig', {organization: organization, puzzle_name: item.puzzleName, list_url: list_url}, with_context = false) }}
+        {% endfor %}
+        {% if organizations|length > named %}
+            {% embed '_fold.html.twig' with {
+                fold: {more: true, title: 'wishlist_availability.organizations_more'|trans({'%count%': organizations|length - named}), class: 'fs-xs', test_id: 'wishlist-organizations-more'},
+                others: organizations|slice(named),
+                puzzle_name: item.puzzleName,
+                list_url: list_url,
+            } only %}
+                {% block body %}
+                    <div class="wishlist-organizations">
+                        {% for organization in others %}
+                            {{ include('wishlist/_organization_line.html.twig', {organization: organization, puzzle_name: puzzle_name, list_url: list_url}, with_context = false) }}
+                        {% endfor %}
+                    </div>
+                {% endblock %}
+            {% endembed %}
+        {% endif %}
+        </div>
         {% endif %}
     </div>
 {% endif %}

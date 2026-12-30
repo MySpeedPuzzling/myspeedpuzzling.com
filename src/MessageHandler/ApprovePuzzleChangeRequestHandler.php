@@ -13,6 +13,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
+use SpeedPuzzling\Web\Exceptions\BoxPictureChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\ManufacturerNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -29,9 +30,13 @@ use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
 use SpeedPuzzling\Web\Services\PuzzleOriginalImageArchive;
 use SpeedPuzzling\Web\Exceptions\PuzzleImageChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleOriginalImageNotArchived;
+use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
+use SpeedPuzzling\Web\Services\PuzzlePictures\PuzzleBoxPicture;
+use SpeedPuzzling\Web\Value\PictureAnswer;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Services\PuzzleRecordUpdater;
+use SpeedPuzzling\Web\Value\BoxPictureChange;
 use SpeedPuzzling\Web\Value\BoxPictureChoice;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
 use SpeedPuzzling\Web\Value\PuzzleNames;
@@ -73,6 +78,7 @@ readonly final class ApprovePuzzleChangeRequestHandler
         private MessageBusInterface $messageBus,
         private PuzzleOriginalImageArchive $puzzleOriginalImageArchive,
         private ArtistProposals $artistProposals,
+        private PuzzleBoxPicture $puzzleBoxPicture,
     ) {
     }
 
@@ -86,6 +92,8 @@ readonly final class ApprovePuzzleChangeRequestHandler
      * @throws InvalidPuzzleValues
      * @throws PuzzleImageChangedMeanwhile an image pipeline proposal of a picture the puzzle no longer has
      * @throws PuzzleOriginalImageNotArchived
+     * @throws PuzzleIsStillSecret
+     * @throws BoxPictureChangedMeanwhile
      */
     public function __invoke(ApprovePuzzleChangeRequest $message): void
     {
@@ -105,9 +113,25 @@ readonly final class ApprovePuzzleChangeRequestHandler
         // Passed to the team by a moderator ("Not sure") - only an admin decides it now
         $this->moderationEscalationGuard->assertDecidable(EscalationSubject::ChangeRequest, $message->changeRequestId, $reviewer, $message->decisionSource);
 
+        // The internal API answers by the request's own word for its picture
+        if ($message->reviewed === null && $message->picture === null && $changeRequest->proposedImage !== null) {
+            $this->assertPictureTakenAsMeant($changeRequest, $puzzle, $message);
+        }
+
         $values = $message->reviewed !== null
             ? self::reviewedValues($message->reviewed, $message->reviewedFrom, $puzzle)
             : self::proposedValues($changeRequest, $puzzle, $message, $this->artistProposals);
+
+        // "This picture is wrong" approved means that the picture goes, whoever approves it and whatever else is saved. Only
+        // the picture it was said about: with another one by now it is refused (BoxPictureChangedMeanwhile)
+        if ($changeRequest->wrongBoxPicture !== null) {
+            if ($message->reviewed === null && in_array(PuzzleProposalField::BoxImageWrong->value, $message->selectedFields, true) === false) {
+                throw new InvalidPuzzleValues('It says that the box picture is wrong - select "boxImageWrong" to take the picture away, or reject it.');
+            }
+
+            $values = $values->withBoxPicture(BoxPictureChange::remove($changeRequest->wrongBoxPicture));
+        }
+
         // As they will be saved: what the player reads and the log keeps depends on it
         $values = $values->withBoxPhotoAsOnlyPicture($puzzle);
         $proposedIsBoxPicture = $values->boxPicture?->choice === BoxPictureChoice::FromProposal;
@@ -197,20 +221,52 @@ readonly final class ApprovePuzzleChangeRequestHandler
         // Another pending proposal of the puzzle may ask for nothing more than this one did
         $this->outdatedPuzzleRequests->afterRecordChange($puzzle);
 
-        $notification = new Notification(
-            id: Uuid::uuid7(),
-            player: $changeRequest->reporter,
-            type: $proposedIsBoxPicture ? NotificationType::PuzzleChangeRequestPictureIsBox : NotificationType::PuzzleChangeRequestApproved,
-            notifiedAt: $this->clock->now(),
-            targetChangeRequest: $changeRequest,
-        );
-        $this->entityManager->persist($notification);
+        // Nobody is told about their own decision - the internal API files and approves in one player's name
+        if ($changeRequest->reporter->id->equals($reviewer->id) === false) {
+            $notification = new Notification(
+                id: Uuid::uuid7(),
+                player: $changeRequest->reporter,
+                // Said only when it is news: who sent a photo of the box knows where it goes
+                type: $proposedIsBoxPicture && $changeRequest->proposesBoxPicture() === false ? NotificationType::PuzzleChangeRequestPictureIsBox : NotificationType::PuzzleChangeRequestApproved,
+                notifiedAt: $this->clock->now(),
+                targetChangeRequest: $changeRequest,
+            );
+            $this->entityManager->persist($notification);
+        }
 
         // Karma (docs/features/karma.md): the proposer, the moderator - and the puzzle's adder, an EAN may have come
         $this->messageBus->dispatch(RecalculateKarma::forPlayers($changeRequest->reporter, $reviewer, $puzzle->addedByUser));
 
         // Librarian counts accepted proposals - the proposer sees the tier now, not after the nightly evaluation
         $this->messageBus->dispatch(new RecalculateBadgesForPlayer($changeRequest->reporter->id->toString()));
+    }
+
+    /**
+     * @throws PuzzleIsStillSecret A hidden puzzle gets no box picture, and its photo must not become the main one instead
+     * @throws InvalidPuzzleValues
+     */
+    private function assertPictureTakenAsMeant(PuzzleChangeRequest $changeRequest, Puzzle $puzzle, ApprovePuzzleChangeRequest $message): void
+    {
+        if ($changeRequest->proposesBoxPicture()) {
+            if (self::takesPicture($message)) {
+                $this->puzzleBoxPicture->assertPuzzleShown($puzzle);
+            }
+
+            return;
+        }
+
+        // Beside "image" it is a caller that selects every field: one the request does not change counts for nothing
+        if (
+            in_array(PuzzleProposalField::BoxImage->value, $message->selectedFields, true)
+            && in_array(PuzzleProposalField::Image->value, $message->selectedFields, true) === false
+        ) {
+            throw new InvalidPuzzleValues('The proposed picture is meant as the main one - select "image", not "boxImage".');
+        }
+    }
+
+    private static function takesPicture(ApprovePuzzleChangeRequest $message): bool
+    {
+        return array_intersect([PuzzleProposalField::Image->value, PuzzleProposalField::BoxImage->value], $message->selectedFields) !== [];
     }
 
     /**
@@ -280,6 +336,12 @@ readonly final class ApprovePuzzleChangeRequestHandler
             $nameLanguage = $changeRequest->proposedNameLanguage;
         }
 
+        // The request says which of the two its picture is meant to be: a caller from before the box pictures says "image"
+        // for a photo of the box too
+        $picture = $changeRequest->proposedImage !== null && self::takesPicture($message)
+            ? $message->picture ?? ($changeRequest->proposesBoxPicture() ? PictureAnswer::NewIsBox : PictureAnswer::NewMain)
+            : PictureAnswer::Keep;
+
         return new PuzzleRecordValues(
             name: $applied(PuzzleProposalField::Name) ? ($changeRequest->proposedName ?? $puzzle->name) : $puzzle->name,
             nameLanguage: $nameLanguage,
@@ -291,8 +353,8 @@ readonly final class ApprovePuzzleChangeRequestHandler
             brandCodes: $applied(PuzzleProposalField::IdentificationNumber)
                 ? $changeRequest->brandCodesOnApproval()
                 : $puzzle->brandCodes(),
-            image: $applied(PuzzleProposalField::Image) ? $message->picture->image() : PuzzleImageChoice::Keep,
-            boxPicture: $applied(PuzzleProposalField::Image) ? $message->picture->boxPicture($message->boxPictureShown) : null,
+            image: $picture->image(),
+            boxPicture: $picture->boxPicture($message->boxPictureShown),
             recordVersion: $message->recordVersion,
             // "No barcode on the box" - refused when the puzzle has an EAN by now (PuzzleRecordUpdater)
             eanAbsent: $applied(PuzzleProposalField::EanAbsent) ? true : null,

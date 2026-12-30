@@ -143,6 +143,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             PageNameComponent.self,
             // The number on the app's icon (IconNumber.swift, push-notifications.md)
             IconNumberCapability.self,
+            // The lists behind ⋯ as Apple's menu (ActionListComponent.swift, action-lists.md "In the apps")
+            ActionListComponent.self,
         ]
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `MSP_STORE_BILLING=NO`
         // builds without them, and its user agent must not offer them

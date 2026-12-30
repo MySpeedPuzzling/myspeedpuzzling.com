@@ -137,6 +137,7 @@ function describe(menu, row, name, close) {
 
     menu.setAttribute('aria-label', name);
     menu.dataset.listTitle = name;
+    menu.dataset.listRow = name;
     menu.dataset.listNote = row.querySelector('.puzzle-row-meta').textContent.replace(/\s+/g, ' ').trim();
     menu.dataset.listClose = close;
     menu.setAttribute('data-native-prevent-pull-to-refresh', '');

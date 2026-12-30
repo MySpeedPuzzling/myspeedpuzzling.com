@@ -22,6 +22,7 @@ import os
 import signal
 import sys
 import threading
+import time
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -112,21 +113,31 @@ def cmd_run(a: argparse.Namespace, ctx: Context) -> int:
     pid = pid_file(ctx, a.phase)
     pid.write_text(str(os.getpid()))  # this python process - `kill $(cat …)` stops the run cleanly (not uv's pid)
     try:
+        if a.daily:
+            from .nightly import NightlyRun
+
+            return NightlyRun(opts, ctx, _daily_steps(ctx), StopOnSignals).run()
         rc = Runner(opts, ctx.api, ctx.workstate).run()
     finally:
         pid.unlink(missing_ok=True)
     if rc != 0:
-        log.info("run ended early (exit %d) - no derive / crop proposals after it", rc)
-        return rc
-    if a.daily:
-        # players' new finished photos (~150 a day) before the derive, so the estimate's second view is current
-        if ctx.profile.finished_photo:
-            cmd_finished_photos(argparse.Namespace(limit=None, workers=None, dry_run=False, no_embed=False), ctx)
-        if ctx.profile.derive_after_daily:
-            cmd_derive(argparse.Namespace(only=None, dry_run=False, json=False, force_model=False), ctx)
-        if ctx.profile.propose_crops_daily:
-            cmd_propose_crops(argparse.Namespace(limit=ctx.profile.propose_crops_daily, dry_run=False, json=False, threshold=None), ctx)
+        log.info("run ended early (exit %d)", rc)
     return rc
+
+
+def _daily_steps(ctx: Context) -> list[tuple[str, Any]]:
+    """What a daily run does after the pictures, in order."""
+    steps: list[tuple[str, Any]] = []
+    # players' new finished photos (~150 a day) before the derive, so the estimate's second view is current
+    if ctx.profile.finished_photo:
+        steps.append(("finished_photos", lambda: cmd_finished_photos(
+            argparse.Namespace(limit=None, workers=None, dry_run=False, no_embed=False), ctx)))
+    if ctx.profile.derive_after_daily:
+        steps.append(("derive", lambda: cmd_derive(argparse.Namespace(only=None, dry_run=False, json=False, force_model=False), ctx)))
+    if ctx.profile.propose_crops_daily:
+        steps.append(("propose_crops", lambda: cmd_propose_crops(
+            argparse.Namespace(limit=ctx.profile.propose_crops_daily, dry_run=False, json=False, threshold=None), ctx)))
+    return steps
 
 
 def _probe(ctx: Context, analyzer: str) -> bool:
@@ -137,7 +148,10 @@ def _probe(ctx: Context, analyzer: str) -> bool:
 
 
 class StopOnSignals:
-    """SIGTERM / Ctrl-C set an event (a clean stop); the previous handlers come back afterwards."""
+    """SIGTERM / Ctrl-C set an event (a clean stop); the previous handlers come back afterwards. Nested, the outer one
+    hears the signal too: a stop during one step of a nightly run ends the whole run."""
+
+    _active: list["StopOnSignals"] = []
 
     def __init__(self) -> None:
         self.event = threading.Event()
@@ -145,15 +159,27 @@ class StopOnSignals:
 
     def __enter__(self) -> threading.Event:
         for sig in (signal.SIGTERM, signal.SIGINT):
-            self._previous[sig] = signal.signal(sig, lambda *_: self.event.set())
+            self._previous[sig] = signal.signal(sig, self._stop_all)
+        self._active.append(self)
         return self.event
 
+    def _stop_all(self, *_: object) -> None:
+        for active in self._active:
+            active.event.set()
+
     def __exit__(self, *exc: object) -> None:
+        if self in self._active:
+            self._active.remove(self)
         for sig, previous in self._previous.items():
             signal.signal(sig, previous)
 
 
 LOCK_TIMEOUT_SECONDS = 3 * 3600
+
+
+def _lock_timeout(deadline: float | None) -> float:
+    """Never waits for the model lock (or for memory) past the end of the stage's time."""
+    return LOCK_TIMEOUT_SECONDS if deadline is None else max(0.0, min(LOCK_TIMEOUT_SECONDS, deadline - time.time()))
 
 
 def cmd_stage_worker(a: argparse.Namespace, ctx: Context) -> int:
@@ -177,10 +203,10 @@ def cmd_stage_worker(a: argparse.Namespace, ctx: Context) -> int:
             from .stages.artwork import run_gate
 
             lock = ModelLock("artwork-gate")
-            lock.acquire(timeout=LOCK_TIMEOUT_SECONDS, stop=stop)
+            lock.acquire(timeout=_lock_timeout(deadline), stop=stop)
             n = run_gate(ctx.api, ctx.downloader, ctx.workstate, settings.version, stop, deadline, a.max_images)
             result.update(gated=n, line=f"[artwork-gate] gated {n} pictures")
-            return 0
+            return 3 if watchdog.tripped else 0
         stage = stages.create(a.analyzer, settings.version, settings.workers, workstate=ctx.workstate)
 
         def load() -> None:
@@ -188,7 +214,7 @@ def cmd_stage_worker(a: argparse.Namespace, ctx: Context) -> int:
             nonlocal lock
             if stage.needs_model_lock:
                 lock = ModelLock(a.analyzer)
-                lock.acquire(timeout=LOCK_TIMEOUT_SECONDS, stop=stop)
+                lock.acquire(timeout=_lock_timeout(deadline), stop=stop)
             stage.load()
 
         try:
@@ -200,8 +226,9 @@ def cmd_stage_worker(a: argparse.Namespace, ctx: Context) -> int:
         return 3 if watchdog.tripped else 0
     except LockTimeout as e:
         result["line"] = f"[{a.analyzer}] {e}"
-        return 0
+        return 3 if watchdog.tripped else 0
     finally:
+        result["memoryStop"] = watchdog.tripped
         if lock is not None:
             lock.release()
         stop.set()

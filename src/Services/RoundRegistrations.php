@@ -202,9 +202,72 @@ readonly final class RoundRegistrations
      */
     public function mayEnd(CompetitionParticipant $participant, array $releasedPayments): bool
     {
-        return $participant->source !== ParticipantSource::SelfJoined
-            || $participant->competition->takesRegistrationsByRound() === false
-            || self::isAgreedTo($this->registrationsOf($participant)->payments(), $releasedPayments);
+        if ($participant->source !== ParticipantSource::SelfJoined || $participant->competition->takesRegistrationsByRound() === false) {
+            return true;
+        }
+
+        $ahead = $this->aheadOfWhatBegan($participant);
+
+        return self::isAgreedTo($ahead !== null ? self::paymentsOf($ahead) : $this->registrationsOf($participant)->payments(), $releasedPayments);
+    }
+
+    /**
+     * Somebody cancels after a round they have a place in began: that one stays theirs and so does the registration, the rounds
+     * still ahead are given back - also one in a pair or team, the others stay in it. What the organiser recorded stays.
+     * Asked after mayEnd(): it refuses nothing itself.
+     *
+     * @return bool false: nothing of theirs began, the whole registration may end
+     */
+    public function keepWhatBegan(CompetitionParticipant $participant): bool
+    {
+        $ahead = $this->aheadOfWhatBegan($participant);
+
+        if ($ahead === null) {
+            return false;
+        }
+
+        $registrations = $this->registrationsOf($participant);
+
+        if ($participant->competition->takesRegistrationsByRound()) {
+            $registrations->takePaymentsBack(self::paymentsOf($ahead));
+        }
+
+        foreach (array_keys($ahead) as $roundId) {
+            $entry = $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $roundId);
+
+            if ($entry !== null && $this->isRecord($entry)) {
+                continue;
+            }
+
+            $registrations->find($roundId)?->giveBack();
+
+            if ($entry !== null) {
+                $this->deleteEntry($entry);
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @return null|array<string, RoundRegistrant> round id => what they have in the rounds still ahead; null: none of the
+     *     rounds they have a place in began
+     */
+    private function aheadOfWhatBegan(CompetitionParticipant $participant): null|array
+    {
+        if ($participant->competition->registrationManaged === false) {
+            return null;
+        }
+
+        $competitionId = $participant->competition->id->toString();
+        $theirs = $this->getRoundRegistrations->ofParticipant($competitionId, $participant->id->toString());
+        $rounds = $this->getRegistrationRounds->ofCompetition($competitionId);
+
+        if (array_all($theirs->places(), static fn (RoundRegistrant $registrant, string $roundId): bool => $rounds[$roundId]->isAhead)) {
+            return null;
+        }
+
+        return array_filter($theirs->rounds, static fn (string $roundId): bool => $rounds[$roundId]->isAhead, ARRAY_FILTER_USE_KEY);
     }
 
     /**

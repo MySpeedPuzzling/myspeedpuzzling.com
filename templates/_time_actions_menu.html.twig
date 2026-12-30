@@ -21,7 +21,7 @@
         {{ include('_more_icon.html.twig', with_context = false) }}
     </button>
 
-    <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle_name, note: note|default(null), picture: picture|default(null)}, with_context = false) }}>
+    <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle_name, row: [puzzle_name, time|default(null)]|filter(part => part)|join(' · '), note: note|default(null), picture: picture|default(null)}, with_context = false) }}>
         {#- The result's share sheet (Square · Story, Share, Copy image, Save image, Copy link - phase-3-reactions-share.md
             "The share sheet"); none for a relay team's result: no time of its own, no result page (solo-and-relays.md §2) -#}
         {% if not relay|default(false) %}

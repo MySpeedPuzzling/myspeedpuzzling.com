@@ -23,6 +23,11 @@ enum PuzzleProposalField: string
     case Ean = 'ean';
     case IdentificationNumber = 'identificationNumber';
     case Image = 'image';
+    // The picture of the box beside the main one (ProposedPicturePlace::Box) - always a request of its own
+    case BoxImage = 'boxImage';
+    // "This picture is wrong": the box picture goes away, no new one is sent (PuzzleChangeRequest::$wrongBoxPicture) - always
+    // a request of its own too
+    case BoxImageWrong = 'boxImageWrong';
     // "The box has no barcode (EAN)" - Puzzle::$eanAbsentConfirmedAt
     case EanAbsent = 'eanAbsent';
     // The puzzle's artists, the whole ordered list (docs/features/artists/README.md "Suggest a change")
@@ -31,7 +36,7 @@ enum PuzzleProposalField: string
     /**
      * Every formPlace(), in the form's order
      */
-    public const array FORM_PLACES = ['names', 'manufacturer', 'piecesCount', 'ean', 'identificationNumber', 'artists', 'image'];
+    public const array FORM_PLACES = ['names', 'manufacturer', 'piecesCount', 'ean', 'identificationNumber', 'artists', 'image', 'boxImage'];
 
     /**
      * Whether a pending change request changing it keeps the internal API from proposing it too.
@@ -70,7 +75,7 @@ enum PuzzleProposalField: string
      * Where "Suggest a change" shows what waits for it (puzzle-report/_waiting_values.html.twig): the names are one part
      * of the form, and so are the EAN and "the box has no barcode".
      *
-     * @return 'names'|'manufacturer'|'piecesCount'|'ean'|'identificationNumber'|'artists'|'image'
+     * @return 'names'|'manufacturer'|'piecesCount'|'ean'|'identificationNumber'|'artists'|'image'|'boxImage'
      */
     public function formPlace(): string
     {
@@ -82,6 +87,7 @@ enum PuzzleProposalField: string
             self::IdentificationNumber => 'identificationNumber',
             self::Artists => 'artists',
             self::Image => 'image',
+            self::BoxImage, self::BoxImageWrong => 'boxImage',
         };
     }
 
@@ -99,6 +105,8 @@ enum PuzzleProposalField: string
             self::Ean => 'puzzle_report.form.ean',
             self::IdentificationNumber => 'puzzle_report.form.identification_number',
             self::Image => 'puzzle_report.form.photo',
+            self::BoxImage => 'puzzle_report.form.box_photo',
+            self::BoxImageWrong => 'puzzle_report.form.box_wrong',
             self::EanAbsent => 'puzzle_report.form.ean_absent',
             self::Artists => 'puzzle_report.form.artists',
         };

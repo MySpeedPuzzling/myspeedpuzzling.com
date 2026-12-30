@@ -138,6 +138,33 @@ final class RegistrationPrivacyControllerTest extends WebTestCase
         self::assertNull($this->tickedAt('player_id', PlayerFixture::PLAYER_ADMIN));
     }
 
+    /** An address among the organiser's words is a link, and the tick leads straight to it when it is the only one */
+    public function testAnAddressInASentenceIsALink(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $this->settings("We keep a <list>.\nMore: https://club.example/privacy?a=1&b=2.", true);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', self::JOIN);
+        self::assertStringEndsWith(
+            'We keep a &lt;list&gt;.<br>
+More: <a href="https://club.example/privacy?a=1&amp;b=2" target="_blank" rel="noopener nofollow ugc">https://club.example/privacy?a=1&amp;b=2</a>.',
+            trim($crawler->filter('#registration-privacy-text')->html()),
+        );
+        self::assertSelectorTextSame('.rp-tick a[href="https://club.example/privacy?a=1&b=2"][target="_blank"][rel="noopener nofollow ugc"]', 'club.example/privacy?a=1&b=2');
+
+        $browser->submitForm('Register as Admin User (Czechia)', ['privacy_read' => '1']);
+        self::assertResponseRedirects();
+        self::assertStringContainsString('More: <a href="https://club.example/privacy?a=1&amp;b=2"', $this->mail());
+
+        // Without an account the same, and with two addresses the tick leads to the words
+        $this->settings('https://club.example/privacy and https://other.example', true);
+        $browser->getCookieJar()->clear();
+        $crawler = $browser->request('GET', self::GUEST);
+        self::assertCount(2, $crawler->filter('#registration-privacy-text a'));
+        self::assertSelectorExists('.rp-tick a[href="#registration-privacy-text"]');
+    }
+
     public function testTheFirstChoiceOfRoundsAsksAndALaterChangeDoesNot(): void
     {
         $browser = self::createClient();

@@ -61,7 +61,7 @@
             {% if beside_comparison %}<span class="live-event-pill-name-short">{{ many_short }}</span>{% endif %}
             <i class="bi bi-chevron-up live-event-pill-chevron" aria-hidden="true"></i>
         </button>
-        <ul class="dropdown-menu action-list live-event-pill-menu" {{ include('action_list/_attributes.html.twig', {title: texts.many_today}, with_context = false) }}>
+        <ul class="dropdown-menu action-list live-event-pill-menu" data-native-list="page" {{ include('action_list/_attributes.html.twig', {title: texts.many_today}, with_context = false) }}>
             {% for shortcut in shortcuts %}
                 {% set word_key = shortcut.role.wordKey() %}
                 <li>

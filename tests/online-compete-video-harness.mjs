@@ -1278,6 +1278,46 @@ const scenarios = {
         assert.equal(followed.at(-1), 'stopped');
     },
 
+    async 'whose voice is loud: a guest of the stage by their id, the lounge\'s only for whoever asked - never in the words about the hosts'() {
+        const followed = [];
+        let loud = new Set();
+        let tell = null;
+        const { video, rooms } = runtime({
+            createVoiceActivity: (onSpeaking) => {
+                tell = onSpeaking;
+
+                return { follow: (list) => followed.push(list.map(({ key }) => key)), speaking: () => loud, stop: () => {} };
+            },
+        });
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        const person = (id) => {
+            const microphone = remotePublication(`mic-${id}`);
+            microphone.track.mediaStreamTrack = { id };
+
+            return { ...participantCamera(id, id, { strip: false }), camera: null, microphone };
+        };
+        rooms.sessions[0].setList([person('nora'), person('ola')]);
+        video.stage({ cameras: [], screen: null, live: true, container: new FakeElement('div'), voices: ['p:nora'] });
+        video.lounge({ voices: ['p:ola'], hear: true, speak: false });
+        await settle();
+        assert.deepEqual(followed.at(-1), ['p:nora'], 'nobody asked for the lounge: not measured');
+
+        const told = [];
+        const off = video.onVoices(({ stage, lounge }) => told.push([[...stage], lounge.map(({ id }) => id)]), { lounge: true });
+        assert.deepEqual(told, [[[], []]], 'told at once');
+        assert.equal(followed.at(-1).length, 2);
+        loud = new Set(followed.at(-1));
+        tell(loud);
+        assert.deepEqual(told.at(-1), [['p:nora'], ['ola']]);
+        assert.deepEqual(video.snapshot().talking, ['nora'], 'the lounge is not the stage');
+        tell(loud);
+        assert.equal(told.length, 2, 'only a change is told');
+        off();
+        assert.deepEqual(followed.at(-1), ['p:nora']);
+        await video.close();
+    },
+
     async 'the stage and the lounge on one page: a host both show stays on the stage - large - when their tile in the lounge goes or is small'() {
         const { video, rooms } = runtime();
         video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });

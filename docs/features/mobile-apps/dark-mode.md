@@ -173,7 +173,7 @@ Open points:
 - **A tab bar shared by all tabs** takes the look of the page in front. A light event page over a dark tab changes it for as long
   as it is in front.
 - **Which addresses get `look: "light"`:** the routes of `Services\OnlineEventPages` (#1906), the one place that also sets the body
-  class `links-as-before`, there also the Results desk and the participants sheet (`routesStayingLight()`: light, without that
+  class `links-as-before`, there also the Results desk, the participants sheet and the editor of a display (`routesStayingLight()`: light, without that
   class), and the small layouts named above. As whole-path patterns (`NativePathConfiguration::exactPatternsFor()`):
   `patternsFor()` matches by the fixed beginning, and `series_online_timing` begins with `/en/series`, so every series page
   would stay light. The website's pull request brings it with both bundled copies. Not in it yet, decided later: the analytics
@@ -198,7 +198,7 @@ the open app, a choice on the page Appearance and a new start after it. No light
   A sheet's stack gets the look of its own page, because it would otherwise take the window's.
 - **The wait** before a silent page counts as light is 1.5 s after it has rendered (`PageLook.wait`), a guess until it is measured in
   our own shell.
-- **Nothing painted before the change is shown after it** (1.4.1; filmed on 27.2: Back showed the old look for 1.8 s, a tab for 0.2 s):
+- **Nothing painted before the change is shown after it** (1.5.0; filmed on 27.2: Back showed the old look for 1.8 s, a tab for 0.2 s):
   - Hotwire keeps a picture of every page further down a stack and shows it on Back. `PageLook.wear` throws it away when the look of its
     screen changes, and only then: without it Back waits on the empty ground, 0.2 to 0.4 s in the walk.
   - A tab in no window keeps its old painting until WebKit has painted it anew. The ground covers it that long (`coverOldPicture`).
@@ -217,7 +217,7 @@ the open app, a choice on the page Appearance and a new start after it. No light
 - **The marker and the plate of the tab bar get plain colours**, set anew when the bars change (`TabBarContrast.wear`). With a colour that
   follows the look by itself the glass laid the system's grey over the marker: #684E67 instead of #472A3B, on 27.2 always, on
   26.1 from the launch to the first tap; in the light the same.
-- **The app's icon** has a dark version since 1.4.1 (`AppIcon-dark.png`, `build_icons.py --dark navy`): the logo over its pale edge on our dark
+- **The app's icon** has a dark version since 1.5.0 (`AppIcon-dark.png`, `build_icons.py --dark navy`): the logo over its pale edge on our dark
   blue. Jan picked it on 2026-12-29 over today's ground made darker and over a dark frame, which did not look dark. The phone shows it when
   its home screen shows dark icons: hold the home screen, Edit, Customize, "Dark", then "Always" or "Auto" (iOS 27.2). The start value is
   "Default", light also on a dark phone, and an app can neither set nor read it.
@@ -270,7 +270,7 @@ in a recording of the cold start and the first tap on every tab. Not on an older
   themes of Android's own, so each has its line (`android:datePickerDialogTheme`, `android:timePickerDialogTheme`), and the clock's face
   is a fixed light grey in Android's light style (`android:timePickerStyle`): in 1.4.0 its numbers were light on light. `PaletteTest` lists every
   window of Android's a page can open, with its words and its ground. A new kind of window: look at it in both looks once, then add its line there.
-- **The same windows in the light look** (1.4.1): `MspTheme` names their themes too. Without them the chosen line of a list had
+- **The same windows in the light look** (1.5.0): `MspTheme` names their themes too. Without them the chosen line of a list had
   Android's green dot, and the buttons "Clear", "Cancel", "Set" were written in the brand coral, 2.8:1 on white. Now the dot is the
   brand coral as in the dark, the buttons are `mspCoralWords` (5.1:1). The chosen day's circle, the head of the window and the clock's hand
   stay brand coral with white on them. Android has one colour for the circle and for today's number, so today stays brand coral too.

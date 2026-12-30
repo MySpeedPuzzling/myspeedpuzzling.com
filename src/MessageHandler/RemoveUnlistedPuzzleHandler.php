@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Exceptions\UnlistedPuzzleNotFound;
+use SpeedPuzzling\Web\Message\DeleteCopyPhotoObjects;
 use SpeedPuzzling\Web\Message\RemoveUnlistedPuzzle;
 use SpeedPuzzling\Web\Repository\UnlistedPuzzleRepository;
 use SpeedPuzzling\Web\Services\DataImport\ImportWriteLock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * "Remove" (docs/features/data-import/unlisted-puzzles.md): the player's own unlisted puzzle goes with its unlisted
@@ -26,6 +29,7 @@ readonly final class RemoveUnlistedPuzzleHandler
     public function __construct(
         private UnlistedPuzzleRepository $unlistedRepository,
         private ImportWriteLock $lock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -63,7 +67,13 @@ readonly final class RemoveUnlistedPuzzleHandler
         }
 
         if ($somethingIsReal === false) {
+            $files = array_values(array_filter([$unlistedPuzzle->picturePath, $unlistedPuzzle->pictureThumbnailPath]));
             $this->unlistedRepository->delete($unlistedPuzzle);
+
+            // Its private picture goes after the commit: a removal that is rolled back must not lose the file
+            if ($files !== []) {
+                $this->messageBus->dispatch(new DeleteCopyPhotoObjects($files), [new DispatchAfterCurrentBusStamp()]);
+            }
         }
 
         return true;

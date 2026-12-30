@@ -626,6 +626,13 @@ return App::config([
                 'limit' => 120,
                 'interval' => '1 hour',
             ],
+            // "Only a puzzle": puzzles added on their own, private or for everybody. No daily limit on purpose - whoever wants to
+            // help the puzzle database may - only a brake against a script. Per player, counted in the controller.
+            'only_a_puzzle' => [
+                'policy' => 'sliding_window',
+                'limit' => 120,
+                'interval' => '1 hour',
+            ],
             // The analytics studio's heavy JSON (analytics, entrant, predictions - AnalyticsStudioRateLimit,
             // docs/features/competitions-management/analytics-studio.md R6) per client IP: a commentator's tabs stay far
             // below, a scraper walking every round of every event is held to a walk. `state` has none (micro-cached, a

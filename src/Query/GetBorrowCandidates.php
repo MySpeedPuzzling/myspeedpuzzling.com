@@ -162,6 +162,32 @@ SQL;
      */
     public function fromOrganizations(string $askerId, array $puzzleIds): array
     {
+        return $this->ofOrganizations($askerId, $puzzleIds, '');
+    }
+
+    /**
+     * The same for the asker's own wishlist (O29): only organizations they follow, and only the collections whose team shows
+     * them there. It decides what the wishlist names, never what may be asked for.
+     *
+     * @param list<string> $puzzleIds
+     * @return list<OrganizationBorrowCandidate>
+     */
+    public function fromFollowedOrganizations(string $askerId, array $puzzleIds): array
+    {
+        return $this->ofOrganizations($askerId, $puzzleIds, <<<SQL
+AND c.shown_to_followers
+    AND EXISTS (SELECT 1 FROM followed_competition followed WHERE followed.organization_id = o.id AND followed.player_id = :askerId)
+SQL);
+    }
+
+    /**
+     * The collections of each stand in the order of the organization's page (GetOrganization): the wishlist names the first.
+     *
+     * @param list<string> $puzzleIds
+     * @return list<OrganizationBorrowCandidate>
+     */
+    private function ofOrganizations(string $askerId, array $puzzleIds, string $only): array
+    {
         $puzzleIds = array_values(array_unique(array_filter(array_map(strtolower(...), $puzzleIds), static fn (string $id): bool => Uuid::isValid($id))));
 
         if ($puzzleIds === [] || Uuid::isValid($askerId) === false) {
@@ -172,13 +198,14 @@ SQL;
         $onTeam = CollectionAccess::sqlOnTeam('o.id', ':askerId');
         $public = IsOrganizationPubliclyVisible::SQL_CONDITION;
 
-        /** @var list<array{puzzle_id: string, organization_id: string, organization_name: string, lent_out: bool}> $rows */
+        /** @var list<array{puzzle_id: string, organization_id: string, organization_name: string, collection_ids: string, lent_out: bool}> $rows */
         $rows = $this->database->executeQuery(
             <<<SQL
-SELECT DISTINCT
+SELECT
     ci.puzzle_id,
     o.id AS organization_id,
     o.name AS organization_name,
+    json_agg(c.id ORDER BY LOWER(c.name), c.id) AS collection_ids,
     EXISTS (SELECT 1 FROM lent_puzzle lp WHERE lp.organization_id = o.id AND lp.puzzle_id = ci.puzzle_id) AS lent_out
 FROM collection_item ci
 JOIN collection c ON c.id = ci.collection_id
@@ -190,7 +217,9 @@ WHERE ci.puzzle_id = ANY(:puzzleIds)
     AND NOT EXISTS (SELECT 1 FROM collection_librarian WHERE collection_librarian.collection_id = c.id AND collection_librarian.player_id = :askerId)
     AND (c.visibility = 'public' OR {$sharedCustom})
     AND (p.hide_until IS NULL OR p.hide_until <= :now::timestamp)
-ORDER BY ci.puzzle_id, o.name
+    {$only}
+GROUP BY ci.puzzle_id, o.id
+ORDER BY ci.puzzle_id, LOWER(o.name), o.id
 SQL,
             [
                 'askerId' => strtolower($askerId),
@@ -199,11 +228,17 @@ SQL,
             ],
         )->fetchAllAssociative();
 
-        return array_map(static fn (array $row): OrganizationBorrowCandidate => new OrganizationBorrowCandidate(
-            puzzleId: $row['puzzle_id'],
-            organizationId: $row['organization_id'],
-            organizationName: $row['organization_name'],
-            lentOut: $row['lent_out'],
-        ), $rows);
+        return array_map(static function (array $row): OrganizationBorrowCandidate {
+            /** @var non-empty-list<string> $collectionIds */
+            $collectionIds = json_decode($row['collection_ids'], true, flags: JSON_THROW_ON_ERROR);
+
+            return new OrganizationBorrowCandidate(
+                puzzleId: $row['puzzle_id'],
+                organizationId: $row['organization_id'],
+                organizationName: $row['organization_name'],
+                lentOut: $row['lent_out'],
+                collectionIds: array_values(array_unique($collectionIds)),
+            );
+        }, $rows);
     }
 }

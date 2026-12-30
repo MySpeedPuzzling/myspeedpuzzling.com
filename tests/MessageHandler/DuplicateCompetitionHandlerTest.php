@@ -355,6 +355,63 @@ final class DuplicateCompetitionHandlerTest extends KernelTestCase
     }
 
     /**
+     * A display set to one standing or one division shows the copy's own ones - with the source's ids the standing
+     * stayed empty and the division's board showed the whole round
+     */
+    public function testACopiedDisplayShowsTheCopysStandingAndDivision(): void
+    {
+        $source = OfficialResultsFixture::COMPETITION_RESULTS_CUP;
+        $division = Uuid::uuid7()->toString();
+        $standing = Uuid::uuid7()->toString();
+        $deletedStanding = Uuid::uuid7()->toString();
+        $deletedDivision = Uuid::uuid7()->toString();
+        $this->database->insert('competition_division', ['id' => $division, 'competition_id' => $source, 'name' => 'Juniors', 'position' => 1, 'created_at' => '2026-01-01 10:00:00']);
+        $this->database->insert('competition_standing', ['id' => $standing, 'competition_id' => $source, 'category' => 'solo', 'name' => 'Overall', 'slug' => 'overall', 'round_ids' => '[]', 'created_at' => '2026-01-01 10:00:00']);
+
+        $displayId = Uuid::uuid7();
+        $this->messageBus->dispatch(new AddCompetitionDisplay($displayId, $source, DisplayKind::Screen, 'Hall A', 'en', PlayerFixture::PLAYER_ADMIN));
+        $frame = ['x' => 0, 'y' => 0, 'w' => 50, 'h' => 20];
+        $this->messageBus->dispatch(new SaveCompetitionDisplayDesign(
+            displayId: $displayId->toString(),
+            design: json_decode(json_encode([
+                'schema' => 1,
+                'elements' => [
+                    ['id' => 'standi01', 'type' => 'standings', 'frame' => $frame, 'props' => ['standingId' => $standing]],
+                    ['id' => 'standi02', 'type' => 'standings', 'frame' => $frame, 'props' => ['standingId' => 'auto']],
+                    ['id' => 'standi03', 'type' => 'standings', 'frame' => $frame, 'props' => ['standingId' => $deletedStanding]],
+                    ['id' => 'leader01', 'type' => 'leaderboard', 'frame' => $frame, 'props' => ['division' => $division, 'challenge' => 2]],
+                    ['id' => 'ticker01', 'type' => 'ticker', 'frame' => $frame, 'props' => ['division' => $deletedDivision]],
+                    ['id' => 'leader02', 'type' => 'leaderboard', 'frame' => $frame],
+                ],
+            ], JSON_THROW_ON_ERROR), false, flags: JSON_THROW_ON_ERROR),
+            baseVersion: 1,
+        ));
+
+        $copy = $this->duplicate($source, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $copiedDivision = self::text($this->database->fetchOne('SELECT id FROM competition_division WHERE competition_id = :id', ['id' => $copy]));
+        $copiedStanding = self::text($this->database->fetchOne('SELECT id FROM competition_standing WHERE competition_id = :id', ['id' => $copy]));
+        self::assertNotSame($division, $copiedDivision);
+        self::assertNotSame($standing, $copiedStanding);
+
+        /** @var array<string, mixed> $design */
+        $design = json_decode(self::text($this->database->fetchOne('SELECT design FROM competition_display WHERE competition_id = :id', ['id' => $copy])), true);
+        self::assertIsArray($design['elements']);
+        /** @var array<string, array<string, mixed>> $props */
+        $props = array_column($design['elements'], 'props', 'id');
+
+        self::assertSame($copiedStanding, $props['standi01']['standingId'] ?? null);
+        self::assertSame('auto', $props['standi02']['standingId'] ?? null);
+        self::assertSame($deletedStanding, $props['standi03']['standingId'] ?? null, 'Shows nothing in the source, so nothing in the copy - never another standing');
+        self::assertSame($copiedDivision, $props['leader01']['division'] ?? null);
+        self::assertSame(2, $props['leader01']['challenge'] ?? null);
+        self::assertArrayNotHasKey('division', $props['ticker01']);
+        self::assertArrayNotHasKey('division', $props['leader02']);
+
+        self::assertEquals($design, self::getContainer()->get(DisplayDesignSanitizer::class)->normaliseArray($design, $copy));
+    }
+
+    /**
      * @return array<string, string> round id => slug
      */
     private function roundSlugs(string $competitionId): array

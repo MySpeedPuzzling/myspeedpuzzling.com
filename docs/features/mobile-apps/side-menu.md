@@ -36,9 +36,9 @@ The app paints the menu's ground too, so the page has to have the colour of the 
 | App | Ground, light | Ground, dark | Cards, dark | Pressed card |
 |---|---|---|---|---|
 | up to 1.4.0 | `#f3f5f9` | `#0b1020` | `#1c243a` | `$fill` |
-| from 1.4.1 | the same | `#1c243a` | `#29324c` | `#353e59` |
+| from 1.5.0 | the same | `#1c243a` | `#29324c` | `#353e59` |
 
-From 1.4.1 the app also dims the page beside the menu more and draws a fine line along its round side (Jan's pick, 2026-12-28).
+From 1.5.0 (its test builds were called 1.4.1, so the code says that) the app also dims the page beside the menu more and draws a fine line along its round side (Jan's pick, 2026-12-28).
 
 **Large letters:** it measures them by itself (`_letter_size.html.twig`, native-chrome.md "Large letters: one place that knows them"). The
 languages then stand two in a row or one under another, at least 44 / 48 px high, the lines lose their arrow and their glyphs stay

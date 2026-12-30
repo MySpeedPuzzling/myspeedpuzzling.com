@@ -1,0 +1,7 @@
+{# Who had a puzzle of an organization: the name, "A former borrower" for nobody any more, "Lent out" for somebody private to the
+   reader - as on the cards. Variables: loan (PastLoan) #}
+{%- if loan.borrowerName is not null -%}
+    <strong class="text-heading text-break">{{ loan.borrowerName }}</strong>
+{%- else -%}
+    <span class="text-muted">{{ (loan.isFormer ? 'organization_lending.history.former' : 'organization_collection.lend.lent_out')|trans }}</span>
+{%- endif -%}

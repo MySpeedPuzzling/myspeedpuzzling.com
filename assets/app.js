@@ -64,8 +64,11 @@ installPunctuationSearch();
 import { leftLiveEntryCleanup } from './live_entry_device.js';
 import { installAnchorAfterForm } from './anchor_after_form.js';
 import { installBackOnTheWeb } from './back_in_place.js';
+import { keepEntryOverReload } from './entry_over_reload.js';
 import { installErrorPage } from './error_page.js';
+import { installHeldRow } from './held_row.js';
 import { installKeptRows } from './kept_rows.js';
+import { installRememberedResults } from './remembered_results.js';
 import { installStayInPlace } from './stay_in_place.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
@@ -133,6 +136,8 @@ installSending();
 // its own restore visit (docs/features/mobile-apps/README.md D3)
 if (!window.isNativeApp) {
     installBackOnTheWeb(Turbo.session.history);
+    // A reload finds the rows that were shown and the old place (entry_over_reload.js)
+    keepEntryOverReload(Turbo.session.history);
 }
 
 // An error page inside the site runs no script a second time (error_page.js)
@@ -143,9 +148,11 @@ installFormSetAside(Turbo.session, app);
 
 // A list opened with "Show more" comes back as long as it was, in the apps too: that tap drops their kept copy (kept_rows.js)
 installKeptRows(Turbo.session);
+installRememberedResults(Turbo.session);
 
 // A page loaded again after a change in a window over it stays in its place (stay_in_place.js)
 installStayInPlace(Turbo.session);
+installHeldRow();
 
 // A form that leads to a place on a page (`#hidden-results`) opens it there (anchor_after_form.js)
 installAnchorAfterForm();

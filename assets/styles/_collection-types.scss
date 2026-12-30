@@ -617,6 +617,13 @@
     background-size: 16px 12px, 0 0;
 }
 
+// "Lent 5 times", the way to who had it: a line of words, as high as a finger needs it. The buttons follow at once
+.org-loan-times {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--btn-circle, 44px);
+}
+
 .org-loan-who + .org-loan-actions {
     margin-top: .5rem;
 }

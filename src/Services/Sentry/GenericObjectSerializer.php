@@ -7,13 +7,17 @@ namespace SpeedPuzzling\Web\Services\Sentry;
 use DateTimeInterface;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionRegistrationAnswer;
+use SpeedPuzzling\Web\Entity\CompetitionRegistrationNamedPuzzler;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Entity\HiddenResult;
 use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
 use SpeedPuzzling\Web\Entity\OnlineVenue;
+use SpeedPuzzling\Web\Message\AddUnlistedPuzzle;
 use SpeedPuzzling\Web\Message\CaptionCopyPhoto;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
+use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
 use SpeedPuzzling\Web\Message\ChangeRegistrationPhone;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
@@ -30,6 +34,7 @@ use SpeedPuzzling\Web\Results\Export\OwnCustomColumns;
 use SpeedPuzzling\Web\Value\CustomValues;
 use SpeedPuzzling\Web\Value\GuestRegistrationForm;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\SheetChange;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\Envelope;
@@ -44,6 +49,10 @@ final class GenericObjectSerializer
         // What a player wrote into their own fields, wherever an entity holding it is nested
         // (docs/features/custom-fields.md "Nothing of a value leaves the app")
         'customValues',
+        // What people answered to an organiser's own questions, wherever it is nested
+        // (docs/features/competitions-management/registration.md "Own questions")
+        'ownAnswers',
+        'ownRegistrationAnswers',
     ];
 
     /**
@@ -67,6 +76,8 @@ final class GenericObjectSerializer
         // The owner's caption of a photo of their copy (docs/features/collections/home-collection/README.md)
         CaptionCopyPhoto::class => ['caption'],
         CopyPhoto::class => ['caption'],
+        // The name of a puzzle only its player sees (docs/features/data-import/unlisted-puzzles.md "Added by hand")
+        AddUnlistedPuzzle::class => ['name', 'brandText', 'picture', 'eans', 'brandCodes', 'place'],
         // A phone's push token (docs/features/mobile-apps/push-notifications.md) - never in Sentry
         RegisterPushDevice::class => ['token'],
         RemovePushDevice::class => ['token'],
@@ -83,6 +94,10 @@ final class GenericObjectSerializer
         RequestGuestRegistration::class => ['name', 'email'],
         RegistrationAnswers::class => ['phone'],
         ChangeRegistrationPhone::class => ['phone', 'shownPhone'],
+        ChangeRegistrationAnswers::class => ['answers', 'shownAnswers'],
+        RegistrationOwnAnswer::class => ['text', 'optionIds', 'people'],
+        CompetitionRegistrationAnswer::class => ['text', 'optionIds', 'namedPuzzlers'],
+        CompetitionRegistrationNamedPuzzler::class => ['name', 'player'],
         CompetitionParticipant::class => ['phone'],
         RenameGuestRegistration::class => ['name', 'shownName', 'phone', 'shownPhone'],
         GuestRegistration::class => ['name', 'email', 'phone'],

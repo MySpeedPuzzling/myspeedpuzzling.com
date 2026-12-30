@@ -27,6 +27,9 @@ Until 28 February 2027 the pages of online events, the results desk and the part
 - Over one of the iPhone app's own sheets (sign-in, sign-up) a finger that moves down on the head or on the dimmed page stays in
   the window: a pull moves only what lies on top, never the sheet under it ([polish.md](../features/mobile-apps/polish.md#a-pull-on-a-window-over-the-apps-own-sheet-2026-12-28)).
 - What does not work or was refused stands first, right under the head: above the buttons a tall window would hide it.
+- **A sent form that comes back refused as a whole** stands at its top, and the focus is on the sentence: seen by who pressed Save far
+  down, read out by a screen reader. The shared window does it (`refusal()` in `dynamic_modal_controller.js`) for the error of a form and
+  for whatever has `role="alert"` in its place. A field that is wrong is not meant: there the end of the form says how many and leads there.
 
 ## A window that stands still
 
@@ -166,12 +169,16 @@ system's box. Whether to ask at all or to offer Undo: [undo.md](../features/undo
 A form that starts empty keeps its words quietly (`assets/kept_words.js`) and asks nothing. A form that changes something already
 saved asks "Leave without saving?" (`_leave_question.html.twig`, `leave_question_controller.js`): editing a result, a hidden result,
 an offer, the offers' settings, an artist's page, the rounds of a registration (with and without an account; the first choice asks
-nothing). Edit profile asks the same with its own script.
+nothing), the answers to an organiser's own questions. Edit profile asks the same with its own script. A form that sends instead of saving gives the window its own words,
+`window({title, text, stay, leave})`: "Leave without sending?" in "Suggest a change" of a box.
 
 - "Keep editing" is the coral one, "Discard" white with red words. Back and a tap beside it keep editing. The same window in the
   apps, not the system's box.
 - **Leaving with changes asks, only a button that says Discard does not.** So Cancel asks too, and in a window its ×, Escape and
   a tap beside it. Nothing changed (or changed back): nobody is asked.
 - Never at Save, nor after Delete, which has a question of its own. A form that came back refused is not saved: it asks.
+- **A page whose parts have a Save each** (the personal link of a guest: rounds, answers, name; "Choose your rounds": rounds, phone number): the Save of one part loads the page
+  anew, so it asks "Another part is not saved yet" before it loses what is typed in another (`data-saves-part` on the forms,
+  `window(part: …)`). The way out of a registration has a question of its own and does not ask that. Leaving asks once for all parts.
 - It stands over the form's window, which stays as it is under it. Closing the tab and a reload ask in the browser's own words.
 - What it does not catch: a second tap on the same tab of the apps, a push message, the app closed by the phone.

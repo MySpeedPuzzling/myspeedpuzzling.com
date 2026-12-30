@@ -108,6 +108,12 @@ function fakeElement(doc, tag) {
                 this.children.push(node);
             }
         },
+        after(node) {
+            const parent = this.parentNode;
+            node.parentNode?.children && (node.parentNode.children = node.parentNode.children.filter((child) => child !== node));
+            parent.children.splice(parent.children.indexOf(this) + 1, 0, node);
+            node.parentNode = parent;
+        },
         replaceChildren(...nodes) {
             this.children.forEach((child) => { child.parentNode = null; });
             this._text = '';
@@ -389,6 +395,11 @@ const scenarios = {
         const kept = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST], spotlight: [{ ...guests[0], cameraOff: true }, guests[1]] })), video: IN_HALL });
         assert.deepEqual(kept.tiles.map((tile) => tile.video), ['p:1']);
         assert.deepEqual(kept.videos.cameras, ['h:anna', 'h:ben', 'p:1']);
+        assert.deepEqual(kept.heard, [{ key: 'participant:p:0', id: 'id-0', video: 'p:0' }], 'named beside the picture instead');
+        assert.deepEqual(layout.heard, [], 'whoever is seen has their name on the picture');
+        const off = (scene, video) => stageLayout({ stage: stage({ scene, slide: SLIDE, spotlight: [{ ...guests[0], cameraOff: true }, { ...guests[1], video: null, hidden: true, cameraOff: true }] }), video }).heard.map((one) => one.video);
+        assert.deepEqual(['host', 'presentation', 'results', 'live', 'break'].map((scene) => off(scene, IN_HALL).length), [1, 1, 1, 1, 0], 'wherever their voice is, a blocked one nowhere');
+        assert.deepEqual([off('host', null), off('results', { inHall: false, unreachable: true })], [[], []], 'no video, no voices');
         const pause = stageLayout({ stage: stage({ scene: 'break', spotlight: guests }), video: IN_HALL });
         assert.deepEqual(pause.tiles, []);
     },
@@ -894,6 +905,47 @@ const scenarios = {
         assert.match(source, /this\.publicLineTarget\.hidden = started \|\| back !== null;/);
     },
 
+    'the hosts\' preview names a guest who is heard and not seen, and follows their voice (online_stage_controller.js)': async () => {
+        const { default: OnlineStageController } = await import('../assets/controllers/online_stage_controller.js');
+        const doc = globalThis.document;
+        globalThis.document = fakeDocument();
+
+        try {
+            const followed = [];
+            const placed = [];
+            let loud = new Set();
+            const microphone = { isMuted: false, track: { mediaStreamTrack: { id: 'mic-nora' } } };
+            const controller = Object.assign(Object.create(OnlineStageController.prototype), {
+                state: { guests: [{ participantId: 'NORA', muted: false }], me: { video: 'h:anna' } },
+                people: { person: (video) => (video === 'p:nora' ? { name: 'Nora' } : null), host: () => null, onChange: () => () => {} },
+                list: [{ kind: 'participant', identity: 'p:nora', microphone }],
+                previewTarget: { after: (node) => placed.push(node) },
+                hostTiles: new Map(),
+                voiceActivity: { follow: (list) => followed.push(list.map(({ key }) => key)), speaking: () => loud },
+                t: (key) => key,
+            });
+            const heard = [{ key: 'participant:p:nora', id: 'nora', video: 'p:nora' }, { key: 'participant:p:gone', id: 'gone', video: 'p:gone' }];
+            controller.drawHeard(heard);
+            controller.drawHostTiles();
+            const pills = () => controller.heardRow.element.findAll(byClass('online-stage__heard-person'));
+            assert.deepEqual(pills().map((pill) => pill.textContent), ['Nora']);
+            assert.deepEqual(followed.at(-1), ['p:nora']);
+            loud = new Set(['p:nora']);
+            controller.drawSpeaking();
+            assert.equal(pills()[0].classList.contains('is-speaking'), true);
+
+            controller.state.guests[0].muted = true;
+            controller.drawHeard(heard);
+            assert.equal(pills()[0].textContent, 'Nora host_muted');
+            assert.equal(pills()[0].classList.contains('is-speaking'), false);
+            controller.drawHeard([]);
+            assert.equal(controller.heardRow.element.hidden, true);
+            assert.deepEqual(placed, [controller.heardRow.element], 'under the picture, placed once');
+        } finally {
+            globalThis.document = doc;
+        }
+    },
+
     'the layout is a pure function: no DOM, no session, no fetch, the same answer twice': () => {
         const source = readFileSync(new URL('../assets/online/stage_layout.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
         for (const word of ['document', 'window', 'fetch', 'localStorage', 'import ', 'Date', 'Math.random', 'setTimeout']) {
@@ -918,6 +970,65 @@ const scenarios = {
         assert.equal(element.find(byClass('compete-live-stage__caption')).textContent, 'Anna Host', 'names from people only');
         assert.equal(element.find(byClass('compete-live-stage__line')).hidden, true);
         panel.unmount();
+    },
+
+    'a guest who is heard and not seen: a pill with their name under the picture, the ring by class alone, Muted, never one\'s own': async () => {
+        const quiet = (id) => ({ kind: 'participant', id, video: `p:${id}`, cameraOff: true });
+        const video = fakeVideo();
+        const listeners = new Set();
+        const options = [];
+        video.onVoices = (listener, given) => {
+            listeners.add(listener);
+            options.push(given);
+
+            return () => listeners.delete(listener);
+        };
+        const loud = (...ids) => listeners.forEach((listener) => listener({ stage: new Set(ids), lounge: [] }));
+        const answer = (spotlight, muted = []) => ({ stage: stage({ layout: 'call', spotlight }), muted, me: { invite: null } });
+        const names = { 'h:anna': 'Anna Host', 'nora': 'Nora', 'me': 'Me', 'ola': 'Ola' };
+        const setup = setUpPanel({ video, names, answers: [answer([quiet('nora'), quiet('me'), quiet('gone')]), answer([quiet('nora')], ['p:nora']), answer([quiet('nora'), { ...quiet('ola'), cameraOff: false }]), answer([])] });
+        setup.context.participantId = 'me';
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        const row = () => setup.element.find(byClass('compete-live-stage__heard'));
+        const pills = () => setup.element.findAll(byClass('compete-live-stage__heard-person'));
+        const again = async () => {
+            setup.panel.received({ type: STAGE_MESSAGE });
+            await setup.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        };
+        const { card, tiles } = { card: setup.element.find(byClass('compete-live-stage')), tiles: setup.element.find(byClass('compete-live-stage__tiles')) };
+        assert.deepEqual(pills().map((pill) => pill.textContent), ['Nora'], 'not the reader, not somebody without a name here');
+        assert.equal(row().hidden, false);
+        assert.equal(card.children.indexOf(row()), card.children.indexOf(tiles) + 1, 'under the picture');
+        assert.deepEqual(setup.video.last().cameras, ['h:anna'], 'no picture of theirs is asked for');
+        assert.deepEqual(options, [undefined], 'the stage\'s voices alone, asked for once');
+
+        const [nora] = pills();
+        const plans = video.calls.length;
+        loud('p:nora');
+        assert.equal(nora.classList.contains('is-speaking'), true);
+        loud();
+        assert.equal(nora.classList.contains('is-speaking'), false);
+        assert.equal(video.calls.length, plans, 'a voice draws nothing anew');
+
+        loud('p:nora');
+        await again();
+        assert.deepEqual(pills(), [nora], 'the same pill');
+        assert.equal(nora.textContent, 'Nora stage_muted');
+        assert.equal(nora.classList.contains('is-speaking'), false, 'muted: no ring');
+
+        // Another guest with a picture: the call - the pill under its cameras, before the results
+        await again();
+        const live = setup.element.find(byClass('compete-live-stage__live'));
+        assert.equal(row().parentNode, live);
+        assert.equal(live.dataset.heard, '1');
+        assert.equal(nora.classList.contains('is-speaking'), true, 'unmuted and still loud');
+
+        await again();
+        assert.equal(row().hidden, true);
+        assert.equal(live.dataset.heard, '');
+        setup.panel.unmount();
+        assert.equal(listeners.size, 0);
     },
 
     'the panel: a blocked host has no name and no picture; the speaking host\'s picture is the page\'s video box': async () => {
@@ -2012,6 +2123,7 @@ const scenarios = {
         assert.match(rulesOf('.compete-live-stage__who'), /min-width:\s*0/);
         assert.match(rulesOf('.compete-live-stage[hidden]'), /display:\s*none/);
         assert.match(rulesOf('.compete-live-stage__line[hidden]'), /display:\s*none/);
+        assert.match(rulesOf('.compete-live-stage__heard[hidden]'), /display:\s*none/);
 
         const tokens = (body) => Object.fromEntries([...body.matchAll(/--compete-([a-z-]+):\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi)].map(([, name, value]) => [name, value.length === 4 ? `#${[...value.slice(1)].map((c) => c + c).join('')}` : value]));
         const light = tokens(rules.find((rule) => rule.selectors.includes('.compete') && rule.body.includes('--compete-surface')).body);
@@ -2026,6 +2138,7 @@ const scenarios = {
         // What each text stands on: the card's surface, the main part's own background, the line's warning background
         const pairs = [
             ['.compete-live-stage__caption', '.compete-live-stage'],
+            ['.compete-live-stage__heard-person', '.compete-live-stage__heard-person'],
             ['.compete-live-stage__line', '.compete-live-stage__line'],
             ['.compete-live-stage__words', '.compete-live-stage__main'],
             ['.compete-live-stage__title', '.compete-live-stage__main'],

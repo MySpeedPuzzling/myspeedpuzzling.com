@@ -19,8 +19,8 @@ readonly final class ApprovePuzzleChangeRequest implements SerializedByLock
     /**
      * @param list<string> $selectedFields Proposed fields applied as proposed, the rest of the puzzle stays as it
      *                                     is (internal API): name, nameLanguage, alternativeNames, manufacturer,
-     *                                     piecesCount, ean, identificationNumber, image, eanAbsent, artists
-     *                                     (PuzzleProposalField). Not used when $reviewed is given.
+     *                                     piecesCount, ean, identificationNumber, image, boxImage,
+     *                                     boxImageWrong, eanAbsent, artists (PuzzleProposalField). Not used when $reviewed is given.
      */
     public function __construct(
         public string $changeRequestId,
@@ -42,9 +42,10 @@ readonly final class ApprovePuzzleChangeRequest implements SerializedByLock
         // The internal API: the puzzle's record as the caller read it (PuzzleRecordVersion) - a puzzle changed since
         // refuses the approval; null checks nothing. The admin review sends it in $reviewed
         public null|string $recordVersion = null,
-        // The picture review: what the proposed picture becomes ($selectedFields with 'image'; the internal API always
-        // takes it as the main one) and the box picture its card showed, '' for none. The admin review sends both in $reviewed
-        public PictureAnswer $picture = PictureAnswer::NewMain,
+        // The picture review: what the proposed picture becomes ($selectedFields with 'image' or 'boxImage') and the box
+        // picture its card showed, '' for none. Null (the internal API) = what the player meant it to be - never the main
+        // picture for a photo of the box. The admin review sends both in $reviewed
+        public null|PictureAnswer $picture = null,
         public null|string $boxPictureShown = null,
     ) {
     }

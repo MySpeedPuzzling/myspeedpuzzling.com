@@ -397,7 +397,7 @@ final class EditionDetailControllerTest extends WebTestCase
 
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString('Theme: forests<br />', $content);
-        self::assertStringContainsString('&lt;script&gt;alert(&#039;x&#039;)&lt;/script&gt; &amp; &lt;b&gt;bold&lt;/b&gt;', $content);
+        self::assertStringContainsString('&lt;script&gt;alert(&apos;x&apos;)&lt;/script&gt; &amp; &lt;b&gt;bold&lt;/b&gt;', $content);
         self::assertStringNotContainsString("<script>alert('x')</script>", $content);
         self::assertStringNotContainsString('<b>bold</b>', $content);
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
@@ -704,6 +705,40 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringContainsString($profileUrl, $html, "The {$surface} does not link her profile for {$who}.");
                 self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $html, "Her name on the {$surface} opens no card for {$who}.");
             }
+        }
+    }
+
+    /**
+     * "Your registration" names a partner as the event's list does, for the friend too - nothing of her profile
+     */
+    public function testYourRegistrationCarriesNothingOfAPrivatePartner(): void
+    {
+        $browser = self::createClient();
+        $stranger = array_values(self::STRANGERS)[0];
+        $event = CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024;
+        $round = CompetitionRoundFixture::ROUND_CZECH_FINAL;
+        $team = '018d0005-0000-0000-0000-0000000000d3';
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE competition SET registration_managed = true, date_from = '2026-12-13', date_to = NULL WHERE id = ?", [$event]);
+        $database->executeStatement('INSERT INTO competition_team (id, round_id, name) VALUES (?, ?, ?)', [$team, $round, null]);
+
+        foreach ([$stranger => 'Stranger', self::FRIEND => 'Friend', self::OWNER => 'Name on the list'] as $playerId => $name) {
+            $participant = Uuid::uuid7()->toString();
+            $database->executeStatement(
+                "INSERT INTO competition_participant (id, competition_id, player_id, name, source, registration_status, connected_at) VALUES (?, ?, ?, ?, 'self_joined', 'reserved', " . TestClock::SQL_NOW . ')',
+                [$participant, $event, $playerId, $name],
+            );
+            $database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id, team_id) VALUES (?, ?, ?, ?)', [Uuid::uuid7()->toString(), $participant, $round, $team]);
+        }
+
+        foreach ([$stranger, self::FRIEND] as $viewer) {
+            $browser->getCookieJar()->clear();
+            TestingLogin::asPlayer($browser, $viewer);
+            $html = $this->get($browser, '/en/my-registration/' . $event);
+            self::assertStringContainsString('Name on the list', $html, 'No canary: the page does not name her.');
+            self::assertStringNotContainsString(self::OWNER_NAME, $html);
+            self::assertStringNotContainsString(self::OWNER, $html);
+            self::assertStringNotContainsStringIgnoringCase('player2', $html);
         }
     }
 

@@ -26,6 +26,9 @@ use SpeedPuzzling\Web\Value\Unlisted\UnlistedOwnershipKind;
  *
  * When the puzzle is paired with a catalogue puzzle the mark becomes an item of the player's collection or wish list
  * (`convertedItemId`: one the pairing created - `convertedCreated` - or one that was there).
+ *
+ * An imported mark (`owned`, `wish_list`) names its row and never a collection. One the player made by hand (`in_collection`)
+ * has no row and says which collection the puzzle is in: only that collection's own page shows it, to its owner.
  */
 #[Entity]
 #[UniqueConstraint(columns: ['unlisted_puzzle_id', 'kind'])]
@@ -80,18 +83,18 @@ class UnlistedOwnership
         #[Immutable]
         #[Column(length: 16, enumType: UnlistedOwnershipKind::class)]
         public UnlistedOwnershipKind $kind,
-        /** The owned puzzle's comment, as the row carried it */
-        #[Immutable]
+        /** The owned puzzle's comment, as the row carried it or the player typed it */
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::TEXT, nullable: true)]
         public null|string $comment,
         /** The collection the sheet named - kept as text */
         #[Immutable]
         #[Column(type: Types::TEXT, nullable: true)]
         public null|string $collectionLabel,
-        /** The row of the file it came from - a plain id */
+        /** The row of the file it came from - a plain id. Null: made by hand */
         #[Immutable]
-        #[Column(type: UuidType::NAME)]
-        public UuidInterface $importRowId,
+        #[Column(type: UuidType::NAME, nullable: true)]
+        public null|UuidInterface $importRowId,
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $createdAt,
@@ -99,7 +102,25 @@ class UnlistedOwnership
         #[Immutable]
         #[Column(options: ['default' => 1])]
         public int $copies = 1,
+        /**
+         * Only of `in_collection`: the player's collection, null = the main one. Like an item of it the mark goes with a
+         * deleted collection - the puzzle itself stays on "Unlisted puzzles".
+         */
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
+        public null|Collection $collection = null,
     ) {
+    }
+
+    /**
+     * Put by hand into another collection, or into the same one again: one private puzzle is in one collection. A comment
+     * replaces the one that is there, none leaves it.
+     */
+    public function movedTo(null|Collection $collection, null|string $comment): void
+    {
+        $this->collection = $collection;
+        $this->comment = $comment ?? $this->comment;
     }
 
     public function isUnlisted(): bool

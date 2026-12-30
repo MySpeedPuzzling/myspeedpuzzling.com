@@ -92,7 +92,8 @@ export default class extends Controller {
         let saved = false;
 
         try {
-            const response = await fetch(this.element.action, {
+            // Not `form.action`: a field named "action" takes the place of that property. No attribute: the page itself
+            const response = await fetch(this.element.getAttribute('action') || window.location.href, {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'X-Settings-Autosave': '1', Accept: 'application/json' },

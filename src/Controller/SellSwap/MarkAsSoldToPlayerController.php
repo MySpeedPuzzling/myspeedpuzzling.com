@@ -67,7 +67,7 @@ final class MarkAsSoldToPlayerController extends AbstractController
         // The sold dialog's defaults: one copy less, or the last copy into "Previously owned"
         $atHome = $envelope->last(HandledStamp::class)?->getResult();
         $outcome = $atHome instanceof SaleAtHome ? $atHome : new SaleAtHome(SaleAtHome::NOT_OWNED);
-        $this->addFlash('success', $this->translator->trans('previously_owned.sold.' . $outcome->outcome, ['%count%' => $outcome->copiesLeft]));
+        $this->addFlash('success', $this->translator->trans($outcome->words(), ['%count%' => $outcome->copiesLeft]));
 
         $referer = $request->headers->get('referer');
         if ($referer !== null && $referer !== '') {

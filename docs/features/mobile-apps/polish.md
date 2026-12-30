@@ -111,14 +111,31 @@ top: the page behind started its pull to refresh, the card stayed, and a white h
   after every `touchend`, and cleared when it is closed, when the page goes and when Turbo makes a copy of it. The attribute
   stands on the whole layer and on the dark beside the filters too, so a finger there starts no refresh either.
 - **It cannot get stuck**: the next touch on the page asks anew, that is Hotwire's own listener.
-- **Not** in the iPhone app and the browser, on a window that no finger closes (a question, a form), and on the pages of online
-  events until March 2027.
+- **Not** in the iPhone app and the browser, and on the pages of online events until March 2027. A window that no finger closes
+  (a question, a form) was left out too until the next section.
 - **Versions**: every version of the Android app so far (1.0.0 to 1.4.0) has Hotwire 1.4.1, where the page speaks through
   `TurboSessionChannel`. An unknown message is only written into the app's log; without the channel nothing is said.
   `NativeRefreshHoldScriptTest` fails when the library gets another version: look the names up again.
 - **Seen on the Pixel emulator** (app 1.4.0, 2026-12-28): flicks of 110 ms without a rest, five each on the puzzle's card, the
   player's card, a result and the filters: 20 of 20 closed, the page not loaded, nothing left under the bar; a pull on the page
   afterwards loads it on all four. A pull that starts on the dark beside them does nothing (12 of 12). A real phone: docs/TODO.md.
+
+## A window's head loaded the page again (2026-12-29)
+
+Android app: a finger that pulled the head of an ordinary window down (its title, not its content) started the pull to refresh
+of the page behind it. The page came anew, the window and everything typed in it were gone, without a question. Where the page
+asks before unsent work is lost, the system asked "Confirm Navigation"; after "Stay on this page" the white circle kept turning.
+
+- **Why**: only sheets a finger closes held the refresh (section above), and `native_feel_controller.js`, which holds it once a
+  form is touched, leaves everything in `#modal-frame` alone.
+- **Fix, server only**: `native_refresh_hold.js` holds it under everything that lies over the page: every `.modal.show`, on every
+  width, a question (`dialog[open]`) and the photo viewer (`html.lg-on`), beside the cards, filters and lists it had.
+- **Given back** whichever way it goes: ✕, Cancel, Back, a tap beside it, saved, the page changing under it, taken out of the page
+  without a word (then by the next touch). With one over the other only the last one gives it back
+  (`NativeRefreshHoldScriptTest`).
+- **A page that was loaded before the release** keeps its old script, and so the old behaviour. The next page
+  opened in that tab brings the new one (`data-turbo-track`), as does any reload.
+- **As before**: pages of online events (until March 2027), full pages with a form.
 
 ## A pull on a window over the app's own sheet (2026-12-28)
 

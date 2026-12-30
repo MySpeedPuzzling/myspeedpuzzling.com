@@ -7,16 +7,20 @@ namespace SpeedPuzzling\Web\Tests\Controller\Collections;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Services\CollectionWindow;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Tests\CollectionListAnswers;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
+use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Who gets the page of a big collection with its first rows alone (Services\CollectionWindow), and what that page still says of
@@ -25,6 +29,7 @@ use Symfony\Component\DomCrawler\Crawler;
 final class CollectionWindowTest extends WebTestCase
 {
     use OverridesFeatureFlagEnv;
+    use QueryCountAssertions;
 
     private const string OWNER = PlayerFixture::PLAYER_ADMIN;
     private const string PAGE = '/en/puzzle-collection/' . self::OWNER;
@@ -97,7 +102,7 @@ final class CollectionWindowTest extends WebTestCase
         self::assertCount(0, $inTheApp->filter('[data-testid="collection-print-link"], .d-print-block'));
 
         // A remembered order: these rows are not seen before the script knows the right ones
-        self::assertCount(1, $page->filter('#collection-list-container > script'));
+        self::assertCount(1, $page->filter('#collection-list-container > .opens-later-shapes[data-order] + script'));
 
         $first = self::rowsOf($page);
         $second = $this->browser->click($more->link());
@@ -144,12 +149,101 @@ final class CollectionWindowTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount($puzzles, self::rowsOf($page));
         self::assertCount(0, $page->filter('[data-collection-filter-data-url-value], [data-collection-filter-target="waits"]'));
-        self::assertCount(0, $page->filter('#collection-list-container > script'));
+        self::assertCount(0, $page->filter('#collection-list-container > .opens-later-shapes[data-order]'));
         self::assertCount(1, $page->filter('.rows-in-steps'));
         self::assertCount(0, $page->filter('[data-testid="collection-print-link"], .d-print-block'), 'The browser prints it whole.');
         self::assertCount(1, $page->filter('[data-collection-filter-target="end"][hidden] button[data-action="collection-filter#showMore"]'));
         self::assertSame(['noindex, follow'], $page->filter('meta[name="robots"]')->extract(['content']));
         self::assertStringEndsWith($address, (string) $page->filter('link[rel="canonical"]')->attr('href'));
+    }
+
+    /**
+     * Back asks for the rows around the reader's place (assets/kept_rows.js): they stand in the page instead of the first ones, in the
+     * order they were seen, for the same statements. Everything else on the page is of the whole list as always
+     *
+     * @param non-empty-string $address
+     */
+    #[TestWith([self::OWNER, self::PAGE], 'everything they own')]
+    #[TestWith([self::PLAYER, self::PLAYERS_COLLECTION], 'a collection they made')]
+    public function testBackBringsTheRowsAroundThePlace(string $owner, string $address): void
+    {
+        $this->overrideFeatureFlagEnvValue('COLLECTION_WINDOW', 'everybody');
+        $this->fill(CollectionWindow::FROM, $owner);
+        $this->browser->disableReboot();
+        TestingLogin::asPlayer($this->browser, $owner);
+        $this->browser->request('GET', $address);
+        $this->startCountingQueries($this->browser);
+        $first = $this->browser->request('GET', $address);
+        $statements = $this->queryCount($this->browser);
+        self::assertCount(0, $first->filter('[data-around-place]'));
+        self::assertStringNotContainsString('no-store', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
+
+        $far = self::rowsOf($this->browser->request('GET', $address . '?part=4'));
+        $kept = array_reverse(array_slice($far, 10, 30));
+        $this->startCountingQueries($this->browser);
+        $page = $this->backTo($address, $kept);
+
+        self::assertSame($kept, self::rowsOf($page));
+        self::assertSame($statements, $this->queryCount($this->browser));
+        self::assertCount(1, $page->filter('[data-around-place]'));
+        self::assertStringContainsString('no-store', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
+        self::assertStringContainsString('private', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
+        self::assertSame('300 puzzles', $page->filter('#collection-count')->text());
+        self::assertSame($address . '?part=2', $page->filter('[data-collection-filter-target="end"] a')->attr('href'));
+
+        // A filter is in the address: the rows are named by the device all the same
+        self::assertSame([$far[1]], self::rowsOf($this->backTo($address . '?pieces=500', [$far[1]])));
+
+        // Gone since, or never there: left out, the others come
+        self::assertSame([$far[1], $far[3]], self::rowsOf($this->backTo($address, [$far[1], PuzzleFixture::PUZZLE_4000, '01a00000-0000-7000-8000-0000000fffff', strtoupper($far[3])])));
+
+        // Nothing of it is on the list, or too many (RequestedRowsAroundPlaceTest has the other refusals): as always
+        $always = self::rowsOf($first);
+        foreach (['none of them' => [PuzzleFixture::PUZZLE_4000], 'too many' => [...$far, $always[0]]] as $what => $ids) {
+            $page = $this->backTo($address, $ids);
+            self::assertSame($always, self::rowsOf($page), $what);
+            self::assertCount(0, $page->filter('[data-around-place]'), $what);
+        }
+
+        self::assertSame($far, self::rowsOf($this->backTo($address . '?part=4', [$always[0]])));
+    }
+
+    public function testBackBringsABoxAsItsCard(): void
+    {
+        $this->fill(CollectionWindow::FROM);
+        $this->browser->disableReboot();
+        TestingLogin::asPlayer($this->browser, self::OWNER);
+        $far = self::rowsOf($this->browser->request('GET', self::PAGE . '?part=4'));
+        $messageBus = self::getContainer()->get(MessageBusInterface::class);
+        $boxId = PuzzleBoxSeeding::box($messageBus, [$far[0], $far[1]]);
+        $other = PuzzleBoxSeeding::box($messageBus, [$far[2], $far[3]], 'Another');
+
+        $boxes = static fn (Crawler $page): array => $page->filter('#collection-list-container [data-box-id]')->extract(['data-box-id']);
+        $page = $this->backTo(self::PAGE, [$far[5], $far[6]], [$boxId, '01a00000-0000-7000-8000-0000000fffff']);
+        self::assertSame([[$far[5], $far[6]], [$boxId]], [self::rowsOf($page), $boxes($page)]);
+
+        // A puzzle that stood alone although its box is full (another order) comes without the box
+        self::assertSame([], $boxes($this->backTo(self::PAGE, [$far[2]])));
+        self::assertNotSame($boxId, $other);
+    }
+
+    /**
+     * Somebody else's list, a short one and the switch: there the page has every row, whatever is asked for
+     */
+    #[TestWith(['everybody', 300, self::PLAYER], 'somebody else')]
+    #[TestWith(['nobody', 300, self::OWNER], 'switched off')]
+    #[TestWith(['everybody', 299, self::OWNER], 'one puzzle too few')]
+    public function testBackAsksInVainWhereThePageHasEveryRow(string $audience, int $puzzles, string $viewer): void
+    {
+        $this->overrideFeatureFlagEnvValue('COLLECTION_WINDOW', $audience);
+        $this->fill($puzzles);
+        TestingLogin::asPlayer($this->browser, $viewer);
+        $all = self::rowsOf($this->browser->request('GET', self::PAGE));
+        self::assertCount($puzzles, $all);
+
+        $page = $this->backTo(self::PAGE, [$all[200]]);
+        self::assertSame($all, self::rowsOf($page));
+        self::assertCount(0, $page->filter('[data-around-place]'));
     }
 
     /**
@@ -170,6 +264,25 @@ final class CollectionWindowTest extends WebTestCase
         self::assertTrue($showsTimes(''));
         self::assertFalse($showsTimes('&display=off'));
         self::assertTrue($showsTimes('&display=nonsense'), 'A word nobody knows: as the person sees rows now.');
+    }
+
+    /**
+     * As kept_rows.js asks
+     *
+     * @param list<string> $puzzles
+     * @param list<string> $boxes
+     */
+    private function backTo(string $address, array $puzzles, array $boxes = []): Crawler
+    {
+        return $this->backWith($address, json_encode([['of' => 'collection-place', 'ids' => implode('.', $puzzles), 'boxes' => implode('.', $boxes)]], JSON_THROW_ON_ERROR));
+    }
+
+    private function backWith(string $address, string $header): Crawler
+    {
+        $page = $this->browser->request('GET', $address, server: ['HTTP_' . str_replace('-', '_', strtoupper(RequestedKeptRows::HEADER)) => rawurlencode($header)]);
+        self::assertResponseIsSuccessful();
+
+        return $page;
     }
 
     /**

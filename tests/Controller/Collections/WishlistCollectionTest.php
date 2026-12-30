@@ -123,7 +123,7 @@ final class WishlistCollectionTest extends WebTestCase
             'assignments' => [$this->friend => [$this->lighthouse, $notTheirs]],
         ], server: self::FRAME);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('action="refresh"', (string) $this->browser->getResponse()->getContent());
+        self::assertStringContainsString('action="refresh" scroll="preserve"', (string) $this->browser->getResponse()->getContent());
         self::assertSame([$this->lighthouse], $this->database()->fetchFirstColumn(
             'SELECT item.puzzle_id FROM borrow_request_item item JOIN borrow_request request ON request.id = item.request_id WHERE request.asker_id = :wisher',
             ['wisher' => $this->wisher],
@@ -253,9 +253,9 @@ final class WishlistCollectionTest extends WebTestCase
 
         self::assertSame($few, $this->statements());
 
-        // Offers, who could lend, the open asks: three - and none of them on any other list
+        // Offers, who could lend, the open asks, organizations they follow: four - and none of them on any other list
         $this->database()->update('collection', ['type' => 'ordered'], ['id' => $this->wishes]);
-        self::assertSame($few - 3, $this->statements());
+        self::assertSame($few - 4, $this->statements());
     }
 
     private function statements(): int

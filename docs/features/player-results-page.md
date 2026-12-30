@@ -47,6 +47,7 @@ Status: **part 1 of the profile's redesign, live (26 December 2026)**. Why it is
   the viewer (`AchievementsOfProfile`).
 - **Own pages behind the profile** (Calendar, Achievements, the people the player follows) mark the tab "Profile"
   (`<twig:PlayerHeader tab="profile" :within="true">`): the tab leads back up, it is not the page.
+- **"Remember my filters"** on one's own results: `docs/design-system/filters.md`.
 - **Statements:** both pages are pinned per viewer in `PlayerProfileQueryBudgetTest`. Neither may cost what the old
   profile did.
 

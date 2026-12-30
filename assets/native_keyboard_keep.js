@@ -66,6 +66,16 @@ export function sheetDelta(field, box, margin = MARGIN) {
 }
 
 /**
+ * The box of a field with the room it asks for under it (`scroll-margin-bottom`): the results of a search, the sentence under a
+ * field that is wrong (_window.scss)
+ */
+export function boxWithRoom(field) {
+    const { top, bottom } = field.getBoundingClientRect();
+
+    return { top, bottom: bottom + (parseFloat(getComputedStyle(field).scrollMarginBottom) || 0) };
+}
+
+/**
  * The focused field of a kept form: {field, submit} (submit = the form's first visible submit button, or null), else
  * null. In any other form a text of several lines is kept too, by itself: WebKit brings up only the caret's line, the
  * field's lower edge stayed under the accessory bar ("Additional info" of a result)

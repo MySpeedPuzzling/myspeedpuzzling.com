@@ -27,8 +27,11 @@ final class PuzzlePicturesReadInOnePlaceTest extends TestCase
 
         // Readers through it
         'src/Query/GetPuzzleSummary.php' => 'The puzzle page: GetPuzzlePictures::sqlBoxPicture() inside its one statement.',
+        'src/Query/GetPuzzleCard.php' => 'The puzzle card, its large picture: GetPuzzlePictures::sqlBoxPicture() inside its one statement.',
+        'src/Results/PuzzleCard.php' => 'Reads that column with GetPuzzlePictures::fromJson().',
         'src/Query/GetPuzzleChangeRequests.php' => 'The review of a suggested picture, moderators: GetPuzzlePictures::sqlBoxPicture() inside its statements.',
         'src/Results/PuzzleChangeRequestOverview.php' => 'Reads that column with GetPuzzlePictures::fromJson().',
+        'src/Services/PuzzlePictures/BoxPictureToSuggest.php' => '"Suggest a change": mayShow() first, then the box picture of today.',
         'src/Controller/Admin/EditPuzzleController.php' => 'Edit puzzle, moderators: boxPictureForModerators().',
         'src/Controller/Admin/PuzzleMergeRequestDetailController.php' => 'The merge review, moderators: boxPicturePathsForModerators().',
         'src/Controller/Admin/PuzzleHistoryController.php' => 'The history, moderators: which picture is the box picture now.',
@@ -40,6 +43,7 @@ final class PuzzlePicturesReadInOnePlaceTest extends TestCase
         'src/MessageHandler/UseEarlierPictureAsBoxPictureHandler.php' => 'Which one it has now, not to copy it onto itself. ' . self::WRITE,
 
         // Housekeeping
+        'src/Services/OutdatedPuzzleRequests.php' => 'Whether the box picture somebody called wrong is still the puzzle\'s, yes or no.',
         'src/Query/GetStoredFileReferences.php' => 'Which of the given files a row still shows - the clean-ups ask before they delete.',
         'src/Query/IsPuzzleInUse.php' => 'Whether a puzzle has any, yes or no.',
     ];

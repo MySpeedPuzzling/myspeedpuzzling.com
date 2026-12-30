@@ -104,7 +104,8 @@ A setting that saves at once is not a form: it stays a row with its switch on th
 4. Two or three short words: the switch (`_seg_switch.html.twig`). More than about eight answers: the field that opens a list.
 
 **The same question has one look, everywhere.** "Who can see it" is always big marks, also where it has only two short answers. It
-beats the rules above.
+beats the rules above. One exception: "Who can see this puzzle?" of a new puzzle on the add form is one quiet line with the switch.
+"Only me" is rare there, and everybody who adds a puzzle passes it (Jan, 30 December 2026).
 
 Players' forms only, named one by one: the organisers' pages, the wizards and the moderators' tools keep their looks. `BigMarksTest`
 names the forms without big marks, so a new one is a decision.
@@ -121,6 +122,11 @@ names the forms without big marks, so a new one is a decision.
 | `delete` | `{words, form}`: sends the small `<form id="…">` that stands after this one and asks first (`data-turbo-confirm`). `{words, href, attributes}`: a link or a window that asks. `{markup}`: something ready |
 | `form` or `wrong` | after a refused form: "2 things are missing. Go to the first one" above the button |
 | `class`, `attributes` | of the block; `form-end-column` keeps three answers of a small window under each other on a computer too |
+
+"Go to the first one" never leaves the page (`jump_link_controller.js` `field`, `showField()` in `assets/first_wrong_field.js`): the
+name above the field is in sight, a fold opens, the focus goes into the field, no list and no calendar opens over the words. A field
+that cannot be seen or is not there gives way to the first mistake that can. Without scripts it is the browser's own jump. A field a script
+finds wrong by itself is shown the same way (`showThisField()`).
 
 Its buttons are the family's (44px, 48 on Android, round ends).
 

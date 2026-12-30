@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\PredictorKind;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\ProposedPicturePlace;
 use SpeedPuzzling\Web\Value\PuzzleProposalChanges;
 use SpeedPuzzling\Web\Value\PuzzleProposalField;
 use SpeedPuzzling\Web\Value\ShownPredictionModel;
@@ -387,6 +388,7 @@ SQL,
     {
         $iso = self::ISO_UTC;
         $hidden = self::secretPuzzleExcluded('p');
+        $secretInBox = self::secretPuzzle('in_box');
         $currency = self::sellerCurrency('seller');
         $after = self::NIL_UUID;
 
@@ -411,6 +413,10 @@ JOIN player seller ON seller.id = l.player_id
 LEFT JOIN player reserved_for ON reserved_for.id = l.reserved_for_player_id
 WHERE l.id > :after
     AND {$hidden}
+    AND NOT EXISTS (
+        SELECT 1 FROM sell_swap_list_item_box_puzzle other_puzzle JOIN puzzle in_box ON in_box.id = other_puzzle.puzzle_id
+        WHERE other_puzzle.listing_id = l.id AND {$secretInBox}
+    )
 ORDER BY l.id
 LIMIT :limit
 SQL,
@@ -464,6 +470,10 @@ LEFT JOIN player seller ON seller.id = s.seller_id
 WHERE s.id > :after
     AND (s.seller_id IS NOT NULL OR s.buyer_player_id IS NOT NULL)
     AND {$hidden}
+    AND NOT EXISTS (
+        SELECT 1 FROM sold_swapped_item_box_puzzle other_puzzle JOIN puzzle in_box ON in_box.id = other_puzzle.puzzle_id
+        WHERE other_puzzle.sale_id = s.id AND {$secretInBox}
+    )
 ORDER BY s.id
 LIMIT :limit
 SQL,
@@ -670,6 +680,8 @@ SELECT
     pcr.proposed_identification_number,
     pcr.original_identification_number,
     pcr.proposed_image,
+    pcr.proposed_image_place,
+    pcr.wrong_box_picture IS NOT NULL AS says_box_picture_wrong,
     pcr.proposed_alternative_names,
     pcr.original_alternative_names,
     pcr.proposed_name_language,
@@ -690,7 +702,7 @@ SQL,
             )->fetchAllAssociative();
 
             foreach ($rows as $row) {
-                /** @var array{id: string, puzzle_id: string, created_at: string, decided_at: null|string, status: string, source: null|string, proposed_name: null|string, original_name: string, proposed_manufacturer_id: null|string, original_manufacturer_id: null|string, proposed_pieces_count: null|int, original_pieces_count: int, proposed_ean: null|string, original_ean: null|string, proposed_identification_number: null|string, original_identification_number: null|string, proposed_image: null|string, proposed_alternative_names: null|string, original_alternative_names: null|string, proposed_name_language: null|string, original_name_language: null|string, proposed_ean_absent: null|bool, original_ean_absent: bool, proposed_artists: null|string, original_artists: null|string} $row */
+                /** @var array{id: string, puzzle_id: string, created_at: string, decided_at: null|string, status: string, source: null|string, proposed_name: null|string, original_name: string, proposed_manufacturer_id: null|string, original_manufacturer_id: null|string, proposed_pieces_count: null|int, original_pieces_count: int, proposed_ean: null|string, original_ean: null|string, proposed_identification_number: null|string, original_identification_number: null|string, proposed_image: null|string, proposed_image_place: null|string, says_box_picture_wrong: bool, proposed_alternative_names: null|string, original_alternative_names: null|string, proposed_name_language: null|string, original_name_language: null|string, proposed_ean_absent: null|bool, original_ean_absent: bool, proposed_artists: null|string, original_artists: null|string} $row */
                 $after = $row['id'];
 
                 $changes = new PuzzleProposalChanges(
@@ -705,6 +717,8 @@ SQL,
                     proposedIdentificationNumber: $row['proposed_identification_number'],
                     originalIdentificationNumber: $row['original_identification_number'],
                     proposedImage: $row['proposed_image'],
+                    proposedImagePlace: ProposedPicturePlace::fromStored($row['proposed_image_place']),
+                    saysBoxPictureWrong: $row['says_box_picture_wrong'],
                     proposedAlternativeNames: $row['proposed_alternative_names'] !== null ? PuzzleNames::fromJson($row['proposed_alternative_names']) : null,
                     originalAlternativeNames: $row['original_alternative_names'] !== null ? PuzzleNames::fromJson($row['original_alternative_names']) : null,
                     proposedNameLanguage: $row['proposed_name_language'],

@@ -76,7 +76,7 @@
             {% for section in tier_sections %}
                 {% set tier_name = section.tier.translationKey()|trans %}
                 <li>
-                    <a href="#tier-{{ section.tier.value }}" data-turbo="false" class="achievement-ladder-step{{ viewer_medal is not null and viewer_medal.tier == section.tier ? ' is-mine' }}">
+                    <a href="#tier-{{ section.tier.value }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#{{ is_web() ? 'glide' : 'jump' }}" class="achievement-ladder-step{{ viewer_medal is not null and viewer_medal.tier == section.tier ? ' is-mine' }}">
                         {{ badge_art(type, section.tier, 48, attrs = {alt: ''}) }}
                         <span class="visually-hidden">{{ tier_name }}:</span>
                         <span class="achievement-ladder-count">{{ section.totalCount|plain_number }}</span>

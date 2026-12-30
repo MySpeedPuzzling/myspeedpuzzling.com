@@ -96,7 +96,8 @@
                                 {% if request.hasEanChange() %}<span class="badge bg-secondary">EAN</span>{% endif %}
                                 {% if request.hasIdentificationNumberChange() %}<span class="badge bg-secondary">Brand Code</span>{% endif %}
                                 {% if request.hasArtistsChange() %}<span class="badge bg-secondary">Artists</span>{% endif %}
-                                {% if request.hasImageChange() %}<span class="badge bg-secondary">Image</span>{% endif %}
+                                {% if request.hasImageChange() %}<span class="badge bg-secondary">{{ request.proposesBoxPicture() ? 'Box picture' : 'Image' }}</span>{% endif %}
+                                {% if request.saysBoxPictureWrong %}<span class="badge bg-secondary">Box picture is wrong</span>{% endif %}
                                 {{ include('admin/_change_request_source_badge.html.twig', {request: request}) }}
                             </div>
                             <div class="small text-muted text-break">

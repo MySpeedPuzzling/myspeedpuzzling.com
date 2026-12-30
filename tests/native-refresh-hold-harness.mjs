@@ -21,12 +21,14 @@ registerHooks({
     },
 });
 
-const shell = (id, attributes = '') => `<div class="modal fade" id="${id}" tabindex="-1" ${attributes}><div class="modal-dialog"><div class="modal-content"><div class="modal-body"><p id="${id}-text">Words</p></div></div></div></div>`;
+const shell = (id, attributes = '') => `<div class="modal fade" id="${id}" tabindex="-1" ${attributes}><div class="modal-dialog"><div class="modal-content"><div class="modal-header" id="${id}-head"><button type="button" id="${id}-x" data-bs-dismiss="modal">x</button></div><div class="modal-body"><p id="${id}-text">Words</p></div></div></div></div>`;
 const { window } = new JSDOM(`<!doctype html><html><body data-controller="players-card">
     <p id="page">Page</p><a id="anna" href="/anna" data-player-card="/card/anna">Anna</a><a id="tom" href="/tom" data-player-card="/card/tom">Tom</a>
     <template id="player-card-waiting"><div>shapes</div></template>
     <template id="sheet-handle"><button type="button" class="sheet-handle" aria-label="Close"></button></template>
-    ${shell('look', 'data-sheet="look"')}${shell('question')}${shell('dynamic-modal-container')}
+    ${shell('look', 'data-sheet="look"')}${shell('question')}${shell('dynamic-modal-container')}${shell('form')}
+    <dialog id="asks"><p id="asks-text">Sure?</p></dialog>
+    <div class="lg-container" id="viewer"><p id="viewer-text">Photo</p></div>
     <div class="offcanvas offcanvas-bottom filter-sheet" id="filters" tabindex="-1" data-native-prevent-pull-to-refresh><p id="filters-text">Pieces</p></div>
     <div class="offcanvas offcanvas-start" id="menu" tabindex="-1"></div>
     <div class="dropdown"><button type="button" id="more" data-bs-toggle="dropdown">⋯</button><ul class="dropdown-menu action-list" id="lines" data-native-prevent-pull-to-refresh><li><button type="button" class="dropdown-item" id="line">Edit</button></li></ul></div>
@@ -197,16 +199,86 @@ const scenarios = {
         return facts;
     },
 
-    // Neither closes with a finger: as ever
+    // Nobody lost anything there: as ever
     async others() {
-        const facts = { question: await cycle(() => window_('question').show(), () => window_('question').hide()) };
         const menu = Offcanvas.getOrCreateInstance($('#menu'));
-        facts.menu = await cycle(() => menu.show(), () => menu.hide());
+
+        return { menu: await cycle(() => menu.show(), () => menu.hide()) };
+    },
+
+    // A window no finger closes: held as long as it stands, and never a moment longer, whichever way it goes
+    async windows() {
+        const open = () => window_('form').show();
+        const gone = async () => { $('#form').remove(); };
+        const beside = async () => { for (const type of ['mousedown', 'click']) { $('#form').dispatchEvent(new window.MouseEvent(type, { bubbles: true, cancelable: true })); } };
+        const facts = {
+            x: await cycle(open, () => tap($('#form-x'))),
+            cancel: await cycle(open, () => window_('form').hide()),
+            back: await cycle(open, () => $('#form').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))),
+            beside: await cycle(open, beside),
+            saved: await cycle(open, () => { $('#form-text').replaceWith(Object.assign(document.createElement('p'), { id: 'form-text' })); window_('form').hide(); }),
+        };
         phone = false;
-        facts.wide = await cycle(() => window_('look').show(), () => window_('look').hide());
+        facts.wide = await cycle(open, () => tap($('#form-x')));
         phone = true;
+        open();
+        await clock.advance(400);
+        // A finger on its head, and on the dark beside it
+        facts.places = [touches($('#form-head')), touches($('#form'))];
+        // The page under it is drawn anew and the window with it, nobody says that it is gone: the next finger finds the page free
+        await gone();
+        facts.taken = [touches($('#page')), app.noRefresh];
 
         return facts;
+    },
+
+    // A question of the page (<dialog>) and the photo viewer
+    async questions() {
+        const asks = (is) => async () => { $('#asks').toggleAttribute('open', is); };
+        const viewer = (is) => async () => { $('#viewer').classList.toggle('lg-show', is); document.documentElement.classList.toggle('lg-on', is); };
+        const over = async (open, close, inside) => {
+            await open();
+            await clock.advance(1);
+            const facts = [app.noRefresh, touches($(inside)), app.noRefresh];
+            await close();
+            await clock.advance(1);
+            facts.push(!app.noRefresh, !touches($('#page')) && !app.noRefresh);
+
+            return facts;
+        };
+        const facts = {
+            dialog: await over(asks(true), asks(false), '#asks-text'),
+            viewer: await over(viewer(true), viewer(false), '#viewer-text'),
+            // The lock of a viewer that went with its page
+            left: await over(async () => document.documentElement.classList.add('lg-on'), async () => document.documentElement.classList.remove('lg-on'), '#page'),
+        };
+        facts.marks = marks();
+
+        return facts;
+    },
+
+    // One over the other: only the last one gives it back
+    async stacked() {
+        const held = [];
+        const now = async () => { await wait(); held.push(app.noRefresh); };
+        window_('look').show();
+        await now();
+        window_('question').show();
+        await now();
+        $('#asks').setAttribute('open', '');
+        await now();
+        $('#asks').removeAttribute('open');
+        await now();
+        window_('question').hide();
+        await now();
+        // "Leave without sending?" keeps the window
+        $('#look').addEventListener('hide.bs.modal', (event) => event.preventDefault(), { once: true });
+        window_('look').hide();
+        await now();
+        window_('look').hide();
+        await now();
+
+        return [held, touches($('#page')), marks()];
     },
 
     // The one from the server: its content says what it is after it has come, and the next one is none

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\ReservePuzzleListings;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Services\ListingReservation;
+use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use SpeedPuzzling\Web\Value\SelectedPuzzlesOutcome;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -21,6 +22,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 readonly final class ReservePuzzleListingsHandler
 {
     public function __construct(
+        private SellerOffersLock $sellerOffersLock,
         private PlayerRepository $playerRepository,
         private SellSwapListItemRepository $sellSwapListItemRepository,
         private ListingReservation $listingReservation,
@@ -32,16 +34,20 @@ readonly final class ReservePuzzleListingsHandler
      */
     public function __invoke(ReservePuzzleListings $message): SelectedPuzzlesOutcome
     {
+        $this->sellerOffersLock->lock([$message->playerId]);
+
         $player = $this->playerRepository->get($message->playerId);
         $puzzleIds = array_values(array_unique($message->puzzleIds));
-        $items = $this->sellSwapListItemRepository->findByPlayerAndPuzzles($player, $puzzleIds);
+        $selected = $this->sellSwapListItemRepository->findByPlayerAndPuzzles($player, $puzzleIds);
+        // Two ticked puzzles of one box are one offer
+        $items = $selected->chosen();
         $free = array_values(array_filter($items, static fn (SellSwapListItem $item): bool => $item->reserved === false));
         $this->listingReservation->reserve($free, null);
 
         return new SelectedPuzzlesOutcome(
             changed: count($free),
             alreadyThere: count($items) - count($free),
-            skipped: count($puzzleIds) - count($items),
+            skipped: count($puzzleIds) - $selected->countPuzzles(),
         );
     }
 }

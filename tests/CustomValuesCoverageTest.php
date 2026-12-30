@@ -160,6 +160,8 @@ final class CustomValuesCoverageTest extends TestCase
 
         // Values and DTOs of the feature
         'Value/CustomValues.php' => self::NO_QUERY,
+        'Value/RegistrationQuestion.php' => 'Checks what a person answers to an organiser\'s own question (uses CustomValues::isStorableText) - no query, no own field.',
+        'Value/RegistrationQuestionDraft.php' => 'Checks the words of an organiser\'s own question (uses CustomValues::isStorableText) - no query, no own field.',
         'Value/CustomFieldDefinition.php' => 'Checks a field\'s name and choices (uses CustomValues::isStorableText) - no query.',
         'Results/OwnCustomValues.php' => self::NO_QUERY,
         'Results/Export/OwnCustomColumns.php' => self::NO_QUERY,

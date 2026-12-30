@@ -149,7 +149,7 @@ achievement with this time. Become a member to find out which." Level-up: the "L
 Both recap routes are quiet routes (no announcement modal). The level ring around the player header's
 avatar and the navbar avatar (`XpRing`, read from the profile row - no query; the arc is a masked
 `::before` outside the avatar, one colour per 10 levels - lime, aqua, violet, magenta, obsidian, gold at 50 - on the ring, its track
-and the "Lv 12" tab: `.xp-level-band-*`, `XpRing::band()`, design-spec §9; the recap's level row shows the same ring around the
+and the "Lv 12" tab: `.xp-level-band-*`, `XpRing::band()`, design-spec §9, the dark look's values in `dark.scss`; the recap's level row shows the same ring around the
 player's face), achievements catalog `/achievements` + holders directory
 `/achievements/{type}` + explainer modal `/achievements/{type}/info`
 (`AchievementInfoController`, opened from every badge on a profile through the shared

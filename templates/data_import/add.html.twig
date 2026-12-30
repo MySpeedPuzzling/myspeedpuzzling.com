@@ -116,7 +116,7 @@
             {% if add.equalRows > 0 %}
                 <p class="fs-sm text-muted mt-2 mb-0" data-testid="import-add-line-equal-rows">
                     {{ 'data_import.add_review.line.equal_rows'|trans({'%count%': add.equalRows, '%number%': add.equalRows|plain_number}) }}
-                    <a href="#equal-rows">{{ 'data_import.add_review.line.show'|trans }}</a>
+                    <a href="#equal-rows" data-turbo="false" data-controller="jump-link" data-action="jump-link#{{ is_web() ? 'glide' : 'jump' }}">{{ 'data_import.add_review.line.show'|trans }}</a>
                 </p>
                 {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.repeat'|trans, fold: true, summary: 'data_import.explain.repeat_summary'|trans, testid: 'import-explain-repeat'}, with_context = false) }}
             {% endif %}

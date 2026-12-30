@@ -51,7 +51,7 @@
                         {#- A reply to a reply: whose reply it answers, a link to that reply (its comment id - never a player id) -#}
                         {%- set to_name = comment.replyTo.authorMasked ? 'secret_puzzler_name'|trans : comment.replyTo.authorDisplayName -%}
                         {% if to_name is not null %}
-                            <a class="rc-to" href="#comment-{{ comment.replyTo.id }}" data-turbo="false">
+                            <a class="rc-to" href="#comment-{{ comment.replyTo.id }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#{{ is_web() ? 'glide' : 'jump' }}">
                                 <i class="bi bi-caret-right-fill" aria-hidden="true"></i>
                                 <span class="visually-hidden">{{ 'result_comments.replying_to'|trans({'%name%': to_name}) }}</span>
                                 <span aria-hidden="true">{{ to_name }}</span>
@@ -66,7 +66,7 @@
                         <button type="button" class="rc-menu-btn" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'result_comments.actions'|trans }}">
                             {{ include('_more_icon.html.twig', with_context = false) }}
                         </button>
-                        <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: comment.authorMasked ? 'secret_puzzler_name'|trans : name, note: comment.createdAt|ago}, with_context = false) }}>
+                        <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: comment.authorMasked ? 'secret_puzzler_name'|trans : name, row: comment.authorMasked ? 'secret_puzzler_name'|trans : name, note: comment.createdAt|ago}, with_context = false) }}>
                             {% if can_edit %}
                                 <li><a class="dropdown-item" href="{{ path('result_comments_edit', {commentId: comment.id}) }}" data-turbo-frame="rc-body-{{ comment.id }}" rel="nofollow">{{ include('action_list/_line.html.twig', {icon: 'edit', label: 'result_comments.edit'|trans}, with_context = false) }}</a></li>
                             {% endif %}

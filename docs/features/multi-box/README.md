@@ -165,7 +165,7 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   counted in the toast; the wishlist also skips owned ones. Never "all as one picture". Free for everybody. A box undone while
   the dialog was open adds the one puzzle.
 - A collection that holds this puzzle stays on offer until it holds the whole box. When that is the collection the page shows,
-  the page is drawn again (`collections/_refresh_stream.html.twig`): new cards, and the box's.
+  the page is drawn again in its place (`_refresh_in_place_stream.html.twig`): new cards, and the box's.
 - **A full box is one card** (`GetPuzzleBoxes::fullAmong()`, one statement from two puzzles up; `collections/_box_card.html.twig`) on
   every collection page. Full = every puzzle of the box this viewer may see is in the list; a puzzle stands behind one card at
   most, the bigger box wins. Ticks and "2 of 4 solved" are the viewer's own, a guest sees none.
@@ -243,8 +243,7 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 
 ## As built: part 8, a player suggests a change of a box (2026-12-29)
 
-**Steps 1 and 2 of 3: the write side, the moderators' list and form, the bell.** Step 3 is the player's window; until then nobody
-can send one.
+Three steps: the write side, the moderators' list and form with the bell, the player's window.
 
 - **What can be suggested**, any of it at once: the names (main name, its language, other names), the number of puzzles, a puzzle
   that belongs in (with its label), one that does not. **Not the brand** - a box has none, it shows that of its puzzles, so it is
@@ -283,7 +282,21 @@ can send one.
   "Also waiting for this box".
 - **What the player hears** (`BoxChangeNews`): approved, approved with changes and what went in, declined and why - bell and push. Closed by
   itself: a quiet line, no push. Taken back or decided by oneself: nothing. Puzzles are counted, not named, one may be secret since.
-- Tests: `PuzzleBoxChangeRequestHandlersTest`, `Value/PuzzleBoxProposalTest`, `PuzzleBoxKarmaTest`, `Admin/PuzzleBoxChangeReviewTest`.
+- **The player's window** ("Suggest a change" on the box's page, where a moderator has "Edit box"; `SuggestBoxChangeController`): the names
+  filled in, the number **always empty** (the stored one could tell of a hidden puzzle), the puzzles as tiles: untick = does not
+  belong, search or scan = belongs in, with its number if the box says one. It knows only what the page shows (`GetPuzzleBoxes`); what
+  is taken out = `shown[]` without `puzzles[]`. More than eight puzzles: the first six and "Show all 24"; what is unticked, added or
+  waiting is always seen. The brand and a photo of the box are sent at a puzzle, two links lead there.
+- **What waits stands under its part** (`WaitingBoxChanges`): what somebody else suggested, never who, and only while nothing is
+  secret; one's own always, with "Take it back" - one that vanished would tell that a puzzle became secret, so that puzzle is
+  "a puzzle" there. Five of one's own waiting: only their list, no form. After "Take it back" the tapped line itself says so and
+  has the focus (`_taken_back_stream.html.twig`, a puzzle's window too): the site's message would lie over the buttons.
+- **What was found is seen above the keyboard**: in a window the field goes to the top of what scrolls when less than half of
+  the first result is in sight, and it is empty again after the last found puzzle (`same_box_controller.js`).
+- Names changed by somebody while the window was open: the window comes back and says so. Leaving with something typed asks
+  "Leave without sending?" (`_leave_question.html.twig` with its own words).
+- Tests: `PuzzleBoxChangeRequestHandlersTest`, `Value/PuzzleBoxProposalTest`, `PuzzleBoxKarmaTest`, `Admin/PuzzleBoxChangeReviewTest`,
+  `PuzzleReport/SuggestBoxChangeTest`.
 
 ## As built: part 9, a whole box is lent, borrowed and returned (2026-12-29)
 
@@ -313,14 +326,17 @@ can send one.
   person there is no name (`LoansTogether::$person`; in a long list the placeholder `LOAN_WITH`). `ReturnLoansOfBox` carries how many the button named: another number now = nothing is returned and the
   page says so. One transaction, all or none. It asks first only when one of the loans has a note (`docs/features/undo.md`).
 - A puzzle in two boxes comes back with the bigger group.
-- **After a whole box the page is drawn again** (`collections/_refresh_stream.html.twig`): any of its cards may have changed.
+- **After a whole box the page is drawn again** (`_refresh_in_place_stream.html.twig`): any of its cards may have changed. The
+  reader stays at the same row, with as many rows as were shown ([long-lists.md](../../design-system/long-lists.md)).
 - A secret puzzle is in no box shown, so it is neither named nor lent with it (`GetPuzzleBoxes`).
 - Not here: passing on a whole box, offering one for sale.
 - Tests: `Controller/LendWholeBoxTest`.
 
 ## Offering a whole box
 
-Built in steps; nothing offers a box yet. This is the first one, the tables (2026-12-29).
+Built in steps; nobody can offer a box yet. Here so far: the tables, whoever reads offers and whoever writes them (2026-12-29), the
+marketplace, the seller's list, the windows and the requests (2026-12-30). Missing: chats, Home, history, ratings, exports and the
+API say the first puzzle only; and the window that makes an offer.
 
 - **One offer, one price, one sale.** An offer of a box is one row of `sell_swap_list_item` with the box's name (`box_name`, set =
   an offer of a box) and the number on the box (`box_puzzles_count`, may be more than we know). `puzzle_id` stays and is the box's
@@ -341,6 +357,94 @@ Built in steps; nothing offers a box yet. This is the first one, the tables (202
 - `IsPuzzleInUse` and `PuzzleMergeForeignKeyCoverageTest` know both tables. A deleted account takes its offers along, the sales
   stay with all their puzzles.
 - Tests: `BoxOffersInPuzzleMergeTest`, `BoxOfferTablesTest` (seeding: `BoxOfferSeeding`).
+
+### Who reads offers
+
+- **"The offers of this puzzle" is `Value\OfferedPuzzle`**: `pairs()` = one row per offer and puzzle in it, `salePairs()` for sales. A box
+  is found by each of its puzzles and counted once. The first puzzle never stands among the others too, or the offer counts twice;
+  the database cannot guard that, whoever writes an offer does.
+- **A filter of the marketplace is passed by one puzzle alone**: brand, pieces, difficulty, artist, words, "this puzzle" and "On my
+  wishlist" together. The brand of one and the pieces of another would find a box with no such puzzle in it. 500 pieces finds
+  a box with one 500 among 1000s.
+- **Order**: by name = the box's name; easiest first = its easiest puzzle, hardest first = its hardest; by words = its best match.
+- **The box's name** finds the offer through its puzzles (`PuzzleTextSearch::boxTest()`), so no column was needed. Two gaps we
+  accept: a box renamed or undone later, and one with fewer than two public puzzles, are found by their puzzles only. On the
+  seller's own list the copied name is searched too.
+- **Offered alone and in a box**: "your offer of this puzzle" is the single one.
+- **Prices for Google leave boxes out** (`marketplaceOffersByPuzzleId()`): the price of a box is not the price of one puzzle.
+- **One hidden puzzle hides the whole offer** (`hide_until`), whichever place it has: the offer is its seller's alone, in every number
+  too, and nobody can write about it (`SecretPuzzlesOnLists`, `GetSellSwapListItems::isItsSellersAlone()`).
+- **A puzzle whose picture alone is hidden** counts as one we do not know: the offer stays, but no filter, word, wish or order
+  finds it by that puzzle and its photos are not shown - for the seller neither, or the marketplace would tell them. An offer of
+  that one puzzle stays as it was.
+- Accepted: "Popular now" on `/puzzle` keeps its numbers for two hours, so an offer can count there that long after another puzzle
+  of its box became secret - the count was made before that and names nothing.
+- Opening a new chat about somebody else's offer costs one statement more: only the database knows all the puzzles of the box.
+- Guards: `OfferReadersAreClassifiedTest` (every statement over offers and sales, and PHP that asks the first puzzle alone),
+  `BoxOffersAreFoundTest`, `SecretPuzzleInBoxOfferTest` - **a new reader goes into the last two**.
+
+### Who writes offers
+
+- **`OfferBox` puts a box on the list as one offer.** Nothing sends the message yet; whoever does asks for the membership first, like
+  the form for one puzzle. The offer holds what the box's page shows (`GetPuzzleBoxes::byId()`): never "all of them as one picture".
+  Three known puzzles of four are an offer of a "box of 4".
+- **A secret puzzle, or one with a secret picture, is exactly like one we do not know yet.** Nothing but the box's page is looked
+  at, so the offer, the refusals and the number of statements are the same - for organisers, moderators and admins too. A refusal
+  would tell the seller that a puzzle nobody may know of is in the box. An offer the seller has of that puzzle alone stays.
+- **A box replaces the offers of its single puzzles.** They go like with "Remove" (`OffersLeaveList`): requests close, who asked is
+  told, the chats stay. Refused before anything changes: a puzzle in a reserved offer (`PuzzleIsReserved` - it is promised to
+  somebody) or in another box (`PuzzleIsOfferedInBox`). Both name the puzzle and the offer.
+- **Adding one puzzle of an offered box is refused** (`PuzzleIsOfferedInBox`). Adding a puzzle that is on the list already changes that
+  offer: over a box it would write the price of one puzzle.
+- **One writer of a seller's offers at a time: `SellerOffersLock`.** The database does not see a puzzle in two boxes, or alone and in a
+  box, so every handler that adds, changes or takes off offers takes the lock first and looks afterwards. Always in this order:
+  the seller, the puzzles, the offers. The key is the owner of the offers, whoever acts. Two things follow:
+  - **An offer the controller loaded may be gone or reserved after the wait**: read it with `getAsStoredNow()`. Two taps on "Sold" made two
+    sales before.
+  - **A merge and its revert lock the sellers before the puzzles.** They locked the puzzles alone; with a seller who holds their lock
+    and waits for a puzzle, both would wait for each other. A seller who comes in between the two locks is not waited for: the
+    moderator is told that something changed and tries again. A new offer holds its puzzles (`holdPuzzles()`) before it looks at the
+    others, so a merge is over by then or begins after it.
+  - Without the lock: publishing photos (it copies files meanwhile, a merge would wait for the object storage; the offer itself does
+    not change), and a deleted account freeing what was reserved for it at other sellers (one statement, no offer comes or goes).
+- **Every puzzle of a box leads to its offer**: "Remove" at a puzzle and the actions on ticked puzzles. "The offer of this puzzle" is
+  the same as in the lists (alone, else the oldest box). Ticked puzzles of one box are one offer, done and counted once; "left
+  out" counts puzzles that are in no offer (`OffersOfPuzzles`).
+- **Sold: one sale, one price, one rating each.** At home every puzzle leaves by itself, by the rules for one puzzle, with a "Previously
+  owned" entry each, all on the one sale. The dialog's answer is one for the box (`SaleAtHome::ofBox()`).
+- **Photos** come from the copies of all its puzzles (`PuzzlesOfListingPhotos`), at most as many as for one puzzle. A puzzle whose
+  picture became secret offers none; what was shown before stays on the offer until the reveal.
+- Guards: `OfferWritersTakeTheLockTest` (**a new writer takes the lock or says there why not**), `SellerOffersLockTest`,
+  `OfferBoxHandlerTest`, `BoxOfferActionsTest`.
+
+### What an offer of a box shows
+
+- **`GetOfferedBoxes::ofOffers()` → `OfferedBox`** is all a page may tell of a box: name, the puzzles that may be shown, the photo. Asked
+  once per page, and only when an offer on it has a `box_name`. A puzzle that is hidden, or whose picture is, is not in it for
+  anybody, the seller included.
+- **The number said is the number of puzzles shown**, never `box_puzzles_count`; with one shown no number. "A box of 4" that lists
+  three would tell that one is hidden. Nothing in the page's source may differ from a box we know only partly: rows carry the
+  values of the shown puzzles alone, and others get the offer's id, not the first puzzle's (`BoxOfferPagesTest` compares the source).
+- **The card**: the sign for several before the name, "4 puzzles", every number of pieces once, every brand, up to six names in two
+  lines. Its picture is the box's photo, whole and in its own shape; else the first four puzzles; the sign when there are more
+  than six. The photo only when nothing in the box is hidden and every offered puzzle is still in the box. No difficulty,
+  no times: a box has none.
+- **Filters on the seller's list** (`OfferRowValues`, `assets/list_rows.js`): a box passes when any of its puzzles does, and counts once
+  per choice. Two filters at once can be passed by two different puzzles there; the marketplace asks for one puzzle that passes
+  them all. Accepted: the browser knows each value of a row, not which belong together, and a seller's list is short.
+- **Every Sell/Swap list says "7 offers"**, no longer "7 puzzles".
+- **Windows** (Sold, Reserved, Edit): the box on top (`sell-swap/_offer_head.html.twig`). Sold asks about all its puzzles at once and says no
+  number, because a hidden one leaves too. Its switch is about all of them: off, and nothing leaves home, no copy of a puzzle owned
+  more often either. Without a last copy among them there is no switch, and one copy of each leaves. "Remove" names the box and posts the offer it was shown for; another offer
+  that came meanwhile stays.
+- **Answers**: on the seller's list, the marketplace and in a chat one card changes, as for one puzzle. Everywhere else other puzzles
+  of the box can be on the page, so it is loaded again in place (`WholeBoxOfferAnswer`).
+- **Refusals** in words: `RefusedOfferWords`. The window for one puzzle says so before the form, and above it when the box was offered
+  meanwhile.
+- **Requests**: a box is one line. The other side reads "Secret puzzle" as soon as any puzzle of it is kept secret from them, on the
+  page, in the chat's first message and in the mail (`SecretListings`). When the offer is gone, the box's name is all that
+  is left, and only its first puzzle can still hide it: which other puzzles were in it is not kept with a request. Accepted, the
+  name was read before.
 
 ## Checked after the release (2026-12-23)
 

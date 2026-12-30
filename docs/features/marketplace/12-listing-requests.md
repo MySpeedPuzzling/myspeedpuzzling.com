@@ -116,6 +116,12 @@ A seller removing a request's reservation by hand elsewhere leaves the item `yes
   price, offers, note, Answer button), signed one-click unsubscribe `listing_request_emails_unsubscribe`, switch in the
   messaging settings. All 6 locales.
 
+**Kept secret after it was asked for**: while a round hides a puzzle, a request follows the marketplace: whose listing it is
+reads it as before (the seller what was asked for, the buyer what they offer in exchange), the other side reads "Secret
+puzzle" without name, brand, pieces, picture and link. Answering, reserving, marking as sold and withdrawing work as always.
+`GetListingRequests` asks `SecretPuzzleAccess::hiddenFromPlayerAmong()` once per page; the e-mail and the first message of the
+chat keep the same rule, what a chat already says stays.
+
 ## Merges, deletion, guards
 
 - `ApprovePuzzleMergeRequestHandler` moves items and offers to the survivor (`puzzleMergedInto()`); a dropped duplicate

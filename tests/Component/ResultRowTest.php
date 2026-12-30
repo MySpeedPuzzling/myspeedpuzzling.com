@@ -51,6 +51,31 @@ final class ResultRowTest extends WebTestCase
         self::assertMatchesRegularExpression('/^[\d.,]+ PPM$/', $row->filter('.result-row-paced .result-row-pace')->text());
     }
 
+    /**
+     * "now" counts up in the page. On phones it has the room of its longest words from the start: "1 second ago" went to the
+     * next line, and every row below moved
+     */
+    public function testAFreshDayOnPhonesHasTheRoomItWillNeed(): void
+    {
+        $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);
+
+        foreach (
+            [
+            'now' => ['0 seconds', 'en', "59 seconds ago\n59 minutes ago"],
+            'in German' => ['0 seconds', 'de', "vor 59 Sekunden\nvor 59 Minuten"],
+            'the last minute' => ['59 minutes', 'en', "59 seconds ago\n59 minutes ago"],
+            'after an hour' => ['60 minutes', 'en', null],
+            ] as $case => [$age, $locale, $room]
+        ) {
+            self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET tracked_at = :at WHERE id = :id', ['at' => TestClock::now()->modify('-' . $age)->format('Y-m-d H:i:s'), 'id' => self::TIME]);
+            $feed = $this->createLiveComponent('RecentActivity', ['limit' => 20, 'playerId' => PlayerFixture::PLAYER_REGULAR], $browser)->setRouteLocale($locale)->render()->crawler();
+            $row = $feed->filter('tr.result-row')->reduce(static fn (Crawler $row): bool => str_ends_with((string) $row->attr('id'), self::TIME));
+
+            self::assertCount(1, $row, $case);
+            self::assertSame($room, $row->filter('.result-row-date')->attr('data-longest'), $case);
+        }
+    }
+
     public function testEveryCellStandsUnderTheNameOfItsColumn(): void
     {
         $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);

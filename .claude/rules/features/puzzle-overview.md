@@ -84,8 +84,9 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   `puzzle/_row_mark_stream.html.twig` beside the badges. Scope a change of `.diff-corner` to `.puzzle-row` - the feed and
   the marketplace share it.
 - **The library's cards are rows too** (`_puzzle_library_item.html.twig`): facts from `ResolvePuzzleListInsights::forRows()`, one call
-  per page (viewer's best times + statuses); a card replaced by a stream asks for its one puzzle (`puzzle_row_insights()`) - a new
-  page passes `forRows()`, never a loop over the function. `puzzle_statuses` there is the owner's: the mark takes `viewer_statuses`. The own
+  per page (viewer's best times + statuses); a card replaced by a stream gets all its page would give it from `ResolveReplacedRow` (`replaced_row()`):
+  **what a page newly gives its rows goes in there too** (`ReplacedRowTest` compares the two). It is for one row: a page
+  passes `forRows()` once, never a loop over it. `puzzle_statuses` there is the owner's: the mark takes `viewer_statuses`. The own
   best time once per row (My times / Practice / an estimate led by it win). `LibraryRowsTest`.
 - **Rows**: ids `puzzle-list-item-<puzzleId>` (statuses span `puzzle-badges-<id>` = the streams' target); Trending cards `popular-trending-<puzzleId>`,
   event cards `popular-event-<kind>-<id>` (`RefreshedPageRowIdsTest`). Strips are `data-live-ignore` (a switch never

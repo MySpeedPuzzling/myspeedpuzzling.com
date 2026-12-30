@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Services;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Query\EventIsOnline;
+use SpeedPuzzling\Web\Query\RegistrationPageIsLinked;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
@@ -15,6 +17,7 @@ use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationEmailRound;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -39,6 +42,7 @@ readonly final class CompetitionRegistrationMailer
         private ClockInterface $clock,
         private GuestRegistrationRepository $guestRegistrationRepository,
         private GuestRegistrationLinks $guestRegistrationLinks,
+        private UrlGeneratorInterface $urlGenerator,
     ) {
     }
 
@@ -138,6 +142,10 @@ readonly final class CompetitionRegistrationMailer
                     ? $this->competitionDetailUrl->absoluteOf($competition->id->toString(), $locale)
                     : $this->guestRegistrationLinks->of($guest, $locale),
                 'guest' => $guest !== null,
+                // Only the way to them, never an answer. A guest's own link leads there already
+                'registrationUrl' => $guest === null && RegistrationPageIsLinked::at($competition->asksOwnRegistrationQuestions(), EventIsOnline::of($competition))
+                    ? $this->urlGenerator->generate('my_registration', ['competitionId' => $competition->id->toString(), '_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL)
+                    : null,
                 'entryFeeText' => $paymentDetails ? $competition->entryFeeText : null,
                 'paymentInstructions' => $paymentDetails ? $competition->paymentInstructions : null,
                 // The organiser's own privacy text - for the e-mails that say somebody is registered

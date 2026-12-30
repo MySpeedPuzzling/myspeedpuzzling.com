@@ -56,6 +56,20 @@ $people-panel-width: 24rem;
     margin-left: auto;
 }
 
+// The organiser's own registration questions (registration_answers.js): the question as its column's head, two lines at most
+.sheet-question-head {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+}
+
+// "Not answered yet" is quieter than what people wrote
+.sheet-answer-open {
+    color: $text-soft;
+}
+
 // A sortable header: the whole label is the button (aria-sort on its cell says the order)
 .sheet-sort {
     display: inline-flex;
@@ -736,6 +750,23 @@ dialog.sheet-cell-menu {
     margin-bottom: .875rem;
 }
 
+.sheet-person-answers {
+    margin-bottom: .875rem;
+    font-size: $font-size-sm;
+
+    dt {
+        font-weight: $font-weight-normal;
+        color: $text;
+    }
+
+    dd {
+        margin-bottom: .5rem;
+        color: $headings-color;
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+    }
+}
+
 .sheet-person-error {
     margin-top: .25rem;
     color: $sheet-danger-text;
@@ -961,6 +992,11 @@ dialog.sheet-cell-menu {
     display: none;
 }
 
+// On a line of its own: its words are longer than half a phone
+.sheet-plist-answer {
+    grid-column: 1 / -1;
+}
+
 // ---------------------------------------------------------------- previews and dialogs of the People tab
 
 // "And put them into ▾ Group A" in the names preview (BR3)
@@ -1067,6 +1103,23 @@ dialog.sheet-cell-menu {
 .sheet-pcard-summary {
     display: block;
     color: $text;
+    font-size: $font-size-sm;
+    overflow-wrap: anywhere;
+}
+
+// The filter above says the question already: one quiet line of it is enough
+.sheet-pcard-question {
+    display: block;
+    overflow: hidden;
+    color: $text-soft;
+    font-size: $font-size-sm;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sheet-pcard-answer {
+    display: block;
+    color: $headings-color;
     font-size: $font-size-sm;
     overflow-wrap: anywhere;
 }

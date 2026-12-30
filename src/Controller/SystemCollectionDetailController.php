@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Services\CollectionWindow;
 use SpeedPuzzling\Web\Services\OpenCollection;
 use SpeedPuzzling\Web\Services\ResolveCollectionRows;
+use SpeedPuzzling\Web\Services\Unlisted\UnlistedPuzzlesInCollection;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,6 +26,7 @@ final class SystemCollectionDetailController extends AbstractController
         readonly private CollectionWindow $collectionWindow,
         readonly private TranslatorInterface $translator,
         readonly private GetCollectionViewers $getCollectionViewers,
+        readonly private UnlistedPuzzlesInCollection $unlistedPuzzlesInCollection,
     ) {
     }
 
@@ -66,15 +68,24 @@ final class SystemCollectionDetailController extends AbstractController
         $rows = $this->collectionWindow->rowsOf($opened, $request);
         $facts = $this->resolveCollectionRows->facts($opened, $rows->listedIds);
 
-        return $this->render('collections/detail.html.twig', [
+        $unlisted = $rows->part === 1 ? $this->unlistedPuzzlesInCollection->boxOf($opened) : null;
+
+        $response = $this->render('collections/detail.html.twig', [
             ...$this->resolveCollectionRows->templateParameters($opened, $facts, $rows->items, ResolveCollectionRows::eventCollectionOf($request)),
-            ...$rows->templateParameters(),
+            ...$rows->templateParameters($facts),
             'system_collection_id' => Collection::SYSTEM_ID,
+            'unlisted' => $unlisted,
             // "Shared with 4" for the owner, "Shared with you" for a chosen viewer
             'shared_with_count' => $facts->isOwn && $collection->visibility === CollectionVisibility::Shared
                 ? $this->getCollectionViewers->countOf($player->playerId, null)
                 : null,
             'shared_with_you' => $facts->isOwn === false && $collection->visibility === CollectionVisibility::Shared,
-        ]);
+        ], $rows->answer());
+
+        if ($unlisted !== null) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+
+        return $response;
     }
 }

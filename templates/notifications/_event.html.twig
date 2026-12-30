@@ -153,7 +153,8 @@
     {#- an organization's ask (organization-collections.md O13): its team reads which organization was asked -#}
     {%- set club_asked = asked and not listing and n.borrowOrganizationName is not null -%}
     {%- set text -%}{{ (texts ~ (club_asked ? 'requested_club' : state))|trans({'%player%': target_html, '%count%': state in ['answered', 'unavailable'] ? yes : total, '%total%': total, '%organization%': club_asked ? n.borrowOrganizationName|e : ''})|raw }}{%- endset -%}
-    {%- set actions -%}<a class="{{ asked ? 'btn btn-sm btn-outline-primary btn-hit' : 'ntf-quiet' }}" href="{{ request_url }}" data-row-link-target="link">{{ (texts ~ (asked ? 'answer' : 'open'))|trans }}</a>{%- endset -%}
+    {%- set to_answer = asked and not n.borrowIsSettled -%}
+    {%- set actions -%}<a class="{{ to_answer ? 'btn btn-sm btn-outline-primary btn-hit' : 'ntf-quiet' }}" href="{{ request_url }}" data-row-link-target="link">{{ (texts ~ (to_answer ? 'answer' : 'open'))|trans }}</a>{%- endset -%}
 {%- elseif n.isImportPartnerNotification -%}
     {#- "<importer> added N results with you from a spreadsheet" (docs/features/data-import/people.md): one per "Add" of
         somebody's import that put results on the reader's profile - nothing of the import itself -#}

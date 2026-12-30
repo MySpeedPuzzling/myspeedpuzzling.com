@@ -731,7 +731,8 @@ approvals - and only its adder (and admins) see it (`SecretPuzzleAccess`). No ne
    own unapproved puzzle that no round and no waiting row keeps, unused - switch still on: corrected under a secret
    name again, secret for latestAllowed + 1 day; switch off: corrected, public name, the hide dates cleared - the normal
    new puzzle the form now asks for (otherwise the normal add would refuse the player's own secret puzzle).
-7. **The help** under the switch says a new puzzle stays hidden too (6 locales).
+7. **The help** under the switch says a new puzzle stays hidden too (6 locales), and so does the message after
+   saving (`flashes.new_puzzle_secret`): a moderator checks it only once it is shown, the approvals never list it before.
 8. **Guards:** `HiddenResultNewPuzzleSecretTest` (the form, search by name and EAN, the page for others, Show now, a
    refused release re-hides, delete), `HiddenResultNewPuzzleSecretFlowsTest` (delayed message, sweep, a second row
    first, heir, account deletion, both corrected resubmits). Every query listing unapproved puzzles already goes

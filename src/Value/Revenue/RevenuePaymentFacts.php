@@ -27,6 +27,10 @@ final readonly class RevenuePaymentFacts
         public null|string $stripeCustomerId = null,
         /** Stripe: tells a gift voucher's Checkout from other charges without an invoice */
         public null|string $paymentIntentId = null,
+        /** The tax inside `amountCzk`, haléře */
+        public int $taxCzk = 0,
+        /** Two letters, the stores only */
+        public null|string $country = null,
     ) {
     }
 }

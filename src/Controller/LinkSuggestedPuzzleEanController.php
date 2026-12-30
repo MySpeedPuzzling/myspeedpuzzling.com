@@ -10,11 +10,12 @@ use SpeedPuzzling\Web\Exceptions\EanAlreadyAssigned;
 use SpeedPuzzling\Web\Exceptions\InvalidEan;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
-use SpeedPuzzling\Web\Query\FindPuzzlesByBrandCodeInEan;
 use SpeedPuzzling\Web\Query\FindPuzzlesByExactEan;
 use SpeedPuzzling\Web\Query\FindPuzzlesLikeIcecatProduct;
+use SpeedPuzzling\Web\Results\MissedScanSuggestion;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\Icecat\IcecatLookup;
+use SpeedPuzzling\Web\Services\MissedScanSuggestions;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\Ean;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -36,8 +37,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * proposal when it has another one; refused when another puzzle carries it). The form's own save is never touched:
  * the browser sends this beside it (`keepalive`), and an answer is never shown.
  *
- * Only a puzzle the server itself suggests for the code is linked - the same suggestion is computed again (brand code
- * in the code, else Open Icecat's cached answer), so the endpoint cannot put an arbitrary code on an arbitrary puzzle.
+ * Only a puzzle the server itself suggests for the code is linked - the same suggestion is computed again (another player's
+ * pick that waits for a moderator, brand code in the code, else Open Icecat's cached answer), so the endpoint cannot put an arbitrary code on an arbitrary puzzle.
  * `alsoOnOtherPuzzles` (docs/features/barcode-scanner/shared-barcodes.md): the player turned down the puzzle the code
  * finds and picked this one - only for a code another puzzle carries, and only ever a proposal a moderator decides.
  * JSON + the `X-CSRF-Token` header (stateless id `scan_suggestion_link`).
@@ -51,7 +52,7 @@ final class LinkSuggestedPuzzleEanController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private CsrfTokenManagerInterface $csrfTokenManager,
-        readonly private FindPuzzlesByBrandCodeInEan $findPuzzlesByBrandCodeInEan,
+        readonly private MissedScanSuggestions $missedScanSuggestions,
         readonly private FindPuzzlesLikeIcecatProduct $findPuzzlesLikeIcecatProduct,
         readonly private FindPuzzlesByExactEan $findPuzzlesByExactEan,
         readonly private IcecatLookup $icecatLookup,
@@ -93,7 +94,7 @@ final class LinkSuggestedPuzzleEanController extends AbstractController
         $allowed = match (true) {
             $proposeOnly => true,
             $alsoOnOtherPuzzles => $this->findPuzzlesByExactEan->ids($ean) !== [],
-            default => $this->isSuggested($ean->normalized(), $puzzleId),
+            default => $this->isSuggested($ean->normalized(), $puzzleId, $profile->playerId),
         };
 
         if ($allowed === false) {
@@ -121,11 +122,12 @@ final class LinkSuggestedPuzzleEanController extends AbstractController
         return new JsonResponse(['linked' => true]);
     }
 
-    private function isSuggested(string $ean, string $puzzleId): bool
+    private function isSuggested(string $ean, string $puzzleId, string $playerId): bool
     {
         $byId = static fn (PuzzleOverview $puzzle): bool => $puzzle->puzzleId === $puzzleId;
 
-        if (array_filter($this->findPuzzlesByBrandCodeInEan->byScannedCode($ean), $byId) !== []) {
+        // Never the player's own waiting suggestion: one player cannot confirm it to themselves
+        if (array_any($this->missedScanSuggestions->forCode($ean, $playerId), static fn (MissedScanSuggestion $suggestion): bool => $byId($suggestion->puzzle))) {
             return true;
         }
 

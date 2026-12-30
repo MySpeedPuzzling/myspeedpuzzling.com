@@ -14,13 +14,12 @@
     - puzzle_statuses: UserPuzzleStatuses object (contains lent/borrowed/sellSwap status + names/types)
     - logged_user: Current logged user
     - isOwnProfile: boolean (default: true for own list actions)
-    - collection: Collection object (for collection context)
     - settings: SellSwapListSettings (for sell-swap context)
     - source_collection_id: For collection context
     - currentCollectionId: For collection context
 
-    No puzzle_insights here: the replaced card asks for its own (puzzle_row_insights()), so it keeps its time, solves,
-    difficulty and mark, and the difficulty chips still find it.
+    Everything else a page gives its rows - times, estimates, difficulty, offers, the box to tick, what the filters and the sorting
+    read - the replaced card asks for itself: replaced_row() (Services\ResolveReplacedRow, ReplacedRowTest).
 #}
 
 {% if action == 'remove' %}
@@ -41,11 +40,10 @@
             puzzle_statuses: puzzle_statuses,
             logged_user: logged_user,
             isOwnProfile: isOwnProfile ?? true,
-            collection: collection|default(null),
             settings: settings|default(null),
             source_collection_id: source_collection_id|default(null),
             currentCollectionId: currentCollectionId|default(null),
-        }) }}
+        }|merge(replaced_row(page_context, item, currentCollectionId|default(null)))) }}
     </template>
 </turbo-stream>
 {% endif %}

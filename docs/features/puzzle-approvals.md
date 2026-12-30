@@ -3,7 +3,8 @@
 Newly added puzzles (`puzzle.approved = false`, set by `AddPuzzleHandler`) are public at once - search and lists
 filter only on `hide_until` - and the puzzle page shows the "waiting for review" banner (`puzzle_waiting_for_approval`,
 `puzzle_detail.html.twig`) until someone approves them (corrected 2026-12-07; this line used to say "visible only to
-the player who added them"). Until 2026-09-25 there was no UI for that - approval was SQL on
+the player who added them"). The message after saving says the same since 2026-12-29 (`flashes.new_puzzle_public`; with a
+result that waits to be shown `flashes.new_puzzle_secret`, hidden-results.md §18). Until 2026-09-25 there was no UI for that - approval was SQL on
 production, and backlogs went unnoticed for months. The approval queue is the UI, for admins and community
 moderators.
 
@@ -139,16 +140,19 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
   `PendingProposalLocks::$waiting` → `WaitingSuggestionWords`, `puzzle-report/_waiting_values.html.twig`): "Waiting for
   review: 1500", never who; of codes and names only what comes and what goes, in words, never a minus: "19432-A instead of
   19432" when one code goes and one comes, else what comes and then "remove 19432" for each that goes; a photo only as
-  "a new photo" - nobody approved it yet. Two lines at most until "Show more".
+  "a new photo" or "a picture of the box" - nobody approved it yet. Two lines at most until "Show more".
 - **The same value is not filed twice** (`PuzzleProposalChanges::alreadyWaiting()`, in the handler under the puzzle's
   lock): codes and names count as the same when each of them comes or goes in some waiting request, a photo never is.
   Nothing else suggested: `SuggestionWaitsAlready`, the form comes back (422) with what was typed and a thank-you. Partly:
   the rest is filed and the thank-you names what was not sent again. The names belong together: one of them new, all go.
+- **What is said about the box picture is a request of its own** (`boxImage` = a new one, `boxImageWrong` = the one of today
+  is wrong), also when sent with other changes: two requests, two waiting places ([puzzle-pictures.md](puzzle-pictures.md) "What players do").
 - **At most five waiting per player and puzzle** (`TooManyWaitingSuggestions`), so nobody fills the queue; admins and
   moderators, the internal API and the image pipeline have no limit. The scanner's quiet proposal (`proposeOnly`) stops
   there without a word - nobody asked for it.
 - **"Take it back"** under the player's own waiting suggestion (`WithdrawPuzzleChangeRequest`, a POST with a question; a
-  request goes as a whole, so with several things in it the question names them). It closes as `outdated` with the reason `withdrawn`, its picture
+  request goes as a whole, so with several things in it the question names them). The tapped line itself
+  answers, at its place (`_taken_back_stream.html.twig`). It closes as `outdated` with the reason `withdrawn`, its picture
   and a brand it created and nobody uses are deleted; the review and the history say "Taken back". Also when it is with the
   team. Never one the internal API filed in the player's name.
 - **The review** shows what other waiting requests propose for the same field beside this one's proposal, below it on a
@@ -263,7 +267,7 @@ first** (no confidence last, then by filing), 24 a page. Admins and moderators (
 `^/admin/puzzle-…change-requests` rule); not behind the Insights flag. English like the other review pages.
 
 - **One card per request** (`admin/_picture_proposal_card.html.twig`): the puzzle's picture now and the proposed one side by side, `puzzle_medium` thumbnails, lazy-loaded, the lightbox for full size; which box picture it has now; the badge
-  with the confidence and the model version; the four answers ([puzzle-pictures.md](puzzle-pictures.md)), one tap decides;
+  with the confidence and the model version; the four answers ([puzzle-pictures.md](puzzle-pictures.md)), one tap decides; a box picture called wrong has two, keep (4) and take away (5);
   "Keep as it is, with a reason of your own" folded underneath; links to the request and the puzzle's history.
 - **Decisions go through the existing messages and are recorded as today** (decision log, karma, notification):
   the first three = `ApprovePuzzleChangeRequest` with `selectedFields: ['image']` and the `PictureAnswer` (the proposed picture only, everything else as

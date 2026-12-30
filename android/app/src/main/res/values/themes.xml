@@ -78,6 +78,8 @@
         <item name="colorOnSurfaceVariant">?attr/mspBarIcon</item>
         <item name="colorOutline">?attr/mspQuiet</item>
         <item name="colorOutlineVariant">?attr/mspLine</item>
+        <!-- Sheets from the bottom: on the page's own colour their edge would not be seen -->
+        <item name="colorSurfaceContainerLow">?attr/mspBarLift</item>
         <item name="colorSurfaceContainer">?attr/mspBarLift</item>
         <item name="colorSurfaceContainerHigh">?attr/mspBarLift</item>
         <item name="colorSurfaceContainerHighest">?attr/mspBarLift</item>

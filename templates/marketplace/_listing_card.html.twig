@@ -6,6 +6,14 @@
     docs/features/marketplace/11-events.md. The reserve/unreserve streams render it without an event.
 #}
 {% set viewer = logged_user.profile %}
+{# A whole box leads to its own page, else to the first of its puzzles that is shown - never to one that is hidden #}
+{% set box = item.box %}
+{% set way_back = {return: marketplaceReturnUrl|default(path('marketplace')), return_title: 'marketplace.title'|trans} %}
+{% set offer_url = box is null
+    ? path('puzzle_detail', {puzzleId: item.puzzleId}|merge(way_back))
+    : (box.boxId is not null
+        ? path('puzzle_box', {boxId: box.boxId}|merge(way_back))
+        : (box.puzzles is not empty ? path('puzzle_detail', {puzzleId: (box.puzzles|first).puzzleId}|merge(way_back)) : null)) %}
 {% set chosen_event = event|default(null) %}
 {% set is_own_listing = viewer is not null and viewer.playerId is same as item.sellerId %}
 {% set reserved_for_viewer = item.reserved and viewer is not null and item.reservedForPlayerId is not null and item.reservedForPlayerId == viewer.playerId %}
@@ -25,14 +33,15 @@
     {% endif %}
 
     <div class="offer-head">
-        <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId, return: marketplaceReturnUrl|default(path('marketplace')), return_title: 'marketplace.title'|trans}) }}" class="offer-puzzle">
+        <{{ offer_url is null ? 'div' : 'a' }}{% if offer_url is not null %} href="{{ offer_url }}"{% endif %} class="offer-puzzle">
             {# Members only - the listing passes the tiers; the reserve/unreserve streams do not, the card
                shows no difficulty until reload #}
             {% set difficulty = null %}
-            {% if (difficulty_tiers ?? null) is not null %}
+            {% if box is null and (difficulty_tiers ?? null) is not null %}
                 {% set difficulty = difficulty_tiers[item.puzzleId] is defined or estimates|default(null) is null or estimates.of(item.puzzleId) is null or not estimates.of(item.puzzleId).tierEstimated ? {tier: difficulty_tiers[item.puzzleId] ?? null} : {tier: estimates.of(item.puzzleId).tier, estimated: true} %}
             {% endif %}
             {{ include('marketplace/_offer_picture.html.twig', {
+                box: box,
                 image: item.puzzleImage,
                 ratio: item.puzzleImageRatio,
                 name: item.puzzleName,
@@ -57,10 +66,14 @@
                 {# With "Reserved" over it the price floats, so the pieces follow right under the name - and a float comes first #}
                 <div class="offer-top{{ price_reserved ? ' offer-top--reserved' }}">
                     {% if price_reserved %}{{ offer_price }}{% endif %}
-                    <h2 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h2>
+                    <h2 class="offer-name" title="{{ item.puzzleName }}">{% if box is not null %}{{ include('puzzle/_box_lead.html.twig') }}{% endif %}{{ item.puzzleName }}</h2>
                     {% if not price_reserved %}{{ offer_price }}{% endif %}
                 </div>
+                {% if box is not null %}
+                {{ include('marketplace/_offer_box_facts.html.twig', {box: box}, with_context = false) }}
+                {% else %}
                 <div class="offer-meta facts-line facts-line--auto"><b>{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</b>{% if item.manufacturerName %} <span>{{ item.manufacturerName }}</span>{% endif %}</div>
+                {% endif %}
                 {{ include('marketplace/_offer_facts.html.twig', {
                     condition: ('marketplace.condition.' ~ item.condition)|trans,
                     swap_too: item.listingType == 'both',
@@ -88,7 +101,7 @@
                     }, with_context = false) }}
                 </div>
             {% endif %}
-        </a>
+        </{{ offer_url is null ? 'div' : 'a' }}>
 
         {# The seller's own offer, reserved for somebody named: write to them. Outside the link to the puzzle #}
         {% if is_own_listing and item.reserved and item.reservedForPlayerName is not null %}
@@ -99,7 +112,7 @@
     </div>
 
     {# The viewer's own time on the puzzle (docs/features/insights/estimates.md) #}
-    {% if estimates|default(null) is not null %}{{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: item.puzzleId, name: item.puzzleName, tier_on_picture: difficulty is not null}, with_context = false) }}{% endif %}
+    {% if box is null and estimates|default(null) is not null %}{{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: item.puzzleId, name: item.puzzleName, tier_on_picture: difficulty is not null}, with_context = false) }}{% endif %}
 
     {# Over the card's whole width, one line where cards stand side by side: the name gives way, the date stays #}
     {% if chosen_event is null and item.bringingTo is not null %}
@@ -141,10 +154,11 @@
                     <button class="puzzle-row-menu-button{{ is_android() ? ' puzzle-row-menu-button-android' }}" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ item.puzzleName }}">
                         {{ include('_more_icon.html.twig', with_context = false) }}
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, pieces: item.piecesCount, brand: item.manufacturerName, picture: item.puzzleImage}, with_context = false) }}>
+                    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', box is null ? {title: item.puzzleName, row: item.puzzleName, pieces: item.piecesCount, brand: item.manufacturerName, picture: item.puzzleImage} : {title: box.name, row: box.name, note: box.saidCount is null ? null : 'puzzle_box.count'|trans({'%count%': box.saidCount}), picture: box.picture}, with_context = false) }}>
                         {{ include('sell-swap/_own_offer_lines.html.twig', {
                             item_id: item.itemId,
                             puzzle_id: item.puzzleId,
+                            box: box.name ?? null,
                             reserved: item.reserved,
                             reserved_for: item.reservedForPlayerName,
                             context: 'marketplace',

@@ -20,7 +20,7 @@
                 {{ include('emails/card/_puzzle_row.html.twig', {
                     image: puzzle.image ?? null,
                     name: puzzle.name,
-                    details: (['borrow_request.pieces'|trans({'%count%': puzzle.pieces})]|merge(puzzle.brand is not null ? [puzzle.brand] : []))|join(' · '),
+                    details: ((puzzle.pieces is not null ? ['borrow_request.pieces'|trans({'%count%': puzzle.pieces})] : [])|merge(puzzle.brand is not null ? [puzzle.brand] : []))|join(' · '),
                     first: loop.first,
                 }) }}
             {% endfor %}

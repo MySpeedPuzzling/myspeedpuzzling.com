@@ -20,6 +20,8 @@ use SpeedPuzzling\Web\EventSubscriber\ResultEntrySubscriber;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Exceptions\CanNotAssembleEmptyGroup;
 use SpeedPuzzling\Web\Exceptions\CollectionAlreadyExists;
+use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
+use SpeedPuzzling\Web\Exceptions\CopyPhotoUnreadable;
 use SpeedPuzzling\Web\Exceptions\FirstTryAlreadyTaken;
 use SpeedPuzzling\Web\Exceptions\HiddenResultAlreadySaved;
 use SpeedPuzzling\Web\Exceptions\HiddenResultRefused;
@@ -30,6 +32,7 @@ use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosForm;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeIdReused;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeIdTaken;
 use SpeedPuzzling\Web\Exceptions\SuspiciousPpm;
+use SpeedPuzzling\Web\Exceptions\UnlistedPuzzleNotFound;
 use SpeedPuzzling\Web\FormData\PuzzleAddFormData;
 use SpeedPuzzling\Web\FormType\PuzzleAddFormType;
 use SpeedPuzzling\Web\FormType\UnfinishedResultFields;
@@ -56,6 +59,7 @@ use SpeedPuzzling\Web\Services\UnfinishedResults\UnfinishedResultForm;
 use SpeedPuzzling\Web\Services\AddFormArtists;
 use SpeedPuzzling\Web\Services\AddFormSameBox;
 use SpeedPuzzling\Web\Services\AddFormSetAside;
+use SpeedPuzzling\Web\Services\AddFormWhoSees;
 use SpeedPuzzling\Web\Services\CustomFields\AddFormCustomFields;
 use SpeedPuzzling\Web\Services\HiddenResults\AddFormHiddenUntil;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
@@ -92,6 +96,7 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\Exception\ExceptionInterface as MessengerException;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -136,6 +141,7 @@ final class PuzzleAddController extends AbstractController
         readonly private PuzzleChoicesBuilder $puzzleChoicesBuilder,
         readonly private AddFormSetAside $addFormSetAside,
         readonly private PlatformDetector $platformDetector,
+        readonly private AddFormWhoSees $addFormWhoSees,
     ) {
     }
 
@@ -417,6 +423,7 @@ final class PuzzleAddController extends AbstractController
             'current_competition_pick' => $deepLinkPick,
             'submitted_competition_pick' => $this->submittedCompetitionPick($request),
             'unfinished_enabled' => $this->unfinishedResultForm->isEnabled(),
+            'only_for_me' => $this->addFormWhoSees->isOnlyMe($request),
         ]);
         // A photo part without a single byte counts as no photo at all - never throws (EmptyPhotoParts)
         $this->emptyPhotoParts->leaveOut($request, $addTimeForm);
@@ -665,7 +672,26 @@ final class PuzzleAddController extends AbstractController
             $addTimeForm->addError(new FormError($this->translator->trans('hidden_results.form.error.switched_off')));
         }
 
-        if ($addTimeForm->isSubmitted() && $addTimeForm->isValid()) {
+        // "Who can see this puzzle?" - "Only me" (docs/features/data-import/unlisted-puzzles.md "On the add form"): a way of its
+        // own that ends here, saved or refused. It never reaches AddPuzzle below, which shows a puzzle to everybody
+        $isForThePlayerAlone = $addTimeForm->isSubmitted() && $this->addFormWhoSees->isForThePlayerAlone($request, $data);
+        $onlyMeRefusal = null;
+
+        if ($isForThePlayerAlone) {
+            $onlyMeRefusal = $this->addFormWhoSees->refusal($data->mode, $newPuzzleId);
+
+            if ($onlyMeRefusal !== null) {
+                $addTimeForm->addError(new FormError($this->translator->trans($onlyMeRefusal)));
+            }
+
+            $response = $addTimeForm->isValid() ? $this->keepForThePlayerAlone($addTimeForm, $data, $newPuzzleId, $userProfile->playerId, $collections) : null;
+
+            if ($response !== null) {
+                return $response;
+            }
+        }
+
+        if ($isForThePlayerAlone === false && $addTimeForm->isSubmitted() && $addTimeForm->isValid()) {
             $userId = $user->getUserIdentifier();
             $mode = $data->mode;
             $enteredPuzzle = $data->puzzle;
@@ -700,6 +726,9 @@ final class PuzzleAddController extends AbstractController
                         throw new \LogicException('A new puzzle reached the handler without a photo.');
                     }
 
+                    // A result hidden until its moment keeps its new puzzle secret too (hidden-results.md §18)
+                    $keepSecret = $hiddenUntilCheck?->hiddenUntil !== null && $mode !== PuzzleAddMode::Collection;
+
                     // Sent again, the puzzle is already there and the handler creates nothing
                     try {
                         $this->messageBus->dispatch(
@@ -714,8 +743,7 @@ final class PuzzleAddController extends AbstractController
                                 brandCodes: BrandCodeList::fromInputs($data->puzzleBrandCodes),
                                 alternativeNames: $data->toPuzzleNames(),
                                 puzzlePhotoBrowserMetadata: $data->puzzlePhotoBrowserMetadata,
-                                // A result hidden until its moment keeps its new puzzle secret too (hidden-results.md §18)
-                                keepSecret: $hiddenUntilCheck?->hiddenUntil !== null && $mode !== PuzzleAddMode::Collection,
+                                keepSecret: $keepSecret,
                                 nameLanguage: $data->nameLanguage,
                             ),
                         );
@@ -730,7 +758,8 @@ final class PuzzleAddController extends AbstractController
                     $data->puzzle = $newPuzzleId->toString();
                     $addedPuzzleId = $newPuzzleId->toString();
 
-                    $this->addFlash('warning', $this->translator->trans('flashes.puzzle_needs_approve'));
+                    // Who sees it: everybody at once, before any moderator (puzzle-approvals.md) - or nobody until the result is shown
+                    $this->addFlash('info', $this->translator->trans($keepSecret ? 'flashes.new_puzzle_secret' : 'flashes.new_puzzle_public'));
                 }
 
                 // Step 2: Mode-specific handling - or, hidden, the waiting row instead of the result
@@ -897,6 +926,8 @@ final class PuzzleAddController extends AbstractController
             'add_form_artists' => $this->addFormArtists->forForm($request),
             // "It comes in one box with …" of a new puzzle - null while switched off (not rendered)
             'add_form_same_box' => $this->addFormSameBox->forForm($request),
+            // "Who can see this puzzle?" of a new puzzle - null while switched off (not rendered)
+            'who_sees' => $this->addFormWhoSees->forForm($request, $onlyMeRefusal),
             // "I didn't finish within the time limit" - null when the form never asks it (unfinished-results-plan.md)
             'unfinished' => $unfinishedState,
             // The picked puzzle's option, so a refused save shows it by name until its brand's list has come
@@ -1309,17 +1340,102 @@ final class PuzzleAddController extends AbstractController
         assert($data->puzzle !== null);
         assert($data->collection !== null);
 
-        // A typed name is a new collection (or the existing one of that name)
-        $collectionName = array_search($data->collection, $collections, true);
-        $collectionName = $collectionName === false ? $data->collection : (string) $collectionName;
+        $collectionName = self::collectionName($data->collection, $collections);
+        $targetCollectionId = $this->targetCollectionId($data, $data->collection, $playerId);
 
-        $collectionId = $data->collection;
-        $targetCollectionId = $collectionId;
+        $this->messageBus->dispatch(
+            new AddPuzzleToCollection(
+                playerId: $playerId,
+                puzzleId: $data->puzzle,
+                collectionId: $targetCollectionId,
+                comment: $data->collectionComment,
+            ),
+        );
+
+        $this->addFlash('success', $this->translator->trans('flashes.puzzle_added_to_named_collection', ['%collection%' => $collectionName]));
+
+        return $this->toCollection($targetCollectionId, $playerId);
+    }
+
+    /**
+     * "Only me": the puzzle becomes the player's own unlisted one, in the chosen collection. Null: refused, the form comes back
+     * with everything typed and the photo kept - it is private in the stash and private afterwards.
+     *
+     * @param FormInterface<PuzzleAddFormData> $form
+     * @param array<string, string> $collections
+     */
+    private function keepForThePlayerAlone(
+        FormInterface $form,
+        PuzzleAddFormData $data,
+        UuidInterface &$newPuzzleId,
+        string $playerId,
+        array $collections,
+    ): null|Response {
+        assert($data->collection !== null);
+
+        try {
+            $targetCollectionId = $this->targetCollectionId($data, $data->collection, $playerId);
+            $added = $this->addFormWhoSees->save($data, $newPuzzleId, $playerId, $targetCollectionId);
+        } catch (CopyPhotoUnreadable) {
+            $form->get('puzzlePhoto')->addError(new FormError($this->translator->trans('copy_photos.error.unreadable')));
+
+            return null;
+        } catch (CollectionNotFound) {
+            $form->get('collection')->addError(new FormError($this->translator->trans('forms.required_field')));
+
+            return null;
+        } catch (UnlistedPuzzleNotFound) {
+            // The id is user input and somebody else's: with a fresh one the next submit goes through
+            $newPuzzleId = Uuid::uuid7();
+            $form->addError(new FormError($this->translator->trans('unlisted_puzzles.catalogue.failed')));
+
+            return null;
+        } catch (MessengerException $exception) {
+            $this->logger->error('A new puzzle of the add form could not be kept for its player alone.', ['exception' => $exception]);
+            $form->addError(new FormError($this->translator->trans('unlisted_puzzles.catalogue.failed')));
+
+            return null;
+        }
+
+        // They have it and matched it with a puzzle of the database: its own page says which one, and nothing is put anywhere
+        if ($added->matchedBefore) {
+            $this->addFlash('info', $this->translator->trans('only_a_puzzle.already_yours'));
+
+            return $this->redirectToRoute('unlisted_puzzle', ['unlistedPuzzleId' => $added->unlistedPuzzleId]);
+        }
+
+        $this->addFlash('success', $this->addFormWhoSees->savedWords($added, trim((string) $data->puzzle), $playerId, self::collectionName($data->collection, $collections)));
+
+        if ($added->stillThere !== null) {
+            $this->addFlash(AddFormWhoSees::STILL_THERE_FLASH, ['id' => $added->stillThere->unlistedPuzzleId, 'name' => $added->stillThere->name]);
+        }
+
+        return $this->toCollection($targetCollectionId, $playerId);
+    }
+
+    /**
+     * A typed name is a new collection (or the existing one of that name)
+     *
+     * @param array<string, string> $collections
+     */
+    private static function collectionName(string $collection, array $collections): string
+    {
+        $name = array_search($collection, $collections, true);
+
+        return $name === false ? $collection : (string) $name;
+    }
+
+    /**
+     * The collection the form names, made first when it is a new one. Null = the system collection
+     */
+    private function targetCollectionId(PuzzleAddFormData $data, string $collection, string $playerId): null|string
+    {
+        $targetCollectionId = $collection;
 
         // Handle system collection - convert to null for dispatch
-        if ($collectionId === Collection::SYSTEM_ID) {
+        if ($collection === Collection::SYSTEM_ID) {
             $targetCollectionId = null;
-        } elseif (Uuid::isValid($data->collection) === false) {
+        } elseif (Uuid::isValid($collection) === false) {
             // Handle new collection creation if needed
             $newCollectionId = Uuid::uuid7();
 
@@ -1328,7 +1444,7 @@ final class PuzzleAddController extends AbstractController
                     new CreateCollection(
                         collectionId: $newCollectionId->toString(),
                         playerId: $playerId,
-                        name: $data->collection,
+                        name: $collection,
                         description: $data->collectionDescription,
                         visibility: $data->collectionVisibility,
                     ),
@@ -1345,23 +1461,16 @@ final class PuzzleAddController extends AbstractController
             }
         }
 
-        $this->messageBus->dispatch(
-            new AddPuzzleToCollection(
-                playerId: $playerId,
-                puzzleId: $data->puzzle,
-                collectionId: $targetCollectionId,
-                comment: $data->collectionComment,
-            ),
-        );
+        return $targetCollectionId;
+    }
 
-        $this->addFlash('success', $this->translator->trans('flashes.puzzle_added_to_named_collection', ['%collection%' => $collectionName]));
-
-        // Redirect to the specific collection
-        if ($targetCollectionId === null) {
+    private function toCollection(null|string $collectionId, string $playerId): Response
+    {
+        if ($collectionId === null) {
             return $this->redirectToRoute('system_collection_detail', ['playerId' => $playerId, ...$this->inTheAppsMark()]);
         }
 
-        return $this->redirectToRoute('collection_detail', ['collectionId' => $targetCollectionId, ...$this->inTheAppsMark()]);
+        return $this->redirectToRoute('collection_detail', ['collectionId' => $collectionId, ...$this->inTheAppsMark()]);
     }
 
     /**

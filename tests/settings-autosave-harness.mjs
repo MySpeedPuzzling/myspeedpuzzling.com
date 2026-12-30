@@ -25,6 +25,7 @@ const html = `<!doctype html><html><body>
 <form id="in-app" name="notification_settings_in_app" method="post" action="/en/notification-settings" data-controller="settings-autosave">
     <input type="checkbox" id="reactions" name="notification_settings_in_app[notifyReactions]" value="1" checked>
     <input type="hidden" name="notification_settings_in_app[_token]" value="t1">
+    <input type="hidden" name="action" value="followers">
 </form>
 <form id="email" name="notification_settings_email" method="post" action="/en/notification-settings" data-controller="settings-autosave">
     <input type="checkbox" id="newsletter" name="notification_settings_email[newsletterEnabled]" value="1" checked>
@@ -100,6 +101,8 @@ await check('a confirmed save says Saved and keeps the new position', async () =
     await tick();
     if (requests.length !== 1) return `expected 1 request, got ${requests.length}`;
     const request = requests[0];
+    // The form has a field named "action" (organization_collection/manage.html.twig)
+    if (request.url !== '/en/notification-settings') return `sent to ${request.url}`;
     if (request.options.headers['X-Settings-Autosave'] !== '1') return 'no autosave header';
     if (!request.form.some(([name]) => name === 'notification_settings_in_app[_token]')) return 'the form\'s token was not sent';
     answer(request);

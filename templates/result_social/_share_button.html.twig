@@ -9,8 +9,8 @@
     result detail's modal opens it (its Back link returns there)
 #}
 {% set tid = time_id|lower %}
-{#- The box with the arrow up on every platform (Jan 2026-12-09) -#}
-{% set icon = 'bi-box-arrow-up' %}
+{#- The platform's own share sign, like every other Share (docs/features/sharing.md) -#}
+{% set icon = is_android() ? 'bi-share' : 'bi-box-arrow-up' %}
 {#- One word, "Share" (Jan 2026-12-11: "Share to story" puzzled a tester - an Instagram story or ours?); a menu names its item -#}
 {% set label = item_label is defined and item_label is not null ? item_label : 'share_card.share'|trans %}
 {% set classes = {dropdown: 'dropdown-item', button: 'btn btn-outline-primary btn-sm rx-share-button', outlined: 'btn btn-outline-secondary'}[variant] %}

@@ -64,6 +64,7 @@ class Profile:
     phases: tuple[Phase, ...]
     daily_phases: tuple[str, ...]
     derive_after_daily: bool = False
+    derive_reserve_hours: float = 0.0  # the end of the `--hours` window the pictures leave free for the derive
     propose_crops_daily: int = 0
     launchd: dict = field(default_factory=dict)
     derived_versions: dict[str, str] = field(default_factory=dict)
@@ -141,6 +142,7 @@ def parse(data: dict) -> Profile:
         phases=tuple(phases),
         daily_phases=tuple(daily.get("phases", [p.name for p in phases])),
         derive_after_daily=bool(daily.get("derive", False)),
+        derive_reserve_hours=float(daily.get("derive_reserve_hours", 0)),
         propose_crops_daily=int(daily.get("propose_crops", 0)),
         launchd=dict(data.get("launchd", {})),
         derived_versions=derived_versions,

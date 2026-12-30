@@ -31,6 +31,7 @@ final class AddFormTypedBarcodeTest extends WebTestCase
             self::assertNull($field->attr('name'), 'never sent with the form');
             self::assertSame('', $field->attr('form'), 'and Enter in it never saves');
             self::assertCount(1, $crawler->filter('#barcodeScannerModal [data-testid="type-instead"]'));
+            self::assertCount(1, $crawler->filter('#barcodeScannerModal.scanner-window .barcode-scanner-hint'), 'The hint under the picture, _barcode-entry.scss');
 
             $form = $crawler->filter('[data-controller="time-form-autocomplete"]');
             /** @var array<string, string> $missed */
@@ -60,6 +61,11 @@ final class AddFormTypedBarcodeTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-time-form-autocomplete-target="pickerCard"] [data-controller="typed-barcode"]'));
+
+        // The apps' full-screen reader has rules of its own (_native-flows.scss)
+        $crawler = $browser->request('GET', '/en/puzzle-add', server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.4.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: []']);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('#barcodeScannerModal[data-native-scanner-sheet]:not(.scanner-window)'));
 
         $crawler = $browser->request('GET', '/en/edit-time/' . PuzzleSolvingTimeFixture::TIME_01);
         self::assertResponseIsSuccessful();

@@ -1,9 +1,11 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
-import { ListFilterPills, sayWhyNothing, writeCount } from '../list_filter_pills.js';
+import { ListFilterPills, sayWhyNothing, writeCount, writeCountOf } from '../list_filter_pills.js';
 import { FarRows } from '../far_rows.js';
+import { holdRow } from '../held_row.js';
 import { brandAndRest, choicesOf, inOrder, inRange, searchedIn, stays } from '../list_rows.js';
 import { chosenSort, markSort } from '../list_sort.js';
+import { RememberedFilters, isLeftHere, saidLastTime, saysLastTime, showRows } from '../remembered_filters.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from '../rows_in_steps.js';
 import { searchKeyMatcher } from '../search_fold.js';
 
@@ -27,6 +29,9 @@ import { searchKeyMatcher } from '../search_fold.js';
  *
  * A big collection (`dataUrl`) has only its first rows in the page: far_rows.js knows the others, brings them when they are to be
  * seen, and decides what stands in the page. Here nothing is different but where the rows come from (`far`).
+ *
+ * A list of the player's own can open the way they left it ("Remember my filters", remembered_filters.js): what was kept goes into
+ * the address before anything is read from it, so the list is the same as by a link, in the page or not.
  *
  * From 51 puzzles on only the first 50 rows show (rows_in_steps.js, "Show 50 more"): the search, the filters and the sorts work
  * on all of them, and another filter or sort starts at 50 again.
@@ -52,13 +57,16 @@ export default class extends Controller {
         "ownerSolvedChip",   // Somebody else's collection page: "" all, "1" / "0" solved by the owner - items carry
                              // data-owner-solved, only for a viewer who may know them (CollectionOwnerSolves)
         "lentChip",          // Collection page, the owner's: "" all, "0" at home, "1" lent out - items carry data-lent
-        "availability",      // Wishlist availability checkboxes - value "offers" / "shipsToMe" / "favorites" keeps items whose
-                             // data-offers / data-ships-to-me / data-favorites is above 0 (docs/features/wishlist-availability.md)
+        "availability",      // Wishlist availability checkboxes - value "offers" / "shipsToMe" / "favorites" / "organizations" keeps items whose
+                             // data-offers / data-ships-to-me / data-favorites / data-organizations is above 0 (docs/features/wishlist-availability.md)
         "listingType",       // Listing type: "" any, "swap", "sell", "free" (sell-swap)
         "priceMin",          // Price min input (sell-swap)
         "priceMax",          // Price max input (sell-swap)
         "visibleCount",      // Counter showing visible items
         "noResults",         // No results message
+        "aboveRows",         // What stands between the count and the rows and is about the rows alone (links, "Display", "Estimates for")
+        "remember",          // "Remember my filters", data-remembers = whose list it is and what it has - on the player's own lists only
+        "rememberedNote",    // "Opened with your filters from last time."
         "end",               // "Show 50 more" under a list of more than 50 (_rows_in_steps.html.twig)
         "rows", "waits", "outOfDate", // What holds the rows of a big collection, and what stands there while they are waited for (collections/_far_rows.html.twig)
         "box"                // A box with every puzzle in the collection, one card in front of its puzzles' own cards, which it
@@ -93,6 +101,8 @@ export default class extends Controller {
         this.artistNames = new Map();
         this.pills = this.hasPlaceTarget ? new ListFilterPills(this.placeTarget) : null;
 
+        this.openRemembered();
+
         if (this.fetchesRows) {
             this.readAddress();
             this.far = new FarRows(this, { rows: this.rowsTarget, end: this.endTarget, waits: this.waitsTarget, outOfDate: this.outOfDateTarget }, { data: this.dataUrlValue, rows: this.rowsUrlValue });
@@ -104,7 +114,8 @@ export default class extends Controller {
 
         this.initializeFilters();
         this.readAddress();
-        this.filter();
+        this.openBoxesAgain();
+        this.apply();
 
         if (this.sortBy !== '') {
             this.arrange();
@@ -117,6 +128,9 @@ export default class extends Controller {
         }
 
         this.ready = true;
+        showRows(this.element);
+        // A kept filter this list has no use for any more
+        if (this.isAsRemembered) this.writeAddress();
     }
 
     get fetchesRows() {
@@ -130,6 +144,7 @@ export default class extends Controller {
         this.ready = true;
         this.writeAddress();
         this.apply();
+        if (this.changedEarly) this.keepChosen();
     }
 
     /** Whether the page's first rows are not what the person asked for */
@@ -367,8 +382,14 @@ export default class extends Controller {
 
         if (lent !== null && members.some(({ data }) => data.lent !== undefined)) {
             const count = members.filter(({ data }) => data.lent === '1').length;
-            lent.hidden = count === 0;
-            lent.querySelector('[data-box-lent-count]').textContent = String(count);
+            const written = lent.querySelector('[data-box-lent-count]');
+            const write = () => {
+                lent.hidden = count === 0;
+                written.textContent = String(count);
+            };
+
+            // "1 lent" can make the card of an open box a line higher, above the row it was lent from
+            this.ready && box.isConnected && (lent.hidden ? 0 : Number(written.textContent)) !== count ? holdRow(this.element, write) : write();
         }
     }
 
@@ -403,13 +424,39 @@ export default class extends Controller {
         const open = box.classList.toggle('is-open');
 
         event.currentTarget.setAttribute('aria-expanded', open ? 'true' : 'false');
+        this.boxIsOpen(box.dataset.boxId, open);
         this.syncBoxes();
+        this.placeBehind(box);
+        this.sort();
+    }
 
-        // Its puzzles right after it, wherever they were added - in the DOM at once: the focus is on this button, and the
-        // rest of a sort waits for it to leave the list
+    // Its puzzles right after it, wherever they were added - in the DOM at once: the focus is on its button, and the rest of a
+    // sort waits for it to leave the list
+    placeBehind(box) {
         const items = new Map(this.itemTargets.map((item) => [item.dataset.puzzleId, item]));
         box.after(...this.puzzlesOf(box).map((id) => items.get(id)).filter((item) => item !== undefined));
-        this.sort();
+    }
+
+    // Which boxes stand open: the page that loads itself again after a loan opens them again (stay_in_place.js). Back closes them
+    get openBoxes() {
+        return new Set((this.element.dataset.openBoxes ?? '').split(' ').filter((id) => id !== ''));
+    }
+
+    boxIsOpen(id, open) {
+        const { openBoxes } = this;
+
+        open ? openBoxes.add(id) : openBoxes.delete(id);
+        this.element.dataset.openBoxes = [...openBoxes].join(' ');
+    }
+
+    openBoxesAgain() {
+        const { openBoxes } = this;
+
+        this.boxTargets.filter((box) => openBoxes.has(box.dataset.boxId)).forEach((box) => {
+            box.classList.add('is-open');
+            box.querySelector('.collection-box-toggle')?.setAttribute('aria-expanded', 'true');
+            this.placeBehind(box);
+        });
     }
 
     // ---- The address ----
@@ -471,12 +518,8 @@ export default class extends Controller {
         });
     }
 
-    // Only what the person chose, and only the names this page has: a return link in the address stays as it is
-    writeAddress() {
-        // What the address says of brands and artists is not read yet
-        if (this.fetchesRows && !this.far?.known) return;
-
-        const url = new URL(window.location.href);
+    // What the person chose, by the names this page has in the address; '' = nothing
+    said() {
         const range = this.getSelectedPiecesRange();
         const price = this.getPriceRange();
         const written = new Map();
@@ -491,6 +534,20 @@ export default class extends Controller {
         if (this.hasPriceMinTarget) written.set('price_min', price.min === null ? '' : String(price.min));
         if (this.hasPriceMaxTarget) written.set('price_max', price.max === null ? '' : String(price.max));
         if (this.hasSortChoiceTarget && !this.sortKeyValue) written.set('sort', this.sortBy);
+
+        return written;
+    }
+
+    // Only the names this page has: a return link in the address stays as it is
+    writeAddress() {
+        // What the address says of brands and artists is not read yet
+        if (this.fetchesRows && !this.far?.known) return;
+
+        this.putInAddress(this.said());
+    }
+
+    putInAddress(written) {
+        const url = new URL(window.location.href);
 
         written.forEach((value, name) => {
             if (value === '') {
@@ -508,6 +565,50 @@ export default class extends Controller {
         } catch (e) {
             // Safari allows only so many in half a minute: the list is right, only the address is behind
         }
+    }
+
+    // ---- "Remember my filters" ----
+
+    openRemembered() {
+        this.isAsRemembered = false;
+        this.changedEarly = false;
+        this.remembered = this.hasRememberTarget ? new RememberedFilters(JSON.parse(this.rememberTarget.dataset.remembers)) : null;
+
+        if (this.remembered === null) return;
+
+        const kept = this.remembered.opens({ address: window.location.search, names: [...this.said().keys()], asLeft: isLeftHere() });
+        this.rememberTarget.checked = this.remembered.isOn;
+
+        if (kept !== null) {
+            this.isAsRemembered = true;
+            this.putInAddress(kept);
+            // After a redirect Turbo puts the page's own address back once the page is there
+            this.onLoad = () => { if (this.isAsRemembered) this.putInAddress(this.ready ? this.said() : kept); };
+            document.addEventListener('turbo:load', this.onLoad, { once: true });
+        } else {
+            this.isAsRemembered = this.remembered.isOn && saidLastTime();
+        }
+
+        saysLastTime(this.isAsRemembered);
+    }
+
+    // The person changed something
+    keepChosen() {
+        this.isAsRemembered = false;
+        if (this.remembered !== null) saysLastTime(false);
+        this.changedEarly = !this.ready;
+
+        // Of a big list nobody knows yet, a kept brand is not in its field
+        if (this.ready) this.remembered?.changed(this.chosenAsAddress());
+    }
+
+    remember(event) {
+        event.currentTarget.checked = this.remembered.turn(event.currentTarget.checked, this.chosenAsAddress());
+        this.changedEarly = !this.ready;
+    }
+
+    chosenAsAddress() {
+        return new URLSearchParams([...this.said()].filter(([, value]) => value !== ''));
     }
 
     // ---- The pills ----
@@ -656,7 +757,7 @@ export default class extends Controller {
     }
 
     initializeFilters() {
-        const { manufacturers, artists, pieces } = choicesOf(this.rows().map(({ data }) => data));
+        const { manufacturers, artists, pieces, difficulties } = choicesOf(this.rows().map(({ data }) => data));
 
         const total = this.rows().length;
 
@@ -665,7 +766,7 @@ export default class extends Controller {
             pieces: pieces.size > 1,
             brand: manufacturers.size > 1,
             artist: artists.size > 0 && Math.min(...[...artists.values()].map(({ count }) => count)) < total,
-            difficulty: new Set(this.rows().map(({ data }) => data.difficultyTier)).size > 1,
+            difficulty: difficulties.size > 1,
         };
         this.populateArtists(artists);
         this.populateManufacturers(manufacturers);
@@ -740,6 +841,7 @@ export default class extends Controller {
 
     disconnect() {
         this.element.removeEventListener('msp:put-back', this.onPutBack);
+        document.removeEventListener('turbo:load', this.onLoad);
         this.ready = false;
         window.clearTimeout(this.typing);
         this.cancelReconcile();
@@ -823,6 +925,7 @@ export default class extends Controller {
             this.writeAddress();
         }
 
+        this.keepChosen();
         this.apply();
     }
 
@@ -923,7 +1026,8 @@ export default class extends Controller {
     // How many are left, what is chosen, and why nothing is left
     showChosen() {
         const on = this.pills === null ? [] : this.chosen();
-        const found = this.rows().filter(({ hidden }) => !hidden).length;
+        const left = this.rows().filter(({ hidden }) => !hidden);
+        const found = left.length;
 
         // Of a list nobody knows (yet) no number is said, and never "nothing found": the pills alone
         if (this.fetchesRows && !this.far?.known) {
@@ -935,18 +1039,35 @@ export default class extends Controller {
 
         if (this.hasVisibleCountTarget) {
             this.visibleCountTarget.style.visibility = '';
-            writeCount(this.visibleCountTarget, found);
+            // A loan that has just come back keeps its row for its Undo (organization_lending/_lent_row.html.twig)
+            const counted = (rows) => rows.filter(({ data }) => data.cameBack === undefined).length;
+            on.length > 0 && this.remembered !== null ? writeCountOf(this.visibleCountTarget, counted(left), counted(this.rows())) : writeCount(this.visibleCountTarget, counted(left));
         }
 
+        if (this.hasRememberedNoteTarget) this.rememberedNoteTarget.hidden = !this.isAsRemembered || on.length === 0 || found === 0;
+
         if (this.pills !== null) {
-            this.offerWhatNarrows();
-            this.pills.show(on, { found });
+            const criteria = this.criteria();
+            const show = () => {
+                this.offerWhatNarrows();
+                this.pills.show(on, { found });
+            };
+
+            // The first puzzle that is lent brings a choice more to the filters above the list: the row stays, not the pixel.
+            // Whoever chooses a filter gets another list
+            this.shownFor === criteria ? holdRow(this.element, show) : show();
+            this.shownFor = criteria;
         }
+
+        // A search that finds nothing: the sentence stands above a phone's keyboard, not under it
+        const searchedInVain = found === 0 && this.hasSearchTarget && this.searchTarget.value.trim() !== '';
+        this.aboveRowsTargets.forEach((row) => row.classList.toggle('d-none', searchedInVain));
 
         if (this.hasNoResultsTarget) {
             const nothing = found === 0 && (this.hasItemTarget || this.away.size > 0 || (this.far?.records.size ?? 0) > 0);
             this.noResultsTarget.classList.toggle('hidden', !nothing);
-            if (nothing) sayWhyNothing(this.noResultsTarget, { filters: on.length, query: this.hasSearchTarget ? this.searchTarget.value.trim() : '' });
+            const query = this.hasSearchTarget ? this.searchTarget.value.trim() : '';
+            if (nothing) sayWhyNothing(this.noResultsTarget, { filters: on.length, query, why: this.isAsRemembered && query === '' ? 'remembered' : null });
         }
     }
 
@@ -960,6 +1081,7 @@ export default class extends Controller {
             this.markSort(event.currentTarget.dataset.sort);
             this.rememberSort(this.sortBy);
             this.writeAddress();
+            this.keepChosen();
 
             // An order needs the whole list, and it did not come: the tap asks for it once more
             if (['failed', 'outOfDate'].includes(this.far?.state)) {

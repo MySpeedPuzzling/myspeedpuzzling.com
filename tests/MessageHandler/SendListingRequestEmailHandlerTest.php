@@ -10,12 +10,16 @@ use SpeedPuzzling\Web\Message\ChangeListingRequestEmails;
 use SpeedPuzzling\Web\Message\SendListingRequestEmail;
 use SpeedPuzzling\Web\Message\WithdrawListingRequest;
 use SpeedPuzzling\Web\MessageHandler\SendListingRequestEmailHandler;
+use SpeedPuzzling\Web\Query\GetOfferedBoxes;
 use SpeedPuzzling\Web\Repository\ListingRequestRepository;
 use SpeedPuzzling\Web\Services\EmailPreferencesLinkGenerator;
 use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
+use SpeedPuzzling\Web\Services\ListingRequest\SecretListings;
+use SpeedPuzzling\Web\Tests\BoxOfferSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\ListingRequestSeeding;
+use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -28,6 +32,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class SendListingRequestEmailHandlerTest extends KernelTestCase
 {
+    use BoxOfferSeeding;
     use ListingRequestSeeding;
 
     private const string BUYER = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -52,6 +57,8 @@ final class SendListingRequestEmailHandlerTest extends KernelTestCase
             mailer: $this->mailer,
             translator: $container->get(TranslatorInterface::class),
             clock: $container->get(ClockInterface::class),
+            secretListings: $container->get(SecretListings::class),
+            getOfferedBoxes: $container->get(GetOfferedBoxes::class),
         );
 
         $listing = $this->seedListing(self::SELLER, $this->seedPuzzle(1000, 'Lighthouse at Dusk'));
@@ -81,6 +88,49 @@ final class SendListingRequestEmailHandlerTest extends KernelTestCase
         self::assertSame([['image' => null, 'name' => 'Swap Me', 'pieces' => 500, 'brand' => null]], $context['offers']);
         self::assertIsString($context['answerUrl']);
         self::assertStringContainsString('/sell-swap-requests/' . $this->requestId, $context['answerUrl']);
+    }
+
+    /**
+     * Sent late: a round hid both puzzles since. The seller's own listing is theirs to read, what the buyer offers is not
+     */
+    public function testAnOfferHiddenMeanwhileIsNotNamed(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle SET hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '3 days', approved = false WHERE name IN ('Lighthouse at Dusk', 'Swap Me')");
+        self::getContainer()->get('doctrine.orm.entity_manager')->clear();
+
+        ($this->handler)(new SendListingRequestEmail($this->requestId));
+
+        $email = $this->mailer->sent[0];
+        self::assertInstanceOf(TemplatedEmail::class, $email);
+        self::assertSame(['Lighthouse at Dusk'], array_column((array) $email->getContext()['listings'], 'name'));
+        self::assertSame([['image' => null, 'name' => 'Secret puzzle', 'pieces' => null, 'brand' => null]], $email->getContext()['offers']);
+        self::getContainer()->get('twig.mime_body_renderer')->render($email);
+        self::assertStringContainsString('Secret puzzle', (string) $email->getHtmlBody());
+        self::assertStringNotContainsString('500 pieces', (string) $email->getHtmlBody());
+    }
+
+    public function testAWholeBoxIsNamedOnceAndNotAtAllWithAPuzzleHiddenMeanwhile(): void
+    {
+        $asked = $this->seedBoxOffer(self::SELLER, [$this->seedPuzzle(1000, 'Wombat Meadow'), $this->seedPuzzle(500, 'Bilby Station')], 'Bandicoot Days');
+        $this->seedListingType($asked, 'both');
+        $offered = $this->seedBoxOffer(PlayerFixture::PLAYER_WITH_STRIPE, [$this->seedPuzzle(1000, 'Echidna Bay'), $this->seedPuzzle(500, 'Numbat Lighthouse')], 'Quokka Nights');
+        $this->askFor(PlayerFixture::PLAYER_WITH_STRIPE, [self::SELLER => [$asked]], offersBySeller: [self::SELLER => [$offered]]);
+        $request = $this->requestIdOf(PlayerFixture::PLAYER_WITH_STRIPE, self::SELLER);
+
+        ($this->handler)(new SendListingRequestEmail($request));
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle SET hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '3 days', approved = false WHERE name = 'Numbat Lighthouse'");
+        self::getContainer()->get('doctrine.orm.entity_manager')->clear();
+        ($this->handler)(new SendListingRequestEmail($request));
+
+        [$before, $after] = $this->mailer->sent;
+        self::assertInstanceOf(TemplatedEmail::class, $before);
+        self::assertInstanceOf(TemplatedEmail::class, $after);
+        self::assertSame(['500, 1000'], array_column((array) $before->getContext()['listings'], 'pieces'));
+        self::assertSame(['Bandicoot Days'], array_column((array) $before->getContext()['listings'], 'name'));
+        self::assertSame([['image' => null, 'name' => 'Quokka Nights', 'pieces' => '500, 1000', 'brand' => null]], $before->getContext()['offers']);
+        self::assertSame([['image' => null, 'name' => 'Secret puzzle', 'pieces' => null, 'brand' => null]], $after->getContext()['offers']);
+        self::getContainer()->get('twig.mime_body_renderer')->render($before);
+        self::assertStringContainsString('500, 1000 pieces', (string) $before->getHtmlBody());
     }
 
     public function testNothingWhenTheSellerSwitchedTheseEmailsOff(): void

@@ -17,7 +17,7 @@
 
         <table role="presentation" width="100%" style="width: 100%;">
             {% for listing in listings %}
-                {% set details = ['listing_request.pieces'|trans({'%count%': listing.pieces})] %}
+                {% set details = listing.pieces is not null ? ['listing_request.pieces'|trans({'%count%': listing.pieces})] : [] %}
                 {% if listing.brand is not null %}{% set details = details|merge([listing.brand]) %}{% endif %}
                 {% set details = details|merge([('listing_request.type.' ~ listing.type)|trans]) %}
                 {% if listing.price is not null and listing.price > 0 and listing.type in ['sell', 'both'] %}{% set details = details|merge([listing.price|price_in(listing.currency)]) %}{% endif %}
@@ -43,7 +43,7 @@
                     {{ include('emails/card/_puzzle_row.html.twig', {
                         image: offer.image ?? null,
                         name: offer.name,
-                        details: (['listing_request.pieces'|trans({'%count%': offer.pieces})]|merge(offer.brand is not null ? [offer.brand] : []))|join(' · '),
+                        details: ((offer.pieces is not null ? ['listing_request.pieces'|trans({'%count%': offer.pieces})] : [])|merge(offer.brand is not null ? [offer.brand] : []))|join(' · '),
                         first: loop.first,
                     }) }}
                 {% endfor %}

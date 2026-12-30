@@ -17,7 +17,7 @@ final class BackOnTheWebTest extends TestCase
     private const string SETUP = <<<'JS'
         import { installBackOnTheWeb } from './assets/back_in_place.js';
         const doc = Object.assign(new EventTarget(), { querySelector: () => null, documentElement: { style: {} } });
-        const body = (name) => ({ classList: { contains: (other) => other === name } });
+        const body = (name) => ({ classList: { contains: (other) => other === name }, querySelector: () => null });
         doc.body = body('');
         const win = { document: doc, location: { href: '/here' }, innerHeight: 800, scrollY: 0, scrollTo(x, y) { this.scrollY = y; } };
         // Turbo's History: start() gives the entry a new identifier
@@ -267,6 +267,9 @@ final class BackOnTheWebTest extends TestCase
     {
         self::assertSame([
             'stays' => ['/here?search=a', 'page', 'preserve', '[{"of":"results"}]', 900],
+            'the same entry for what is remembered' => 'page',
+            'opened again after it came' => 900,
+            'scrolled on meanwhile' => 1500,
             'shorter' => 4024,
             'home' => 0,
             'a message to read' => 0,
@@ -283,33 +286,42 @@ final class BackOnTheWebTest extends TestCase
             let home = null;
             let notice = null;
             doc.querySelectorAll = () => list;
-            doc.querySelector = (selector) => selector === '[data-back-at-top]' ? home : selector === 'main > [data-flash]' ? notice : { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 400 }) }) };
+            doc.querySelector = (selector) => selector === '[data-back-at-top]' ? home : selector === 'main > [data-flash]' ? notice : selector.includes('collection-filter') ? null : { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 400 }) }) };
             history.location = new URL(base + '/here');
             win.location.href = base + '/here?search=a';
-            doc.scrollingElement = { set scrollTop(y) { win.scrollY = y; } };
+            let pageEnd = Infinity;
+            doc.scrollingElement = { set scrollTop(y) { win.scrollY = Math.min(y, pageEnd); } };
             installStayInPlace(session, win);
-            const run = (options, { left = 900, back = 900, target = doc.documentElement, overtakenBy = null } = {}) => {
+            let entryOfVisit = null;
+            const run = (options, { left = 900, back = 900, end = Infinity, movedTo = left, target = doc.documentElement, overtakenBy = null } = {}) => {
+                pageEnd = end;
                 win.scrollY = left;
                 session.refresh(win.location.href, options);
                 const scroll = asked.at(-1);
-                session.navigator.currentVisit = { action: 'replace', refresh: { scroll } };
+                const visit = session.navigator.currentVisit = { action: 'replace', refresh: { scroll }, restorationIdentifier: 'new' };
                 const headers = {};
                 const request = Object.assign(new Event('turbo:before-fetch-request'), { detail: { fetchOptions: { headers } } });
                 Object.defineProperty(request, 'target', { value: target });
                 doc.dispatchEvent(request);
-                const said = () => doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action: session.navigator.currentVisit.action } }));
+                const said = () => doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action: session.navigator.currentVisit.action, url: win.location.href } }));
                 said();
                 if (overtakenBy !== null) {
                     session.navigator.currentVisit = overtakenBy;
                     said();
                 }
+                win.scrollY = movedTo;
+                doc.dispatchEvent(Object.assign(new Event('turbo:before-render'), { detail: { newBody: doc.body } }));
                 win.scrollY = back;
                 doc.dispatchEvent(new Event('turbo:load'));
+                entryOfVisit = visit.restorationIdentifier;
                 return [history.location.href.replace(base, ''), history.restorationIdentifier, scroll, decodeURIComponent(headers['X-Kept-Rows'] ?? '-'), win.scrollY];
             };
             const seen = {
                 stays: run({ scroll: 'preserve' }),
-                shorter: run({ scroll: 'preserve' }, { left: 9000, back: 4400 })[4],
+                'the same entry for what is remembered': entryOfVisit,
+                'opened again after it came': run({ scroll: 'preserve' }, { back: 2900 })[4],
+                'scrolled on meanwhile': run({ scroll: 'preserve' }, { movedTo: 1500, back: 900 })[4],
+                shorter: run({ scroll: 'preserve' }, { left: 9000, back: 4400, end: 4400 })[4],
             };
             home = {};
             seen.home = run({ scroll: 'preserve' })[4];

@@ -1,5 +1,5 @@
 {#
-    What one answer to a suggested picture does (PictureAnswer, docs/features/puzzle-pictures.md "The four answers"): the
+    What one answer to a suggested picture, or to a box picture called wrong, does (PictureAnswer, docs/features/puzzle-pictures.md "The four answers"): the
     result as small pictures - large the main picture, small the box picture on its corner - and its words. Inside a button
     on a card of the picture review, inside a label on the request's own page.
     Expects: answer (PictureAnswer), request (PuzzleChangeRequestOverview)
@@ -10,7 +10,8 @@
     proposed: {main: request.proposedImage, box: box, words: 'New main picture', then: main ? 'The current one goes to the history.'},
     proposed_old_is_box: {main: request.proposedImage, box: main, words: 'New main picture, the old one becomes the box picture', then: box ? 'The current box picture goes to the history.'},
     proposed_is_box: {main: main, box: request.proposedImage, words: 'Box picture, the main one stays', then: box ? 'The current box picture goes to the history.'},
-    keep: {main: main, box: box, words: 'Keep as it is', then: 'The new picture is not used.'},
+    keep: {main: main, box: box, words: 'Keep as it is', then: request.saysBoxPictureWrong ? 'Nothing changes on the puzzle.' : 'The new picture is not used.'},
+    box_away: {main: main, box: null, words: 'Take the box picture away', then: 'It goes to the history, which can put it back.'},
 }[answer.value] %}
 <span class="picture-answer-result" aria-hidden="true">
     <span class="picture-answer-main"{% if result.main %} style="background-image: url('{{ result.main|puzzle_image('puzzle_small') }}')"{% endif %}></span>
@@ -18,5 +19,7 @@
 </span>
 <span class="picture-answer-words">
     <span class="picture-answer-title">{{ result.words }}</span>
+    {# What the sender meant - a word only, it neither chooses nor changes the order #}
+    {% if request.source.value == 'player' and request.suggestedPictureAnswer() == answer %}{{ include('_label.html.twig', {label: "Player's suggestion", class: 'my-1', attributes: {'data-role': 'player-suggestion'}}, with_context = false) }}{% endif %}
     {% if result.then %}<span class="small text-muted d-block">{{ result.then }}</span>{% endif %}
 </span>

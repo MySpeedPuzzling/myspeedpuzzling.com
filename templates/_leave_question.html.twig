@@ -7,6 +7,11 @@
         <div {{ leave_question.guard(true) }}>            around the form, on its page
         <div data-modal-size="" {{ leave_question.guard() }}>   the first element of the shared window
         {{ leave_question.window() }}                     somewhere inside it
+
+    A form that sends instead of saving gives its own words: window({title, text, stay, leave})
+
+    A page whose parts have a Save each: every form gets `data-saves-part` and a guard of its own, `window(part: <the name of
+    the part>)`. The Save of one part then asks before it throws away what is typed in another
 #}
 
 {# page: the form is the page, so the apps' own Back is held too. In a window that Back closes the window.
@@ -18,18 +23,23 @@
     {% if refused ?? app.request.isMethod('POST') %} data-leave-question-refused-value="true"{% endif -%}
 {%- endmacro %}
 
-{% macro window() %}
-    <template data-leave-question-target="question">
+{% macro window(words = {}, part = null) %}
+    {{ _self.question(words, 'question') }}
+    {% if part %}{{ _self.question({title: 'leave_part.title'|trans, text: 'leave_part.text'|trans({'%part%': part}), leave: 'leave_part.save'|trans}, 'partQuestion') }}{% endif %}
+{% endmacro %}
+
+{% macro question(words, target) %}
+    <template data-leave-question-target="{{ target }}">
         <div class="modal fade" tabindex="-1" role="alertdialog" aria-labelledby="leave-question-title" aria-describedby="leave-question-text" data-testid="leave-question">
             <div class="modal-dialog modal-question">
                 <div class="modal-content">
                     {{ include('_question_window.html.twig', {
                         id: 'leave-question',
-                        title: 'settings.profile.leave_title'|trans,
-                        texts: ['settings.profile.leave_text'|trans],
-                        yes: {words: 'settings.profile.keep_editing'|trans, attributes: {'data-leave-question-keep': true}},
+                        title: words.title ?? 'settings.profile.leave_title'|trans,
+                        texts: [words.text ?? 'settings.profile.leave_text'|trans],
+                        yes: {words: words.stay ?? 'settings.profile.keep_editing'|trans, attributes: {'data-leave-question-keep': true}},
                         no: false,
-                        other: {words: 'settings.profile.discard'|trans, danger: true, attributes: {'data-leave-question-discard': true}},
+                        other: {words: words.leave ?? 'settings.profile.discard'|trans, danger: true, attributes: {'data-leave-question-discard': true}},
                     }, with_context = false) }}
                 </div>
             </div>

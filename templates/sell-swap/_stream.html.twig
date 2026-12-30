@@ -58,11 +58,7 @@
     }) }}
 {% elseif context|default('detail') == 'list' and item is defined %}
     {# The seller's own sell/swap list: the card again (price, condition, photos) #}
-    <turbo-stream action="replace" target="library-sell-swap-{{ item.puzzleId }}">
-        <template>
-            {{ include('sell-swap/_item.html.twig', {item: item, settings: settings, isOwnProfile: true}, with_context = false) }}
-        </template>
-    </turbo-stream>
+    {{ include('sell-swap/_item_stream.html.twig', {item: item, settings: settings}, with_context = false) }}
 {% else %}
     {# Puzzle detail page: update badges and dropdown #}
     <turbo-stream action="update" target="puzzle-badges-{{ puzzle_id }}">

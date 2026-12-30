@@ -24,6 +24,9 @@ LOCK_DIR = Path("/tmp/msp-model-lock")
 OWNER_FILE = "puzzle-vision.json"
 MIN_FREE_PERCENT = 40
 ABORT_BELOW_PERCENT = 25
+# A stage the watchdog stopped is started again only with this much free: describe itself takes ~30 %, so a start at
+# MIN_FREE_PERCENT would fall under ABORT_BELOW_PERCENT by its own weight.
+RESUME_FREE_PERCENT = 55
 
 
 class LockTimeout(RuntimeError):
@@ -71,6 +74,20 @@ def free_memory_percent(run: Callable[..., subprocess.CompletedProcess] = subpro
         return 100 if value is None else value
     value = parse_memory_pressure(out or "")
     return 100 if value is None else value
+
+
+def top_processes(count: int = 6, run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> str:
+    """The biggest processes by resident memory, for the log line of a watchdog stop (GPU memory is not in it)."""
+    try:
+        out = run(["ps", "-axo", "rss=,comm="], capture_output=True, text=True, check=False).stdout or ""
+    except OSError:
+        return "unknown"
+    rows = []
+    for line in out.splitlines():
+        rss, _, command = line.strip().partition(" ")
+        if rss.isdigit() and command:
+            rows.append((int(rss), command.strip().rsplit("/", 1)[-1]))
+    return ", ".join(f"{name} {rss / 1048576:.1f} GB" for rss, name in sorted(rows, reverse=True)[:count]) or "unknown"
 
 
 def _pid_alive(pid: int) -> bool:
@@ -195,6 +212,7 @@ class MemoryWatchdog(threading.Thread):
         while not self.stop_event.is_set():
             if self.memory() < self.threshold:
                 log.error("memory critical (< %d %% free) - stopping the stage", self.threshold)
+                log.info("biggest processes: %s", top_processes())
                 self.tripped = True
                 self.stop_event.set()
                 return

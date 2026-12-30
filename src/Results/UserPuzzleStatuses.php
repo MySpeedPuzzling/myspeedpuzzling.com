@@ -48,6 +48,7 @@ readonly final class UserPuzzleStatuses
      * @param array<string, LoansTogether> $loansTogether Mapping lentPuzzleId -> the open loans of the same box with the same person, itself among them
      * @param null|array<string, array<string, ItemContents>> $itemContents Mapping puzzleId -> [collectionId => what goes with the item] - only the items that hold something, null = nobody asked
      * @param array<string, PuzzleCardLines> $puzzleCardLines Mapping puzzleId -> how high the player's box on its card is, of the puzzles with a time (puzzle_card())
+     * @param array<string, string> $sellSwapBoxes Mapping puzzleId -> the name of the box it is offered in, without those offered alone
      */
     public function __construct(
         public array $solved,
@@ -73,6 +74,7 @@ readonly final class UserPuzzleStatuses
         public array $loansWithNote = [],
         public array $puzzleCardLines = [],
         public array $loansTogether = [],
+        public array $sellSwapBoxes = [],
     ) {
         $this->solvedLookup = array_fill_keys($solved, true);
         $this->lentLookup = array_fill_keys($lent, true);

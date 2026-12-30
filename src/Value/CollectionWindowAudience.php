@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * Who gets the page of their big collection with a part of its rows (COLLECTION_WINDOW, docs/features/feature_flags.md)
+ * Who gets the page of their big list with a part of its rows (COLLECTION_WINDOW, SOLVED_WINDOW, docs/features/feature_flags.md)
  */
 enum CollectionWindowAudience: string
 {

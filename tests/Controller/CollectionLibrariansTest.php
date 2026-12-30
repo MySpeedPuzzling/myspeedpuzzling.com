@@ -46,6 +46,7 @@ final class CollectionLibrariansTest extends WebTestCase
         'choose librarians' => false,
         'remove a librarian' => false,
         'answer a borrow request' => false,
+        'show it to followers' => false,
         'hand over' => false,
         'detach' => false,
         'delete' => false,
@@ -104,6 +105,8 @@ final class CollectionLibrariansTest extends WebTestCase
             'remove' => true,
             'lend' => true,
             'return' => true,
+            'return on Lent out' => true,
+            'undo a return' => true,
             'edit' => true,
             'API add' => true,
             'API remove' => true,
@@ -170,7 +173,7 @@ final class CollectionLibrariansTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::HOLDER);
 
         self::assertSame(
-            array_fill_keys(['add', 'remove', 'lend', 'return', 'edit', 'API add', 'API remove', ...array_keys(self::ONLY_THE_TEAM)], true),
+            array_fill_keys(['add', 'remove', 'lend', 'return', 'return on Lent out', 'undo a return', 'edit', 'API add', 'API remove', ...array_keys(self::ONLY_THE_TEAM)], true),
             $this->tryEverything($browser, self::HOLDER, $this->tokens($browser, self::COLLECTION, '/en/collection/' . self::COLLECTION . '/organization'), $loanId),
         );
     }
@@ -181,7 +184,7 @@ final class CollectionLibrariansTest extends WebTestCase
         $this->makeLibrarian(self::OTHER, self::OTHER_COLLECTION);
         $formerId = $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
         $loanId = $this->lentOut();
-        $nothing = array_fill_keys(['add', 'remove', 'lend', 'return', 'edit', 'API add', 'API remove', ...array_keys(self::ONLY_THE_TEAM)], false);
+        $nothing = array_fill_keys(['add', 'remove', 'lend', 'return', 'return on Lent out', 'undo a return', 'edit', 'API add', 'API remove', ...array_keys(self::ONLY_THE_TEAM)], false);
 
         TestingLogin::asPlayer($browser, self::OTHER);
         $tokens = $this->tokens($browser, self::OTHER_COLLECTION);
@@ -692,6 +695,20 @@ final class CollectionLibrariansTest extends WebTestCase
         }
         $done['return'] = $this->database()->fetchOne('SELECT 1 FROM lent_puzzle WHERE id = :id', ['id' => $loanId]) === false;
 
+        // The tab "Lent out" of the page "Lending", and its Undo
+        $out = $done['return'] ? $this->lentOut() : $loanId;
+        $isOut = fn (): bool => $this->database()->fetchOne('SELECT 1 FROM lent_puzzle WHERE id = :id', ['id' => $out]) !== false;
+        $tab = '/en/organizations/' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG . '/lending/' . $out;
+        $post($tab . '/returned', ['_token' => $tokens['organization']]);
+        $done['return on Lent out'] = $isOut() === false;
+        $post($tab . '/put-back', ['_token' => $tokens['organization'], 'undoFor' => $actorId]);
+        $done['undo a return'] = $done['return on Lent out'] && $isOut();
+
+        if ($done['undo a return']) {
+            // At home again, as after the return above
+            $this->database()->delete('lent_puzzle', ['id' => $out]);
+        }
+
         $post('/en/edit-collection/' . self::COLLECTION, ['collection_form' => ['_token' => $tokens['edit'], 'name' => 'Renamed by ' . $actorId, 'type' => 'owned', 'visibility' => 'public']]);
         // An extra field (who can see it) refuses the whole form; without it the rest is saved
         $post('/en/edit-collection/' . self::COLLECTION, ['collection_form' => ['_token' => $tokens['edit'], 'name' => 'Renamed by ' . $actorId, 'type' => 'owned']]);
@@ -734,6 +751,9 @@ final class CollectionLibrariansTest extends WebTestCase
         $done['answer a borrow request'] = $this->database()->fetchOne('SELECT status FROM borrow_request_item WHERE id = :id', ['id' => $item]) !== 'waiting';
         $this->database()->delete('borrow_request', ['id' => $request]);
         $this->database()->delete('borrow_request', ['id' => $ownRequest]);
+
+        $post($collection . '/organization', ['_token' => $tokens['organization'], 'action' => 'followers', 'shownToFollowers' => '1']);
+        $done['show it to followers'] = $this->database()->fetchOne('SELECT shown_to_followers FROM collection WHERE id = :id', ['id' => self::COLLECTION]) === true;
 
         $post($collection . '/organization', ['_token' => $tokens['organization'], 'action' => 'hand_over', 'newHolderId' => self::TEAM]);
         $done['hand over'] = $this->database()->fetchOne('SELECT player_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]) === self::TEAM;

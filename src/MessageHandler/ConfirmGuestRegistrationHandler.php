@@ -23,11 +23,13 @@ use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\EventSpots;
+use SpeedPuzzling\Web\Services\RegistrationOwnQuestions;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\GuestRegistrationRefusal;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
+use SpeedPuzzling\Web\Results\RoundChoicePlacement;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -51,6 +53,7 @@ readonly final class ConfirmGuestRegistrationHandler
         private CompetitionRegistrationMailer $registrationMailer,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private RegistrationOwnQuestions $ownQuestions,
     ) {
     }
 
@@ -103,6 +106,12 @@ readonly final class ConfirmGuestRegistrationHandler
         $participant->register($spot->status ?? ($plan?->holdsAPlace === true ? RegistrationStatus::Reserved : RegistrationStatus::Waitlisted), $now);
         // Asked by the form only: a question the organiser added since then stops nobody here
         $participant->answerRegistration($registration->answers(), $registration->privacyTickedAt ?? $now);
+        $this->ownQuestions->keepConfirmed(
+            $participant,
+            $registration->answers()->ownAnswers,
+            array_map(static fn (RoundChoicePlacement $placement): string => $placement->round->id, $plan->added ?? []),
+            $now,
+        );
         $this->participantRepository->save($participant);
         $registration->confirm($participant, $now);
 

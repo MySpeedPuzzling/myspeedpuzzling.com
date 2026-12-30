@@ -879,7 +879,7 @@ readonly final class EventsPageBuilder
     }
 
     /**
-     * Going (live, upcoming, TBA, ongoing), followed one-time events (also ongoing ones) and the next live-or-upcoming
+     * Going or waiting for a spot (live, upcoming, TBA, ongoing), followed one-time events (also ongoing ones) and the next live-or-upcoming
      * edition of every followed series - public only, one row per competition (Going wins; of a competition with
      * several sessions only the next one not over), by start, undated last. A followed organization (publicly visible,
      * docs/features/organizations/README.md "Follow") counts as following each of its one-time events and each of its
@@ -896,7 +896,7 @@ readonly final class EventsPageBuilder
             return [];
         }
 
-        /** @var array<string, array{item: ListedOccurrence, mark: 'going'|'following'}> $picked */
+        /** @var array<string, array{item: ListedOccurrence, mark: 'going'|'waiting'|'following'}> $picked */
         $picked = [];
         /** @var array<string, ListedOccurrence> $nextOfSeries */
         $nextOfSeries = [];
@@ -913,6 +913,12 @@ readonly final class EventsPageBuilder
 
             if ($notOver && $viewer->isGoing($occurrence->competitionId)) {
                 $picked[$occurrence->competitionId] = ['item' => $item, 'mark' => YourEvent::MARK_GOING];
+
+                continue;
+            }
+
+            if ($notOver && $viewer->isWaiting($occurrence->competitionId)) {
+                $picked[$occurrence->competitionId] = ['item' => $item, 'mark' => YourEvent::MARK_WAITING];
 
                 continue;
             }
@@ -963,7 +969,11 @@ readonly final class EventsPageBuilder
         });
 
         return array_map(
-            static fn (array $pick): YourEvent => new YourEvent($rowOf($pick['item'], $pick['item']['occurrence']->effectiveLogo?->path), $pick['mark']),
+            fn (array $pick): YourEvent => new YourEvent(
+                $rowOf($pick['item'], $pick['item']['occurrence']->effectiveLogo?->path),
+                $pick['mark'],
+                $viewer->hasRegistrationPage($pick['item']['occurrence']->competitionId) ? $this->urls->myRegistration($pick['item']['occurrence']->competitionId) : null,
+            ),
             $picked,
         );
     }

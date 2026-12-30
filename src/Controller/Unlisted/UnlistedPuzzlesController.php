@@ -8,11 +8,14 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\DataImport\ImportsHomeController;
 use SpeedPuzzling\Web\Entity\UnlistedPairing;
 use SpeedPuzzling\Web\Query\GetUnlistedPuzzles;
+use SpeedPuzzling\Web\Services\Unlisted\OnlyAPuzzlePage;
 use SpeedPuzzling\Web\Services\Unlisted\UnlistedPuzzlePage;
+use SpeedPuzzling\Web\Services\Unlisted\UnlistedPuzzlePictures;
 use SpeedPuzzling\Web\Services\Unlisted\ViewerUnlistedPuzzles;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -28,6 +31,7 @@ final class UnlistedPuzzlesController extends AbstractController
         readonly private UnlistedPuzzlePage $page,
         readonly private GetUnlistedPuzzles $getUnlistedPuzzles,
         readonly private ViewerUnlistedPuzzles $viewerUnlistedPuzzles,
+        readonly private UnlistedPuzzlePictures $pictures,
         readonly private ClockInterface $clock,
     ) {
     }
@@ -48,9 +52,17 @@ final class UnlistedPuzzlesController extends AbstractController
         $pages = max(1, (int) ceil($summary['puzzles'] / self::PER_PAGE));
         $page = min($pages, max(1, $request->query->getInt('page', 1)));
 
+        // Just kept with "Only a puzzle": it stands first, once
+        $session = $request->getSession();
+        $flashes = $session instanceof FlashBagAwareSessionInterface ? $session->getFlashBag()->get(OnlyAPuzzlePage::SAVED_FLASH) : [];
+        $justSaved = is_string($flashes[0] ?? null) ? $flashes[0] : null;
+        $puzzles = $this->getUnlistedPuzzles->page($playerId, self::PER_PAGE, ($page - 1) * self::PER_PAGE, $justSaved);
+
         $response = $this->render('unlisted_puzzles/index.html.twig', [
             'summary' => $summary,
-            'puzzles' => $this->getUnlistedPuzzles->page($playerId, self::PER_PAGE, ($page - 1) * self::PER_PAGE),
+            'puzzles' => $puzzles,
+            'pictures' => array_map($this->pictures->addressOf(...), array_column($puzzles, 'pictureThumbnailPath', 'id')),
+            'just_saved' => $justSaved,
             'page' => $page,
             'pages' => $pages,
         ]);

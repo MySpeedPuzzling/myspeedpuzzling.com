@@ -9,10 +9,13 @@ use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Query\GetCollectionLibrarians;
 use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Query\GetDoneCollectionItems;
+use SpeedPuzzling\Web\Query\GetOrganizationAsks;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\CollectionWindow;
 use SpeedPuzzling\Web\Services\OpenCollection;
 use SpeedPuzzling\Web\Services\ResolveCollectionRows;
+use SpeedPuzzling\Web\Services\Unlisted\UnlistedPuzzlesInCollection;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,6 +34,9 @@ final class CollectionDetailController extends AbstractController
         readonly private GetDoneCollectionItems $getDoneCollectionItems,
         readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
         readonly private GetCollectionLibrarians $getCollectionLibrarians,
+        readonly private GetOrganizationAsks $getOrganizationAsks,
+        readonly private CollectionAccess $collectionAccess,
+        readonly private UnlistedPuzzlesInCollection $unlistedPuzzlesInCollection,
     ) {
     }
 
@@ -80,14 +86,18 @@ final class CollectionDetailController extends AbstractController
 
         $rows = $this->collectionWindow->rowsOf($opened, $request);
         $facts = $this->resolveCollectionRows->facts($opened, $rows->listedIds);
+        $viewerId = $this->collectionAccess->viewerId();
 
-        return $this->render('collections/detail.html.twig', [
+        $unlisted = $rows->part === 1 ? $this->unlistedPuzzlesInCollection->boxOf($opened) : null;
+
+        $response = $this->render('collections/detail.html.twig', [
             ...$this->resolveCollectionRows->templateParameters($opened, $facts, $rows->items, ResolveCollectionRows::eventCollectionOf($request)),
-            ...$rows->templateParameters(),
+            ...$rows->templateParameters($facts),
             // An empty To do list says "all done" - to its owner only (Component\Collections\DoneSection)
             'has_done_items' => $facts->isOwn && $rows->listedIds === [] && $collection->type?->keepsDone() === true
                 && $this->getDoneCollectionItems->ofSignedInOwner($collectionId, $player->playerId) !== [],
             'system_collection_id' => Collection::SYSTEM_ID,
+            'unlisted' => $unlisted,
             // "Shared with 4" for the owner, "Shared with you" for a chosen viewer
             'shared_with_count' => $facts->isOwn && $collection->visibility === CollectionVisibility::Shared
                 ? $this->getCollectionViewers->countOf($player->playerId, $collectionId)
@@ -96,10 +106,18 @@ final class CollectionDetailController extends AbstractController
             // docs/features/collections/organization-collections.md: the team's own line about its librarians; a librarian is
             // told they are one, never who else is
             'librarian_count' => $facts->isTeam ? count($this->getCollectionLibrarians->ofCollection($collectionId)) : 0,
+            // The way to the page "Lending", with how many requests wait - for the team alone
+            'lending_waiting' => $facts->isTeam && $organizationId !== null && $viewerId !== null ? $this->getOrganizationAsks->waitingFor($organizationId, $viewerId) : null,
             // Lent from here and taken off since: no card shows them, their return is recorded below the list
             'lent_off_the_list' => $facts->looksAfter && $organizationId !== null
                 ? $this->getOrganizationCollectionLoans->takenOffWhileOut($organizationId, $collectionId, ResolveCollectionRows::librarianId($opened, $facts->isTeam))
                 : [],
-        ]);
+        ], $rows->answer());
+
+        if ($unlisted !== null) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+
+        return $response;
     }
 }

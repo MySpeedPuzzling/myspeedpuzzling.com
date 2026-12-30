@@ -19,7 +19,8 @@ use SpeedPuzzling\Web\Services\Logging\OnlineTokenRedactor;
  * exceptions' values and their stack frames' arguments (`zend.exception_ignore_args` is off, so a frame of a
  * controller or OnlineAccess::forToken() carries the token), extra, tags, contexts, the transaction name, the
  * breadcrumbs and a transaction's spans. A token found in a link's path anywhere in the event is redacted wherever else
- * it stands too (an event captured after the response, at kernel.terminate, has no current request to tell it). Wired
+ * it stands too (an event captured after the response, at kernel.terminate, has no current request to tell it). The same
+ * texts lose the values of a row the database refused (RefusedRowText). Wired
  * as `before_send`, `before_send_transaction` and `before_breadcrumb` (config/packages/sentry.php, config/services.php).
  */
 final readonly class OnlineTokenSentryScrubber
@@ -57,7 +58,7 @@ final readonly class OnlineTokenSentryScrubber
         $extra = $this->redactor->redactValue($event->getExtra(), $known);
         $event->setExtra($extra);
 
-        $event->setTags(array_map(fn (string $tag): string => $this->redactor->redact($tag, $known), $event->getTags()));
+        $event->setTags(array_map(fn (string $tag): string => $this->redactor->redactReport($tag, $known), $event->getTags()));
 
         foreach ($event->getContexts() as $name => $context) {
             /** @var array<string, mixed> $context */
@@ -68,7 +69,7 @@ final readonly class OnlineTokenSentryScrubber
         $transaction = $event->getTransaction();
 
         if ($transaction !== null) {
-            $event->setTransaction($this->redactor->redact($transaction, $known));
+            $event->setTransaction($this->redactor->redactReport($transaction, $known));
         }
 
         $message = $event->getMessage();
@@ -77,11 +78,11 @@ final readonly class OnlineTokenSentryScrubber
             $formatted = $event->getMessageFormatted();
             /** @var array<string> $params */
             $params = $this->redactor->redactValue($event->getMessageParams(), $known);
-            $event->setMessage($this->redactor->redact($message, $known), $params, $formatted === null ? null : $this->redactor->redact($formatted, $known));
+            $event->setMessage($this->redactor->redactReport($message, $known), $params, $formatted === null ? null : $this->redactor->redactReport($formatted, $known));
         }
 
         foreach ($event->getExceptions() as $exception) {
-            $exception->setValue($this->redactor->redact($exception->getValue(), $known));
+            $exception->setValue($this->redactor->redactReport($exception->getValue(), $known));
             $this->scrubFrames($exception->getStacktrace(), $known);
         }
 
@@ -93,7 +94,7 @@ final readonly class OnlineTokenSentryScrubber
             $description = $span->getDescription();
 
             if ($description !== null) {
-                $span->setDescription($this->redactor->redact($description, $known));
+                $span->setDescription($this->redactor->redactReport($description, $known));
             }
 
             /** @var array<string, mixed> $data */
@@ -112,7 +113,7 @@ final readonly class OnlineTokenSentryScrubber
         $message = $breadcrumb->getMessage();
 
         if ($message !== null) {
-            $breadcrumb = $breadcrumb->withMessage($this->redactor->redact($message, $known));
+            $breadcrumb = $breadcrumb->withMessage($this->redactor->redactReport($message, $known));
         }
 
         foreach ($breadcrumb->getMetadata() as $name => $value) {

@@ -282,7 +282,10 @@ final readonly class NativePathConfiguration
         // The catalogue and the community
         'puzzle_suggest_change',
         'puzzle_same_box',
+        'puzzle_box_suggest_change',
         'unlisted_puzzle_add_to_catalogue',
+        // "Only a puzzle", a new one: typed, with a photo
+        'only_a_puzzle_new',
         'artist_claim',
         'artist_page_request',
         'edit_artist_page',
@@ -328,6 +331,7 @@ final readonly class NativePathConfiguration
         'edit_organization',
         'manage_competition_registration',
         'choose_registration_rounds',
+        'my_registration',
         'guest_registration',
         'guest_registration_link',
         'participants_sheet',

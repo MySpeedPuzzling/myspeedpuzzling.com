@@ -12,17 +12,21 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
-- **1.4.1 (probably January, earlier only for a critical fix; 1.5.0 if something big joins - Jan, 2026-12-29):** App
-  Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
-  phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
-  installed versions keep the page's own list from the bottom)
-- **1.4.1:** the pages in the look just chosen (built, see below): tried on a real phone before the review
+- **1.5.0 (probably January, earlier only for a critical fix - Jan, 2026-12-29):** the normal icon instead of the
+  Santa hat (both; only in a January release, a fix in December keeps the hat), App Store keywords checked ("puzzle tracker" first)
+- **1.5.0:** the pages in the look just chosen (built, see below): tried on a real phone before the review
+- **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
+  there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
+  else the bar flashes; it stays in forms and for number pads, which close in no other way. Pictures to Jan first
 - **Later:** a scanner that reads several codes in a row inside the apps
 
-## 1.4.1 - planned for January 2027, both stores
+## 1.5.0 - planned for January 2027, both stores
 
-Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Planned versions" above.
+Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' own lists joined. What else is meant to go in: "Planned versions" above.
 
+- The lists behind ⋯ and the order of a list as each phone shows them: Apple's own menu at the button, Google's sheet from the
+  bottom over the whole screen *(both)* - [action-lists.md](../../design-system/action-lists.md) "In the apps"
+- Sheets from the bottom stand on the raised colour in the dark look, so their edge is seen *(Android)* - the same page
 - The normal icon again instead of the Santa hat; only in a January release, a fix in December keeps the hat *(both)*
 - A dark icon for people whose home screen shows dark icons (iOS 18+; Customize, "Dark", which only the person can
   choose). Android has no dark icon of an app's own, only the one-colour one we have *(iOS)* - [dark-mode.md](dark-mode.md) "As built on the iPhone"
@@ -56,6 +60,20 @@ Opened on 2026-12-29, the day 1.4.0 came out. What else is meant to go in: "Plan
 - The windows of a choice list, a date and a time in the light look: the chosen dot in our coral instead of Android's green, and
   the buttons "Clear", "Cancel" and "Set" in the darker coral of the website's words *(Android)* - [dark-mode.md](dark-mode.md)
   "Android's own windows"
+
+- The bundled path configuration knows the form of "Only a puzzle": pulling down does not reload it and lose what was typed. A copy of the
+  server's, which reaches every installed version *(both)*
+- The bundled path configuration knows the page "Suggest a change" of a box: pulling down does not reload it and lose what was
+  typed, as on the same page of a puzzle. A copy of the server's, which reaches every installed version *(both)*
+- The bundled path configuration knows "Your registration" of an event: pulling down does not reload it and lose what was typed. A
+  copy of the server's as well *(both)* - [registration.md](../competitions-management/registration.md) "Own questions"
+- "Your registration" in the registration e-mails opens in the app, on the Home tab, in all six languages. Android needs this version
+  (its list of links is part of the app); on the iPhone every installed version does it once the website is out *(both)* -
+  [links-and-quick-actions.md](links-and-quick-actions.md)
+- The bundled path configuration knows that the editor of a display stays light, as the other pages of the displays do: the bars
+  around it are light too. A copy of the server's, which reaches every installed version *(both)* - [dark-mode.md](dark-mode.md)
+- The bundled path configuration knows the page "Use at another event" of a display: light, as the other pages of the displays. A copy
+  of the server's, which reaches every installed version *(both)*
 
 ## 1.4.0 - public 2026-12-29 in both stores: App Store build 1842, Google Play build 2158
 

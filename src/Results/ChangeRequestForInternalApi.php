@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
+use SpeedPuzzling\Web\Value\ProposedPicturePlace;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 
@@ -17,7 +18,7 @@ readonly final class ChangeRequestForInternalApi
 {
     /**
      * @param list<string> $tags
-     * @param null|array{outcome: string, decidedAt: DateTimeImmutable, decidedById: null|string, decidedByName: null|string, source: null|string, note: null|string, rejectionReason: null|string, image: null|string} $decision
+     * @param null|array{outcome: string, decidedAt: DateTimeImmutable, decidedById: null|string, decidedByName: null|string, source: null|string, note: null|string, rejectionReason: null|string, image: null|string, boxPicture: null|string} $decision
      */
     public function __construct(
         public string $id,
@@ -34,6 +35,10 @@ readonly final class ChangeRequestForInternalApi
         // The proposed picture: the proposal's file while pending, the puzzle's new picture once approved with it,
         // null once rejected (the proposal's file is deleted then) or when it proposes none
         public null|string $proposedImage,
+        // Which of the puzzle's pictures it is meant to be - null when it proposes none
+        public null|ProposedPicturePlace $proposedImagePlace,
+        // The box picture is called wrong, no new one sent - not which file: that is for the server to compare
+        public bool $saysBoxPictureWrong,
         public null|string $originalArchivePath,
         // The artists as proposed, in order - null when the request proposes none
         public null|ChangeRequestArtists $proposedArtists,

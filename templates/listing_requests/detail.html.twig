@@ -49,8 +49,10 @@
                     <div class="card card-body p-3" data-testid="listing-request-item">
                         {{ include('messaging/_puzzle.html.twig', {
                             puzzle_id: item.puzzleId,
+                            secret: item.isSecret,
+                            box: item.box,
                             link: false,
-                            name: item.puzzleName,
+                            name: item.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans,
                             name_id: 'request-puzzle-' ~ item.itemId,
                             pieces: item.piecesCount,
                             brand: item.manufacturerName,
@@ -123,7 +125,7 @@
                 <h2 class="part-title mb-2">{{ (is_seller ? 'listing_request.detail.offers_seller' : 'listing_request.detail.offers_buyer')|trans({'%name%': name}) }}</h2>
                 <ul class="puzzle-rows-compact puzzle-rows-compact-whole mb-3">
                     {% for offer in request_overview.offers %}
-                        {% set count %}{{ 'pieces_count'|trans({'%count%': offer.piecesCount})|raw }}{% endset %}
+                        {% set count %}{% if offer.piecesCount is not null %}{{ 'pieces_count'|trans({'%count%': offer.piecesCount})|raw }}{% endif %}{% endset %}
                         {% set state %}
                             <div class="conversation-puzzle-offer">
                                 {{ include('_label.html.twig', {kind: 'condition', label: ('marketplace.condition.' ~ offer.condition.value)|trans}, with_context = false) }}
@@ -133,7 +135,11 @@
                         <li>
                             {{ include('puzzle/_row_compact.html.twig', {
                                 puzzle_id: offer.puzzleId,
-                                name: offer.puzzleName,
+                                secret: offer.isSecret,
+                                picture: offer.box is null ? null : include('puzzle/_box_mini.html.twig', {box: offer.box, whole: true}, with_context = false),
+                                lead: offer.box is null ? null : include('puzzle/_box_lead.html.twig'),
+                                under_name: offer.box is null ? null : include('marketplace/_offer_box_facts.html.twig', {box: offer.box}, with_context = false),
+                                name: offer.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans,
                                 image: offer.image,
                                 brand: offer.manufacturerName,
                                 meta: [count, offer.manufacturerName],

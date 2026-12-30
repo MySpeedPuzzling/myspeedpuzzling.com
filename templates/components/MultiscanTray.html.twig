@@ -507,19 +507,20 @@
                 {% endif %}
 
                 {% if not this.quickAddOpen %}
-                    {# "Is it this one?" - the brand code in the barcode (docs/features/barcode-scanner/missed-scan-suggestions.md) #}
+                    {# "Is it this one?" - another player's pick, or the brand code in the barcode (docs/features/barcode-scanner/missed-scan-suggestions.md) #}
                     {% set suggestions = computed.resolveSuggestions %}
                     {% if suggestions|length > 0 %}
                         {{ include('_part_head.html.twig', {title: 'scan.suggestions.title'|trans, level: 3, class: 'mb-2'}, with_context = false) }}
                         <div class="d-flex flex-column gap-1 mb-3" data-testid="multiscan-scan-suggestions">
-                            {% for candidate in suggestions %}
+                            {% for suggestion in suggestions %}
+                                {% set candidate = suggestion.puzzle %}
                                 <button type="button" class="btn btn-outline-secondary btn-sm multiscan-choice"
                                         data-action="live#action" data-live-action-param="link" data-live-puzzle-id-param="{{ candidate.puzzleId }}">
                                     {{ lazy_puzzle_image(candidate.puzzleImage, 'puzzle_small', candidate.puzzleName, 999, 40, 'rounded-1', 40, candidate.puzzleImageRatio) }}
                                     <span class="flex-grow-1 min-w-0">
                                         <span class="multiscan-two-lines">{{ candidate.puzzleName }}</span>
                                         <span class="facts-line small text-muted"><span>{{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span><span><span class="facts-dot">·</span>{{ candidate.manufacturerName }}</span></span>
-                                        {{ include('_label.html.twig', {kind: 'done', label: 'scan.suggestions.brand_code_matches'|trans ~ (candidate.puzzleIdentificationNumber ? ' · ' ~ puzzle_brand_codes(candidate.puzzleIdentificationNumber)|join(', ') : '')}, with_context = false) }}
+                                        {{ include('_label.html.twig', {kind: 'done', label: suggestion.pickedByAnotherPlayer ? 'scan.suggestions.picked_by_player'|trans : 'scan.suggestions.brand_code_matches'|trans ~ (candidate.puzzleIdentificationNumber ? ' · ' ~ puzzle_brand_codes(candidate.puzzleIdentificationNumber)|join(', ') : '')}, with_context = false) }}
                                     </span>
                                     <span class="small multiscan-choice-word">{{ 'scan.suggestions.this_one'|trans }}</span>
                                 </button>

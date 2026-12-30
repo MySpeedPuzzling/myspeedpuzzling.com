@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
-use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
-use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Services\OpenCollection;
 use SpeedPuzzling\Web\Services\ResolveCollectionRows;
+use SpeedPuzzling\Web\Value\AskedRows;
 use SpeedPuzzling\Web\Value\CollectionDisplayMode;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,8 +22,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class CollectionListRowsController extends AbstractController
 {
-    // More than a screen and what comes after it, and still a short address
-    public const int MOST_AT_ONCE = 100;
+    public const int MOST_AT_ONCE = AskedRows::MOST_AT_ONCE;
 
     public function __construct(
         readonly private OpenCollection $openCollection,
@@ -46,8 +44,8 @@ final class CollectionListRowsController extends AbstractController
             return new Response('', Response::HTTP_NOT_FOUND, $neverKept);
         }
 
-        $ids = self::idsOf($request, 'ids');
-        $boxIds = self::idsOf($request, 'boxes');
+        $ids = AskedRows::idsOf($request, 'ids');
+        $boxIds = AskedRows::idsOf($request, 'boxes');
 
         if ($ids === null || $boxIds === null || $ids === [] && $boxIds === [] || count($ids) + count($boxIds) > self::MOST_AT_ONCE) {
             return new Response('', Response::HTTP_BAD_REQUEST, $neverKept);
@@ -65,28 +63,7 @@ final class CollectionListRowsController extends AbstractController
 
         return $this->render('collections/_rows_answer.html.twig', [
             ...$this->resolveCollectionRows->templateParameters($opened, $facts, $items, ResolveCollectionRows::eventCollectionOf($request), $display),
-            'asked_boxes' => array_values(array_filter($facts->fullBoxes, static fn (PuzzleBoxView $box): bool => in_array($box->boxId, $boxIds, true))),
+            'asked_boxes' => $facts->boxesOf($boxIds),
         ], new Response(headers: $neverKept));
-    }
-
-    /**
-     * @return null|list<string> null = not a list of ids
-     */
-    private static function idsOf(Request $request, string $name): null|array
-    {
-        $asked = $request->query->all()[$name] ?? '';
-
-        if (is_string($asked) === false) {
-            return null;
-        }
-
-        // Before anything is taken apart: nobody needs a longer one
-        if (strlen($asked) > self::MOST_AT_ONCE * 40) {
-            return null;
-        }
-
-        $ids = $asked === '' ? [] : array_values(array_unique(array_map(strtolower(...), explode(',', $asked))));
-
-        return array_all($ids, static fn (string $id): bool => Uuid::isValid($id)) ? $ids : null;
     }
 }

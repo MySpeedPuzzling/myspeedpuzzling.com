@@ -13,11 +13,10 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-{{ include('_page_crumbs.html.twig', {levels: [
-    {name: 'data_import.home.title'|trans, url: path('data_imports')},
+{{ include('_page_crumbs.html.twig', {levels: (puzzle.hasImports ? [{name: 'data_import.home.title'|trans, url: path('data_imports')}] : [])|merge([
     {name: 'unlisted_puzzles.title'|trans, url: path('unlisted_puzzles')},
     {name: puzzle.name, url: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id})},
-]}) }}
+])}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="unlisted-remove-page" data-results="{{ results }}" data-marks="{{ marks }}" data-real="{{ real }}">
     <h1 class="page-title mb-2">{{ 'unlisted_puzzles.remove.title'|trans }}</h1>

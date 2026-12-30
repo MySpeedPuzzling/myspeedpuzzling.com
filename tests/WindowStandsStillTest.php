@@ -23,6 +23,7 @@ use Symfony\Component\Process\Process;
  *     list: array{atOnce: list<string>, typing: list<string>, closing: int, mouse: list<string>},
  *     slow: array{first: list<string>, late: list<string>, again: list<string>, there: list<string>, failed: bool, afterwards: list<string>, sent: list<string>},
  *     quick: array{mouse: string, finger: string},
+ *     refused: array<string, array{string, int, int}>,
  *     words: array{before: string, one: string, two: string},
  * }
  */
@@ -70,6 +71,19 @@ final class WindowStandsStillTest extends TestCase
         self::assertSame(['mouse' => 'field', 'finger' => 'title'], self::facts()['quick'], 'and an answer quicker than the window does not close it again');
     }
 
+    public function testASentenceAboutTheWholeFormIsSeenAndHeard(): void
+    {
+        $refused = self::facts()['refused'];
+
+        self::assertSame(['For members only', 0, 0], $refused['form'], 'the window at its top, the focus on the sentence');
+        self::assertSame(['Rated already', 0, 0], $refused['place'], 'so is what took the place of the form');
+        self::assertSame(['For members only', 0, 0], $refused['both']);
+        self::assertSame('the window', $refused['hidden'][0], 'one that waits for a script says nothing');
+        self::assertSame('the window', $refused['field'][0], 'a field that is wrong: the end of the form leads there');
+        self::assertSame([300, 200], [$refused['field'][1], $refused['field'][2]], 'and the form stays there');
+        self::assertSame('the window', $refused['online'][0], 'the pages of online events as before');
+    }
+
     public function testTheWindowSaysHowManyWithTheTap(): void
     {
         self::assertSame(['before' => '', 'one' => 'Move 1 puzzle', 'two' => 'Move 2 puzzles'], self::facts()['words']);
@@ -103,7 +117,7 @@ final class WindowStandsStillTest extends TestCase
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/window-stands-still-harness.mjs']);
-        $process->setInput('["window","others","closedBefore","answer","noWindow","header","list","slow","words","quick"]');
+        $process->setInput('["window","others","closedBefore","answer","noWindow","header","list","slow","words","quick","refused"]');
         $process->setTimeout(60);
         $process->mustRun();
 

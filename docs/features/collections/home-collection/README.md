@@ -75,7 +75,8 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
   value wins, `CustomValues::with()`), the first non-empty comment and the photos are taken in that order.
 - **More than one copy:** every item holding the largest `copies` goes one down (`changeCopies()`); the entry copies
   the comment and values of the first of them, `collection_names` = theirs, `owned_since` = their oldest added date;
-  no photo moves, the wishlist is untouched. The "Also remove" switch is about the last copy only.
+  no photo moves, the wishlist is untouched. The "Also remove" switch is about the last copy only. Of a whole
+  box it is about all its puzzles: off, and nothing of the box leaves.
 - **The last copy, removed (default):** ONE entry; photos fetched for all items (`CopyPhotoRepository::ofCollectionItems`),
   one per stored object (a copied item shares objects) re-pointed with `CopyPhoto::moveToPreviouslyOwned()` and
   positions 0..n **before** the items are deleted (their FK would cascade the photos away; the duplicate rows go with

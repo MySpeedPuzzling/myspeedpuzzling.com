@@ -4,7 +4,8 @@
    round"): the first registration and every later change of it. Opening it registers nobody. Works without JavaScript;
    round_choice_controller.js adds the place chips and says what the button will do. choice.letGoOf: "Not on the list?" - what
    they chose on the name they let go of. own_phone (null = nothing to change): {value, had, error} of the number they gave,
-   changed by a form of its own below the rounds. #}
+   changed by a form of its own below the rounds; phone_sent: it is the one that came back. own_questions (null|RegistrationQuestionForm): the organiser's own questions
+   that come with the rounds. #}
 
 {% set hide_comparison_launcher = true %}
 {% set title = (registration.isRegistered ? 'round_registration.page.title_change' : 'round_registration.page.title')|trans %}
@@ -22,7 +23,7 @@
         {% if refusal %}
             <div role="alert" data-round-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: refusal|trans}, with_context = false) }}</div>
         {% elseif missing is not empty %}
-            {{ include('_registration_mistakes.html.twig', {errors: missing, fields: {phone: 'registration-phone', privacy: 'registration-privacy-read'}}, with_context: false) }}
+            {{ include('_registration_mistakes.html.twig', {errors: missing, fields: {phone: 'registration-phone'}|merge(own_questions ? own_questions.anchors : {})|merge({privacy: 'registration-privacy-read'}), labels: registration_question_labels(own_questions)}, with_context: false) }}
         {% elseif not registration.isOpen %}
             <div role="status">{{ include('_notice.html.twig', {kind: 'info', icon: 'cal', text: 'round_registration.page.only_give_back'|trans}, with_context = false) }}</div>
         {% elseif event_full %}
@@ -41,9 +42,9 @@
 
         {# The first choice is a form that starts empty: it asks nothing (docs/design-system/windows.md "Leaving with something not saved") #}
         {% import '_leave_question.html.twig' as leave_question %}
-        <div{% if registration.isRegistered %} {{ leave_question.guard(true) }}{% endif %}>
-        <form method="post" action="{{ path('choose_registration_rounds', {competitionId: competition.id}) }}"
-              {% if questions and questions.asksSomething %}novalidate{% endif %}
+        <div{% if registration.isRegistered %} {{ leave_question.guard(true, app.request.isMethod('POST') and not phone_sent) }}{% endif %}>
+        <form method="post" action="{{ path('choose_registration_rounds', {competitionId: competition.id}) }}" data-saves-part
+              {% if (questions and questions.asksSomething) or own_questions %}novalidate{% endif %}
 
               data-controller="round-choice"
               data-action="change->round-choice#update"
@@ -66,8 +67,11 @@
             {% if questions and questions.asksForPhone and registration.isOpen %}
                 {{ include('_registration_phone.html.twig', {needed: questions.needsPhone, value: answers.phone, error: missing.phone is defined ? missing.phone|trans : null}, with_context: false) }}
             {% endif %}
-            {% if questions and questions.saysSomething and registration.isOpen %}
-                {{ include('_registration_privacy.html.twig', {questions: questions, guest: false, ticked: answers.privacyTicked, error: missing.privacy is defined ? missing.privacy|trans : null, names: competition.participantNames}, with_context: false) }}
+            {% if own_questions %}
+                {{ include('_registration_questions.html.twig', {form: own_questions, in_rounds: true, explains_star: true}, with_context: false) }}
+            {% endif %}
+            {% if registration.isOpen and ((questions and questions.saysSomething) or own_questions) %}
+                {{ include('_registration_privacy.html.twig', {questions: questions ?? competition.registrationQuestions, guest: false, own_questions: own_questions, ticked: answers.privacyTicked, error: missing.privacy is defined ? missing.privacy|trans : null, names: competition.participantNames}, with_context: false) }}
             {% endif %}
             <div class="rr-bar-ground" aria-hidden="true"></div>
             <div class="rr-bar">
@@ -78,18 +82,22 @@
                 <button type="submit" class="btn btn-primary" data-round-choice-target="submit">{{ (registration.isRegistered ? 'round_registration.page.save' : 'competition_registration.card.register')|trans }}</button>
             </div>
         </form>
-        {% if registration.isRegistered %}{{ leave_question.window() }}{% endif %}
+        {% if registration.isRegistered %}{{ leave_question.window(part: title) }}{% endif %}
         </div>
         {% if own_phone %}
             <div class="fold-list gr-folds mt-4">
                 {% embed '_fold.html.twig' with {fold: {title: 'registration_phone.mine'|trans, open: own_phone.error is not null, wide: true, test_id: 'registration-change-phone'}} %}{% block body %}
-                    <form method="post" action="{{ path('choose_registration_rounds', {competitionId: competition.id}) }}" novalidate>
+                    {% import '_leave_question.html.twig' as leave_question %}
+                    <div {{ leave_question.guard(true, phone_sent) }}>
+                    <form method="post" action="{{ path('choose_registration_rounds', {competitionId: competition.id}) }}" data-saves-part novalidate>
                         <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
                         <input type="hidden" name="action" value="phone">
                         <input type="hidden" name="had_phone" value="{{ own_phone.had }}">
                         {{ include('_registration_phone.html.twig', {needed: competition.registrationQuestions.needsPhone, value: own_phone.value, error: own_phone.error ? own_phone.error|trans : null, autofocus: true}, with_context: false) }}
                         <button type="submit" class="btn btn-outline-primary">{{ 'round_registration.page.save'|trans }}</button>
                     </form>
+                    {{ leave_question.window(part: 'registration_phone.mine'|trans) }}
+                    </div>
                 {% endblock %}{% endembed %}
             </div>
         {% endif %}

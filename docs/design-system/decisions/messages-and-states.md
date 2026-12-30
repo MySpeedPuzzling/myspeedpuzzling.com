@@ -102,6 +102,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   sentence), and from the left with the icon beside the words (closer to the shape of a row). On 23 December a short white card
   (ours), and a big icon in the middle (the most room, the button could end up under the keyboard).
 
+### A search in an own list that finds nothing (29 December, being built)
+
+- **What:** the rows "Show others which ones you solved" and "Filter by my fields / Display" step back while something is typed and nothing is
+  found. The count and the order stay.
+- **The problem:** on a phone the sentence and its button lay under the keyboard: one saw an empty list and no reason.
+- **Why this one:** the sentence is what must be seen. The button does the same as the × in the field, which is always in sight. "0 puzzles" and the
+  order stay as in the puzzle database: one look for one state.
+- **Turned down:** the count and the order step back too (ours: the whole button in sight on the iPhone, but only just, and gone again with
+  larger letters); stepping back when the keyboard comes (things would move with it).
+
 ### A picker's search without a hit (28 December, being built)
 
 - **What:** the open list says "Nothing found for “…”" in one plain line: brand, puzzle and event when editing a result, event when adding one.
@@ -191,5 +201,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   same as a comment on a collection's puzzle).
 - **The problem:** the field was locked, so a player who knew better could not say so and had to wait for weeks.
 - **Why this one:** a player asked for it and Jan wants it: the moderator decides between two values, not the first one who came.
+- **After "Take it back"** the tapped line says "Your suggestion is taken back." The site's message lay over the window's buttons,
+  a notice at its top is out of sight for somebody further down.
 - **Turned down:** the name of who suggested it (nobody should feel corrected by a person); the photo itself (nobody
   approved it yet); a link to a list of what waits (the value stands there already).

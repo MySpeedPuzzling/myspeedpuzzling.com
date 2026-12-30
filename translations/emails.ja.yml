@@ -639,7 +639,7 @@ listing_request:
         both: "販売または交換"
         free: "無料"
     offers: "%buyer%さんからの交換提案："
-    how_to_answer: "パズルごとに回答してください：OK、もう持っていない、または今回は見送り。OKにするとパズルが予約され、支払いと発送を相談するチャットが開きます。"
+    how_to_answer: "出品ごとに回答してください：OK、もう持っていない、または今回は見送り。OKにすると予約され、支払いと発送を相談するチャットが開きます。"
     answer: "回答する"
     no_addresses: "メールアドレスを共有することはありません。回答はMySpeedPuzzlingの中で行います。"
     opt_out: "販売/交換リストにパズルがあるため、このメールをお送りしています。<a href=\"%settingsUrl%\">メール設定</a> · <a href=\"%unsubscribeUrl%\">これらのメールを停止</a>"

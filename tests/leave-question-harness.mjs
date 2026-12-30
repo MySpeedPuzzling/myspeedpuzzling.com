@@ -143,6 +143,23 @@ const onRounds = async ({ linkTicks }) => {
         </form>${QUESTION}</div>`;
     await until(() => element().hasAttribute('data-native-leave-guard-held-value') && field('save').disabled !== linkTicks, 'both scripts');
 };
+// The personal link of a guest: every part of the page has a Save of its own
+const onParts = async () => {
+    visits.length = 0;
+    went.length = 0;
+    document.body.className = '';
+    const part = (name) => `<div data-controller="leave-question">${QUESTION}${QUESTION.replace('"question"', '"partQuestion"').replace('<div class="modal fade"', `<div data-words="${name}" class="modal fade"`)}
+        <form id="form-${name}" method="post" action="/link" data-saves-part><input id="${name}" name="${name}" value=""><button id="save-${name}">Save</button></form></div>`;
+    document.body.innerHTML = `<main>${part('one')}${part('two')}<form id="form-end" method="post" action="/link"><button id="cancel">Cancel my registration</button></form></main>`;
+    const sent = [];
+    document.querySelector('main').addEventListener('submit', (event) => {
+        event.preventDefault();
+        sent.push(`${event.target.id.slice(5)} by ${event.submitter?.id}`);
+    });
+    await until(() => [...document.querySelectorAll('[data-controller]')].every((guard) => guard.hasAttribute('data-native-leave-guard-held-value')), 'both guards');
+
+    return sent;
+};
 const tick = (id) => {
     field(id).dispatchEvent(new Event('pointerdown', { bubbles: true }));
     field(id).click();
@@ -400,6 +417,58 @@ const scenarios = {
         say(field('form'), 'turbo:submit-end', { success: true, fetchResponse: { redirected: true } });
         assert.equal(visit().defaultPrevented, false);
         await quiet();
+    },
+    async 'the Save of another part of the page asks first'() {
+        const sent = await onParts();
+        type('Riverside', 'one');
+        click(field('save-two'));
+        await shown();
+        assert.equal(question().dataset.words, 'one', 'in the words of the part that is not saved');
+        assert.deepEqual(sent, []);
+        await answer('keep');
+        assert.deepEqual(sent, []);
+        assert.equal(field('one').value, 'Riverside');
+        click(field('save-two'));
+        await shown();
+        await answer('discard');
+        assert.deepEqual(sent, ['two by save-two']);
+    },
+    async 'the Save of another part: nothing changed, its own Save and the way out of a registration ask nothing'() {
+        const sent = await onParts();
+        click(field('save-two'));
+        type('Riverside', 'one');
+        click(field('save-one'));
+        click(field('cancel'));
+        await quiet();
+        assert.deepEqual(sent, ['two by save-two', 'one by save-one', 'end by cancel']);
+    },
+    async 'two parts not saved: leaving asks once'() {
+        await onParts();
+        type('Riverside', 'one');
+        type('Hilltop', 'two');
+        assert.equal(visit().defaultPrevented, true);
+        await shown();
+        await answer('discard');
+        assert.deepEqual(visits, ['https://msp.test/en/elsewhere']);
+        assert.equal(visit().defaultPrevented, false);
+        assert.equal(leavesTab(), false);
+    },
+    async 'a window over a page that asks too: its Discard is only about the window'() {
+        await inWindow();
+        document.body.insertAdjacentHTML('beforeend', `<div id="page" data-controller="leave-question">${QUESTION}<input id="under" name="under" value=""></div>`);
+        await until(() => field('page').hasAttribute('data-native-leave-guard-held-value'), 'the guard of the page');
+        type('Riverside', 'under');
+        type('12');
+        click(field('cross'));
+        await shown();
+        await answer('discard');
+        await isClosed();
+        assert.equal(field('page').getAttribute('data-native-leave-guard-held-value'), 'true', 'the apps still hold their back');
+        assert.equal(leavesTab(), true, 'what is typed on the page is not saved');
+        assert.equal(visit().defaultPrevented, true);
+        await shown();
+        await answer('keep');
+        assert.equal(field('under').value, 'Riverside');
     },
     async 'the pages of online events stay as they are'() {
         await onPage({ body: 'links-as-before' });

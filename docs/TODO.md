@@ -4,6 +4,39 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## "Offer a puzzle" from the list beside "Add..." (`docs/features/data-import/unlisted-puzzles.md` "Added by hand", 2026-12-30)
+
+- [ ] "Scan barcode" beside the search: who offers a puzzle often holds its box.
+- [ ] A puzzle that is offered already shows only "Remove from Sell/Swap List" there: a link to change the offer.
+
+## Data export: what is still missing (`docs/features/data-import/unlisted-puzzles.md`, 2026-12-30)
+
+- [ ] The data export holds neither the puzzles outside the puzzle database (with their own picture) nor the photos of a copy (only
+  their number). Both are the player's own data and belong into it.
+
+## Links to a place on the same page (`docs/features/mobile-apps/native-chrome.md` "Links to a place on the same page", 2026-12-30)
+
+- [ ] In the apps these still load the page again (nothing typed is lost): event page ("I'm going", the next round), brands and artists by
+  letter, player statistics, the two guides, the moderators' lists. The list with reasons is in `SamePageLinksInTheAppsTest`
+- [ ] The same on the organisers' pages of an online event (control room, stage, attendance), after the events of February 2027:
+  "Write to everybody" loads a page with a live picture again
+
+## The database refuses at the very end (`docs/features/marketplace/02-messaging.md` "A first message that cannot be sent", 2026-12-29)
+
+- [ ] Forms that catch only `HandlerFailedException` still end on the 500 page when the database refuses at the flush or the commit: that
+  error comes after the handler and is not wrapped (`doctrine_transaction`). The first message catches both; one answer for all forms is open.
+
+## Remember my filters (`docs/design-system/filters.md`, 2026-12-29)
+
+- [ ] Part 3: the marketplace and the puzzle database, only for whoever is signed in. The feature request is done when this is live
+- [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on
+
+## A search that finds nothing, above the keyboard (`docs/design-system/nothing-here.md`, 2026-12-29)
+
+- [ ] iPhone app, a list of one's own with the keyboard up: the player's head and tabs are gone, but the search still leaves their room free, about
+  a head's height. With it "Clear the search" and one or two rows more would be in sight. The head comes back when the keyboard goes and would
+  then lie over the field (`search_to_top.js`)
+
 ## Web base image (`docs/ci-pipeline.md` "Base image", 2026-12-29)
 
 - [ ] Hardening: Dependabot alerts of this repository are off, and no gate looks for known holes in PHP and JavaScript packages
@@ -17,8 +50,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Somebody who still solves an Unboxed round later ("Also after the round") can see finished tables in the lounge, and the
   photos of its results
 - [ ] Get ready says "Other puzzlers see it before the start and once they have finished" - in such a round only once it is over
-- [ ] A guest of such a round on the Stage is heard, but named nowhere on the others' pages: a small pill with the microphone and
-  the name under the Stage's picture (the host's "What everybody sees" too), "Speaking: …" in the lounge
+- [ ] A guest of such a round on the Stage is heard, but not named on "Watch the stage" (the phones and the hosts' preview name
+  them in a small pill, `stage_heard.js`)
 - [ ] Once such a round is over, the camera of a guest already on the Stage waits for their own tap
 - [ ] While such a round runs, two texts about the finish photo are not exact: "Others see it too" after adding a photo to the
   result (`added_public`), and "Only me" on it in the album's picker (`gallery.item.only_you`) - others see it once the round is over
@@ -56,6 +89,17 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] Both apps: the window of lending with "The whole box" picked and the keyboard open, a refused form keeps the pick; "Return all"
   in the list behind the three dots, with a note the phone's own box asks first
+
+## Offering a whole box, before anybody can (`docs/features/multi-box/README.md` "Offering a whole box", 2026-12-29)
+
+- [ ] The membership is asked where the window sends `OfferBox`, like in `AddPuzzleToSellSwapListController`
+- [ ] `PuzzleIsReserved` has its words (`RefusedOfferWords`), the window that offers a box has to show them
+- [ ] A box of more than six puzzles names none on its card: found by a puzzle's name or by "On my wishlist", nothing says why. It
+  should say that one puzzle ("With Lanterns on the River"); the query does not know which one it was
+- [ ] The puzzle page and the wishlist do not say that an offer of the puzzle is a whole box
+- [ ] Public API and chats, Home, history, ratings, exports: the box, not its first puzzle
+- [ ] Accepted: when an offer is gone, a request knows only its first puzzle. Another puzzle of the box that is still secret does not hide
+  the box's name from the other side any more. The same kind as the rating of a finished sale and the text in the bell
 
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
@@ -224,6 +268,8 @@ On both phones with an app 1.4.0:
   and `together()` in `native_leave_guard_controller.js` go, the panels' own guards with them (`options_panel.js`, `result_panel.js`)
 - [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
   configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
+- [ ] After 28 February: the editor of a display (`edit_competition_display`, `add_competition_display` in the same list) gets its dark colours:
+  about 25 light ones are typed in `display_editor.scss`. The stage in it is the display itself and never changes with the look
 - [ ] After 28 February: the organisers' empty place (`organizer/_empty.html.twig`, a white card with an icon) gets the look of `_nothing_here.html.twig`:
   no card. Pages of online events use it too
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
@@ -599,10 +645,14 @@ On both phones with an app 1.4.0:
 - [ ] Walk it on real phones: overlay + sound on two devices (camera-only quiet), "Use this time" into review and desk
 
 ## Organization collections (`docs/features/collections/organization-collections.md`, 2026-12-18)
+- [ ] Lent, returned and lent again within one process that never clears Doctrine breaks on the first loan's hand-over (`LentPuzzleTransfer` still points at the deleted loan: "A new entity was found through the relationship"). No page does it today, every step is a request of its own; whoever writes one that does (a batch, a command) clears the hand-overs in memory when a loan is deleted (`LoansReturning`)
 - [ ] A club without a member with a membership can not create its first collection (open question for Jan)
+- [ ] The team can not take a yes back (the asker can): today a puzzle that turned out to be lost or damaged stays under "To hand over"
+      on the page "Lending" until the ask expires
 - [ ] Club loans send no notifications (O18): "lent to you" / "returned" in the organization's name
 - [ ] The selection bar on an organization's collection for the team (Move to… / Remove / Lend to… several at once) -
       today one puzzle at a time from its card
+- [ ] The tab "History" of "Lending" has no search by puzzle and person, as "Lent out" has (60 rows a page)
 - [ ] Scanning into an organization's collection from multiscan (today: the adding page's scanner)
 - [ ] API v1: `organization` on the holder's collections (O19), the team's writes through the API
 - [ ] Lend/borrow history: a club loan's transfers show no owner name - "from <organization>" there too (Borrowed list and export have it)
@@ -633,9 +683,6 @@ On both phones with an app 1.4.0:
   automatic writes started leaving `result_entered_by_id` empty (walk of #1003, 2026-12-18)
 
 ## Store visibility (`docs/features/activity-analytics.md` "Official store badges", 2026-12-18)
-- [ ] Apps: ask for a rating with the system prompt (iOS `SKStoreReviewController`, Android In-App Review API) after a happy
-      moment - a new personal best or the 5th saved result, never on the first launch; the systems cap how often it shows.
-      Ship with the version after 1.4.0 (normal icon)
 - [ ] App Store keywords: before the next iOS version, compare `ios/fastlane/metadata/*/keywords.txt` with the queries
       Search Console shows; "puzzle tracker" matters more to Jan than "speed puzzling"
 - [ ] Early January: is the app found by Google for "myspeedpuzzling" (store pages) and by Google Play search for "puzzle tracker" /
@@ -2005,7 +2052,7 @@ Deferred by design (R §3):
 - [ ] Standings: ~~the `stages` classification and `numbered_across_stages`~~ (v2 S5 #447/#450); ~~`missing_rule = as_zero_pieces`~~ (real events W1); ~~a standings Mercure topic~~ (v2 S4 #428); ~~public `public_standing_state` JSON~~ (v2 S1); ~~"drop worst round"~~ (leagues S1: standings.md "Count the best N"); ~~season standings~~ (leagues, `docs/features/leagues/`)
 - [ ] QR / competitor pages: the `cards` layout (tags + tents ship); ~~a `competitor_list` page~~ (v2 C1 #429/#437); ~~proposal puzzle choice (`ChangeTimeProposalPuzzles`)~~ (v2 C2 #436 + C3 #459); a per-entry private Mercure topic (polling today); ~~a 90-day prune of decided proposals~~ (follow-ups FU-M #468: `myspeedpuzzling:prune-decided-time-proposals`, lily cron daily 03:27, lily.srv 6851a4f)
 - [ ] Judge page: ~~ETag/304 on the round state~~ (v2 J2: conditional entries instead of a 304); ~~continuous scanning with a warm camera~~ (v2 J4 #440); ~~a "My tables" filter~~ (v2 J3 #435); ~~a referees-page activity column~~ (v2 J1); organiser-assigned table ranges (v3); the one-tap proposal sweep (ruled out by Jan)
-- [ ] Displays: ~~the standings/bracket overlay element~~ (v2 S2 #423, S6 #460); ~~multi-select / align / distribute; snapping to siblings~~ (v2 E1 #449); ~~live control (spotlight + message elements and page)~~ (v2 L1+L2 #451); "Copy from another event"; ticker `marquee`; more fonts; scenes, animations, 4:3/portrait, a series library
+- [ ] Displays: ~~the standings/bracket overlay element~~ (v2 S2 #423, S6 #460); ~~multi-select / align / distribute; snapping to siblings~~ (v2 E1 #449); ~~live control (spotlight + message elements and page)~~ (v2 L1+L2 #451); ~~"Copy from another event"~~ ("Use a display from another event", 2026-12-30); "Add several dates" could take the last date's displays along; ticker `marquee`; more fonts; scenes, animations, 4:3/portrait, a series library
 
 Event creation wizard (`docs/features/competitions-management/creation-wizard.md`, built 2026-11-17, W1-W6 + WF on main):
 - [x] W4: Duplicate asks for the new date; editing an event's date moves its rounds
@@ -2819,9 +2866,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       with progress and retry; the photo-upload hardening PR, docs/features/photo-uploads/). Promised to Gal (MSP #300,
       follow-up F129).
 - [ ] Organization collections: an organization page can have its own puzzle collection, managed (incl. lending) by
-      members of the organization's team; then move the Bucharest Jigsaw Puzzle Club's collection from the member's
-      account under their organization. Promised to Alex Roman (Bucharest Jigsaw Puzzle Club) (MSP #307, follow-up
-      F134).
+      members of the organization's team; then move the asking club's collection from the member's account under their
+      organization. Promised to the club (MSP #307, follow-up F134).
 - [ ] Puzzle page: make Puzzle Insights easier to reach - the side-panel dropdown needs scrolling to see all data;
       consider opening the insights in a full-screen popup/modal. Promised to HighMansWith_An_S (MSP #312, follow-up
       F139).
@@ -2948,8 +2994,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
       choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
       #664, follow-up F318). Built 2026-12-29 ([puzzle-pictures.md](features/puzzle-pictures.md), steps 1 to 2b).
-- [ ] Players send a photo of the box with a new puzzle or a suggestion ([puzzle-pictures.md](features/puzzle-pictures.md),
-      step 3).
+- [x] Players send a picture of the box with "Suggest a change" (step 3a, 2026-12-29).
+- [x] "This picture is wrong" under the box picture (step 3b, 2026-12-29).
+- [ ] The box in the puzzle card's large picture ([puzzle-pictures.md](features/puzzle-pictures.md), step 3c).
 - [ ] Apps: no blank white page and no endless loading. Done: a tab whose web process iOS ended loads itself again; a
       hanging connection ends in the error screen with Try again (iOS, and pages opened inside the Android app). The
       error screen names the reason and loads the page by itself (both). A page that stays white is reported, and loaded
@@ -3064,6 +3111,25 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] API v1 (`CompetitionDetailResponseProvider`, `CompetitionListResponseProvider`) returns `registrationLink: null`
       for a managed event - clients cannot tell registration happens on MSP. Additive field, e.g. `registrationManaged`
       plus the event page URL (no BC break); left unchanged in the port on purpose.
+
+## Own questions in the registration (`docs/features/competitions-management/registration.md` "Own questions")
+
+Built: tables, rules, messages, the forms with "I don't know yet" and "Your registration". The privacy policy changes before the first organiser can add a question.
+
+- [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
+- [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
+- [ ] The organiser's settings: add, change, order, put aside, delete; the last day for changes; "See the form as people see it"
+- [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
+- [ ] The organiser corrects an answer in the sheet: before the settings make questions visible
+- [ ] The summary per question (how many of which size)
+- [ ] The sheet: "Not asked" as hidden words in the empty cell of a question that is not about the person
+- [ ] "Put together" for pairs and teams from the names people gave
+- [ ] A named player gets a line in the bell with "This is not me"
+- [ ] One e-mail to people registered before a question was added, sent by the organiser
+- [x] "Your registration" is linked at every event that manages registration
+- [ ] After 28 February 2027: also at online events that ask no questions of their own - `RegistrationPageIsLinked` goes, with its three uses and the "online" cases of `testWhereTheCardYourEventsAndTheMailLeadToThePage`
+- [ ] "Your registration" with an account could change the phone number too; now it is below the rounds, and nowhere at an event without them
+- [ ] A round moved to another event leaves its questions behind: they stay with the old event, and one that was only about this round asks nobody any more. Taking them along would need the answers to move too
 
 ## Registration per round (`docs/features/competitions-management/registration.md` "Per round")
 
@@ -3687,6 +3753,14 @@ Registry and how the numbers were taken: [`database-indexes.md`](database-indexe
 - [ ] Two hand-made indexes exist only on production (`custom_puzzlers_gin`, `custom_seconds_to_solve_order_asc`, both
       used): put them into a migration + `tests/bootstrap.php` with the query they serve, or drop them
 
+## Hidden puzzles asked with `NOT IN` (`SecretPuzzlesOnLists::sqlNotHidden()`, 2026-12-29)
+
+The planner counts the set into every row it looks up (the reason stands at `sqlNoneHidden()`; offers read it once as an array).
+Counted once per collection, so worth measuring:
+
+- [ ] `GetCollectionsSharedWithViewer` (the number of puzzles of each collection shared with somebody)
+- [ ] `GetOrganization` (the number of puzzles of each collection of an organization)
+
 ## Speed check of the autumn SEO round
 
 Measured 2026-09-30: [`features/seo/performance-2026-10.md`](features/seo/performance-2026-10.md).
@@ -3838,8 +3912,9 @@ Phase 1 shipped 2026-09-29: [`features/auth-ux-redesign.md`](features/auth-ux-re
 
 Shipped with #214, thumbnails + profile/marketplace filters 2026-10-03 (d8b3183d, b39d8e30). Design: [`features/list-difficulty-and-my-list-filter.md`](features/list-difficulty-and-my-list-filter.md).
 
-- [x] Turbo-stream re-renders of a library card (move, lend, wish, ...) keep the difficulty, solve count and `data-difficulty-tier`: the card asks for its one puzzle (`puzzle_row_insights()`, 2026-12-23)
-- [ ] ... the sell/swap list's own card still drops them when reserved / unreserved, and a streamed library card has no estimate line or "My times" until reload
+- [x] Turbo-stream re-renders of a library card (move, lend, wish, ...) keep the difficulty, solve count and `data-difficulty-tier`: the card asks for its one puzzle (2026-12-23)
+- [x] ... the sell/swap list's own card too, and a streamed library card has its estimate, "My times", Practice line, offers and box to tick (`Services\ResolveReplacedRow`, 2026-12-30)
+- [ ] A borrowed puzzle on the unsolved page gets no row back after a wish (`GetUnsolvedPuzzles::byPuzzleIdAndPlayerId()` knows only the player's own ones), so its mark comes with the next reload; by the code "Remove from …" there takes the card off although the loan goes on (`CollectionRemovalResponder`) - to check
 - [ ] Same for the marketplace card re-rendered by the reserve / unreserve streams (`sell-swap/_mark_reserved_stream`, `_remove_reservation_stream`): no corner until reload - resolve the one puzzle's tier with `ResolveDifficultyTiers` there
 - [ ] Round results show no tier for a puzzle without any picture either (the gate is "picture is out", the cheap proxy for "revealed") - expose the hide state from `GetEditionRounds` if that ever matters
 - [ ] Sort by difficulty on the profile results and the marketplace (the comparison has it) - not asked for yet
@@ -4157,9 +4232,8 @@ looked at. To try on a phone (390 px) and a desktop, with an import that has all
 - [ ] The import pages follow a pairing by polling every 4 s (no Mercure for pairing); the progress statement counts
   rows on every poll (docs/features/data-import/columns-screen.md "Performance").
 - [ ] "Keep all not-found puzzles as unlisted" in one go; "one result or two?" exists only before the Add.
-- [ ] "Add to the catalogue" of an unlisted puzzle (`docs/features/data-import/unlisted-puzzles.md`): the photo is a
-  plain file input - no background upload / shrinking in the browser as on the add form, and a refused form loses
-  the picked photo; one puzzle at a time (no adding of several); other names of the box are not asked; Check the modal on a real phone (file picker,
+- [ ] "Add to the catalogue" of an unlisted puzzle (`docs/features/data-import/unlisted-puzzles.md`): the photo has
+  no background upload / shrinking in the browser as on the add form; one puzzle at a time (no adding of several); other names of the box are not asked; Check the modal on a real phone (file picker,
   camera, the stream replacing the row).
 - [ ] XP awards of an import sit on the `imports` transport, which has no retries - a failed award is in `failed`.
 - [ ] An owned row always goes to the main collection; a "both" row (result + owned) carries one key.
@@ -4181,6 +4255,9 @@ See `docs/features/event-results-import/results-import-page.md` "As built: PR 4"
 
 ## Participant linking (`docs/features/competitions-management/participant-linking.md`)
 
+- [ ] An organiser removes a person from the sheet while a time they sent waits for the judge (time proposals): neither the
+      sheet nor the judge's page says that a time was waiting. "Restore" brings the person and the time back - say it at the
+      removal.
 - [x] lily.srv Alloy `stage.replace` (Loki): redact claim tokens like the compete ones - `/claim/<token>`,
       `/<locale>/claim/<token>` and the encoded `%2Fclaim%2F<token>` in the sign-in page's `?return=` (the app's own logs
       and Sentry are redacted by `OnlineTokenRedactor`, R4). Done 2026-11-18 (lily.srv `bb0e6bf`, journal) - verified in
@@ -4367,7 +4444,11 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] Walk the page in the iOS and Android apps (camera, photo, date field).
 
 ## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
-- [ ] Then somebody else's collection, solved, unsolved, the wishlist
+- [ ] Then somebody else's collection, unsolved, the wishlist
+- [ ] A reload in the browser after "Show all" of a list opened in steps can end below the list, at the page's foot: the browser scrolls
+  before the rows are open again. Any length, older than the big lists; not in the apps
+- [ ] A gallery saved, "My fields" values saved and a Partner Finder listing saved still load the page again from its top (a plain
+  `<turbo-stream action="refresh">`): `_refresh_in_place_stream.html.twig`, as after every other save in a window
 - [ ] A big collection with VoiceOver on a real iPhone (a simulator has none): "Show all", then row by row past the rows that were in
       the page, down and up. What a screen reader finds was checked: every row in its order, none left out
 - [ ] "Print the list" of a collection: "Lent to …" at the end of a puzzle's grey line (tells why a box is not on the shelf; the page does
@@ -4385,6 +4466,8 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 
 - [ ] Walk on real devices: Android's Back closes the open list first; on an iPhone nothing under the open list moves or bounces.
+- [ ] The apps' own menu and sheet (1.5.0) on real phones: VoiceOver and TalkBack say "members only" and come back to ⋯; Android's Back closes the sheet.
+- [ ] March 2027: the organiser pages' two lists of `ActionListsInTheAppsTest` can become the phone's own.
 - [ ] Android Chrome: Community, the country button, "Another country…": the list stands on the keyboard and shows the countries it finds.
 
 ## Forms that are a window and a page (`tests/WindowStreamGuardTest.php`, 2026-12-24)
@@ -4439,6 +4522,13 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [x] The words of the questions that stay: an offer, a time, a loan with a note.
 - [x] The address `remove_puzzle_from_collection` (`RemovePuzzleFromCollectionController` in `src/Controller/`) has no link on the site any more: remove it (the handler stays, the ⋯ list uses it).
 - [x] The Undo of an *added* wish removes the wish of that puzzle, not the one it was made for: the same after it was taken out and wished for again.
+
+## Revenue, net (`docs/features/revenue.md` "The rules", 2026-12-29)
+
+- [ ] Are we in Apple's Small Business Program? The page counts with 15 %. If not, correct `StoreShare::PERCENT`, then run `myspeedpuzzling:revenue:sync --full`.
+- [ ] Exact amounts for Google Play (`orders.batchget`: tax and our share per payment) in place of the estimate; it also settles whether the price holds the tax.
+- [ ] Exact amounts for the App Store: needs a key for the sales reports.
+- [ ] Look at the first real second payment of a store subscription and the first Google plan change: both rules have made-up cases only.
 
 ## My months (`docs/features/my-months.md`, a trial, 2026-12-27)
 

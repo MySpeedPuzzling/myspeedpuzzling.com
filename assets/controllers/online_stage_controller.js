@@ -6,6 +6,7 @@ import { HostPublisher } from '../online/host_publisher.js';
 import { drawLoungeSound, LoungeSound, soundWanted, storeChoice, storedChoice } from '../online/lounge_sound.js';
 import { LIVE_PUZZLES_COMPUTER, stageLayout } from '../online/stage_layout.js';
 import { callView } from '../online/stage_call.js';
+import { createHeardRow } from '../online/stage_heard.js';
 import { keepFresh, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../online/stage_host_draw.js';
 import { drawStageResults, stageResults } from '../online/stage_results.js';
 import { STRIP_LAYER } from '../online/compete_video.js';
@@ -1637,10 +1638,13 @@ export default class extends Controller {
                 this.previewTarget.replaceChildren();
             }
             this.releasePuzzles([]);
+            this.drawHeard([]);
             this.drawHostTiles();
 
             return;
         }
+
+        this.drawHeard(layout.heard);
 
         if (layout.main.kind === 'live') {
             this.renderLivePreview(layout);
@@ -1763,6 +1767,24 @@ export default class extends Controller {
         this.drawHostTiles();
     }
 
+    /** The guests everybody hears and nobody sees: the phones' small pills with their names (stage_heard.js) */
+    drawHeard(heard) {
+        if (this.heardRow === undefined) {
+            this.heardRow = createHeardRow(document, { block: 'online-stage', muted: this.t('host_muted') });
+            // Under the picture, outside what scrolls: never over it, never out of sight
+            this.previewTarget.after(this.heardRow.element);
+        }
+
+        this.heardNow = heard;
+
+        if (heard.length > 0) {
+            this.offPeople ??= this.people.onChange(() => this.renderPreview());
+        }
+
+        const muted = new Set((this.state?.guests ?? []).filter((guest) => guest.muted === true).map((guest) => String(guest.participantId).toLowerCase()));
+        this.heardRow.update(heard.map(({ id, video }) => ({ video, name: this.people.person(video)?.name ?? '', muted: id !== null && muted.has(id) })));
+    }
+
     /** A host's camera in the preview: the picture, their name, and what the others need to know - muted, speaking */
     hostTile(identity) {
         let tile = this.hostTiles.get(identity);
@@ -1839,6 +1861,15 @@ export default class extends Controller {
             }
         }
 
+        for (const { video } of this.heardNow ?? []) {
+            const microphone = this.list.find((entry) => entry.kind === 'participant' && entry.identity === video)?.microphone ?? null;
+            const track = microphone?.isMuted === true ? null : microphone?.track?.mediaStreamTrack ?? null;
+
+            if (track) {
+                voices.push({ key: video, track });
+            }
+        }
+
         if (voices.length > 0 || this.voiceActivity !== null) {
             this.voiceActivity ??= new VoiceActivity({ onChange: () => this.drawSpeaking() });
             this.voiceActivity.follow(voices);
@@ -1853,6 +1884,8 @@ export default class extends Controller {
         for (const [identity, tile] of this.hostTiles) {
             tile.element.classList.toggle('is-speaking', speaking.has(identity) && this.hostMuted(identity) === false);
         }
+
+        this.heardRow?.mark(speaking);
     }
 
     /**

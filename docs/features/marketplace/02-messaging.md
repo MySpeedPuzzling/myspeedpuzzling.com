@@ -228,9 +228,14 @@ conversation" is the one coral button; else "Copy" stands under them, and a wind
 | Offer sold, taken back, or its puzzle hidden; player gone | 404 | sentence, the words + "Copy" |
 | The seller's own offer, not reserved for anybody (any more) | window: sentence, page: the list of messages | sentence, the words + "Copy" |
 | Only spaces | - | form, said at the field |
-| It failed, nobody knows why (logged) | - | sentence, form with the words |
+| It failed, nobody knows why (logged), also when the database refuses it at the very end | - | sentence, form with the words |
 
 A conversation about the same thing (the same offer; no offer at all) opens instead of the form, as above.
+
+**A puzzle a round hides later**: the head of the conversation, its row in the list and the request cards read "Secret puzzle",
+without picture, facts and link, for whoever may not see it (`SecretPuzzleAccess`, one call per list); the offer's seller still
+reads which one it is, as on the marketplace. The e-mail about unread messages then leaves the puzzle out, and the lines the
+site writes show none to anybody. What the two wrote themselves stays.
 
 **Ignored and blocked look exactly like "not answered yet"**, down to the last letter of the answer. So for these two forms a
 request that was ignored counts as open to the one who sent it, whichever offer it was about: `StartConversationHandler` would

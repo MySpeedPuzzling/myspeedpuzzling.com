@@ -1,23 +1,35 @@
 """Which page of the app is behind each capture, and the script that scrolls it and hides what a store picture must not show.
 
-Players and puzzles are named by id only: the repository is public (docs/features/mobile-apps/store/storyboard.md "Rules
-for every picture"). Everybody visible has agreed; the people on `activity` are made up (sandbox).
+The players stand in people.json beside this file, which git ignores: the repository is public, and who agreed to be in the
+pictures is kept outside it (docs/features/mobile-apps/store/storyboard.md "Rules for every picture"). Everybody visible has
+agreed; the people on `activity` are made up (sandbox).
 """
 import json
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 LOCALES = ("en", "cs", "de", "es", "fr", "ja")
 
-# Production. HERO is the account the app is signed in as.
-HERO = "9afe8800-cca5-4392-b578-48a2fe26fe7a"
-YEAR_PLAYER = "4144ef61-c358-4e3c-867e-7f8f4a37afd4"  # `year`, and the left side of the comparison
-COMPARED_WITH = "019046e9-82ea-7361-8f17-0b12fa5bbe4f"
-BOARD_PUZZLE = "01969c77-ba7a-7094-b215-469082f25319"  # solved by HERO: the chart says "You"
-PREDICTION_PUZZLE = "019b9072-a8ff-79ee-a16e-e8431411575a"  # not solved by HERO, many solvers
+PEOPLE = Path(__file__).with_name("people.json")
+ROLES = ("hero", "year", "compared_with")
+
+
+def person(role: str) -> str:
+    """The production player's id: `hero` is the account the app is signed in as, `year` is also the comparison's left side"""
+    people = json.loads(PEOPLE.read_text()) if PEOPLE.exists() else {}
+    if not people.get(role):
+        sys.exit(f"{PEOPLE} has no player for '{role}': the file is not in the repository, ask Jan (keys: {', '.join(ROLES)})")
+    return people[role]
+
+
+# Production
+BOARD_PUZZLE = "01969c77-ba7a-7094-b215-469082f25319"  # solved by the hero: the chart says "You"
+PREDICTION_PUZZLE = "019b9072-a8ff-79ee-a16e-e8431411575a"  # not solved by the hero, many solvers
 PICKER_SEED = "9b4ac941"  # which puzzle of the shelf the picker shows
 YEAR = 2026
 EVENT = "Puzzlemeisterschaft 2027"  # the first event on `10-community`; past events leave the list: choose another then
-LENT_TO = ("Grandma", "Puzzle club")  # HERO's made-up borrowers, translated below
+LENT_TO = ("Grandma", "Puzzle club")  # the hero's made-up borrowers, translated below
 
 # Sandbox, `activity`: how many seconds ago each of the chosen results looks saved. The page lists only the newest hundred,
 # so results cannot be named by id: the script takes the first ones with a picture, a new player and a new puzzle
@@ -135,17 +147,17 @@ var c=document.querySelector('[data-relative-time-server-now-value]');c.setAttri
 
 
 def ios(name: str, code: str) -> Page:
-    compare = f"/{code}/compare?kind=solo&tab=charts&with=p-{YEAR_PLAYER},p-{COMPARED_WITH}"
+    compare = f"/{code}/compare?kind=solo&tab=charts&with=p-{person('year')},p-{person('compared_with')}"
     head, chart = "document.querySelector('.cmp-card')", "document.querySelectorAll('canvas')[1].closest('.card')"
     return {
-        "year": lambda: Page(f"{STATISTICS[code]}{YEAR_PLAYER}?year={YEAR}",
+        "year": lambda: Page(f"{STATISTICS[code]}{person('year')}?year={YEAR}",
                              CLEAN + ALL_RESULTS + hide_above("m") + scroll_to("m", 6), tab=4),
         "board": lambda: Page(PUZZLE[code] + BOARD_PUZZLE, CLEAN + scroll_to(CHART, 190), tab=1),
         "board-rows": lambda: Page(PUZZLE[code] + BOARD_PUZZLE, CLEAN + FACES + scroll_to("document.querySelector('#puzzle-times')", 200),
                                    tab=1, probe=FACES_PROBE),
         "cmp-d": lambda: Page(compare, CLEAN + hide_above(head) + scroll_to(head, 12), tab=3),
         "cmp-f": lambda: Page(compare, CLEAN + hide_above(chart) + scroll_to(chart, 12), tab=3),
-        "lent": lambda: Page(LENT[code] + HERO, CLEAN + lent("ios", code), tab=4),
+        "lent": lambda: Page(LENT[code] + person("hero"), CLEAN + lent("ios", code), tab=4),
         "prediction": lambda: Page(PUZZLE[code] + PREDICTION_PUZZLE,
                                    CLEAN + PREDICTED + scroll_to("e", 90) + "setTimeout(function(){" + BAR + "},700);", tab=1),
         "picker": lambda: Page(f"{PICKER[code]}?source=mine&solved=never&seed={PICKER_SEED}", CLEAN + "window.scrollTo(0,0);",
@@ -162,9 +174,9 @@ var f=[].slice.call(document.querySelectorAll('turbo-frame')).find(function(e){r
 
 def android(name: str, code: str) -> Page:
     return {
-        "year": lambda: Page(f"{STATISTICS[code]}{YEAR_PLAYER}?year={YEAR}", CLEAN + ALL_RESULTS + BAR + scroll_to("m", HEADER + "+12")),
+        "year": lambda: Page(f"{STATISTICS[code]}{person('year')}?year={YEAR}", CLEAN + ALL_RESULTS + BAR + scroll_to("m", HEADER + "+12")),
         "board": lambda: Page(PUZZLE[code] + BOARD_PUZZLE, CLEAN + scroll_to(CHART, 78)),
-        "lent": lambda: Page(LENT[code] + HERO, CLEAN + lent("android", code)),
+        "lent": lambda: Page(LENT[code] + person("hero"), CLEAN + lent("android", code)),
         "prediction": lambda: Page(PUZZLE[code] + PREDICTION_PUZZLE, CLEAN + PREDICTED + BAR + scroll_to("e", 90), settle=3),
         "picker": lambda: Page(f"{PICKER[code]}?source=mine&solved=never&seed={PICKER_SEED}", CLEAN + "window.scrollTo(0,0);"),
         # Only the chosen event and what follows it: a jump far down leaves the emulator's WebView half drawn

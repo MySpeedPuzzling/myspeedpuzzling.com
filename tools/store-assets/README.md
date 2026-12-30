@@ -116,7 +116,8 @@ It stops on a capture of another size, text over 20 % of the picture, white text
 
 `capture/capture.py` opens each page in the real app, scrolls it, hides what a store picture must not show ("New" badges, prices,
 admin buttons, a running event's bar) and takes the picture, in six languages, into `captures/` (gitignored: **never commit
-a screenshot**). `capture/pages.py` says which page, player and puzzle (ids only) is behind each. It needs a Mac with Xcode, and
+a screenshot**). `capture/pages.py` says which page and puzzle is behind each. The players stand in `capture/people.json`, which is not in the
+repository because it says who agreed: ask Jan for it. It needs a Mac with Xcode, and
 for Google Play the Android SDK ([development.md](../../docs/features/mobile-apps/development.md) "One-time setup").
 
 ```sh

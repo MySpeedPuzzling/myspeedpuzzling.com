@@ -23120,7 +23120,7 @@ result_photos:
         checked: "Das Foto der Schachtel sehen alle, sobald ein Moderator es geprüft hat."
         help_touch: "Bis zu %max% Fotos des fertigen Puzzles. Tippe auf eins, um es zum Titelbild zu machen."
         help_pointer: "Bis zu %max% Fotos des fertigen Puzzles. Ziehe sie in die gewünschte Reihenfolge - das erste ist das Titelbild."
-        uploading: "Foto der Schachtel wird hochgeladen… %percent% %"
+        uploading: "Foto der Schachtel wird hochgeladen… %percent% %"
         not_uploaded: "Das Foto der Schachtel wurde nicht hochgeladen. Dein Ergebnis wird ohne das Foto gespeichert, oder wähle es noch einmal aus."
         one_is_enough: "Ein Foto der Schachtel genügt, die anderen wurden weggelassen."
         not_needed: "Dieses Puzzle braucht kein Foto der Schachtel, deshalb wird deines nicht gesendet."

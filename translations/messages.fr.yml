@@ -23116,7 +23116,7 @@ result_photos:
         checked: "Tout le monde verra la photo de la boîte dès qu'un modérateur l'aura vérifiée."
         help_touch: "Jusqu'à %max% photos du puzzle terminé. Touchez-en une pour en faire la couverture."
         help_pointer: "Jusqu'à %max% photos du puzzle terminé. Faites-les glisser pour les ordonner : la première est la couverture."
-        uploading: "Envoi de la photo de la boîte… %percent% %"
+        uploading: "Envoi de la photo de la boîte… %percent% %"
         not_uploaded: "La photo de la boîte n'a pas été envoyée. Votre résultat sera enregistré sans elle, ou choisissez-la de nouveau."
         one_is_enough: "Une photo de la boîte suffit, les autres ont été laissées de côté."
         not_needed: "Ce puzzle n'a pas besoin d'une photo de la boîte, la vôtre n'est donc pas envoyée."

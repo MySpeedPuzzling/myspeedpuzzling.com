@@ -23119,7 +23119,7 @@ result_photos:
         checked: "Fotku krabice uvidí všichni, jakmile ji zkontroluje moderátor."
         help_touch: "Až %max% fotek složeného puzzle. Klepnutím na fotku z ní uděláš hlavní."
         help_pointer: "Až %max% fotek složeného puzzle. Přetažením je seřadíš - první je hlavní."
-        uploading: "Nahrávám fotku krabice… %percent% %"
+        uploading: "Nahrávám fotku krabice… %percent% %"
         not_uploaded: "Fotka krabice se nenahrála. Výsledek se uloží bez ní, nebo ji vyber znovu."
         one_is_enough: "Jedna fotka krabice stačí, ostatní byly vynechány."
         not_needed: "Toto puzzle fotku krabice nepotřebuje, a tak se ta tvoje neodesílá."

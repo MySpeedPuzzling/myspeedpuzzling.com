@@ -149,6 +149,7 @@ turns that on also has to keep requests with this cookie away from the stored pa
 - **The address:** `look: light` in the path configuration for the online event pages and for the layouts that never turn
   (`NativePathConfiguration::LIGHT_LAYOUT_ROUTES`), known before the page is asked for. Always whole addresses: the printed
   labels begin like every page of a collection.
-- **A page that says nothing is light and makes the shell forget the setting** - so closing `DARK_MODE` reaches the apps. An
+- **A page that says nothing is light and makes the shell forget the setting** - so closing `DARK_MODE` reaches the apps. From
+  1.5.0 on the shell first looks whether the word stands in the page's HTML (`NativeLookQuestionTest`; mobile-apps/dark-mode.md). An
   address with `look: light` does not. That is why every layout an app can open tells the shell, or its address says it, or it
   stands in the list of layouts no app opens (`AppearanceLayoutsTest`). The offline page tells nothing: the apps never show it.

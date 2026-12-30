@@ -40,8 +40,7 @@ protocol HasPageLook: UIViewController {
 /// and what lies around it; the bars and everything the system draws follow the window (Appearance)
 @MainActor
 final class PageLook {
-    /// How long a loaded page may stay silent before it counts as one without the dark look. The bridge's script is a file
-    /// of its own, so `connect` can come a moment after the page (to be measured in our own shell)
+    /// How long a loaded page may stay silent before it is asked: its own message is the usual way and comes at once
     static let wait: TimeInterval = 1.5
 
     private(set) weak var screen: UIViewController?
@@ -67,7 +66,7 @@ final class PageLook {
         Look.of(page: page, addressIsLight: addressIsLight, remembered: Appearance.shared.setting, phoneIsDark: Appearance.shared.phoneIsDark)
     }
 
-    /// A load began: what was said before stands until the page says it again or stays silent
+    /// A load began: what was said before stands until the page says it again or is asked
     func loadStarted() {
         generation += 1
         heard = false
@@ -78,8 +77,35 @@ final class PageLook {
         guard Environment.darkLookEnabled else { return }
         let mine = generation
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.wait) { [weak self] in
-            guard let self, self.generation == mine, !self.heard else { return }
-            self.become(.silent)
+            guard let self, self.generation == mine else { return }
+            self.ask()
+        }
+    }
+
+    /// No message from the page: its script comes late, or the message was lost (one whose address the page has changed meanwhile
+    /// is dropped). Its HTML knows. A page that is not ours is not asked, and without a usable answer everything stays as it is.
+    /// The page's message wins, also over an answer on its way: nothing turns twice
+    func ask() {
+        guard !heard, let page = pageToAsk(), let url = page.url, LinkMenu.isOwnSite(url, baseURL: Environment.baseURL) else { return }
+        let mine = generation
+        page.ask { [weak self] answer in
+            // The web view goes from screen to screen: by now it may show, and speak for, another page
+            guard let self, self.generation == mine, !self.heard, self.pageToAsk()?.url?.path == url.path,
+                  let said = Look.answered(answer) else { return }
+            self.become(said)
+        }
+    }
+
+    struct AskedPage {
+        let url: URL?
+        let ask: @MainActor (@escaping @MainActor (Any?) -> Void) -> Void
+    }
+
+    /// Another one in the tests
+    lazy var pageToAsk: @MainActor () -> AskedPage? = { [weak self] in
+        guard let webView = (self?.screen as? Visitable)?.visitableView.webView else { return nil }
+        return AskedPage(url: webView.url) { answer in
+            webView.evaluateJavaScript(Look.question) { result, _ in answer(result) }
         }
     }
 

@@ -37,6 +37,13 @@ that would otherwise be forgotten. Newest section on top.
 ## Remember my filters (`docs/design-system/filters.md`, 2026-12-29)
 
 - [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on
+- [ ] A puzzle's times with a filter on: "9 of 40 times", as on one's own lists, instead of "9 times"
+- [ ] Players, Records and the boards of Level, Achievement Points and Karma (plain pages; the script needs a part for them)
+- [ ] The partner finder has its own look of filters: move it to the shared parts (`FilterPartsGuardTest`)
+
+## Two puzzles with one barcode (`docs/design-system/puzzles-and-results.md` "Two puzzles to compare", 2026-12-30)
+
+- [ ] "Is it the same picture?" cannot be answered while one of them has no picture: "Is it the same puzzle?" there
 
 ## A search that finds nothing, above the keyboard (`docs/design-system/nothing-here.md`, 2026-12-29)
 
@@ -196,6 +203,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Players' reports have no number: neither in the moderators' list (`_admin_menu_items.html.twig` "Reports") nor in "Waiting for a moderator" (`AdminQueueCounts::waitingFor()`). An admin can read that nothing waits while a report does.
 
 ## The page "Appearance" (`docs/features/dark-mode.md` "The page", 2026-12-28)
+- [ ] In dark a switch that is off hardly stands out from a sheet (#3a4563 on #29324c): a lighter ground for the shared switch, #59647f for example
 - [ ] Offline page: round "Try again" like the site's buttons, together with the next `CACHE_VERSION` bump that is needed anyway
 
 On both phones with an app 1.4.0:
@@ -1165,6 +1173,8 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 - [ ] The apps: the filters as a native sheet (today the in-page Bootstrap sheet, fullscreen on phones) - part of
       "Modals and sheets: one approach per kind of screen" below
 - [ ] Compare filter from D5 (members: this period next to another one or another line-up) - agreed 2026-12-11, not built
+- [ ] Known to the year only: the Statistics tile for January and the apps' widget count it, the Me page does not (date ranges read the
+      stored first day, `docs/features/data-import/date-precision.md` "Counting")
 - [ ] Remove `statistics_page_is_new()` (three uses) and `insights_page_is_new()` (four uses), i.e. `NewPageBadgeTwigExtension`, after 2027-01-11
 
 ## Modals and sheets: one approach per kind of screen (Jan 2026-12-12)
@@ -1553,6 +1563,10 @@ every modal and sheet on the site and in the apps and unify:
 ## Borrowing from a favorite's collection (`docs/features/wishlist-availability.md`, 2026-12-22)
 
 - [ ] Several puzzles in one ask from the collection page (today one card = one request, one e-mail to the owner and one of the asker's 10 sends an hour; the wishlist's selection bar already sends several at once)
+
+## Edit your puzzle collection (2026-12-30)
+
+- [ ] "You pick the people after saving." stands under "Who can see it?" whatever is chosen; it belongs only to "Only people I choose".
 
 ## Home collection (`docs/features/collections/home-collection/README.md`, `STATUS.md`, 2026-12-06)
 
@@ -3157,6 +3171,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 
 Built: tables, rules, messages, the forms with "I don't know yet", "Your registration", the organiser's pages for every kind, and the privacy policy.
 
+- [ ] After the events of January 2027 are over: delete `namedTeammatesToldSince` (`TellNamedTeammates`), no answer from before it is left then
+
 "Put them together", in this order:
 
 - [ ] Whoever is in a pair or team with a free place adds somebody to it on "Your registration" ("Add"); it waits for the organisers, who say yes. Until then the page says "To add somebody, write to the organisers."
@@ -3168,6 +3184,7 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 The rest:
 
+- [ ] "Choose your rounds" and the other buttons of the registration card (`_event_registration_card.html.twig`, on the event page too) are `btn-sm`, about 36 px high on a phone: at least 44
 - [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
 - [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
 - [x] The organiser's settings: add, change, order, put aside, delete a short or longer text question; the last day for changes
@@ -4460,14 +4477,17 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] Existing OAuth2 clients need `competitions:write` granted (admin) before they can ask for it
 
 ## Event and league wizards (`docs/features/competitions-management/creation-wizard.md`, 2026-12-17)
-- [ ] "An event that already happened" takes a day in the future without a word - ask back as Basics does for a past day.
-- [ ] Country in the events' "Where" card and on league step 2: a line of its own, as on league step 1 (three and two lines at 1280 now).
+- [ ] The organiser guide's picture of "What do you want to add?" (`organizer-guide/img/wizard-start.jpg`) shows the page before 2026-12-30 (circles, Continue): take a new one, with its three numbers.
+- [ ] "An event you took part in" takes a day in the future without a word - ask back as Basics does for a past day.
+- [ ] Country in the events' "Where" card: a line of its own, as in the league wizard (three lines at 1280 now).
 - [ ] "All set" of a league kept as a draft says "Publish it when it is ready" without a button for it; the events' page has "Review and publish".
 - [ ] Review on a phone: "Edit" falls under the name and leaves an empty line in the card's head.
 - [ ] "7 rounds created." / "4 dates added" above the breadcrumb push the page down - put them under the title.
 - [ ] "All set" on a phone: the long name stands in the breadcrumb and again in the card - drop it from the breadcrumb as on the steps.
 - [ ] "Save and back to review" wraps on a phone - "Save to review" would fit.
 - [ ] One word for one thing: "Continue" / "Save & continue", "Keep as draft" / "Keep it as a draft", "Check and publish" / "Review and publish".
+- [ ] `event_wizard/_puzzle_search.html.twig` line 8 and `own` in `_puzzle_picker.html.twig`: nobody asks for the old name any more, so `own` can go.
+- [ ] The names of a puzzle for moderators (`puzzle/_names_editor.html.twig`, lines 55-109) keep the old names above the fields: move them with the moderators' pages.
 - [ ] British spelling: "Organization" on the events' Basics, "Organisation" in the league wizard.
 - [ ] German: "Awards night" is English in the league's review; "* Required" is English on the whole site.
 - [ ] Structure and Challenges: "Top N of each round go on" and "Challenges back to back" wrap, the labels of one row are of unequal height.
@@ -4575,7 +4595,7 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] After 28 February 2027: the one keyboard ring (DESIGN.md "The Focus Rule") also on the organiser pages and those of a live online round: `$focus-kept-pages` in `components/_buttons.scss` goes, with the rules for `$focus-kept`.
 - [ ] After 28 February 2027: `ink` for the headings and names of fields on the pages of online events too, and the one grey while they load: the two blocks `.links-as-before` in `app.scss` and `$shape-bar-as-before` go, and the typed colour in `_live-event-pill.scss`.
 - [ ] When the menu is decided: the apps' menu (`_native-app.scss`: tiles, words, language row) takes `$gray-200` and `$gray-900` along, and the site's top bar with it.
-- [ ] After 28 February 2027: the thin line of a flag also there: the grey shadow for `$focus-kept` in `.shadow-custom` (`app.scss`) goes.
+- [ ] After 28 February 2027: the thin line of a flag also there: the grey shadow for `$focus-kept` in `.shadow-custom` (`app.scss`) goes, and what the rule for every flag above it leaves out; then the class goes from all flags (`FlagLineGuardTest` counts them).
 - [ ] After 28 February 2027: the coral lift of the outline buttons on the pages of a live round (`$soft-lift` in `components/_buttons.scss`) goes.
 
 ## Lines from the site in a conversation (`templates/messaging/_system_message_bubble.html.twig`, 2026-12-25)

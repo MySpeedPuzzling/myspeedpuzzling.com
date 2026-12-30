@@ -6,7 +6,7 @@ import { giveFocus } from '../give_focus.js';
 /**
  * A personal time estimate on a list row (templates/insights/estimate/_line.html.twig) opens the page's one estimate
  * sheet (#estimate-sheet, base.html.twig) filled with its own texts - rendered by the server into the values, so the
- * sheet never computes or translates anything. Rows without a value hide; the tier chip is copied from the row.
+ * sheet never computes or translates anything. Rows without a value hide; the level is copied from the row.
  * docs/features/insights/estimates.md
  */
 export default class extends Controller {
@@ -36,17 +36,10 @@ export default class extends Controller {
         this.fill(sheet, 'basis', this.basisValue);
 
         const tier = sheet.querySelector('[data-estimate-sheet-field="tier"]');
-        const chip = this.element.querySelector('.est-chip');
-        tier.replaceChildren();
+        const level = this.element.querySelector('.difficulty-level');
+        tier.replaceChildren(...(level === null ? [] : [level.cloneNode(true)]));
 
-        if (chip !== null) {
-            const copy = chip.cloneNode(true);
-            copy.querySelector('.est-chip__label')?.removeAttribute('aria-hidden');
-            copy.querySelector('.visually-hidden')?.remove();
-            tier.append(copy);
-        }
-
-        this.toggleRow(sheet, 'tier', chip !== null);
+        this.toggleRow(sheet, 'tier', level !== null);
         this.toggleRow(sheet, 'estimated', this.estimatedValue);
 
         this.loadChoices(sheet);

@@ -42,7 +42,10 @@ registerHooks({
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/puzzle-add', pretendToBeVisual: true });
 const { window } = dom;
 
-const world = { online: true, reports: [], starts: [], startAnswer: null, startDelayMs: 0, puts: 0 };
+// jsdom draws nothing: no words with a place, so the ring of the button (assets/button_ring.js) stands in the middle
+window.Range.prototype.getClientRects = () => [];
+
+const world = { online: true, reports: [], starts: [], startAnswer: null, startDelayMs: 0, puts: 0, onPut: null };
 
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'HTMLFormElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent']) {
     globalThis[name] = name === 'window' ? window : window[name];
@@ -90,6 +93,20 @@ globalThis.XMLHttpRequest = class {
 
     send() {
         world.puts += 1;
+
+        // Held by the scenario: it says how far the photo is and when it is there
+        if (world.onPut !== null) {
+            world.onPut({
+                loaded: (loaded, total) => this.upload.onprogress?.({ lengthComputable: true, loaded, total }),
+                there: () => {
+                    this.status = 200;
+                    this.onload?.();
+                },
+            });
+
+            return;
+        }
+
         setTimeout(() => {
             this.status = 200;
             this.onload?.();
@@ -208,6 +225,7 @@ function buildForm({ uploads = true, newPuzzle = false, ppm = false } = {}) {
             'upload-csrf-token': 'csrf',
             'report-url': '/-/photo-upload-report',
             'retrying-text': 'RETRYING',
+            'uploading-text': 'PHOTOS %percent%%',
             'upload-texts': JSON.stringify({ uploading: 'UPLOADING %percent%', uploading_slow: 'SLOW %percent%', retrying: 'RETRY', waiting: 'WAITING', done: 'DONE', with_form: 'WITH FORM' }),
         } : {}),
     };
@@ -234,7 +252,8 @@ function buildForm({ uploads = true, newPuzzle = false, ppm = false } = {}) {
             <div data-ppm-validator-target="warningMessage"></div>
             <button type="button" data-ppm-confirm data-action="click->ppm-validator#confirmSubmit">Yes, time is correct</button>
         </div>` : ''}
-        <button type="submit" data-submit-prevention-target="submit"><span data-submit-prevention-target="label">Save</span></button>`;
+        <p data-submit-prevention-target="progress"></p>
+        <button type="submit" data-submit-prevention-target="submit">Save</button>`;
 
     const inputs = {};
 
@@ -315,7 +334,11 @@ function look(form) {
         tryAgainButton: alert ? (alert.querySelector('[data-save-try-again]')?.textContent ?? null) : null,
         warning: form.querySelector('[data-ppm-validator-target="warningMessage"]')?.textContent ?? null,
         buttonDisabled: form.querySelector('button[type="submit"]').disabled,
-        label: form.querySelector('[data-submit-prevention-target="label"]').textContent,
+        // What the button says and whether it works (assets/button_ring.js), the line above it, and what a screen reader heard
+        button: form.querySelector('button[type="submit"]').textContent,
+        working: form.querySelector('button[type="submit"]').hasAttribute('data-working'),
+        progress: form.querySelector('[data-submit-prevention-target="progress"]').textContent,
+        heard: window.document.getElementById('leaderboard-window-live')?.textContent ?? null,
         files: Object.fromEntries(FIELDS.map((field) => [field, form.querySelector(`input[name="puzzle_add_form[${field}]"]`).files.length])),
     };
 }
@@ -881,9 +904,42 @@ const scenarios = {
         save(form);
         await settle();
         answered(form, lostAtOnce());
+        await wait(450);
+        const lostOnce = look(form);
+        // It goes out once more by itself, and that is lost too
+        await until(() => sent.length === 2);
+        const again = look(form);
+        answered(form, lostAtOnce());
         await settle();
 
-        return facts(form);
+        return facts(form, { lostOnce, again });
+    },
+
+    // Save tapped while the photo is on its way: the button keeps its word, the line above it counts
+    async 'save-waits-for-the-photo'() {
+        const { form, inputs } = buildForm();
+        let put = null;
+        world.onPut = (held) => {
+            put = held;
+        };
+        await settle();
+        inputs.finishedPuzzlesPhoto.pick(photo(1000));
+        await until(() => put !== null);
+        put.loaded(100, 1000);
+        save(form);
+        await wait(450);
+        const waiting = look(form);
+        put.loaded(600, 1000);
+        await wait(450);
+        const further = look(form);
+        // A second tap while it waits
+        save(form);
+        await settle();
+        put.there();
+        await until(() => sent.length === 1);
+        await wait(150);
+
+        return facts(form, { waiting, further, sentWith: look(form) });
     },
 };
 
@@ -896,6 +952,7 @@ for (const name of JSON.parse(readFileSync(0, 'utf8'))) {
     world.puts = 0;
     world.startDelayMs = 0;
     world.startAnswer = startOk;
+    world.onPut = null;
     sent.length = 0;
     window.document.body.innerHTML = '';
     await settle();

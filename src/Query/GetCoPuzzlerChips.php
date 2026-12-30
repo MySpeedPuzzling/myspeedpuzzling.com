@@ -27,7 +27,7 @@ readonly final class GetCoPuzzlerChips
 
     /**
      * @param array<string> $groupPlayers
-     * @return list<array{key: string, value: string, label: string, code: null|string, guest: bool, country: null|string, avatar: null|string}>
+     * @return list<array{key: string, value: string, label: string, code: null|string, guest: bool, country: null|string, avatar: null|string, hidden: bool}>
      */
     public function forGroupPlayers(array $groupPlayers): array
     {
@@ -53,7 +53,8 @@ SELECT
     player.code AS player_code,
     CASE WHEN {$isPrivate} THEN NULL ELSE player.name END AS player_name,
     CASE WHEN {$isPrivate} THEN NULL ELSE player.country END AS player_country,
-    CASE WHEN {$isPrivate} THEN NULL ELSE player.avatar END AS player_avatar
+    CASE WHEN {$isPrivate} THEN NULL ELSE player.avatar END AS player_avatar,
+    {$isPrivate} AS player_hidden
 FROM player
 WHERE LOWER(player.code) IN (:codes)
 SQL,
@@ -62,7 +63,7 @@ SQL,
             );
 
             foreach ($rows as $row) {
-                /** @var array{player_id: string, player_code: string, player_name: null|string, player_country: null|string, player_avatar: null|string} $row */
+                /** @var array{player_id: string, player_code: string, player_name: null|string, player_country: null|string, player_avatar: null|string, player_hidden: bool} $row */
                 $players[strtolower($row['player_code'])] = $row;
             }
         }
@@ -88,6 +89,7 @@ SQL,
                     'guest' => false,
                     'country' => $player['player_country'],
                     'avatar' => $player['player_avatar'] !== null ? $this->imageThumbnail->thumbnailUrl($player['player_avatar'], 'puzzle_small') : null,
+                    'hidden' => $player['player_hidden'],
                 ];
 
                 continue;
@@ -104,6 +106,7 @@ SQL,
                 'guest' => true,
                 'country' => null,
                 'avatar' => null,
+                'hidden' => false,
             ];
         }
 
@@ -111,7 +114,7 @@ SQL,
     }
 
     /**
-     * @return null|array{key: string, value: string, label: string, code: null|string, guest: bool, country: null|string, avatar: null|string}
+     * @return null|array{key: string, value: string, label: string, code: null|string, guest: bool, country: null|string, avatar: null|string, hidden: bool}
      */
     public function forPlayerId(string $playerId): null|array
     {

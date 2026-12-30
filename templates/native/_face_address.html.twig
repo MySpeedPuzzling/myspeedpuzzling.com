@@ -1,0 +1,11 @@
+{#
+    The address of one's own face for the apps' own bars, which draw a picture or a letter: the photo, without one the flag
+    of the country (every country has one: CountryFlagPicturesTest), without either nothing, then the letter they are sent
+    stands. Any version of the apps takes it, the address only has to be on our own site.
+    Input: profile (PlayerProfile)
+#}
+{%- if profile.avatar -%}
+    {{ absolute_url(profile.avatar|thumbnail('puzzle_small')) }}
+{%- elseif profile.countryCode -%}
+    {{ absolute_url(asset('img/flags/' ~ profile.countryCode.name|lower ~ '.png')) }}
+{%- endif -%}

@@ -170,8 +170,19 @@ a private one is kept elsewhere, see below. On a list of one's own a fresh visit
 Jan's pick of 2026-12-29. The last line of the sheet of a list of one's own is a switch, off at first. Switched on, this list opens the way it
 was left: the filters and, where the address has it, the order. One switch per list: every collection of one's own, the
 wishlist, solved and unsolved puzzles, one's offers (`_remember.html.twig`, `assets/remembered_filters.js`), one's results, and for whoever is
-signed in the marketplace and the puzzle database. Not on somebody else's list, a club's or a shared collection, nor on boards, a
-puzzle's times, events, Insights and the comparison: there a list that is not whole would mislead.
+signed in the marketplace, the puzzle database and Insights; for members, who have the filters there, a puzzle's times and the MSP Rating.
+
+His pick was for every list with filters. A sheet without the switch has its reason in `FilterPartsGuardTest` (`REMEMBERS_NOTHING`):
+
+- **Not somebody else's list, a club's or a shared collection**, nor the comparison: another thing is looked at each time.
+- **Not what belongs to one event** (its participants, the partner finder), and no page of an online event.
+- **Not a list to work through** (a data import, My data, puzzles that need improving, the organisers' and moderators' lists): it opens whole.
+- **Not feature requests, nor the players of one country:** they have no "Filters" sheet, only a few one-tap choices, so there is no
+  place where the switch would stand.
+- **Not the Puzzle Picker** (Jan, 19 August 2026, `docs/features/puzzle-picker/README.md`): the address alone holds its filters, the presets
+  cover the common moods, and the plain address sets everything back.
+- Players, Records and the boards of Level, Achievement Points and Karma are pages of their own for every filter and come
+  next (`docs/TODO.md`).
 
 - **Kept in this browser only** (localStorage, `msp-filters:<player>:<list>`). The server is told only where it filters the list (below), and stores nothing. Another player or a guest on the
   same device never reads it, so it stays after signing out. At most 50 lists, the oldest go. Blocked storage: the switch stays off.
@@ -215,9 +226,17 @@ puzzle's times, events, Insights and the comparison: there a list that is not wh
   - An address with a filter brings the database's rows after the page (`loading="defer"`), one with the header at once.
   - Every parameter of such an address stands in `LISTS` (`remembered_lists.js`), also what is not kept: then the address is right. A new filter goes in there
     and into `filtersToRemember()`.
+- **A puzzle's times, the MSP Rating and Insights** (`RemembersFilters` too, `alwaysSaid` in `LISTS`) would mislead if a filtered list looked like the whole:
+  - **The line about last time is there whenever a kept filter is on**, before the first row and the numbers, also after a reload, a pull to refresh and the
+    apps' own refresh. The address of a page loaded again has the filters but not the line, so the list is asked once more. A link with the same
+    filters has no line: they came with the link.
+  - One switch is for the times of every puzzle: the entry knows the page as `/en/puzzle/*` (`placeOf`). Solo, Pair or Team is not kept: the page
+    has its own rule for that. **Fewer than five times are always all there** (`MANY_TIMES`): that list has no filters.
+  - Insights keeps the period too. A typed search on the MSP Rating is not kept.
+  - The filters of a membership that ended drop out without a word: nobody asked for them just now.
 - Its shape has a version (`VERSION`): change the shape and the version goes up, older entries are then ignored.
 
-Tests: `RememberedFiltersScriptTest`, `CollectionFilterScriptTest`, `FarRowsScriptTest`, `RememberMyFiltersTest`, `RememberedResultsTest`, `RememberedListsTest`, `RememberedListsScriptTest`.
+Tests: `RememberedFiltersScriptTest`, `CollectionFilterScriptTest`, `FarRowsScriptTest`, `RememberMyFiltersTest`, `RememberedResultsTest`, `RememberedListsTest`, `RememberedBoardsTest`, `RememberedListsScriptTest`.
 
 ## Members only
 

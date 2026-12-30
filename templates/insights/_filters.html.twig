@@ -119,7 +119,17 @@
                 {{ include('filters/_part.html.twig', {key: 'brand', icon: 'brand', label: 'forms.brand'|trans, line: true, chosen: chosen.brand|default(null), field: field}, with_context = false) }}
             {% endif %}
         {% endif %}
+        {{ include('filters/_remember.html.twig', {
+            id: 'insights-remember',
+            remember: this.remember,
+            hint: 'filters.remembered.hint_page'|trans,
+            attributes: {'data-remembered-list-target': 'switch', 'data-action': 'change->remembered-list#remember'},
+        }, with_context = false) }}
     {% endset %}
+    <span hidden data-remembered-list-target="state" data-state="{{ this.rememberedState|json_encode }}"></span>
+    {% if this.asLastTime and this.rememberedState.chosen != '' %}
+        {{ include('filters/_opened_as_last_time.html.twig', with_context = false) }}
+    {% endif %}
     {{ include('filters/_sheet.html.twig', {
         id: 'insights-filters',
         parts: parts,

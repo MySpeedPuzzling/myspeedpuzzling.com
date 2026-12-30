@@ -69,14 +69,16 @@ final class LoanNamesTest extends WebTestCase
             $rows = $browser->request('GET', $list . '/rows?ids=' . implode(',', self::PUZZLES));
             self::assertSame($labels, $this->labels($rows), "The rows asked for later, the lending list {$visibility}");
 
-            // What the search of a big list is given: the owner's alone names people
-            $browser->request('GET', $list . '/data.json');
-            self::assertResponseIsSuccessful();
-            $data = mb_strtolower((string) $browser->getResponse()->getContent());
-            self::assertStringContainsString(self::TO_A_PLAYER, $data);
+            // What the search of a big list is given: exactly the people its rows name to this viewer
+            foreach ([$list, '/en/unsolved-puzzles-list/' . self::OWNER] as $answers) {
+                $browser->request('GET', $answers . '/data.json');
+                self::assertResponseIsSuccessful();
+                $data = mb_strtolower((string) $browser->getResponse()->getContent());
+                self::assertStringContainsString(self::TO_A_PLAYER, $data);
 
-            foreach (['Michael Johnson', 'Jane Doe', 'John Doe'] as $name) {
-                self::assertSame($viewer === self::OWNER, str_contains($data, mb_strtolower($name)), "{$name} in the list's data");
+                foreach (['Michael Johnson', 'Jane Doe', 'John Doe'] as $name) {
+                    self::assertSame(str_contains(implode("\n", $labels), $name), str_contains($data, mb_strtolower($name)), "{$name} in {$answers}, the lending list {$visibility}");
+                }
             }
         }
 

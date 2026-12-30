@@ -115,7 +115,7 @@
             <div class="form-text mt-0 mb-2">{{ 'registration_question.leave_empty'|trans }}</div>
             {% if question.asksPeople %}
                 {{ include('form/_label.html.twig', {words: 'registration_question.with_whom'|trans, for: id ~ (suggests|default(false) ? '-search' : '-person-1')}, with_context: false) }}
-                {{ _self.people(field, name, id, suggests|default(false), 'registration_question.holds_no_place'|trans) }}
+                {{ _self.people(field, name, id, suggests|default(false), 'registration_question.holds_no_place'|trans ~ (suggests|default(false) ? ' ' ~ 'registration_question.may_hear'|trans : '')) }}
             {% endif %}
             {% if question.asksTeamName and question.asksPeople and field.isPair %}
                 <details class="own-question-more"{{ field.answer.text != '' ? ' open' }}>

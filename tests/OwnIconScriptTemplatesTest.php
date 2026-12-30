@@ -83,7 +83,11 @@ final class OwnIconScriptTemplatesTest extends TestCase
             $asked = [...$asked, ...$names[1]];
         }
 
-        self::assertSame($printed[1], array_values(array_unique($asked)));
+        // The hat and glasses only for somebody signed in: nobody else meets a picker of players
+        $asked = array_values(array_unique($asked));
+        sort($asked);
+        sort($printed[1]);
+        self::assertSame($printed[1], $asked);
     }
 
     /**

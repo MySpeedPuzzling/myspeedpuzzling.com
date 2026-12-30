@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { playerFace } from '../player_face.js';
 
 /**
  * Naming other puzzlers in a question of the organisers (templates/_named_puzzlers.html.twig): pills for those named, one field that
@@ -173,7 +174,7 @@ export default class extends Controller {
 
     option(person) {
         const button = this.button('copuzzler-option', () => this.pick(person));
-        button.append(this.avatar(person), this.words('copuzzler-option__title', person.label));
+        button.append(this.face(person), this.words('copuzzler-option__title', person.label));
 
         // Two people of one name are told apart by their code
         if (person.code && person.label !== `#${person.code}`) {
@@ -201,26 +202,14 @@ export default class extends Controller {
         const remove = this.button('copuzzler-chip__remove', event => this.remove(event));
         remove.setAttribute('aria-label', this.textsValue.remove.replace('%name%', () => name));
         remove.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
-        chip.append(this.avatar(known?.label === name ? known : {}), this.words('copuzzler-option__title', name), remove);
+        chip.append(this.face(known?.label === name ? known : {}), this.words('copuzzler-option__title', name), remove);
 
         return chip;
     }
 
-    avatar(person) {
-        if (person.avatar) {
-            const image = document.createElement('img');
-            image.className = 'copuzzler-avatar';
-            image.src = person.avatar;
-            image.alt = '';
-
-            return image;
-        }
-
-        const icon = this.words('copuzzler-avatar copuzzler-avatar--icon', '');
-        icon.setAttribute('aria-hidden', 'true');
-        icon.innerHTML = '<i class="bi bi-person"></i>';
-
-        return icon;
+    // A name as somebody wrote it has no account: the grey figure
+    face(person) {
+        return playerFace({ ...person, id: person.key });
     }
 
     button(className, act) {

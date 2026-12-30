@@ -50,6 +50,7 @@ readonly final class GetViewerLineUps
      *     player_code: null|string,
      *     player_name: null|string,
      *     player_avatar: null|string,
+     *     player_country: null|string,
      *     player_hidden: bool,
      *     habit: null|string,
      * }>
@@ -141,6 +142,7 @@ SELECT
     player.code AS player_code,
     CASE WHEN {$isPrivate} THEN NULL ELSE player.name END AS player_name,
     CASE WHEN {$isPrivate} THEN NULL ELSE player.avatar END AS player_avatar,
+    CASE WHEN {$isPrivate} THEN NULL ELSE player.country END AS player_country,
     (member.player_id IS NOT NULL AND {$isPrivate}) AS player_hidden,
     CAST(habit.counts AS text) AS habit
 FROM teams
@@ -169,6 +171,7 @@ SQL;
          *     player_code: null|string,
          *     player_name: null|string,
          *     player_avatar: null|string,
+     *     player_country: null|string,
          *     player_hidden: bool,
          *     habit: null|string,
          * }> $rows

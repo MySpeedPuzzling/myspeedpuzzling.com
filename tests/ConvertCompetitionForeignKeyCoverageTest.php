@@ -45,6 +45,9 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         // with participants converts only with dropParticipants, so the questions belong to a registration that goes, and the
         // answers cascade with the participants. Kept as an edition (the web button) the event keeps all of it
         'competition_registration_question.competition_id' => self::CASCADES,
+        // "This is not me" of somebody named there (registration.md "Named as a teammate"): about the answers, and goes with them. Kept as
+        // an edition the event keeps it
+        'competition_registration_name_declined.competition_id' => self::CASCADES,
         // SeriesConversionBlocker::Referees
         'competition_referee.competition_id' => self::REFUSED,
         // SeriesConversionBlocker::Rounds (and with them OfficialResults)

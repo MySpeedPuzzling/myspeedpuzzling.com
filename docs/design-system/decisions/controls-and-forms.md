@@ -31,7 +31,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   button keeps its width.
 - **The ring stands left of the words, not in their place,** ours: what was pressed can still be read. Only a small button and one with
   only an icon give their place to it, there is no room beside them.
-- **Saving a result keeps its words:** they say how far the photos are, which a ring cannot.
+- **Saving a result has it too** (30 December). It kept "Saving…" and "Uploading photos… 62%" in the button at first, because a ring cannot
+  say how far the photos are. A line above the button says that now, in room that is always there, so Save keeps its word and its place.
 - **Turned down:** other words ("Sending…"): every button needs its own in six languages, and the button changes its width. Only pale, as
   before.
 
@@ -204,7 +205,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 ### Your series in the event wizard (`wser`, 26 December, live)
 
-- **What:** each series stays a small card. **Why this one:** ours, following his choice of the option cards above.
+- **What:** each series stays a small card, with the same grey arrow as the cards under it (30 December). **Why this one:** ours, following his choice of the option cards above.
 - **Turned down:** a list with lines: the names are easier to read down the page, but on a computer it is taller.
 
 ### A league's divisions (`ldiv`, `dldiv`, 26 December, live)
@@ -313,7 +314,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Collections and own fields never stand in the address** (ours): an address gets copied and sent, and they are nobody else's business.
 - **An event chosen in the marketplace is not kept** (ours): it is for one trip, and after it the marketplace would open nearly empty.
 - **The marketplace and the puzzle database say "12 puzzles", not "12 of 214"** (ours): the whole is not yours, so its number says nothing to you.
-- **Only on lists of your own, the marketplace and the puzzle database** (ours): on a board or an event a list that is not whole gives a wrong picture.
+- **On a puzzle's times, the MSP Rating and Insights too** (30 December; ours, Jan's question said "every list with filters"). We had left them out, as a
+  board that is not whole gives a wrong picture. The line about last time answers that: there it stands at every visit and after every reload.
+- **A puzzle with one to four times is always whole** (ours): there are no filters to take one away with.
+- **Not in the Puzzle Picker** (Jan, 19 August 2026): its presets do the job, and the plain address sets everything back.
+- **Not on an event, a comparison, a club's or somebody else's list, nor a list to work through** (ours): another thing each time, or it has to be whole.
+- **Not on feature requests and the players of one country** (ours): they have no "Filters" window, where the switch stands, and a few one-tap
+  choices are no reason to draw one.
 - **Turned down:** a line above the list that offers the last filters at every visit (one more tap each time, and one more line above every
   list); keeping them until the browser is closed, without a switch (nobody would know when they are there and when not).
 
@@ -389,11 +396,26 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** asking before the save, as for an event that already happened (one more step for everybody, and here it is
   mostly a new event); showing everything of the same weekend and country (mostly strangers' events: soon nobody reads it).
 
+### "What do you want to add?" (`kinds`, 30 December)
+
+- **What:** two groups, "You were there" and "You organise it, or it is coming up". Every card says in one sentence what it is and has an
+  example, always seen. A tap on a card opens its first step: no circle, no Continue. "Compare them" opens one window with
+  everything one club runs.
+- **The problem:** Jan could not tell "An event that already happened" from the others: it said when, the difference is who, so an
+  organiser whose event is over lands in the players' form. And a yearly championship was added as a series.
+- **Why this one:** a tap goes straight on: Jan's pick, his reason is not recorded; the texts from the card's edge are his own idea,
+  they save a lot of room on a phone. Ours for the tap: one tap less, and a wrong card costs one Back, to the same place.
+- **The example always seen:** you compare the examples with your own event and never tap to find out. **Cost:** a longer page.
+- **Turned down:** the example only in the card you chose (shorter, but seen only after the choice); a tap that chooses, then
+  Continue (time to change one's mind, but a second tap, and on a phone the bar covers the next card).
+- **Use something else when:** the answer is saved with a form: then it is a choice and shows what is chosen.
+
 ### The event wizard's bar (`wbar`, 26 December, live)
 
 - **What:** Back and Continue stay at the bottom of the screen in "Add an event". It is the exception to "no bar that stays"
   on a page.
-- **Why this one:** ours: you tap a kind of event and go on at once, without scrolling past the others. **Cost:** it covers a
+- **Why this one:** ours: you answer and go on at once, without scrolling past the rest. The first page has no bar any more, its cards
+  lead on by themselves (30 December). **Cost:** it covers a
   strip of the page until you reach its end.
 - **Turned down:** the two buttons at the end, as when you add a time: nothing is covered, but on a phone nothing tells you
   that Continue is further down.

@@ -181,8 +181,8 @@ One's own page "Solved puzzles" from 300 puzzles on, behind `SOLVED_WINDOW` ([fe
 above holds, by the same scripts; `Services\ListWindow` decides for every such list which rows its page comes with, `CollectionWindow`
 and `SolvedWindow` say which list and for whom. What is different:
 
-- **The answers** (`solved_list_data`, `solved_list_rows`) are the owner's alone, also of a public list: everybody else's page has every
-  row and asks for nothing. The data has the format of a collection's; a solved puzzle has no comment, no box and no copies.
+- **The answers** (`solved_list_data`, `solved_list_rows`) are there for whoever may open the page (`Services\OpenLibraryList`). The data has
+  the format of a collection's; a solved puzzle has no comment, no box and no copies.
 - **One statement in three shapes** (`GetPlayerSolvedPuzzles::solvedList()`): the ids, the data and the rows. **Why:** a hidden result, an
   unfinished one, a secret puzzle and a pair with somebody blocked are then left out of all of them or of none
   (`GetPlayerSolvedPuzzlesTest` compares the shapes).
@@ -209,6 +209,21 @@ different:
 - **The borrowed ones are read whole, always**: they are few and stand first, and only they know which names are loans.
 
 Tests: `UnsolvedWindowTest`, `UnsolvedBorrowedAndOwnedTest` (the actions), `FarRowsScriptTest`, the canary of secret puzzles.
+
+## Somebody else's solved and unsolved puzzles
+
+Both pages for a guest and a player, behind one switch, `VISITOR_LISTS_WINDOW`. What holds for somebody else's collection holds here: the
+kept page of a guest, the links search engines follow, "Print the list" behind a ⋯ of its own (the address then has the owner in it).
+
+- **One gate** (`Services\OpenLibraryList`): the page, the data, the rows and the paper ask it who may see the list, and what they say comes
+  from `ResolveSolvedRows` / `ResolveUnsolvedRows` for this viewer. A hidden result, a secret puzzle and a pair with somebody the viewer
+  blocked are left out by the statements themselves, which know who looks.
+- **The data tells a visitor less than the owner** (`CollectionRowFacts::ofLibraryList()`): not which puzzles are lent out. The people are
+  exactly those its rows name to this viewer ([loan-names.md](../features/collections/loan-names.md)), so the search finds "Lent to …" while
+  the lending list is open to them; on somebody else's collection too.
+- The ticks, the remembered filters and the actions stay the owner's.
+
+Tests: `VisitorListsWindowTest`, the canaries of secret puzzles and hidden results.
 
 ## The wishlist the same way
 

@@ -18,8 +18,8 @@ export default class extends Controller {
         'form', 'bar', 'state', 'discard', 'dialog',
         'name', 'city', 'bio', 'social', 'previewName', 'previewPlace', 'previewBio', 'previewSocial',
     ];
-    // refused: the server sent the form back with errors - nothing of it is saved. code: "#EMMA", shown without a name
-    static values = { refused: Boolean, code: String };
+    // refused: the server sent the form back with errors - nothing of it is saved. code: "#EMMA", shown without a name; tint: the colour of their letter
+    static values = { refused: Boolean, code: String, tint: String };
 
     connect() {
         this.saving = false;
@@ -232,6 +232,16 @@ export default class extends Controller {
         this.previewNameTarget.textContent = this.nameTarget.value.trim() || this.codeValue;
         this.previewPlaceTarget.textContent = [countryName, this.cityTarget.value.trim()].filter(Boolean).join(' · ');
         this.previewBioTarget.textContent = this.bioTarget.value.trim();
+
+        // Without a photo the face is the country's flag, without a country the letter (_player_avatar.html.twig)
+        const face = this.element.querySelector('.set-preview .lb-avatar-img:not(img)');
+
+        if (face !== null && country !== null) {
+            const flag = /^[a-z]{2}$/i.test(country.value) ? country.value.toLowerCase() : null;
+            face.className = `lb-avatar-img ${flag === null ? `lb-avatar-initial lb-tint-${this.tintValue}` : `lb-avatar-flag fi fis fi-${flag}`}`;
+            face.textContent = flag === null ? (Array.from(this.previewNameTarget.textContent.replace(/^#+/, ''))[0] ?? '').toUpperCase() : '';
+        }
+
         this.previewSocialTarget.replaceChildren(...this.socialTargets.filter((field) => field.value.trim() !== '').map((field) => {
             const icon = document.createElement('i');
             icon.className = `bi ${field.dataset.icon}`;

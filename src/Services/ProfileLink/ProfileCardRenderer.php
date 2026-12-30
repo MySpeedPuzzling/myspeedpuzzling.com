@@ -26,6 +26,8 @@ final class ProfileCardRenderer
     public const int SAFE_WIDTH = 590;
 
     private const string ASSETS = __DIR__ . '/../../../assets/profile-card';
+    // Public: the apps' own bars load them too (native/_face_address.html.twig)
+    private const string FLAGS = __DIR__ . '/../../../public/img/flags';
     private const string LOGO = __DIR__ . '/../../../public/img/speedpuzzling-logo.png';
     private const float CENTER = self::WIDTH / 2;
     private const int AVATAR = 236;
@@ -126,7 +128,7 @@ final class ProfileCardRenderer
             return;
         }
 
-        $file = sprintf('%s/flags/%s.png', self::ASSETS, strtolower($country));
+        $file = sprintf('%s/%s.png', self::FLAGS, strtolower($country));
 
         if (is_file($file) === false) {
             return;

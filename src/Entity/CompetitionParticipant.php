@@ -18,6 +18,7 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Events\RegistrationPlacesChanged;
 use SpeedPuzzling\Web\Value\ClaimInvitationSkip;
 use SpeedPuzzling\Web\Value\ParticipantEmail;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
@@ -27,8 +28,10 @@ use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 
 #[Entity]
-class CompetitionParticipant
+class CompetitionParticipant implements EntityWithEvents
 {
+    use HasEvents;
+
     public const int ORGANIZER_NOTE_MAX_LENGTH = 255;
 
     /** At most one claim invitation per person in this time (participant-linking.md R8) */
@@ -325,6 +328,10 @@ class CompetitionParticipant
         $given = $this->findOwnAnswerTo($question);
 
         // Changed in place: Doctrine inserts before it deletes, and a question has one answer of a person
+        if ($answer->isEmpty()) {
+            $given?->whomItNamedIsNamedNoMore();
+        }
+
         match (true) {
             $given !== null && $answer->isEmpty() => $this->ownRegistrationAnswers->removeElement($given),
             $given !== null => $given->change($answer, $at, $players),
@@ -429,11 +436,17 @@ class CompetitionParticipant
     public function softDelete(DateTimeImmutable $deletedAt): void
     {
         $this->deletedAt = $deletedAt;
+
+        // They name nobody any more
+        if ($this->competition->registrationHasOwnQuestions) {
+            $this->recordThat(new RegistrationPlacesChanged($this->competition->id->toString()));
+        }
     }
 
     public function restore(): void
     {
         $this->deletedAt = null;
+        $this->whomTheyNamedMayBeTold();
     }
 
     public function isDeleted(): bool
@@ -461,6 +474,7 @@ class CompetitionParticipant
         $this->registrationStatus = $status;
         $this->registeredAt = $registeredAt;
         $this->checkedInAt = null;
+        $this->whomTheyNamedMayBeTold();
     }
 
     /**
@@ -488,6 +502,7 @@ class CompetitionParticipant
     {
         $this->registrationStatus = RegistrationStatus::Paid;
         $this->paidAt = $paidAt;
+        $this->whomTheyNamedMayBeTold();
     }
 
     public function unmarkPaid(): void
@@ -517,6 +532,15 @@ class CompetitionParticipant
     public function promoteFromWaitlist(): void
     {
         $this->registrationStatus = RegistrationStatus::Reserved;
+        $this->whomTheyNamedMayBeTold();
+    }
+
+    /** They got a place: somebody they named as a teammate hears of it from now on (TellNamedTeammates) */
+    public function whomTheyNamedMayBeTold(): void
+    {
+        if ($this->competition->registrationHasOwnQuestions && $this->isGoing()) {
+            $this->recordThat(new RegistrationPlacesChanged($this->competition->id->toString()));
+        }
     }
 
     /**

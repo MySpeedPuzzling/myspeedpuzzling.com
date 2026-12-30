@@ -2,7 +2,7 @@
 
 {# "Your registration" (MyRegistrationController): somebody registered with their account - where they stand, their rounds, their
    answers to the organiser's own questions. Variables: competition, competition_url, attendance, registration (EventRegistration),
-   change (RegistrationChangeWindow), first_round (null|RegistrationRound), teams (round id => PersonsTeam), answers
+   is_registered (false: only named as a teammate so far), named_by (list of NamedTeammate), change (RegistrationChangeWindow), first_round (null|RegistrationRound), teams (round id => PersonsTeam), answers
    (null|OwnRegistrationAnswers), contact_url (OrganisersContactUrl), errors (field => translation key), csrf_id #}
 
 {% set hide_comparison_launcher = true %}
@@ -14,8 +14,11 @@
 {% block content %}
     {{ include('_page_crumbs.html.twig', {levels: [{name: 'events.title'|trans, url: path('events')}, {name: competition.name, url: competition_url}]}) }}
 
+    {# Back from "This is not me": the focus is on who is left to answer, else on the page's name #}
+    {% set after_not_me = app.request.query.has(constant('SpeedPuzzling\\Web\\Controller\\DeclineBeingNamedController::DONE')) %}
+    {% set head_title %}{% if after_not_me and named_by is empty %}<span tabindex="-1" autofocus>{{ title }}</span>{% else %}{{ title }}{% endif %}{% endset %}
     <div class="rr-page gr-page pb-4">
-        {{ include('_page_head.html.twig', {title: title, facts: [competition.dateFrom ? event_dates(competition.dateFrom, competition.dateTo)]}, with_context: false) }}
+        {{ include('_page_head.html.twig', {title: head_title, facts: [competition.dateFrom ? event_dates(competition.dateFrom, competition.dateTo)]}, with_context: false) }}
 
         {% if errors.form is defined %}
             <div role="alert" tabindex="-1" autofocus data-answers-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: errors.form|trans}, with_context = false) }}</div>
@@ -23,6 +26,13 @@
             {{ include('_registration_mistakes.html.twig', {errors: errors, fields: answers.anchors, own_parameters: answers.all.errorParameters, labels: registration_question_labels(answers.all)}, with_context: false) }}
         {% endif %}
 
+        {% if named_by is not empty %}
+            {{ include('_named_as_teammate.html.twig', {competition_id: competition.id, named_by: named_by, is_registered: is_registered, can_register: registration.canRegister, focus: after_not_me}, with_context: false) }}
+        {% endif %}
+        {% if not is_registered %}
+            {{ include('_event_registration_card.html.twig', {competition_id: competition.id, attendance: attendance, registration: registration}, with_context: false) }}
+            <p class="small mt-3 mb-0"><a href="{{ competition_url }}" class="link-underline text-reset">{{ 'guest_registration.link.event_page'|trans }}</a></p>
+        {% else %}
         <div class="card mb-3" data-my-registration-status>
             <div class="card-body">
                 {% if registration.choice %}
@@ -52,6 +62,7 @@
                 <p class="small mt-2 mb-0"><a href="{{ competition_url }}#registration" class="link-underline text-reset">{{ 'guest_registration.link.event_page'|trans }}</a></p>
             </div>
         </div>
+        {% endif %}
 
         {% if answers %}
             {{ include('_registration_answers.html.twig', {

@@ -165,6 +165,11 @@ enum NotificationType: string
     // from the waitlist"), beside the e-mail. Target = their participant, and the round when it is a single one; no actor
     case SpotGiven = 'SpotGiven';
 
+    // Somebody with a place at an event named the reader as their teammate in its own questions (registration.md "Named as a teammate").
+    // Target = their participant, and the round when it is a single one; actor = their player. Gone from the list across a block,
+    // either way. In-app only (no push), one per event and asker ever
+    case NamedAsTeammate = 'NamedAsTeammate';
+
     // Players added photos to the Community tab of an event the reader organises (docs/features/galleries.md §4.8, Q 9):
     // one while unread per organiser and event, in-app only (no push), naming no uploader - no actor. Target = the event
     case EventCommunityPhotosAdded = 'EventCommunityPhotosAdded';

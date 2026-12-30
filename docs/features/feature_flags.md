@@ -861,18 +861,18 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## A big list of solved puzzles with a part of its rows (`SOLVED_WINDOW`)
 
 - **Feature:** the same for the page "Solved puzzles" of the player themself, from 300 puzzles on (`docs/design-system/long-lists.md` "The solved puzzles the same way")
-- **Switch:** `SolvedWindow::rowsOf()` - `SOLVED_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. A guest and a visitor have every row in the page whatever it says
+- **Switch:** `SolvedWindow::rowsOf()` - `SOLVED_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. Only the owner's own page asks it; everybody else's page asks `VISITOR_LISTS_WINDOW`
 - **Why a switch of its own:** `COLLECTION_WINDOW` goes to everybody first; this page is looked at on production before it follows
-- **Status: admins** (30 December 2026). `solved_list_data` and `solved_list_rows` answer the owner alone, switch or not; `solved_puzzles_print` prints everybody's own list
+- **Status: admins** (30 December 2026). `solved_list_data`, `solved_list_rows` and `solved_puzzles_print` are there for whoever may open the page, switch or not
 - **Kill switch:** `SOLVED_WINDOW=nobody`; the next page has every row again
 - **Remove when:** it has been open for everybody for a few weeks
 
 ## A big list of unsolved puzzles with a part of its rows (`UNSOLVED_WINDOW`)
 
 - **Feature:** the same for the page "Unsolved puzzles" of the player themself, from 300 rows on (`docs/design-system/long-lists.md` "The unsolved puzzles the same way")
-- **Switch:** `UnsolvedWindow::rowsOf()` - `UNSOLVED_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. A guest and a visitor have every row in the page whatever it says
+- **Switch:** `UnsolvedWindow::rowsOf()` - `UNSOLVED_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. Only the owner's own page asks it; everybody else's page asks `VISITOR_LISTS_WINDOW`
 - **Why a switch of its own:** as `SOLVED_WINDOW`; it is the only one of these lists where one puzzle may have two rows
-- **Status: admins** (30 December 2026). `unsolved_list_data` and `unsolved_list_rows` answer the owner alone, switch or not; `unsolved_puzzles_print` prints everybody's own list
+- **Status: admins** (30 December 2026). `unsolved_list_data`, `unsolved_list_rows` and `unsolved_puzzles_print` are there for whoever may open the page, switch or not
 - **Kill switch:** `UNSOLVED_WINDOW=nobody`; the next page has every row again
 - **Remove when:** it has been open for everybody for a few weeks
 
@@ -883,6 +883,16 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Why a switch of its own:** as `SOLVED_WINDOW`; it is the only one of these lists that says who could lend a puzzle
 - **Status: admins** (30 December 2026). `wishlist_data` and `wishlist_rows` answer the owner alone, switch or not; `wishlist_print` prints everybody's own list
 - **Kill switch:** `WISHLIST_WINDOW=nobody`; the next page has every row again
+- **Remove when:** it has been open for everybody for a few weeks
+
+## Somebody else's big solved and unsolved puzzles with a part of their rows (`VISITOR_LISTS_WINDOW`)
+
+- **Feature:** the pages "Solved puzzles" and "Unsolved puzzles" for everybody but their owner - guests and players - from 300 rows on (`docs/design-system/long-lists.md` "Somebody else's solved and unsolved puzzles"). The wishlist is to follow by the same switch; until then a visitor's wishlist has every row
+- **Switch:** `SolvedWindow::rowsOf()` and `UnsolvedWindow::rowsOf()` - `VISITOR_LISTS_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. It says who looks, not whose list it is
+- **Why one switch for these lists, and one of its own:** they are the same page and are looked at together; a guest's page may be kept by a cache for everybody and is what search engines read, so it does not go along with the owner's switches
+- **Status: admins** (30 December 2026)
+- **Kill switch:** `VISITOR_LISTS_WINDOW=nobody`; the next page has every row again (a guest's within a minute)
+- **Not behind the switch:** the data, the rows and the list on paper are there for whoever may see the page
 - **Remove when:** it has been open for everybody for a few weeks
 
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)

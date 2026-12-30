@@ -406,6 +406,7 @@ CASE WHEN {$viewerAlias}.estimates_line_up_team_id IS NULL THEN NULL ELSE (
                     'code', member_player.code,
                     'name', member_player.name,
                     'avatar', member_player.avatar,
+                    'country', member_player.country,
                     'is_private', member_player.is_private
                 ) ORDER BY member.position)
                 FROM puzzling_team_member member

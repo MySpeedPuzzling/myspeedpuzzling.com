@@ -63,6 +63,25 @@ final class PlayerSearchAutocompleteControllerTest extends WebTestCase
     }
 
     /**
+     * What the round face is drawn from (assets/player_face.js): nothing of a private player but the code they were found by
+     */
+    public function testTheFaceOfAPrivatePlayerTellsNothing(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET avatar = :avatar, country = :country WHERE id IN (:first, :second)', ['avatar' => 'avatars/face.jpg', 'country' => 'is', 'first' => PlayerFixture::PLAYER_REGULAR, 'second' => PlayerFixture::PLAYER_PRIVATE]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $visible = $this->rows($browser, PlayerFixture::PLAYER_REGULAR_NAME)[PlayerFixture::PLAYER_REGULAR]['face'];
+        self::assertSame('is', $visible['country']);
+        self::assertStringContainsString('face.jpg', (string) $visible['avatar']);
+        self::assertFalse($visible['hidden']);
+
+        $private = $this->rows($browser, 'player2')[PlayerFixture::PLAYER_PRIVATE]['face'];
+        self::assertSame([null, null, true], [$private['country'], $private['avatar'], $private['hidden']]);
+        self::assertNull($private['label']);
+    }
+
+    /**
      * The list shows the town from its own field, never from the ready-made row: an online event's pages leave it out
      */
     public function testAnOnlineEventsPickerLeavesTheTownOut(): void
@@ -83,11 +102,19 @@ final class PlayerSearchAutocompleteControllerTest extends WebTestCase
      */
     private function towns(KernelBrowser $browser, string $query): array
     {
+        return array_map(static fn (array $row): string => $row['town'], $this->rows($browser, $query));
+    }
+
+    /**
+     * @return array<string, array{value: string, text: string, town: string, face: array{id: string, label: null|string, code: string, avatar: null|string, country: null|string, hidden: bool}}> by player
+     */
+    private function rows(KernelBrowser $browser, string $query): array
+    {
         $browser->request('GET', '/en/player-search-autocomplete/?query=' . urlencode($query));
         self::assertResponseIsSuccessful();
-        /** @var list<array{value: string, text: string, town: string}> $rows */
+        /** @var list<array{value: string, text: string, town: string, face: array{id: string, label: null|string, code: string, avatar: null|string, country: null|string, hidden: bool}}> $rows */
         $rows = json_decode((string) $browser->getResponse()->getContent(), true);
 
-        return array_column($rows, 'town', 'value');
+        return array_column($rows, null, 'value');
     }
 }

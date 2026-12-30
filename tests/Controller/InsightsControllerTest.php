@@ -93,7 +93,7 @@ final class InsightsControllerTest extends WebTestCase
         self::assertCount(0, $page->filter('[id^="ins-chart-expected"], [id^="ins-chart-learning"]'));
 
         // The members' filters are lines with a lock: no choice and no value of theirs, only the pieces can be chosen
-        self::assertSame(['insights-pieces'], array_values(array_unique($page->filter('#insights-filters input')->each(static fn (Crawler $input): string => (string) $input->attr('name')))));
+        self::assertSame(['insights-pieces'], array_values(array_unique($page->filter('#insights-filters input[name]')->each(static fn (Crawler $input): string => (string) $input->attr('name')))));
         self::assertCount(10, $page->filter('#insights-filters [data-bs-target="#membersExclusiveModal"]'));
 
         $weekdays = $page->filter('[id^="ins-chart-weekdays"]');

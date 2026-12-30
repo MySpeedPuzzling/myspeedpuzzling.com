@@ -37,6 +37,9 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
 final class MspRatingLadder
 {
     use DefaultActionTrait;
+    use RemembersFilters;
+
+    private const string REMEMBERED_AS = 'rating';
 
     private const int PIECES_COUNT = PuzzleIntelligenceRecalculator::RATING_PIECES_COUNTS[0];
 
@@ -102,6 +105,9 @@ final class MspRatingLadder
     private bool $revealGapRequested = false;
     private bool $revealGapAboveRequested = false;
 
+    // Back: the line about last time stood there
+    private bool $stoodAsLastTime = false;
+
     /** @var null|list<array{code: string, name: string}> */
     private null|array $countries = null;
 
@@ -118,9 +124,11 @@ final class MspRatingLadder
     #[PostMount(priority: 30)]
     public function openAsItWasLeft(): void
     {
-        $kept = $this->requestedKeptRows->of('rating');
+        $kept = $this->requestedKeptRows->of(self::REMEMBERED_AS);
+        $this->fromTheRequest = $this->requestedKeptRows->remembered(self::REMEMBERED_AS);
 
         if ($kept !== null) {
+            $this->stoodAsLastTime = $kept->asLastTime;
             $this->pagedList = $kept->list;
             $this->limit = max(LeaderboardWindow::BOARD_TOP_ROWS, $kept->rows);
             $this->aboveOwnRow = max(LeaderboardWindow::NEIGHBOURS, $kept->above);
@@ -129,15 +137,58 @@ final class MspRatingLadder
     }
 
     /**
-     * What Back asks for again, null while nothing was opened (assets/kept_rows.js)
+     * What Back asks for again, null while nothing was opened and no line about last time stands there (assets/kept_rows.js)
      */
     public function getKeptRows(): null|string
     {
-        if ([$this->limit, $this->aboveOwnRow, $this->belowOwnRow] === [LeaderboardWindow::BOARD_TOP_ROWS, LeaderboardWindow::NEIGHBOURS, LeaderboardWindow::NEIGHBOURS]) {
+        $isAsItOpens = [$this->limit, $this->aboveOwnRow, $this->belowOwnRow] === [LeaderboardWindow::BOARD_TOP_ROWS, LeaderboardWindow::NEIGHBOURS, LeaderboardWindow::NEIGHBOURS];
+
+        if ($isAsItOpens && $this->isAsLastTime() === false) {
             return null;
         }
 
-        return new KeptRows($this->pagedList, $this->limit, $this->aboveOwnRow, $this->belowOwnRow)->attribute('rating');
+        return new KeptRows($this->pagedList, $this->limit, $this->aboveOwnRow, $this->belowOwnRow, asLastTime: $this->isAsLastTime())->attribute(self::REMEMBERED_AS);
+    }
+
+    private function takeFiltersFromLastTime(): void
+    {
+        $kept = $this->takeWhatWasRemembered();
+
+        if ($kept !== null) {
+            $this->country = $kept->text('country');
+            $this->onlyFavorites = $kept->isOn('onlyFavorites');
+        }
+    }
+
+    private function rememberedAs(): string
+    {
+        return self::REMEMBERED_AS;
+    }
+
+    // Its filters are for members
+    private function rememberedFor(): null|string
+    {
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+
+        return $profile !== null && $profile->activeMembership ? $profile->playerId : null;
+    }
+
+    private function listNow(): string
+    {
+        return md5(serialize($this->filtersToRemember()));
+    }
+
+    private function isSearched(): bool
+    {
+        return false;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function filtersToRemember(): array
+    {
+        return array_filter(['country' => $this->country, 'onlyFavorites' => $this->onlyFavorites], static fn (bool|string $filter): bool => $filter !== '' && $filter !== false);
     }
 
     // The "⋯ N more" row: every row it counts, so the ranking runs on without a break down to the viewer
@@ -190,6 +241,7 @@ final class MspRatingLadder
     public function populate(): void
     {
         $profile = $this->retrieveLoggedUserProfile->getProfile();
+        $this->takeFiltersFromLastTime();
         $this->membersOnlyFilters($profile !== null && $profile->activeMembership);
 
         $search = trim($this->search);
@@ -203,6 +255,13 @@ final class MspRatingLadder
         }
 
         $this->pagedList = $listKey;
+
+        if ($this->stoodAsLastTime && $sameList) {
+            $this->openedList = $this->listNow();
+        }
+
+        $this->stoodAsLastTime = false;
+        $this->sayWhetherItIsAsLastTime();
 
         // Board windows (design-spec §8.4): the top 25, the gap row and "Show more" reveal at most 50 rows per tap
         $asked = LeaderboardWindow::board($this->shownTotal, $this->shownOwnPosition, $this->limit, $this->belowOwnRow, aboveOwnRowAsked: $this->aboveOwnRow);

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\EventWizard\EventWizardEntryChoice;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -74,7 +75,18 @@ final class EventWizardTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/new-event?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
         self::assertResponseIsSuccessful();
-        self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND, $crawler->filter('form input[type="hidden"][name="organization"]')->attr('value'));
+        // Every card is a link to its first step and takes the organization along
+        $cards = $crawler->filter('a.wz-way-card');
+        self::assertCount(count(EventWizardEntryChoice::cases()), $cards);
+
+        foreach ($cards->links() as $link) {
+            self::assertStringEndsWith('organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND, $link->getUri());
+        }
+
+        // Back of the first step leads to the same address: a browser goes back to it, the apps close the step's screen
+        $back = $this->browser->click($cards->first()->link())->filter('[data-wizard-back]');
+        self::assertSame('/en/new-event?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND, $back->attr('href'));
+        self::assertSame('page-back#back', $back->attr('data-action'));
 
         // "Copy one of your events" - the organiser's events, each linking its Duplicate form (W4's GET)
         self::assertGreaterThan(0, $crawler->filter('[data-event-wizard-copy] a[href*="/en/duplicate-event/"]')->count());
@@ -95,8 +107,8 @@ final class EventWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/new-event');
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[name="organization"]');
-        // Nothing is answered for anybody
-        self::assertCount(0, $crawler->filter('input[name="kind"][checked]'));
+        // Nothing to choose and nothing to press after it
+        self::assertCount(0, $crawler->filter('input[name="kind"], .wz-bar'));
 
         $this->browser->request('GET', '/en/new-event/basics');
         self::assertSelectorNotExists('[data-event-wizard-belongs]');
@@ -184,6 +196,34 @@ final class EventWizardTest extends WebTestCase
         self::assertNotSame('Morning Cup', $round());
     }
 
+    /**
+     * Each card says the title as the link's name, and what follows as its description - and has an example, in every language
+     */
+    public function testEveryCardIsNamedByItsTitleAndHasAnExample(): void
+    {
+        $this->browser = $this->newClient();
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+
+        foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $locale) {
+            $crawler = $this->browser->request('GET', '/' . $locale . '/new-event');
+            self::assertResponseIsSuccessful();
+            // A missing text would show its key
+            self::assertStringNotContainsString('event_wizard', $crawler->filter('.mng')->text());
+
+            foreach (EventWizardEntryChoice::cases() as $way) {
+                $id = 'event-wizard-kind-' . $way->value;
+                $card = $crawler->filter('a#' . $id);
+                self::assertSame($id . '-title', $card->attr('aria-labelledby'));
+                self::assertSame($id . '-text', $card->attr('aria-describedby'));
+                self::assertNotSame('', $card->filter('#' . $id . '-title')->text());
+                self::assertNotSame('', $card->filter('#' . $id . '-text .wz-way-card-example')->text());
+            }
+
+            // "Compare them" opens the window that stands in the page, for everybody
+            self::assertCount(1, $crawler->filter($crawler->filter('.wz-intro button')->attr('data-bs-target') . '[data-event-wizard-compare]'));
+        }
+    }
+
     public function testEveryEntryAnswerGoesToItsPlace(): void
     {
         $this->browser = $this->newClient();
@@ -204,6 +244,15 @@ final class EventWizardTest extends WebTestCase
         // "Something else" - the calendar path (no rounds), no longer the classic form
         $this->browser->request('GET', '/en/new-event?kind=other' . $organization);
         self::assertResponseRedirects('/en/new-event/basics?path=calendar&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
+
+        // The cards lead to the very same places, without the way round
+        $crawler = $this->browser->request('GET', '/en/new-event?' . ltrim($organization, '&'));
+
+        foreach (EventWizardEntryChoice::cases() as $way) {
+            $card = $crawler->filter('#event-wizard-kind-' . $way->value)->attr('href');
+            $this->browser->request('GET', '/en/new-event?kind=' . $way->value . $organization);
+            self::assertResponseRedirects($card, message: $way->value);
+        }
 
         // The classic form's "Recurring" (?recurring=1) leads to the series path
         $this->browser->request('GET', '/en/add-event?classic=1&recurring=1');
@@ -804,12 +853,15 @@ final class EventWizardTest extends WebTestCase
             '/en/new-event/series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS . '/next-dates',
             $crawler->filter('[data-your-series="' . OrganizationFixture::SERIES_LANTERN_NIGHTS . '"]')->attr('href'),
         );
-        self::assertStringContainsString('A new regular series', $crawler->filter('main, body')->first()->text());
+        // The same two groups for everybody; below one's own series the card's name says that it is a new one
+        self::assertCount(2, $crawler->filter('[data-event-wizard-kinds]'));
+        self::assertSame('A new regular series', $crawler->filter('#event-wizard-kind-series-title')->text());
 
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $crawler = $this->browser->request('GET', '/en/new-event');
         self::assertCount(0, $crawler->filter('[data-event-wizard-your-series]'));
-        self::assertStringNotContainsString('A new regular series', $crawler->filter('body')->text());
+        self::assertCount(2, $crawler->filter('[data-event-wizard-kinds]'));
+        self::assertSame('A regular series', $crawler->filter('#event-wizard-kind-series-title')->text());
     }
 
     public function testReviewPutsTheEventIntoASeriesWhenAsked(): void

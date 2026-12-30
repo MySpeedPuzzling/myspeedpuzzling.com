@@ -81,9 +81,8 @@ final class LeagueWizardTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $crawler = $this->browser->request('GET', '/en/new-event');
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('#event-wizard-kind-league'));
-        self::assertStringContainsString('The same players or teams take part on several dates', $crawler->filter('label[for="event-wizard-kind-league"]')->text());
-        self::assertCount(0, $crawler->filter('input[name="kind"][checked]'));
+        self::assertSame('/en/league-wizard', $crawler->filter('#event-wizard-kind-league')->attr('href'));
+        self::assertStringContainsString('results add up to one winner', $crawler->filter('#event-wizard-kind-league')->text());
 
         $this->browser->request('GET', '/en/new-event?kind=league&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
         self::assertResponseRedirects('/en/league-wizard?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
@@ -97,6 +96,9 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/league-wizard');
         self::assertResponseIsSuccessful();
         $this->assertNoInternalWords($crawler);
+        // "Who plays?" starts without an answer, so its heading has the star; "Where does it belong?" starts with one
+        self::assertCount(1, $crawler->filter('#league-wizard-category > .field-star'));
+        self::assertCount(0, $crawler->filter('#league-wizard-home > .field-star'));
         $basics = $this->values($crawler, 'form[data-league-wizard-basics]');
         $basics = $this->fill($basics, [
             'name' => 'Lakeside Puzzle League',
@@ -909,6 +911,7 @@ final class LeagueWizardTest extends WebTestCase
         $this->post($scoring, $this->fill($this->values($crawler, 'form[data-league-wizard-scoring]'), ['scoring' => PointsTableScoring::KEY, 'bestOf' => '9', 'penaltySecondsPerPiece' => '0']));
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('At most 3', (string) $this->browser->getResponse()->getContent());
+        self::assertSelectorCount(1, '[data-league-wizard-check]');
 
         $rules = $this->rules($leagueId);
         self::assertSame(PointsTableScoring::KEY, $rules['scoring']['key']);
@@ -967,6 +970,8 @@ SQL, ['player' => self::ORGANISER]);
         $this->post('/en/league-wizard', $form);
         self::assertResponseStatusCodeSame(422);
         $crawler = $this->browser->getCrawler();
+        // Every step says first that it was refused
+        self::assertCount(1, $crawler->filter('[data-league-wizard-check]'));
         self::assertNotNull($crawler->filter('[data-league-wizard-more-homes]')->attr('open'));
         self::assertSame($last, $crawler->filter('[data-league-wizard-home] input[checked]')->attr('value'));
 
@@ -989,7 +994,7 @@ SQL, ['player' => self::ORGANISER]);
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $crawler = $this->browser->request('GET', '/en/league-wizard');
         self::assertSame($riverbend, $chosen($crawler));
-        self::assertStringContainsString('Its organisers can manage the league too.', $crawler->filter('[data-league-wizard-home] .wz-q-help')->text());
+        self::assertStringContainsString('Its organisers can manage the league too.', $crawler->filter('[data-league-wizard-home] .field-legend')->text());
         self::assertCount(1, $crawler->filter('[data-league-wizard-managed]'));
         self::assertSame('Only you manage it at first.', $managed($crawler));
 

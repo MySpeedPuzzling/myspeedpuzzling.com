@@ -44,7 +44,7 @@
     {% set display_name = player_display_name(player.playerName, player.code) %}
     {% set refused = form.vars.submitted and not form.vars.valid %}
     <div class="set-profile" data-controller="profile-form profile-photo{{ native_bridge_component('leave-guard') ? ' native-leave-guard' }}" data-action="native-leave-guard:back->profile-form#askBeforeNativeBack" data-profile-photo-url-value="{{ path('change_player_avatar') }}" data-profile-photo-token-value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Settings\\ChangePlayerAvatarController::CSRF_TOKEN_ID')) }}" data-profile-photo-expired-value="{{ 'settings.photo.error_expired'|trans }}" data-profile-photo-failed-value="{{ 'settings.photo.error_failed'|trans }}"
-         data-profile-form-refused-value="{{ refused ? 'true' : 'false' }}" data-profile-form-code-value="#{{ player.code|upper }}">
+         data-profile-form-refused-value="{{ refused ? 'true' : 'false' }}" data-profile-form-code-value="#{{ player.code|upper }}" data-profile-form-tint-value="{{ player.playerId|last }}">
         <div class="set-profile-form">
             {# The apps: saving replaces this form by its result instead of stacking profile → form → profile
                (native-chrome.md "You page") #}
@@ -54,7 +54,7 @@
 
                 <div class="set-photo">
                     <span class="set-photo-now" data-profile-photo-target="avatar">
-                        {{- include('_player_avatar.html.twig', {player_id: player.playerId, name: display_name, avatar: player.avatar, country_code: null, size: 'xl'}, with_context = false) -}}
+                        {{- include('_player_avatar.html.twig', {player_id: player.playerId, name: display_name, avatar: player.avatar, country_code: player.avatar is null and player.countryCode ? player.countryCode.name : null, size: 'xl'}, with_context = false) -}}
                     </span>
                     <div>
                         <label class="btn btn-outline-secondary ns-btn" for="{{ form.avatar.vars.id }}">{{ own_icon('photo', 'line', 'bi me-2') }}<span data-profile-photo-target="label" data-change="{{ 'settings.profile.change_photo'|trans }}">{{ (player.avatar is null ? 'settings.profile.add_photo' : 'settings.profile.change_photo')|trans }}</span></label>
@@ -112,7 +112,7 @@
                 <h2 class="set-preview-title" id="profile-preview">{{ 'settings.profile.preview'|trans }}</h2>
                 <div class="ns-group set-preview-card" data-testid="profile-preview">
                     <span data-profile-photo-target="avatar">
-                        {{- include('_player_avatar.html.twig', {player_id: player.playerId, name: display_name, avatar: player.avatar, country_code: null, size: 'xl'}, with_context = false) -}}
+                        {{- include('_player_avatar.html.twig', {player_id: player.playerId, name: display_name, avatar: player.avatar, country_code: player.avatar is null and player.countryCode ? player.countryCode.name : null, size: 'xl'}, with_context = false) -}}
                     </span>
                     <strong data-profile-form-target="previewName">{{ display_name }}</strong>
                     <span class="set-preview-code" id="settings-preview-code">#{{ player.code|upper }}</span>

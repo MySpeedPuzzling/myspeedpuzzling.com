@@ -65,7 +65,7 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
 ## Paths (`EventWizardPath`, steps `EventWizardStep`)
 | Path | Steps | Writes |
 |---|---|---|
-| Entry `event_wizard` (`/{_locale}/new-event`) | "What do you want to add?" an event that already happened (Backfill) / one round / several rounds / a regular series / a league / something else (→ calendar path), nothing preselected, Continue appears with an answer; above it the unfinished work and the player's series; "Copy one of your events" (no drafts) → Duplicate form | - |
+| Entry `event_wizard` (`/{_locale}/new-event`) | "What do you want to add?" in two groups: "You were there" - an event you took part in (Backfill); "You organise it, or it is coming up" - one round / several rounds / a regular series / a league / something else (→ calendar path). Each card is a link to its first step (`_way.html.twig`, `EventWizardEntryController::target()`) with one sentence and one example, no Continue; `?kind=` in an old address still leads there. "Compare them" opens "Event, series or league?" (`_compare_window.html.twig`). Above the groups the unfinished work and the player's series; "Copy one of your events" (no drafts) → Duplicate form | - |
 | Calendar ("Something else", 2026-11-18) | Basics → Review | Basics (`?path=calendar`) creates the draft alone - no round, no start time; "What kind of event" asked up front and required, never "Competition"; an online event may stay undated (ongoing), in person needs its day. See "Calendar path" |
 | One round | Basics → Puzzle & format → Extras → Review | Basics creates the draft **and its round** (hidden `draftId` makes a double submit idempotent); Puzzle: category, limit, puzzle(s) (catalogue or new), secret + reveal (automatic / when I start the stopwatch - with optional "Minutes after the stopwatch start", the round's `stopwatchRevealDelayMinutes` via `EditCompetitionRound`, also on the Puzzles grid for the rounds that get a stopwatch puzzle / manual), pick K of N |
 | Several rounds | Basics → Structure → Puzzles → Extras → Review | Basics without a start time. "Do competitors qualify for later rounds?" is asked here only. Structure templates "Qualification" (stages, top N go on) / "Every round counts" (solo/pairs/teams counts, add up per category) - a GET form listing the generated rounds, each with its name, day (prefilled only for a one-day event) and time (empty, required); "Create the rounds" (POST, the template's answer re-read from the query string) writes rounds + starts + steps/standings in one transaction and goes on to Puzzles - a missing start or one outside the event's days is a row error (422), nothing written before (no rounds with made-up starts in between); then the editable table; read-only once any entry, result or stopwatch run exists (re-checked under the lock). Stages → advancement steps, "add up" → one standing per category (`StandingsPerCategory`, never published). Puzzles grid: one row per round, one secret switch, a row error for a puzzle twice in one round; rounds of one category may share a puzzle (S2) - the grid says "Same puzzle as <round>" under a saved one; a row's "The automatic reveal of this round: 22:40" stands only while that round is revealed automatically (its own choice under "Change for this round", else the switch above - server and `event_wizard_puzzles_controller.js` alike, since the demo rehearsal of 2026-12-21) |
@@ -98,7 +98,7 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   With an online venue's check-in address (2026-12-21) its card stands right under the head, its Copy is the page's solid
   button and the things follow in a card of their own, every one an outline ("Manage" too).
 - "Finish later" is offered from the moment there is a draft (not on a new event's Basics), also on Extras.
-- A day in the past is said on Basics ("Did the event already happen?" with the link to that path) and can be saved. "Add
+- A day in the past is said on Basics ("Not the organiser?" with the link to "An event you took part in") and can be saved. "Add
   the next dates" starts today at the earliest, and a list whose answers changed since offers "Update the list of dates"
   instead of "Add N dates" (`stale_preview_controller.js`) - as the league's nights do (`league_places_controller.js`).
   "Update the list" takes along what was changed by hand (`kept[names|ticks|rounds][<day>]` in the address): a typed name, a
@@ -144,7 +144,7 @@ be the one being added, each with its page in a new tab. Only said - nothing is 
   Narrow on purpose: a word or the country alone took nearly every event of a busy weekend for the same one, and a hint
   that is mostly wrong is skipped by everybody. We cannot say how many doubles it misses.
 - A series the person may edit leads to "Add a date" (its next dates) instead of its page.
-- Not in the series and league wizards (their Basics have no day), not in the APIs. "An event that already happened" keeps
+- Not in the series and league wizards (their Basics have no day), not in the APIs. "An event you took part in" keeps
   its own, wider question before it creates anything (Backfill below).
 - Tests: `SameEventRuleTest`, `EventWizardSameEventTest`, `SameEventScriptTest`, `DraftCanaryTest`.
 
@@ -302,8 +302,8 @@ Jan: "the most common real use is BACKFILLING. Players who did NOT organise an e
 often creating the organization/series too - because they want to link their existing solving times/results to it.
 Today they had to create the event, add a round and add the puzzle, and in 99% they skipped the round/puzzle step."
 
-- **Entry**: "What do you want to add?" - "An event that already happened" is the first card (its own group above "An
-  event you are organising"; the organiser's one round stays preselected) → `EventWizardPath::Backfill`
+- **Entry**: "What do you want to add?" - "An event you took part in" is the first card, alone in the group "You were
+  there" ("An event that already happened" until 2026-12-30: an organiser whose event is over read it as theirs) → `EventWizardPath::Backfill`
   (`event_wizard_past`, steps `PastEvent` → `PastPuzzles` → `LinkResults` → `PastDone`). **Not a draft**: the event is
   submitted for approval when it is created (the admins' e-mail as the classic form; `OrganizationApprovalPolicy` may
   approve it at once), so the path is never derived from a draft (`EventWizardPath::of()` never answers it) and needs
@@ -437,6 +437,10 @@ pages say "%event% is managed by someone else".
 - **Start time:** "1800", "18:00", "6 pm", "6:00 PM" are all read (`TypedClockTime` in PHP, `assets/typed_clock_time.js`
   in the picker, one table of cases: `tests/fixtures/typed-clock-time-cases.json`) and shown as HH:MM, as everywhere.
 - The country answered here is the event's own, also when the league's home is a series of another country.
+- **The look (2026-12-30):** Name and players, Where and when, How results add up and Puzzles are the shared form
+  (`form/fields.html.twig`, `form/_section.html.twig`, `wz-main--form`): the question above its answer, one star per needed field,
+  one line "* Please fill in". `LeagueWizardPlaceFormType` says which fields of a place are needed (`field_mark`), the browser
+  still stops none of them. A new step without the shared fields is a red `FormFieldMarkupTest`.
 - Tests: `LeagueWizardCompetingPlacesTest` (an organiser's whole league: two sides, three places, two time zones, a
   skipped week, an awards night), `LeagueWizardSeasonTest`, `TypedClockTimeTest`, `DatePickerScriptTest`.
 

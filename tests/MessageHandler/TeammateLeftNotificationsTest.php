@@ -90,6 +90,18 @@ final class TeammateLeftNotificationsTest extends RoundRegistrationTestCase
         }
     }
 
+    public function testNoLineWhileTheEventIsNotPublic(): void
+    {
+        $this->team(self::TEAM, self::FIRST, $this->rowOf(self::REGULAR), $this->rowOf(self::ADMIN));
+        $this->leave();
+
+        // "Your registration" is not found then
+        $this->database->executeStatement('UPDATE competition SET is_draft = true WHERE id = ?', [self::EVENT]);
+        self::assertSame([], $this->linesOf(self::ADMIN));
+        $this->database->executeStatement('UPDATE competition SET is_draft = false WHERE id = ?', [self::EVENT]);
+        $this->lineOf(self::ADMIN);
+    }
+
     public function testTheNameIsTheOneTheEventShows(): void
     {
         $this->database->executeStatement("UPDATE competition SET participant_names = 'always', date_from = '2027-02-01', date_to = NULL WHERE id = ?", [self::EVENT]);

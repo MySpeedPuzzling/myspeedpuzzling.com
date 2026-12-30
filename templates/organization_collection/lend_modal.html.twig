@@ -9,8 +9,8 @@
     holder (null|ClubLoanHolder), player_id, picked (null|string - what a refused form carried, or who asked), ask
     (null|BorrowRequestOverview - opened from the request this lends for), lent_out_row (null|string - opened from the row of this loan)
 #}
-{% macro person(value, label, code, avatar, picked) %}
-    <option value="{{ value }}"{{ picked is not null and picked|lower == value|lower ? ' selected' }} data-data="{{ {code: code, avatar: avatar ? avatar|thumbnail('puzzle_small') : null}|json_encode }}">{{ label }}</option>
+{% macro person(value, label, code, avatar, country, picked) %}
+    <option value="{{ value }}"{{ picked is not null and picked|lower == value|lower ? ' selected' }} data-data="{{ {code: code, avatar: avatar ? avatar|thumbnail('puzzle_small') : null, country: country}|json_encode }}">{{ label }}</option>
 {% endmacro %}
 <turbo-frame id="modal-frame">
     <div class="modal-header">
@@ -48,6 +48,7 @@
         {% endif %}
 
         {% if may_lend %}
+        {% form_theme form 'form/fields.html.twig' %}
         {{ form_start(form, {
             action: path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle.puzzleId}|merge(ask is not null ? {request: ask.requestId} : {})|merge(lent_out_row is not null ? {lent_out_row: lent_out_row} : {})),
             attr: {'data-controller': 'organization-lend'}
@@ -55,15 +56,16 @@
         {{ form_errors(form) }}
         {# What the window shows, always as it is now - after a refusal too, never what was sent #}
         <input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Controller\\OrganizationCollection\\OrganizationCollectionLendController::DRAWN_WITH') }}" value="{{ holder.state|default('') }}">
-        <div class="mb-3 org-loan-borrower" data-testid="organization-collection-borrower">
+        {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
+        <div class="field org-loan-borrower" data-testid="organization-collection-borrower">
             {% set borrower = form.borrowerCode.vars %}
             {# Whoever has it now is not who gets it next #}
             {% set recent = borrowers|filter(person => holder is null or not holder.isValue(person.value)) %}
             {% set recent_values = recent|map(person => person.value|lower) %}
             {% set favorites = favorite_players|filter(person => ('#' ~ person.playerCode)|lower not in recent_values and (holder is null or not holder.isValue('#' ~ person.playerCode))) %}
             {% set offered = recent_values|merge(favorites|map(person => ('#' ~ person.playerCode)|lower)) %}
-            <label class="form-label required" for="{{ borrower.id }}">{{ 'organization_collection.lend.who'|trans }}</label>
-            <select id="{{ borrower.id }}" name="{{ borrower.full_name }}" class="form-select{{ borrower.errors is not empty ? ' is-invalid' }}" required
+            {{ include('form/_label.html.twig', {words: 'organization_collection.lend.who'|trans, for: borrower.id, mark: 'needed'}, with_context: false) }}
+            <select id="{{ borrower.id }}" name="{{ borrower.full_name }}" class="form-select{{ borrower.errors is not empty ? ' is-invalid' }}" required aria-describedby="{{ borrower.id }}_{{ borrower.errors is empty ? 'help' : 'error' }}"{{ borrower.errors is not empty ? ' aria-invalid="true"' }}
                     data-organization-lend-target="borrower" data-action="change->organization-lend#update"
                     data-controller="multiscan-picker"
                     data-multiscan-picker-mode-value="person"
@@ -77,25 +79,24 @@
                 {% endif %}
                 {% if recent is not empty %}
                     <optgroup label="{{ 'organization_collection.lend.lent_before'|trans }}">
-                        {% for person in recent %}{{ _self.person(person.value, person.label, person.code, person.avatar, picked) }}{% endfor %}
+                        {% for person in recent %}{{ _self.person(person.value, person.label, person.code, person.avatar, person.country, picked) }}{% endfor %}
                     </optgroup>
                 {% endif %}
                 {% if favorites is not empty %}
                     <optgroup label="{{ 'multiscan.field.people_favorites'|trans }}">
-                        {% for favorite in favorites %}{{ _self.person('#' ~ favorite.playerCode|upper, player_display_name(favorite.playerName, favorite.playerCode), favorite.playerCode|upper, favorite.playerAvatar, picked) }}{% endfor %}
+                        {% for favorite in favorites %}{{ _self.person('#' ~ favorite.playerCode|upper, player_display_name(favorite.playerName, favorite.playerCode), favorite.playerCode|upper, favorite.playerAvatar, favorite.playerCountry ? favorite.playerCountry.name : null, picked) }}{% endfor %}
                     </optgroup>
                 {% endif %}
             </select>
-            {% if borrower.errors is not empty %}
+            {% if borrower.errors is empty %}
+                {{ include('form/_help.html.twig', {words: 'organization_collection.lend.who_help'|trans, id: borrower.id ~ '_help'}, with_context: false) }}
+            {% else %}
                 {# Focused by Turbo when the refused form comes back, so it is read out and in view #}
-                <div class="text-danger small mt-1" role="alert" tabindex="-1" autofocus data-testid="organization-collection-borrower-error">{% for error in borrower.errors %}{{ error.message }}{{ loop.last ? '' : ' ' }}{% endfor %}</div>
+                {{ include('form/_error.html.twig', {words: borrower.errors|map(error => error.message)|join(' '), id: borrower.id ~ '_error', attributes: {role: 'alert', tabindex: '-1', autofocus: true, 'data-testid': 'organization-collection-borrower-error'}}, with_context: false) }}
             {% endif %}
             {% do form.borrowerCode.setRendered %}
-            <small class="form-text text-muted">{{ 'organization_collection.lend.who_help'|trans }}</small>
         </div>
-        <div class="mb-4">
-            {{ form_row(form.notes) }}
-        </div>
+        {{ form_row(form.notes) }}
         {# "Borrow it myself" after "Lend", which is what Enter presses; it needs nobody picked - and goes once somebody is #}
         {{ include('form/_end.html.twig', {
             main: (holder is null ? 'organization_collection.lend.button' : 'organization_collection.lend.pass_on_submit')|trans,
@@ -107,6 +108,7 @@
                 'data-organization-lend-target': 'myself',
                 'data-testid': 'organization-collection-borrow-myself',
             }} : null,
+            form: form,
         }, with_context: false) }}
         {{ form_end(form) }}
         {% endif %}

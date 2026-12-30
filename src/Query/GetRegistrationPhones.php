@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\RegistrationPhoneQuestion;
 
 /**
@@ -108,6 +109,8 @@ LEFT JOIN LATERAL (
 WHERE (
         cp.phone IS NOT NULL
         OR (c.registration_has_own_questions AND EXISTS (SELECT 1 FROM competition_registration_answer answer WHERE answer.participant_id = cp.id))
+        OR EXISTS (SELECT 1 FROM competition_registration_name_declined declined WHERE declined.competition_id = c.id AND declined.named_by_id = cp.player_id)
+        OR EXISTS (SELECT 1 FROM notification told WHERE told.target_competition_participant_id = cp.id AND told.type = :named)
     )
     AND c.date_from IS NULL
     AND c.date_to IS NULL
@@ -115,7 +118,7 @@ WHERE (
     AND (rounds.last_day IS NULL OR rounds.last_day < CAST(:now AS timestamp) - CAST(:days AS integer) * INTERVAL '1 day')
 ORDER BY cp.id
 SQL,
-            ['now' => $this->clock->now()->format('Y-m-d H:i:s'), 'days' => $days + 1, 'months' => GetGuestRegistrationsWithoutEventDate::KEEP_MONTHS],
+            ['now' => $this->clock->now()->format('Y-m-d H:i:s'), 'days' => $days + 1, 'named' => NotificationType::NamedAsTeammate->value, 'months' => GetGuestRegistrationsWithoutEventDate::KEEP_MONTHS],
         );
 
         return $ids;

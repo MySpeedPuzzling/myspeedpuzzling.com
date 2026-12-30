@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
+use SpeedPuzzling\Web\Query\GetNamedTeammates;
 use SpeedPuzzling\Web\Query\GetPersonsTeams;
 use SpeedPuzzling\Web\Query\GetRegistrationRounds;
 use SpeedPuzzling\Web\Results\RegistrationChangeWindow;
@@ -34,7 +35,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * "Your registration" of somebody registered with their account (docs/features/competitions-management/registration.md "Own
  * questions"): their place or wait, their rounds, their pair or team and what is to pay, the way to change or cancel it until
- * the event begins, their answers to the organiser's own questions and whom to write to. Always there, afterwards to read. Without an account the
+ * the event begins, their answers to the organiser's own questions and whom to write to. Who is not registered yet but was named as a
+ * teammate finds here by whom, and the way to register. Always there, afterwards to read. Without an account the
  * personal link is that page (GuestRegistrationLinkController).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
@@ -49,6 +51,7 @@ final class MyRegistrationController extends AbstractController
         private readonly GetCompetitionEvents $getCompetitionEvents,
         private readonly GetEventAttendance $getEventAttendance,
         private readonly GetPersonsTeams $getPersonsTeams,
+        private readonly GetNamedTeammates $getNamedTeammates,
         private readonly GetRegistrationRounds $getRegistrationRounds,
         private readonly ClockInterface $clock,
         private readonly IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
@@ -109,13 +112,16 @@ final class MyRegistrationController extends AbstractController
         $attendance = $this->getEventAttendance->forEvent($competition, $profile->playerId, true);
         $registration = $attendance->registration;
 
-        if ($registration === null || $registration->isFirstTime()) {
-            // Not registered, or no round of theirs yet
+        $namedBy = $competition->asksOwnRegistrationQuestions() ? $this->getNamedTeammates->whoNamed($competitionId, $profile->playerId) : [];
+        $isRegistered = $registration !== null && $registration->isFirstTime() === false;
+
+        if ($registration === null || ($isRegistered === false && $namedBy === [])) {
+            // Not registered, or no round of theirs yet - and nobody named them either
             return $this->redirect($competitionUrl . '#registration', $request->isMethod('POST') ? Response::HTTP_SEE_OTHER : Response::HTTP_FOUND);
         }
 
         // Without a question about them there is nothing to be refused
-        $answers = OwnRegistrationAnswers::of($competition, $registration, $typed, $shown, $errors);
+        $answers = $isRegistered ? OwnRegistrationAnswers::of($competition, $registration, $typed, $shown, $errors) : null;
 
         $rounds = $registration->choice->rounds ?? $this->getRegistrationRounds->ofCompetition($competitionId);
 
@@ -124,6 +130,8 @@ final class MyRegistrationController extends AbstractController
             'competition_url' => $competitionUrl,
             'attendance' => $attendance,
             'registration' => $registration,
+            'is_registered' => $isRegistered,
+            'named_by' => $namedBy,
             'change' => RegistrationChangeWindow::of($registration, $competition, $rounds, $this->clock->now()),
             'first_round' => array_first($rounds),
             'teams' => $this->getPersonsTeams->ofPlayer($competitionId, $profile->playerId),

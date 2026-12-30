@@ -52,12 +52,16 @@ something:
 - **Why this one:** reason not recorded. The lab said for it: friendly when it is big. Against it: the lines run together in
   small lists, and there are two signs for "private".
 - **Turned down:** the crossed eye (ours: our sign for hidden, clear when small).
+- **In a pair or team** ("Who's solving?") too since 30 December: no flag and no letter there, both would tell something about them.
 
 ### A player without a photo (`noph`, `cface`, 25 December, live)
 
 - **What:** the whole flag, everywhere; the first letter only where no country is known.
 - **Why this one:** ours: people know the flags from every list, so only the few other places change. **Turned down:** letter
   and flag (every list would change).
+- **One's own face too** since 30 December: the bars, the menu, Settings, line-ups and the pickers of players. The apps' own bars load the
+  flag as a picture (`public/img/flags`). In a picker a private player is the hat and glasses as everywhere; only a
+  name without an account is a grey figure.
 
 ### The Master sign keeps its star (`star2`, 25 December, live)
 
@@ -74,6 +78,8 @@ something:
 
 - **What:** a thin quiet line. **Why this one:** ours: the white part of a flag needs an end; the soft shadow had none and
   looked dirty when small.
+- **One rule draws it** since 30 December (`app.scss`): it finds every flag by itself. Before, a flag had to ask for it with a class, and
+  about every third did not (`FlagLineGuardTest`).
 
 ## Colours
 
@@ -290,7 +296,8 @@ something:
 - **Why this one:** Jan's pick on 27 December. The words answer the question with people, so there is nothing to work out. Before,
   one chose "Everybody" for a collection and its page then said "Public".
 - **Turned down:** Public / Chosen people / Private: shorter, but "private" does not say whether people you chose can see it.
-- **One order** (ours): from narrow to wide, Only me first, Everybody last. What is chosen beforehand did not change.
+- **One order**, his too: Everybody, Only people I choose, Only me, wherever it is chosen (a gallery's "Anyone with the link" stands
+  between). Until 30 December it was the other way round. What is chosen beforehand did not change (`WhoCanSeeItFormsTest`).
 - **Galleries** keep the two choices only they have, "On my profile" and "Anyone with the link"; "Chosen people" there became
   "Only people I choose". On the owner's gallery cards it reads "Shared with 3", as in the library: three lines in German and
   French became one or two, and the number says more. Without anybody "Shared with nobody yet", not the library's "Choose people…": there

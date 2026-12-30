@@ -75,6 +75,13 @@ Turbo, design work, lists, forms and everything else of the frontend: `frontend.
   `_question_window.html.twig` in a `.modal-dialog.modal-question`; in `modal-frame` its wrapper and the button that opens it both
   carry `data-modal-size="modal-question"` (the bar of ticked puzzles: `danger` or `asks` on the action).
 
+## A player's face, a flag, a level of difficulty
+
+- **A face** is `_player_avatar.html.twig`, in a script `playerFace()` / `playerFaceHtml()` (`assets/player_face.js`): photo, else flag, else
+  letter. A private player hidden from the viewer: `hidden: true`, and no name, code or country goes into it.
+- **A flag** is `<span class="fi fi-cz">`: its thin line comes by itself, never `shadow-custom` (`FlagLineGuardTest`).
+- **A level** in words is `_difficulty_level.html.twig`, a guessed one with `estimated: true`; on a picture `_difficulty_corner.html.twig`.
+
 ## Notices (DESIGN.md "The One Notice Rule")
 
 - **A box that stays on a page** is `templates/_notice.html.twig` (`problem`, `waiting`, `info`, `done`, `tip`), never `class="alert"`:

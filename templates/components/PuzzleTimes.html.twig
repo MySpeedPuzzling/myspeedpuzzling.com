@@ -304,6 +304,7 @@
 
     {# Everybody's times: on a phone after the chips of the page (_puzzle-page-head.scss) #}
     <div class="puzzle-everybody{{ list_leads ? ' puzzle-everybody--leads' }}">
+    {% if profile is not null and profile.activeMembership %}<span hidden data-remembered-list-target="state" data-state="{{ this.rememberedState|json_encode }}"></span>{% endif %}
     {# How many times, one "Filters" pill that opens them all, and the ones that are on (docs/design-system/filters.md): "My pairs
        only" is free for every signed-in player (pairs & teams, D7), the others are for members. A guest has none, and a few times
        need none. At the end of the row the relax solves: a short "6× relax mode" down to "Solved in relax mode" after the
@@ -312,6 +313,8 @@
     {% set few_times = this.hasFewTimes and this.filtersOn == 0 %}
     {% set times_pills = profile is null or few_times ? [] : this.filterPills %}
     {% set locked_filters = profile is not null and not is_member and not few_times and (this.availableCountries|length > 1 or this.times|length > 1) %}
+    {# Members can have the times of every puzzle open the way they left them. The switch goes with the sheet: none on a few times #}
+    {% set remember = is_member and times_pills is not empty ? this.remember : null %}
     {% set times_bar %}
         {% if locked_filters or times_pills is not empty %}
             {{ include('filters/_bar.html.twig', {
@@ -369,7 +372,16 @@
                         {{ include('filters/_part.html.twig', {key: pill.key, icon: pill.icon, label: pill.label|trans, switch: {id: 'times-only-' ~ pill.key, model: 'on(change)|' ~ times_models[pill.key], on: pill.isOn}}, with_context = false) }}
                     {% endif %}
                 {% endfor %}
+                {{ include('filters/_remember.html.twig', {
+                    id: 'puzzle-times-remember',
+                    remember: remember,
+                    hint: 'filters.remembered.hint_times'|trans,
+                    attributes: {'data-remembered-list-target': 'switch', 'data-action': 'change->remembered-list#remember'},
+                }, with_context = false) }}
             {% endset %}
+            {% if this.asLastTime and this.filtersOn > 0 and (this.times is not empty or this.unfinishedRows is not empty) %}
+                {{ include('filters/_opened_as_last_time.html.twig', with_context = false) }}
+            {% endif %}
             {{ include('filters/_sheet.html.twig', {
                 id: 'puzzle-times-filters',
                 parts: times_parts,
@@ -395,6 +407,7 @@
         }, with_context = false) }}
     {% endif %}
 
+    {{ include('filters/_remembered_rows.html.twig', {remember: remember, shapes: include('times/_rows_waiting.html.twig', with_context = false), always_said: true}, with_context = false) }}
     <div class="ls-list">
         {% if not everybody_leads %}{{ numbers_card }}{% endif %}
 
@@ -522,6 +535,7 @@
                     icon: 'time',
                     fits: 'people',
                     filters: filters_on,
+                    note: this.asLastTime ? 'filters.remembered.still_on'|trans({'%count%': filters_on}) : null,
                     clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'resetFilters'}},
                 }, with_context = false) }}
             </div>

@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetCoPuzzlers;
 use SpeedPuzzling\Web\Query\GetViewerLineUps;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\ViewerLineUpChoices;
+use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\LineUp;
 use SpeedPuzzling\Web\Value\LineUpKind;
 use SpeedPuzzling\Web\Value\LineUpMember;
@@ -72,7 +73,7 @@ final class ViewerLineUps implements ResetInterface
 
         foreach ($candidates as $playerId => $person) {
             if (isset($allowed[$playerId]) && $person->playerCode !== null) {
-                $people[] = LineUpMember::player($playerId, $person->playerCode, $person->label === '#' . $person->playerCode ? null : $person->label, $person->avatar);
+                $people[] = LineUpMember::player($playerId, $person->playerCode, $person->label === '#' . $person->playerCode ? null : $person->label, $person->avatar, $person->country);
             }
         }
 
@@ -202,7 +203,7 @@ final class ViewerLineUps implements ResetInterface
             $code = (string) $row['player_code'];
             $teams[$teamId]['members'][] = $row['player_hidden']
                 ? LineUpMember::masked($code)
-                : LineUpMember::player($row['player_id'], $code, $row['player_name'], $row['player_avatar']);
+                : LineUpMember::player($row['player_id'], $code, $row['player_name'], $row['player_avatar'], CountryCode::fromCode($row['player_country']));
         }
 
         $lineUps = [];

@@ -6,16 +6,19 @@ namespace SpeedPuzzling\Web\Tests\Component;
 
 use ReflectionClass;
 use ReflectionProperty;
+use SpeedPuzzling\Web\Component\Insights;
 use SpeedPuzzling\Web\Component\MarketplaceListing;
+use SpeedPuzzling\Web\Component\MspRatingLadder;
 use SpeedPuzzling\Web\Component\PlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Component\PuzzleSearch;
-use SpeedPuzzling\Web\Services\RequestedKeptRows;
+use SpeedPuzzling\Web\Component\PuzzleTimes;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LiveComponentBrowserRequests;
 use SpeedPuzzling\Web\Tests\PopularPuzzlesSeeding;
+use SpeedPuzzling\Web\Tests\RememberedFiltersRequests;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -26,14 +29,12 @@ use Symfony\UX\LiveComponent\Metadata\UrlMapping;
 /**
  * "Remember my filters" on the marketplace and in the puzzle database (docs/design-system/filters.md): nobody's own lists, so only for
  * whoever is signed in. One's results: RememberedResultsTest; the browser's part: RememberedListsScriptTest.
- *
- * @phpstan-type State array{chosen: string, private: null, opened: bool, typed: bool}
- * @phpstan-type Entry array{chosen: string, private: null, seen: array{newest: string, rows: int}, player: string}
  */
 final class RememberedListsTest extends WebTestCase
 {
     use LiveComponentBrowserRequests;
     use PopularPuzzlesSeeding;
+    use RememberedFiltersRequests;
 
     private const string VIEWER = PlayerFixture::PLAYER_WITH_STRIPE;
 
@@ -229,7 +230,7 @@ final class RememberedListsTest extends WebTestCase
     {
         $script = (string) file_get_contents(__DIR__ . '/../../assets/remembered_lists.js');
 
-        foreach (['results' => PlayerSolvedPuzzles::class, 'marketplace' => MarketplaceListing::class, 'puzzles' => PuzzleSearch::class] as $list => $component) {
+        foreach (['results' => PlayerSolvedPuzzles::class, 'marketplace' => MarketplaceListing::class, 'puzzles' => PuzzleSearch::class, 'times' => PuzzleTimes::class, 'rating' => MspRatingLadder::class, 'insights' => Insights::class] as $list => $component) {
             self::assertSame(1, preg_match('/^    ' . $list . ': \{\s+names: \[([^\]]+)\]/m', $script, $found), $list);
             $names = [];
 
@@ -265,16 +266,6 @@ final class RememberedListsTest extends WebTestCase
         return $this->list($name, $this->client->request('GET', self::LISTS[$name][0] . '?' . $query, server: self::header([json_decode($kept, true, flags: JSON_THROW_ON_ERROR)])));
     }
 
-    /**
-     * @param list<mixed> $lists
-     *
-     * @return array<string, string>
-     */
-    private static function header(array $lists): array
-    {
-        return ['HTTP_' . str_replace('-', '_', strtoupper(RequestedKeptRows::HEADER)) => rawurlencode(json_encode($lists, JSON_THROW_ON_ERROR))];
-    }
-
     private function list(string $name, Crawler $page): Crawler
     {
         self::assertResponseIsSuccessful();
@@ -282,35 +273,6 @@ final class RememberedListsTest extends WebTestCase
         self::assertCount(1, $list);
 
         return $list;
-    }
-
-    /**
-     * @return Entry
-     */
-    private function entry(string $chosen, string $player = self::VIEWER): array
-    {
-        return ['chosen' => $chosen, 'private' => null, 'seen' => ['newest' => '', 'rows' => 0], 'player' => $player];
-    }
-
-    /**
-     * @return State
-     */
-    private function state(Crawler $list): array
-    {
-        /** @var State $state */
-        $state = json_decode((string) $list->filter('[data-remembered-list-target="state"]')->attr('data-state'), true, flags: JSON_THROW_ON_ERROR);
-
-        return $state;
-    }
-
-    /**
-     * @return array<int|string, mixed>
-     */
-    private function said(Crawler $list): array
-    {
-        parse_str($this->state($list)['chosen'], $said);
-
-        return $said;
     }
 
     /**

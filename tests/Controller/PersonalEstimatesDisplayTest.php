@@ -50,7 +50,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         $page = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $page->filter('[data-testid="estimate-card"], [data-testid="estimate-card-locked"], [data-testid="estimate-sheet"], [data-testid="estimate-chip"]'));
+        self::assertCount(0, $page->filter('[data-testid="estimate-card"], [data-testid="estimate-card-locked"], [data-testid="estimate-sheet"], [data-testid="difficulty-level"]'));
         $this->assertNoEstimateStatement($browser, 'puzzle page of a guest');
     }
 
@@ -139,13 +139,13 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertCount(1, $card);
         self::assertStringContainsString('est-card--estimated', (string) $card->attr('class'));
         // Once on the page: in the line of facts, in place of "not enough data" - not on the card again
-        self::assertCount(0, $card->filter('[data-testid="estimate-chip"]'));
-        $chip = $page->filter('.puzzle-head-difficulty [data-testid="estimate-chip"]');
-        self::assertCount(1, $chip);
-        self::assertNotNull($chip->attr('data-estimated'));
-        self::assertStringContainsString('est-chip--estimated', (string) $chip->attr('class'));
-        self::assertStringEndsWith('?', trim($chip->filter('.est-chip__label')->text()));
-        self::assertStringContainsString('(estimated)', $chip->filter('.visually-hidden')->text());
+        self::assertCount(0, $card->filter('[data-testid="difficulty-level"]'));
+        $level = $page->filter('.puzzle-head-difficulty [data-testid="difficulty-level"]');
+        self::assertCount(1, $level);
+        self::assertNotNull($level->attr('data-estimated'));
+        // The coloured sign and the dark word as for a measured level, and a word that says it is a guess - once, for everybody
+        self::assertStringStartsWith('color: var(--diff-', (string) $level->filter('.diff-icon')->attr('style'));
+        self::assertMatchesRegularExpression('/^[\w ]+ \(estimated\)$/', trim($level->text()));
     }
 
     public function testAFreePlayerGetsTheLockOnThePuzzlePageAndTodaysRowsElsewhere(): void
@@ -195,15 +195,15 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
             $lines = $page->filter('[data-testid="estimate-line"]');
             self::assertGreaterThan(0, $lines->count(), "{$name}: estimate lines");
             $this->assertLinesAreWellFormed($lines, $name);
-            // The difficulty is said once, on the picture: the line keeps its chip for the sheet only
-            self::assertGreaterThan(0, $lines->filter('span[hidden] > [data-testid="estimate-chip"]')->count(), "{$name}: chips for the sheet");
-            self::assertCount(0, $lines->filter('.est-line > [data-testid="estimate-chip"]'), "{$name}: no chip to see");
+            // The difficulty is said once, on the picture: the line keeps its level for the sheet only
+            self::assertGreaterThan(0, $lines->filter('span[hidden] > [data-testid="difficulty-level"]')->count(), "{$name}: levels for the sheet");
+            self::assertCount(0, $lines->filter('.est-line > [data-testid="difficulty-level"]'), "{$name}: no level to see");
             $lines->each(static function (Crawler $line) use ($name): void {
-                $chip = $line->filter('[data-testid="estimate-chip"]');
+                $level = $line->filter('[data-testid="difficulty-level"]');
 
-                if ($chip->count() > 0) {
+                if ($level->count() > 0) {
                     $corner = $line->closest('[data-puzzle-id], .offer-card')?->filter('[data-testid="difficulty-corner"]');
-                    self::assertSame($chip->filter('.visually-hidden')->text(), $corner?->attr('title'), "{$name}: the picture says the same");
+                    self::assertSame(trim($level->text()), $corner?->attr('title'), "{$name}: the picture says the same");
                 }
             });
             self::assertCount(1, $page->filter('[data-testid="estimate-sheet"]'), "{$name}: one sheet");
@@ -230,7 +230,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertGreaterThan(0, $card->filter(self::A_PREDICTION)->count());
         self::assertStringContainsString('est-card--estimated', (string) $card->attr('class'));
         self::assertStringStartsWith('Your pace and the picture of the box', (string) $card->filter('[data-testid="estimate-card-more"]')->attr('data-estimate-sheet-basis-value'));
-        self::assertCount(1, $page->filter('.puzzle-head-difficulty [data-testid="estimate-chip"][data-estimated]'));
+        self::assertCount(1, $page->filter('.puzzle-head-difficulty [data-testid="difficulty-level"][data-estimated]'));
         $gateReads = array_filter($this->executedSql($browser), static fn (string $sql): bool => str_contains($sql, 'image_estimate_evaluation'));
         self::assertCount(1, $gateReads, 'the gate record, once per request');
 
@@ -398,7 +398,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
             self::assertNotSame('', (string) $line->attr('data-estimate-sheet-time-value'));
             self::assertNotSame('', (string) $line->attr('data-estimate-sheet-basis-value'));
 
-            if ($line->filter('[data-testid="estimate-chip"][data-estimated]')->count() > 0) {
+            if ($line->filter('[data-testid="difficulty-level"][data-estimated]')->count() > 0) {
                 self::assertStringContainsString('(estimated)', $line->text(), "{$name}: an estimated tier says so");
             }
         });

@@ -645,7 +645,14 @@ td.rank {
     display: none;
 }
 
-// A flag: a thin quiet line, so the white of Japan's or Poland's ends somewhere
+// Every flag: a thin quiet line, so the white of Japan's or Poland's ends somewhere. No class is needed for it and the rule has
+// no weight: a flag with an edge of its own keeps that (a face, the small one on a photo's corner). tests/FlagLineGuardTest.php.
+// The pages of online events, the Results desk and the participants sheet stay as they are until 28 February 2027 (docs/TODO.md)
+:where(body:not(.links-as-before) .fi[class*=' fi-']:not(#{$focus-kept}, [data-controller~='results-desk'] *)) {
+    box-shadow: $ring-flag;
+}
+
+// The same from before that rule. Only the pages it leaves out still need the class
 .shadow-custom {
     box-shadow: $ring-flag;
 
@@ -1157,18 +1164,6 @@ td.rank {
 
     @include media-breakpoint-up(sm) {
         margin-bottom: -35px;
-    }
-}
-
-button[data-submit-prevention-target] {
-    .spinner-border {
-        display: none;
-    }
-
-    &.is-loading {
-        .spinner-border {
-            display: inline-block;
-        }
     }
 }
 

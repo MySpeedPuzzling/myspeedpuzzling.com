@@ -1,4 +1,4 @@
-// Which division of a league is shown, on our own page only (templates/league/_divisions.html.twig; the embed keeps its names
+// Which division or side of a league is shown, on our own page only (templates/league/_choice_button.html.twig; the embed keeps its names
 // in lines, _league.scss): the shared switch, or a button with the shared list and an arrow on each side.
 
 .lg-choice {
@@ -95,6 +95,6 @@
     }
 }
 
-.lg-parts > .seg-switch + .lg-parts-list {
+.lg-parts > :is(.seg-switch, .lg-choice-row) + .lg-parts-list {
     margin-top: .625rem;
 }

@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\Insights\InsightsCache;
 use SpeedPuzzling\Web\Services\Insights\InsightsChartsFactory;
 use SpeedPuzzling\Web\Services\Insights\InsightsCriteria;
 use SpeedPuzzling\Web\Services\Insights\InsightsPageLoader;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\FilterPill;
@@ -26,6 +27,7 @@ use SpeedPuzzling\Web\Value\InsightsPuzzlePersonality;
 use SpeedPuzzling\Web\Value\InsightsResultsFilter;
 use SpeedPuzzling\Web\Value\InsightsSkillGroup;
 use SpeedPuzzling\Web\Value\InsightsTimeOfDay;
+use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Model\Chart;
@@ -55,6 +57,9 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
 final class Insights
 {
     use DefaultActionTrait;
+    use RemembersFilters;
+
+    private const string REMEMBERED_AS = 'insights';
 
     public const string WHEN_PAST_YEAR_PREFIX = 'year-';
 
@@ -156,6 +161,7 @@ final class Insights
         private readonly InsightsChartsFactory $insightsChartsFactory,
         private readonly ClockInterface $clock,
         private readonly TranslatorInterface $translator,
+        private readonly RequestedKeptRows $requestedKeptRows,
     ) {
         $this->criteria = InsightsCriteria::fromUserInput([], false);
     }
@@ -163,6 +169,10 @@ final class Insights
     #[PostMount]
     public function initialize(): void
     {
+        $kept = $this->requestedKeptRows->of(self::REMEMBERED_AS);
+        // Back: the line about last time stood there
+        $this->openedList = $kept?->asLastTime === true ? $kept->list : '';
+        $this->fromTheRequest = $this->requestedKeptRows->remembered(self::REMEMBERED_AS);
         $this->load();
     }
 
@@ -547,6 +557,7 @@ final class Insights
         $timezone = InsightsPageLoader::zone($profile->timezone) !== null ? $profile->timezone : null;
         $predictionsAllowed = $profile->timePredictionsOptedOut === false;
 
+        $isFromLastTime = $this->takeFiltersFromLastTime();
         $this->applyWhen();
 
         // "Custom dates" picked and no day chosen yet: the criteria read an empty range as the default period, so the
@@ -557,7 +568,14 @@ final class Insights
             && ($this->to ?? '') === '';
 
         $this->criteria = InsightsCriteria::fromUserInput($this->query(), $this->isMember, $timezone !== null);
+
+        // Kept while they were a member: they asked for nothing now, so there is nothing to tell them
+        if ($isFromLastTime) {
+            $this->criteria = InsightsCriteria::fromUserInput($this->criteria->toQueryParameters(), $this->isMember, $timezone !== null);
+        }
+
         $this->reflect();
+        $this->sayWhetherItIsAsLastTime();
 
         if ($pickingDates) {
             $this->period = InsightsPeriod::Custom->value;
@@ -623,6 +641,73 @@ final class Insights
         if ($missing !== []) {
             $this->puzzles += $this->getInsightsPuzzles->byIds($missing);
         }
+    }
+
+    /**
+     * For Back (assets/kept_rows.js): the line about last time where it stood. The filters are in the address
+     */
+    public function getKeptRows(): null|string
+    {
+        return $this->isAsLastTime() ? new KeptRows($this->listNow(), 0, asLastTime: true)->attribute(self::REMEMBERED_AS) : null;
+    }
+
+    private function takeFiltersFromLastTime(): bool
+    {
+        $kept = $this->takeWhatWasRemembered();
+
+        if ($kept === null) {
+            return false;
+        }
+
+        // The browser sends the period the select shows: that is no pick of theirs now
+        $this->when = '';
+        $this->period = $kept->textOrNull('period');
+        $this->year = $kept->textOrNull('year');
+        $this->from = $kept->textOrNull('from');
+        $this->to = $kept->textOrNull('to');
+        $this->pieces = $kept->textOrNull('pieces');
+        $this->results = $kept->textOrNull('results');
+        $this->brands = $kept->texts('brands');
+        $this->difficulty = $kept->texts('difficulty');
+        $this->events = $kept->textOrNull('events');
+        $this->unboxed = $kept->textOrNull('unboxed');
+        $this->shelf = $kept->textOrNull('shelf');
+        $this->weekdays = $kept->texts('weekdays');
+        $this->personality = $kept->texts('personality');
+        $this->traits = $kept->texts('traits');
+        $this->timeOfDay = $kept->texts('timeOfDay');
+
+        return true;
+    }
+
+    private function rememberedAs(): string
+    {
+        return self::REMEMBERED_AS;
+    }
+
+    private function rememberedFor(): null|string
+    {
+        return $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+    }
+
+    private function listNow(): string
+    {
+        return md5(serialize($this->filtersToRemember()));
+    }
+
+    private function isSearched(): bool
+    {
+        return false;
+    }
+
+    /**
+     * The period too: numbers of last year are not the ones of the last three months
+     *
+     * @return array<string, mixed>
+     */
+    private function filtersToRemember(): array
+    {
+        return $this->criteria->toQueryParameters();
     }
 
     /**

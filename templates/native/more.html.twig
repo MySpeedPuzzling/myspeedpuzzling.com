@@ -54,7 +54,7 @@
                     player_id: profile.playerId,
                     name: player_display_name(profile.playerName, profile.code),
                     avatar: profile.avatar,
-                    country_code: null,
+                    country_code: profile.avatar is null and profile.countryCode ? profile.countryCode.name : null,
                 }) }}
                 <span class="native-menu-me-text">
                     <span class="native-menu-me-name">{{ player_display_name(profile.playerName, profile.code) }}</span>

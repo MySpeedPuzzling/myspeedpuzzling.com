@@ -22,7 +22,7 @@
         <section class="ns-section">
             <div class="ns-group">
                 <a class="ns-row ns-row-open settings-me" href="{{ path('edit_profile') }}" data-testid="settings-profile">
-                    {{ include('_player_avatar.html.twig', {player_id: player.playerId, name: player_display_name(player.playerName, player.code), avatar: player.avatar, country_code: null, size: 'xl'}, with_context = false) }}
+                    {{ include('_player_avatar.html.twig', {player_id: player.playerId, name: player_display_name(player.playerName, player.code), avatar: player.avatar, country_code: player.avatar is null and player.countryCode ? player.countryCode.name : null, size: 'xl'}, with_context = false) }}
                     <span class="ns-row-main">
                         <span class="settings-me-name">{{ player_display_name(player.playerName, player.code) }}</span>
                         {% if place %}<span class="ns-row-help">{{ place }}</span>{% endif %}

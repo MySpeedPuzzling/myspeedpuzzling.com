@@ -1,0 +1,44 @@
+{# Whoever named the reader as a teammate, and "This is not me" (registration.md "Named as a teammate") - one notice, however many they are.
+   Variables: competition_id, named_by (list of NamedTeammate, not empty), is_registered, can_register, focus (back from "This is not me" about somebody else) #}
+{% set askers = {} %}
+{% for named in named_by %}
+    {% set askers = askers|merge({(named.askerParticipantId): (askers[named.askerParticipantId] ?? [])|merge([named])}) %}
+{% endfor %}
+{% set forms = {} %}
+{% for id, theirs in askers %}
+    {% set form %}
+        <form method="post" action="{{ path('decline_being_named', {competitionId: competition_id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DeclineBeingNamedController::CSRF_PREFIX') ~ competition_id) }}">
+            <input type="hidden" name="participant" value="{{ id }}">
+            <button type="submit" class="btn btn-outline-secondary" aria-label="{{ 'round_registration.named.not_me_of'|trans({'%name%': theirs|first.askerName}) }}" data-not-me>{{ 'round_registration.named.not_me'|trans }}</button>
+        </form>
+    {% endset %}
+    {% set forms = forms|merge({(id): form}) %}
+{% endfor %}
+{% set one = askers|length == 1 %}
+<div class="mb-3" data-named-as-teammate="{{ askers|length }}"{{ focus|default(false) ? ' tabindex="-1" autofocus' }}>
+    {% embed '_notice.html.twig' with {
+        icon: 'team',
+        title: one ? 'round_registration.named.told'|trans({'%name%': named_by|first.askerName}) : 'round_registration.named.several'|trans({'%count%': askers|length}),
+        heading: 2,
+        askers: askers,
+        forms: forms,
+        one: one,
+        must_register: not is_registered and can_register,
+    } only %}
+        {% block body %}
+            {% if one %}
+                <p class="fw-semibold">{{ askers|first|map(named => round_name(named.roundName, named.generatedRoundName))|join(', ') }}</p>
+            {% else %}
+                <ul class="list-unstyled my-2 ps-0">
+                    {% for id, theirs in askers %}
+                        <li class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-1"><span><strong>{{ theirs|first.askerName }}</strong> · {{ theirs|map(named => round_name(named.roundName, named.generatedRoundName))|join(', ') }}</span>{{ forms[id] }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <p>{{ 'round_registration.named.only_organisers'|trans }}{% if must_register %} {{ 'round_registration.named.register'|trans }}{% endif %}</p>
+            <p>{{ 'round_registration.named.not_me_help'|trans }}</p>
+        {% endblock %}
+        {% block actions %}{% if one %}{{ forms|first }}{% endif %}{% endblock %}
+    {% endembed %}
+</div>

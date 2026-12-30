@@ -94,6 +94,15 @@ final class FieldMarkTest extends KernelTestCase
         self::assertSame('You can leave anything empty', $allOptional->filter('.field-legend')->text());
         self::assertCount(0, $allOptional->filter('.field-star, .field-optional'));
 
+        // A choice that starts with an answer asks for nothing, and its answers are no fields of their own
+        $answered = $this->render($this->builder()
+            ->add('kind', ChoiceType::class, ['choices' => ['One' => 'one', 'Two' => 'two'], 'expanded' => true, 'field_mark' => FieldMark::None])
+            ->add('one', TextType::class, ['required' => false])
+            ->add('two', TextType::class, ['required' => false])
+            ->getForm());
+        self::assertSame('You can leave anything empty', $answered->filter('.field-legend')->text());
+        self::assertCount(0, $answered->filter('.field-star, .field-optional'));
+
         $single = $this->render($this->builder()->add('one', TextType::class, ['required' => false])->getForm());
         self::assertCount(0, $single->filter('.field-legend, .field-optional'));
     }

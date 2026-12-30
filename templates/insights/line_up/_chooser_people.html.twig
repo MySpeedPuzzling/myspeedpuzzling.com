@@ -74,11 +74,7 @@
                             <label class="lu-row lu-row--check">
                                 <input class="form-check-input lu-people__check" type="checkbox" value="{{ person.code|trim('#', 'left') }}" data-label="{{ person.label }}" data-action="line-up-people#changed" data-line-up-people-target="check">
                                 <span class="lu-avatars" aria-hidden="true">
-                                    {%- if person.avatar is not null -%}
-                                        <img class="lu-avatar" src="{{ person.avatar|thumbnail('puzzle_small') }}" alt="" width="24" height="24" loading="lazy">
-                                    {%- else -%}
-                                        <span class="lu-avatar lu-avatar--player lu-avatar--c{{ loop.index0 % 4 }}">{{ person.initial }}</span>
-                                    {%- endif -%}
+                                    {{- include('insights/line_up/_face.html.twig', {member: person}, with_context = false) -}}
                                 </span>
                                 <span class="lu-row__body"><span class="lu-row__name">{{ person.label }}</span></span>
                             </label>

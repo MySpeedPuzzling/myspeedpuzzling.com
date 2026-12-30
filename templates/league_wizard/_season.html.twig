@@ -41,7 +41,7 @@
             {% if place.dayChanges %}
                 {% set place_name = place.name|trim %}
                 <fieldset class="lw-days" data-controller="datepicker" data-league-wizard-changing-days="{{ index }}">
-                    <legend class="lw-days-title">{{ 'league_wizard.places.changing_days_title'|trans({'%place%': place_name is not empty ? place_name : 'league_wizard.places.changing_place'|trans}) }}</legend>
+                    {{ include('form/_label.html.twig', {words: 'league_wizard.places.changing_days_title'|trans({'%place%': place_name is not empty ? place_name : 'league_wizard.places.changing_place'|trans}), tag: 'legend'}, with_context = false) }}
                     <p class="form-text mt-0 mb-2">{{ 'league_wizard.places.changing_days_help'|trans }}</p>
                     <div class="lw-days-grid">
                         {% for week in calendar|filter(week => week.week is not null) %}

@@ -3,7 +3,7 @@
 One look for every field, picked by Jan on 2026-12-23. The boxes, edges, errors and ticks reach the whole site through
 `assets/styles/_variables.scss` ("Forms"), `components/_field.scss` and `_tom-select.scss`. Names, stars, switches and the end of
 a form come from `templates/form/` and are switched on form by form. Organisers' forms have them too, except displays, the online
-settings of a season, the league wizard and the participants' import: those keep their " * Required" until their turn.
+settings of a season and the participants' import: those keep their " * Required" until their turn.
 
 The rule in short is in [`DESIGN.md`](../../DESIGN.md#components). A hint stands only where people really go wrong; the error takes its place
 and says what to do. Rare fields fold behind "More details".
@@ -62,13 +62,13 @@ the star stands at what is visible (a round's puzzle in "An online evening": the
 | `form/_help.html.twig`, `form/_error.html.twig` | the sentence below; the field points at its id with `aria-describedby`. What a refused field says stands in `validators.*.yml` (`FormErrorWordsGuardTest`) |
 | `form/_choice.html.twig` | a switch (`kind: 'switch'`), a tick or a circle (`kind: 'circle'`: one answer of several, together in a `<fieldset>` named by its question, a `<legend>` as a rule), the control left, the whole line is the target. The apps get their own switch. Its knob slides, the middle of the first line of words is its middle |
 | `form/_fill_in.html.twig` | "* Please fill in": `show: 'mixed'` |
-| `form/_section.html.twig` | fields that belong together (`{% embed %}`; `title_id` for aria-labelledby): a thin line between groups on a phone and in a window, the white card on a computer |
+| `form/_section.html.twig` | fields that belong together (`{% embed %}`; `title_id` for aria-labelledby, `mark` = the `field_mark` of a question the heading itself asks, so it gets the star): a thin line between groups on a phone and in a window, the white card on a computer |
 | `form/_player_or_name.html.twig` | "a player code or a name" (lend, borrow, pass on, reserve, sell): the box, below it the player's favourites and the people of their conversations |
 | `form/_end.html.twig` | the end of the form |
 
 Three shared parts also stand on pages without our fields: `puzzle/_code_inputs.html.twig` (barcodes, brand codes) and
 `puzzle/_names_editor.html.twig` (moderators) look like the rest of the form when the page gives them a `mark`, and
-`event_wizard/_puzzle_search.html.twig` ("Find the puzzle", the league wizard) with `own: true`.
+`event_wizard/_puzzle_search.html.twig` ("Find the puzzle") with `own: true`: both wizards give it.
 
 Several short fields in one row (a round: who competes, start, limit, team size): their errors stand together right under the row,
 before any message, and each field points at its own with `aria-describedby`.
@@ -78,7 +78,8 @@ and its answers. A list of rows: every wrong row says what is missing in it, als
 
 A field stands in `<div class="field">`. What belongs to a switch: `<div class="field-inside">` right after it; to one answer of
 several: `field-inside field-inside--chosen` right after its circle, shown while it is chosen (no script). A text to copy:
-`form-control field-readonly` and `readonly`; one of several lines (`<textarea>`) also `is-whole-text`, as tall as its words. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`).
+`form-control field-readonly` and `readonly`; one of several lines (`<textarea>`) also `is-whole-text`, as tall as its words. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`, which also looks
+that every step of the two wizards has them).
 
 A switch that gives a result a pill (1st try, Unboxed) shows that pill before its words: `result_pill: 'first_try'` in `form_row`,
 `pill` in `form/_choice.html.twig`. It is the shared `_result_pill.html.twig` in full colour, on or off alike, and a part of the label:
@@ -236,7 +237,7 @@ The scripts hold on to more than names and ids, so look here before something mo
 | `.field-group` blocks with `data-puzzle-add-form-target` | `puzzle-add-form` hides them with `d-none` per mode. The own fields stand right before `commonSection`: a sibling rule hides them |
 | the label of the day | the same script toggles its class `required`: star in Speed, "optional" in Relax (`FieldMark::Changes`) |
 | the words of "Time" | `unfinished-result` writes them with `textContent` and toggles `required` on them, so its target is a span inside the name (`script_words` of `form/_label`); the star stands beside it |
-| the Save button | `submit-prevention` writes "not saved" and "still saving" right before it: a full row of `.form-end` |
+| the Save button | `submit-prevention` turns its ring and writes "not saved" and "still saving" right before it: a full row of `.form-end`; how far the photos are stands in `.save-progress` above |
 | `.file-drop-area`, `.file-drop-input` | upload state after it, "cannot be read" before it |
 
 A question that belongs to one field ("Did you mean Ravensburger?") is plain words right under it, the answers underlined and 44 px

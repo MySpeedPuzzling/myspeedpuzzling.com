@@ -20,6 +20,9 @@ final class RegistrationAnswersCoverageTest extends TestCase
     private const array ALLOWED = [
         'src/Entity/CompetitionRegistrationAnswer.php' => 'the answer itself',
         'src/Entity/CompetitionRegistrationNamedPuzzler.php' => 'somebody named in it',
+        'src/Repository/CompetitionRegistrationNamedPuzzlerRepository.php' => 'the names of one account in the answers of one other, to take the account off them',
+        'src/Repository/NotificationRepository.php' => 'whether a name still stands: an unread "named you as a teammate" goes with it',
+        'src/Query/GetNamedTeammates.php' => 'tells whoever is named by whom, as far as they may know it: nothing else of the answer',
         'src/Entity/CompetitionParticipant.php' => 'the person\'s answers: given, taken back, taken along, forgotten',
         'src/Entity/GuestRegistration.php' => 'wait there for the confirmation',
         'src/Value/RegistrationAnswers.php' => 'what a form sent',

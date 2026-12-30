@@ -377,11 +377,10 @@
                         {% if is_member %}
                             <span class="puzzle-head-fact puzzle-head-difficulty">
                                 {% if puzzle_difficulty is not null and puzzle_difficulty.difficultyScore is not null %}
-                                    <svg class="diff-icon" width="18" height="18" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#{{ puzzle_difficulty.difficultyTier.icon }}"/></svg>
-                                    <span>{{ puzzle_difficulty.difficultyTier.translationKey|trans }}</span>
+                                    {{ include('_difficulty_level.html.twig', {tier: puzzle_difficulty.difficultyTier, in_line: true}, with_context = false) }}
                                 {% elseif estimates|default(null) is not null and estimates.of(puzzle.puzzleId) is not null and estimates.of(puzzle.puzzleId).tier is not null and estimates.of(puzzle.puzzleId).tierEstimated %}
                                     {# Not rated yet, but estimated - from its first solves or its picture (docs/features/insights/estimates.md) #}
-                                    {{ include('insights/estimate/_chip.html.twig', {estimate: estimates.of(puzzle.puzzleId)}, with_context = false) }}
+                                    {{ include('_difficulty_level.html.twig', {tier: estimates.of(puzzle.puzzleId).tier, estimated: true, in_line: true}, with_context = false) }}
                                 {% else %}
                                     <svg class="diff-icon" width="18" height="18" style="color: var(--diff-unknown)" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#diff-unknown"/></svg>
                                     <span class="text-muted">{{ 'puzzle_intelligence.difficulty.not_enough_data'|trans }}</span>
@@ -616,7 +615,11 @@
 
         <div class="puzzle-main">
             {# One switch for your time on it (docs/features/insights/estimates.md) and for everybody's times #}
+            {# Members can have the times open the way they left them (docs/design-system/filters.md "Remember my filters") #}
+            {% set remembers = logged_user.profile is not null and logged_user.profile.activeMembership %}
+            {% if remembers %}<div data-controller="remembered-list">{% endif %}
             <twig:PuzzleTimes puzzleId="{{ puzzle.puzzleId }}" piecesCount="{{ puzzle.piecesCount }}" :estimateCard="estimate_card|default(null)" />
+            {% if remembers %}</div>{% endif %}
         </div>
         {#- "Tips and questions" (docs/features/home-feed/phase-5-puzzle-qa.md "Placement"): after the leaderboard in the
             DOM; from 992 px placed by its own grid lines under the aside, beside the leaderboard (.puzzle-layout.has-qa) -#}

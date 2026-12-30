@@ -6,7 +6,7 @@ import { createRequire, registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const { page, fresh, switch: twoShort } = JSON.parse(readFileSync(0, 'utf8'));
+const { page, fresh, switch: twoShort, sides } = JSON.parse(readFileSync(0, 'utf8'));
 const { JSDOM } = createRequire(import.meta.url)('jsdom');
 const dom = new JSDOM('<!DOCTYPE html><html lang="en"><body></body></html>', { url: 'https://msp.test/en/leagues/made-up', pretendToBeVisual: true });
 const { document } = dom.window;
@@ -113,6 +113,19 @@ facts.afterTheSwap = state();
 await show(twoShort);
 press('[data-league-choice="2"]');
 facts.switch = state();
+
+// The sides of a league: each choice brings the part anew, the keyboard stays at the list's button or at the arrow
+facts.sides = [];
+await show(sides[0]);
+for (const [pressed, answered] of [['[data-league-part-step="1"]', 1], ['[data-league-part-step="1"]', 2], ['.action-list [data-league-part-link]', 0]]) {
+    const table = application.getControllerForElementAndIdentifier(document.getElementById('root'), 'league-table');
+    document.querySelector(pressed).focus();
+    table.partComing({ detail: { newFrame: null } });
+    document.getElementById('standing-table').innerHTML = sides[answered];
+    table.partShown();
+    const at = document.activeElement;
+    facts.sides.push([dom.window.location.search, 'leaguePartButton' in at.dataset ? 'button' : `arrow ${at.dataset.leaguePartStep}`]);
+}
 
 process.stdout.write(JSON.stringify(facts));
 process.exit(0);

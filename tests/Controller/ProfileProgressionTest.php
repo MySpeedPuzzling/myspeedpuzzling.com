@@ -169,8 +169,9 @@ final class ProfileProgressionTest extends WebTestCase
         $ring = $box->filter('.xp-avatar-ring.xp-avatar-ring-nav');
         self::assertCount(1, $ring);
         self::assertNotSame('--xp-progress: 1', $ring->attr('style'), 'The ring shows progress, not an always-full circle');
-        // No photo: the initial on the player's tint, like in the leaderboard rows
-        self::assertSame('A', trim($ring->filter('.lb-avatar-initial')->text()));
+        // No photo: the country's flag inside the ring, like in the leaderboard rows
+        self::assertCount(1, $ring->filter('.lb-avatar > .lb-avatar-flag.fi-cz'));
+        self::assertCount(0, $ring->filter('.lb-avatar-initial'));
         self::assertCount(0, $crawler->filter('.navbar-tool .ci-user'));
 
         // The level rides on the viewer's own profile row: the only statement reading xp_total is that row

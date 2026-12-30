@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { hasRing, hideRing, showRing } from '../button_ring.js';
 import { compressImage, shouldCompress, smallerOrOriginal } from '../image_compression.js';
 import { PhotoUpload, reportPhotoUpload } from '../photo_upload.js';
 import { photoMetadataOf, readPhotoMetadata, rememberPhotoMetadata } from '../photo_metadata.js';
@@ -11,6 +12,7 @@ import {
     probePhoto,
     saveFailureKind,
 } from '../photo_readability.js';
+import { announce } from '../live_region.js';
 import { addNoticeActions, createNotice } from '../notice.js';
 import { moveIntoSight } from '../first_wrong_field.js';
 import { scrollBehavior } from '../reduced_motion.js';
@@ -25,7 +27,8 @@ import { onlySetAside } from '../form_set_aside.js';
  *
  * - picked → shrunk (2000 px, JPEG 0.85 - assets/image_compression.js) → uploaded straight to object storage, with a
  *   status line under the photo (progress, slow connection, waiting for the connection, uploaded, goes with the form)
- * - Save while a photo is still uploading waits for it, with the progress on the button
+ * - Save while a photo is still uploading waits for it: a ring turns in the button (button_ring.js), the line above it says how
+ *   far the photos are
  * - a photo whose upload could not work is sent with the form, as before
  * - what a shrunk (or edited) photo's EXIF said is read before the canvas drops it (assets/photo_metadata.js) and goes
  *   with the upload's start and as `photo_metadata[<field>]` with the form (docs/features/upload-image-metadata.md)
@@ -41,11 +44,11 @@ import { onlySetAside } from '../form_set_aside.js';
  *   (EmptyPhotoParts) - the note next to the field is gone with the form
  */
 export default class extends Controller {
-    static targets = ["submit", "label", "waitIcon"];
+    static targets = ["submit", "progress", "waitIcon"];
     static values = {
         isSubmitting: Boolean,
         compressImages: { type: Boolean, default: false },
-        compressingText: { type: String, default: 'Compressing images...' },
+        // Only for a screen reader: the button keeps its word
         savingText: { type: String, default: 'Saving...' },
         // PhotoUploadLimits: above them PHP drops the whole request and everything typed into the form is lost
         maxPhotoBytes: { type: Number, default: 0 },
@@ -81,12 +84,13 @@ export default class extends Controller {
         this.isSubmittingValue = false;
         // Kept from before when the form was only set aside (form_set_aside.js)
         this.processedFiles ??= new WeakSet();
-        this.originalLabelHtml = null;
         // input → {file, upload} of the photo it holds (background uploads)
         this.uploads ??= new Map();
         this.disabledInputs = new Set();
         this.prepared = false;
         this.autoRetried = false;
+        // The kind of line a screen reader heard last (showProgress)
+        this.progressSaid = null;
         this.sending = null;
         // Photos taken out because the phone could not read them - told with every save report from then on
         this.photosDropped = 0;
@@ -392,7 +396,7 @@ export default class extends Controller {
 
     /**
      * The photo row of the form (up to 5 photos, docs/features/result-photos.md) uploads its photos itself: Save waits
-     * for them like for its own (`pending`), and their bytes count in the progress on the button (`all`). Nothing
+     * for them like for its own (`pending`), and their bytes count in the line above the button (`all`). Nothing
      * without the row - and nothing when asking fails
      */
     resultPhotoUploads() {
@@ -815,7 +819,7 @@ export default class extends Controller {
         if (lost && !discarded && !this.autoRetried && this.sending && this.sending.inForm === 0 && (error || [0, 502, 503, 504].includes(status))) {
             this.autoRetried = true;
             this.sending.retried = true;
-            this.showLabel(this.retryingTextValue);
+            this.showProgress(this.retryingTextValue);
 
             window.setTimeout(() => {
                 if (!this.element.isConnected) {
@@ -1060,7 +1064,7 @@ export default class extends Controller {
         this.disableSubmitButton();
 
         if (!retry) {
-            this.showSavingState();
+            this.photosAreThere();
         }
 
         window.clearTimeout(this.stillSavingTimer);
@@ -1069,7 +1073,6 @@ export default class extends Controller {
 
     async prepare(filesToCompress, uploads) {
         if (filesToCompress.length > 0) {
-            this.showCompressingState();
             await this.compressAllFiles(filesToCompress);
         }
 
@@ -1096,7 +1099,7 @@ export default class extends Controller {
 
         // What still goes with the form as a file (an upload that gave up included): can the browser read it? A photo
         // it cannot read is taken out with a note and the save goes on - never rejects, bounded by the probe's timeout
-        this.showSavingState();
+        this.photosAreThere();
         await this.dropUnreadablePhotos('save');
     }
 
@@ -1119,7 +1122,7 @@ export default class extends Controller {
         }
 
         const percent = total > 0 ? Math.min(99, Math.floor((loaded / total) * 100)) : 0;
-        this.showLabel(this.uploadingTextValue.replace('%percent%', String(percent)));
+        this.showProgress(this.uploadingTextValue.replace('%percent%', String(percent)), this.uploadingTextValue);
     }
 
     /**
@@ -1208,7 +1211,7 @@ export default class extends Controller {
         this.removeStillSaving();
         this.enableFileInputs();
         this.enableSubmitButton();
-        this.restoreLabel();
+        this.showProgress('');
     }
 
     findFilesToCompress(fileInputs) {
@@ -1251,35 +1254,44 @@ export default class extends Controller {
 
     disableSubmitButton() {
         this.submitTarget.setAttribute('disabled', 'disabled');
-        this.submitTarget.classList.add('is-loading');
+
+        // Asked for again on the way of one save: the ring turns on
+        if (!hasRing(this.submitTarget)) {
+            showRing(this.submitTarget, { onDrawn: () => this.progressSaid === null && announce(this.savingTextValue) });
+        }
     }
 
     enableSubmitButton() {
         this.submitTarget.removeAttribute('disabled');
-        this.submitTarget.classList.remove('is-loading');
+        hideRing(this.submitTarget);
     }
 
-    showLabel(text) {
-        if (this.hasLabelTarget) {
-            if (this.originalLabelHtml === null) {
-                this.originalLabelHtml = this.labelTarget.innerHTML;
-            }
-            this.labelTarget.textContent = text;
+    /** Nothing left to count: only the ring goes on */
+    photosAreThere() {
+        if (this.progressSaid !== null) {
+            announce(this.savingTextValue);
         }
+
+        this.showProgress('');
     }
 
-    showCompressingState() {
-        this.showLabel(this.compressingTextValue);
-    }
+    /**
+     * What the ring in the button cannot say: how far the photos are, and that a lost save goes out once more. The line above
+     * Save keeps its room while it is empty (_result-form.scss), so nothing moves under the finger.
+     *
+     * @param {string} text empty = nothing to say
+     * @param {string} kind said to a screen reader once per kind, not at every percent
+     */
+    showProgress(text, kind = text) {
+        if (this.hasProgressTarget) {
+            this.progressTarget.textContent = text;
+        }
 
-    showSavingState() {
-        this.showLabel(this.savingTextValue);
-    }
-
-    restoreLabel() {
-        if (this.hasLabelTarget && this.originalLabelHtml !== null) {
-            this.labelTarget.innerHTML = this.originalLabelHtml;
-            this.originalLabelHtml = null;
+        if (text === '') {
+            this.progressSaid = null;
+        } else if (this.progressSaid !== kind) {
+            this.progressSaid = kind;
+            announce(text);
         }
     }
 }

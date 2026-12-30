@@ -74,8 +74,9 @@ script of its own (`showRing(button)`, `hideRing(button)`; `atMost` where nobody
 - A screen reader hears "Loading" once, or what `data-working-words` on the button says ("Signing in…"). With less motion the ring turns all
   the same: it is the only sign that something is still happening.
 - In the apps also a button that opens a file or a page in the phone's browser, and Share, for 3 s: the app does not say when it is done.
-- **Without it:** what shows by itself that it works (saving a result says "Saving…" and how far the photos are, the round switches of a
-  puzzle turn at once), an action of a Live Component, online events' pages until after 28 February, and for good the results desk, the participants sheet and the round stopwatch.
+- **Saving a result** draws the same ring itself (`submit_prevention_controller.js`: it also waits for photos and sends a lost save once
+  more). How far the photos are stands in a line above Save, whose room is always there: `.save-progress`.
+- **Without it:** what shows by itself that it works (the round switches of a puzzle turn at once), an action of a Live Component, online events' pages until after 28 February, and for good the results desk, the participants sheet and the round stopwatch.
 
 ## How many
 

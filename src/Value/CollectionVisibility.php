@@ -19,13 +19,24 @@ enum CollectionVisibility: string
     case Shared = 'shared';
 
     /**
-     * The order in which a form offers them, everywhere the same: from narrow to wide.
+     * The order in which a form offers them, everywhere the same: from everybody to nobody else.
+     * What is chosen beforehand is said by the form's data, never by the place in this list.
      *
      * @return list<self>
      */
     public static function choices(): array
     {
-        return [self::Private, self::Shared, self::Public];
+        return [self::Public, self::Shared, self::Private];
+    }
+
+    /**
+     * The same for the lists that cannot be shared with chosen people
+     *
+     * @return list<self>
+     */
+    public static function choicesOfLists(): array
+    {
+        return [self::Public, self::Private];
     }
 
     /**

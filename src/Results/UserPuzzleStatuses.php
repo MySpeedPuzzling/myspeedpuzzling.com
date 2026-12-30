@@ -85,6 +85,14 @@ readonly final class UserPuzzleStatuses
         return isset($this->solvedLookup[$puzzleId]);
     }
 
+    /**
+     * The badges of the loans name somebody. Of somebody else's puzzles only whom this viewer may read (GetUserPuzzleStatuses::ofOwnerFor())
+     */
+    public function namesPeople(): bool
+    {
+        return $this->lentToNames !== [] || $this->borrowedFromNames !== [];
+    }
+
     public function isLent(string $puzzleId): bool
     {
         return isset($this->lentLookup[$puzzleId]);

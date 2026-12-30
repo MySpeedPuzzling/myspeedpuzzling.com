@@ -1,0 +1,37 @@
+{#
+    "Event, series or league?" - opened by "Compare them" on "What do you want to add?": what each word means, shown on
+    everything one club runs. The names in it are invented.
+#}
+<div class="modal fade" id="eventKindsModal" tabindex="-1" aria-labelledby="eventKindsModalTitle" aria-hidden="true" data-event-wizard-compare>
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="eventKindsModalTitle">{{ 'event_wizard.compare.title'|trans }}</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+            </div>
+            <div class="modal-body wz-compare">
+                <p class="grey-tile"><strong>{{ 'event_wizard.compare.yearly'|trans }}</strong> {{ 'event_wizard.compare.yearly_text'|trans }}</p>
+                <p class="wz-compare-intro">{{ 'event_wizard.compare.intro'|trans }}</p>
+                {{ _self.thing('organization', 'organization') }}
+                <div class="wz-compare-inside">
+                    {{ _self.thing('event', 'event', 'event_wizard.compare.event_example_next'|trans) }}
+                    {{ _self.thing('series', 'series') }}
+                    {{ _self.thing('league', 'league') }}
+                </div>
+                <p class="wz-compare-none">{{ 'event_wizard.compare.none'|trans }} <a href="{{ path('add_organization') }}" class="link-button link-button--quiet">{{ 'event_wizard.compare.none_link'|trans }}</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% macro thing(key, icon, next = null) %}
+    <div class="wz-compare-thing">
+        <span class="wz-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}</span>
+        <div>
+            <h3 class="wz-compare-name">{{ ('event_wizard.compare.' ~ key)|trans }}</h3>
+            <p class="wz-compare-text">{{ ('event_wizard.compare.' ~ key ~ '_text')|trans }}</p>
+            <p>{{ ('event_wizard.compare.' ~ key ~ '_example')|trans }}</p>
+            {% if next is not null %}<p>{{ next }}</p>{% endif %}
+        </div>
+    </div>
+{% endmacro %}

@@ -6619,6 +6619,12 @@ round_registration:
     spot_given:
         event: "%event%の枠が取れました。キャンセル待ちからの繰り上げです。"
         round: "%event%「%round%」の枠が取れました。キャンセル待ちからの繰り上げです。"
+    # Reminders (docs/features/event-reminders.md): the bell and the phone
+    reminder:
+        round: "%event%：%round%は%time%に始まります"
+        round_soon: "%event%：%round%がまもなく始まります"
+        event: "%event%の準備をしましょう：%when%"
+        table: "あなたのテーブル：%table%"
     teammate_left:
         who: "%name%さん"
         pair: "%name%があなたのペアから抜けました：%event%「%round%」"
@@ -20684,6 +20690,8 @@ native_app:
             comments: "コメント"
             questions: "質問"
             waitlist: "枠が取れました！"
+            round_soon: "あなたのラウンドがまもなく始まります"
+            event_tomorrow: "明日はイベントです"
         categories:
             messages:
                 label: "メッセージ"
@@ -20718,6 +20726,12 @@ native_app:
             waitlist:
                 label: "キャンセル待ちからの繰り上げ"
                 help: "主催者があなたに枠を用意したとき"
+            round_soon:
+                label: "自分のラウンドがまもなく始まるとき"
+                help: "約15分前に、テーブルが決まっていればテーブルも一緒にお知らせします"
+            event_tomorrow:
+                label: "自分のイベントが明日のとき"
+                help: "前日の午後に、時間とテーブルをお知らせします"
         settings:
             save: "保存"
             saved: "プッシュ通知の設定を保存しました。"

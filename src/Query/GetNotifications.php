@@ -34,6 +34,7 @@ readonly final class GetNotifications
         private HiddenPlayers $hiddenPlayers,
         private PuzzleQaFeature $puzzleQaFeature,
         private GetPublicParticipantNames $getPublicParticipantNames,
+        private GetEventReminderFacts $getEventReminderFacts,
     ) {
     }
 
@@ -2081,7 +2082,7 @@ SELECT * FROM (
     INNER JOIN competition ON competition.id = competition_round.competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
     WHERE notification.target_competition_round_id IS NOT NULL
-        AND notification.type NOT IN ('TeammateLeft', 'SpotGiven', 'NamedAsTeammate')
+        AND notification.type NOT IN ('TeammateLeft', 'SpotGiven', 'NamedAsTeammate', 'RoundStartsSoon', 'EventTomorrow')
 
     UNION ALL
 
@@ -3226,7 +3227,7 @@ SELECT * FROM (
         NULL::boolean AS conversation_is_marketplace,
         NULL::varchar AS conversation_puzzle_name,
         NULL::varchar AS conversation_puzzle_image,
-        -- TeammateLeft, SpotGiven, NamedAsTeammate: the round, when it is a single one - and whether it is a pair or a team
+        -- TeammateLeft, SpotGiven, NamedAsTeammate, reminders: the round, when it is a single one - and whether it is a pair or a team
         about_round.id AS round_id,
         about_round.name AS round_name,
         about_round.generated_name AS round_generated_name,
@@ -3309,7 +3310,7 @@ SELECT * FROM (
     INNER JOIN competition ON competition.id = competition_participant.competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
     LEFT JOIN player actor ON actor.id = notification.actor_player_id AND notification.type = 'CompetitionJoinInvited'
-    LEFT JOIN competition_round about_round ON about_round.id = notification.target_competition_round_id AND notification.type IN ('TeammateLeft', 'SpotGiven', 'NamedAsTeammate')
+    LEFT JOIN competition_round about_round ON about_round.id = notification.target_competition_round_id AND notification.type IN ('TeammateLeft', 'SpotGiven', 'NamedAsTeammate', 'RoundStartsSoon', 'EventTomorrow')
     WHERE notification.target_participant_link_request_id IS NOT NULL
         OR notification.target_competition_participant_id IS NOT NULL
 
@@ -3657,7 +3658,7 @@ SQL;
             ->executeQuery($query, $parameters)
             ->fetchAllAssociative();
 
-        return array_map(fn (array $row): PlayerNotification => PlayerNotification::fromDatabaseRow($this->withPublicName($row)), $data);
+        return array_map(fn (array $row): PlayerNotification => PlayerNotification::fromDatabaseRow($this->withReminderFacts($this->withPublicName($row))), $data);
     }
 
     /**
@@ -3675,6 +3676,24 @@ SQL;
 
         if (in_array($row['notification_type'] ?? null, [NotificationType::TeammateLeft->value, NotificationType::NamedAsTeammate->value], true) && is_string($name) && is_string($competitionId)) {
             $row['participant_link_participant_name'] = $this->getPublicParticipantNames->ofEvent($competitionId)->name($name);
+        }
+
+        return $row;
+    }
+
+    /**
+     * The time and the table of a reminder as they are now (docs/features/event-reminders.md): one statement per such line
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function withReminderFacts(array $row): array
+    {
+        $participantId = $row['participant_link_participant_id'] ?? null;
+
+        if (in_array($row['notification_type'] ?? null, [NotificationType::RoundStartsSoon->value, NotificationType::EventTomorrow->value], true) && is_string($participantId)) {
+            $row['reminder'] = $this->getEventReminderFacts->of($participantId, is_string($row['round_id'] ?? null) ? $row['round_id'] : null);
         }
 
         return $row;
@@ -3721,8 +3740,8 @@ SQL . ' ';
      *   requests only on a public event, and "you are on the list", "no longer in your pair" (TeammateLeftNotifications) and
      *   "you have a spot" (SpotGivenNotifications) are written only while Competition::isPubliclyVisible().
      *   DraftVisibilityCoverageTest does not ask about this file any more: a new kind about an event decides here.
-     *   Only TeammateLeft, SpotGiven and NamedAsTeammate ask at every reading too: the page they open is not found while it is hidden.
-     * Other types skip the subqueries - NamedAsTeammate leaves with a block between the two, and as TeammateLeft and SpotGiven while its event is not public.
+     *   Only TeammateLeft, SpotGiven, NamedAsTeammate and the reminders ask at every reading too: the page they open is not found while it is hidden.
+     * Other types skip the subqueries - NamedAsTeammate leaves with a block between the two, and as TeammateLeft, SpotGiven and the reminders while its event is not public.
      *
      * The reader's own flags are read by `reader.id = :playerId` - every caller binds it and picks only that reader's
      * rows - never correlated to `notification.player_id`: Postgres hashes a correlated EXISTS, a seq scan of the whole
@@ -3823,7 +3842,7 @@ SQL . ' ';
             OR (between_them.blocker_id = notification.actor_player_id AND between_them.blocked_id = :playerId)
     ))
     -- ... and like "Kim is no longer in your pair" and "You have a spot" only while the event is public: the page it opens is not found meanwhile
-    AND (notification.type NOT IN ('NamedAsTeammate', 'TeammateLeft', 'SpotGiven') OR EXISTS (
+    AND (notification.type NOT IN ('NamedAsTeammate', 'TeammateLeft', 'SpotGiven', 'RoundStartsSoon', 'EventTomorrow') OR EXISTS (
         SELECT 1
         FROM competition_participant about_them
         INNER JOIN competition c ON c.id = about_them.competition_id

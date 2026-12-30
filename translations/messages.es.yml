@@ -6630,6 +6630,12 @@ round_registration:
     spot_given:
         event: "Tienes plaza en %event%. Estabas en la lista de espera."
         round: "Tienes plaza: %round%, %event%. Estabas en la lista de espera."
+    # Reminders (docs/features/event-reminders.md): the bell and the phone
+    reminder:
+        round: "%event%: %round% empieza a las %time%"
+        round_soon: "%event%: %round% empieza pronto"
+        event: "Prepárate para %event%: %when%"
+        table: "Tu mesa: %table%"
     teammate_left:
         who: "%name%"
         pair: "%name% ya no está en tu pareja: %round%, %event%"
@@ -20695,6 +20701,8 @@ native_app:
             comments: "Comentarios"
             questions: "Preguntas"
             waitlist: "¡Tienes plaza!"
+            round_soon: "Tu ronda empieza pronto"
+            event_tomorrow: "Tu evento es mañana"
         categories:
             messages:
                 label: "Mensajes"
@@ -20729,6 +20737,12 @@ native_app:
             waitlist:
                 label: "Una plaza de la lista de espera"
                 help: "Cuando la organización te da una plaza"
+            round_soon:
+                label: "Mi ronda empieza pronto"
+                help: "Más o menos un cuarto de hora antes, con tu mesa si tienes una"
+            event_tomorrow:
+                label: "Mi evento es mañana"
+                help: "La tarde anterior, con la hora y tu mesa"
         settings:
             save: "Guardar"
             saved: "Tus ajustes de notificaciones push se han guardado."

@@ -26,8 +26,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
 #[AsMessageHandler]
 readonly final class DeliverPushHandler
 {
-    public const int MAX_AGE_SECONDS = 3600;
-
     public function __construct(
         private PushDeviceRepository $pushDeviceRepository,
         private ApnsClient $apnsClient,
@@ -48,7 +46,7 @@ readonly final class DeliverPushHandler
             return;
         }
 
-        $expiresAt = $message->createdAt->modify('+' . self::MAX_AGE_SECONDS . ' seconds');
+        $expiresAt = $message->createdAt->modify('+' . $message->message->category->maxAgeSeconds() . ' seconds');
 
         if ($expiresAt <= $this->clock->now()) {
             $this->logger->info('Push dropped: too late', ['device' => $message->deviceId, 'category' => $message->message->category->value]);

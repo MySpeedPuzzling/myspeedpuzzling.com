@@ -903,6 +903,24 @@ final class AddFormListsScriptTest extends TestCase
 
         self::assertSame([96, 96], $facts['pickerHeights'], 'emptied, filled');
         self::assertTrue($facts['pickerFreed']);
+        self::assertSame(0, $facts['heldForTheList'], 'nothing changed');
+    }
+
+    /** The chosen puzzle is not in the list that comes: the picker is lower for good, and what is read under it stays all the same */
+    public function testAPickerThatEndsEmptyGivesItsHeightBackWithoutAJump(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'list-above-empty',
+            'pickersAbove' => true,
+            'puzzleDelayMs' => 300,
+            'puzzleResults' => [],
+            'waitForListsMs' => 600,
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE],
+        ]);
+
+        self::assertSame([96], $facts['pickerHeights'], 'emptied');
+        self::assertTrue($facts['pickerFreed']);
+        self::assertSame(1, $facts['heldForTheList'], 'keep_place.js holds the page while the height goes');
     }
 
     public function testTheEventListArrivesBesideTheChosenEventAndIsKept(): void

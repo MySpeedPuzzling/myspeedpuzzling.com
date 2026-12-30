@@ -1256,7 +1256,14 @@ export default class extends Controller {
                                 this.puzzleTarget.tomselect.createItem(existingValue);
                             }
 
-                            wrapper.style.minHeight = '';
+                            const free = () => { wrapper.style.minHeight = ''; };
+
+                            // Not in the list: the picker stays empty and gets lower now, once
+                            if (existingValue && !this.puzzleTarget.tomselect.getValue()) {
+                                holdStill(wrapper, free);
+                            } else {
+                                free();
+                            }
                         }
 
                         if (this.initialPuzzleValue && !this.puzzleTarget.tomselect.options[this.initialPuzzleValue] && !this.uuidRegex.test(this.initialPuzzleValue)) {

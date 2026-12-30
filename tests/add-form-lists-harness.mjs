@@ -795,11 +795,6 @@ async function scenario(item) {
     const competitionTom = competitionInput.tomselect;
     const facts = { name: item.name, held };
 
-    if (item.pickersAbove) {
-        window.Element.prototype.getBoundingClientRect = getBoundingClientRect;
-        window.document.elementFromPoint = elementFromPoint;
-    }
-
     facts.brandOptionsAtStart = Object.keys(brandTom.options).length;
     // The polite live region the suggestion appears in: in the page and empty before anything is suggested
     const region = form.querySelector('.js-brand-suggestion-region');
@@ -933,6 +928,9 @@ async function scenario(item) {
 
     if (item.pickersAbove) {
         facts.pickerFreed = facts.pickerFreed();
+        facts.heldForTheList = held - facts.held;
+        window.Element.prototype.getBoundingClientRect = getBoundingClientRect;
+        window.document.elementFromPoint = elementFromPoint;
     }
 
     await settle();

@@ -113,7 +113,7 @@ $pstats-soft: $primary-tint;
 
     &.active {
         @include line-chosen;
-        background: $pstats-soft;
+        background: $chosen-ground;
         color: $pstats-ink;
         font-weight: $font-weight-medium;
     }
@@ -176,7 +176,7 @@ $pstats-soft: $primary-tint;
     }
 
     &.is-active {
-        background: $primary;
+        background: $primary-fill;
         color: $white;
 
         &::after {
@@ -632,7 +632,7 @@ $pstats-columns-from: 720px;
     text-align: left;
 
     &.is-on {
-        background: $pstats-soft;
+        background: $chosen-ground;
     }
 
     &:focus-visible {

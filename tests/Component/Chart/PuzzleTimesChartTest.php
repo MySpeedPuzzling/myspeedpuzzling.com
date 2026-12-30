@@ -24,7 +24,7 @@ use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 final class PuzzleTimesChartTest extends KernelTestCase
 {
     private const string VIEWER_COLOR = 'var(--chart-you)';
-    private const string VIEWER_OUTLINE_COLOR = 'rgba(254, 110, 112, 1)';
+    private const string VIEWER_OUTLINE_COLOR = 'var(--chart-own-edge, rgba(254, 110, 112, 1))';
 
     public function testRankingIsABarPerRowWhateverTheSize(): void
     {
@@ -203,9 +203,9 @@ final class PuzzleTimesChartTest extends KernelTestCase
 
         // The last bar is the folded slow tail
         self::assertSame('rgba(105, 179, 254, 0.3)', $firstTryColors[count($firstTryColors) - 1]);
-        self::assertSame('rgba(254, 105, 106, 0.3)', $repeatColors[count($repeatColors) - 1]);
+        self::assertSame('var(--chart-bars-tail, rgba(254, 105, 106, 0.3))', $repeatColors[count($repeatColors) - 1]);
         self::assertSame('rgba(105, 179, 254, 0.6)', $firstTryColors[0]);
-        self::assertSame('rgba(254, 105, 106, 0.6)', $repeatColors[0]);
+        self::assertSame('var(--chart-bars, rgba(254, 105, 106, 0.6))', $repeatColors[0]);
     }
 
     public function testPairsAreCountedAsPairsAndTheViewerFoundAmongTheMembers(): void

@@ -130,11 +130,11 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
         }
 
         &[aria-current] {
-            color: $primary-ink;
+            color: $chosen-word;
 
             &::before {
                 border-color: $phone-bar-lit-line;
-                background: $primary-tint;
+                background: $chosen-ground;
             }
 
             svg {
@@ -173,7 +173,7 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
         width: 28px;
         height: 28px;
         border-radius: 50%;
-        background: $primary;
+        background: $primary-fill;
 
         .phone-bar-place & > svg {
             color: $white;

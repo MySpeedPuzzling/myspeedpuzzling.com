@@ -32,14 +32,14 @@
 }
 
 @mixin filter-pill-on {
-    border-color: $primary-on-dark;
-    background: $primary-tint;
+    border-color: $chosen-edge;
+    background: $chosen-ground;
 }
 
 // On, and nothing on it says so but the colour: no × because it cannot be taken away, no solid icon.
 @mixin filter-pill-on-alone {
     @include line-chosen;
-    background: $primary-tint;
+    background: $chosen-ground;
 }
 
 .filter-pill {
@@ -146,7 +146,7 @@
     margin: 0 -.2rem 0 .1rem;
     padding: 0 .3rem;
     border-radius: 50rem;
-    background: $primary;
+    background: $primary-fill;
     color: $white;
     font-size: .75rem;
     line-height: 1;

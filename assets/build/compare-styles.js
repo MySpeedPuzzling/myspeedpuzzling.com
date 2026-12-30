@@ -99,7 +99,7 @@ async function main() {
 
     console.log(`\n${sheets.length - changed.length} of ${sheets.length} sheets are the same to the byte.`);
 
-    const different = changed.filter((sheet) => sheet !== 'dark');
+    const different = changed.filter((sheet) => !/^dark(?:-coral)?$/.test(sheet));
 
     if (mustBeSame && different.length > 0) {
         console.log(`\nAll of them have to be the same here. The first difference of each:\n\n${different.map((sheet) => `${sheet}\n${firstDifference(compiled.before[sheet] ?? '', compiled.after[sheet] ?? '')}`).join('\n\n')}`);

@@ -63,7 +63,7 @@ $you-edge: $primary-on-dark !default;
     max-width: none;
     padding: 2px 8px;
     border-color: transparent;
-    background: $primary;
+    background: $primary-fill;
     color: $white;
     white-space: nowrap;
 }
@@ -114,7 +114,7 @@ $you-edge: $primary-on-dark !default;
     height: 20px;
     padding: 0 6px;
     border-radius: 999px;
-    background: $primary;
+    background: $stays-coral;
     color: $white;
     font-size: .75rem;
     font-weight: 500;

@@ -579,7 +579,7 @@ a.wz-step-line {
         }
 
         &:has(:checked) {
-            background: $mng-coral-soft;
+            background: $chosen-ground;
         }
 
         @include media-breakpoint-down(sm) {

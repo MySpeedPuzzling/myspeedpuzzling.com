@@ -282,11 +282,21 @@ final class AppearanceTest extends WebTestCase
         $styles = $crawler->filter('[data-league-mine], [data-league-mine] + style');
         self::assertSame(['', self::FOLLOWS_THE_DEVICE], $styles->extract(['media']));
 
-        preg_match('~^\$primary-tint:\s+(#[0-9a-f]{6});~m', (string) file_get_contents(__DIR__ . '/../../assets/styles/dark.scss'), $tint);
-        self::assertStringContainsString('{background-color:' . ($tint[1] ?? '?') . '!important}', $styles->last()->text());
+        self::assertStringContainsString('{background-color:' . $this->tintOf('dark.scss') . '!important}', $styles->last()->text());
+
+        // Under the coral bars of an app its coral
+        $inTheApp = $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => self::APP])->filter('[data-league-mine] + style');
+        self::assertStringContainsString('{background-color:' . $this->tintOf('dark-coral.scss') . '!important}', $inTheApp->text());
 
         $browser->getCookieJar()->set(new Cookie('msp_look', 'light'));
-        self::assertCount(0, $browser->request('GET', $page)->filter('[data-league-mine] + style'));
+        self::assertCount(0, $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => ''])->filter('[data-league-mine] + style'));
+    }
+
+    private function tintOf(string $sheet): string
+    {
+        preg_match('~^\$primary-tint:\s+(#[0-9a-f]{6})( !default)?;~m', (string) file_get_contents(__DIR__ . '/../../assets/styles/' . $sheet), $tint);
+
+        return $tint[1] ?? '?';
     }
 
     public function testTheChoiceIsOneWordForAYearAndGoesNowhereElse(): void
@@ -428,10 +438,12 @@ final class AppearanceTest extends WebTestCase
         /** @var array{entrypoints: array<string, array{css?: list<string>, js?: list<string>}>} $built */
         $built = json_decode((string) file_get_contents(__DIR__ . '/../../public/build/entrypoints.json'), true, flags: JSON_THROW_ON_ERROR);
         $built['entrypoints']['dark'] = ['css' => ['/build/dark.test.css']];
+        $built['entrypoints']['dark-coral'] = ['css' => ['/build/dark-coral.test.css']];
         $file = sys_get_temp_dir() . '/' . uniqid('entrypoints', true) . '.json';
         file_put_contents($file, json_encode($built, JSON_THROW_ON_ERROR));
         $sheets = new EntrypointLookup($file);
         $sheets->getCssFiles('dark');
+        $sheets->getCssFiles('dark-coral');
         $sheets->reset();
         unlink($file);
 
@@ -450,7 +462,11 @@ final class AppearanceTest extends WebTestCase
         $says = $page . ' ' . $userAgent;
 
         $sheets = $crawler->filter('link[rel="stylesheet"]')->extract(['href', 'media', 'data-turbo-track']);
-        $dark = array_search('/build/dark.test.css', array_column($sheets, 0), true);
+        // An app whose bars are coral has the coral one, and nobody has both
+        [$own, $other] = $userAgent === self::APP ? ['/build/dark-coral.test.css', '/build/dark.test.css'] : ['/build/dark.test.css', '/build/dark-coral.test.css'];
+        $dark = array_search($own, array_column($sheets, 0), true);
+        self::assertNotContains($other, array_column($sheets, 0), $says);
+        self::assertSame($media === null ? 0 : 1, substr_count($crawler->html(), 'a{color:' . ($userAgent === self::APP ? '#ff8a8b' : '#bcaeff') . '}'), $says);
 
         // Every dark style turns at the same moment: the page's own and, for whom it is there, the phone bar's
         $darkStyles = $crawler->filter('head style[media]')->each(static fn (Crawler $style): string => (string) $style->attr('media'));
@@ -474,6 +490,6 @@ final class AppearanceTest extends WebTestCase
 
         self::assertIsInt($dark, $says);
         self::assertGreaterThan(0, $dark, 'after the sheet whose colours it turns');
-        self::assertSame(['/build/dark.test.css', $media, 'reload'], $sheets[$dark], $says);
+        self::assertSame([$own, $media, 'reload'], $sheets[$dark], $says);
     }
 }

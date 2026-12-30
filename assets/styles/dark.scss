@@ -12,7 +12,6 @@ $card:              #1c243a;
 $raised:            #29324c;
 $field:             $page;
 $button:            transparent;
-$switch-piece:      #3a4563;
 $logo-ground:       #e6eaf2;
 $fill:              rgba(#d6e2ff, .07); // see-through: the same step on the page, on a card and in a window
 $fill-old:          $fill;
@@ -43,10 +42,35 @@ $edge:              #4a5676;
 $field-edge:        #8490ac;
 $behind:            $card;
 
-// Coral itself stays, white words on it too; coral words are lighter
-$primary-ink:       #ff8a8b;
-$primary-tint:      #472a3b;
-$icon-soft-opacity: .42;
+// The main colour is purple here, one colour in steps: under white words, as a line or an icon, as a word, as a ground. Each can be
+// said by a sheet that imports this one: dark-coral.scss is the look with the light one's coral, for the apps that still have coral bars
+$primary:           #9d8bff !default;
+$primary-fill:      #7457e0 !default;
+$primary-ground:    $primary-fill !default;
+$primary-ink:       #bcaeff !default;
+$primary-on-dark:   $primary-ink !default;
+$primary-tint:      #322b5c !default; // your own row
+$primary-bright:    $primary-ink !default;
+$primary-band:      linear-gradient(150deg, #7457e0 0%, #6b4fd6 40%, #5b42bd 78%, #4d37a4 100%) !default;
+$primary-half:      #7c6dcb !default; // bars and edges that step back
+
+// Chosen: a deep ground, a thin line, a very light icon with the ground's colour in it
+$chosen-ground:     #43388a !default;
+$chosen-edge:       $primary !default;
+$chosen-word:       #fff !default;
+$switch-piece:      $chosen-ground !default;
+$shadow-chosen:     inset 0 0 0 1.5px $primary !default;
+$icon-on:           #ddd5ff !default;
+$icon-on-in:        $chosen-ground !default;
+$icon-soft:         #8cc4ff !default; // blue = quiet, purple = chosen
+$icon-soft-opacity: .52 !default;
+
+// Coral that says something stays: wrong, refused, delete, waits for you, on now
+$stays-coral:       #d23c40 !default; // 4.5 : 1 under white, 3 : 1 on a card
+$stays-coral-ink:   #ff8a8b !default;
+$stays-coral-tint:  #472a3b !default;
+$ntf-dot:           $stays-coral !default;
+
 $ev-cal-dim-opacity: .8;
 
 // States
@@ -57,7 +81,6 @@ $info-tint:         #1c3352;
 $warning-ink:       #ffbd8a;
 $warning-tint:      #3c2d30;
 $danger-ink:        #ff8c80;
-$primary-ground:    #c8383c; // white words stay on these four, the other three keep their light value
 $accent:            #b3b8ff;
 $progress-fill:     #8f9ab3;
 $shape-bar:         $fill;
@@ -72,7 +95,6 @@ $veil-old:          $veil;
 // A dark shadow on a dark page lifts nothing: a light upper edge does
 $shadow-card:       inset 0 1px 0 rgba($veil, .1), 0 0 0 1px rgba($veil, .035), 0 2px 4px rgba($shadow-tone, .35), 0 10px 24px rgba($shadow-tone, .4);
 $shadow-card-big:   inset 0 1px 0 rgba($veil, .13), 0 0 0 1px rgba($veil, .04), 0 4px 8px rgba($shadow-tone, .35), 0 22px 40px -8px rgba($shadow-tone, .7);
-$shadow-chosen:     inset 0 0 0 2px #fe696a, 0 3px 8px rgba($shadow-tone, .4);
 $shadow-picture:    0 3px 8px rgba($shadow-tone, .5);
 $shadow-disc:       0 0 0 1.5px $edge, 0 3px 8px rgba($shadow-tone, .5); // a line round a round sign or button, or it melts into what is behind
 $shadow-on-picture: 0 0 0 1px $edge, 0 2px 8px rgba($shadow-tone, .5);
@@ -110,6 +132,29 @@ $pagination-disabled-bg:       $card;
 $list-group-hover-bg:          $fill;
 $dropdown-link-hover-bg:       $fill;
 
+// What Bootstrap makes out of its one --cz-primary: a word, a line or a knob, a ground under white
+$main-word:                    $primary-ink !default;
+$main-line:                    $primary !default;
+$main-fill:                    $primary-fill !default;
+$form-switch-checked-bg:       $main-fill;
+$pagination-active-bg:         $main-fill;
+$component-active-bg:          $primary-fill;
+$form-range-thumb-bg:          $main-line;
+$form-range-thumb-active-bg:   $main-line;
+$form-option-active-border-color: $main-line;
+$form-option-active-color:     $main-word;
+$nav-link-hover-color:         $main-word;
+$nav-link-active-color:        $main-word;
+$navbar-light-hover-color:     $main-word;
+$navbar-light-active-color:    $main-word;
+$topbar-light-icon-color:      $main-word;
+$topbar-dark-icon-color:       $main-word;
+$dropdown-link-hover-color:    $main-word;
+$dropdown-link-active-color:   $main-word;
+$entry-navigation-hover-color: $main-word;
+$breadcrumb-hover-color:       $main-word;
+$btn-wishlist-hover-color:     $main-word;
+
 // The letter of somebody without a photo and a country: ground and word change places
 $lb-tints: (
     (#b4383a, #fde2e2),
@@ -136,7 +181,7 @@ $menu-card-lifted-pressed:     mix(#d6e2ff, $raised, 7%);
 $phone-menu-dim:               rgba(#000, .5); // the website's menu on a phone, its edge below. Picked by Jan, on purpose not $window-dim
 $phone-menu-edge:              $edge;
 $phone-bar-ground:             #151c2e; // the website's bar and header on a phone, between the page and a card
-$phone-bar-lit-line:           #c4626b;
+$phone-bar-lit-line:           $primary !default;
 $live-event-pill-edge:         $line;
 $live-event-pill-word:         $text-soft;
 
@@ -154,7 +199,7 @@ $rb-wow-word:                  #fff;
 $prediction-dot:               $rb-wow;
 $est-faces: (
     (#30355f, #b3b8ff),
-    ($primary-tint, $numbers-down),
+    ($stays-coral-tint, $numbers-down),
     ($success-tint, $success-ink),
     ($warning-tint, $warning-ink),
 );
@@ -179,21 +224,21 @@ $progression-achievements:     #f2c879;
 $progression-achievements-bg:  #3a3126;
 $progression-competition:      #86d8d2;
 $progression-competition-bg:   #17393c;
-$progression-karma:            $primary-ink;
-$progression-karma-bg:         $primary-tint;
+$progression-karma:            $stays-coral-ink; // one of four colours side by side, purple is the moderator's
+$progression-karma-bg:         $stays-coral-tint;
 $progress-role:                $accent;
 $progress-role-bg:             #30355f;
 $players-card-scrim:           rgba($dim, $window-dim);
-$players-card-bar:             #a9535e;
+$players-card-bar:             $primary-half;
 
 // A medal stays a medal: its number is dark in both looks
 $lb-silver:                    #e2e5ea;
 
-// "You" beside a name, on a card and on the coral row
-$you-edge:                     #a85a62;
+// "You" beside a name, on a card and on your own row
+$you-edge:                     $primary-half !default;
 $you-edge-in-row:              $you-edge;
 
-// Coral and green words on their own tint
+// Purple and green words on their own tint
 $hf-tint:                      $primary-tint;
 $popular-coral-word:           $primary-ink;
 $popular-green-word:           $success-ink;
@@ -254,7 +299,7 @@ $dr-bar-light:                 #2f5f9e;
 $dr-bar-single:                #5b9bf0;
 $dr-meter-track:               $info-tint;
 $membership-shortcut-hover:    rgba($veil, .11);
-$members-coral:                #a9535e;
+$members-coral:                $primary-half;
 $members-green:                #2f7a5f;
 $members-green-pale:           #1d4a4a;
 $settings-rare-ground:         #5a678a; // under a white icon
@@ -276,6 +321,8 @@ $xp-level-gold-track:          .42;
 
 // Levels and achievements: a ground under white words, how rare a medal is, the bands of the tiers (ground, words)
 $xp-ground:                    #4e54c8;
+$xp-chip-ground:               $raised !default;
+$xp-chip-word:                 $accent !default;
 $medal-rare:                   $info-tint;
 $medal-very-rare:              #30355f;
 $medal-shadow:                 radial-gradient(closest-side, rgba($shadow-tone, .6), rgba($shadow-tone, .35) 55%, rgba($shadow-tone, 0));
@@ -295,7 +342,7 @@ $lg-under:                     rgba($shadow-tone, .5);
 $rk-shadow:                    $shadow-card;
 
 // The organisers' pages
-$mng-danger-soft:              $primary-tint;
+$mng-danger-soft:              $stays-coral-tint;
 $mng-landed:                   $warning-tint;
 $mng-under:                    $lg-under;
 
@@ -317,9 +364,9 @@ $lpp-tints: (
 $lpp-gap:                      $warning-ink;
 
 // The viewer's own row in a public standing
-$active-player-ground:         #30355f;
+$active-player-ground:         $primary-tint !default;
 $active-player-ground-striped: $active-player-ground;
-$active-player-ground-hover:   #3a4070;
+$active-player-ground-hover:   #3c3470 !default;
 $active-player-line:           $line;
 
 // The button of the sign-in link by e-mail
@@ -338,22 +385,23 @@ $chart-grid-compare:           $chart-grid;
 $chart-grid-plain:             $chart-grid;
 $chart-zero:                   rgba(#d6e2ff, .34);
 $chart-surface:                $card;
-$chart-you:                    #fe696a;
-$chart-you-soft:               #ba545c;
+$chart-you:                    #a594ff !default;
+$chart-you-soft:               #7567c0 !default;
+$chart-other:                  #f2d675 !default;
 $chart-rest:                   #6b7797;
-$chart-share-1:                #282d50;
-$chart-share-2:                #343a69;
-$chart-share-3:                #434a88;
-$chart-share-4:                #535aa9;
-$chart-share-5:                #666dcc;
+$chart-share-1:                #2a2650 !default;
+$chart-share-2:                #3a326e !default;
+$chart-share-3:                #4b408f !default;
+$chart-share-4:                #5e4fb4 !default;
+$chart-share-5:                #7462d6 !default;
 $chart-fastest:                $ink;
-$chart-coral-running:          #8a4a57;
+$chart-coral-running:          #57498f !default;
 $chart-hint:                   #3a4563;
 $chart-hint-plain:             #3a4563;
 $chart-card:                   $raised;
 $chart-card-line:              $line;
 $chart-card-ink:               $ink;
-$ins-ref-soft:                 $active-player-ground;
+$ins-ref-soft:                 #30355f;
 
 @import 'app';
 
@@ -364,6 +412,18 @@ $ins-ref-soft:                 $active-player-ground;
     --ptr-ground: #{$raised};
     --ptr-sign: #{$ink};
     --ptr-edge: #{$edge};
+
+    @if $primary-fill != $primary { --#{$prefix}primary: #{$primary}; }
+
+    // Bars in a chart that are coral in every other look (Value\ChartColour), the days of the week by how much was solved
+    @if $primary-fill != $primary {
+        --chart-own: #{$chart-you};
+        --chart-own-soft: #{rgba($chart-you, .6)};
+        --chart-own-edge: #{$primary-ink};
+        --chart-bars: #{rgba($chart-other, .6)};
+        --chart-bars-tail: #{rgba($chart-other, .3)};
+        --heat-own: #{red($primary-fill)}, #{green($primary-fill)}, #{blue($primary-fill)};
+    }
 }
 
 // Bootstrap's classes that are one colour with two jobs, in the templates
@@ -374,7 +434,14 @@ $ins-ref-soft:                 $active-player-ground;
 .link-dark,
 .link-dark:hover,
 .link-dark:focus { color: $ink !important; }
-.text-light { color: #fff !important; } // words on coral
+.text-light { color: #fff !important; } // words on the main colour
+
+@if $primary-fill != $primary {
+    .text-primary,
+    .link-primary { color: $primary-ink !important; }
+    .border-primary { border-color: $primary !important; }
+    .ss-scan.active { background: $primary-fill; }
+}
 
 // A marked word (what could not be read in an import): the browser's own word on it is black
 mark { color: $ink; }

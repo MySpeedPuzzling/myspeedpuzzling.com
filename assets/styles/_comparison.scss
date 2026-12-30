@@ -5,14 +5,14 @@
 //
 
 $cmp-a: $primary;
-$cmp-b: $accent;
+$cmp-b: $chart-other;
 $cmp-text: $ink;
 $cmp-muted: $text-soft;
 $cmp-line: $line;
 $cmp-self-tint: rgba($primary, .08);
 $cmp-self-ground: ground-tint($primary, 92%); // the same pale pink, with nothing showing through (a pinned head)
-$cmp-b-tint: ground-tint($accent, 90%);
-$cmp-b-ink: word-shade($accent, 25%);
+$cmp-b-tint: ground-tint($cmp-b, 90%);
+$cmp-b-ink: word-shade($cmp-b, 25%);
 
 // Digits of one width where numbers stand under one another - never on the whole page: Rubik then makes the brackets as
 // wide as a digit too, and a "(median)" in a sentence looks set in another font. The tables have it from their own rules.

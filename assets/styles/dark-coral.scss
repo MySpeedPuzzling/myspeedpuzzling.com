@@ -1,0 +1,43 @@
+// The dark look with coral, as it was until January 2027: only for apps that know the dark look but not its purple. Their bars are
+// coral, compiled into the app (docs/design-system/dark.md "Two dark sheets"). Values only, those that differ; goes with the last such app.
+
+$primary:           #fe696a;
+$primary-fill:      $primary;
+$primary-ground:    #c8383c;
+$primary-ink:       #ff8a8b;
+$primary-on-dark:   #ffb3b3;
+$primary-tint:      #472a3b;
+$primary-bright:    #ff7d6f;
+$primary-band:      linear-gradient(150deg, #ff7d6f 0%, #fe696a 40%, #ea5468 78%, #d84e73 100%);
+$primary-half:      #a9535e;
+$chosen-ground:     $primary-tint;
+$chosen-edge:       $primary-on-dark;
+$chosen-word:       $primary-ink;
+$switch-piece:      #3a4563;
+$shadow-chosen:     inset 0 0 0 2px #fe696a, 0 3px 8px rgba(#030610, .4);
+$icon-on:           #ee5253;
+$icon-on-in:        #fff;
+$icon-soft:         $primary;
+$icon-soft-opacity: .42;
+$stays-coral:       $primary;
+$ntf-dot:           $primary-ground;
+$phone-bar-lit-line: #c4626b;
+$you-edge:          #a85a62;
+$active-player-ground: #30355f;
+$active-player-ground-hover: #3a4070;
+$chart-you:         #fe696a;
+$chart-you-soft:    #ba545c;
+$chart-other:       #b3b8ff;
+$chart-share-1:     #282d50;
+$chart-share-2:     #343a69;
+$chart-share-3:     #434a88;
+$chart-share-4:     #535aa9;
+$chart-share-5:     #666dcc;
+$chart-coral-running: #8a4a57;
+$xp-chip-ground:    #4e54c8;
+$xp-chip-word:      #fff;
+$main-word:         var(--cz-primary);
+$main-line:         var(--cz-primary);
+$main-fill:         var(--cz-primary);
+
+@import 'dark';

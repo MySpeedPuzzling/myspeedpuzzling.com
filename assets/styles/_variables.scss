@@ -34,13 +34,23 @@ $black:                 #000 !default;
 
 // Brand colors
 $primary:               #fe696a !default;
+// The main colour is coral in the light and purple in the dark (docs/design-system/colours-by-job.md). $primary is its lines, icons
+// and fillings without a word; under a white word or a white sign it has to be darker in the dark: $primary-fill
+$primary-fill:          $primary !default;
+// The large band with white words at the end of a page, and the bright end of a short line of the same kind
+$primary-bright:        #ff7d6f !default;
+$primary-band:          linear-gradient(150deg, $primary-bright 0%, $primary 40%, #ea5468 78%, #d84e73 100%) !default;
+// Coral that says something, so it is coral in every look: waits for you, on now
+$stays-coral:           $primary !default;
 // Our own icons (_own-icons.scss): the red of an icon that is on - the coral is too light for thin white lines - and the
 // soft coral filling of one that is off
 $icon-on:               #ee5253 !default;
+$icon-on-in:            $white !default; // the lines that lie on it
 $icon-soft:             $primary !default;
 $icon-soft-opacity:     .28 !default;
 $ev-cal-dim-opacity:    .88 !default; // the other events once a day of the calendar is chosen: links still, so their small grey words can be read
 $accent:                #4e54c8 !default;
+$chart-other:           $accent !default; // the one compared with: your usual, everybody, the other player
 $secondary:             $fill !default;
 $info:		              #69b3fe !default;
 $success:               #42d697 !default;
@@ -62,6 +72,13 @@ $primary-on-dark:       #ffb3b3 !default;
 $success-on-dark:       #7fe3b8 !default;
 // The icon of a notice on its round plate (_notice.scss): never for words
 $primary-tint:          #ffeded !default;
+// The ground of something chosen and its thin edge; what is yours keeps $primary-tint
+$chosen-ground:         $primary-tint !default;
+$chosen-edge:           $primary-on-dark !default;
+$chosen-word:           $primary-ink !default;
+// The words and the pale ground of $stays-coral: wrong, refused, delete
+$stays-coral-ink:       $primary-ink !default;
+$stays-coral-tint:      $primary-tint !default;
 $phone-bar-lit-line:    #f2a19e !default; // the edge of the lit place in the website's bar on a phone
 $info-ink:              #0f65bd !default;
 $info-tint:             #e8f2ff !default;
@@ -136,7 +153,7 @@ $window-close-icon:     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/20
 
 // Adding new color to default Bootstrap's $theme-colors map
 $theme-colors: (
-  'primary':    $primary,
+  'primary':    $primary-fill,
   'accent':     $accent,
   "secondary":  $secondary,
   "success":    $success,
@@ -414,7 +431,7 @@ $btn-scroll-top-transition:         right 400ms cubic-bezier(.68, -.55, .265, 1.
 
 $field-edge:                        #858fa3 !default; // 3.2:1 on white
 $field-ink:                         $ink !default;
-$field-error:                       $primary-ink !default;
+$field-error:                       $stays-coral-ink !default;
 $field-height:                      48px !default;
 
 $form-text-margin-top:              .375rem !default;

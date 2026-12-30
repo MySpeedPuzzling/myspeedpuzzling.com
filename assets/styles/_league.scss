@@ -15,11 +15,13 @@ $lg-facts-radius: 10px !default;
 $lg-coral: $primary !default;
 $lg-coral-ink: $primary-ink !default;
 $lg-coral-soft: $primary-tint !default;
+$lg-coral-fill: $primary-fill !default; // under white words
+$lg-chosen: $chosen-ground !default;
 $lg-amber-ink: $warning-ink !default;
 $lg-amber-soft: $warning-tint !default;
 $lg-rank-width: 2.5rem;
 $lg-total-soft: $fill !default;
-$lg-total-head: $lg-coral !default;
+$lg-total-head: $lg-coral-fill !default;
 $lg-stripe: $fill-old !default;
 $lg-hover: $fill !default;
 $lg-pill: $fill !default;
@@ -340,7 +342,7 @@ $lg-tabs-max: 13;
 
     &[aria-current] {
         border-color: transparent;
-        background: $lg-coral-soft;
+        background: $lg-chosen;
         color: $lg-coral-ink;
     }
 }
@@ -387,7 +389,7 @@ $lg-tabs-max: 13;
     }
 
     > thead > tr > th {
-        background: $lg-coral !important;
+        background: $lg-coral-fill !important;
         color: $white !important;
         font-size: .8125rem;
         font-weight: 600;
@@ -744,7 +746,7 @@ html.native-app .lg-board {
         position: sticky;
         top: 0;
         z-index: 2;
-        background: $lg-coral !important;
+        background: $lg-coral-fill !important;
         font-size: .8125rem;
         font-weight: 600;
         line-height: 1.25;
@@ -1603,7 +1605,7 @@ summary.lg-row-line {
         }
 
         > thead > tr > th {
-            background: $lg-coral !important;
+            background: $lg-coral-fill !important;
         }
 
         > thead > tr > .lg-col-total {

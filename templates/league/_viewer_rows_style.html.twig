@@ -5,4 +5,4 @@
 {%- set rows = 'tr' ~ mine ~ '>td,li' ~ mine -%}
 {%- set dark = dark_sheet_media() -%}
 <style data-league-mine>{{ (rows ~ '{background-color:#fff0f0!important}')|raw }}</style>
-{%- if dark is not null %}<style media="{{ dark }}">{{ (rows ~ '{background-color:#472a3b!important}')|raw }}</style>{% endif -%}
+{%- if dark is not null %}<style media="{{ dark }}">{{ (rows ~ '{background-color:' ~ (dark_sheet() == enum('SpeedPuzzling\\Web\\Value\\DarkSheet').Coral ? '#472a3b' : '#322b5c') ~ '!important}')|raw }}</style>{% endif -%}

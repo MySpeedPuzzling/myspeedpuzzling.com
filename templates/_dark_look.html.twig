@@ -4,20 +4,22 @@
    bars: the browser's bars, scrollbars and own fields. The first theme-color that fits the device counts, so this one
          stands before the light one.
    first_paint: the colours of base.html.twig's <style> once more - same rules, same order, only what has a colour
-         (FirstPaintColoursTest). The values are those of the dark sheet: one that moves there moves here. With it the script
+         (FirstPaintColoursTest). The values are those of the dark sheet the page links (dark_sheet(), purple or coral): one that
+         moves there moves here. With it the script
          that turns a page made before another look was chosen (_kept_look.html.twig) - `with_script: false` on a page that has
          no script at all (the apps' sign-in pages).
    sheet: after the site's own, whose colours it turns. There or not there, never `disabled`: the self-heal would load the
          page again and again. config/packages/webpack_encore.php tracks it, so a light page never keeps it. -#}
 {% set media = dark_sheet_media() %}
+{% set coral = dark_sheet() == enum('SpeedPuzzling\\Web\\Value\\DarkSheet').Coral %}
 {%- if media is not null -%}
     {%- if part == 'bars' -%}
         <meta name="color-scheme" content="{{ media == 'all' ? 'dark' : 'light dark' }}">
         <meta name="theme-color" media="{{ media }}" content="#0f1526">
     {%- elseif part == 'first_paint' -%}
-        <style media="{{ media }}">body{color:#cdd4e3;background:#0f1526}a{color:#ff8a8b}.table{border-color:rgba(214,226,255,.14)}.nav-link{color:#cdd4e3}.topbar-light{background:rgba(28,36,58,.7)}.topbar-text,.topbar-link{color:rgba(205,212,227,.9)}.navbar{background:rgba(15,21,38,.66)}.navbar-tool-icon{color:#cdd4e3}.navbar-tool-label{box-shadow:0 0 0 2px #0f1526}.navbar-tool-label.bg-secondary{background:#3a4563!important}.text-dark{color:#eef1f8!important}.dropdown-toggle.navbar-tool::after{color:#cdd4e3!important}.toggler-bar{background-color:#cdd4e3}.nav-link{color:#cdd4e3}.bg-secondary{background-color:rgba(214,226,255,.07)!important}</style>
+        <style media="{{ media }}">body{color:#cdd4e3;background:#0f1526}a{color:{{ coral ? '#ff8a8b' : '#bcaeff' }}}.table{border-color:rgba(214,226,255,.14)}.nav-link{color:#cdd4e3}.topbar-light{background:rgba(28,36,58,.7)}.topbar-text,.topbar-link{color:rgba(205,212,227,.9)}.topbar-link>i,.topbar-text>i{color:{{ coral ? '#fe696a' : '#bcaeff' }}}.navbar{background:rgba(15,21,38,.66)}.navbar-tool-icon{color:#cdd4e3}.navbar-tool-label{box-shadow:0 0 0 2px #0f1526}.navbar-tool-label.bg-secondary{background:#3a4563!important}.text-dark{color:#eef1f8!important}.dropdown-toggle.navbar-tool::after{color:#cdd4e3!important}.toggler-bar{background-color:#cdd4e3}.nav-link{color:#cdd4e3}.bg-secondary{background-color:rgba(214,226,255,.07)!important}.bg-primary{background-color:{{ coral ? '#fe696a' : '#7457e0' }}!important}</style>
         {%- if (with_script ?? true) and is_web() %}{{ include('_kept_look.html.twig') }}{% endif -%}
     {%- else -%}
-        {{ encore_entry_link_tags('dark', null, '_default', {media: media}) }}
+        {{ encore_entry_link_tags(dark_sheet().value, null, '_default', {media: media}) }}
     {%- endif -%}
 {%- endif -%}

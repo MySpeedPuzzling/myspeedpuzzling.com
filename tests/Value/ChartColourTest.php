@@ -20,15 +20,20 @@ final class ChartColourTest extends TestCase
         preg_match_all('~^    --chart-([a-z0-9-]+): #\{\$chart-\1\};$~m', (string) file_get_contents($root . '/assets/styles/_chart-colours.scss'), $known);
         self::assertGreaterThan(10, count($known[1]));
 
+        // Only the purple dark look has these; every other look takes the colour behind the comma
+        preg_match_all('~^        --chart-([a-z0-9-]+): ~m', (string) file_get_contents($root . '/assets/styles/dark.scss'), $onlyPurple);
+        self::assertNotSame([], $onlyPurple[1]);
+        self::assertSame([], array_intersect($onlyPurple[1], $known[1]));
+
         foreach (ChartColour::cases() as $colour) {
-            self::assertSame(1, preg_match('~^var\(--chart-([a-z0-9-]+)\)$~', $colour->value, $name), $colour->value);
-            self::assertContains($name[1], $known[1], $colour->name);
+            self::assertSame(1, preg_match('~^var\(--chart-([a-z0-9-]+)(, rgba\([0-9., ]+\))?\)$~', $colour->value, $name), $colour->value);
+            self::assertContains($name[1], isset($name[2]) ? $onlyPurple[1] : $known[1], $colour->name);
         }
 
         foreach (['assets/chart_colours.js', 'assets/controllers/statistics_activity_controller.js'] as $script) {
             preg_match_all("~chartColour\('([^']+)'\)~", (string) file_get_contents($root . '/' . $script), $used);
             self::assertNotSame([], $used[1], $script);
-            self::assertSame([], array_diff($used[1], $known[1]), $script);
+            self::assertSame([], array_diff($used[1], $known[1], $onlyPurple[1]), $script);
         }
     }
 

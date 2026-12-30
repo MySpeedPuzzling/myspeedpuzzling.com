@@ -822,6 +822,8 @@ On both phones with an app 1.4.0:
 - [x] A dark theme on purpose, web + both apps, following the system setting (`prefers-color-scheme`; Android "Dark theme", iOS Appearance). Some iPhone players already get an accidental one through Smart Invert / high contrast. Plan per platform: the shells' bars and the Android drawer, the site's `--cz-*` colours and white cards with shadows, charts, puzzle pictures and the e-mail PNGs. Design first, then decide whether it needs a manual switch
 - [ ] After the colours got their names by job (`docs/design-system/colours-by-job.md`): the places in `tests/colours-left-for-a-person.json`,
   and what reads a grey while the page runs (`var(--cz-gray-…)`, `var(--cz-white)` in styles and templates)
+- [ ] When no app with coral bars is left (those that send `appearance` without `appearance-purple`): `dark-coral.scss`, its entry, `DarkSheet` and
+  the second word go, and with them the `!default` and the `@if` in `dark.scss` ([dark.md](design-system/dark.md#two-dark-sheets))
 
 ## Apps - memory, idle cost and the live stream (`docs/features/mobile-apps/performance.md`, 2026-12-12)
 

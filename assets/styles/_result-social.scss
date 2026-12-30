@@ -94,8 +94,8 @@
     margin-left: 2px;
     padding: 3px 6px;
     border-radius: 999px;
-    background: rgba($primary, .12);
-    color: $primary;
+    background: rgba($stays-coral, .12);
+    color: $stays-coral;
     font-size: .6875rem;
     font-weight: $font-weight-semibold;
     line-height: 1;
@@ -527,7 +527,7 @@ $signs-reach: 13px;
             margin: 0;
             padding: 0;
             border-radius: 50%;
-            background: $primary;
+            background: $stays-coral;
             // The row's own colour around it, it lies on the bubble's line
             box-shadow: 0 0 0 1.5px var(--signs-ground, #{$behind});
             font-size: 0;

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Is app.css with the dark look over it the same as the whole site compiled dark? (docs/design-system/dark.md "The proof")
+ * Is app.css with a dark sheet over it - the purple one, the coral one - the same as the whole site compiled dark?
+ * (docs/design-system/dark.md "The proof")
  * For every property of the whole sheet, not only for what some page shows: its lines have to come out in the same order from
  * the last file that has them. Then the same line wins on every element.
  * And can the words still be read in it, in every state (dark-words.js)? Does a box in a box leave its ground behind (box-grounds.js)?
@@ -41,11 +42,10 @@ function linesByFamily(root) {
     return families;
 }
 
-async function main() {
-    const styles = path.join(path.resolve(process.argv[2] ?? '.'), 'assets/styles');
-    const lightFile = path.join(styles, 'app.scss');
-    const darkFile = path.join(styles, 'dark.scss');
-    const [lightCss, darkCss] = [compile(lightFile), compile(darkFile)];
+/** One dark sheet over the light one: `dark` or `dark-coral` */
+async function check(name, styles, lightFile, lightCss) {
+    const darkFile = path.join(styles, `${name}.scss`);
+    const darkCss = compile(darkFile);
     const [light, whole, dark] = (await Promise.all([
         sheet(lightCss, lightFile),
         sheet(darkCss, darkFile, true),
@@ -62,7 +62,7 @@ async function main() {
         }
     }
 
-    console.log(`${whole.size} kinds of properties, ${dark.size} of them turn, ${wrong.length} come out wrong.`);
+    console.log(`${name}: ${whole.size} kinds of properties, ${dark.size} of them turn, ${wrong.length} come out wrong.`);
 
     if (wrong.length > 0) {
         console.log(wrong.slice(0, 20).join('\n'));
@@ -71,7 +71,7 @@ async function main() {
 
     const { checked, lost, gone } = wordsLostInTheDark(lightCss, darkCss);
 
-    console.log(`${checked} grounds with words on them, ${lost.length} hard to read only in the dark (${Object.keys(KNOWN).length} known ones stay).`);
+    console.log(`${name}: ${checked} grounds with words on them, ${lost.length} hard to read only in the dark (${Object.keys(KNOWN).length} known ones stay).`);
 
     if (lost.length > 0 || gone.length > 0) {
         console.log([
@@ -80,6 +80,16 @@ async function main() {
             ...gone.map((key) => `${key} is found no longer: take it off the list KNOWN in assets/build/dark-words.js.`),
         ].join('\n'));
         process.exitCode = 1;
+    }
+}
+
+async function main() {
+    const styles = path.join(path.resolve(process.argv[2] ?? '.'), 'assets/styles');
+    const lightFile = path.join(styles, 'app.scss');
+    const lightCss = compile(lightFile);
+
+    for (const name of ['dark', 'dark-coral']) {
+        await check(name, styles, lightFile, lightCss);
     }
 
     const boxes = groundsLeftBehind(lightCss);

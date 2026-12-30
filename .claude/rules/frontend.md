@@ -37,7 +37,7 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **A new screen or a redesign**: load the skill `impeccable` yourself; also `PRODUCT.md`. Its `shape` before code, its `polish` at
   the end; `critique` first when an existing page is redesigned. Ask Jan only what changes the result, in one round.
 - **Online events' pages stay as they are until March 2027** (`links-as-before`): ask `OnlineEventPages` / Twig `online_event_page()`.
-- **One coral**: buttons (white label) and links are `$primary`. Never dark text on coral, never a new hand-typed red or grey;
+- **One coral** (purple in the dark, `docs/design-system/colours-by-job.md` "The main colour"): buttons (white label) are `$primary-fill`, links `$primary-ink`. Never dark text on coral, never a new hand-typed red or grey;
   contrast findings about coral are settled (`docs/design-system/colour-unification.md`). Grey words are `$text-soft`,
   `$quiet` is for icons, lines and what is switched off (`PaleGreyWordsGuardTest`).
 - A real finding in lines you touched is fixed; a false alarm gets `hooks ignore-value ... --file ... --reason`; old findings

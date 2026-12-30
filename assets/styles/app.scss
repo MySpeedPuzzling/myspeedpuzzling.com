@@ -86,8 +86,8 @@
     }
 
     .btn-delete {
-        --#{$prefix}btn-hover-bg: #{ground-tint($primary-ink, 92%)};
-        --#{$prefix}btn-active-bg: #{ground-tint($primary-ink, 84%)};
+        --#{$prefix}btn-hover-bg: #{ground-tint($stays-coral-ink, 92%)};
+        --#{$prefix}btn-active-bg: #{ground-tint($stays-coral-ink, 84%)};
     }
 }
 
@@ -545,7 +545,7 @@ main {
         thead {
             tr {
                 th {
-                    background: $primary;
+                    background: $primary-fill;
                     color: $white !important;
 
                     border-bottom: 0;
@@ -1121,8 +1121,8 @@ td.rank {
     }
 
     .btn.active {
-        background: $primary;
-        border-color: $primary;
+        background: $primary-fill;
+        border-color: $primary-fill;
         color: $white;
     }
 }

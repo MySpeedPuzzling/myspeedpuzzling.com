@@ -190,7 +190,7 @@
                                 {% set intensity = dowMax > 0 ? (count / dowMax) : 0 %}
                                 {% set alpha = 0.1 + (intensity * 0.8) %}
                                 <div class="flex-fill text-center">
-                                    <div class="activity-calendar-heat-cell" style="background-color: rgba(254, 64, 66, {{ alpha }});" title="{{ count }}">
+                                    <div class="activity-calendar-heat-cell" style="background-color: rgba(var(--heat-own, 254, 64, 66), {{ alpha }});" title="{{ count }}">
                                         <span class="small fw-semibold {{ intensity > 0.5 ? 'text-white' : '' }}">{{ count }}</span>
                                     </div>
                                     <div class="small text-muted mt-1">{{ ('activity_calendar.' ~ dowShort)|trans }}</div>

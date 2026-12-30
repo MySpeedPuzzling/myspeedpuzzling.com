@@ -1,0 +1,63 @@
+{% extends 'base.html.twig' %}
+
+{# What an organization has lent out, over all its collections (OrganizationLentOutController, organization-collections.md O27).
+   Every row is in the page: collection_filter_controller.js searches, sorts and shows 50 at a time.
+   Variables: organization (OrganizationDetail), desk (LoansDesk), chosen (null|OrganizationCollectionLink), lent_out
+   (list<LentOutPuzzle>, the longest out first), waiting, total (int, the numbers on the tabs) #}
+
+{% block title %}{{ 'organization_collection.lend.lent_out'|trans }} – {{ organization.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {% set many = lent_out|length > 3 %}
+    <div class="row pb-4">
+        {# Three columns need the room #}
+        <div class="col-xl-10">
+            {{ include('organization_lending/_top.html.twig', {organization: organization, desk: desk, chosen: chosen, tab: 'lent_out', waiting: waiting, total: total}, with_context = false) }}
+
+            {% set collections = total > 0 ? include('organization_lending/_collections.html.twig', {slug: organization.slug, desk: desk, chosen: chosen, route: 'organization_lent_out'}, with_context = false) : '' %}
+            {% if lent_out is empty %}
+                {% if collections is not empty %}{{ include('filters/_place.html.twig', {bar: collections, attributes: {'data-controller': null}, class: 'mb-3'}, with_context = false) }}{% endif %}
+                {{ include('_nothing_here.html.twig', {
+                    icon: 'lent',
+                    title: 'organization_lending.nothing_out'|trans,
+                    text: 'organization_lending.nothing_out_text'|trans,
+                }, with_context = false) }}
+            {% else %}
+                <div data-controller="collection-filter">
+                    {% set search = null %}
+                    {% set end = null %}
+                    {% if many %}
+                        {% set search = include('filters/_search.html.twig', {
+                            id: 'list-search',
+                            value: '',
+                            placeholder: 'organization_lending.search'|trans,
+                            attributes: {'data-collection-filter-target': 'search', 'data-action': 'input->collection-filter#typed'},
+                        }, with_context = false) %}
+                        {% set orders = [] %}
+                        {% for value, words in {'': 'organization_lending.order.longest', latest: 'organization_lending.order.latest'} %}
+                            {% set orders = orders|merge([{label: words|trans, chosen: value == '', attributes: {'data-sort': value, 'data-collection-filter-target': 'sortChoice', 'data-action': 'collection-filter#sort'}}]) %}
+                        {% endfor %}
+                        {% set end = include('filters/_row_end.html.twig', {
+                            count: 'brand_directory.puzzles_count'|trans({'%count%': lent_out|length, '%formatted_count%': lent_out|length|plain_number}),
+                            count_attributes: {'data-collection-filter-target': 'visibleCount', 'data-filter-words': browser_translation('brand_directory.puzzles_count')|json_encode},
+                            after: include('filters/_sort.html.twig', {chosen: 'organization_lending.order.longest'|trans, choices: orders, id: 'lent-out-sort'}, with_context = false),
+                        }, with_context = false) %}
+                    {% endif %}
+                    {% if many or collections is not empty %}
+                        {{ include('filters/_place.html.twig', {search: search, bar: collections ?: null, end: end, attributes: {'data-controller': null}, class: 'filter-place--short mb-3'}, with_context = false) }}
+                    {% endif %}
+                    {# What just happened to a loan is read out from here (organization_loan_controller.js) #}
+                    <div id="organization-collection-status" class="visually-hidden" role="status"></div>
+                    <ul class="lent-out{{ lent_out|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}" data-testid="lent-out">
+                        {% for row in lent_out %}
+                            {{ include('organization_lending/_lent_row.html.twig', {row: row, slug: organization.slug}, with_context = false) }}
+                        {% endfor %}
+                    </ul>
+                    {{ include('_rows_in_steps.html.twig', {total: lent_out|length}, with_context = false) }}
+                    {% if many %}{{ include('filters/_list_nothing_found.html.twig', {icon: 'lent', fits: 'puzzles', hint: 'organization_lending.search_hint'|trans}, with_context = false) }}{% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

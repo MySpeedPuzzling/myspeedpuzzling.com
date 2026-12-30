@@ -113,7 +113,9 @@ final class LabelTemplateTest extends KernelTestCase
         }
 
         foreach (BorrowRequestItemStatus::cases() as $status) {
-            $labels['borrow ' . $status->value] = $this->root($this->twig->render('borrow_requests/_status_badge.html.twig', ['status' => $status]));
+            foreach (['asker' => false, 'lender' => true] as $side => $lender) {
+                $labels['borrow ' . $status->value . ' ' . $side] = $this->root($this->twig->render('borrow_requests/_status_badge.html.twig', ['status' => $status, 'lender' => $lender]));
+            }
         }
 
         foreach (ListingRequestItemStatus::cases() as $status) {

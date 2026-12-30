@@ -1,0 +1,15 @@
+{# When somebody had a puzzle of an organization (organization-collections.md O28): both days, or what is not known of them.
+   Variables: loan (PastLoan) #}
+{%- set since = loan.since is not null ? result_date(loan.since, null, 'compact') : null -%}
+{%- set until = loan.until is not null ? result_date(loan.until, null, 'compact') : null -%}
+{%- if loan.isOut -%}
+    {{ 'organization_lending.since'|trans({'%date%': since}) }}
+{%- elseif loan.isOneDay -%}
+    {{ since }}
+{%- elseif until is null -%}
+    {{ 'organization_lending.history.no_end'|trans({'%date%': since}) }}
+{%- elseif since is null -%}
+    {{ 'organization_lending.history.no_start'|trans({'%date%': until}) }}
+{%- else -%}
+    {{ since }} – {{ until }}
+{%- endif -%}

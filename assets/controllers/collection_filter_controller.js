@@ -987,7 +987,8 @@ export default class extends Controller {
     // How many are left, what is chosen, and why nothing is left
     showChosen() {
         const on = this.pills === null ? [] : this.chosen();
-        const found = this.rows().filter(({ hidden }) => !hidden).length;
+        const left = this.rows().filter(({ hidden }) => !hidden);
+        const found = left.length;
 
         // Of a list nobody knows (yet) no number is said, and never "nothing found": the pills alone
         if (this.fetchesRows && !this.far?.known) {
@@ -999,7 +1000,9 @@ export default class extends Controller {
 
         if (this.hasVisibleCountTarget) {
             this.visibleCountTarget.style.visibility = '';
-            on.length > 0 && this.remembered !== null ? writeCountOf(this.visibleCountTarget, found, this.rows().length) : writeCount(this.visibleCountTarget, found);
+            // A loan that has just come back keeps its row for its Undo (organization_lending/_lent_row.html.twig)
+            const counted = (rows) => rows.filter(({ data }) => data.cameBack === undefined).length;
+            on.length > 0 && this.remembered !== null ? writeCountOf(this.visibleCountTarget, counted(left), counted(this.rows())) : writeCount(this.visibleCountTarget, counted(left));
         }
 
         if (this.hasRememberedNoteTarget) this.rememberedNoteTarget.hidden = !this.isAsRemembered || on.length === 0 || found === 0;

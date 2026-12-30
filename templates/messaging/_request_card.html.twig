@@ -9,7 +9,7 @@
                 <div class="flex-grow-1 min-width-0">
                     <div class="d-flex justify-content-between align-items-start mb-2">
                         <div class="min-width-0">
-                            {% if conversation.puzzleName %}
+                            {% if conversation.isAboutPuzzle %}
                                 {{ 'messaging.interested_in_puzzle'|trans({'%name%': conversation.otherPlayerName}) }}
                             {% else %}
                                 {{ 'messaging.wants_to_message'|trans({'%name%': conversation.otherPlayerName}) }}
@@ -20,12 +20,12 @@
                         {% endif %}
                     </div>
 
-                    {% if conversation.puzzleName %}
+                    {% if conversation.isAboutPuzzle %}
                         {{ include('messaging/_puzzle.html.twig', {
                             puzzle_id: conversation.puzzleId,
-                            secret: conversation.puzzleImageHidden,
+                            secret: conversation.puzzleImageHidden or conversation.isPuzzleSecret,
                             asked: true,
-                            name: conversation.puzzleName,
+                            name: conversation.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans,
                             image: conversation.puzzleImage,
                             ratio: conversation.puzzleImageRatio,
                             listing_type: conversation.listingType,

@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleCard;
 use SpeedPuzzling\Web\Query\GetPuzzleIdsForSitemap;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -259,6 +260,73 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::WORDS[self::WHOLE][0], (string) $browser->getResponse()->getContent());
     }
 
+    /**
+     * A request outlives the moment a round hides its puzzle: both sides keep the request, nobody the puzzle is hidden from
+     * reads which one it is - the lender neither (docs/features/wishlist-availability.md "Kept secret after it was asked for").
+     */
+    public function testABorrowRequestFollowsTheReveal(): void
+    {
+        $browser = self::createClient();
+        $this->seedPuzzles();
+        $this->hideInARound();
+        $private = $this->seedBorrowRequest(self::LIBRARIAN, owner: self::OWNER);
+        $clubs = $this->seedBorrowRequest(self::LIBRARIAN, organization: OrganizationFixture::ORGANIZATION_RIVERBEND);
+        // An admin may see the puzzle: as before
+        $admins = $this->seedBorrowRequest(self::VISITOR, owner: self::OWNER);
+
+        foreach (
+            [
+            'who asked' => [self::LIBRARIAN, 'asked', [$private, $clubs], false],
+            'the owner' => [self::OWNER, 'received', [$private, $clubs], false],
+            'the team' => [self::TEAM, 'received', [$clubs], false],
+            'an admin who asked' => [self::VISITOR, 'asked', [$admins], true],
+            ] as $who => [$viewer, $tab, $requests, $isShown]
+        ) {
+            $this->signIn($browser, $viewer);
+
+            foreach (['/en/borrow-requests?tab=' . $tab, ...array_map(static fn (string $id): string => '/en/borrow-requests/' . $id, $requests)] as $url) {
+                $content = $this->page($browser, $url);
+                $this->assertRows($content, $isShown, false, "{$url} for {$who}");
+                self::assertSame($isShown === false, str_contains($content, 'Secret puzzle'), "{$url} for {$who}: the request is not told of.");
+
+                if ($isShown === false) {
+                    self::assertStringNotContainsString('numbat-lighthouse-box', $content, "{$url} for {$who}: the picture of a hidden puzzle.");
+                }
+            }
+        }
+    }
+
+    /**
+     * What somebody asked a seller for, hidden by a round since: the seller reads their own listing as on the marketplace, the
+     * buyer reads "Secret puzzle" (docs/features/marketplace/12-listing-requests.md "Kept secret after it was asked for")
+     */
+    public function testARequestToASellerFollowsTheReveal(): void
+    {
+        $browser = self::createClient();
+        $this->seedPuzzles();
+        $this->hideInARound();
+        $asked = $this->seedListingRequest(buyer: self::LIBRARIAN, seller: self::OWNER, exchange: false);
+        $exchange = $this->seedListingRequest(buyer: self::OWNER, seller: self::TEAM, exchange: true);
+
+        foreach (
+            [
+            'the buyer' => [self::LIBRARIAN, ['/en/sell-swap-requests', '/en/sell-swap-requests/' . $asked], false],
+            'the seller' => [self::OWNER, ['/en/sell-swap-requests?tab=received', '/en/sell-swap-requests/' . $asked], true],
+            // What a buyer offers in exchange is the buyer's
+            'a seller offered an exchange' => [self::TEAM, ['/en/sell-swap-requests/' . $exchange], false],
+            'the buyer who offers it' => [self::OWNER, ['/en/sell-swap-requests/' . $exchange], true],
+            ] as $who => [$viewer, $urls, $isShown]
+        ) {
+            $this->signIn($browser, $viewer);
+
+            foreach ($urls as $url) {
+                $content = $this->page($browser, $url);
+                $this->assertRows($content, $isShown, false, "{$url} for {$who}");
+                self::assertSame($isShown === false, str_contains($content, 'Secret puzzle'), "{$url} for {$who}: the request is not told of.");
+            }
+        }
+    }
+
     public function testNoNumberOfOffersCountsAHiddenPuzzle(): void
     {
         self::createClient();
@@ -313,6 +381,51 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
             $asked[$choice->event->competitionId] = $choice->askCount;
         }
         self::assertSame(1, $asked[$event] ?? null);
+    }
+
+    private function hideInARound(): void
+    {
+        // Only in this round: the fixtures have it at an event of the owner too, and organisers see their puzzles
+        $this->database()->executeStatement('DELETE FROM competition_round_puzzle WHERE puzzle_id = :puzzle', ['puzzle' => self::WHOLE]);
+        $this->database()->executeStatement(
+            "INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, hide_until_round_starts, reveal_mode, hides_everywhere) VALUES (:id, :round, :puzzle, true, 'manual', true)",
+            ['id' => Uuid::uuid7()->toString(), 'round' => CompetitionRoundFixture::ROUND_WJPC_FINAL, 'puzzle' => self::WHOLE],
+        );
+    }
+
+    private function seedListingRequest(string $buyer, string $seller, bool $exchange): string
+    {
+        $id = Uuid::uuid7()->toString();
+        $who = ['buyer_id' => $buyer, 'seller_id' => $seller];
+        $listing = ['listing_type' => 'both', 'condition' => 'like_new'];
+        $this->database()->insert('listing_request', ['id' => $id, 'send_id' => Uuid::uuid7()->toString(), 'created_at' => '2026-01-01 12:00:00', 'expires_at' => '2099-01-01 12:00:00', ...$who]);
+
+        foreach (array_keys(self::WORDS) as $puzzle) {
+            $row = ['id' => Uuid::uuid7()->toString(), 'request_id' => $id, 'puzzle_id' => $puzzle, ...$listing];
+
+            if ($exchange) {
+                $this->database()->insert('listing_request_offer', $row);
+            } else {
+                $this->database()->insert('listing_request_item', [...$row, 'status' => 'waiting', ...$who]);
+            }
+        }
+
+        return $id;
+    }
+
+    private function seedBorrowRequest(string $asker, null|string $owner = null, null|string $organization = null): string
+    {
+        $id = Uuid::uuid7()->toString();
+        $who = ['asker_id' => $asker, 'owner_id' => $owner, 'organization_id' => $organization];
+        $this->database()->insert('borrow_request', ['id' => $id, 'send_id' => Uuid::uuid7()->toString(), 'created_at' => '2026-01-01 12:00:00', 'expires_at' => '2099-01-01 12:00:00', ...$who]);
+
+        foreach (array_keys(self::WORDS) as $puzzle) {
+            $this->database()->insert('borrow_request_item', ['id' => Uuid::uuid7()->toString(), 'request_id' => $id, 'puzzle_id' => $puzzle, 'status' => 'waiting', ...$who]);
+        }
+
+        $this->database()->executeStatement("UPDATE puzzle SET image = 'numbat-lighthouse-box.jpg' WHERE id = :id", ['id' => self::WHOLE]);
+
+        return $id;
     }
 
     private function offerOf(string $puzzle): string

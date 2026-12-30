@@ -623,10 +623,14 @@ On both phones with an app 1.4.0:
 - [ ] Walk it on real phones: overlay + sound on two devices (camera-only quiet), "Use this time" into review and desk
 
 ## Organization collections (`docs/features/collections/organization-collections.md`, 2026-12-18)
+- [ ] Lent, returned and lent again within one process that never clears Doctrine breaks on the first loan's hand-over (`LentPuzzleTransfer` still points at the deleted loan: "A new entity was found through the relationship"). No page does it today, every step is a request of its own; whoever writes one that does (a batch, a command) clears the hand-overs in memory when a loan is deleted (`LoansReturning`)
 - [ ] A club without a member with a membership can not create its first collection (open question for Jan)
+- [ ] The team can not take a yes back (the asker can): today a puzzle that turned out to be lost or damaged stays under "To hand over"
+      on the page "Lending" until the ask expires
 - [ ] Club loans send no notifications (O18): "lent to you" / "returned" in the organization's name
 - [ ] The selection bar on an organization's collection for the team (Move to… / Remove / Lend to… several at once) -
       today one puzzle at a time from its card
+- [ ] The tab "History" of "Lending" has no search by puzzle and person, as "Lent out" has (60 rows a page)
 - [ ] Scanning into an organization's collection from multiscan (today: the adding page's scanner)
 - [ ] API v1: `organization` on the holder's collections (O19), the team's writes through the API
 - [ ] Lend/borrow history: a club loan's transfers show no owner name - "from <organization>" there too (Borrowed list and export have it)

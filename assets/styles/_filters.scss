@@ -374,6 +374,23 @@
     --#{$prefix}gutter-x: 2rem;
 }
 
+// A few pills only: on a computer the count and the order stand at the end of the search's line, the pills under both
+.filter-place--short {
+    @include media-breakpoint-up(lg) {
+        flex-flow: row wrap;
+        align-items: center;
+
+        > .filter-row {
+            display: contents;
+
+            > .filter-bar {
+                flex: 1 0 100%;
+                order: 1;
+            }
+        }
+    }
+}
+
 // The count, "Clear all" on a phone, and at the end the order
 .filter-row-end {
     display: flex;

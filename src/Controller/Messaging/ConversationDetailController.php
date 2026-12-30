@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\AskToBringMessage;
 use SpeedPuzzling\Web\Services\MercureTopicCollector;
 use SpeedPuzzling\Web\Services\MessageRecipients;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\ConversationStatus;
 use SpeedPuzzling\Web\Value\PrefetchRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -37,6 +38,7 @@ final class ConversationDetailController extends AbstractController
         readonly private ClockInterface $clock,
         readonly private MessageRecipients $messageRecipients,
         readonly private AskToBringMessage $askToBringMessage,
+        readonly private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
     }
 
@@ -91,16 +93,20 @@ final class ConversationDetailController extends AbstractController
         if ($conversation->puzzle !== null) {
             // A competition may keep the picture secret long after the listing was written about
             $imageHidden = $conversation->puzzle->isImageHiddenAt($this->clock->now());
+            // Hidden altogether: as on the marketplace, only the listing's seller still reads which puzzle it is
+            $isSecret = $conversation->sellSwapListItem?->player->id->toString() !== $loggedPlayer->playerId
+                && $this->secretPuzzleAccess->isHiddenFromViewer($conversation->puzzle->id->toString());
+            $imageHidden = $imageHidden || $isSecret;
             $puzzleContext = [
-                'id' => $conversation->puzzle->id->toString(),
-                'name' => $conversation->puzzle->name,
+                'id' => $isSecret ? null : $conversation->puzzle->id->toString(),
+                'name' => $isSecret ? null : $conversation->puzzle->name,
                 'image' => $imageHidden ? null : $conversation->puzzle->image,
                 'imageRatio' => $imageHidden ? null : $conversation->puzzle->imageRatio,
                 'imageHidden' => $imageHidden,
-                'piecesCount' => $conversation->puzzle->piecesCount,
+                'piecesCount' => $isSecret ? null : $conversation->puzzle->piecesCount,
             ];
 
-            if ($conversation->puzzle->manufacturer !== null) {
+            if ($isSecret === false && $conversation->puzzle->manufacturer !== null) {
                 $puzzleContext['manufacturerName'] = $conversation->puzzle->manufacturer->name;
             }
 

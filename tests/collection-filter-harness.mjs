@@ -135,7 +135,7 @@ const rememberSwitch = (remember) => `<p hidden data-collection-filter-target="r
 const NOTHING = Object.entries({ filters: ['One filter', 'Two filters'], search: ['Only typed'], both: ['One and typed', 'Two and typed'], remembered: ['Hidden by one', 'Hidden by two'] })
     .map(([why, sentences]) => `<div data-nothing-because="${why}" hidden><p data-nothing-found='${JSON.stringify(sentences)}'></p>${why === 'remembered' ? `<p data-nothing-found='${JSON.stringify([', it is on', ', they are on'])}'></p>` : ''}</div>`).join('');
 
-async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, page = null, place = false, query = '', steps = false, sortOptions = ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'], remember = null, opensLater = false } = {}) {
+async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, page = null, place = false, query = '', steps = false, sortOptions = ['', 'oldest', 'latest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'], remember = null, opensLater = false } = {}) {
     window.history.replaceState(null, '', `/en/collection/1${query}`);
     document.body.innerHTML = '';
     await settle();
@@ -597,6 +597,17 @@ const scenarios = {
         await settle();
         result.count = count.textContent;
 
+        // One that has just come back keeps its row for its Undo and is not counted
+        const row = document.querySelector('[data-puzzle-id="p2"]');
+        const back = row.cloneNode(true);
+        back.dataset.cameBack = '';
+        row.replaceWith(back);
+        await settle();
+        result.cameBack = [count.textContent, back.style.display];
+        back.replaceWith(row);
+        await settle();
+        result.undone = count.textContent;
+
         return result;
     },
 
@@ -832,7 +843,7 @@ const scenarios = {
         await mount(CARDS);
         const result = {};
 
-        for (const value of ['oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest', '']) {
+        for (const value of ['oldest', 'latest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest', '']) {
             sortBy(value);
             result[value === '' ? 'recent' : value] = order();
         }

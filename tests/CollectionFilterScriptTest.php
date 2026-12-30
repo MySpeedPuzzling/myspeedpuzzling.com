@@ -57,6 +57,7 @@ final class CollectionFilterScriptTest extends TestCase
 
         self::assertSame([
             'oldest' => ['p5', 'p4', 'p3', 'p2', 'p1'],
+            'latest' => ['p5', 'p4', 'p3', 'p2', 'p1'],
             'name' => ['p2', 'p4', 'p3', 'p1', 'p5'],
             // Equal piece counts by name
             'pieces_asc' => ['p4', 'p2', 'p5', 'p3', 'p1'],
@@ -261,7 +262,7 @@ final class CollectionFilterScriptTest extends TestCase
     public function testTheTickedPuzzlesAndTheFiltersKeepOutOfEachOthersWay(): void
     {
         // Escape closes the open filters first, the next one unticks
-        self::assertSame(['escape' => ['ticked' => 1, 'is-panel-open' => 1, 'show' => 1, 'closed' => 0, 'count' => '4 puzzles']], $this->scenarios(['escape']));
+        self::assertSame(['escape' => ['ticked' => 1, 'is-panel-open' => 1, 'show' => 1, 'closed' => 0, 'count' => '4 puzzles', 'cameBack' => ['3 puzzles', ''], 'undone' => '4 puzzles']], $this->scenarios(['escape']));
     }
 
     public function testThePillsShowWhatTheFieldsHoldAndTheAddressKeepsIt(): void

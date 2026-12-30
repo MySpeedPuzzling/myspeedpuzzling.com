@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\UserBlockRepository;
 use SpeedPuzzling\Web\Services\ListingReservation;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\ListingRequestAnswerOutcome;
 use SpeedPuzzling\Web\Value\ListingRequestItemStatus;
 use SpeedPuzzling\Web\Value\NotificationType;
@@ -60,6 +61,7 @@ readonly final class AnswerListingRequestHandler
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
+        private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
     }
 
@@ -180,10 +182,14 @@ readonly final class AnswerListingRequestHandler
         }
 
         $locale = ListmonkNewsletterLists::normalizeLocale($locale ?? $seller->locale);
-        $yes = array_values(array_map(
-            static fn (ListingRequestItem $item): string => $item->puzzle->name,
-            array_filter($items, static fn (ListingRequestItem $item): bool => $item->status === ListingRequestItemStatus::Yes),
-        ));
+        $sellable = array_values(array_filter($items, static fn (ListingRequestItem $item): bool => $item->status === ListingRequestItemStatus::Yes));
+        // The buyer reads the message: a puzzle a round has hidden since it was asked for is not named to them
+        $secret = $this->secretPuzzleAccess->hiddenFromPlayerAmong(
+            array_map(static fn (ListingRequestItem $item): string => $item->puzzle->id->toString(), $sellable),
+            $buyer->id->toString(),
+        );
+        $secretPuzzle = $this->translator->trans('organization_collection.lend.secret_puzzle', locale: $locale);
+        $yes = array_map(static fn (ListingRequestItem $item): string => isset($secret[$item->puzzle->id->toString()]) ? $secretPuzzle : $item->puzzle->name, $sellable);
         $buyerName = PlayerDisplayName::of($buyer->name, $buyer->code);
         $url = $this->urlGenerator->generate('listing_request_detail', [
             '_locale' => $locale,

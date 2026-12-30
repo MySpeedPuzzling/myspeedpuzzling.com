@@ -159,7 +159,7 @@ email: "Email"
 facebook: "Facebook"
 instagram: "Instagram"
 search: "Search"
-puzzle_waiting_for_approval: "Recently added puzzle waiting for administrator review. It may take a while, but we are doing our best - thank you for your patience."
+puzzle_waiting_for_approval: "A moderator will check this new puzzle. It may take a while."
 puzzle_img_alt: "%puzzle% - puzzle image"
 back_to: "Back to"
 back_to_top: "Back to top"
@@ -5008,7 +5008,7 @@ puzzle_report:
     propose_changes:
         description: "What is wrong or missing? A moderator checks every suggestion."
     report_duplicate:
-        description: "Report that this puzzle is a duplicate of another puzzle. An admin will review and merge the records if confirmed."
+        description: "Report that this puzzle is a duplicate of another puzzle. A moderator will review and merge the records if confirmed."
         max_puzzles_info: "You can report up to %max% puzzles as duplicates at once."
     scan:
         button: "Scan the other puzzle's barcode"

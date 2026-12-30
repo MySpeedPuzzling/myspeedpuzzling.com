@@ -12,6 +12,8 @@
 // - A sentence that stood on the page before the form was sent ("Your profile is private") is none of its mistakes.
 // - A form the browser sends itself (data-turbo="false") has no such answer to hear: there the line at the end of a refused
 //   form (form/_end.html.twig) says it. One without that line stays at the top of its page (docs/TODO.md).
+// - A form the browser itself refuses (an empty `required` field) is never sent. The browser goes to the first field and says why;
+//   here is only that it goes there at once.
 // - An organiser's page and the steps of the wizard know their own way (organizer_landing_controller.js, wizard_step_controller.js).
 // - The pages of online events, the results desk and the participants sheet stay as they are until after 28 February 2027
 //   (docs/TODO.md).
@@ -35,6 +37,7 @@ export function installRefusedForms(win = window) {
     const frames = new WeakMap();
     let refused = null;
     let next = null;
+    let browserRefuses = false;
     // The field somebody went into since the answer is on the page: a tap or Tab, then the focus. Turbo gives the focus from
     // before back without one, and so does `autofocus`
     let byHand = false;
@@ -168,6 +171,23 @@ export function installRefusedForms(win = window) {
             showSoon(() => (now()?.inside?.isConnected ? refused.inside : page()));
         };
     });
+
+    // The site glides to a place on the page (`scroll-behavior`, app.scss), the browser to its first field as well. `invalid` does
+    // not bubble and comes for every field, before the browser moves the page
+    doc.addEventListener('invalid', () => {
+        if (browserRefuses || doc.querySelector(PAGES_AS_BEFORE) !== null) {
+            return;
+        }
+
+        const { style } = doc.documentElement;
+        const glide = style.scrollBehavior;
+        browserRefuses = true;
+        style.scrollBehavior = 'auto';
+        win.requestAnimationFrame(() => win.requestAnimationFrame(() => {
+            style.scrollBehavior = glide;
+            browserRefuses = false;
+        }));
+    }, true);
 
     // The answer to a form the browser sent itself is the first page of a new document
     doc.addEventListener('turbo:load', () => {

@@ -415,6 +415,26 @@ const scenarios = {
             assert.deepEqual([moved, given], [[], []]);
         }
     },
+    async 'the browser refuses a form itself: it goes to the first field at once, everything else glides as before'() {
+        const { style } = document.documentElement;
+        const two = '<input id="one" required><input id="two" required>';
+
+        for (const before of ['', 'smooth']) {
+            await open(onPage(two));
+            style.scrollBehavior = before;
+            // Says no to both, one after the other
+            assert.equal(byId('form').checkValidity(), false);
+            assert.equal(style.scrollBehavior, 'auto', 'when the browser moves the page');
+            await settle();
+            assert.equal(style.scrollBehavior, before, 'and after it');
+            assert.deepEqual([moved, given], [[], []], 'the way there is the browser\'s own');
+        }
+
+        style.scrollBehavior = '';
+        await open(onPage(two), { asBefore: true });
+        byId('form').checkValidity();
+        assert.equal(style.scrollBehavior, '', 'an online event');
+    },
     async 'the pages of online events stay as they are'() {
         await open(onPage(fine), { asBefore: true });
         await pageBack(onPage(wrong('high', 900)));

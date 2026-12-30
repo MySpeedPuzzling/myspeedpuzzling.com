@@ -159,6 +159,8 @@ once in `app.js`; what is shown and how: `assets/first_wrong_field.js`). After e
   page has given it itself (`autofocus`), it stays there. Who tapped another field before the script's turn keeps it: neither the focus nor
   the page moves.
 - Nothing happens while somebody types, on a page that is only opened, or on Back.
+- A form the browser itself refuses (an empty `required` field) is not sent. The browser goes to its first field and says why, at once too:
+  `refused_form.js` takes the site's glide away for that moment.
 - A script that refuses by itself calls `showThisField()`, or `moveIntoSight()` for what is no field. Never a `scrollIntoView` of its own.
 - A form with `data-turbo="false"` is heard of by the line at its end only (`form/_end.html.twig`), so it needs that line.
 

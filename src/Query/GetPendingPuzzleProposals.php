@@ -67,6 +67,24 @@ SQL;
     }
 
     /**
+     * Whether anybody's picture of the box of the puzzle row `$puzzleAlias` waits for a moderator - the add form asks for no
+     * second one (IsBoxPhotoMissing).
+     */
+    public static function sqlWaitsForBoxPicture(string $puzzleAlias): string
+    {
+        $box = ProposedPicturePlace::Box->value;
+
+        return <<<SQL
+EXISTS (
+    SELECT 1
+    FROM puzzle_change_request waiting_box
+    WHERE waiting_box.puzzle_id = {$puzzleAlias}.id AND waiting_box.status = 'pending'
+        AND waiting_box.proposed_image IS NOT NULL AND waiting_box.proposed_image_place = '{$box}'
+)
+SQL;
+    }
+
+    /**
      * What waits for the puzzle when somebody suggests a change: every field each pending change request changes
      * (PuzzleProposalChanges - its proposed value differs from its original), and the puzzles a pending merge request says
      * are the same one.

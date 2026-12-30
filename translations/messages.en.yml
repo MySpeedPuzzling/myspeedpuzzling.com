@@ -23203,6 +23203,21 @@ result_photos:
         not_saved: "Your result is saved, but a photo could not be uploaded - add it again by editing the result.|Your result is saved, but %count% photos could not be uploaded - add them again by editing the result."
         save_failed: "Your result is saved, but its other photos could not be saved - add them again by editing the result."
         switch_failed: "Your result is saved, but “Show to others” could not be changed - try again by editing the result."
+    box:
+        both: "Photos"
+        finished: "Finished puzzle"
+        finished_for: "For your result"
+        title: "The box"
+        for: "For the puzzle database"
+        checked: "Everybody sees the photo of the box once a moderator has checked it."
+        help_touch: "Up to %max% photos of the finished puzzle. Tap one to make it the cover."
+        help_pointer: "Up to %max% photos of the finished puzzle. Drag them into order - the first one is the cover."
+        not_uploaded: "The photo of the box was not uploaded. Your result is saved without it, or pick the photo again."
+        one_is_enough: "One photo of the box is enough, the others were left out."
+        not_needed: "This puzzle needs no photo of its box, so yours is not sent."
+        with_hidden: "While this result is hidden, the photo of the box is not sent. You can add it later by editing the result."
+        flash:
+            not_sent: "Your result is saved, but the photo of the box could not be sent - add it again by editing the result."
     public:
         label: "Show to others"
         help: "On: everyone who can see this result sees its photos. Off: only you and the others in this result."

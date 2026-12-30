@@ -6,7 +6,11 @@
     always did. Photos 2-5 only ever travel as tokens of the background upload; the controller writes the row's inputs
     (`result_photos_present`, `result_photos[]`) right before the form is sent - without JavaScript there are none and
     the form saves its one photo exactly as before.
+
+    beside (false): "The box" may stand beside it (result_photos/_box_field.html.twig, _photo_pair.html.twig) - the names
+    the two then need are here, shown by the styles and the script while the pair has the class `has-box`.
 #}
+{% set beside = beside ?? false %}
 {% set photo_name = solved_puzzle is defined ? solved_puzzle.manufacturerName ~ ' ' ~ solved_puzzle.puzzleName : '' %}
 {#
     "Take photo" beside "Add photo" where the picker has no camera (docs/features/result-photos.md "Camera on Android"):
@@ -45,8 +49,17 @@
          edit: 'forms.edit'|trans,
      }|json_encode }}"
 >
+    {% if beside %}
+        <div class="photo-pair-alone">{{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.label'|trans) }}</div>
+        <div class="photo-pair-both">{{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.box.both'|trans) }}</div>
+    {% else %}
     {{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.label'|trans) }}
+    {% endif %}
 
+    <div class="photo-part">
+    {% if beside %}
+        {{ include('result_photos/_part_name.html.twig', {controller: 'result-photos', icon: 'solved', name: 'result_photos.box.finished'|trans, for: 'result_photos.box.finished_for'|trans}, with_context = false) }}
+    {% endif %}
     {# Desktop: photos can be dropped here, from the computer's folders (shown by the controller: pointer devices, while
        there is no photo - then the tile below adds the next one) #}
     <div class="result-photos-drop d-none" data-result-photos-target="dropzone">
@@ -98,6 +111,7 @@
             </button>
         </li>
     </ul>
+    </div>
 
     {#
         "Show to others" (docs/features/result-photos.md §1): one switch for every photo of the result, only for the
@@ -153,8 +167,17 @@
     {{ form_errors(solving_time_form.finishedPuzzlesPhoto) }}
 
     <div class="form-text" data-result-photos-target="help">
-        <span class="result-photos-help-touch">{{ 'result_photos.help_touch'|trans({'%max%': result_photos.max}) }}</span>
-        <span class="result-photos-help-pointer">{{ 'result_photos.help_pointer'|trans({'%max%': result_photos.max}) }}</span>
+        <span{% if beside %} class="photo-pair-alone"{% endif %}>
+            <span class="result-photos-help-touch">{{ 'result_photos.help_touch'|trans({'%max%': result_photos.max}) }}</span>
+            <span class="result-photos-help-pointer">{{ 'result_photos.help_pointer'|trans({'%max%': result_photos.max}) }}</span>
+        </span>
+        {% if beside %}
+            {# The number is the finished puzzle's, not the box's #}
+            <span class="photo-pair-both">
+                <span class="result-photos-help-touch">{{ 'result_photos.box.help_touch'|trans({'%max%': result_photos.max}) }}</span>
+                <span class="result-photos-help-pointer">{{ 'result_photos.box.help_pointer'|trans({'%max%': result_photos.max}) }}</span>
+            </span>
+        {% endif %}
     </div>
 
     <div data-result-photos-target="refs" hidden></div>

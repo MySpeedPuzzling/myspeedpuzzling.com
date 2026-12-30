@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Process\ExecutableFinder;
@@ -111,7 +112,67 @@ final class ResultPhotosCameraScriptTest extends WebTestCase
     }
 
     /**
-     * @param list<array{userAgent: string, flow: 'add'|'edit'|'computer'|null}> $entries
+     * "The box" beside the row (docs/features/result-photos.md "The photo of the box"): with the puzzle, without a jump of
+     * its photo, and never with a hidden result.
+     */
+    public function testTheBoxStandsBesideTheRowOnlyWhereItIsAskedFor(): void
+    {
+        [$computer, $android] = $this->rendered([
+            ['userAgent' => self::DESKTOP_CHROME, 'flow' => 'box'],
+            ['userAgent' => self::ANDROID_CHROME, 'flow' => 'box'],
+        ], '/en/puzzle-add/' . PuzzleFixture::PUZZLE_1000_03, static function (): void {
+            self::getContainer()->get(Connection::class)->executeStatement(
+                "UPDATE puzzle SET image = 'main.jpg', hide_until = NULL, hide_image_until = NULL WHERE id = :id",
+                ['id' => PuzzleFixture::PUZZLE_1000_03],
+            );
+        });
+        $notNeeded = 'This puzzle needs no photo of its box, so yours is not sent.';
+
+        // Empty, a field is a tile with its name in it; where "Take photo" has a tile of its own the name stands above
+        self::assertSame(['beside' => true, 'finished' => ['emptyTile'], 'box' => ['emptyTile'], 'said' => ''], $computer['opened']);
+        self::assertSame(['beside' => true, 'finished' => ['partName', 'cameraTile', 'addTile'], 'box' => ['partName', 'cameraTile', 'addTile'], 'said' => ''], $android['opened']);
+
+        foreach ([$computer, $android] as $facts) {
+            self::assertSame([], $facts['nothing']);
+            self::assertIsArray($facts['picked']);
+            self::assertSame(['partName'], $facts['picked']['box']);
+            self::assertSame(['boxPhoto'], $facts['picked']['uploads']);
+            self::assertSame(0, $facts['picked']['formChanges']);
+            self::assertSame(1, $facts['picked']['waitedFor']);
+            self::assertSame('One photo of the box is enough, the others were left out.', $facts['picked']['error']);
+            // Its upload could not work: the form goes, and the next page says so
+            self::assertSame(['id', 'box_photo[left_out]=1'], $facts['picked']['sentWithoutUpload']);
+            self::assertSame(['The photo of the box was not uploaded. Your result is saved without it, or pick the photo again.', '', ''], $facts['failed']);
+            self::assertSame([false, true, false], $facts['failedSign'], 'the sign of a mistake stands only beside words');
+            self::assertSame(['id', 'box_photo[token]=tok-box'], $facts['sent']);
+            self::assertSame(0, $facts['finishedPhotos']);
+
+            self::assertIsArray($facts['hasOne']);
+            self::assertSame([false, $notNeeded, [], 0], [$facts['hasOne']['beside'], $facts['hasOne']['said'], $facts['hasOne']['sent'], $facts['hasOne']['waitedFor']]);
+            self::assertIsArray($facts['another']);
+            self::assertSame([true, '', $facts['sent']], [$facts['another']['beside'], $facts['another']['said'], $facts['another']['sent']]);
+            self::assertSame(['beside' => false, 'sent' => []], $facts['noAnswer']);
+            self::assertSame(['beside' => false, 'sent' => []], $facts['typed']);
+            self::assertSame(['beside' => true, 'sent' => $facts['sent']], $facts['back']);
+            // The puzzle the page opened with and one answered before are not asked about again
+            self::assertSame(3, $facts['asked']);
+
+            self::assertIsArray($facts['hiddenResult']);
+            self::assertSame([false, 'While this result is hidden, the photo of the box is not sent. You can add it later by editing the result.', []], [$facts['hiddenResult']['beside'], $facts['hiddenResult']['said'], $facts['hiddenResult']['sent']]);
+            self::assertSame(['beside' => true, 'sent' => $facts['sent']], $facts['shownAgain']);
+            self::assertIsArray($facts['removed']);
+            self::assertSame([true, []], [$facts['removed']['beside'], $facts['removed']['sent']]);
+        }
+
+        // Alone, the row is what it was
+        self::assertIsArray($computer['hasOne']);
+        self::assertSame(['dropzone'], $computer['hasOne']['finished']);
+        self::assertIsArray($android['hasOne']);
+        self::assertSame(['cameraTile', 'addTile'], $android['hasOne']['finished']);
+    }
+
+    /**
+     * @param list<array{userAgent: string, flow: 'add'|'box'|'edit'|'computer'|null}> $entries
      * @param (callable(): void)|null $before
      * @return list<array<string, mixed>>
      */

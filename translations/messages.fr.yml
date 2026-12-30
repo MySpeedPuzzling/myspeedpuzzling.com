@@ -22944,6 +22944,21 @@ result_photos:
         not_saved: "Votre résultat est enregistré, mais une photo n'a pas pu être envoyée - ajoutez-la à nouveau en modifiant le résultat.|Votre résultat est enregistré, mais %count% photos n'ont pas pu être envoyées - ajoutez-les à nouveau en modifiant le résultat."
         save_failed: "Votre résultat est enregistré, mais ses autres photos n'ont pas pu être enregistrées - ajoutez-les à nouveau en modifiant le résultat."
         switch_failed: "Votre résultat est enregistré, mais « Montrer aux autres » n'a pas pu être modifié - réessayez en modifiant le résultat."
+    box:
+        both: "Photos"
+        finished: "Puzzle terminé"
+        finished_for: "Pour votre résultat"
+        title: "La boîte"
+        for: "Pour la base de données"
+        checked: "Tout le monde verra la photo de la boîte dès qu'un modérateur l'aura vérifiée."
+        help_touch: "Jusqu'à %max% photos du puzzle terminé. Touchez-en une pour en faire la couverture."
+        help_pointer: "Jusqu'à %max% photos du puzzle terminé. Faites-les glisser pour les ordonner : la première est la couverture."
+        not_uploaded: "La photo de la boîte n'a pas été envoyée. Votre résultat sera enregistré sans elle, ou choisissez-la de nouveau."
+        one_is_enough: "Une photo de la boîte suffit, les autres ont été laissées de côté."
+        not_needed: "Ce puzzle n'a pas besoin d'une photo de la boîte, la vôtre n'est donc pas envoyée."
+        with_hidden: "Tant que ce résultat est masqué, la photo de la boîte n'est pas envoyée. Vous pourrez l'ajouter plus tard en modifiant le résultat."
+        flash:
+            not_sent: "Votre résultat est enregistré, mais la photo de la boîte n'a pas pu être envoyée - ajoutez-la à nouveau en modifiant le résultat."
     public:
         label: "Montrer aux autres"
         help: "Activé : tous ceux qui peuvent voir ce résultat voient ses photos. Désactivé : seulement vous et les autres de ce résultat."

@@ -273,12 +273,38 @@ input[type="search"]::-webkit-search-results-decoration {
   }
 }
 
+// "Drag and drop" only where there is a mouse (assets/photo_drop_area.js, showDropWords()): both words are in the page, one shows
+@media (hover: none) and (pointer: coarse) {
+  .drop-words-mouse { display: none; }
+}
+
+@media not all and (hover: none) and (pointer: coarse) {
+  .drop-words-touch { display: none; }
+}
+
+// The photo of a new puzzle: the frame of the photo fields further down in the form (.photo-part-empty)
+.file-drop-area--photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 8rem;
+  padding: .75rem .5rem;
+  border-radius: $border-radius;
+
+  .file-drop-icon {
+    color: $icon-quiet;
+    font-size: 1.75rem;
+  }
+}
+
 // Up to 5 photos of a result in the add/edit-time form (result_photos/_form_row.html.twig, result_photos_controller.js):
 // a row of tiles - 64 px on a phone and in the apps (thumb-sized, ×/tap targets 44 px with their padding), 96 px with
 // a mouse, where the tiles are dragged into order and photos dropped on the row
 
 .result-photos {
-  --rp-tile: 64px;
+  // Grows with the letters, so the words on a photo keep clear of the ×
+  --rp-tile: calc(4rem * var(--letters, 1));
 
   &.result-photos-pointer { --rp-tile: 96px; }
   &.result-photos-touch .result-photos-help-pointer,
@@ -407,6 +433,8 @@ input[type="search"]::-webkit-search-results-decoration {
   }
 
   .is-editable > & { display: block; }
+  // Not over the words that stand on the photo
+  .is-waiting > &, .is-retry > &, .is-failed > & { display: none; }
   // Not while Save waits for the uploads - a photo is not swapped under it
   [data-submit-prevention-is-submitting-value="true"] .is-editable > & { display: none; }
 }
@@ -429,6 +457,8 @@ input[type="search"]::-webkit-search-results-decoration {
   pointer-events: none;
 
   .is-cover > & { display: inline-flex; }
+  // The ring stays; the words on the photo need the room
+  .is-waiting > &, .is-retry > &, .is-failed > & { display: none; }
 }
 
 // × in the corner - a 28 px target that reaches past the tile (44 px with the gap around it)
@@ -463,9 +493,10 @@ input[type="search"]::-webkit-search-results-decoration {
   position: absolute;
   inset: 0;
   display: none;
-  align-items: center;
+  // On the lower edge: three lines stay clear of the × in the corner, with larger letters too
+  align-items: flex-end;
   justify-content: center;
-  padding: 2px;
+  padding: 0 4px 3px;
   border-radius: $border-radius;
   background: rgba($black, .55);
   color: $white;
@@ -480,6 +511,105 @@ input[type="search"]::-webkit-search-results-decoration {
 
 .result-photos-tile.is-preparing .result-photos-tile-body,
 .result-photos-tile.is-uploading .result-photos-tile-body img { opacity: .75; }
+
+// "The box" beside the photos of the finished puzzle (result_photos/_photo_pair.html.twig, box_photo_controller.js): two
+// columns of one grid, so both names, both rows of photos and both empty fields start on the same lines; the words under them
+// take the whole width. Without `has-box` the finished puzzle is alone and nothing of the second field shows but why a picked
+// photo stays here
+
+.photo-pair-both,
+.photo-pair.has-box .photo-pair-alone,
+.photo-pair:not(.has-box) > .box-photo > :not(.box-photo-stays),
+.box-photo-stays:empty,
+.box-photo-failed:empty { display: none; }
+
+.photo-pair.has-box {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  // An empty field beside photos is higher than a name and its photos: only the photos' row grows, no name moves away from them
+  grid-template-rows: auto auto 1fr;
+  column-gap: .625rem;
+
+  > .result-photos {
+    display: contents;
+
+    > * { grid-column: 1 / -1; }
+    > .photo-pair-both { grid-row: 1; }
+    > .photo-part { display: contents; }
+    > .photo-part > * { grid-column: 1; min-width: 0; }
+    // Each says under its own photos how far the upload is
+    > [role='status']:not(.box-photo-stays) { grid-column: 1; grid-row: 4; }
+  }
+
+  > .box-photo > .photo-part > *,
+  > .box-photo > [role='status']:not(.box-photo-stays) { grid-column: 2; }
+
+  // Right under the photos, over the whole width
+  > .box-photo > .box-photo-failed { grid-row: 5; }
+
+  .photo-pair-both { display: block; }
+  .photo-part-name { grid-row: 2; }
+  // Not stretched: with no photo in it, it would lie over the empty field
+  .result-photos-tiles { grid-row: 3; align-self: start; }
+  .photo-part-empty { grid-row: 2 / span 2; margin-bottom: .5rem; }
+
+  // Two beside each other on the narrowest phone too
+  .result-photos-tile,
+  .result-photos-add-tile {
+    width: min(var(--rp-tile), calc(50% - .25rem));
+    height: auto;
+    aspect-ratio: 1;
+
+    @include any-large-letters { width: min(var(--rp-tile), 100%); }
+  }
+}
+
+.photo-part-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 8rem;
+  padding: .75rem .5rem;
+  border: 1.5px dashed $input-border-color;
+  border-radius: $border-radius;
+  background: $input-bg;
+  color: $field-ink;
+  text-align: center;
+
+  .bi {
+    margin-bottom: 4px;
+    color: $icon-quiet;
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+
+  .is-drop-target & {
+    border-color: $primary;
+    background-color: rgba($primary, .06);
+  }
+}
+
+.photo-part-name { margin-bottom: .5rem; }
+
+.photo-part-title,
+.photo-part-for {
+  display: block;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+.photo-part-title { color: $field-ink; font-size: $font-size-sm; font-weight: 600; }
+.photo-part-for { color: $text-soft; font-size: $font-size-xs; }
+
+// The one photo of the box has no order: no ring, no word on it, and a tap does nothing
+.box-photo .result-photos-tile {
+  &.is-cover .result-photos-tile-body { border: 1px solid $border-color; }
+  .result-photos-cover { display: none; }
+  &:not(.is-retry) .result-photos-tile-body { cursor: default; }
+  &.is-cover > .result-photos-progress { bottom: 0; }
+}
 
 // Custom from-to of the piece-count filter (filters/_pieces.html.twig):
 // as tall as the chips next to it, just wide enough for "100000"

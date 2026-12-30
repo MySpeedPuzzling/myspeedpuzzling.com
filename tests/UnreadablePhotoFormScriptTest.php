@@ -331,8 +331,9 @@ final class UnreadablePhotoFormScriptTest extends TestCase
             'field-emptied-after-a-save-that-died' => $afterSave,
             'field-emptied-over-a-stored-picture' => $stored,
             'field-emptied-over-a-kept-photo' => $kept,
+            'field-emptied-with-words-for-a-finger' => $finger,
             'second-photo-read-faster' => $faster,
-        ] = $this->scenarios(['field-emptied', 'field-emptied-after-a-save-that-died', 'field-emptied-over-a-stored-picture', 'field-emptied-over-a-kept-photo', 'second-photo-read-faster']);
+        ] = $this->scenarios(['field-emptied', 'field-emptied-after-a-save-that-died', 'field-emptied-over-a-stored-picture', 'field-emptied-over-a-kept-photo', 'field-emptied-with-words-for-a-finger', 'second-photo-read-faster']);
 
         $empty = ['pictures' => [], 'cloud' => true, 'words' => 'FIRST WORDS', 'tools' => 0, 'keptNote' => false, 'status' => []];
         $with = static fn (string $photo): array => ['pictures' => [$photo], 'cloud' => false, 'words' => $photo, 'tools' => 1, 'keptNote' => false, 'status' => ['DONE']];
@@ -355,6 +356,9 @@ final class UnreadablePhotoFormScriptTest extends TestCase
         self::assertSame(['kept.jpg'], self::at($kept, 'seen', 0, 'pictures'));
         self::assertSame($empty, self::at($kept, 'seen', 1));
         self::assertSame([], self::at($kept, 'sent', 0, 'tokens'));
+
+        $both = [['drop-words-mouse', 'FIRST WORDS'], ['drop-words-touch', 'FINGER WORDS']];
+        self::assertSame([['first.jpg', []], $both, ['first.jpg', []], $both], self::at($finger, 'seen'));
 
         self::assertSame([['small.jpg'], 'small.jpg'], [self::at($faster, 'seen', 'pictures'), self::at($faster, 'seen', 'words')]);
     }

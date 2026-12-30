@@ -134,6 +134,7 @@
         {% set more %}{{ include('collections/_print_line.html.twig', {print_path: print_path}, with_context = false) }}{% endset %}
     {% endif %}
 
+    {# A visitor's ⋯ stands alone: on a phone in the title's own line, where it pushes no puzzle down #}
     {{ include('_page_head.html.twig', {
         title: collection.name,
         state: is_default_collection ? {label: 'collections.default.badge'|trans, attributes: {'data-testid': 'default-collection-badge'}} : null,
@@ -141,6 +142,7 @@
         buttons: buttons,
         on_computer: pick_from_it,
         menu: more,
+        class: buttons is empty and more is not null ? 'page-head--dots-beside' : null,
     }, with_context = false) }}
 
     {% if organization is not null and looks_after %}

@@ -93,6 +93,8 @@ final class CollectionWindowTest extends WebTestCase
         self::assertCount(2, $page->filter('[data-collection-filter-target="waits"][hidden], [data-collection-filter-target="outOfDate"][hidden]'));
         self::assertSame(['index, follow'], $page->filter('meta[name="robots"]')->extract(['content']));
 
+        self::assertCount(0, $page->filter('.page-head--dots-beside'), 'The owner has buttons, in a row of their own');
+
         // The browser cannot print it: a page of its own can, on the web alone
         $print = $page->filter('form[data-action="submit->collection-filter#listToPrint"][target="_blank"][data-turbo="false"]');
         self::assertMatchesRegularExpression('~^/en/(collection/' . CollectionFixture::COLLECTION_PUBLIC . '/print|main-collection-print/[0-9a-f-]{36})$~', (string) $print->attr('action'));
@@ -197,6 +199,7 @@ final class CollectionWindowTest extends WebTestCase
 
         // The browser cannot print it: "Print the list" can, behind a ⋯ that has nothing else - on the web alone
         self::assertCount(1, $page->filter('.page-head-buttons .dropdown-menu > li'));
+        self::assertCount(1, $page->filter('.page-head.page-head--dots-beside'), "In the title's own line on a phone");
         $print = $page->filter('.page-head-buttons .dropdown-menu form')->form();
         self::assertSame(CollectionListAnswers::printAddress($address), (string) parse_url($print->getUri(), PHP_URL_PATH));
         $paper = $this->browser->submit($print);

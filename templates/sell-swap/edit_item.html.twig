@@ -16,16 +16,7 @@
             <div class="card" {{ leave_question.guard(true) }}>
                 {{ leave_question.window() }}
                 <div class="card-body">
-                    {{ include('puzzle/_row_alone.html.twig', {
-                        puzzle_id: item.puzzle.id,
-                        link: false,
-                        name: item.puzzle.name,
-                        pieces: item.puzzle.piecesCount,
-                        brand: item.puzzle.manufacturer.name ?? null,
-                        image: item.puzzle.isImageHiddenAt(now()) ? null : item.puzzle.image,
-                        ratio: item.puzzle.imageRatio,
-                        class: 'mb-4',
-                    }, with_context = false) }}
+                    {{ include('sell-swap/_offer_head.html.twig', {puzzle: item.puzzle, box: box|default(null)}, with_context = false) }}
 
                     {{ form_start(form) }}
 

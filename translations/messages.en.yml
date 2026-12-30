@@ -1969,6 +1969,21 @@ puzzle_box:
         known_box: "Both are in the box %name%, as different puzzles."
         yes: "Yes, the same puzzle twice"
         no: "No, different puzzles"
+    offer:
+        already_in_box: "You already offer %puzzle% in the box %box%. A puzzle can be in one offer only."
+        puzzle_reserved: "You have reserved %puzzle% for somebody. Remove that reservation first, then offer the whole box."
+        remove_question: "Remove the box %box% from your sell/swap list, with every puzzle in it? Its price, condition and photos go with it. Open requests close, and whoever asked or wrote is told."
+        removed: "The box was removed from your sell/swap list."
+        available_again: "The box is no longer reserved and is available again."
+        sold:
+            remove: "Also remove its puzzles from my collection"
+            remove_help: "Their comments, your own fields and photos are kept in Previously owned (My data). Turn it off if you still have the puzzles."
+            copies: "Of the puzzles you have more of, one copy leaves. The others stay in your collection."
+            not_owned: "The box is marked as sold/swapped."
+            kept: "The box is marked as sold/swapped. The puzzles stay in your collection."
+            one_copy_less: "The box is marked as sold/swapped. Your collection has one copy less of the puzzles you have more of."
+            removed: "The box is marked as sold/swapped and its puzzles are out of your collections. Their comments, your fields and photos are kept in Previously owned (My data)."
+            removed_and_copy: "The box is marked as sold/swapped and its puzzles are out of your collections, only one copy of those you have more of. What you kept about them is in Previously owned (My data)."
 
 puzzle_detail:
     main_picture: "Picture"

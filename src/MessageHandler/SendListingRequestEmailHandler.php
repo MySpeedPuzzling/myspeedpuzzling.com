@@ -9,12 +9,14 @@ use SpeedPuzzling\Web\Entity\ListingRequestItem;
 use SpeedPuzzling\Web\Entity\ListingRequestOffer;
 use SpeedPuzzling\Web\Exceptions\ListingRequestNotFound;
 use SpeedPuzzling\Web\Message\SendListingRequestEmail;
+use SpeedPuzzling\Web\Query\GetOfferedBoxes;
 use SpeedPuzzling\Web\Repository\ListingRequestRepository;
+use SpeedPuzzling\Web\Results\OfferedBox;
 use SpeedPuzzling\Web\Services\EmailPreferencesLinkGenerator;
 use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestEmailsUnsubscribeUrl;
+use SpeedPuzzling\Web\Services\ListingRequest\SecretListings;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
-use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\ListingRequestItemStatus;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -45,7 +47,8 @@ readonly final class SendListingRequestEmailHandler
         private MailerInterface $mailer,
         private TranslatorInterface $translator,
         private ClockInterface $clock,
-        private SecretPuzzleAccess $secretPuzzleAccess,
+        private SecretListings $secretListings,
+        private GetOfferedBoxes $getOfferedBoxes,
     ) {
     }
 
@@ -85,11 +88,32 @@ readonly final class SendListingRequestEmailHandler
         $now = $this->clock->now();
         // What the buyer offers, and a round has hidden since: not told to a seller who may not see it (their own listings are)
         $offers = $this->listingRequestRepository->offersOf($request);
-        $secret = $this->secretPuzzleAccess->hiddenFromPlayerAmong(
-            array_map(static fn (ListingRequestOffer $offer): string => $offer->puzzle->id->toString(), $offers),
-            $sellerId,
-        );
+        $secret = $this->secretListings->among($offers, $sellerId);
         $secretPuzzle = ['image' => null, 'name' => $this->translator->trans('organization_collection.lend.secret_puzzle', locale: $locale), 'pieces' => null, 'brand' => null];
+
+        $boxes = $this->getOfferedBoxes->ofOffers(array_map(
+            static fn (ListingRequestItem|ListingRequestOffer $listing): null|string => $listing->boxName === null ? null : $listing->listing?->id->toString(),
+            [...$waiting, ...$offers],
+        ));
+        $facts = static function (ListingRequestItem|ListingRequestOffer $listing) use ($boxes, $now): array {
+            if ($listing->boxName !== null) {
+                $box = $boxes[$listing->listing?->id->toString() ?? ''] ?? new OfferedBox($listing->boxName, []);
+
+                return [
+                    'image' => $box->picture(),
+                    'name' => $box->name,
+                    'pieces' => $box->pieces() === [] ? null : implode(', ', $box->pieces()),
+                    'brand' => $box->brands() === [] ? null : implode(', ', $box->brands()),
+                ];
+            }
+
+            return [
+                'image' => $listing->puzzle->isImageHiddenAt($now) ? null : $listing->puzzle->image,
+                'name' => $listing->puzzle->name,
+                'pieces' => $listing->puzzle->piecesCount,
+                'brand' => $listing->puzzle->manufacturer?->name,
+            ];
+        };
 
         $email = (new TemplatedEmail())
             ->from(new Address('notify@notify.myspeedpuzzling.com', 'MySpeedPuzzling'))
@@ -105,20 +129,12 @@ readonly final class SendListingRequestEmailHandler
                 'sellerName' => PlayerDisplayName::of($seller->name, $seller->code),
                 'buyerName' => $buyerName,
                 'listings' => array_map(static fn (ListingRequestItem $item): array => [
-                    'image' => $item->puzzle->isImageHiddenAt($now) ? null : $item->puzzle->image,
-                    'name' => $item->puzzle->name,
-                    'pieces' => $item->puzzle->piecesCount,
-                    'brand' => $item->puzzle->manufacturer?->name,
+                    ...$facts($item),
                     'type' => $item->listingType->value,
                     'price' => $item->price,
                     'currency' => $item->currency,
                 ], $waiting),
-                'offers' => array_map(static fn (ListingRequestOffer $offer): array => isset($secret[$offer->puzzle->id->toString()]) ? $secretPuzzle : [
-                    'image' => $offer->puzzle->isImageHiddenAt($now) ? null : $offer->puzzle->image,
-                    'name' => $offer->puzzle->name,
-                    'pieces' => $offer->puzzle->piecesCount,
-                    'brand' => $offer->puzzle->manufacturer?->name,
-                ], $offers),
+                'offers' => array_map(static fn (ListingRequestOffer $offer): array => isset($secret[$offer->id->toString()]) ? $secretPuzzle : $facts($offer), $offers),
                 'note' => $request->note,
                 'answerUrl' => $this->urlGenerator->generate('listing_request_detail', [
                     '_locale' => $locale,

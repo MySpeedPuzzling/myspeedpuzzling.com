@@ -9,6 +9,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Results\OfferHoldingPuzzle;
 use SpeedPuzzling\Web\Results\OfferedBox;
 use SpeedPuzzling\Web\Results\PuzzleMarketplaceOffer;
 use SpeedPuzzling\Web\Results\PuzzleOffers;
@@ -141,26 +142,36 @@ SQL;
     }
 
     /**
+     * The offer a player has this puzzle in, alone or in a box - alone first. `$listingId`: only that very offer.
+     */
+    public function offerOf(string $playerId, string $puzzleId, null|string $listingId = null): null|OfferHoldingPuzzle
+    {
+        $pairs = OfferedPuzzle::pairs();
+        $thisOne = $listingId === null ? '' : ' AND ssli.id = :listingId';
+        $query = <<<SQL
+SELECT ssli.id, ssli.box_name
+FROM sell_swap_list_item ssli
+JOIN {$pairs} offered ON offered.listing_id = ssli.id
+WHERE ssli.player_id = :playerId AND offered.puzzle_id = :puzzleId{$thisOne}
+ORDER BY offered.of_box, ssli.added_at, ssli.id
+LIMIT 1
+SQL;
+
+        /** @var array{id: string, box_name: null|string}|false $row */
+        $row = $this->database
+            ->executeQuery($query, ['playerId' => $playerId, 'puzzleId' => $puzzleId, ...($listingId === null ? [] : ['listingId' => $listingId])])
+            ->fetchAssociative();
+
+        return $row === false ? null : new OfferHoldingPuzzle($row['id'], $row['box_name']);
+    }
+
+    /**
      * The id of the player's listing of a puzzle, null when there is none. The one of the puzzle alone (one per player and
      * puzzle) before one of a box it is in.
      */
     public function listingIdOf(string $playerId, string $puzzleId): null|string
     {
-        $pairs = OfferedPuzzle::pairs();
-        $query = <<<SQL
-SELECT ssli.id
-FROM sell_swap_list_item ssli
-JOIN {$pairs} offered ON offered.listing_id = ssli.id
-WHERE ssli.player_id = :playerId AND offered.puzzle_id = :puzzleId
-ORDER BY offered.of_box, ssli.added_at, ssli.id
-LIMIT 1
-SQL;
-
-        $result = $this->database
-            ->executeQuery($query, ['playerId' => $playerId, 'puzzleId' => $puzzleId])
-            ->fetchOne();
-
-        return is_string($result) ? $result : null;
+        return $this->offerOf($playerId, $puzzleId)?->listingId;
     }
 
     /**

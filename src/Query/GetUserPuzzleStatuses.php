@@ -90,7 +90,7 @@ FROM lent_puzzle lp
 LEFT JOIN player holder ON lp.current_holder_player_id = holder.id
 WHERE lp.owner_player_id = :playerId
 UNION ALL
-SELECT offered.puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, ssli.id::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(rp.name, '#' || UPPER(rp.code), '') as owner_name, ssli.listing_type, ssli.reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULL::text as contents, NULL::text as kind_of_time, NULL::boolean as picture_is_secret, NULL::text as loan_with, NULL::text as loan_boxes, CASE WHEN offered.of_box THEN 'sell_swap_box' ELSE 'sell_swap' END as status FROM sell_swap_list_item ssli JOIN {$offeredPuzzles} offered ON offered.listing_id = ssli.id LEFT JOIN player rp ON ssli.reserved_for_player_id = rp.id WHERE ssli.player_id = :playerId
+SELECT offered.puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, ssli.box_name::text as collection_name, ssli.id::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(rp.name, '#' || UPPER(rp.code), '') as owner_name, ssli.listing_type, ssli.reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULL::text as contents, NULL::text as kind_of_time, NULL::boolean as picture_is_secret, NULL::text as loan_with, NULL::text as loan_boxes, CASE WHEN offered.of_box THEN 'sell_swap_box' ELSE 'sell_swap' END as status FROM sell_swap_list_item ssli JOIN {$offeredPuzzles} offered ON offered.listing_id = ssli.id LEFT JOIN player rp ON ssli.reserved_for_player_id = rp.id WHERE ssli.player_id = :playerId
 SQL;
 
         /** @var array<array{puzzle_id: string, lent_puzzle_id: string|null, collection_id: string|null, collection_name: string|null, sell_swap_item_id: string|null, holder_name: string|null, owner_name: string|null, listing_type: string|null, reserved: bool|null, collection_type: string|null, collection_icon: string|null, collection_color: string|null, of_organization: bool|null, contents: string|null, kind_of_time: string|null, picture_is_secret: bool|null, loan_with: string|null, loan_boxes: string|null, status: string}> $rows */
@@ -136,7 +136,7 @@ SQL;
         $sellSwapReserved = [];
         /** @var array<string, string> $sellSwapReservedNames */
         $sellSwapReservedNames = [];
-        $boxOffers = [];
+        $boxOffers = $sellSwapBoxes = [];
 
         foreach ($rows as $row) {
             $puzzleId = $row['puzzle_id'];
@@ -244,6 +244,8 @@ SQL;
             $sellSwap[$row['puzzle_id']] = true;
             $sellSwapItemIds[$row['puzzle_id']] = $row['sell_swap_item_id'];
             $sellSwapTypes[$row['puzzle_id']] = $row['listing_type'];
+            // The box's name stands in the column of the collection's
+            $sellSwapBoxes[$row['puzzle_id']] = (string) $row['collection_name'];
 
             if ($row['reserved'] === true) {
                 $sellSwapReserved[$row['puzzle_id']] = true;
@@ -293,6 +295,7 @@ SQL;
             lentToNames: $lentToNames,
             borrowedFromNames: $borrowedFromNames,
             sellSwapTypes: $sellSwapTypes,
+            sellSwapBoxes: $sellSwapBoxes,
             sellSwapReserved: array_keys($sellSwapReserved),
             sellSwapReservedNames: $sellSwapReservedNames,
             collectionTypes: $collectionTypes,

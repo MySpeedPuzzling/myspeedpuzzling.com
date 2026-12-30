@@ -28,9 +28,10 @@
 {% endif %}
 {% if off_sale %}
     <li>
-        <form action="{{ path('sellswap_remove', {puzzleId: puzzle_id}) }}" method="post" data-turbo="true" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}">
+        <form action="{{ path('sellswap_remove', {puzzleId: puzzle_id}) }}" method="post" data-turbo="true" data-turbo-confirm="{{ include('sell-swap/_remove_question.html.twig', {box: puzzle_statuses.sellSwapBoxes[puzzle_id]|default(null)}, with_context = false) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}">
             <input type="hidden" name="context" value="{{ context }}">
             <input type="hidden" name="collection_id" value="{{ currentCollectionId }}">
+            <input type="hidden" name="item_id" value="{{ puzzle_statuses.sellSwapItemIds[puzzle_id] }}">
             <button type="submit" class="dropdown-item action-list-danger">
                 {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'sell_swap_list.remove.button'|trans}, with_context = false) }}
             </button>

@@ -162,7 +162,20 @@ SQL;
      */
     public function openAsksOfPuzzle(string $ownerId, string $puzzleId): array
     {
-        if (Uuid::isValid($ownerId) === false || Uuid::isValid($puzzleId) === false) {
+        return $this->openAsksOfPuzzles($ownerId, [$puzzleId]);
+    }
+
+    /**
+     * The same for every puzzle of a box: a request for two of them is one
+     *
+     * @param array<string> $puzzleIds
+     * @return list<BorrowAskOfPuzzle> the oldest first
+     */
+    public function openAsksOfPuzzles(string $ownerId, array $puzzleIds): array
+    {
+        $puzzleIds = array_filter($puzzleIds, static fn (string $id): bool => Uuid::isValid($id));
+
+        if (Uuid::isValid($ownerId) === false || $puzzleIds === []) {
             return [];
         }
 
@@ -179,18 +192,24 @@ SELECT
 FROM borrow_request_item item
 JOIN player asker ON asker.id = item.asker_id
 WHERE item.owner_id = :ownerId
-    AND item.puzzle_id = :puzzleId
+    AND item.puzzle_id = ANY(:puzzleIds)
     AND item.status IN ('waiting', 'yes'){$notHidden}
 ORDER BY item.id
 SQL,
-            ['ownerId' => $ownerId, 'puzzleId' => $puzzleId],
+            ['ownerId' => $ownerId, 'puzzleIds' => '{' . implode(',', $puzzleIds) . '}'],
         )->fetchAllAssociative();
 
-        return array_map(static fn (array $row): BorrowAskOfPuzzle => new BorrowAskOfPuzzle(
+        $ofRequests = [];
+
+        foreach ($rows as $row) {
+            $ofRequests[$row['request_id']] ??= $row;
+        }
+
+        return array_values(array_map(static fn (array $row): BorrowAskOfPuzzle => new BorrowAskOfPuzzle(
             requestId: $row['request_id'],
             askerName: $row['asker_name'],
             askerCode: $row['asker_code'],
-        ), $rows);
+        ), $ofRequests));
     }
 
     /**

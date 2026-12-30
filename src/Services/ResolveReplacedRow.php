@@ -61,7 +61,7 @@ readonly final class ResolveReplacedRow
             }
         }
 
-        if ($item instanceof SellSwapListItemOverview) {
+        if ($page === 'sell-swap' && $item instanceof SellSwapListItemOverview) {
             // Of a whole box all the puzzles it shows, as the page asks them
             return $this->resolvePuzzleListInsights->forViewer($viewer, OfferRowValues::puzzleIds($item))->templateParameters();
         }

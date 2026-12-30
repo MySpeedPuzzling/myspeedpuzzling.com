@@ -39,7 +39,7 @@ readonly final class RemovePuzzleFromSellSwapListHandler
 
         $item = $this->sellSwapListItemRepository->findByPlayerAndPuzzle($player, $puzzle);
 
-        if ($item !== null) {
+        if ($item !== null && ($message->listingId === null || $item->id->toString() === strtolower($message->listingId))) {
             $this->offersLeaveList->remove([$item]);
         }
     }

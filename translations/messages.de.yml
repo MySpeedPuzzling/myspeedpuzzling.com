@@ -1468,6 +1468,21 @@ competition_referees:
     "known_box": "Beide sind als verschiedene Puzzles in der Schachtel %name%."
     "yes": "Ja, zweimal dasselbe Puzzle"
     "no": "Nein, verschiedene Puzzles"
+  "offer":
+    "already_in_box": "Du bietest %puzzle% schon in der Schachtel %box% an. Ein Puzzle kann nur in einem Angebot sein."
+    "puzzle_reserved": "Du hast %puzzle% für jemanden reserviert. Hebe zuerst diese Reservierung auf, dann biete die ganze Schachtel an."
+    "remove_question": "Die Schachtel %box% mit allen Puzzles darin von deiner Verkauf/Tausch-Liste entfernen? Preis, Zustand und Fotos des Angebots gehen mit. Offene Anfragen werden geschlossen; wer gefragt oder geschrieben hat, bekommt Bescheid."
+    "removed": "Die Schachtel wurde von deiner Verkauf/Tausch-Liste entfernt."
+    "available_again": "Die Schachtel ist nicht mehr reserviert und wieder verfügbar."
+    "sold":
+      "remove": "Ihre Puzzles auch aus meiner Sammlung entfernen"
+      "remove_help": "Ihre Kommentare, deine eigenen Felder und Fotos bleiben in „Ehemalige Puzzles“ (Meine Daten) erhalten. Schalte es aus, wenn du die Puzzles noch hast."
+      "copies": "Von Puzzles, die du mehrfach hast, geht ein Exemplar weg. Die anderen bleiben in deiner Sammlung."
+      "not_owned": "Die Schachtel ist als verkauft/getauscht markiert."
+      "kept": "Die Schachtel ist als verkauft/getauscht markiert. Die Puzzles bleiben in deiner Sammlung."
+      "one_copy_less": "Die Schachtel ist als verkauft/getauscht markiert. Von Puzzles, die du mehrfach hast, ist ein Exemplar weniger in deiner Sammlung."
+      "removed": "Die Schachtel ist als verkauft/getauscht markiert, ihre Puzzles sind aus deinen Sammlungen genommen. Ihre Kommentare, deine Felder und Fotos bleiben in „Ehemalige Puzzles“ (Meine Daten) erhalten."
+      "removed_and_copy": "Die Schachtel ist als verkauft/getauscht markiert, ihre Puzzles sind aus deinen Sammlungen genommen, von mehrfach vorhandenen nur ein Exemplar. Was du dazu notiert hast, bleibt in „Ehemalige Puzzles“ (Meine Daten) erhalten."
 
 "puzzle_detail":
   "main_picture": "Bild"

@@ -2,8 +2,9 @@
     The puzzle's picture on an offer, in its own shape: the heart on the top corner when the viewer wishes for it, the
     difficulty on the bottom one. Reserved = the picture alone turns grey and pale, the two corners keep their colour.
 
-    A whole box (docs/features/multi-box/README.md "What an offer of a box shows") is a square: its photo (nobody
-    knows its shape), else its first pictures, else the sign for several. No difficulty, a box has none.
+    A whole box (docs/features/multi-box/README.md "What an offer of a box shows") has its photo whole, as wide as a
+    puzzle's picture - its words are what a buyer reads - else a square of its first pictures, else of the sign for several.
+    No difficulty, a box has none.
 
     Variables:
     - box (null|OfferedBox, optional): then image, ratio and difficulty are not asked
@@ -13,10 +14,12 @@
 #}
 <span class="offer-picture">
     <span class="diff-corner-host">
-        {% if box|default(null) is not null and box.image is null %}
+        {% if box|default(null) is not null and box.image is not null %}
+            <img class="offer-box-photo{{ reserved|default(false) ? ' grayscale' }}" src="{{ box.image|thumbnail('puzzle_small') }}" alt="{{ name }}" loading="lazy" data-testid="listing-box">
+        {% elseif box|default(null) is not null %}
             <span class="offer-box-picture{{ reserved|default(false) ? ' grayscale' }}" data-testid="listing-box">{{ include('puzzle/_box_mini.html.twig', {box: box}, with_context = false) }}</span>
         {% else %}
-            {{ lazy_puzzle_image(box.image ?? image, 'puzzle_small', name, 999, 84, reserved|default(false) ? 'grayscale' : '', 84, ratio, shaped: true) }}
+            {{ lazy_puzzle_image(image, 'puzzle_small', name, 999, 84, reserved|default(false) ? 'grayscale' : '', 84, ratio, shaped: true) }}
         {% endif %}
         {% if wished|default(false) %}
             <span class="offer-heart" title="{{ 'marketplace.on_your_wishlist'|trans }}" data-testid="listing-wished">

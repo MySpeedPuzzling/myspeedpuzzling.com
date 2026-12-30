@@ -54,7 +54,7 @@
                 {# With "Reserved" over it the price floats, so the pieces follow right under the name - and a float comes first #}
                 <div class="offer-top{{ price_reserved ? ' offer-top--reserved' }}">
                     {% if price_reserved %}{{ offer_price }}{% endif %}
-                    <h2 class="offer-name" title="{{ item.puzzleName }}">{{ item.puzzleName }}</h2>
+                    <h2 class="offer-name" title="{{ item.puzzleName }}">{% if box is not null %}{{ own_icon('several', 'line', 'bi') }} {% endif %}{{ item.puzzleName }}</h2>
                     {% if not price_reserved %}{{ offer_price }}{% endif %}
                 </div>
                 {{ include('puzzle/_name.html.twig', {name: item.puzzleName, alternative_names: item.puzzleAlternativeNames}, with_context = false) }}
@@ -95,6 +95,7 @@
                     {{ include('sell-swap/_own_offer_lines.html.twig', {
                         item_id: item.sellSwapListItemId,
                         puzzle_id: item.puzzleId,
+                        box: box.name ?? null,
                         reserved: item.reserved,
                         reserved_for: item.reservedForPlayerName,
                         context: 'list',

@@ -58,7 +58,7 @@ readonly final class SoldCopyLeavesHome
     /**
      * @param list<SoldOffer> $sales of one seller
      * @param null|HowPuzzleLeft $howForBoth of a listing "for sale or swap": which of the two it was
-     * @return list<SaleAtHome> in the order of the sales - of a box what became of its first puzzle
+     * @return list<SaleAtHome> in the order of the sales, one for a whole box
      */
     public function afterSales(array $sales, null|HowPuzzleLeft $howForBoth, bool $keepInCollection = false): array
     {
@@ -123,7 +123,7 @@ readonly final class SoldCopyLeavesHome
                 $ofPuzzles[] = new SaleAtHome(SaleAtHome::REMOVED);
             }
 
-            $answers[] = $ofPuzzles[0];
+            $answers[] = $sold->sale->boxName === null ? $ofPuzzles[0] : SaleAtHome::ofBox($ofPuzzles);
         }
 
         $photos = [];

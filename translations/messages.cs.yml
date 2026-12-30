@@ -1526,6 +1526,21 @@ competition_referees:
     "known_box": "Obě jsou v krabici %name% jako různá puzzle."
     "yes": "Ano, stejné puzzle dvakrát"
     "no": "Ne, různá puzzle"
+  "offer":
+    "already_in_box": "%puzzle% už nabízíš v krabici %box%. Puzzle může být jen v jedné nabídce."
+    "puzzle_reserved": "%puzzle% máš pro někoho rezervované. Nejdřív tu rezervaci zruš, potom nabídni celou krabici."
+    "remove_question": "Odebrat krabici %box% ze seznamu k prodeji/výměně, i se všemi puzzlemi v ní? Cena, stav i fotky nabídky zmizí s ní. Otevřené žádosti se uzavřou a kdo se ptal nebo psal, dostane zprávu."
+    "removed": "Krabice byla odebrána z tvého seznamu k prodeji/výměně."
+    "available_again": "Krabice už není rezervovaná a je znovu k mání."
+    "sold":
+      "remove": "Odebrat její puzzle i z mé sbírky"
+      "remove_help": "Jejich komentáře, tvoje vlastní pole a fotky zůstanou v části Dříve vlastněné (Moje data). Vypni to, pokud ta puzzle pořád máš."
+      "copies": "Z puzzlí, kterých máš víc kusů, odejde jeden kus. Ostatní ti zůstanou ve sbírce."
+      "not_owned": "Krabice je označená jako prodaná/vyměněná."
+      "kept": "Krabice je označená jako prodaná/vyměněná. Puzzle ti zůstávají ve sbírce."
+      "one_copy_less": "Krabice je označená jako prodaná/vyměněná. Puzzlí, kterých máš víc kusů, je ve sbírce o jeden kus méně."
+      "removed": "Krabice je označená jako prodaná/vyměněná a její puzzle už nejsou ve tvých sbírkách. Jejich komentáře, tvoje pole a fotky zůstanou v části Dříve vlastněné (Moje data)."
+      "removed_and_copy": "Krabice je označená jako prodaná/vyměněná a její puzzle už nejsou ve tvých sbírkách, z těch, kterých máš víc kusů, odešel jen jeden. Co u nich bylo zapsané, zůstane v části Dříve vlastněné (Moje data)."
 
 "puzzle_detail":
   "main_picture": "Obrázek"

@@ -384,6 +384,20 @@
   }
 }
 
+// The photo in its own shape, at the top of its place like a puzzle's picture
+.box-choice-picture.is-whole {
+  place-items: start center;
+  height: auto;
+  background: none;
+
+  img {
+    display: block;
+    max-width: 100%;
+    max-height: 2.75rem;
+    border-radius: .375rem;
+  }
+}
+
 // Like the empty card on the box's page
 .box-choice-no-picture {
   color: $quiet;

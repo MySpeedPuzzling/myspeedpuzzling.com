@@ -72,7 +72,16 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   }
 }
 
-// A whole box: a square as wide as a puzzle's picture. Two pictures stand side by side, a third one lies under them
+// The photo of a whole box: nobody knows its shape before it is there, and the words beside it are higher in any case
+.offer-box-photo {
+  display: block;
+  max-width: $offer-picture;
+  max-height: $offer-picture;
+  border-radius: 8px;
+  box-shadow: $shadow-picture;
+}
+
+// A whole box without one: a square as wide as a puzzle's picture. Two pictures stand side by side, a third one lies under them
 .offer-box-picture {
   display: block;
   border-radius: 8px;
@@ -145,9 +154,11 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   ~ .offer-meta {
     display: block; // a flex line would stand beside the float as a box of its own, pushed to the right
     overflow-wrap: normal;
+    word-spacing: -.25em; // the space between two facts, the dot has its own room
 
     > * {
       display: inline-block;
+      word-spacing: normal;
     }
   }
 }

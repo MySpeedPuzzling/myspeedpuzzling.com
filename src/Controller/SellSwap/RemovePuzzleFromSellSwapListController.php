@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\SellSwap;
 
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromSellSwapList;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
@@ -11,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\WholeBoxOfferAnswer;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,6 +34,7 @@ final class RemovePuzzleFromSellSwapListController extends AbstractController
         readonly private GetCollectionItems $getCollectionItems,
         readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
+        readonly private WholeBoxOfferAnswer $wholeBoxOfferAnswer,
     ) {
     }
 
@@ -55,18 +58,29 @@ final class RemovePuzzleFromSellSwapListController extends AbstractController
         $loggedPlayer = $this->retrieveLoggedUserProfile->getProfile();
         assert($loggedPlayer !== null);
 
+        // Pages opened before it was sent have no offer in their form
+        $listingId = $request->request->getString('item_id');
+        $listingId = Uuid::isValid($listingId) ? $listingId : null;
+        $boxName = Uuid::isValid($puzzleId) ? $this->getSellSwapListItems->offerOf($loggedPlayer->playerId, $puzzleId, $listingId)?->boxName : null;
+
         $this->messageBus->dispatch(
             new RemovePuzzleFromSellSwapList(
                 playerId: $loggedPlayer->playerId,
                 puzzleId: $puzzleId,
+                listingId: $listingId,
             ),
         );
 
         $context = $request->request->getString('context', 'detail');
+        $message = $this->translator->trans($boxName === null ? 'sell_swap_list.flash.removed' : 'puzzle_box.offer.removed');
 
         // Check if this is a Turbo request. A page of its own ("page") goes on to the puzzle: with a stream it would stay and
         // still say that the puzzle is on the list
         if ($context !== 'page' && ($request->headers->has('Turbo-Frame') || TurboBundle::STREAM_FORMAT === $request->getPreferredFormat())) {
+            if (WholeBoxOfferAnswer::isFor($boxName, $context)) {
+                return $this->wholeBoxOfferAnswer->respond($message);
+            }
+
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
             // Different response based on context
@@ -79,14 +93,14 @@ final class RemovePuzzleFromSellSwapListController extends AbstractController
                     'remaining_count' => $remainingCount,
                     'isOwnProfile' => true, // Always true since only owner can remove
                     'player' => $loggedPlayer,
-                    'message' => $this->translator->trans('sell_swap_list.flash.removed'),
+                    'message' => $message,
                 ]);
             }
 
             if ($context === 'marketplace') {
                 return $this->render('sell-swap/_remove_from_marketplace_stream.html.twig', [
                     'item_id' => $request->request->getString('item_id'),
-                    'message' => $this->translator->trans('sell_swap_list.flash.removed'),
+                    'message' => $message,
                 ]);
             }
 
@@ -97,7 +111,7 @@ final class RemovePuzzleFromSellSwapListController extends AbstractController
                 'puzzle_id' => $puzzleId,
                 'puzzle_statuses' => $puzzleStatuses,
                 'action' => 'removed',
-                'message' => $this->translator->trans('sell_swap_list.flash.removed'),
+                'message' => $message,
                 'context' => $context,
                 // Note: logged_user is provided by Twig global (RetrieveLoggedUserProfile service)
             ];
@@ -130,7 +144,7 @@ final class RemovePuzzleFromSellSwapListController extends AbstractController
         }
 
         // Non-Turbo request: redirect with flash message
-        $this->addFlash('success', $this->translator->trans('sell_swap_list.flash.removed'));
+        $this->addFlash('success', $message);
 
         $returnUrl = ReturnUrl::tryFrom($request->request->getString('returnUrl'));
 

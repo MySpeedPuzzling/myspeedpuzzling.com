@@ -11,16 +11,7 @@
 
             <div class="card">
                 <div class="card-body">
-                    {{ include('puzzle/_row_alone.html.twig', {
-                        puzzle_id: puzzle.id,
-                        link: false,
-                        name: puzzle.name,
-                        pieces: puzzle.piecesCount,
-                        brand: puzzle.manufacturer.name ?? null,
-                        image: puzzle.isImageHiddenAt(now()) ? null : puzzle.image,
-                        ratio: puzzle.imageRatio,
-                        class: 'mb-4',
-                    }, with_context = false) }}
+                    {{ include('sell-swap/_offer_head.html.twig', {puzzle: puzzle, box: box|default(null)}, with_context = false) }}
 
                     {{ include('sell-swap/_mark_reserved_form.html.twig', {in_modal: false}) }}
                 </div>

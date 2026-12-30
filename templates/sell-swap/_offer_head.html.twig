@@ -1,0 +1,26 @@
+{#
+    What a window about the seller's own offer is about: the puzzle, or the whole box (docs/features/multi-box/README.md "What an
+    offer of a box shows").
+
+    Variables: puzzle (Puzzle, the offer's first one), box (null|OfferedBox)
+#}
+{% if box is null %}
+    {{ include('puzzle/_row_alone.html.twig', {
+        puzzle_id: puzzle.id,
+        link: false,
+        name: puzzle.name,
+        pieces: puzzle.piecesCount,
+        brand: puzzle.manufacturer.name ?? null,
+        image: puzzle.isImageHiddenAt(now()) ? null : puzzle.image,
+        ratio: puzzle.imageRatio,
+        class: 'mb-4',
+    }, with_context = false) }}
+{% else %}
+    <div class="box-choice-option align-items-start mb-4" data-testid="offer-box-head">
+        {{ include('puzzle/_box_mini.html.twig', {box: box, whole: true}, with_context = false) }}
+        <div class="box-choice-text">
+            <b>{{ own_icon('several', 'line', 'bi') }} {{ box.name }}</b>
+            {{ include('marketplace/_offer_box_facts.html.twig', {box: box}, with_context = false) }}
+        </div>
+    </div>
+{% endif %}

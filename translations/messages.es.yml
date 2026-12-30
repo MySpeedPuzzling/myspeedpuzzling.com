@@ -1184,6 +1184,21 @@ sending:
     "known_box": "Los dos están en la caja %name%, como puzzles distintos."
     "yes": "Sí, el mismo puzzle dos veces"
     "no": "No, son puzzles distintos"
+  "offer":
+    "already_in_box": "Ya ofreces %puzzle% en la caja %box%. Un puzzle solo puede estar en una oferta."
+    "puzzle_reserved": "Tienes %puzzle% reservado para alguien. Elimina primero esa reserva y después ofrece la caja entera."
+    "remove_question": "¿Eliminar la caja %box% de tu lista de venta/intercambio, con todos sus puzzles? Su precio, estado y fotos se eliminan también. Las solicitudes abiertas se cierran y quien preguntó o escribió recibe un aviso."
+    "removed": "La caja fue eliminada de tu lista de venta/intercambio."
+    "available_again": "La caja ya no está reservada y vuelve a estar disponible."
+    "sold":
+      "remove": "Quitar también sus puzzles de mi colección"
+      "remove_help": "Sus comentarios, tus propios campos y sus fotos se guardan en Puzzles que tuve (Mis datos). Desactívalo si todavía tienes los puzzles."
+      "copies": "De los puzzles que tienes repetidos se va un ejemplar. Los demás se quedan en tu colección."
+      "not_owned": "La caja está marcada como vendida/intercambiada."
+      "kept": "La caja está marcada como vendida/intercambiada. Los puzzles se quedan en tu colección."
+      "one_copy_less": "La caja está marcada como vendida/intercambiada. En tu colección hay un ejemplar menos de los puzzles que tienes repetidos."
+      "removed": "La caja está marcada como vendida/intercambiada y sus puzzles ya no están en tus colecciones. Sus comentarios, tus campos y sus fotos se guardan en Puzzles que tuve (Mis datos)."
+      "removed_and_copy": "La caja está marcada como vendida/intercambiada y sus puzzles ya no están en tus colecciones; de los repetidos se fue solo un ejemplar. Lo que anotaste se guarda en Puzzles que tuve (Mis datos)."
 
 "puzzle_detail":
   "main_picture": "Imagen"

@@ -1,6 +1,7 @@
-/* stimulusFetch: 'lazy' */
-// Lazy: the bridge library loads only in an app that advertises `appearance` (native/_appearance.html.twig renders the
-// element only for such a shell) - never for web visitors
+// Part of the main script, unlike the other bridge controllers: an app waits 1.5 s after Turbo has shown the page and then
+// takes a silent one for light - on a dark phone everything turned white until a file of its own had come (after a deploy, on
+// a slow network). Turbo stands in the main script as well, so the word is there whenever a page is. The element is in an
+// app's page only (native/_appearance.html.twig); for a visitor on the web it is about 1.5 KB more, once
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 import { chosenAppearance } from '../native_appearance.js';
 

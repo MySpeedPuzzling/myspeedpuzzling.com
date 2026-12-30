@@ -177,7 +177,7 @@ nothing), the answers to an organiser's own questions. Edit profile asks the sam
 - **Leaving with changes asks, only a button that says Discard does not.** So Cancel asks too, and in a window its ×, Escape and
   a tap beside it. Nothing changed (or changed back): nobody is asked.
 - Never at Save, nor after Delete, which has a question of its own. A form that came back refused is not saved: it asks.
-- **A page whose parts have a Save each** (the personal link of a guest: rounds, answers, name): the Save of one part loads the page
+- **A page whose parts have a Save each** (the personal link of a guest: rounds, answers, name; "Choose your rounds": rounds, phone number): the Save of one part loads the page
   anew, so it asks "Another part is not saved yet" before it loses what is typed in another (`data-saves-part` on the forms,
   `window(part: …)`). The way out of a registration has a question of its own and does not ask that. Leaving asks once for all parts.
 - It stands over the form's window, which stays as it is under it. Closing the tab and a reload ask in the browser's own words.

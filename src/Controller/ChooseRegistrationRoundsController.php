@@ -141,6 +141,7 @@ final class ChooseRegistrationRoundsController extends AbstractController
             'answers' => $answers,
             'missing' => $missing,
             'own_phone' => $registration->isFirstTime() ? null : $this->ownPhone($competition, $profile->playerId, $changesPhone ? $request : null, $phoneError),
+            'phone_sent' => $changesPhone,
             'not_on_list' => $notOnTheList,
             'ticked' => $ticked,
             'own_questions' => $registration->isOpen() ? RegistrationQuestionForm::ofRegistration(

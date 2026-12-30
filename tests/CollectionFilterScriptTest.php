@@ -373,6 +373,7 @@ final class CollectionFilterScriptTest extends TestCase
             'changed' => false,
             'backToTheChanged' => false,
         ], $facts['line'], 'Back brings the page as it was left, or its rows would move up by the height of the line');
+        self::assertSame([['p1'], ['filter-pieces-on', 'filter-solved-1'], '?pieces=1000&solved=1', false], $of('pulled', 'shown', 'pills', 'address', 'note'), 'A pull to refresh in the apps is no opening');
         self::assertSame([['p1', 'p2', 'p3', 'p4', 'p5'], [], true, false], $of('afterClear', 'shown', 'pills', 'isOn', 'note'));
 
         // They hide everything: that is said instead of the line

@@ -23375,6 +23375,7 @@ result_photos:
         checked: "Everybody sees the photo of the box once a moderator has checked it."
         help_touch: "Up to %max% photos of the finished puzzle. Tap one to make it the cover."
         help_pointer: "Up to %max% photos of the finished puzzle. Drag them into order - the first one is the cover."
+        uploading: "Uploading the photo of the box… %percent%%"
         not_uploaded: "The photo of the box was not uploaded. Your result is saved without it, or pick the photo again."
         one_is_enough: "One photo of the box is enough, the others were left out."
         not_needed: "This puzzle needs no photo of its box, so yours is not sent."

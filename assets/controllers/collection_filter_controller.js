@@ -5,7 +5,7 @@ import { FarRows } from '../far_rows.js';
 import { holdRow } from '../held_row.js';
 import { brandAndRest, choicesOf, inOrder, inRange, searchedIn, stays } from '../list_rows.js';
 import { chosenSort, markSort } from '../list_sort.js';
-import { RememberedFilters, isLeftHere, saidLastTime, saysLastTime, showRows } from '../remembered_filters.js';
+import { RememberedFilters, isLeftHere, isPulled, saidLastTime, saysLastTime, showRows } from '../remembered_filters.js';
 import { keyOfRow } from '../row_data.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from '../rows_in_steps.js';
 import { searchKeyMatcher } from '../search_fold.js';
@@ -577,6 +577,7 @@ export default class extends Controller {
 
     openRemembered() {
         this.isAsRemembered = false;
+        this.tellsLastTime = false;
         this.changedEarly = false;
         this.remembered = this.hasRememberTarget ? new RememberedFilters(JSON.parse(this.rememberTarget.dataset.remembers)) : null;
 
@@ -587,20 +588,21 @@ export default class extends Controller {
 
         if (kept !== null) {
             this.isAsRemembered = true;
+            this.tellsLastTime = !isPulled();
             this.putInAddress(kept);
             // After a redirect Turbo puts the page's own address back once the page is there
             this.onLoad = () => { if (this.isAsRemembered) this.putInAddress(this.ready ? this.said() : kept); };
             document.addEventListener('turbo:load', this.onLoad, { once: true });
         } else {
-            this.isAsRemembered = this.remembered.isOn && saidLastTime();
+            this.isAsRemembered = this.tellsLastTime = this.remembered.isOn && saidLastTime();
         }
 
-        saysLastTime(this.isAsRemembered);
+        saysLastTime(this.tellsLastTime);
     }
 
     // The person changed something
     keepChosen() {
-        this.isAsRemembered = false;
+        this.isAsRemembered = this.tellsLastTime = false;
         if (this.remembered !== null) saysLastTime(false);
         this.changedEarly = !this.ready;
 
@@ -1050,7 +1052,7 @@ export default class extends Controller {
             on.length > 0 && this.remembered !== null ? writeCountOf(this.visibleCountTarget, counted(left), counted(this.rows())) : writeCount(this.visibleCountTarget, counted(left));
         }
 
-        if (this.hasRememberedNoteTarget) this.rememberedNoteTarget.hidden = !this.isAsRemembered || on.length === 0 || found === 0;
+        if (this.hasRememberedNoteTarget) this.rememberedNoteTarget.hidden = !this.tellsLastTime || on.length === 0 || found === 0;
 
         if (this.pills !== null) {
             const criteria = this.criteria();
@@ -1073,7 +1075,7 @@ export default class extends Controller {
             const nothing = found === 0 && (this.hasItemTarget || this.away.size > 0 || (this.far?.records.size ?? 0) > 0);
             this.noResultsTarget.classList.toggle('hidden', !nothing);
             const query = this.hasSearchTarget ? this.searchTarget.value.trim() : '';
-            if (nothing) sayWhyNothing(this.noResultsTarget, { filters: on.length, query, why: this.isAsRemembered && query === '' ? 'remembered' : null });
+            if (nothing) sayWhyNothing(this.noResultsTarget, { filters: on.length, query, why: this.tellsLastTime && query === '' ? 'remembered' : null });
         }
     }
 

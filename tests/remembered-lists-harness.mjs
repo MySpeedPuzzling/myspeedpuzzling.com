@@ -39,6 +39,7 @@ const timers = [];
 w.setTimeout = (run, after) => timers.push({ run, after });
 w.clearTimeout = (id) => { if (id) timers[id - 1] = null; };
 
+w.isNativeApp = true;
 const settle = () => new Promise((done) => { setImmediate(() => setImmediate(done)); });
 const seen = (rows = 40) => ({ newest: '2026-12-20T10:00:00', rows });
 const PRIVATE = { collection: 'none', own: {} };
@@ -75,6 +76,7 @@ facts.request = {
     withAFilter: asks(link, { url: `https://msp.test${PATH}?difficulty%5B%5D=2` }),
     back: asks({ action: 'restore' }),
     refreshInPlace: asks({ action: 'replace', refresh: { scroll: 'preserve' } }),
+    afterAPause: asks({ action: 'replace' }),
     frame: asks(link, { target: w.document.body }),
     somebodyElse: asks(link, { url: 'https://msp.test/en/player-results/018d0000-0000-0000-0000-00000000eeee' }),
     anotherPage: asks(link, { url: 'https://msp.test/en/marketplace' }),
@@ -184,6 +186,24 @@ facts.lateAnswer = kept();
 
 live = await opens(state('brand=Quillfish'), { visit: null, type: 'reload', search: '?brand=Quillfish' });
 facts.reloaded = look(live);
+// Pulled to refresh in the apps: a full load like a new one, at the address the page was opened with. The page before says which it was
+const leaves = (path) => {
+    w.history.replaceState(null, '', path);
+    w.dispatchEvent(new w.Event('pagehide'));
+};
+leaves(PATH);
+facts.pulled = look(await opens(state(), { visit: null }));
+facts.pulledWithTheAddress = look(await opens(state('brand=Quillfish'), { visit: null, search: '?brand=Quillfish' }));
+facts.linkAfterAPull = asks(link);
+leaves('/en/faq');
+facts.fromAnotherPage = look(await opens(state(), { visit: null }));
+w.sessionStorage.clear();
+// The apps bring the page up to date after a pause: its request has the private ones, but for an address with a filter
+const pause = { action: 'replace' };
+keep({ chosen: '', private: PRIVATE });
+facts.afterAPausePrivate = look(await opens(state('', false, PRIVATE), { visit: pause }));
+keep({ chosen: 'brand=Quillfish', private: PRIVATE });
+facts.afterAPauseWithTheAddress = look(await opens(state('brand=Quillfish'), { visit: pause, search: '?brand=Quillfish' }));
 live = await opens(state('pieces=500'), { visit: null, type: 'reload', search: '?pieces=500' });
 facts.reloadedElse = look(live);
 live = await opens(state(), { visit: { action: 'restore' } });
@@ -195,12 +215,12 @@ facts.added = { ...look(live), kept: kept() };
 
 // The page's own line before the rows, while the browser loads it: do the rows wait, and with room for the line about last time?
 const [, line] = /<script>([\s\S]*?)<\/script>/.exec(readFileSync(new URL('../templates/filters/_remembered_rows.html.twig', import.meta.url), 'utf8'));
-const loads = ({ type = 'navigate', search = '', rows = 40, said = '' } = {}) => {
+const loads = ({ type = 'navigate', search = '', rows = 40, said = '', left = '/en/faq' } = {}) => {
     w.document.body.innerHTML = `<div data-controller="collection-filter"><span data-state="${JSON.stringify(state(said)).replaceAll('"', '&quot;')}"></span><div></div></div>`;
     const shapes = list().lastElementChild;
     Object.assign(shapes.dataset, { kept: KEY, seen: JSON.stringify(seen(rows)) });
-    new Function('document', 'localStorage', 'location', 'performance', 'setTimeout', line)(
-        { readyState: 'loading', currentScript: { previousElementSibling: shapes } }, w.localStorage, { search }, { getEntriesByType: () => [{ type }] }, () => {},
+    new Function('document', 'localStorage', 'sessionStorage', 'location', 'performance', 'setTimeout', line)(
+        { readyState: 'loading', currentScript: { previousElementSibling: shapes } }, w.localStorage, { getItem: (key) => (key === 'msp-last-page' ? left : null) }, { search, pathname: PATH }, { getEntriesByType: () => [{ type }] }, () => {},
     );
 
     return [...list().classList].join(' ');
@@ -209,6 +229,7 @@ keep({ chosen: 'brand=Quillfish&sort=fastest' });
 facts.room = {
     filters: loads(),
     reload: loads({ type: 'reload' }),
+    pulled: loads({ left: PATH }),
     address: loads({ search: '?return=x' }),
     added: loads({ rows: 41 }),
 };

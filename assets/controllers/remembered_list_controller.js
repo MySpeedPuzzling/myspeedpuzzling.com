@@ -1,11 +1,14 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { session } from '@hotwired/turbo';
 import { QUIET_RENDER } from '../native_page_refresh.js';
-import { RememberedFilters, isLeftHere, isLoadedAgain, showRows } from '../remembered_filters.js';
+import { RememberedFilters, isLeftHere, isLoadedAgain, isPulled, showRows } from '../remembered_filters.js';
 import { filtersIn, forTheServer, withFilters } from '../remembered_lists.js';
 
 // Not a word from the server: the whole list, as without the switch
 const NO_ANSWER_AFTER = 5000;
+
+const isSame = (one, other) => one.chosen === other.chosen && JSON.stringify(one.private) === JSON.stringify(other.private);
 
 /**
  * "Remember my filters" on a list the server filters (docs/design-system/filters.md), around its Live component. On a visit inside
@@ -88,8 +91,19 @@ export default class extends Controller {
 
         const { search } = window.location;
         const entry = remembered.read();
+        const pulled = isPulled();
+        const again = pulled || isLoadedAgain() || session.navigator?.currentVisit?.action === 'replace';
+
+        // The page's own request brought them already (remembered_lists.js)
+        if (again && entry !== null && isSame(entry, this.said)) {
+            this.show();
+            this.putInAddress();
+
+            return;
+        }
+
         // The address of a page loaded again says all but what is private
-        const lacksPrivate = isLoadedAgain() && Boolean(entry?.private) && this.said.private === null && entry.chosen === this.said.chosen;
+        const lacksPrivate = again && Boolean(entry?.private) && this.said.private === null && entry.chosen === this.said.chosen;
 
         if (!lacksPrivate && remembered.opens({ address: search, names: filtersIn(this.about().list, search), asLeft: isLeftHere() }) === null) {
             this.show();
@@ -97,7 +111,7 @@ export default class extends Controller {
             return;
         }
 
-        this.kept = JSON.stringify({ ...forTheServer(this.about(), entry), again: lacksPrivate });
+        this.kept = JSON.stringify({ ...forTheServer(this.about(), entry), again: lacksPrivate || pulled });
         this.noAnswer = window.setTimeout(this.onFailed, NO_ANSWER_AFTER);
         this.element.dataset.asks = '';
     }
@@ -126,7 +140,7 @@ export default class extends Controller {
 
         // Written only when the person changed something: a brand that is gone, or a membership, may come back. A search that came
         // or went took the puzzle database's window with it
-        if (!asked && !this.said.opened && before.typed === this.said.typed && (before.chosen !== this.said.chosen || JSON.stringify(before.private) !== JSON.stringify(this.said.private))) {
+        if (!asked && !this.said.opened && before.typed === this.said.typed && !isSame(before, this.said)) {
             remembered.changed(this.said.chosen, this.more());
         }
     }

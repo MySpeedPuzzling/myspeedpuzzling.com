@@ -1,5 +1,5 @@
 import { askForRows } from './kept_rows.js';
-import { RememberedFilters } from './remembered_filters.js';
+import { RememberedFilters, sayWhichPageGoes } from './remembered_filters.js';
 
 /**
  * "Remember my filters" on the lists the server filters (docs/design-system/filters.md): the player's own results, the marketplace and
@@ -50,6 +50,8 @@ function viewerOf(document) {
 }
 
 export function installRememberedLists({ navigator }, win = window) {
+    sayWhichPageGoes(win);
+
     win.document.addEventListener('turbo:before-fetch-request', ({ target, detail }) => {
         const visit = navigator.currentVisit;
 
@@ -57,6 +59,8 @@ export function installRememberedLists({ navigator }, win = window) {
         if (target !== win.document.documentElement || !visit || visit.action === 'restore' || visit.refresh?.scroll || visit.refresh?.method) return;
 
         const { pathname, search } = new URL(detail.url, win.location.href);
+        // The apps bring a page up to date after a pause (pwa_lifecycle_controller.js): no new visit, so nothing is said of last time
+        const again = visit.action === 'replace' && pathname === win.location.pathname;
 
         for (const [list, { playerIn }] of Object.entries(LISTS)) {
             const player = playerIn ? playerIn(pathname) : viewerOf(win.document);
@@ -67,7 +71,7 @@ export function installRememberedLists({ navigator }, win = window) {
 
             // Only the page this was kept on: others end with a player's id too, and what is private stays off their requests
             if (entry?.path === pathname && (entry.chosen !== '' || entry.private)) {
-                askForRows(detail.fetchOptions, JSON.stringify([{ of: list, opens: forTheServer({ list, player }, entry) }]));
+                askForRows(detail.fetchOptions, JSON.stringify([{ of: list, opens: { ...forTheServer({ list, player }, entry), ...(again ? { again } : {}) } }]));
 
                 return;
             }

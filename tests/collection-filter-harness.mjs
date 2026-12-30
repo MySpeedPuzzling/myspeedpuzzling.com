@@ -1426,7 +1426,14 @@ const scenarios = {
         line.changed = facts().note;
         line.backToTheChanged = await goes({ action: 'restore', restorationIdentifier: 'third' }, { query: '?pieces=1000&solved=1' });
 
-        return { line, offAtFirst, written, next, touched, cleared, afterClear, allHidden, allHiddenAndTyped, gone, byLink, afterRedirect, off, somebodyElses };
+        // Pulled to refresh in the apps: loaded anew at the address without the filters
+        window.sessionStorage.setItem('msp-last-page', window.location.pathname);
+        session.navigator.currentVisit = null;
+        await open();
+        const pulled = facts();
+        window.sessionStorage.clear();
+
+        return { line, pulled, offAtFirst, written, next, touched, cleared, afterClear, allHidden, allHiddenAndTyped, gone, byLink, afterRedirect, off, somebodyElses };
     },
 
     // A list that is not a flex row (CSS order would do nothing): the cards move at once

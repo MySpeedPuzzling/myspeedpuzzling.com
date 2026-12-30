@@ -7,7 +7,7 @@
 import { fitList, LIST_AT_MOST, listsFillTheScreen, roomBesideHelp, WINDOW_FIELDS } from './list_end.js';
 import { closeList, giveCloseButton, nameInField, takeCloseButton, wordsAbove } from './list_words.js';
 import { isTextField, KEYBOARD_UP, MARGIN, visibleClientTop } from './native_keyboard_keep.js';
-import { bringUp, goBackTo, headHeight } from './search_to_top.js';
+import { bringUp, bringUpInSheet, goBackTo, headHeight } from './search_to_top.js';
 
 /** One row and a bit. Below that a list keeps the 200 px it always had */
 const LEAST = 64;
@@ -29,7 +29,7 @@ export function installListOverKeyboard() {
 
     // The picker with the cursor
     let picker = null;
-    // The page was moved up for a field: {field, from: where it stood, at: where it went}
+    // The page was moved up for a field: {wrapper, input, from: where it stood, at: where it went, sheet: the scanner's sheet moved instead}
     let up = null;
     let tallest = window.innerHeight;
     // The share of the page the last keyboard left, and until when one is expected
@@ -119,16 +119,25 @@ export function installListOverKeyboard() {
         takeCloseButton(was.wrapper);
         delete was.input.focus;
 
-        if (!isTextField(document.activeElement) && Math.abs(window.scrollY - was.at) < 2) {
+        const isLeft = !isTextField(document.activeElement);
+
+        if (was.sheet !== null) {
+            was.sheet.back(isLeft && Math.abs(was.sheet.at() - was.at) < 2);
+        } else if (isLeft && Math.abs(window.scrollY - was.at) < 2) {
             goBackTo(was.from);
         }
     };
 
     const raise = (wrapper, input) => {
-        const words = wordsAbove(input, wrapper, window.innerHeight * left - headHeight() - 3 * MARGIN);
+        // Tapped again without having been left: from where it was at first
+        up?.sheet?.back(true);
         const from = up?.from ?? window.scrollY;
+        let words = 0;
+        const above = (head) => (words = wordsAbove(input, wrapper, window.innerHeight * left - head - 3 * MARGIN));
+        const sheet = bringUpInSheet(wrapper, above);
+        const head = sheet?.top ?? headHeight();
 
-        if (!bringUp(input, wrapper, words)) {
+        if (sheet === null && !bringUp(input, wrapper, above(head))) {
             return;
         }
 
@@ -137,15 +146,16 @@ export function installListOverKeyboard() {
             delete up.input.focus;
         }
 
-        up = { wrapper, input, from, at: window.scrollY };
+        up = { wrapper, input, from, at: sheet?.at() ?? window.scrollY, sheet };
         // Tom Select gives the field the focus itself, more than once: the browser would move the page for it as well
         input.focus = () => HTMLElement.prototype.focus.call(input, { preventScroll: true });
 
-        if (words > 0) {
+        // The scanner's sheet has an × of its own right above, which closes all of it: as in the apps no second one there
+        if (words > 0 && sheet === null) {
             giveCloseButton(wrapper, () => closeList(wrapper));
         } else {
             takeCloseButton(wrapper);
-            nameInField(wrapper, input, headHeight());
+            nameInField(wrapper, input, head);
         }
     };
 
@@ -212,6 +222,7 @@ export function installListOverKeyboard() {
 
         if (up !== null) {
             takeCloseButton(up.wrapper);
+            up.sheet?.back(false);
             up = null;
         }
     });

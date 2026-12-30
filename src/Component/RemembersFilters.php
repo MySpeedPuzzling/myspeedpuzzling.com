@@ -26,6 +26,9 @@ trait RemembersFilters
 
     private bool $opensAsLastTime = false;
 
+    /** With them, but it is no opening: a reload, or a pull to refresh in the apps */
+    private bool $isShownAgain = false;
+
     /** Its name in the browser, assets/remembered_lists.js */
     abstract private function rememberedAs(): string;
 
@@ -50,6 +53,7 @@ trait RemembersFilters
         $this->toOpen = '';
         $player = $this->rememberedFor();
         $this->opensAsLastTime = $kept !== null && $player !== null && $kept->isOf($player);
+        $this->isShownAgain = $kept?->again === true;
 
         return $this->opensAsLastTime ? $kept : null;
     }
@@ -59,7 +63,7 @@ trait RemembersFilters
      */
     private function sayWhetherItIsAsLastTime(): void
     {
-        $this->openedList = $this->opensAsLastTime || $this->isAsLastTime() ? $this->listNow() : '';
+        $this->openedList = ($this->opensAsLastTime && $this->isShownAgain === false) || $this->isAsLastTime() ? $this->listNow() : '';
         $this->opensAsLastTime = false;
     }
 

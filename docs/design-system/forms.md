@@ -147,6 +147,9 @@ goes on to Puzzle, and that one comes up in the same way.
 - **The website** (`assets/list_over_keyboard.js`): asks `visualViewport`, as Safari and Chrome lay the keyboard over the page. Until it is there the
   list keeps clear of where the last one was. Less than 64 px of room: 200 px as before. The page moves with `bringUp()` of
   `assets/search_to_top.js`: phones only, never in a window, a sheet or a box that scrolls by itself; there only the list's end changes.
+  The scanner's sheet grows to 12 px under the top of the screen, as in the apps, and its own part brings the field up
+  (`bringUpInSheet()`); the page behind stays. No × beside the words there: a sheet with an × of its own has no second one under it, one of them
+  closes everything (2026-12-30).
 - **The apps** (`native_keyboard_fields_controller.js`): they moved the field already. New are the end inside a row, up to 480 px, the words on Android
   too, and the ×. After a choice the page stays where it is, as before.
 - With a mouse: `fitToRoom()` in `tom_select_create_option.js`, no switch.

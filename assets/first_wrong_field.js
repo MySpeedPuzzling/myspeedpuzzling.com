@@ -1,4 +1,5 @@
 import { giveFocus } from './give_focus.js';
+import { endOfBars } from './keep_place.js';
 
 const PROBLEM = '.is-invalid, .invalid-feedback, .mng-field-error, [data-wizard-step-problem]';
 const FOLDED = 'details:not([open])';
@@ -154,10 +155,8 @@ function isInSight(place) {
     }
 
     const { top, bottom } = place.getBoundingClientRect();
-    const style = window.getComputedStyle(document.documentElement);
-    const bars = ['--header-height', '--compact-bar-height'].reduce((height, name) => height + (parseFloat(style.getPropertyValue(name)) || 0), 0);
 
-    return top >= bars && bottom <= window.innerHeight - 16;
+    return top >= endOfBars(window) && bottom <= window.innerHeight - 16;
 }
 
 /** The same for a field a script has just found wrong itself (the add form without a brand). Its message stands there already */

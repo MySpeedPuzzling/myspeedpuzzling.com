@@ -53,6 +53,14 @@ export function putBack(frame, place) {
     }
 }
 
+/** Where the page's own bars end, 0 where it has none */
+export function endOfBars(win) {
+    const root = win.getComputedStyle(win.document.documentElement);
+    const height = (name) => Number.parseFloat(root.getPropertyValue(name)) || 0;
+
+    return height('--header-height') + height('--compact-bar-height');
+}
+
 const LATE_PICTURE_MS = 3000;
 
 // Only one of the two below holds the page: what is held by holdInPlace(), and the end of what holdStill() still watches
@@ -91,7 +99,10 @@ export function holdStill(place, change) {
         seen = bottom > 0 && top < view.innerHeight ? focused : null;
     }
 
-    if (seen === null && place.getBoundingClientRect().bottom < 0) {
+    const scroller = scrollerOf(place);
+
+    // Behind the page's header nobody sees it either
+    if (seen === null && place.getBoundingClientRect().bottom < (scroller === page.scrollingElement ? endOfBars(view) : 0)) {
         const middle = page.elementFromPoint(view.innerWidth / 2, view.innerHeight / 2);
         seen = isBelow(middle) ? middle : null;
     }
@@ -101,8 +112,6 @@ export function holdStill(place, change) {
 
         return;
     }
-
-    const scroller = scrollerOf(place);
 
     // A refused form is being finished: its mistake keeps its place, and with it what is here
     if (held !== null && scroller === page.scrollingElement) {

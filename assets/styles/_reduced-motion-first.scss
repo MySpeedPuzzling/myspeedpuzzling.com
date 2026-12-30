@@ -1,0 +1,14 @@
+// Less motion asked for, the first half - _reduced-motion.scss, imported last, is the other one. It gives every element a
+// `transition-duration`, and an element that declares no transition has `transition-property: all`: a height or a place set by a
+// script would become a transition, over a moment later, and whoever measures right after would still find the old one. A big list
+// froze the page that way (docs/design-system/long-lists.md). So nothing changes by a transition unless it declares one, as
+// for everybody else.
+//
+// Imported before every style, and `*` weighs nothing: whatever declares a `transition` keeps it, and its `transitionend`.
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        transition-property: none;
+    }
+}

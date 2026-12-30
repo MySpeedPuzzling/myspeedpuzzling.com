@@ -270,6 +270,7 @@ final class RankingPagesTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $this->get($head);
         self::assertStringContainsString('1 of 2', $crawler->filter('[data-ranking-own]')->text());
+        self::assertSame('You', $crawler->filter('.rk-row--you .label-pill--you')->text());
     }
 
     public function testImportedNamesArePublicOnlyOnceTheOrganiserSaidSo(): void

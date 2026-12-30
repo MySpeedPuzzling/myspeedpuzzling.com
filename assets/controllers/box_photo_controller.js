@@ -167,6 +167,10 @@ export default class extends ResultPhotosController {
         tile.element.draggable = false;
     }
 
+    wordsToCome() {
+        return [...super.wordsToCome(), [this.failedTarget, this.textsValue.failed ?? '', 'invalid-feedback d-block']];
+    }
+
     /** It could not be uploaded and a tap does not try again: what happens now stands under the fields */
     renderStatus() {
         super.renderStatus();

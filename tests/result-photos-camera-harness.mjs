@@ -177,7 +177,12 @@ async function withTheBox(row, form) {
     world.answers = { [has]: false, [alsoWithout]: true };
     world.asked = [];
 
-    const facts = { opened: now(), nothing: sent() };
+    // The place of the words under the photos: the help and, in the same place, what an upload says - with room for each of it
+    const place = (field) => target(field, 'status').closest('.photo-words');
+    const room = () => [...place(box).querySelectorAll('.photo-words-room')].map((element) => element.textContent.replace(/\d+/, 'N'));
+    const says = (name) => target(box, name).textContent.replace(/\d+/, 'N');
+
+    const facts = { opened: now(), nothing: sent(), room: { opened: room(), withTheHelp: [row, box].map((field) => place(field).querySelector(':scope > .form-text') !== null) } };
 
     // One photo and no more, uploaded like the others; Save waits for it
     let formChanges = 0;
@@ -188,8 +193,12 @@ async function withTheBox(row, form) {
     form.removeEventListener('change', heard);
     facts.picked = { ...now(), uploads: world.uploads.map((upload) => upload.options.field), formChanges, waitedFor: waitedFor(), error: target(box, 'error').textContent, sentWithoutUpload: sent() };
 
-    // It could not be uploaded: what happens now is said once, and goes again when a tap tries it again
     const upload = world.uploads.at(-1);
+    const later = (state) => { Object.assign(upload, state); upload.options.onChange(upload); return says('status'); };
+    const heardLater = [says('status'), later({ waitingUntil: Date.now() + 1000 }), later({ waitingUntil: null, elapsedMs: 11000 })];
+    Object.assign(upload, { elapsedMs: 0 });
+
+    // It could not be uploaded: what happens now is said once, and goes again when a tap tries it again
     const failed = (retryable) => { Object.assign(upload, { state: 'failed', retryable }); upload.options.onChange(upload); return target(box, 'failed').textContent; };
     const signed = () => target(box, 'failed').classList.contains('invalid-feedback');
     facts.failedSign = [signed()];
@@ -197,8 +206,11 @@ async function withTheBox(row, form) {
     facts.failedSign.push(signed());
     facts.failed.push(failed(true));
     facts.failedSign.push(signed());
+    facts.room.words = [...heardLater, facts.failed[0]];
+    facts.room.missing = facts.room.words.filter((words) => !room().includes(words));
     upload.finish('tok-box');
     await settle();
+    facts.room.uploaded = room().length;
     facts.failed.push(target(box, 'failed').textContent);
     facts.sent = sent();
     facts.finishedPhotos = [...form.querySelectorAll('input[name="result_photos[]"]')].length;
@@ -228,6 +240,7 @@ async function withTheBox(row, form) {
     box.querySelector('.result-photos-remove').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     facts.removed = { ...now(), sent: sent() };
+    facts.room.removed = room();
 
     return facts;
 }

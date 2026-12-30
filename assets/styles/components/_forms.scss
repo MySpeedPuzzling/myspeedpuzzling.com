@@ -514,6 +514,17 @@ input[type="search"]::-webkit-search-results-decoration {
 .result-photos-tile.is-preparing .result-photos-tile-body,
 .result-photos-tile.is-uploading .result-photos-tile-body img { opacity: .75; }
 
+// The words under the photos and, in the same place, how far an upload is or that it failed. Once a photo is chosen the place is
+// as high as the longest of them (`.photo-words-room`, result_photos_controller.js): Save never moves while a photo goes up
+.photo-words {
+  display: grid;
+
+  > * { grid-area: 1 / 1; min-width: 0; }
+  > .photo-words-now { margin-top: $form-text-margin-top; }
+  > .photo-words-room,
+  &:has(> .photo-words-now:not(.photo-words-room, :empty)) > .form-text { visibility: hidden; }
+}
+
 // "The box" beside the photos of the finished puzzle (result_photos/_photo_pair.html.twig, box_photo_controller.js): two
 // columns of one grid, so both names, both rows of photos and both empty fields start on the same lines; the words under them
 // take the whole width. Without `has-box` the finished puzzle is alone and nothing of the second field shows but why a picked
@@ -545,15 +556,9 @@ input[type="search"]::-webkit-search-results-decoration {
     > .photo-pair-both { grid-row: 1; }
     > .photo-part { display: contents; }
     > .photo-part > * { grid-column: 1; min-width: 0; }
-    // Each says under its own photos how far the upload is
-    > [role='status']:not(.box-photo-stays) { grid-column: 1; grid-row: 4; }
   }
 
-  > .box-photo > .photo-part > *,
-  > .box-photo > [role='status']:not(.box-photo-stays) { grid-column: 2; }
-
-  // Right under the photos, over the whole width
-  > .box-photo > .box-photo-failed { grid-row: 5; }
+  > .box-photo > .photo-part > * { grid-column: 2; }
 
   .photo-pair-both { display: block; }
   .photo-part-name { grid-row: 2; }
@@ -581,14 +586,10 @@ input[type="search"]::-webkit-search-results-decoration {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
 
-    > .box-photo > .photo-part > *,
-    > .box-photo > [role='status']:not(.box-photo-stays) { grid-column: 1; }
-
-    > .box-photo > .photo-part > .photo-part-name { grid-row: 5; }
-    > .box-photo > .photo-part > .photo-part-empty { grid-row: 5 / span 2; }
-    > .box-photo > .photo-part > .result-photos-tiles { grid-row: 6; }
-    > .box-photo > [role='status']:not(.box-photo-stays) { grid-row: 7; }
-    > .box-photo > .box-photo-failed { grid-row: 8; }
+    > .box-photo > .photo-part > * { grid-column: 1; }
+    > .box-photo > .photo-part > .photo-part-name { grid-row: 4; }
+    > .box-photo > .photo-part > .photo-part-empty { grid-row: 4 / span 2; }
+    > .box-photo > .photo-part > .result-photos-tiles { grid-row: 5; }
   }
 }
 

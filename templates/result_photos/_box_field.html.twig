@@ -32,7 +32,7 @@
          too_many: browser_translation('result_photos.box.one_is_enough'),
          not_image: 'result_photos.not_image'|trans,
          too_large: 'result_photos.too_large'|trans,
-         uploading: 'photo_upload.uploading'|trans,
+         uploading: 'result_photos.box.uploading'|trans,
          uploading_slow: 'photo_upload.uploading_slow'|trans,
          retrying: 'photo_upload.retrying'|trans,
          photo_waiting: 'photo_upload.waiting'|trans,
@@ -81,11 +81,13 @@
     {% if box_photo.lost %}
         <div class="small text-warning-ink mb-2" role="alert">{{ 'result_photos.lost'|trans({'%count%': 1}) }}</div>
     {% endif %}
-    <div class="small text-muted mb-1" role="status" aria-live="polite" data-box-photo-target="status"></div>
     <div class="small text-danger mb-1" role="alert" hidden data-box-photo-target="error"></div>
-    {# "Not uploaded" on the photo does not say what happens now #}
-    <div class="box-photo-failed mb-1" role="alert" data-box-photo-target="failed"></div>
-    <div class="form-text box-photo-checked">{{ 'result_photos.box.checked'|trans }}</div>
+    <div class="photo-words">
+        <div class="form-text box-photo-checked">{{ 'result_photos.box.checked'|trans }}</div>
+        <div class="photo-words-now small text-muted" role="status" aria-live="polite" data-box-photo-target="status"></div>
+        {# "Not uploaded" on the photo does not say what happens now #}
+        <div class="photo-words-now box-photo-failed" role="alert" data-box-photo-target="failed"></div>
+    </div>
     {# A photo picked for a puzzle, or a result, it cannot go with - said while there is still time #}
     <div class="form-text box-photo-stays" role="status" data-box-photo-target="stays"></div>
     <div data-box-photo-target="refs" hidden></div>

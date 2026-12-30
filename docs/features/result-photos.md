@@ -633,6 +633,10 @@ photos only. For the same reason "Up to 5 photos" says "of the finished puzzle" 
 photo. The class `has-box` on `.photo-pair` shows both; without it the row is what it was. Both fields are columns of one grid,
 so their names, their photos and the empty fields start on the same lines. Empty, a field is one wide tile with its name in it; where "Take photo" has a tile of
 its own (Android) the name stands above both tiles. `holdStill()` keeps the page still when the second field comes or goes.
+What an upload says ("Uploading the photo… 40%", for the box "Uploading the photo of the box… 40%", the slow, the dropped and the missing connection, "The photo of the box was not
+uploaded…") stands **in the place of the help** under the photos (`.photo-words`). From the choice of a photo on that place is as high
+as the longest of these texts (`keepRoom()` puts them there unseen, in the page's language and letters), so Save and everything
+below stay where they are until the photo is taken out - also when it fails. A new text for this place joins `wordsToCome()`.
 Words that stand on a photo ("Not uploaded", "Tap to try again") have it for themselves: the crop button and "Cover" hide meanwhile.
 They stand on the photo's lower edge, clear of the × in its corner. A tile is 64 px wide on a phone: a text for it takes three lines
 at most, and its longest word is no longer than "formulario", in every language.

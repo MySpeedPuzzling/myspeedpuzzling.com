@@ -837,7 +837,7 @@ export default class extends Controller {
         }
     }
 
-    /** One line under the row - a tile is too small for words */
+    /** One line in the place of the help - a tile is too small for words */
     renderStatus() {
         const texts = this.textsValue;
         const uploads = this.tiles.map((tile) => tile.upload).filter(Boolean);
@@ -859,6 +859,38 @@ export default class extends Controller {
         }
 
         this.statusTarget.textContent = line;
+        this.keepRoom();
+    }
+
+    /** What may come to stand in the place of the help while a photo is uploaded: the element, its text and more classes */
+    wordsToCome() {
+        const texts = this.textsValue;
+
+        return [texts.preparing, texts.uploading, texts.uploading_slow, texts.retrying, texts.photo_waiting]
+            .map((text) => [this.statusTarget, (text || '').replace('%percent%', '99'), '']);
+    }
+
+    /** From the choice of a photo on there is room for all of them, so nothing below moves, whatever the upload does */
+    keepRoom() {
+        const words = this.statusTarget.closest('.photo-words');
+        const chosen = this.tiles.some((tile) => tile.kind === 'new');
+
+        if (words === null || chosen === (words.querySelector('.photo-words-room') !== null)) {
+            return;
+        }
+
+        words.querySelectorAll('.photo-words-room').forEach((room) => room.remove());
+
+        if (chosen) {
+            words.append(...this.wordsToCome().map(([element, text, classes]) => {
+                const room = document.createElement('div');
+                room.className = `${element.className} ${classes} photo-words-room`;
+                room.setAttribute('aria-hidden', 'true');
+                room.textContent = text;
+
+                return room;
+            }));
+        }
     }
 
     showError(message) {

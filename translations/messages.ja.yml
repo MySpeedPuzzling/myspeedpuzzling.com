@@ -4142,7 +4142,6 @@ badges:
     "title": "ウィッシュリストに追加"
   "already_in_list": "このパズルは既にウィッシュリストにあります。"
   "auto_remove_enabled": "自動削除有効"
-  "description": "入手したいパズル"
   "edit":
     "meta":
       "title": "ウィッシュリストを編集"
@@ -15459,6 +15458,8 @@ borrow_request:
     sheet:
         title: "借りたいとお願いする"
         intro: "それぞれの人に、その人のパズルをまとめたお願いが1件届きます。パズルを別の人に移したり、外したりできます。"
+        from_people: "フォロー中の人が、これらのパズルを貸してくれるかもしれません。"
+        ask_fewest: "最少の人数で最多のパズルをお願いする。"
         nothing_to_ask: "選んだパズルを今貸せるフォロー中の人はいません。"
         note_label: "%name%さんへのメモ"
         truncated: "一度にお願いできるのは%count%個までです。ここには最初の%count%個だけ表示しています。"
@@ -15544,12 +15545,10 @@ wishlist_availability:
         favorites: "フォロー中の人が持っている"
         organizations: "団体から借りられる"
     banner:
-        marketplace: "ウィッシュリストの<strong>%total%個中%count%個</strong>が今マーケットプレイスにあります。"
-        marketplace_list: "このリストの<strong>%total%個中%count%個</strong>が今マーケットプレイスにあります。"
-        shipped: "{0}あなたの国へ発送されるものはありません。|]0,Inf[そのうち%count%個はあなたの国へ発送されます。"
-        see_on_marketplace: "マーケットプレイスで見る"
-        borrow: "フォロー中の人が、このリストの<strong>%count%個</strong>を貸してくれるかもしれません。"
-        ask_fewest: "最少の人数で最多のパズルをお願いする。"
+        marketplace: "%count%個がマーケットプレイスにあります%shipped%。"
+        shipped: "{0}（あなたの国へ発送されるものはありません）|]0,Inf[（うち%count%個はあなたの国へ発送されます）"
+        see_on_marketplace: "見る"
+        borrow: "フォロー中の人が、このリストの%count%個を貸してくれるかもしれません。"
 listing_request:
     marketplace_hint: "1人または複数の出品者のパズルにチェックを入れて、まとめてリクエストできます。"
     bar:

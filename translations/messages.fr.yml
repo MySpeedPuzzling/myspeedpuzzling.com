@@ -4221,7 +4221,6 @@ competition_referees:
     "title": "Liste de souhaits"
   "title": "Liste de souhaits"
   "title_other": "Liste de souhaits de %name%"
-  "description": "Puzzles que vous souhaitez obtenir"
   "edit":
     "title": "Modifier la liste de souhaits"
     "meta":
@@ -15463,6 +15462,8 @@ borrow_request:
     sheet:
         title: "Demander à emprunter"
         intro: "Chaque personne reçoit une seule demande avec ses puzzles. Vous pouvez confier un puzzle à quelqu'un d'autre ou le retirer."
+        from_people: "{1}Des personnes que vous suivez pourraient vous prêter ce puzzle.|[0,Inf[Des personnes que vous suivez pourraient vous prêter ces puzzles."
+        ask_fewest: "Demander au moins de personnes possible le plus de puzzles."
         nothing_to_ask: "Aucune personne que vous suivez ne peut vous prêter les puzzles choisis pour le moment."
         note_label: "Message pour %name%"
         truncated: "Vous pouvez demander au plus %count% puzzles à la fois : seuls les %count% premiers sont ici."
@@ -15548,12 +15549,10 @@ wishlist_availability:
         favorites: "Quelqu'un que vous suivez l'a"
         organizations: "À emprunter à une organisation"
     banner:
-        marketplace: "{1}<strong>1 des %total% puzzles de votre liste de souhaits</strong> est en ce moment sur le marché.|[0,Inf[<strong>%count% des %total% puzzles de votre liste de souhaits</strong> sont en ce moment sur le marché."
-        marketplace_list: "{1}<strong>1 des %total% puzzles de cette liste</strong> est en ce moment sur le marché.|[0,Inf[<strong>%count% des %total% puzzles de cette liste</strong> sont en ce moment sur le marché."
-        shipped: "{0}Aucun n'est expédié chez vous.|{1}1 d'entre eux est expédié chez vous.|]1,Inf[%count% d'entre eux sont expédiés chez vous."
-        see_on_marketplace: "Les voir sur le marché"
-        borrow: "{1}Des personnes que vous suivez pourraient vous prêter <strong>1 puzzle</strong> de cette liste.|[0,Inf[Des personnes que vous suivez pourraient vous prêter <strong>%count% puzzles</strong> de cette liste."
-        ask_fewest: "Demander au moins de personnes possible le plus de puzzles."
+        marketplace: "{1}1 est sur le marché%shipped%.|[0,Inf[%count% sont sur le marché%shipped%."
+        shipped: "{0}, aucun n'est expédié chez vous|{1}, 1 est expédié chez vous|]1,Inf[, %count% sont expédiés chez vous"
+        see_on_marketplace: "{1}Le voir|[0,Inf[Les voir"
+        borrow: "{1}Des personnes que vous suivez pourraient vous prêter 1 puzzle de cette liste.|[0,Inf[Des personnes que vous suivez pourraient vous prêter %count% puzzles de cette liste."
 listing_request:
     marketplace_hint: "Cochez des puzzles d’un ou de plusieurs vendeurs et demandez-les tous en une fois."
     bar:

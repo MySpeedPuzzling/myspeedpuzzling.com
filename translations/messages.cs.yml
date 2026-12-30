@@ -4351,7 +4351,6 @@ recap_progress:
   "title": "Seznam přání"
   "title_other": "Seznam přání hráče %name%"
   "name": "Seznam přání"
-  "description": "Puzzle, která chceš získat"
   "add":
     "title": "Přidat na seznam přání"
     "button": "Přidat na seznam přání"
@@ -15467,6 +15466,8 @@ borrow_request:
     sheet:
         title: "Požádat o půjčení"
         intro: "Každý dostane jednu žádost se svými puzzle. Puzzle můžeš přesunout k někomu jinému nebo vynechat."
+        from_people: "{1}Lidé, které sleduješ, by ti mohli půjčit toto puzzle.|[0,Inf[Lidé, které sleduješ, by ti mohli půjčit tyto puzzle."
+        ask_fewest: "Požádat co nejméně lidí o co nejvíc puzzlí."
         nothing_to_ask: "Vybraná puzzle ti teď nemůže půjčit nikdo, koho sleduješ."
         note_label: "Vzkaz pro %name%"
         truncated: "Najednou můžeš požádat nejvýš o %count% puzzlí - tady je jen prvních %count%."
@@ -15552,12 +15553,10 @@ wishlist_availability:
         favorites: "Má ho někdo, koho sleduješ"
         organizations: "K půjčení od organizace"
     banner:
-        marketplace: "{1}<strong>1 z tvých %total% puzzlí ze seznamu přání</strong> je teď na tržišti.|[2,4]<strong>%count% z tvých %total% puzzlí ze seznamu přání</strong> jsou teď na tržišti.|[0,Inf[<strong>%count% z tvých %total% puzzlí ze seznamu přání</strong> je teď na tržišti."
-        marketplace_list: "{1}<strong>1 z %total% puzzlí na tomto seznamu</strong> je teď na tržišti.|[2,4]<strong>%count% z %total% puzzlí na tomto seznamu</strong> jsou teď na tržišti.|[0,Inf[<strong>%count% z %total% puzzlí na tomto seznamu</strong> je teď na tržišti."
-        shipped: "{0}Žádné z nich k tobě neposílají.|{1}1 z nich pošlou k tobě.|[2,Inf[%count% z nich pošlou k tobě."
-        see_on_marketplace: "Ukázat na tržišti"
-        borrow: "{1}Lidé, které sleduješ, by ti mohli půjčit <strong>1 puzzle</strong> z tohoto seznamu.|[2,4]Lidé, které sleduješ, by ti mohli půjčit <strong>%count% puzzle</strong> z tohoto seznamu.|[0,Inf[Lidé, které sleduješ, by ti mohli půjčit <strong>%count% puzzlí</strong> z tohoto seznamu."
-        ask_fewest: "Požádat co nejméně lidí o co nejvíc puzzlí."
+        marketplace: "{1}1 je na tržišti%shipped%.|[2,4]%count% jsou na tržišti%shipped%.|[0,Inf[%count% je na tržišti%shipped%."
+        shipped: "{0}, k tobě neposílají žádné|{1}, 1 pošlou k tobě|]1,Inf[, %count% pošlou k tobě"
+        see_on_marketplace: "{1}Ukázat|[0,Inf[Ukázat je"
+        borrow: "{1}Lidé, které sleduješ, by ti mohli půjčit 1 puzzle z tohoto seznamu.|[2,4]Lidé, které sleduješ, by ti mohli půjčit %count% puzzle z tohoto seznamu.|[0,Inf[Lidé, které sleduješ, by ti mohli půjčit %count% puzzlí z tohoto seznamu."
 listing_request:
     marketplace_hint: "Zaškrtni puzzle od jednoho nebo více prodejců a požádej o všechny najednou."
     bar:

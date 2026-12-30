@@ -62,8 +62,7 @@ readonly final class ResolveWishlistRows
                 playerId: $owner->playerId,
                 collectionId: null,
                 name: $this->translator->trans('wish_list.name'),
-                // It says "you": the owner's page only
-                description: $isOwn ? $this->translator->trans('wish_list.description') : null,
+                description: null,
                 visibility: $owner->wishListVisibility,
             ),
             'items' => $items,

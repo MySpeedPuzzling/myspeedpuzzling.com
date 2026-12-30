@@ -22,6 +22,11 @@
                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                 <input type="hidden" name="sendId" value="{{ send_id }}">
 
+                {# No number: a puzzle left out here would make it wrong. The puzzles are divided so for whatever was ticked (BorrowPlanBuilder) #}
+                {% set of_people = sheet.puzzlesByOwner|filter(puzzle_ids => puzzle_ids is not empty) is not empty %}
+                {% if of_people %}
+                    <p class="mb-2" data-testid="ask-sheet-lead">{% if sheet.puzzlesByOrganization is empty %}{{ 'borrow_request.sheet.from_people'|trans({'%count%': sheet.askedPuzzleCount}) }} {% endif %}{{ 'borrow_request.sheet.ask_fewest'|trans }}</p>
+                {% endif %}
                 <p class="fs-sm text-muted">{{ (sheet.puzzlesByOrganization is empty ? 'borrow_request.sheet.intro' : 'borrow_request.sheet.intro_organizations')|trans }}</p>
 
                 {% for owner_id, puzzle_ids in sheet.puzzlesByOwner %}

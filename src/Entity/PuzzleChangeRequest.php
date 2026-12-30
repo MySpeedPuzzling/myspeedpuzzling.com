@@ -17,6 +17,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\ProposedPicturePlace;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleProposalChanges;
@@ -92,6 +93,12 @@ class PuzzleChangeRequest
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::JSONB, nullable: true)]
     public null|array $originalArtists = null;
+
+    // The path of the box picture it says is wrong, without a new one: another picture by now means there is nothing left
+    // to take away. Compared on the server only, no page and no address ever holds it
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(nullable: true)]
+    public null|string $wrongBoxPicture = null;
 
     public function __construct(
         #[Id]
@@ -226,10 +233,22 @@ class PuzzleChangeRequest
         null|ChangeRequestArtists $proposedArtists = null,
         // The puzzle's artists when filed
         null|ChangeRequestArtists $originalArtists = null,
+        // Which picture $proposedImage is meant to be - null = the main one (proposesBoxPicture())
+        #[Immutable]
+        #[Column(length: 16, nullable: true, enumType: ProposedPicturePlace::class)]
+        public null|ProposedPicturePlace $proposedImagePlace = null,
     ) {
         $this->proposedImageUploadMetadata = $proposedImage !== null ? $proposedImageUploadMetadata?->toArray() : null;
         $this->proposedArtists = $proposedArtists?->toArray();
         $this->originalArtists = $originalArtists?->toArray();
+    }
+
+    /**
+     * A picture of the box, to stand beside the main one - what the player meant, the moderator may answer otherwise.
+     */
+    public function proposesBoxPicture(): bool
+    {
+        return $this->proposedImage !== null && $this->proposedImagePlace === ProposedPicturePlace::Box;
     }
 
     /**
@@ -413,6 +432,7 @@ class PuzzleChangeRequest
             proposedIdentificationNumber: $this->proposedIdentificationNumber,
             originalIdentificationNumber: $this->originalIdentificationNumber,
             proposedImage: $this->proposedImage,
+            proposedImagePlace: $this->proposedImagePlace ?? ProposedPicturePlace::Main,
             proposedAlternativeNames: $this->proposedAlternativeNames !== null ? PuzzleNames::fromArray($this->proposedAlternativeNames) : null,
             originalAlternativeNames: $this->originalAlternativeNames !== null ? PuzzleNames::fromArray($this->originalAlternativeNames) : null,
             proposedNameLanguage: $this->proposedNameLanguage,

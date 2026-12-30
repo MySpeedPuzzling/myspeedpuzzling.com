@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\ModerationEscalationListItem;
 use SpeedPuzzling\Web\Results\ModerationEscalationOverview;
@@ -56,6 +57,7 @@ SQL;
 
     public function __construct(
         private Connection $database,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -107,23 +109,23 @@ SQL, [
 
     /**
      * What waits for the team, as one scalar SQL expression - the admins' key-menu badge counts it inside
-     * GetAdminQueueCounts' one statement (pages pin their statement counts).
+     * GetAdminQueueCounts' one statement (pages pin their statement counts). Uses :now.
      */
     public static function sqlCountWaitingForTeam(): string
     {
         $from = self::ITEM_FROM;
-        $status = self::itemStatus();
+        $waits = self::sqlWaitsForTeam();
 
         return <<<SQL
 (SELECT COUNT(*)
 {$from}
-WHERE e.returned_at IS NULL AND ({$status}) = 'pending')
+WHERE {$waits})
 SQL;
     }
 
     public function countWaitingForTeam(): int
     {
-        $count = $this->database->fetchOne('SELECT ' . self::sqlCountWaitingForTeam());
+        $count = $this->database->fetchOne('SELECT ' . self::sqlCountWaitingForTeam(), ['now' => $this->clock->now()->format('Y-m-d H:i:s')]);
 
         return is_numeric($count) ? (int) $count : 0;
     }
@@ -135,7 +137,16 @@ SQL;
      */
     public function waitingForTeam(): array
     {
-        return $this->items("e.returned_at IS NULL AND (" . self::itemStatus() . ") = 'pending'", 'e.escalated_at ASC, e.id', 500);
+        return $this->items(self::sqlWaitsForTeam(), 'e.escalated_at ASC, e.id', 500, ['now' => $this->clock->now()->format('Y-m-d H:i:s')]);
+    }
+
+    /**
+     * Not a picture of the box of a hidden puzzle: nobody can decide it until the puzzle is shown
+     * (GetPuzzleChangeRequests::sqlDecidableNow()). Uses :now.
+     */
+    private static function sqlWaitsForTeam(): string
+    {
+        return "e.returned_at IS NULL AND (" . self::itemStatus() . ") = 'pending' AND " . GetPuzzleChangeRequests::sqlDecidableNow('pcr', 'pcr_puzzle');
     }
 
     /**
@@ -149,9 +160,11 @@ SQL;
     }
 
     /**
+     * @param array<string, string> $parameters what $where uses
+     *
      * @return list<ModerationEscalationListItem>
      */
-    private function items(string $where, string $orderBy, int $limit): array
+    private function items(string $where, string $orderBy, int $limit, array $parameters = []): array
     {
         $columns = self::overviewColumns();
         $from = self::ITEM_FROM;
@@ -184,7 +197,7 @@ LEFT JOIN LATERAL (
 WHERE {$where}
 ORDER BY {$orderBy}
 LIMIT :limit
-SQL, ['limit' => $limit]);
+SQL, ['limit' => $limit, ...$parameters]);
 
         return array_map(static function (array $row): ModerationEscalationListItem {
             /** @var array{escalation_id: string, subject: string, subject_id: string, escalated_by_id: null|string, escalated_by_name: null|string, escalated_by_code: null|string, escalated_at: string, note: null|string, returned_at: null|string, returned_by_name: null|string, return_note: null|string, reply_settled: bool, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, item_status: string, decided_by_name: null|string, decision_note: null|string} $row */

@@ -17,7 +17,7 @@
 
     Expects: collection (CollectionOverview), player (the owner's PlayerProfile), logged_user, items, listed_ids (the whole list,
     also when the page has a part of its rows), fetches_rows, puzzle_statuses,
-    viewer_puzzle_statuses, owner_solved, puzzle_insights, insights_with_difficulty, wishlist_availability, club_loans
+    viewer_puzzle_statuses, owner_solved, puzzle_insights, insights_with_difficulty, wishlist_availability, club_loans, remember (filters/_remember.html.twig)
 #}
 {# An organization's collection is nobody's own page: its holder is one of the team there (organization-collections.md O3) #}
 {% set club_page = organization|default(null) is not null %}
@@ -80,6 +80,7 @@
     insights: puzzle_insights,
     with_difficulty: insights_with_difficulty,
     choices: filters,
+    remember: remember|default(null),
     wishlist: wishlist_availability|default(null),
     sorts: sorts,
 }, with_context = false) }}

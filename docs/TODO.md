@@ -4,10 +4,29 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Links to a place on the same page (`docs/features/mobile-apps/native-chrome.md` "Links to a place on the same page", 2026-12-30)
+
+- [ ] In the apps these still load the page again (nothing typed is lost): event page ("I'm going", the next round), brands and artists by
+  letter, player statistics, the two guides, the moderators' lists. The list with reasons is in `SamePageLinksInTheAppsTest`
+- [ ] The same on the organisers' pages of an online event (control room, stage, attendance), after the events of February 2027:
+  "Write to everybody" loads a page with a live picture again
+
 ## The database refuses at the very end (`docs/features/marketplace/02-messaging.md` "A first message that cannot be sent", 2026-12-29)
 
 - [ ] Forms that catch only `HandlerFailedException` still end on the 500 page when the database refuses at the flush or the commit: that
   error comes after the handler and is not wrapped (`doctrine_transaction`). The first message catches both; one answer for all forms is open.
+
+## Remember my filters (`docs/design-system/filters.md`, 2026-12-29)
+
+- [ ] Part 2: one's own results, the private filters (collections, own fields) as ids only and never in the address
+- [ ] Part 3: the marketplace and the puzzle database, only for whoever is signed in. The feature request is done when this is live
+- [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on
+
+## A search that finds nothing, above the keyboard (`docs/design-system/nothing-here.md`, 2026-12-29)
+
+- [ ] iPhone app, a list of one's own with the keyboard up: the player's head and tabs are gone, but the search still leaves their room free, about
+  a head's height. With it "Clear the search" and one or two rows more would be in sight. The head comes back when the keyboard goes and would
+  then lie over the field (`search_to_top.js`)
 
 ## Web base image (`docs/ci-pipeline.md` "Base image", 2026-12-29)
 
@@ -2007,7 +2026,7 @@ Deferred by design (R §3):
 - [ ] Standings: ~~the `stages` classification and `numbered_across_stages`~~ (v2 S5 #447/#450); ~~`missing_rule = as_zero_pieces`~~ (real events W1); ~~a standings Mercure topic~~ (v2 S4 #428); ~~public `public_standing_state` JSON~~ (v2 S1); ~~"drop worst round"~~ (leagues S1: standings.md "Count the best N"); ~~season standings~~ (leagues, `docs/features/leagues/`)
 - [ ] QR / competitor pages: the `cards` layout (tags + tents ship); ~~a `competitor_list` page~~ (v2 C1 #429/#437); ~~proposal puzzle choice (`ChangeTimeProposalPuzzles`)~~ (v2 C2 #436 + C3 #459); a per-entry private Mercure topic (polling today); ~~a 90-day prune of decided proposals~~ (follow-ups FU-M #468: `myspeedpuzzling:prune-decided-time-proposals`, lily cron daily 03:27, lily.srv 6851a4f)
 - [ ] Judge page: ~~ETag/304 on the round state~~ (v2 J2: conditional entries instead of a 304); ~~continuous scanning with a warm camera~~ (v2 J4 #440); ~~a "My tables" filter~~ (v2 J3 #435); ~~a referees-page activity column~~ (v2 J1); organiser-assigned table ranges (v3); the one-tap proposal sweep (ruled out by Jan)
-- [ ] Displays: ~~the standings/bracket overlay element~~ (v2 S2 #423, S6 #460); ~~multi-select / align / distribute; snapping to siblings~~ (v2 E1 #449); ~~live control (spotlight + message elements and page)~~ (v2 L1+L2 #451); "Copy from another event"; ticker `marquee`; more fonts; scenes, animations, 4:3/portrait, a series library
+- [ ] Displays: ~~the standings/bracket overlay element~~ (v2 S2 #423, S6 #460); ~~multi-select / align / distribute; snapping to siblings~~ (v2 E1 #449); ~~live control (spotlight + message elements and page)~~ (v2 L1+L2 #451); ~~"Copy from another event"~~ ("Use a display from another event", 2026-12-30); "Add several dates" could take the last date's displays along; ticker `marquee`; more fonts; scenes, animations, 4:3/portrait, a series library
 
 Event creation wizard (`docs/features/competitions-management/creation-wizard.md`, built 2026-11-17, W1-W6 + WF on main):
 - [x] W4: Duplicate asks for the new date; editing an event's date moves its rounds
@@ -2821,9 +2840,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       with progress and retry; the photo-upload hardening PR, docs/features/photo-uploads/). Promised to Gal (MSP #300,
       follow-up F129).
 - [ ] Organization collections: an organization page can have its own puzzle collection, managed (incl. lending) by
-      members of the organization's team; then move the Bucharest Jigsaw Puzzle Club's collection from the member's
-      account under their organization. Promised to Alex Roman (Bucharest Jigsaw Puzzle Club) (MSP #307, follow-up
-      F134).
+      members of the organization's team; then move the asking club's collection from the member's account under their
+      organization. Promised to the club (MSP #307, follow-up F134).
 - [ ] Puzzle page: make Puzzle Insights easier to reach - the side-panel dropdown needs scrolling to see all data;
       consider opening the insights in a full-screen popup/modal. Promised to HighMansWith_An_S (MSP #312, follow-up
       F139).
@@ -2950,8 +2968,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Puzzle catalogue: a separate box picture field and more pictures per puzzle, so a moderator does not have to
       choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
       #664, follow-up F318). Built 2026-12-29 ([puzzle-pictures.md](features/puzzle-pictures.md), steps 1 to 2b).
-- [ ] Players send a photo of the box with a new puzzle or a suggestion ([puzzle-pictures.md](features/puzzle-pictures.md),
-      step 3).
+- [x] Players send a picture of the box with "Suggest a change" (step 3a, 2026-12-29).
+- [ ] "This picture is wrong" under the box picture, and the box in the puzzle card's large picture
+      ([puzzle-pictures.md](features/puzzle-pictures.md), steps 3b and 3c).
 - [ ] Apps: no blank white page and no endless loading. Done: a tab whose web process iOS ended loads itself again; a
       hanging connection ends in the error screen with Try again (iOS, and pages opened inside the Android app). The
       error screen names the reason and loads the page by itself (both). A page that stays white is reported, and loaded
@@ -3701,6 +3720,14 @@ Registry and how the numbers were taken: [`database-indexes.md`](database-indexe
 - [ ] Two hand-made indexes exist only on production (`custom_puzzlers_gin`, `custom_seconds_to_solve_order_asc`, both
       used): put them into a migration + `tests/bootstrap.php` with the query they serve, or drop them
 
+## Hidden puzzles asked with `NOT IN` (`SecretPuzzlesOnLists::sqlNotHidden()`, 2026-12-29)
+
+The planner counts the set into every row it looks up (the reason stands at `sqlNoneHidden()`; offers read it once as an array).
+Counted once per collection, so worth measuring:
+
+- [ ] `GetCollectionsSharedWithViewer` (the number of puzzles of each collection shared with somebody)
+- [ ] `GetOrganization` (the number of puzzles of each collection of an organization)
+
 ## Speed check of the autumn SEO round
 
 Measured 2026-09-30: [`features/seo/performance-2026-10.md`](features/seo/performance-2026-10.md).
@@ -3852,8 +3879,9 @@ Phase 1 shipped 2026-09-29: [`features/auth-ux-redesign.md`](features/auth-ux-re
 
 Shipped with #214, thumbnails + profile/marketplace filters 2026-10-03 (d8b3183d, b39d8e30). Design: [`features/list-difficulty-and-my-list-filter.md`](features/list-difficulty-and-my-list-filter.md).
 
-- [x] Turbo-stream re-renders of a library card (move, lend, wish, ...) keep the difficulty, solve count and `data-difficulty-tier`: the card asks for its one puzzle (`puzzle_row_insights()`, 2026-12-23)
-- [ ] ... the sell/swap list's own card still drops them when reserved / unreserved, and a streamed library card has no estimate line or "My times" until reload
+- [x] Turbo-stream re-renders of a library card (move, lend, wish, ...) keep the difficulty, solve count and `data-difficulty-tier`: the card asks for its one puzzle (2026-12-23)
+- [x] ... the sell/swap list's own card too, and a streamed library card has its estimate, "My times", Practice line, offers and box to tick (`Services\ResolveReplacedRow`, 2026-12-30)
+- [ ] A borrowed puzzle on the unsolved page gets no row back after a wish (`GetUnsolvedPuzzles::byPuzzleIdAndPlayerId()` knows only the player's own ones), so its mark comes with the next reload; by the code "Remove from …" there takes the card off although the loan goes on (`CollectionRemovalResponder`) - to check
 - [ ] Same for the marketplace card re-rendered by the reserve / unreserve streams (`sell-swap/_mark_reserved_stream`, `_remove_reservation_stream`): no corner until reload - resolve the one puzzle's tier with `ResolveDifficultyTiers` there
 - [ ] Round results show no tier for a puzzle without any picture either (the gate is "picture is out", the cheap proxy for "revealed") - expose the hide state from `GetEditionRounds` if that ever matters
 - [ ] Sort by difficulty on the profile results and the marketplace (the comparison has it) - not asked for yet

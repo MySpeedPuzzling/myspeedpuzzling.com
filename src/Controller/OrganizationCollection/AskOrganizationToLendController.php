@@ -103,6 +103,7 @@ final class AskOrganizationToLendController extends AbstractController
                     puzzlesByOwner: [],
                     puzzlesByOrganization: [$organizationId => [$puzzle->puzzleId]],
                     organizationNotes: [$organizationId => $note !== '' ? $note : null],
+                    collections: [$puzzle->puzzleId => $collection->id->toString()],
                 ));
                 /** @var BorrowAskOutcome $outcome */
                 $outcome = $envelope->last(HandledStamp::class)?->getResult();

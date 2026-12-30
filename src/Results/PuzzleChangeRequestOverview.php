@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetPuzzlePictures;
 use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\PictureAnswer;
+use SpeedPuzzling\Web\Value\ProposedPicturePlace;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleName;
@@ -109,6 +110,8 @@ readonly final class PuzzleChangeRequestOverview
         // none may come then (PuzzleBoxPicture)
         public null|string $puzzleBoxImage = null,
         public bool $puzzleHidden = false,
+        // Which of the puzzle's pictures the proposed one is meant to be
+        public ProposedPicturePlace $proposedImagePlace = ProposedPicturePlace::Main,
     ) {
     }
 
@@ -211,6 +214,7 @@ readonly final class PuzzleChangeRequestOverview
             puzzleArtists: $puzzleArtists,
             puzzleBoxImage: GetPuzzlePictures::fromJson(is_string($row['puzzle_box_picture'] ?? null) ? $row['puzzle_box_picture'] : null)?->path,
             puzzleHidden: ($row['puzzle_hidden'] ?? false) === true,
+            proposedImagePlace: ProposedPicturePlace::fromStored(is_string($row['proposed_image_place'] ?? null) ? $row['proposed_image_place'] : null),
             proposedArtists: ChangeRequestArtists::fromJson($row['proposed_artists'] ?? null),
             originalArtists: ChangeRequestArtists::fromJson($row['original_artists'] ?? null),
         );
@@ -262,6 +266,32 @@ readonly final class PuzzleChangeRequestOverview
     }
 
     /**
+     * The answer that does what was suggested - it says so on the page, and the request's own page starts with it. A photo
+     * of the box of a puzzle without any picture is its main one; while the puzzle is hidden none does it: null.
+     */
+    public function suggestedPictureAnswer(): null|PictureAnswer
+    {
+        if ($this->hasImageChange() === false) {
+            return null;
+        }
+
+        return match (true) {
+            $this->proposesBoxPicture() === false => PictureAnswer::NewMain,
+            $this->puzzleHidden => null,
+            $this->puzzleImage === null => PictureAnswer::NewMain,
+            default => PictureAnswer::NewIsBox,
+        };
+    }
+
+    /**
+     * A picture of the box, to stand beside the main one.
+     */
+    public function proposesBoxPicture(): bool
+    {
+        return $this->proposedImage !== null && $this->proposedImagePlace === ProposedPicturePlace::Box;
+    }
+
+    /**
      * Which fields it really changes (PuzzleProposalChanges) - the rest of its snapshot is the puzzle as it was.
      */
     public function proposedChanges(): PuzzleProposalChanges
@@ -278,6 +308,7 @@ readonly final class PuzzleChangeRequestOverview
             proposedIdentificationNumber: $this->proposedIdentificationNumber,
             originalIdentificationNumber: $this->originalIdentificationNumber,
             proposedImage: $this->proposedImage,
+            proposedImagePlace: $this->proposedImagePlace,
             proposedAlternativeNames: $this->proposedAlternativeNames,
             originalAlternativeNames: $this->originalAlternativeNames,
             proposedNameLanguage: $this->proposedNameLanguage,
@@ -415,7 +446,7 @@ readonly final class PuzzleChangeRequestOverview
         }
 
         if ($this->hasImageChange()) {
-            $lines[] = 'Image';
+            $lines[] = $this->proposesBoxPicture() ? 'Box picture' : 'Image';
         }
 
         return $lines;
@@ -715,7 +746,7 @@ readonly final class PuzzleChangeRequestOverview
                 && BrandCodeList::fromStored($this->puzzleIdentificationNumber)->equals(BrandCodeList::fromStored($this->originalIdentificationNumber)) === false,
             'Artists' => $this->hasArtistsChange() && $this->artistsChangedSinceProposed(),
             // A hidden picture is not shown, so not compared
-            'Image' => $this->hasImageChange() && $this->puzzleImage !== null && $this->puzzleImage !== $this->originalImage,
+            'Image' => $this->hasImageChange() && $this->proposesBoxPicture() === false && $this->puzzleImage !== null && $this->puzzleImage !== $this->originalImage,
         ];
 
         return array_keys(array_filter($changed));

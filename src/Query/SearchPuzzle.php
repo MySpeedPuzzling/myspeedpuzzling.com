@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\AutocompletePuzzle;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
 use SpeedPuzzling\Web\Value\PiecesRange;
+use SpeedPuzzling\Web\Value\OfferedPuzzle;
 use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
@@ -565,7 +566,7 @@ SQL;
             PuzzleSearchListKind::Library => 'SELECT ci.puzzle_id FROM collection_item ci WHERE ci.player_id = :listPlayerId AND ci.collection_id IS NULL',
             PuzzleSearchListKind::Collection => "SELECT ci.puzzle_id FROM collection_item ci WHERE ci.player_id = :listPlayerId AND ci.collection_id = :listCollectionId AND {$open}",
             PuzzleSearchListKind::Wishlist => 'SELECT wli.puzzle_id FROM wish_list_item wli WHERE wli.player_id = :listPlayerId',
-            PuzzleSearchListKind::SellSwap => 'SELECT ssli.puzzle_id FROM sell_swap_list_item ssli WHERE ssli.player_id = :listPlayerId',
+            PuzzleSearchListKind::SellSwap => 'SELECT offered.puzzle_id FROM sell_swap_list_item ssli JOIN ' . OfferedPuzzle::pairs() . ' offered ON offered.listing_id = ssli.id WHERE ssli.player_id = :listPlayerId',
             PuzzleSearchListKind::Borrowed => $borrowed,
             PuzzleSearchListKind::Lent => 'SELECT lp.puzzle_id FROM lent_puzzle lp WHERE lp.owner_player_id = :listPlayerId',
             PuzzleSearchListKind::Solved => "SELECT pst.puzzle_id FROM puzzle_solving_time pst WHERE pst.player_id = :listPlayerId AND {$countsAsSolve}

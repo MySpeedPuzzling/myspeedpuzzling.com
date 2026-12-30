@@ -68,6 +68,18 @@ readonly final class DisplayImages
     }
 
     /**
+     * A new storage key in another event for a copy of a display upload, null when the path is none.
+     */
+    public static function copyPath(string $path, string $competitionId): null|string
+    {
+        if (self::isDisplayUpload($path) === false) {
+            return null;
+        }
+
+        return self::PREFIX . strtolower($competitionId) . '/' . Uuid::uuid7()->toString() . '.' . pathinfo($path, PATHINFO_EXTENSION);
+    }
+
+    /**
      * Any event's display upload - the only storage keys the display clean-up may ever delete.
      */
     public static function isDisplayUpload(string $path): bool

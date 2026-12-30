@@ -414,6 +414,9 @@ paths:
         `selectedFields` - like the admin review, where unticked fields stay unchanged. A
         selected field the proposal does not change (its proposed value equals its original)
         keeps the puzzle's value now - another pending proposal may have changed it since.
+        A proposed picture goes where it was suggested for: a picture of the box
+        (`proposedImagePlace: box`) becomes the box picture with `image` and with `boxImage`,
+        never the main one unless the puzzle has none (409 while the puzzle is hidden).
         `[]` approves a proposal that is already satisfied (e.g. a brand fix a brand
         merge made) without touching the puzzle. `alternativeNames` and `nameLanguage`
         correct the proposal before it is applied (selected fields only); the other
@@ -8012,7 +8015,7 @@ components:
           description: Fields to apply to the puzzle; [] applies nothing. Required on purpose - never implied.
           items:
             type: string
-            enum: [name, nameLanguage, alternativeNames, manufacturer, piecesCount, ean, identificationNumber, image, eanAbsent, artists]
+            enum: [name, nameLanguage, alternativeNames, manufacturer, piecesCount, ean, identificationNumber, image, boxImage, eanAbsent, artists]
         decisionNote:
           type: [string, "null"]
           maxLength: 500
@@ -8045,7 +8048,7 @@ components:
 
     PuzzleChangeRequestListItem:
       type: object
-      required: [id, puzzleId, puzzleName, status, source, tags, confidence, modelVersion, sourceImageFingerprint, originalImageUrl, proposedImageUrl, originalArchiveUrl, proposedArtists, createdAt, decision]
+      required: [id, puzzleId, puzzleName, status, source, tags, confidence, modelVersion, sourceImageFingerprint, originalImageUrl, proposedImageUrl, proposedImagePlace, originalArchiveUrl, proposedArtists, createdAt, decision]
       properties:
         id: { type: string, format: uuid }
         puzzleId: { type: string, format: uuid }
@@ -8068,6 +8071,10 @@ components:
         proposedImageUrl:
           type: [string, "null"]
           description: The proposal's file while pending; once approved with the picture, the puzzle's new picture; null once rejected or when no picture is proposed.
+        proposedImagePlace:
+          type: [string, "null"]
+          enum: [main, box, null]
+          description: Which of the puzzle's pictures it is meant to be - `box` = a player's picture of the box. Null without a picture.
         originalArchiveUrl:
           type: [string, "null"]
           description: The archive copy (`originals/…`) made before an approved image pipeline picture replaced the original.
@@ -8084,7 +8091,7 @@ components:
         decision:
           type: [object, "null"]
           description: Null while pending.
-          required: [outcome, decidedAt, decidedBy, source, note, rejectionReason, image]
+          required: [outcome, decidedAt, decidedBy, source, note, rejectionReason, image, boxPicture]
           properties:
             outcome:
               type: string
@@ -8109,6 +8116,9 @@ components:
               type: [string, "null"]
               enum: [proposed, keep, upload, null]
               description: An approval's picture choice - `proposed` = the proposed picture was taken; `keep` / `upload` = approved without it. Null for rejections, closures and approvals logged before the decision log existed.
+            boxPicture:
+              type: [string, "null"]
+              description: What an approval did to the box picture - e.g. `from_proposal` = the proposed picture, `from_main` = the old main one. Null = nothing.
 
     ImageAnalyzer:
       type: string

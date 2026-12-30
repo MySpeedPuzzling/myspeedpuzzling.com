@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\GetPuzzleCard;
 use SpeedPuzzling\Web\Query\GetPuzzleCardTimes;
 use SpeedPuzzling\Web\Query\GetPuzzleRedirect;
 use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\Insights\ResolvePersonalEstimates;
+use SpeedPuzzling\Web\Services\PuzzlePictures\SharedBoxPicture;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\PuzzleCardBox;
@@ -36,6 +38,7 @@ final class PuzzleCardController extends AbstractController
         readonly private GetPuzzleCardTimes $getPuzzleCardTimes,
         readonly private GetRanking $getRanking,
         readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
+        readonly private GetPuzzleBoxes $getPuzzleBoxes,
     ) {
     }
 
@@ -93,8 +96,14 @@ final class PuzzleCardController extends AbstractController
             }
         }
 
+        // The same one as on the puzzle's page (docs/features/puzzle-pictures.md)
+        $boxPicture = $card->mayShowSharedBox()
+            ? SharedBoxPicture::boxOf($this->getPuzzleBoxes->ofPuzzle($card->puzzleId))?->image
+            : $card->boxPicture?->path;
+
         $response = $this->render($inFrame ? 'puzzle/_card_frame.html.twig' : 'puzzle/card.html.twig', [
             'card' => $card,
+            'box_picture' => $boxPicture,
             'viewer_is_member' => $viewer?->activeMembership === true,
             'puzzle_statuses' => $statuses,
             'times' => $times,

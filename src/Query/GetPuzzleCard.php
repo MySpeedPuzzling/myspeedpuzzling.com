@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Results\PuzzleCard;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
+use SpeedPuzzling\Web\Value\OfferedPuzzle;
 
 /**
  * The puzzle's card (docs/features/puzzle-card.md) in one statement by primary key: the numbers and the picture under the
@@ -36,7 +37,10 @@ readonly final class GetPuzzleCard
             throw new PuzzleNotFound();
         }
 
-        $sellerNotHidden = $this->hiddenPlayers->sqlExclude('offer.player_id') . $this->secretPuzzlesOnLists->sqlOffer('offer');
+        $sellerNotHidden = $this->hiddenPlayers->sqlExclude('offer.player_id') . $this->secretPuzzlesOnLists->sqlOffer('offer') . $this->secretPuzzlesOnLists->sqlFoundBy('offered');
+        $pairs = OfferedPuzzle::pairs();
+
+        $boxPicture = GetPuzzlePictures::sqlBoxPicture('puzzle');
 
         $query = <<<SQL
 SELECT
@@ -57,11 +61,13 @@ SELECT
     puzzle_difficulty.difficulty_tier,
     (
         SELECT COUNT(*)
-        FROM sell_swap_list_item offer
-        WHERE offer.puzzle_id = puzzle.id
+        FROM {$pairs} offered
+        JOIN sell_swap_list_item offer ON offer.id = offered.listing_id
+        WHERE offered.puzzle_id = puzzle.id
             AND offer.published_on_marketplace = true
             {$sellerNotHidden}
-    ) AS offers_count
+    ) AS offers_count,
+    {$boxPicture} AS box_picture
 FROM puzzle
 INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
 LEFT JOIN puzzle_statistics ON puzzle_statistics.puzzle_id = puzzle.id
@@ -87,6 +93,7 @@ SQL;
          *     fastest_time_team: null|int,
          *     difficulty_tier: null|int,
          *     offers_count: int,
+         *     box_picture: null|string,
          * } $row
          */
         $row = $this->database->fetchAssociative($query, [

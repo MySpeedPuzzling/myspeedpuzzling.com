@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserBlockRepository;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
+use SpeedPuzzling\Web\Value\BorrowAnswerOutcome;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
@@ -60,7 +61,7 @@ readonly final class AnswerBorrowRequestHandler
      * @throws BorrowRequestNotFound
      * @throws MessagingMuted
      */
-    public function __invoke(AnswerBorrowRequest $message): void
+    public function __invoke(AnswerBorrowRequest $message): BorrowAnswerOutcome
     {
         $request = $this->borrowRequestRepository->get($message->requestId);
         $asker = $request->asker;
@@ -78,7 +79,8 @@ readonly final class AnswerBorrowRequestHandler
         }
 
         $items = $this->borrowRequestRepository->itemsOf($request);
-        $changed = false;
+        $saved = 0;
+        $tooLate = 0;
         $saidYes = false;
 
         foreach ($items as $item) {
@@ -88,9 +90,12 @@ readonly final class AnswerBorrowRequestHandler
                 continue;
             }
 
-            if ($item->answer($answer, $now)) {
-                $changed = true;
+            if ($item->answer($answer, $owner, $now)) {
+                $saved++;
                 $saidYes = $saidYes || $answer === BorrowRequestItemStatus::Yes;
+            } elseif ($item->status !== $answer || $item->answeredBy?->id->equals($owner->id) !== true) {
+                // Not their own answer sent twice: somebody else was faster, or the asker took it back
+                $tooLate++;
             }
         }
 
@@ -108,11 +113,15 @@ readonly final class AnswerBorrowRequestHandler
             $this->messageBus->dispatch(new RemovePuzzlesFromAllCollections($owner->id->toString(), $leavingCollection));
         }
 
-        if ($blocked) {
-            return;
+        $outcome = new BorrowAnswerOutcome(saved: $saved, tooLate: $tooLate);
+
+        // Between two players a block ends it here, and nobody is told. A club's answer is the organization's: the asker
+        // reads its name alone, so a block between them and whoever happened to answer keeps nothing from them (O25)
+        if ($blocked && $request->organization === null) {
+            return $outcome;
         }
 
-        if ($changed) {
+        if ($saved > 0) {
             $this->notificationRepository->save(new Notification(
                 Uuid::uuid7(),
                 $asker,
@@ -124,9 +133,12 @@ readonly final class AnswerBorrowRequestHandler
             ));
         }
 
-        if (($saidYes && $muted === false) || $message->openChat) {
+        // The chat would be between the two themselves
+        if ($blocked === false && (($saidYes && $muted === false) || $message->openChat)) {
             $this->openChat($request, $owner, $items, $message->locale);
         }
+
+        return $outcome;
     }
 
     /**

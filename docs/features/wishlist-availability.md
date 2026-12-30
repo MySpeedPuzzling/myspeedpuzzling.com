@@ -73,7 +73,8 @@ blocks left out. It is a notice only; nothing stops the sale.
    `player.borrow_request_emails`, signed one-click unsubscribe `borrow_request_emails_unsubscribe`).
 5. The owner answers on `borrow_request_detail` (GET only shows - mail scanners): per puzzle **Yes** / **I don't have it
    any more** (pre-ticked "also take it out of my collection" → the existing `RemovePuzzlesFromAllCollections`) /
-   **Not this time**. Only waiting puzzles change. The asker is told (`BorrowRequestAnswered`).
+   **Not this time**. Only waiting puzzles change. The asker is told (`BorrowRequestAnswered`) - between two players not
+   when a block came between them; an organization's answer always (organization-collections.md O25).
 6. A yes - or "Reply in chat" - opens a chat from the owner's side, accepted from the start even when the asker has
    direct messages off (`StartConversation::$borrowRequestId`, checked in the handler like `partnerRequestId`).
 7. The hand-over is recorded with the existing lend/borrow forms, pre-filled from the request ("Lend to …" /

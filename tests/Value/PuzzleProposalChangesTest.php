@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Value\PuzzleName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\ProposedPicturePlace;
 use SpeedPuzzling\Web\Value\PuzzleProposalChanges;
 use SpeedPuzzling\Web\Value\PuzzleProposalField;
 
@@ -49,6 +50,7 @@ final class PuzzleProposalChangesTest extends TestCase
 
         // Never the same: nobody compares two photos
         yield 'a photo' => [self::changes(image: ''), [self::changes(image: 'proposal-1.jpg')], []];
+        yield 'a photo of the box' => [self::changes(image: '', place: ProposedPicturePlace::Box), [self::changes(image: 'proposal-1.jpg', place: ProposedPicturePlace::Box)], []];
 
         yield 'the same other name' => [self::changes(names: [new PuzzleName('Jardín', 'es')]), [self::changes(names: [new PuzzleName('Jardín', 'es')])], [PuzzleProposalField::AlternativeNames]];
         yield 'the same name in another language' => [self::changes(names: [new PuzzleName('Jardín', 'es')]), [self::changes(names: [new PuzzleName('Jardín', 'pt')])], []];
@@ -70,6 +72,13 @@ final class PuzzleProposalChangesTest extends TestCase
         self::assertSame($expected, $suggested->alreadyWaiting($waiting));
     }
 
+    public function testAPictureIsTheOneItIsMeantToBeAndNeverBoth(): void
+    {
+        self::assertSame([PuzzleProposalField::Image], self::changes(image: 'proposal-1.jpg')->changedFields());
+        self::assertSame([PuzzleProposalField::BoxImage], self::changes(image: 'proposal-1.jpg', place: ProposedPicturePlace::Box)->changedFields());
+        self::assertSame(ProposedPicturePlace::Main, ProposedPicturePlace::fromStored(null), 'every row of before');
+    }
+
     /**
      * @param null|list<PuzzleName> $names
      */
@@ -81,6 +90,7 @@ final class PuzzleProposalChangesTest extends TestCase
         null|string $brandCodes = null,
         null|string $image = null,
         null|array $names = null,
+        ProposedPicturePlace $place = ProposedPicturePlace::Main,
     ): PuzzleProposalChanges {
         return new PuzzleProposalChanges(
             proposedName: $name ?? 'Garden',
@@ -94,6 +104,7 @@ final class PuzzleProposalChangesTest extends TestCase
             proposedIdentificationNumber: $brandCodes,
             originalIdentificationNumber: 'RB-1',
             proposedImage: $image,
+            proposedImagePlace: $place,
             proposedAlternativeNames: $names !== null ? new PuzzleNames($names) : null,
             originalAlternativeNames: new PuzzleNames(),
             proposedNameLanguage: null,

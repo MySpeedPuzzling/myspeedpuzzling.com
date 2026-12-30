@@ -52,7 +52,7 @@ final class UnboxedRoundTest extends WebTestCase
         CompetitionApiFixture::IMAGE_HIDDEN_ENTIRELY,
     ];
 
-    // The picture of the box beside the main one: on the puzzle's own page only (docs/features/puzzle-pictures.md)
+    // The picture of the box beside the main one: on the puzzle's own page and its card only (docs/features/puzzle-pictures.md)
     private const string BOX_PICTURE = 'box-of-api-visible.jpg';
 
     private const string ROUND = CompetitionApiFixture::ROUND_FUTURE;

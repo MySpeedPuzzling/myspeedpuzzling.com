@@ -180,6 +180,18 @@ something:
 - **Cost:** a full load on the way between a dark page and a light one; with Automatic everybody loads the dark sheet once per
   release, also who never sees it.
 
+### The colours of a level in the dark (29 December, a repair, no pick)
+
+- **What:** the ring around the picture and its "Lv 46" have values of their own in the dark: a lighter violet and magenta, the rest of
+  the circle stronger, white words as in the light. Levels 40-49 are a black tab with a pale edge and a pale blue ring.
+- **The problem:** both looks had the same colours. The ring of levels 40-49 is almost black: on a dark page it was gone, and the
+  rest of the circle could hardly be seen on any level.
+- **Why this one:** ours. A black belt stays a black belt: on a dark page it is seen by its edge. A bright tab is gold's alone, so
+  level 50 stays the summit. The pale ring is bluer than both silvers of the medals, so it is not read as one.
+- **Turned down:** every tab in the ring's bright colour with dark words: calm to read, but dark words on pink, and gold is one of six
+  bright ones. A black ring between two pale lines: the way to the next level is not seen, and small it is a white ring.
+- **The medal of "Level up"** is white in every look and keeps the colours for white: the pale ring would not be seen on it.
+
 ### The menu under the page in the dark (`mdim`, 28 December, being built, from the app version after 1.4.0)
 
 - **What:** the menu's ground and its cards are each one step lighter than on a page, and the page beside it is dimmed more, with a

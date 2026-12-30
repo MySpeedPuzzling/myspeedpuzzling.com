@@ -1,8 +1,10 @@
 {% form_theme form 'form/fields.html.twig' %}
 {% import '_leave_question.html.twig' as leave_question %}
+{# Without a membership the window opens on the members' notice; one that ended meanwhile is said above the filled-in form #}
+{% set locked = not logged_user.profile.activeMembership and not form.vars.submitted %}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="" data-modal-scrollable {{ leave_question.guard() }}>
-        {{ leave_question.window() }}
+    <div data-modal-size=""{% if not locked %} data-modal-scrollable {{ leave_question.guard() }}{% endif %}>
+        {{ locked ? '' : leave_question.window() }}
         <div class="modal-header">
             <h5 class="modal-title">{{ 'sell_swap_list.edit_item.title'|trans }}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
@@ -20,6 +22,9 @@
                 class: 'mb-4',
             }, with_context = false) }}
 
+            {% if locked %}
+            {{ include('members_only/_glass.html.twig', {feature: 'sell_swap', size: 'tall', bare: true, in_modal: true, testid: 'sell-swap-locked'}, with_context = false) }}
+            {% else %}
             {{ form_start(form, {
                 action: path('edit_sell_swap_list_item', {itemId: item.id.toString()}),
                 attr: {'data-turbo': 'true', id: 'offer-edit'}
@@ -28,12 +33,16 @@
             <input type="hidden" name="context" value="{{ context|default('detail') }}">
             <input type="hidden" name="collection_id" value="{{ collection_id|default('') }}">
 
+            {{ form_errors(form) }}
             {{ include('sell-swap/_offer_fields.html.twig') }}
 
             {{ form_end(form) }}
+            {% endif %}
         </div>
+        {% if not locked %}
         <div class="modal-footer">
             {{ include('form/_end.html.twig', {main: 'forms.save'|trans, main_attributes: {form: 'offer-edit'}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
         </div>
+        {% endif %}
     </div>
 </turbo-frame>

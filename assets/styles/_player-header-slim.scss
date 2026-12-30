@@ -211,7 +211,7 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
     left: 50%;
     transform: translateX(-50%);
     padding: 0 5px;
-    border: 2px solid $behind;
+    border: 2px solid $page;
     border-radius: 999px;
     // The band's ink (white text >= 5.1:1 on every band; Level 50 = the gold with dark text)
     background: var(--xp-level-ink, #{$progress-indigo});

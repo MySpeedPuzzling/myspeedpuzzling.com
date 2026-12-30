@@ -120,6 +120,8 @@ final class ListPuzzleChangeRequestsController extends AbstractController
             // Full-size, as stored - downloadable from anywhere
             'originalImageUrl' => $this->url($changeRequest->originalImage),
             'proposedImageUrl' => $this->url($changeRequest->proposedImage),
+            // main | box: which of the puzzle's pictures it is meant to be, null without one
+            'proposedImagePlace' => $changeRequest->proposedImagePlace?->value,
             // The copy kept before an approved image pipeline proposal replaced the picture
             'originalArchiveUrl' => $this->url($changeRequest->originalArchivePath),
             // [{id, name}] in order - `id` null for a new name (created when approved); null = artists not proposed
@@ -136,6 +138,8 @@ final class ListPuzzleChangeRequestsController extends AbstractController
                 'rejectionReason' => $decision['rejectionReason'],
                 // An approval's picture choice: proposed (the proposed picture was taken), keep, upload; null otherwise
                 'image' => $decision['image'],
+                // What it did to the box picture (from_proposal, from_main, …), null = nothing
+                'boxPicture' => $decision['boxPicture'],
             ] : null,
         ];
     }

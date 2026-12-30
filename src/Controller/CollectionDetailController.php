@@ -83,7 +83,7 @@ final class CollectionDetailController extends AbstractController
 
         return $this->render('collections/detail.html.twig', [
             ...$this->resolveCollectionRows->templateParameters($opened, $facts, $rows->items, ResolveCollectionRows::eventCollectionOf($request)),
-            ...$rows->templateParameters(),
+            ...$rows->templateParameters($facts),
             // An empty To do list says "all done" - to its owner only (Component\Collections\DoneSection)
             'has_done_items' => $facts->isOwn && $rows->listedIds === [] && $collection->type?->keepsDone() === true
                 && $this->getDoneCollectionItems->ofSignedInOwner($collectionId, $player->playerId) !== [],
@@ -100,6 +100,6 @@ final class CollectionDetailController extends AbstractController
             'lent_off_the_list' => $facts->looksAfter && $organizationId !== null
                 ? $this->getOrganizationCollectionLoans->takenOffWhileOut($organizationId, $collectionId, ResolveCollectionRows::librarianId($opened, $facts->isTeam))
                 : [],
-        ]);
+        ], $rows->answer());
     }
 }

@@ -36,6 +36,7 @@ final class RegistrationQuestionsTest extends TestCase
         yield 'a page in the address' => ['data:text/html,<b>x</b>', null, null];
         yield 'markup behind it' => ['https://club.example/"onclick="x', null, null];
         yield 'no host' => ['https:///privacy', null, null];
+        yield 'a full stop behind it' => ['https://club.example/privacy.', null, null];
         yield 'words' => ['We keep a list.', null, null];
     }
 

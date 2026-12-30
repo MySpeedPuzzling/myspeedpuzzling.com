@@ -67,6 +67,7 @@ SQL,
                         ? [new RegistrationQuestionOption('yes', $yes), new RegistrationQuestionOption('no', $no)]
                         : $one->question->options,
                     $one->question->offersNotKnownYet($choosesRounds),
+                    $waitsForAnswers && $one->question->isAside === false && in_array($one->question->kind, [RegistrationQuestionKind::People, RegistrationQuestionKind::PairOrTeam], true),
                 ),
                 $asked,
             )),

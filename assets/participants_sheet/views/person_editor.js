@@ -589,7 +589,7 @@ export class PersonEditor {
         const input = {
             text: `<input type="text" class="form-control" ${attributes} autocomplete="off" enterkeyhint="done">`,
             number: `<input type="text" class="form-control" ${attributes} inputmode="numeric" autocomplete="off" enterkeyhint="done">`,
-            lines: `<textarea class="form-control" rows="3" ${attributes}></textarea>`,
+            lines: `<textarea class="form-control" rows="5" ${attributes}></textarea>`,
             one: `<select class="form-select" ${attributes}><option value="">${escapeHtml(this.say('answer_not_answered'))}</option>${this.choicesOf(question, value).map((option) => `<option value="${escapeHtml(valueOfIds([option.id]))}">${escapeHtml(option.label)}</option>`).join('')}${question.notKnownYet === true ? `<option value="${NOT_KNOWN_YET_VALUE}">${notKnown}</option>` : ''}</select>`,
         }[question.edit];
 

@@ -13,7 +13,7 @@ const LINES = { id: 'lines', label: 'Diet', edit: 'lines', max: 40 };
 const NUMBER = { id: 'number', label: 'Guests', edit: 'number', max: 3 };
 const SIZE = { id: 'size', label: 'Size', edit: 'one', notKnownYet: true, options: [{ id: 's', label: 'S' }, { id: 'm', label: 'M, wide' }, { id: 'old', label: 'XXL', aside: true }] };
 const DAYS = { id: 'days', label: 'Days', edit: 'several', notKnownYet: true, options: [{ id: 'fr', label: 'Friday' }, { id: 'sa', label: 'Saturday' }, { id: 'su', label: 'Sunday', aside: true }] };
-const PEOPLE = { id: 'people', label: 'Teammates' };
+const PEOPLE = { id: 'people', label: 'Teammates', theirs: true };
 const OPEN = { state: 'not_answered' };
 
 /** Kim has an answer to each, Pat to none, nobody else is asked. */
@@ -98,6 +98,14 @@ export default function (test) {
         assert.equal(view.grid.cellElement('p-ana', 'question:text').getAttribute('aria-readonly'), 'true');
         assert.equal(view.grid.cellElement('p-kim', 'question:text').getAttribute('aria-readonly'), null);
         assert.equal(view.editValue('p-kim', 'question:size'), 'XXL');
+        // Why a cell can't be changed: a sentence of its own, never the question in the middle of one
+        const why = (row, key) => {
+            view.grid.focusCell(row, `question:${key}`);
+
+            return view.grid.readonlyText();
+        };
+        assert.deepEqual([why('p-kim', 'people'), why('p-ana', 'text'), why('__new', 'lines')], ['answer_theirs', 'reason_question_not_asked', 'answer_after_name']);
+        assert.equal(view.grid.cellElement('__new', 'question:lines').classList.contains('sheet-kind-readonly'), true, 'grey as its neighbours');
 
         view.commit('p-kim', 'question:text', { text: 'Faster' }, { seen: '=Fast', rows: ['p-kim'] });
         view.commit('p-pat', 'question:text', { text: '', option: { value: '?' } }, { seen: null, rows: ['p-pat'] });

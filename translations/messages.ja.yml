@@ -6347,6 +6347,9 @@ registration_question:
         filter_any: "すべての回答"
         aside: "%question%（現在は質問していません）"
         title: "質問への回答"
+        theirs: "誰の名前を書いたかを変更できるのは、本人だけです。"
+        kept: "これらの回答はもう変更できません。"
+        after_name: "先に参加者を追加してから、回答を入力してください。"
         action: "回答"
         reason:
             question_not_found: "この質問はもうありません。"
@@ -6358,7 +6361,7 @@ registration_question:
         text_invalid: "保存できない文字が含まれています。もう一度入力してください。"
         text_too_long: "回答が長すぎます。短くしてください。"
         number_invalid: "整数を入力してください。"
-        choose_again: "リストからもう一度選んでください。"
+        choose_again: "リストから選んでください。"
         too_many_people: "ここに入力できる人数を超えています。"
         person_name_too_long: "長すぎる名前があります。"
 

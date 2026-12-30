@@ -62,6 +62,11 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
         self::assertSame($version, $this->version());
         self::assertSame($state, $this->state());
         self::assertSame($rows, $this->exported());
+
+        // An online event's table keeps its ways of before until after 28 February 2027
+        self::assertStringNotContainsString('"asBefore"', $state);
+        $this->event(['is_online' => 'true']);
+        self::assertStringContainsString('"asBefore":true', $this->state());
     }
 
     public function testTheThreeStatesAreToldApart(): void
@@ -107,6 +112,8 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
         }
 
         self::assertSame(['T-shirt size', 'Dinner?', 'Who comes along?'], array_column($this->questions(), 'label'));
+        // Whom they named only they can change
+        self::assertSame([$along], array_column(array_filter($this->questions(), static fn (array $question): bool => isset($question['theirs'])), 'id'));
         self::assertSame(['M', 'No', 'Robin Hill, Kim Lake'], array_column($this->answers(Cup::PARTICIPANT_IVAN), 'text'));
         // Whose account a name belongs to the organiser may not be allowed to know: the page does not carry it
         self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_FAVORITES, $this->state());
@@ -205,11 +212,11 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
     }
 
     /**
-     * @return list<array{id: string, label: string, aside?: true, edit?: string, max?: int, notKnownYet?: true}>
+     * @return list<array{id: string, label: string, aside?: true, edit?: string, max?: int, notKnownYet?: true, theirs?: true}>
      */
     private function questions(): array
     {
-        /** @var array{competition: array{questions?: list<array{id: string, label: string, aside?: true, edit?: string, max?: int, notKnownYet?: true}>}} $state */
+        /** @var array{competition: array{questions?: list<array{id: string, label: string, aside?: true, edit?: string, max?: int, notKnownYet?: true, theirs?: true}>}} $state */
         $state = json_decode($this->state(), true, flags: JSON_THROW_ON_ERROR);
 
         return $state['competition']['questions'] ?? [];

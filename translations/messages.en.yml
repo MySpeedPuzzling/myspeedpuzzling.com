@@ -6918,6 +6918,9 @@ registration_question:
         filter_any: "Any answer"
         aside: "%question% (no longer asked)"
         title: "Answers to your questions"
+        theirs: "Only the person can change whom they named."
+        kept: "These answers can't be changed any more."
+        after_name: "Add the person first, then write their answer."
         action: "the answer"
         reason:
             question_not_found: "This question no longer exists."
@@ -6929,7 +6932,7 @@ registration_question:
         text_invalid: "Some characters in the answer cannot be saved. Please write it again."
         text_too_long: "The answer is too long. Please make it shorter."
         number_invalid: "Please write a whole number."
-        choose_again: "Please choose again from the list."
+        choose_again: "Please choose from the list."
         too_many_people: "That is more people than you can name here."
         person_name_too_long: "One of the names is too long."
 

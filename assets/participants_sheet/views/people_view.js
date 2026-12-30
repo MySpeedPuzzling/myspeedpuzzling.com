@@ -1453,7 +1453,7 @@ export class PeopleView {
                 columns.push({
                     key,
                     label,
-                    ...(answerEditor(question) ?? { kind: 'readonly' }),
+                    ...(answerEditor(question) ?? { kind: 'readonly', readonlyText: this.say(question.theirs === true ? 'answer_theirs' : 'answer_kept') }),
                     width: 200,
                     className: 'sheet-col-question',
                     headerHtml: `<span class="sheet-question-head" title="${escapeHtml(label)}">${escapeHtml(label)}</span>`,
@@ -1587,7 +1587,8 @@ export class PeopleView {
                 return { text: '', html: `<span class="sheet-placeholder">${iconHtml('plus')} ${escapeHtml(this.t('people_new_row'))}</span>`, copy: '' };
             }
 
-            return { text: '', readonly: true, copy: '' };
+            // An answer is written once they are there, also one that opens the panel
+            return { text: '', readonly: true, copy: '', ...(questionOfColumn(this.competition, col) !== null ? { kind: 'readonly', readonlyText: this.say('answer_after_name') } : {}) };
         }
 
         const person = this.model.person(row);
@@ -1623,7 +1624,7 @@ export class PeopleView {
                 html: answerHtml(answer, say),
                 marker: this.marker(answerMarkerKey(person.id, question.id)),
                 // Whoever is not asked has nothing to correct
-                ...(answer === null ? { kind: 'readonly', readonly: true } : {}),
+                ...(answer === null ? { kind: 'readonly', readonly: true, readonlyText: this.t('reason_question_not_asked') } : {}),
             };
         }
 

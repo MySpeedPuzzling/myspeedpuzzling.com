@@ -682,6 +682,7 @@ export default class extends Controller {
     createGrid(options) {
         const grid = new SheetGrid({
             texts: this.texts.core,
+            asBefore: this.model.competition.asBefore === true,
             announce: (text) => this.announce(text),
             notify: (text, options) => this.notify(text, options),
             undo: () => this.undo(),
@@ -785,6 +786,10 @@ export default class extends Controller {
 
         if (!this.personEditor) {
             this.personEditor = factory(this.viewContext({ kind: 'person', round: null }));
+        }
+
+        if (this.model.competition.asBefore !== true) {
+            this.toasts?.dismissNotesOfCells();
         }
 
         this.personEditor.open?.(personId, options);

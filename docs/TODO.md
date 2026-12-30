@@ -3129,6 +3129,8 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 - [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
 - [x] The organiser corrects an answer in the sheet
 - [ ] The organiser corrects the names of people, and a pair or team, in the sheet: today only read
+- [ ] When the organiser can offer options: before an answer that is an option put aside is changed, the sheet says that it cannot be chosen again - an undo back to it is refused
+- [ ] After 28 February 2027: the participants sheet of online events gets the table's new ways too (an open edit comes into view and stays the only one, its reason as wide as its words, a note about a cell goes when the panel opens): `asBefore` in `ParticipantsSheetCompetition`, `sheet_grid.js` and `participants_sheet_controller.js`, `.sheet-scroller-notes` in `_core.scss`
 - [ ] The summary per question (how many of which size)
 - [ ] The sheet: "Not asked" as hidden words in the empty cell of a question that is not about the person
 - [ ] "Put together" for pairs and teams from the names people gave

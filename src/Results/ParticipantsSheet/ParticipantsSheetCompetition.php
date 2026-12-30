@@ -27,11 +27,13 @@ readonly final class ParticipantsSheetCompetition implements \JsonSerializable
         public bool $registrationByRound = false,
         /** @var list<ParticipantsSheetQuestion> the organiser's own (registration.md "Own questions") - said only where there are any */
         public array $questions = [],
+        // An online event, also through its series: the table keeps its ways of before until after 28 February 2027 (docs/TODO.md)
+        public bool $keepsTheOldTable = false,
     ) {
     }
 
     /**
-     * @return array{id: string, name: string, isOnline: bool, registrationManaged: bool, capacity: null|int, eventUrl: string, editUrl: string, claimPolicy: string, claimPolicyChosen: null|string, registrationByRound?: true, questions?: list<ParticipantsSheetQuestion>}
+     * @return array{id: string, name: string, isOnline: bool, registrationManaged: bool, capacity: null|int, eventUrl: string, editUrl: string, claimPolicy: string, claimPolicyChosen: null|string, registrationByRound?: true, questions?: list<ParticipantsSheetQuestion>, asBefore?: true}
      */
     public function jsonSerialize(): array
     {
@@ -47,6 +49,7 @@ readonly final class ParticipantsSheetCompetition implements \JsonSerializable
             'claimPolicyChosen' => $this->claimPolicyChosen,
             ...($this->registrationByRound ? ['registrationByRound' => true] : []),
             ...($this->questions !== [] ? ['questions' => $this->questions] : []),
+            ...($this->keepsTheOldTable ? ['asBefore' => true] : []),
         ];
     }
 }

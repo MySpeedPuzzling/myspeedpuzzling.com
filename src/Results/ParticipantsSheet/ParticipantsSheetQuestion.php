@@ -30,11 +30,13 @@ readonly final class ParticipantsSheetQuestion implements \JsonSerializable
         /** @var list<RegistrationQuestionOption> to choose from, `yes` and `no` too; those put aside belong to old answers */
         public array $options = [],
         public bool $offersNotKnownYet = false,
+        // Whom somebody named: only they can change it
+        public bool $isTheirs = false,
     ) {
     }
 
     /**
-     * @return array{id: string, label: string, aside?: true, edit?: string, max?: int, options?: list<array{id: string, label: string, aside?: true}>, notKnownYet?: true}
+     * @return array{id: string, label: string, aside?: true, edit?: string, max?: int, options?: list<array{id: string, label: string, aside?: true}>, notKnownYet?: true, theirs?: true}
      */
     public function jsonSerialize(): array
     {
@@ -49,6 +51,7 @@ readonly final class ParticipantsSheetQuestion implements \JsonSerializable
                 $this->options,
             )] : []),
             ...($this->edit !== null && $this->offersNotKnownYet ? ['notKnownYet' => true] : []),
+            ...($this->isTheirs ? ['theirs' => true] : []),
         ];
     }
 }

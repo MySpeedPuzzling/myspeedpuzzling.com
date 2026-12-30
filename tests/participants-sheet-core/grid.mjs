@@ -7,7 +7,7 @@ import { setupDom, key, TEXTS, tick } from './dom.mjs';
 
 let SheetGrid;
 
-async function setup({ columns = null, rows = ['a', 'b', 'c'], suggest = null, toggle = null, commit = null, notify = undefined } = {}) {
+async function setup({ columns = null, rows = ['a', 'b', 'c'], suggest = null, toggle = null, commit = null, notify = undefined, asBefore = undefined } = {}) {
     setupDom();
     ({ SheetGrid } = await import('../../assets/participants_sheet/sheet_grid.js'));
     const data = {
@@ -31,6 +31,7 @@ async function setup({ columns = null, rows = ['a', 'b', 'c'], suggest = null, t
             { key: 'box', label: 'Box', kind: 'checkbox', width: 80 },
         ],
         rows,
+        asBefore,
         cell: (row, col) => (col === 'box' ? { checked: data[row]?.box === true, label: `Box ${row}` } : { text: String(data[row]?.[col] ?? '') }),
         seenValue: (row, col) => data[row]?.[col],
         suggest: suggest ?? ((row, col) => (col === 'act'
@@ -237,6 +238,14 @@ export default function (test) {
         assert.deepEqual([grid.editing.row, grid.editing.col], ['a', 'name']);
         assert.equal(cellOf(grid, 'b', 'name').classList.contains('is-editing'), false);
         grid.destroy();
+
+        // An online event's table as it was, until its events of February 2027 are over
+        const { grid: online } = await setup({ asBefore: true, commit: () => ({ error: 'Not like this' }) });
+        online.focusCell('a', 'name');
+        key(cellOf(online, 'a', 'name'), 'Enter');
+        cellOf(online, 'b', 'name').dispatchEvent(new Event('dblclick', { bubbles: true }));
+        assert.deepEqual([online.editing.row, online.scroller.className], ['b', 'sheet-scroller']);
+        online.destroy();
     });
 
     test('destroying a grid commits an open edit like a blur (a refused one is read out)', async () => {

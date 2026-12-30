@@ -6428,6 +6428,9 @@ registration_question:
         filter_any: "Toutes les réponses"
         aside: "%question% (n'est plus posée)"
         title: "Réponses à vos questions"
+        theirs: "Seule cette personne peut changer les noms qu'elle a donnés."
+        kept: "Ces réponses ne peuvent plus être modifiées."
+        after_name: "Ajoutez d'abord la personne, puis écrivez sa réponse."
         action: "la réponse"
         reason:
             question_not_found: "Cette question n'existe plus."
@@ -6439,7 +6442,7 @@ registration_question:
         text_invalid: "Certains caractères de la réponse ne peuvent pas être enregistrés. Veuillez la réécrire."
         text_too_long: "La réponse est trop longue. Veuillez la raccourcir."
         number_invalid: "Veuillez écrire un nombre entier."
-        choose_again: "Veuillez choisir à nouveau dans la liste."
+        choose_again: "Veuillez choisir dans la liste."
         too_many_people: "Vous ne pouvez pas nommer autant de personnes ici."
         person_name_too_long: "L'un des noms est trop long."
 

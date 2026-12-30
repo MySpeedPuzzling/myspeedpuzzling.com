@@ -65,7 +65,11 @@ $people-panel-width: 24rem;
     overflow-wrap: anywhere;
 }
 
-// "Not answered yet" is quieter than what people wrote
+// What people wrote is as dark where it opens the panel or is only read, "Not answered yet" is quieter
+.sheet-grid td.sheet-col-question {
+    color: $body-color;
+}
+
 .sheet-answer-open {
     color: $text-soft;
 }

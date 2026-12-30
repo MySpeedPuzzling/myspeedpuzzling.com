@@ -28,6 +28,12 @@ readonly final class GetDueEventReminders
     public const int EVENT_HOUR_FROM = 15;
     public const int EVENT_HOUR_UNTIL = 21;
 
+    /**
+     * The people of the online events of January and February 2027 use their phone as the camera: nothing new may reach it
+     * before those are over (docs/TODO.md)
+     */
+    public const string ONLINE_EVENTS_FROM = '2027-03-01';
+
     public function __construct(
         private Connection $database,
     ) {
@@ -42,6 +48,7 @@ readonly final class GetDueEventReminders
         $startKnown = RoundStartSql::isTimeKnown('cr');
         $going = CompetitionParticipantGoing::sql('cp');
         $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
+        $isOnline = EventIsOnline::sql('c', 'cs');
         $stopped = RoundStopwatchStatus::STOPPED;
 
         /** @var list<array{player_id: string, participant_id: string, round_id: string}> $rows */
@@ -59,6 +66,7 @@ WHERE {$start} BETWEEN CAST(:from AS TIMESTAMP) AND CAST(:to AS TIMESTAMP)
     AND cp.player_id IS NOT NULL
     AND {$going}
     AND {$visible}
+    AND (CAST(:onlineToo AS BOOLEAN) OR NOT {$isOnline})
     AND NOT EXISTS (
         SELECT 1 FROM notification told
         WHERE told.target_competition_round_id = cr.id
@@ -72,6 +80,7 @@ SQL,
             [
                 'from' => self::utc($now->modify('+' . self::ROUND_MINUTES_AT_LEAST . ' minutes')),
                 'to' => self::utc($now->modify('+' . self::ROUND_MINUTES_AT_MOST . ' minutes')),
+                'onlineToo' => $now >= new DateTimeImmutable(self::ONLINE_EVENTS_FROM, new DateTimeZone('UTC')) ? 'true' : 'false',
                 'type' => NotificationType::RoundStartsSoon->value,
             ],
         );
@@ -88,6 +97,7 @@ SQL,
     {
         $going = CompetitionParticipantGoing::sql('cp');
         $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
+        $isOnline = EventIsOnline::sql('c', 'cs');
 
         /** @var list<array{player_id: string, participant_id: string, competition_id: string, date_from: null|string, country: null|string, series_country: null|string, has_entry: bool, own_round_id: null|string, own_starts_at: null|string, own_timezone: null|string, has_round: bool, first_starts_at: null|string, first_timezone: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
@@ -120,6 +130,7 @@ LEFT JOIN LATERAL (
 WHERE cp.player_id IS NOT NULL
     AND {$going}
     AND {$visible}
+    AND (CAST(:onlineToo AS BOOLEAN) OR NOT {$isOnline})
     AND (
         c.date_from BETWEEN CAST(:from AS TIMESTAMP) AND CAST(:to AS TIMESTAMP)
         OR EXISTS (
@@ -130,7 +141,10 @@ WHERE cp.player_id IS NOT NULL
     )
     AND NOT EXISTS (
         SELECT 1 FROM notification told
-        WHERE told.target_competition_participant_id = cp.id
+        -- Of the event, not of this row: an organiser's list may hold them twice
+        WHERE told.target_competition_participant_id IN (
+                SELECT listed.id FROM competition_participant listed WHERE listed.competition_id = c.id AND listed.player_id = cp.player_id
+            )
             AND told.player_id = cp.player_id
             AND told.type = :type
             -- Put off after they were told: told again
@@ -143,6 +157,7 @@ SQL,
                 'from' => self::utc($now->modify('-1 day')),
                 'to' => self::utc($now->modify('+3 days')),
                 'toldSince' => self::utc($now->modify('-2 days')),
+                'onlineToo' => $now >= new DateTimeImmutable(self::ONLINE_EVENTS_FROM, new DateTimeZone('UTC')) ? 'true' : 'false',
                 'type' => NotificationType::EventTomorrow->value,
             ],
         );

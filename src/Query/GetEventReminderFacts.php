@@ -40,7 +40,8 @@ SELECT
     {$start} AS starts_at,
     {$startKnown} AS start_known,
     cr.timezone,
-    CASE WHEN cr.table_numbers_off THEN NULL ELSE COALESCE({$label}, CAST({$number} AS VARCHAR)) END AS table_name
+    -- Players see their table on the competitor pages: without those the numbers are the organiser's own (GetCompetitorPage)
+    CASE WHEN c.competitor_pages AND cr.table_numbers_off = false THEN COALESCE({$label}, CAST({$number} AS VARCHAR)) END AS table_name
 FROM competition_participant cp
 INNER JOIN competition c ON c.id = cp.competition_id
 LEFT JOIN competition_series cs ON cs.id = c.series_id

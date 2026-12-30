@@ -20699,7 +20699,7 @@ native_app:
             questions: "Fragen"
             waitlist: "Du hast einen Platz!"
             round_soon: "Deine Runde beginnt bald"
-            event_tomorrow: "Dein Event ist morgen"
+            event_tomorrow: "Deine Veranstaltung ist morgen"
         categories:
             messages:
                 label: "Nachrichten"
@@ -20738,7 +20738,7 @@ native_app:
                 label: "Deine Runde beginnt bald"
                 help: "Etwa eine Viertelstunde vorher, mit deinem Tisch, wenn du einen hast"
             event_tomorrow:
-                label: "Dein Event ist morgen"
+                label: "Deine Veranstaltung ist morgen"
                 help: "Am Nachmittag davor, mit Uhrzeit und deinem Tisch"
         settings:
             save: "Speichern"

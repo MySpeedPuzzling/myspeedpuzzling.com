@@ -32,7 +32,7 @@ final class EventRemindersTest extends RoundRegistrationTestCase
         $this->byRound([]);
         $this->choose(self::REGULAR, [self::FIRST, self::SECOND]);
         $this->database->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE competition_id = ? AND player_id IS DISTINCT FROM ?', [self::EVENT, self::REGULAR]);
-        $this->event("date_from = '2026-10-15', date_to = '2026-10-15'");
+        $this->event("date_from = '2026-10-15', date_to = '2026-10-15', competitor_pages = true");
         $this->round(self::FIRST, "timezone = 'Europe/Prague', starts_at = '2026-10-15 08:00:00', day_known = true, start_time_known = true");
         $this->round(self::SECOND, "timezone = 'Europe/Prague', starts_at = '2026-10-15 12:00:00', day_known = true, start_time_known = true");
         $this->remind();
@@ -157,6 +157,23 @@ final class EventRemindersTest extends RoundRegistrationTestCase
 
     public function testAnOnlineEventIsToldWithoutAClock(): void
     {
+        $this->event("is_online = true, date_from = '2027-03-10', date_to = '2027-03-10'");
+        $this->round(self::FIRST, "starts_at = '2027-03-10 09:00:00'");
+        $this->round(self::SECOND, "starts_at = '2027-03-10 12:00:00'");
+
+        $this->clockAt('2027-03-09 14:00:00');
+        $this->remind();
+        $this->clockAt('2027-03-10 08:45:00');
+        $this->remind();
+
+        self::assertSame([self::EVENT_NAME . ': Final Round starts soon', 'Get ready for ' . self::EVENT_NAME . ': Wednesday 10 March'], $this->said());
+    }
+
+    /**
+     * Their phone is their camera at the events of January and February 2027
+     */
+    public function testAnOnlineEventIsNotRemindedOfBeforeMarch(): void
+    {
         $this->event('is_online = true');
 
         $this->clockAt('2026-10-14 13:00:00');
@@ -164,7 +181,39 @@ final class EventRemindersTest extends RoundRegistrationTestCase
         $this->clockAt('2026-10-15 07:45:00');
         $this->remind();
 
-        self::assertSame([self::EVENT_NAME . ': Final Round starts soon', 'Get ready for ' . self::EVENT_NAME . ': Thursday 15 October'], $this->said());
+        self::assertSame([], $this->said());
+    }
+
+    public function testSomebodyListedTwiceIsToldOnce(): void
+    {
+        $this->choose(self::ADMIN, [self::SECOND]);
+        $this->change("UPDATE competition_participant SET player_id = '" . self::REGULAR . "' WHERE id = ?", $this->rowOf(self::ADMIN));
+        self::assertSame(2, $this->database->fetchOne('SELECT COUNT(*) FROM competition_participant WHERE competition_id = ? AND player_id = ? AND deleted_at IS NULL', [self::EVENT, self::REGULAR]));
+
+        foreach (['13:00:00', '13:05:00', '13:10:00'] as $time) {
+            $this->clockAt('2026-10-14 ' . $time);
+            $this->remind();
+        }
+
+        self::assertCount(1, $this->said());
+    }
+
+    /**
+     * Numbers an organiser only prepares are not told: players see them on the competitor pages, or nowhere
+     */
+    public function testATableIsNamedOnlyWherePlayersSeeItOnTheSiteToo(): void
+    {
+        $this->table(self::FIRST, 14);
+        $this->clockAt('2026-10-15 07:45:00');
+        $this->remind();
+        self::assertStringEndsWith('Your table: 14', $this->said()[0]);
+
+        $this->event('competitor_pages = false');
+        self::assertStringEndsWith('starts at 10:00', $this->said()[0]);
+
+        $this->event('competitor_pages = true');
+        $this->round(self::FIRST, 'table_numbers_off = true');
+        self::assertStringEndsWith('starts at 10:00', $this->said()[0]);
     }
 
     public function testAnUnopenedReminderIsNoNewsAfterwards(): void

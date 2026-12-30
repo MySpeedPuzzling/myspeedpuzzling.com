@@ -26,7 +26,9 @@ use Symfony\UX\Turbo\TurboBundle;
 
 /**
  * "Send" on the ask-to-borrow sheet (docs/features/wishlist-availability.md): `assignments[<ownerId>][]` = the puzzles
- * asked of that person, `notes[<ownerId>]`, and the sheet's send id (a resent form asks nobody twice). The handler checks
+ * asked of that person, `notes[<ownerId>]`, and the sheet's send id (a resent form asks nobody twice). Of an organization the same
+ * as `organizationAssignments` and `organizationNotes`, with the collection each puzzle is asked from and what the sheet said about
+ * its librarians (docs/features/collections/organization-collections.md O31). The handler checks
  * everything again; the answer closes the modal, reloads the wishlist and says what was sent and what was left out.
  */
 final class SendBorrowRequestsController extends AbstractController
@@ -65,25 +67,18 @@ final class SendBorrowRequestsController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $puzzlesByOwner = [];
-
-        foreach ($request->request->all('assignments') as $ownerId => $puzzleIds) {
-            if (is_array($puzzleIds)) {
-                $puzzlesByOwner[(string) $ownerId] = array_values(array_filter($puzzleIds, is_string(...)));
-            }
-        }
-
-        $notes = [];
-
-        foreach ($request->request->all('notes') as $ownerId => $note) {
-            if (is_string($note)) {
-                $notes[(string) $ownerId] = mb_substr($note, 0, 200);
-            }
-        }
-
         // Both are HTTP exceptions, unwrapped by UnwrapHttpExceptionMiddleware
         try {
-            $envelope = $this->messageBus->dispatch(new AskToBorrowPuzzles($sendId, $asker->playerId, $puzzlesByOwner, $notes));
+            $envelope = $this->messageBus->dispatch(new AskToBorrowPuzzles(
+                sendId: $sendId,
+                askerId: $asker->playerId,
+                puzzlesByOwner: $this->assignments($request, 'assignments'),
+                notes: $this->texts($request, 'notes'),
+                puzzlesByOrganization: $this->assignments($request, 'organizationAssignments'),
+                organizationNotes: $this->texts($request, 'organizationNotes'),
+                collections: $this->texts($request, 'collections'),
+                librariansReadFrom: array_values(array_filter($request->request->all('librariansReadFrom'), is_string(...))),
+            ));
         } catch (BorrowRequestLimitReached) {
             return $this->refused($request, $asker->playerId, 'borrow_request.flash.limit_reached');
         } catch (BorrowRequestTooLarge) {
@@ -108,6 +103,40 @@ final class SendBorrowRequestsController extends AbstractController
             ]),
             refreshPage: true,
         );
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function assignments(Request $request, string $field): array
+    {
+        $assignments = [];
+
+        foreach ($request->request->all($field) as $id => $puzzleIds) {
+            if (is_array($puzzleIds)) {
+                $assignments[(string) $id] = array_values(array_filter($puzzleIds, is_string(...)));
+            }
+        }
+
+        return $assignments;
+    }
+
+    /**
+     * One text per id: a note, or the collection a puzzle is asked from
+     *
+     * @return array<string, string>
+     */
+    private function texts(Request $request, string $field): array
+    {
+        $notes = [];
+
+        foreach ($request->request->all($field) as $id => $note) {
+            if (is_string($note)) {
+                $notes[(string) $id] = mb_substr($note, 0, 200);
+            }
+        }
+
+        return $notes;
     }
 
     private function refused(Request $request, string $askerId, string $message): Response

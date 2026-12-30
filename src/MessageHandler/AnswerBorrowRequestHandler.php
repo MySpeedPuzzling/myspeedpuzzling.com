@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserBlockRepository;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Value\BorrowAnswerOutcome;
+use SpeedPuzzling\Web\Query\GetLibrariansAsks;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
@@ -41,6 +42,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * asker asked first - StartConversation::$borrowRequestId), and so does "Reply in chat". A block either way since the
  * request was sent: the answers are kept, nobody is told and no chat opens - silently, so the owner can never tell the
  * asker blocked them. Muted messaging refuses only "Reply in chat".
+ *
+ * A librarian of a club's collection (organization-collections.md O30) answers the puzzles asked for from it and nothing else of
+ * the request: an answer to another puzzle is as if it was not sent. Their yes opens no chat - they decide themselves whether to
+ * write, which is when the asker learns their name.
  */
 #[AsMessageHandler]
 readonly final class AnswerBorrowRequestHandler
@@ -56,6 +61,7 @@ readonly final class AnswerBorrowRequestHandler
         private CollectionAccess $collectionAccess,
         private PlayerRepository $playerRepository,
         private SecretPuzzleAccess $secretPuzzleAccess,
+        private GetLibrariansAsks $getLibrariansAsks,
     ) {
     }
 
@@ -67,8 +73,10 @@ readonly final class AnswerBorrowRequestHandler
     {
         $request = $this->borrowRequestRepository->get($message->requestId);
         $asker = $request->asker;
-        // Who answers: the owner - or, of a club's ask, whichever member of its team does it (organization-collections.md O14)
-        $owner = $this->replier($request, $message->playerId);
+        // Who answers: the owner - or, of a club's ask, whichever member of its team or librarian does it (organization-collections.md O14, O30)
+        $asLibrarian = $request->organization !== null && $this->collectionAccess->isTeamNow($request->organization->id->toString(), $message->playerId) === false;
+        $theirs = $asLibrarian ? $this->getLibrariansAsks->itemIds($request->id->toString(), $message->playerId) : null;
+        $owner = $this->replier($request, $message->playerId, $theirs);
 
         $now = $this->clock->now();
         $blocked = $this->userBlockRepository->findByBlockerAndBlocked($asker, $owner) !== null
@@ -80,7 +88,10 @@ readonly final class AnswerBorrowRequestHandler
             throw new MessagingMuted();
         }
 
-        $items = $this->borrowRequestRepository->itemsOf($request);
+        $items = array_values(array_filter(
+            $this->borrowRequestRepository->itemsOf($request),
+            static fn (BorrowRequestItem $item): bool => $theirs === null || in_array($item->id->toString(), $theirs, true),
+        ));
         $saved = 0;
         $tooLate = 0;
         $saidYes = false;
@@ -136,7 +147,7 @@ readonly final class AnswerBorrowRequestHandler
         }
 
         // The chat would be between the two themselves
-        if ($blocked === false && (($saidYes && $muted === false) || $message->openChat)) {
+        if ($blocked === false && (($saidYes && $muted === false && $asLibrarian === false) || $message->openChat)) {
             $this->openChat($request, $owner, $items, $message->locale);
         }
 
@@ -144,9 +155,10 @@ readonly final class AnswerBorrowRequestHandler
     }
 
     /**
+     * @param null|list<string> $librariansItems null = not a librarian
      * @throws BorrowRequestNotFound
      */
-    private function replier(BorrowRequest $request, string $playerId): Player
+    private function replier(BorrowRequest $request, string $playerId, null|array $librariansItems): Player
     {
         if ($request->organization === null) {
             if ($request->owner === null || $request->owner->id->toString() !== strtolower($playerId)) {
@@ -156,7 +168,7 @@ readonly final class AnswerBorrowRequestHandler
             return $request->owner;
         }
 
-        if ($this->collectionAccess->isTeamNow($request->organization->id->toString(), $playerId) === false) {
+        if ($librariansItems === []) {
             throw new BorrowRequestNotFound();
         }
 

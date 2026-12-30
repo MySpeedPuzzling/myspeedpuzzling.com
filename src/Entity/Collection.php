@@ -60,6 +60,14 @@ class Collection
     #[Column(options: ['default' => false])]
     public bool $shownToFollowers = false;
 
+    /**
+     * An organization's collection only: its librarians read and answer the requests to borrow from it, beside the team
+     * (docs/features/collections/organization-collections.md O30). The team chooses it, off for every collection until then.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $librariansAnswerRequests = false;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -114,6 +122,7 @@ class Collection
     {
         $this->organization = null;
         $this->shownToFollowers = false;
+        $this->librariansAnswerRequests = false;
     }
 
     public function showToFollowers(bool $shown): void
@@ -123,6 +132,15 @@ class Collection
         }
 
         $this->shownToFollowers = $shown;
+    }
+
+    public function letLibrariansAnswerRequests(bool $answer): void
+    {
+        if ($answer && $this->organization === null) {
+            throw new \LogicException('Only an organization\'s collection has librarians who answer requests.');
+        }
+
+        $this->librariansAnswerRequests = $answer;
     }
 
     /**

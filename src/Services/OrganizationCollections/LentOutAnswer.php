@@ -158,7 +158,7 @@ readonly final class LentOutAnswer
             'spoken' => $spoken,
             'message' => $message,
             'type' => $type,
-            'waiting' => $desk->isTeam() ? $this->getOrganizationAsks->waitingFor($organization->id, $desk->playerId) : 0,
+            'waiting' => $this->getOrganizationAsks->waitingFor($organization->id, $desk->playerId, $desk->isTeam() === false),
             'total' => $this->getOrganizationCollectionLoans->countOpen($organization->id, $desk->librarianId),
         ]), $status, ['Content-Type' => TurboBundle::STREAM_MEDIA_TYPE]);
     }

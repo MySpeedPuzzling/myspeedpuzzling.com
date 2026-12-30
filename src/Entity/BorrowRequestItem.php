@@ -39,8 +39,8 @@ class BorrowRequestItem
     public null|DateTimeImmutable $answeredAt = null;
 
     /**
-     * Who on the team answered a club's ask (organization-collections.md O25) - for the team alone, the asker reads the
-     * organization. Null = asked of a player (the owner answers), answered before 2026-12-30, or an account that is gone.
+     * Who answered a club's ask, on its team or a librarian (organization-collections.md O25, O30) - for the team alone, anybody
+     * else reads the organization. Null = asked of a player (the owner answers), answered before 2026-12-30, or an account that is gone.
      */
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[ManyToOne]
@@ -87,6 +87,11 @@ class BorrowRequestItem
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|Collection $collection = null,
+        // The asker was told that the collection's librarians read it too (organization-collections.md O30). What they were told
+        // decides: a switch turned on later opens nothing that was asked before
+        #[Immutable]
+        #[Column(options: ['default' => false])]
+        public bool $librariansRead = false,
     ) {
         $this->asker = $request->asker;
         $this->owner = $request->owner;

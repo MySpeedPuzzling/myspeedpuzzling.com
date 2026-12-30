@@ -34,8 +34,11 @@ final readonly class BorrowRequestOverview
         public null|string $note,
         public DateTimeImmutable $createdAt,
         public DateTimeImmutable $expiresAt,
+        // A chat about it is open. For a librarian: one of their own
         public bool $replied,
         public array $items,
+        // Read by a librarian of the organization's collection: `items` are the ones asked for from it, the others are not told (O30)
+        public bool $isForLibrarian = false,
     ) {
     }
 
@@ -52,6 +55,19 @@ final readonly class BorrowRequestOverview
     public function isOrganizations(): bool
     {
         return $this->organizationId !== null;
+    }
+
+    /**
+     * Whoever answers may be a librarian, whose yes opens no chat (O30): the asker is told what happens then
+     */
+    public function mayBeAnsweredByLibrarians(): bool
+    {
+        return array_any($this->items, static fn (BorrowRequestItemOverview $item): bool => $item->librariansRead);
+    }
+
+    public function hasYes(): bool
+    {
+        return $this->countWithStatus(BorrowRequestItemStatus::Yes) > 0;
     }
 
     public function countWithStatus(BorrowRequestItemStatus ...$statuses): int

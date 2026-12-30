@@ -68,7 +68,7 @@ final class OrganizationLoanHistoryController extends AbstractController
             'page' => $page,
             'pages' => max(1, (int) ceil($history->total / GetOrganizationLoanHistory::PER_PAGE)),
             // The numbers on the other tabs
-            'waiting' => $desk->isTeam() ? $this->getOrganizationAsks->waitingFor($organization->id, $desk->playerId) : 0,
+            'waiting' => $this->getOrganizationAsks->waitingFor($organization->id, $desk->playerId, $desk->isTeam() === false),
             'total' => $this->getOrganizationCollectionLoans->countOpen($organization->id, $desk->librarianId),
         ]);
         $response->headers->addCacheControlDirective('no-store');

@@ -121,8 +121,8 @@ readonly final class ResolveCollectionRows
         $offersEvents = $facts->isOwn && $collection->type?->mayBeAtHand() !== false
             && $this->eventCollectionAccess->addableBy($owner->playerId, $eventCollectionId) !== [];
         $canSelect = $facts->isOwn && $viewer?->activeMembership === true;
-        // Asking favorites to lend is free as well (docs/features/wishlist-availability.md)
-        $canAsk = $facts->wishlistAvailability !== null && $facts->wishlistAvailability->owners !== [];
+        // Asking favorites and followed organizations to lend is free as well (docs/features/wishlist-availability.md)
+        $canAsk = $facts->wishlistAvailability !== null && ($facts->wishlistAvailability->owners !== [] || $facts->wishlistAvailability->organizations !== []);
 
         return [
             'collection' => $collection,

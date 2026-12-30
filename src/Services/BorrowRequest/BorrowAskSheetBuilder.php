@@ -18,7 +18,9 @@ use SpeedPuzzling\Web\Value\BorrowAskSkipReason;
  * What the ask-to-borrow sheet offers for the puzzles picked on the wishlist or a Wishlist collection (docs/features/wishlist-availability.md):
  * each puzzle goes to the owner the suggested plan picks (BorrowPlanBuilder), and the sheet lets the asker move it to
  * another owner of it or leave it out. Only puzzles the asker wishes for (WishedPuzzle); at most AskToBorrowPuzzles::MAX_PUZZLES of them.
- * Three statements: the wishes, the candidates, the asker's open asks.
+ * A puzzle no person can lend goes to an organization the asker follows, where its team shows the collection to followers
+ * (docs/features/collections/organization-collections.md O29, O31).
+ * Three statements: the wishes, the candidates, the asker's open asks; a fourth only for puzzles no person can lend.
  */
 readonly final class BorrowAskSheetBuilder
 {
@@ -81,10 +83,26 @@ readonly final class BorrowAskSheetBuilder
             }
         }
 
+        $missing = array_values(array_filter($plan->unassigned, static fn (string $id): bool => isset($asked[$id]) === false && isset($notToBorrow[$id]) === false));
+        $organizations = $this->getBorrowCandidates->fromFollowedOrganizations($askerId, $missing);
+        $puzzlesByOrganization = $this->borrowPlanBuilder->planOrganizations($organizations);
+        $organizationsByPuzzle = [];
+
+        foreach ($organizations as $candidate) {
+            if ($candidate->lentOut) {
+                $lentOutOnly[$candidate->puzzleId] ??= true;
+
+                continue;
+            }
+
+            $organizationsByPuzzle[$candidate->puzzleId][$candidate->organizationId] = $candidate;
+            $puzzlesByOrganization[$candidate->organizationId] ??= [];
+        }
+
         $notAskable = [];
 
         foreach ($picked as $puzzleId) {
-            if ($plan->ownerOf($puzzleId) !== null) {
+            if ($plan->ownerOf($puzzleId) !== null || isset($organizationsByPuzzle[$puzzleId])) {
                 continue;
             }
 
@@ -102,6 +120,8 @@ readonly final class BorrowAskSheetBuilder
             puzzles: array_filter($wishlist, static fn (WishedPuzzleOverview $puzzle): bool => in_array($puzzle->puzzleId, $picked, true)),
             notAskable: $notAskable,
             truncated: $truncated,
+            puzzlesByOrganization: $puzzlesByOrganization,
+            organizationsByPuzzle: $organizationsByPuzzle,
         );
     }
 }

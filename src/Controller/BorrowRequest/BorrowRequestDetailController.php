@@ -29,7 +29,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The owner answers per puzzle (POST, stateless CSRF `borrow_request`); GET only shows - mail scanners open links. The
  * asker sees where it stands, withdraws, and records the hand-over. Anybody else gets a 404.
  *
- * After answering with a yes, or "Reply in chat", the owner is taken into the chat with the asker.
+ * After answering with a yes, or "Reply in chat", the owner is taken into the chat with the asker. A librarian of an organization's
+ * collection (organization-collections.md O30) stays here: writing to the asker is their own choice, made with the main button.
  */
 final class BorrowRequestDetailController extends AbstractController
 {
@@ -65,7 +66,7 @@ final class BorrowRequestDetailController extends AbstractController
             throw new BorrowRequestNotFound();
         }
 
-        // The owner - or, of a club's ask, a member of the organization's team (forViewer() let only them through)
+        // The owner - or, of a club's ask, a member of the organization's team or a librarian (forViewer() let only them through)
         $isOwner = $overview->askerId !== $viewer->playerId;
 
         if ($request->isMethod('POST')) {
@@ -73,7 +74,7 @@ final class BorrowRequestDetailController extends AbstractController
                 throw new BorrowRequestNotFound();
             }
 
-            return $this->answer($request, $requestId, $viewer->playerId);
+            return $this->answer($request, $requestId, $viewer->playerId, $overview->isForLibrarian);
         }
 
         $response = $this->render('borrow_requests/detail.html.twig', [
@@ -86,7 +87,7 @@ final class BorrowRequestDetailController extends AbstractController
         return $response;
     }
 
-    private function answer(Request $request, string $requestId, string $ownerId): Response
+    private function answer(Request $request, string $requestId, string $ownerId, bool $asLibrarian): Response
     {
         if ($this->isCsrfTokenValid(SendBorrowRequestsController::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
             $this->addFlash('danger', $this->translator->trans('borrow_request.flash.expired'));
@@ -141,7 +142,8 @@ final class BorrowRequestDetailController extends AbstractController
             ? $this->conversationRepository->findAcceptedBetween($this->playerRepository->get($ownerId), $borrowRequest->asker)
             : null;
 
-        if ($conversation !== null && ($openChat || in_array('yes', $answers, true))) {
+        // A librarian's yes opens no chat (O30): one they have from before is not where the answer went
+        if ($conversation !== null && ($openChat || ($asLibrarian === false && in_array('yes', $answers, true)))) {
             $this->addFlash('success', $this->translator->trans('borrow_request.flash.answered_chat'));
 
             return $this->redirectToRoute('conversation_detail', ['conversationId' => $conversation->id->toString()], Response::HTTP_SEE_OTHER);

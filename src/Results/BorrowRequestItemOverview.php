@@ -26,6 +26,8 @@ final readonly class BorrowRequestItemOverview
         public null|string $lendFromCollectionId = null,
         // The organization has lent it to somebody right now: first it comes back
         public bool $isLentOut = false,
+        // The asker was told that the librarians of the collection read it too (O30)
+        public bool $librariansRead = false,
     ) {
     }
 

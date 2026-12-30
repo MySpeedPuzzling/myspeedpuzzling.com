@@ -8,7 +8,7 @@
 {% set can_select = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and logged_user.profile.activeMembership %}
 {# Asking favorites to lend is free: the owner of the list selects puzzles even without a membership, with "Ask to borrow"
    as the only action then (docs/features/wishlist-availability.md) #}
-{% set can_ask = wishlist_availability.isOwnList and wishlist_availability.owners is not empty %}
+{% set can_ask = wishlist_availability.isOwnList and (wishlist_availability.owners is not empty or wishlist_availability.organizations is not empty) %}
 {% set can_tick = can_select or can_ask %}
 <div data-controller="collection-filter{{ can_tick ? ' collection-selection' }}"
      {% if can_tick %}

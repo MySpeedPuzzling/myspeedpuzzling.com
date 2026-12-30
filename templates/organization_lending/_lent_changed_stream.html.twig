@@ -13,7 +13,7 @@
         </turbo-stream>
     {% endif %}
     <turbo-stream action="replace" target="lending-tabs">
-        <template>{{ include('organization_lending/_lending_tabs.html.twig', {slug: organization.slug, tab: 'lent_out', waiting: desk.isTeam ? waiting : null, total: total}, with_context = false) }}</template>
+        <template>{{ include('organization_lending/_lending_tabs.html.twig', {slug: organization.slug, tab: 'lent_out', waiting: waiting, total: total}, with_context = false) }}</template>
     </turbo-stream>
 {% endif %}
 {% if message is not null %}

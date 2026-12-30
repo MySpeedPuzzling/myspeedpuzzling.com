@@ -117,6 +117,10 @@ where the server builds it, `assets/pick_row.js` where a script does (`PickRowPa
 
 - The picture (44 px; a person round), then the name, then the facts under it in soft grey. Without a logo stands the sign of the kind, so all
   names begin at the same place; a kind that never has pictures (artists) has no place for one.
+- Under the logo of a brand or an event lies `$logo-ground`: many are drawn for white paper and could not be read in the dark. Puzzles and people
+  have none.
+- The scanner's "Add as a new puzzle" has the same row for its brands (`multiscan_picker_controller.js`), built in the browser: its list is one for
+  all languages. In its field a chosen brand has no number, and a name that was just typed has a plus in front.
 - What was typed is **bold**, in every list of the site. No pink ground: that is the colour of something to tap or of trouble.
 - Facts are lists of lines: `[['1000 pieces', '14872', 'EAN …'], …]`. The dots between them are drawn; a line that is too long breaks between two
   facts and never begins with a dot. No fact is cut off with "…".

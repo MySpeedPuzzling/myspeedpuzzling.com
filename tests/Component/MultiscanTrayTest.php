@@ -431,6 +431,29 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertSame(0, $this->puzzlesNamed('Scanned box'));
     }
 
+    /**
+     * The brand the barcode belongs to stands in its field with the logo before the list of brands is there: coming later, the logo
+     * would push the name aside
+     */
+    public function testTheBrandOfTheBarcodeHasItsLogoAtOnce(): void
+    {
+        $client = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE manufacturer SET logo = :logo WHERE id = :id',
+            ['logo' => 'brands/made-up.png', 'id' => ManufacturerFixture::MANUFACTURER_TREFL],
+        );
+        $tray = $this->tray($client);
+
+        $tray->call('scan', ['ean' => '5900511999877']);
+        $tray->call('toggleQuickAdd');
+        $brand = $tray->render()->crawler()->filter('select[id^="multiscan-new-brand-"]');
+        $option = $brand->filter('option[selected]');
+
+        self::assertSame(ManufacturerFixture::MANUFACTURER_TREFL, $option->attr('value'));
+        self::assertStringContainsString('made-up', (string) $option->attr('data-data'));
+        self::assertStringContainsString('%count% puzzles', (string) $brand->attr('data-multiscan-picker-count-value'));
+    }
+
     public function testRetryAfterALostAnswerUsesThePuzzleAlreadyCreated(): void
     {
         $client = self::createClient();

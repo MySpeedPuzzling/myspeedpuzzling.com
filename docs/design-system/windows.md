@@ -96,7 +96,7 @@ On a phone the keyboard leaves a window with a list to choose from little room. 
 At 320 px with the keyboard up two and a half lines are seen, on its side one and a half.
 
 **With a mouse** there is no keyboard to make room for: the list takes the room under its field, from 200 px to 24rem, down to the end of
-the page's window or of the fields (`fitToRoom()` in `tom_select_create_option.js`, one look when it opens and one at the first rows found). Without 200 px of room it keeps its 200.
+the page's window or of the fields, in the scanner's sheet too (`fitToRoom()` in `tom_select_create_option.js`, one look when it opens and one at the first rows found). Without 200 px of room it keeps its 200.
 When there are more rows than fit, it ends in the middle of one (`endInsideRow()`); with one or two matches it is as low as they are.
 The picture of a puzzle has 60 x 48 px from the start, whole in it: no row grows when the picture arrives.
 

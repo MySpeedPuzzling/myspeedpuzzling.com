@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\BrandChoicesBuilder;
 use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
+use SpeedPuzzling\Web\Value\PickRow;
 use SpeedPuzzling\Web\Value\SearchText;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
@@ -96,6 +97,31 @@ final class TomSelectCreateOptionScriptTest extends TestCase
     }
 
     /**
+     * The row of the add form (Value\PickRow, BrandChoicesBuilder); in the field a name that was just typed keeps its plus
+     */
+    public function testAddingSeveralAtOnceShowsABrandLikeTheAddForm(): void
+    {
+        $brands = [
+            ['value' => 'a', 'text' => 'Moon & <b>Sons', 'count' => 28, 'logo' => '/moon.png?a=1&b=2', 'eanPrefix' => '', 'loose' => 'moonbsons'],
+            ['value' => 'b', 'text' => 'Mole Hill', 'count' => 1, 'logo' => null, 'eanPrefix' => '', 'loose' => 'molehill'],
+        ];
+        $picker = [...self::scannerBrands([]), 'found' => $brands];
+        [$opened, $new] = $this->answers([[...$picker, 'typed' => 'puzzles', 'keys' => ['Enter']], [...$picker, 'typed' => 'mo', 'keys' => ['Enter']]]);
+        $count = static fn (string $words): string => '<span class="no-highlight">' . $words . '</span>';
+
+        self::assertSame(['*+puzzles'], $opened['rows'], 'the word beside the number is not searched');
+        $markup = $new['markup'];
+        self::assertIsArray($markup);
+        self::assertContainsOnlyString($markup);
+        self::assertSame([
+            self::row(PickRow::picture('/moon.png?a=1&amp;b=2', lazy: true), 'Moon &amp; &lt;b&gt;Sons', [[$count('28 puzzles')]]),
+            self::row(PickRow::sign('brand'), 'Mole Hill', [[$count('1 puzzle')]]),
+        ], str_replace(['<span class="highlight">', 'Mo</span>', '></use>'], ['', 'Mo', '/>'], $markup));
+        self::assertSame(self::row(PickRow::picture('/moon.png?a=1&amp;b=2', lazy: true), 'Moon &amp; &lt;b&gt;Sons', []), $new['field']);
+        self::assertSame(self::row('', 'puzzles', []), $opened['field'], 'the plus is a drawing of the page, there is none here');
+    }
+
+    /**
      * No second brand is offered beside the one that is there, and leaving the field takes that one: with nothing offered, what was
      * typed must not be lost
      */
@@ -141,6 +167,14 @@ final class TomSelectCreateOptionScriptTest extends TestCase
     }
 
     /**
+     * @param list<list<string>> $lines
+     */
+    private static function row(string $picture, string $name, array $lines): string
+    {
+        return PickRow::html('brand', $picture, $name, $lines);
+    }
+
+    /**
      * @param list<string> $names
      * @return array<string, mixed>
      */
@@ -157,13 +191,14 @@ final class TomSelectCreateOptionScriptTest extends TestCase
      */
     public function testTheListTakesTheRoomUnderIt(): void
     {
-        [$much, $some, $little, $window, $upwards, $narrow] = $this->rooms([
+        [$much, $some, $little, $window, $upwards, $narrow, $scanner] = $this->rooms([
             ['window' => 862, 'top' => 359, 'under' => 40, 'resizedTo' => 660],
             ['window' => 862, 'top' => 580, 'under' => 40],
             ['window' => 600, 'top' => 500],
             ['window' => 862, 'top' => 347, 'fieldsEnd' => 618],
             ['window' => 862, 'top' => 500, 'field' => 704],
             ['window' => 640, 'top' => 277, 'bar' => 56],
+            ['window' => 862, 'top' => 347, 'fieldsEnd' => 618, 'scanner' => true],
         ]);
 
         self::assertSame(['350px', '353px'], [$much['opened'], $much['typed']], 'at most 24rem, and the end in the middle of a row');
@@ -173,6 +208,7 @@ final class TomSelectCreateOptionScriptTest extends TestCase
         self::assertSame(['200px', '274px'], [$some['opened'], $some['typed']], 'the line under the rows goes with the card there');
         self::assertSame(['', ''], [$little['opened'], $little['typed']], 'the 200 px it always had');
         self::assertSame('263px', $window['typed'], 'where the fields of a window end');
+        self::assertSame('263px', $scanner['typed'], 'and those of the scanner\'s sheet: its buttons cut the card');
         self::assertSame('', $upwards['typed'], 'a list over its field has its own height');
         self::assertSame('278px', $narrow['typed'], 'above the bar at the end of a narrow window');
     }
@@ -348,7 +384,7 @@ final class TomSelectCreateOptionScriptTest extends TestCase
     }
 
     /**
-     * @param list<array<string, int>> $rooms
+     * @param list<array<string, int|bool>> $rooms
      * @return list<array{opened: string, typed: string, reads: int, ends: list<int>, resized: null|string, closed: string}>
      */
     private function rooms(array $rooms): array

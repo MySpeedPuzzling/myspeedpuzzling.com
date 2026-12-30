@@ -2064,10 +2064,7 @@ final class MultiscanTray
             return ['value' => $brand, 'text' => $brand, 'logo' => null];
         }
 
-        if ($brand === $this->resolveBrandId && $this->resolveBrandName !== null) {
-            return ['value' => $brand, 'text' => $this->resolveBrandName, 'logo' => null];
-        }
-
+        // With its logo from the start: coming with the list, it would push the name aside
         $found = $this->getManufacturers->namesAndLogosByIds([$brand])[$brand] ?? null;
 
         return $found === null ? null : ['value' => $brand, 'text' => $found['name'], 'logo' => $found['logo']];

@@ -2,8 +2,10 @@ import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 import { ownIconHtml } from '../own_icon.js';
+import { pickRow } from '../pick_row.js';
 import { sameBrandName } from '../same_brand_name.js';
 import { scoreWithoutPunctuation } from '../tom_select_punctuation.js';
+import { chooseTranslation } from '../translation_choice.js';
 
 /**
  * The typeahead pickers of the multiscan tray, on a <select> bound to a
@@ -24,6 +26,8 @@ export default class extends Controller {
         optionsUrl: String,
         createLabel: String,
         noResultsLabel: String,
+        // "28 puzzles" with all its forms: browser_translation()
+        count: Object,
         placeholder: String,
     };
 
@@ -151,13 +155,22 @@ export default class extends Controller {
         return { value: input.trim(), text: input.trim(), created: true };
     }
 
+    // The add form's row (docs/design-system/forms.md "The list under a field"). In the field no count: it is not known before the
+    // list is here, and a name that was just typed has a plus there instead
     renderBrand(data, escape, item = false) {
-        const logo = data.logo
-            ? `<img class="multiscan-brand-logo me-2 flex-shrink-0" alt="" loading="lazy" src="${escape(data.logo)}">`
-            : `<span class="multiscan-brand-logo multiscan-brand-logo-empty me-2 flex-shrink-0" aria-hidden="true">${data.created ? ownIconHtml('plus') : escape((data.text || '?').trim().charAt(0).toUpperCase())}</span>`;
-        const count = !item && data.count ? `<small class="text-muted ms-auto ps-2 flex-shrink-0">${escape(String(data.count))}</small>` : '';
+        const count = item || data.created || data.count === undefined ? '' : `<span class="no-highlight">${escape(this.countInWords(Number(data.count) || 0))}</span>`;
 
-        return `<div class="d-flex align-items-center">${logo}<span class="text-truncate">${escape(data.text)}</span>${count}</div>`;
+        return `<div>${pickRow({
+            kind: 'brand',
+            picture: data.logo ? `<img alt="" src="${escape(data.logo)}" loading="lazy" decoding="async">` : (data.created ? ownIconHtml('plus') : ''),
+            sign: data.logo || data.created ? '' : 'brand',
+            name: escape(data.text),
+            lines: [[count]],
+        })}</div>`;
+    }
+
+    countInWords(count) {
+        return chooseTranslation(this.countValue.message, count, this.countValue.locale) ?? String(count);
     }
 
     async searchPlayers(query, callback) {

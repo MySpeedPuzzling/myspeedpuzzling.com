@@ -159,16 +159,15 @@ readonly final class OfficialEntryProfileStates
             return [$entries, $linkable];
         }
 
-        $viewerTimes = array_map(static fn (ViewerTimeInRound $time): null|int => $time->seconds, $shownInRound);
-
-        return [array_map(static function (PublishedRoundEntry $entry) use ($candidates, $viewerTimes): PublishedRoundEntry {
+        return [array_map(static function (PublishedRoundEntry $entry) use ($candidates, $shownInRound): PublishedRoundEntry {
             if (in_array($entry, $candidates, true) === false) {
                 return $entry;
             }
 
-            // The viewer's own entry is the one on their profile; of the entries nobody is linked to, the one whose
-            // time the viewer logged - the rest offer nothing any more
-            if ($entry->isViewers || in_array($entry->result->seconds, $viewerTimes, true)) {
+            // The viewer's own entry is the one on their profile, whatever their result says - an unfinished one is their
+            // result of the round too, a second one is never offered beside it. Of the entries nobody is linked to, the one
+            // whose result the viewer logged (its time, or the pieces placed) - the rest offer nothing any more
+            if ($entry->isViewers || array_any($shownInRound, static fn (ViewerTimeInRound $time): bool => $time->hasResultOf($entry->result))) {
                 return $entry->withProfileState(OfficialEntryProfileState::OnProfile);
             }
 
@@ -200,7 +199,7 @@ readonly final class OfficialEntryProfileStates
      * "Add to my profile" per chosen puzzle of a `pick` round (A-round-formats.md §2.7) for the viewer's entry - or an
      * unlinked one that may be theirs (the same rule as a one-puzzle round). A puzzle offers its own time
      * (PublishedRoundEntry::puzzleProfileTime()); it says "On your profile" once the viewer has a time on that puzzle in
-     * the round - on an unlinked entry only the time that entry's puzzle took.
+     * the round (an unfinished one too) - on an unlinked entry only the result that entry's puzzle has.
      *
      * @param list<PublishedRoundEntry> $entries
      * @param list<ViewerTimeInRound> $times
@@ -241,7 +240,7 @@ readonly final class OfficialEntryProfileStates
                     return $chip->withProfileState(self::offerUnlessWaiting($onPuzzle, $entry, $time['seconds'], $time['piecesPlaced']));
                 }
 
-                if ($entry->isViewers || array_any($shown, static fn (ViewerTimeInRound $viewerTime): bool => $viewerTime->seconds === $time['seconds'])) {
+                if ($entry->isViewers || array_any($shown, static fn (ViewerTimeInRound $viewerTime): bool => $viewerTime->has($time['seconds'], $time['piecesPlaced']))) {
                     return $chip->withProfileState(OfficialEntryProfileState::OnProfile);
                 }
 

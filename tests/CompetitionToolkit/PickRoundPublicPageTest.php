@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\CompetitionToolkit;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Query\OfficialEntrantsView;
 use SpeedPuzzling\Web\Results\OfficialRoundEntrants;
 use SpeedPuzzling\Web\Results\PublishedRoundEntry;
@@ -224,6 +225,45 @@ final class PickRoundPublicPageTest extends WebTestCase
         $form = $this->browser->request('GET', (string) $offer->attr('href'));
         self::assertSame('checked', $form->filter('input[name="puzzle_add_form[unfinished]"]')->attr('checked'));
         self::assertSame('1200', $form->filter('input[name="puzzle_add_form[piecesPlaced]"]')->attr('value'));
+    }
+
+    /**
+     * Two unfinished rows of the viewer's name nobody is linked to: the one with their pieces placed is on their profile,
+     * the other one says nothing
+     */
+    public function testPickOneFindsAnUnfinishedResultByItsPieces(): void
+    {
+        self::makePick($this->database(), 1);
+        $rows = [OfficialResultsFixture::ENTRY_B_HUGO => 1200, OfficialResultsFixture::ENTRY_B_IVAN => 900];
+
+        foreach ($rows as $entryId => $pieces) {
+            $this->database()->executeStatement('UPDATE competition_participant_round SET result_seconds = NULL, result_pieces_placed = :pieces WHERE id = :id', ['pieces' => $pieces, 'id' => $entryId]);
+            $this->database()->executeStatement("UPDATE competition_participant SET name = 'Michael Johnson', country = NULL, player_id = NULL WHERE id = (SELECT participant_id FROM competition_participant_round WHERE id = :id)", ['id' => $entryId]);
+            $this->record($entryId, [['roundPuzzleId' => self::PUBLIC, 'done' => false, 'piecesPlaced' => $pieces]]);
+        }
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertCount(2, $this->browser->request('GET', self::URL)->filter('[data-official-add-to-profile]'));
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddUnfinishedPuzzleSolvingTime(
+            timeId: Uuid::uuid7(),
+            userId: PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID,
+            puzzleId: PuzzleFixture::PUZZLE_2000,
+            competitionId: OfficialResultsFixture::COMPETITION_RESULTS_CUP,
+            piecesPlaced: 1200,
+            totalTime: null,
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: [],
+            finishedAt: null,
+            firstAttempt: false,
+            unboxed: false,
+        ));
+
+        $crawler = $this->browser->request('GET', self::URL);
+        $this->assertSelectorNotExists('[data-official-add-to-profile]');
+        self::assertCount(1, $crawler->filter('[data-official-on-profile]'));
+        self::assertCount(1, $crawler->filter('[data-official-entry="participant_round:' . OfficialResultsFixture::ENTRY_B_HUGO . '"] [data-official-on-profile]'));
     }
 
     public function testPickOneOfAHiddenPuzzleOffersNothing(): void

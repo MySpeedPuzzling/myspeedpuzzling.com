@@ -129,13 +129,20 @@
     cursor: pointer;
     overflow: hidden;
 }
+// What was typed is bold in every list, never on a pink ground: that is the colour of something to tap or of trouble
 .ts-dropdown [data-selectable] .highlight {
-    background: rgba($primary, 0.2);
-    border-radius: 1px;
+    font-weight: 700;
 }
 // Labels that are not part of what was searched (the word "pieces") - Tom Select highlights every text node
 .ts-dropdown [data-selectable] .no-highlight .highlight {
-    background: none;
+    font-weight: inherit;
+}
+// The online events' pages stay as they are until March 2027 (docs/TODO.md)
+.links-as-before .ts-dropdown [data-selectable] :not(.no-highlight) > .highlight,
+.links-as-before .ts-dropdown [data-selectable] > .highlight {
+    background: rgba($primary, 0.2);
+    border-radius: 1px;
+    font-weight: inherit;
 }
 .ts-dropdown .option,
 .ts-dropdown .optgroup-header,
@@ -455,7 +462,8 @@
     padding: 0.5rem 0.75rem;
     border-top: 1px solid var(--#{$prefix}border-color-translucent);
 }
-.ts-dropdown:has(.create) > .ts-list-help {
+.ts-dropdown:has(.create) > .ts-list-help,
+.ts-dropdown.is-without-help > .ts-list-help {
     display: none;
 }
 
@@ -558,25 +566,56 @@
 }
 // A low window (the keyboard is up on a small phone or one on its side, _window.scss): the card is lower and comes after the last
 // row, or it would leave room for one
+@mixin low-card {
+    padding-block: 0.3rem;
+
+    .create__icon {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+
+    .create__text {
+        flex-flow: row wrap;
+        align-items: baseline;
+        column-gap: 0.4rem;
+    }
+}
 @container low-window (max-height: 18.75rem) {
     .ts-dropdown .create.create--new {
-        padding-block: 0.3rem;
-
-        .create__icon {
-            width: 1.5rem;
-            height: 1.5rem;
-        }
-
-        .create__text {
-            flex-flow: row wrap;
-            align-items: baseline;
-            column-gap: 0.4rem;
-        }
+        @include low-card;
     }
 
     .ts-create-last .ts-dropdown-content > .create.create--new {
         position: static;
     }
+}
+// The same in a list that has little room above the keyboard (`fitList()` in assets/list_end.js)
+.ts-create-last .ts-dropdown-content:is(.is-low, .is-lowest) > .create.create--new {
+    @include low-card;
+}
+.ts-create-last .ts-dropdown-content.is-lowest > .create.create--new {
+    position: static;
+}
+// The card has no rows under it here: no skirt, no line, only its own dashes
+.lists-to-keyboard .ts-create-last .ts-dropdown-content:is(.is-lowest, :not(:has(.option ~ .option))) > .create.create--new {
+    margin-block: 0.4rem;
+    box-shadow: none;
+}
+// The × beside the words of a field whose list fills the screen of a phone (assets/list_words.js), 44 px for a finger
+.ts-wrapper > .ts-list-close {
+    display: none;
+    position: absolute;
+    right: -0.75rem;
+    bottom: calc(100% - 0.5rem);
+    z-index: 2;
+    box-sizing: border-box;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    background-size: 0.875rem;
+}
+.ts-wrapper.dropdown-active > .ts-list-close {
+    display: block;
 }
 // The puzzles are still on their way and Enter waits for them (`_holdEnter()` of the add form): the card can be tapped, but it
 // is not the row Enter takes

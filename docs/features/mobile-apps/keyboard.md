@@ -346,7 +346,8 @@ variable; its WebView shrinks with the keyboard). Tests: `NativeKeyboardKeepScri
 too tall and ended under the keyboard (list 59-541, 345-362 px visible), "Add as a new puzzle" with it - `fit()` added
 `viewport.offsetTop` to client coordinates that already start at the visible part; it asks `visibleClientTop()` now, like
 `keep()`. In the iOS app the words over a picker ("Artist") also stay in view when it goes to the top (`labelAbove()`),
-unless the list would be left with less than 160 px.
+unless the list would be left with less than 160 px. With `LISTS_TO_KEYBOARD` (admins, 2026-12-30) also in the Android app, with an × beside
+them, and the list ends inside a row (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard"; the words need less room there, 7 rem for the list).
 
 **A picker at the end of a short page (2026-12-28, a player's report about the add form's Collection).** In Collection mode the
 page ends soon after the field, so `fit()` could not scroll it to the top: the list stayed under the keyboard, "Add as a new

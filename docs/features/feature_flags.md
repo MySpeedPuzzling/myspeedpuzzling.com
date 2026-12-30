@@ -488,6 +488,20 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `0`: the section, the card, the guest view and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
+## The list under a field goes down to the keyboard (`LISTS_TO_KEYBOARD`)
+
+- **Feature:** on a phone a tap into Brand, Puzzle, Artist, Event or another field with a list brings the field to the top, its list goes down to
+  the keyboard and ends inside a row, with an × beside the field's words (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard")
+- **Flag:** env var → parameter `listsToKeyboard` (`config/services.php`, **no `.env` line**) → `ListsToKeyboard::isOn()`, Twig
+  `lists_to_keyboard_is_on()` → `<body class="lists-to-keyboard">`, which the scripts ask. Values `nobody` | `admins` | `everybody`
+  (`SideMenuAudience`); any other word = `nobody`. One switch for the website and both apps
+- **Default: `admins`.** Everybody else keeps the 200 px of before on the website and today's list in the apps
+- **Never**, whatever the switch says: the pages of `OnlineEventPages::includes()`
+- **Not behind it:** typed letters are bold in every list
+- **Kill switch:** `nobody`; the next page has the lists of before
+- **Before `everybody`:** a walk of the add form on a real iPhone (Safari and app) and a real Android phone (Chrome and app)
+- **Remove when:** a few weeks after on for everybody, with `listEnd()` and the 320 px in `native_keyboard_fields_controller.js`
+
 ## The website's bar on a phone (`PHONE_BAR_WEB`)
 
 - **Feature:** the five places at the bottom of the website up to 575.98 px, the header that goes with them, the menu behind its ☰ and the page Me

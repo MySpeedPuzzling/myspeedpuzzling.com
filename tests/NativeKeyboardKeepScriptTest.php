@@ -183,6 +183,19 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame(['calc(var(--header-height, 0px) + 8px)'], $facts['marginsOfAHighField'], 'a high field: the room goes to the list');
     }
 
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testWithTheSwitchTheListEndsInsideARowAndBothAppsKeepTheWordsWithAnX(bool $ios): void
+    {
+        $facts = $this->scenario('page-picker', keep: $ios, fills: true);
+
+        self::assertSame(['calc(var(--header-height, 0px) + 34px)'], $facts['margins']);
+        self::assertSame('249px', $facts['listHeight'], 'of 266 px: four rows and a bit less than half of the fifth');
+        self::assertSame(['Close'], $facts['closes'], 'one, however often the list is measured');
+        self::assertSame(0, $facts['closesOfAHighField'], 'without the words there is no place for it');
+        self::assertSame([], $this->scenario('page-picker', keep: $ios)['closes']);
+    }
+
     public function testTheBrandListOfASmallIPhoneIsShorterInsteadOfUnderTheKeyboard(): void
     {
         self::assertSame('111px', $this->scenario('page-picker', size: [510, 265], help: 58)['listHeight'], 'three rows over their help line');
@@ -353,14 +366,14 @@ final class NativeKeyboardKeepScriptTest extends TestCase
      * @param list<array{room: int, rows: int, card: bool}> $lists
      * @return array<string, mixed>
      */
-    private function scenario(string $scenario, bool $keep = true, null|array $size = null, int $help = 0, array $lists = []): array
+    private function scenario(string $scenario, bool $keep = true, null|array $size = null, int $help = 0, array $lists = [], bool $fills = false): array
     {
         $node = new ExecutableFinder()->find('node');
 
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/native-keyboard-keep-harness.mjs']);
-        $process->setInput(json_encode(['scenario' => $scenario, 'keep' => $keep, 'size' => $size, 'help' => $help, 'lists' => $lists], JSON_THROW_ON_ERROR));
+        $process->setInput(json_encode(['scenario' => $scenario, 'keep' => $keep, 'size' => $size, 'help' => $help, 'lists' => $lists, 'fills' => $fills], JSON_THROW_ON_ERROR));
         $process->setTimeout(90);
         $process->mustRun();
 

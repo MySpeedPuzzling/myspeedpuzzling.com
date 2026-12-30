@@ -838,6 +838,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Pieces, brand code and EAN are one running line** that breaks only between two of them (coordinator): a line each made every puzzle a row higher.
 - **On a phone a bit of the third row peeps out above the card** (designer): two whole rows looked like the whole list, and whoever has the third
   puzzle would add it again. The card is 49 px there instead of 57.
+- **The list ends inside a row** (designer), about a third to a half of it showing: rows of one line ended exactly after three, and nobody saw that
+  more follows.
+- **The field goes to the top with its words and an ×, and the page is back after the choice** (Jan's pick c; the return is ours): in December the
+  search of the add form stayed out of "the search moves up" because the page stayed up after a choice.
+- **The help line under the rows goes by the room, not by the size of the letters**: fewer than two whole rows above it, and it is
+  left out. On a small phone it took as much room as the rows, at 200 % it ended behind the keyboard; the "Add as a new …" card says the
+  same. The room it leaves brings the field's name and the × back at 360x560.
+- **At 200 % the card comes after the last row**: a fixed one would leave less than one puzzle to read.
+- **The height is only for admins at first** (`LISTS_TO_KEYBOARD`): keyboards differ, and the add form must never break.
 - **The sign of the kind stands where a logo is missing** (ours): names in one column are faster to read than names that jump.
 
 ### "Who can see this puzzle?" on the add form (`pnewc`, 30 December)

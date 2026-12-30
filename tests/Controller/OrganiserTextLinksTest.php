@@ -76,8 +76,11 @@ final class OrganiserTextLinksTest extends WebTestCase
         self::assertStringNotContainsString('href="' . self::ADDRESS, $mail, 'never a link of theirs in an e-mail of ours');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-        $crawler = $browser->request('GET', '/en/events/czech-nationals-2024');
-        self::assertStringContainsString($expected, $crawler->filter('[data-registration-payment-instructions]')->html());
+
+        foreach (['/en/events/czech-nationals-2024', '/en/my-registration/' . self::EVENT] as $url) {
+            $crawler = $browser->request('GET', $url);
+            self::assertStringContainsString($expected, $crawler->filter('[data-registration-payment-instructions]')->html(), $url);
+        }
 
         // The same words stand in several places (rounds, a guest's link)
         foreach (new Finder()->files()->in(__DIR__ . '/../../templates')->exclude('emails')->name('*.twig')->contains('/paymentInstructions\s*\|\s*nl2br/') as $template) {

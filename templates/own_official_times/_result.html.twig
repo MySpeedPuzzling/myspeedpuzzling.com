@@ -1,0 +1,6 @@
+{#- The time of an OwnOfficialTime (`time`), or the pieces placed of an unfinished one -#}
+{%- if time.seconds is not null -%}
+    {{ time.seconds|puzzlingTime }}
+{%- else -%}
+    {{ include('_unfinished_result_badge.html.twig', {placed: time.piecesPlaced, total: time.piecesCount, quiet_unit: true}, with_context = false) }}
+{%- endif -%}

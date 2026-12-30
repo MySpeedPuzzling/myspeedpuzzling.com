@@ -1,0 +1,6 @@
+{#
+    In the place of "Add to my profile": the viewer's own result of this round is saved with "Don't show this result yet"
+    (docs/features/hidden-results.md) and comes to their profile by itself. Leads to their list of waiting results.
+      - puzzle_name (null|string): the puzzle of a pick round, whose row can hold more of them
+#}
+<a class="official-waiting-result me-2" href="{{ path('my_profile', {_fragment: 'hidden-results'}) }}" data-official-waiting>{{ own_icon('wait', 'line', 'bi me-1') }}{{ puzzle_name is not null ? puzzle_name ~ ' · ' }}{{ 'hidden_results.block.title'|trans }}</a>

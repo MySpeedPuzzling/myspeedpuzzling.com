@@ -26,6 +26,8 @@ readonly final class JoinCompetition implements SerializedByLock
         public bool $releasesOwnRegistration = false,
         // To what the organiser asks of a new registration - a pick of a name is none
         public RegistrationAnswers $answers = new RegistrationAnswers(),
+        /** @var null|list<string> the rounds the page said they give back - others by now: nothing happens, the page tells again */
+        public null|array $toldRoundIds = null,
     ) {
     }
 

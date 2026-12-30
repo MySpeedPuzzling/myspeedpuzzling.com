@@ -60,6 +60,18 @@ readonly final class CompetitionReference
     }
 
     /**
+     * The page of one round's results - its `roundSlug` goes with routeParameters()
+     */
+    public function roundResultsRouteName(): null|string
+    {
+        return match ($this->routeName()) {
+            'event_detail' => 'event_round_results',
+            'edition_detail' => 'edition_round_results',
+            default => null,
+        };
+    }
+
+    /**
      * @return array<string, string>
      */
     public function routeParameters(): array

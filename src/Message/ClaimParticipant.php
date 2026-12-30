@@ -19,6 +19,8 @@ readonly final class ClaimParticipant implements SerializedByLock
         public string $playerId,
         public string $participantId,
         public bool $releasesOwnRegistration = false,
+        /** @var null|list<string> the rounds the page said they give back - others by now: nothing happens, the page tells again */
+        public null|array $toldRoundIds = null,
     ) {
     }
 

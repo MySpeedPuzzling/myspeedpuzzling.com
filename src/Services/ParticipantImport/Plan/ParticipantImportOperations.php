@@ -45,6 +45,8 @@ readonly final class ParticipantImportOperations
      * @param list<string> $declinedRequests ids of pending link requests the organiser declined (the sheet)
      * @param list<array{entryId?: string, participantKey?: string, roundId: string, division: null|string}> $entryDivisions
      * @param list<array{team: string, division: null|string}> $teamDivisions
+     * @param list<array{entryId: string, from: string, to: string}> $movedEntries places in rounds that have begun, going
+     *        along to the name whose claim the organiser approved (the sheet, RoundsGoingAlong) - by participant ids
      */
     public function __construct(
         public array $participants = [],
@@ -63,6 +65,7 @@ readonly final class ParticipantImportOperations
         public array $declinedRequests = [],
         public array $entryDivisions = [],
         public array $teamDivisions = [],
+        public array $movedEntries = [],
     ) {
     }
 
@@ -77,7 +80,8 @@ readonly final class ParticipantImportOperations
             && $this->renamedTeams === []
             && $this->declinedRequests === []
             && $this->entryDivisions === []
-            && $this->teamDivisions === [];
+            && $this->teamDivisions === []
+            && $this->movedEntries === [];
     }
 
     /**
@@ -100,6 +104,7 @@ readonly final class ParticipantImportOperations
             && $this->renamedTeams === []
             && $this->declinedRequests === []
             && $this->entryDivisions === []
-            && $this->teamDivisions === [];
+            && $this->teamDivisions === []
+            && $this->movedEntries === [];
     }
 }

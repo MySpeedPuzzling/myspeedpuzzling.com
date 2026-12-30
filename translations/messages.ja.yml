@@ -218,6 +218,22 @@ sending:
     connect_link: "プロフィールに紐付ける"
     league_night: "この夜は%league%でリーグのルールに従って集計されます。"
     league_table: "リーグ表を見る"
+    own:
+      title: "あなたの公式タイム"
+      card: "{1}あなたのタイム1件がまだプロフィールにありません。|[0,Inf[あなたのタイム%count%件がまだプロフィールにありません。"
+      card_action: "タイムを見る"
+      line_time: "あなたの公式タイム："
+      line_result: "あなたの公式結果："
+      line_several: "あなたの公式タイム："
+      not_listed: "すでにプロフィールにあり、ラウンドにリンクされているタイムは、ここには表示されません。"
+      maybe_same: "このイベントの期間に、このパズルで%time%の記録がすでにあります。同じ記録なら、リンクしてください。"
+      maybe_same_untimed: "このイベントの期間に、このパズルでタイムなしの記録がすでにあります。同じ記録なら、リンクしてください。"
+      link: "リンクする"
+      all_added: "すべてのタイムがプロフィールにあります"
+      none: "あなたの公式タイムはまだありません"
+      none_text: "結果が公開され、あなたの名前とつながると、ここに表示されます。"
+      event_page: "イベントページを開く"
+      with: "%names%と一緒に"
   challenge:
     nav_label: "順位"
     overall: "ラウンド全体"
@@ -6323,16 +6339,47 @@ registration_question:
         nobody: "対象のラウンドがなくなったため、誰にも尋ねません"
         answers: "{1}回答1件|[0,Inf[回答%count%件"
         no_answers: "回答なし"
+        preview: "参加者に見えるフォームを確認"
         see_answers: "回答を見る"
         move_up: "上へ"
         move_down: "下へ"
         needs_date: "イベントの日付がまだありません。回答はイベントの60日後に削除するため、日付が決まってから尋ねます。"
         until: "回答を変更できる最終日"
-        until_empty: "イベントの開始日"
         until_help: "空欄の場合は、イベントが始まるまで変更できます。"
         aside: "尋ねるのをやめた質問"
         aside_help: "これまでの回答は参加者シートに残っています。"
         ask_again: "再び尋ねる"
+    start:
+        title: "何を尋ねますか？"
+        help: "アイデアを選ぶと質問が入力されます。保存する前にすべて変更できます。"
+        own: "自分の言葉で質問を作る"
+        own_help: "空のフォームから始める"
+        more: "ほかのアイデア"
+    preview:
+        help: "登録する人にはこのように質問が表示されます。ここに書いた内容は送信されません。"
+        nothing: "現在、尋ねている質問はありません。"
+        back: "質問の一覧に戻る"
+    idea:
+        team_or_partner:
+            label: "チーム名またはパートナーの名前"
+            help: "誰と誰が一緒に参加するかを知るためです。"
+            use: "ペアやチームを組むために"
+        comment:
+            label: "主催者へのひとこと"
+            use: "参加者が伝えたいことを自由に書けます"
+        usual_time:
+            label: "500ピースのいつものタイム"
+            help: "だいたいでかまいません。例：1時間30分"
+            use: "スタートグループを決めるために"
+        name_on_certificate:
+            label: "賞状や名札に載せる名前"
+            use: "サイト上の名前と違う場合に"
+        sit_near:
+            label: "誰の近くに座りたいですか？"
+            use: "座席を決めるために"
+        heard_about:
+            label: "どこで私たちのことを知りましたか？"
+            use: "次のイベントをどこで告知するかの参考に"
     delete:
         question: "「%question%」を削除しますか？"
         with_answers: "{1}回答1件も削除されます。元に戻せません。|[0,Inf[回答%count%件も削除されます。元に戻せません。"
@@ -10043,6 +10090,7 @@ participants_sheet_server:
     team_size_off: "%team%は%count%人です。%round%ではペア/チームあたり%expected%人を想定しています。"
     waitlisted_member: "%name%はキャンセル待ちです。枠が割り当てられたときのために%round%に入れました。"
     waiting_gets_place: "%name%さんはキャンセル待ちでしたが、%round%に枠ができました。メールは送られません。"
+    place_not_moved_back: "リンクを取り消しました。一緒に移った枠はそのままです。手動で移してください。"
   invalid:
     not_a_list: "これらの変更を読み取れませんでした。ページを再読み込みして、もう一度変更してください。"
     too_many_groups: "一度に変更が多すぎます。少しずつ変更してください。"
@@ -19776,6 +19824,7 @@ participant_claim_link:
         other_paid: "%other% としての支払い済みの登録は手放されます。"
         release_paid_confirm: "はい、この名前が私のものだと主催者が確認したら、支払い済みの登録を手放します"
         switch: "%name% に切り替える"
+        stay: "%name% のままにする"
     flash:
         linked: "連携しました。参加者リストのこの名前があなたになりました。"
         already_yours: "この名前とはすでに連携しています。"
@@ -19831,7 +19880,16 @@ participant_linking:
         approved: "承認済み"
         join_link: "参加リンク"
         join_invite: "チームのリクエストを承認"
+    rounds:
+        gives_back: "{1}これから行われるラウンドの参加枠を返します：%rounds%。|]1,Inf[これから行われるラウンドの参加枠を返します：%rounds%。"
+        gives_back_once_confirmed: "{1}主催者が確認すると、これから行われるラウンドの参加枠を返すことになります：%rounds%。|]1,Inf[主催者が確認すると、これから行われるラウンドの参加枠を返すことになります：%rounds%。"
+        others_keep_theirs: "一緒にプレイする人の枠はそのまま残ります。"
+        choose_again: "登録の受付中は、新しい名前でもう一度ラウンドを選べます。"
+        choose_again_if_free: "登録の受付中で空きがあれば、新しい名前でもう一度ラウンドを選べます。"
+        only_the_organiser: "これらのラウンドを自分でもう一度選ぶことはできません。戻せるのは主催者だけです。"
+        referee_enters: "{1}%rounds%は進行中です。今切り替えると、審判がタイムを入力します。|]1,Inf[%rounds%は進行中です。今切り替えると、審判がタイムを入力します。"
     flash:
+        rounds_changed: "ページを開いた後にラウンドが変わりました。返す内容を確認して、もう一度確定してください。"
         requested: "送信しました。主催者が確認します。"
         dispute_sent: "この名前は別のプロフィールと連携しています。主催者に確認を依頼しました。"
         ask_organiser: "主催者に連携を依頼してください。"

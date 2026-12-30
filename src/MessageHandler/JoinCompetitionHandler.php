@@ -82,6 +82,7 @@ readonly final class JoinCompetitionHandler
                 $player,
                 $this->participantRepository->get($message->participantId),
                 $message->releasesOwnRegistration,
+                $message->toldRoundIds,
             );
         }
 

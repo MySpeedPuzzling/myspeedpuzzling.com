@@ -495,6 +495,16 @@ changed, and from what.
 - A **client-side stack of applied groups**: Ctrl+Z / Ctrl+Shift+Z (also Ctrl+Y), plus buttons in the top bar. Undo
   sends the inverse group (`from` ↔ `to`) as a new changeset, so it is checked like any edit. If someone changed the
   cell meanwhile, the undo is refused with "Can't undo - Kim's pair was changed by someone else".
+- **Undo of an approval** (a link request the organiser said yes to): the yes also removed or let go of the player's other rows,
+  gave rounds back and took places along, which the change turned round would not bring back. So the change set's receipt keeps what
+  the approval wrote (`changes[].approval`: rows before and after, by id - never a phone number, an answer or a claim token, and
+  never in the answer to the page), and the undo names that step (`undoes: {changeset, group}`). `ApprovalUndo` brings back exactly
+  that: rows, places with table and division, rounds and payments, the sender of a waiting time, the phone number and answers that went
+  along (as they are by now), and the request waits again. **Or nothing:** a result, a payment, a round or a link changed since, or a
+  free spot that is somebody else's by now, is the usual "changed meanwhile". No receipt (90 days, another event's, a page from
+  before) → only the link is taken back, and a warning says that the place stays (`place_not_moved_back`). An approval and its undo each go in a change set
+  of their own (`alone` in `sheet_changes.js`). What does not come back: bells that went out; after a dispute the phone number
+  and answers of the person who was linked before. Online events: as before (`docs/TODO.md`).
 - A paste, a bulk action or "type a pair" is **one** undo step. The stack lives for the page view; a reload loses it
   (said in the help). A server-side history ("what changed today, by whom, restore") is a later stage (D11).
 

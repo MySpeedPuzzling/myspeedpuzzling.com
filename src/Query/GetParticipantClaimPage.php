@@ -31,6 +31,7 @@ readonly final class GetParticipantClaimPage
         }
 
         $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
+        $isOnline = EventIsOnline::sql('c', 'cs');
         $isPaid = GetOwnPaidRegistration::sql('own', 'c');
         $viewer = $viewerPlayerId !== null && Uuid::isValid($viewerPlayerId) ? $viewerPlayerId : null;
 
@@ -47,6 +48,7 @@ SELECT
     c.date_from,
     c.date_to,
     c.location,
+    {$isOnline} AS is_online,
     {$visible} AS publicly_visible,
     other.name AS viewer_other_name,
     COALESCE(other.paid, false) AS viewer_other_paid
@@ -76,7 +78,7 @@ SQL,
             return null;
         }
 
-        /** @var array{participant_id: string, participant_name: string, participant_country: null|string, removed: bool, linked_player_id: null|string, competition_id: string, competition_name: string, date_from: null|string, date_to: null|string, location: null|string, publicly_visible: bool, viewer_other_name: null|string, viewer_other_paid: bool} $row */
+        /** @var array{participant_id: string, participant_name: string, participant_country: null|string, removed: bool, linked_player_id: null|string, competition_id: string, competition_name: string, date_from: null|string, date_to: null|string, location: null|string, publicly_visible: bool, is_online: bool, viewer_other_name: null|string, viewer_other_paid: bool} $row */
         return new ParticipantClaimPage(
             participantId: $row['participant_id'],
             participantName: $row['participant_name'],
@@ -91,6 +93,7 @@ SQL,
             publiclyVisible: $row['publicly_visible'],
             viewerOtherName: $row['viewer_other_name'],
             viewerOtherPaid: $row['viewer_other_paid'],
+            isOnline: $row['is_online'],
         );
     }
 }

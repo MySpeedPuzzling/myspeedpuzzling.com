@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Value\RegistrationQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestionDraft;
 use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * A question the organiser writes (docs/features/competitions-management/registration.md "Own questions"). Its rules are
@@ -36,6 +37,15 @@ final class RegistrationQuestionFormData
     public bool $isRequired = false;
 
     public bool $mayStayOpen = true;
+
+    /** Said together with a missing question, not only after the next save */
+    #[Assert\Callback]
+    public function checkRounds(ExecutionContextInterface $context): void
+    {
+        if ($this->onlyChosenRounds && $this->roundIds === []) {
+            $context->buildViolation('registration_question_no_round')->atPath('roundIds')->addViolation();
+        }
+    }
 
     public static function fromQuestion(RegistrationQuestion $question): self
     {

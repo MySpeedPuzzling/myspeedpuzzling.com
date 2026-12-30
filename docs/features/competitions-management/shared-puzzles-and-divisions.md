@@ -683,7 +683,7 @@ in, otherwise divisions are set in the sheet or through the internal API.
   `UnfinishedResultForm::state()`); without one, a shared puzzle offers the switch only when every candidate round has
   the same limit and none still hides the puzzle entirely (A8) - the hint names them all ("Morning / Evening"); a series
   pick gets no shared branch.
-- **Row 15**: `GetPublishedRoundResults::viewerTimesInRound()` - the same one statement now also returns the viewer's
+- **Row 15**: `OfficialEntryProfileStates::timesInRounds()` - the same one statement now also returns the viewer's
   times on a puzzle of the round in its event + category with no round (`linked = false`). One-puzzle rounds: no linked
   time but an unlinked one → the rows that would offer "Add to my profile" get `LinkToRound` and the page
   `linkableTimeId` (the time equal to the row's result, else the latest); `OfficialEntryTimePrefill` offers nothing then

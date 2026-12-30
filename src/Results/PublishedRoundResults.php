@@ -170,6 +170,28 @@ readonly final class PublishedRoundResults
         return $this->linkableTimeIds[$entry->ref->toString()] ?? null;
     }
 
+    /**
+     * What the viewer's own entry offers them to add - a round's result, or each puzzle of a `pick` round's. Only an entry
+     * the organiser linked to them: one that merely carries their name says so in its row
+     *
+     * @return list<OwnOfficialTime>
+     */
+    public function viewersOffers(EditionRoundDetail $round): array
+    {
+        $offers = [];
+
+        foreach ($this->entries as $entry) {
+            if ($entry->isViewers) {
+                array_push($offers, ...array_filter(
+                    OwnOfficialTime::listOf($round, $entry, $this->profilePuzzleId, null, null),
+                    static fn (OwnOfficialTime $time): bool => $time->isOffered(),
+                ));
+            }
+        }
+
+        return $offers;
+    }
+
     public function hasSolvedOffline(): bool
     {
         return array_any($this->entries, static fn (PublishedRoundEntry $entry): bool => $entry->solvedOffline);

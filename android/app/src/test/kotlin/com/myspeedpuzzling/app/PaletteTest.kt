@@ -13,7 +13,7 @@ class PaletteTest {
         assertEquals(
             mapOf(
                 "mspPage" to "FFFFFF", "mspMenuGround" to "F3F5F9", "mspDimming" to "732B3445", "mspCardEdge" to "00000000", "mspInk" to "2B3445", "mspQuiet" to "7D879C", "mspLine" to "E3E9EF",
-                "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspCoralWords" to "C7393B", "mspBarTint" to "FE696A", "mspBarIcon" to "4B566B",
+                "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspCoralWords" to "C7393B", "mspDanger" to "C7393B", "mspBarTint" to "FE696A", "mspBarIcon" to "4B566B",
                 "mspBarLift" to "F3F5F9", "mspBadge" to "FE696A", "mspTabIdle" to "4B566B", "mspTabSelected" to "E5484D",
                 "mspTabSelectedName" to "2B3445", "mspTabTile" to "FFE1E1", "mspTabRipple" to "1F2B3445",
                 "mspSearchField" to "F0F2F5", "mspSearchHint" to "7D879C",
@@ -27,9 +27,9 @@ class PaletteTest {
         assertEquals(
             mapOf(
                 "mspPage" to "0F1526", "mspMenuGround" to "1C243A", "mspDimming" to "80000000", "mspCardEdge" to "4A5676", "mspInk" to "EEF1F8", "mspQuiet" to "8F9AB3", "mspLine" to "2D3650",
-                "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspCoralWords" to "FF8A8B", "mspBarTint" to "FF8A8B", "mspBarIcon" to "CDD4E3",
-                "mspBarLift" to "1C243A", "mspBadge" to "FE696A", "mspTabIdle" to "CDD4E3", "mspTabSelected" to "EE5253",
-                "mspTabSelectedName" to "EEF1F8", "mspTabTile" to "472A3B", "mspTabRipple" to "1FEEF1F8", "mspSearchField" to "29324C",
+                "mspCoral" to "7457E0", "mspOnCoral" to "FFFFFF", "mspCoralWords" to "BCAEFF", "mspDanger" to "FF8A8B", "mspBarTint" to "BCAEFF", "mspBarIcon" to "CDD4E3",
+                "mspBarLift" to "1C243A", "mspBadge" to "D23C40", "mspTabIdle" to "CDD4E3", "mspTabSelected" to "DDD5FF",
+                "mspTabSelectedName" to "FFFFFF", "mspTabTile" to "43388A", "mspTabRipple" to "1FEEF1F8", "mspSearchField" to "29324C",
                 "mspSearchHint" to "ABB5CA",
             ),
             dark(),
@@ -89,14 +89,46 @@ class PaletteTest {
      * for today's number: Android has one colour for both
      */
     @Test
-    fun theButtonsOfAndroidsWindowsAreReadableInTheLight() {
-        val look = items("MspTheme")
-        val list = theme(look, "android:alertDialogTheme")
-        val white = colour(list.getValue("android:colorBackgroundFloating"), light())
-        for (words in listOf("android:textColorPrimary", "android:textColorSecondary", "android:textColorAlertDialogListItem")) {
-            assertReadable("a choice list: $words", colour(list.getValue(words), light()), white)
+    fun theButtonsOfAndroidsWindowsAreReadableInTheLight() = buttonsAreReadable("MspTheme", light())
+
+    /** In the dark the main colour is a purple for white words on it: as a word it is 3:1 on a window */
+    @Test
+    fun theButtonsOfAndroidsWindowsAreReadableInTheDark() {
+        buttonsAreReadable("MspDarkLook", dark())
+        assertReadable("white on a chosen day", dark().getValue("mspOnCoral"), dark().getValue("mspCoral"))
+        val errorScreen = File("src/main/res/layout/msp_error.xml").readText()
+        for (button in errorScreen.split("<com.google.android.material.button.MaterialButton").drop(1).filter { it.contains("Button.TextButton") }) {
+            assertTrue("a button of the error screen without a ground", button.contains("android:textColor=\"?attr/mspBarTint\""))
         }
-        for ((window, ground) in mapOf(
+        assertReadable("the error screen's words", dark().getValue("mspBarTint"), dark().getValue("mspPage"))
+    }
+
+    /** "Delete" is red in both looks, on the ground of a question */
+    @Test
+    fun aQuestionsVerbIsRedInBothLooks() {
+        assertTrue(File("src/main/kotlin/com/myspeedpuzzling/app/QuestionButton.kt").readText().contains("R.attr.mspDanger"))
+        assertReadable("light", light().getValue("mspDanger"), light().getValue("mspPage"))
+        assertReadable("dark", dark().getValue("mspDanger"), dark().getValue("mspBarLift"))
+    }
+
+    /** The list behind ⋯: what deletes is red, the tick of a chosen line is a sign without a ground, "New" at its end a word */
+    @Test
+    fun aListBehindTheThreeDotsFollowsTheLook() {
+        val code = File("src/main/kotlin/com/myspeedpuzzling/app/ActionListComponent.kt").readText()
+        assertTrue("the line that deletes", code.substringAfter("if (line.danger)").substringBefore("}").contains("R.attr.mspDanger"))
+        assertTrue("the tick", code.substringAfter("if (line.chosen)").substringBefore("}").contains("R.attr.mspBarTint"))
+        val sheet = dark().getValue("mspBarLift")
+        for (words in listOf("mspDanger", "mspBarTint", "mspCoralWords")) assertReadable(words, dark().getValue(words), sheet)
+    }
+
+    private fun buttonsAreReadable(style: String, palette: Map<String, String>) {
+        val look = items(style)
+        val list = theme(look, "android:alertDialogTheme")
+        val ground = colour(list.getValue("android:colorBackgroundFloating"), palette)
+        for (words in listOf("android:textColorPrimary", "android:textColorSecondary", "android:textColorAlertDialogListItem")) {
+            assertReadable("a choice list: $words", colour(list.getValue(words), palette), ground)
+        }
+        for ((window, its) in mapOf(
             "android:alertDialogTheme" to "android:colorBackgroundFloating",
             "android:datePickerDialogTheme" to "android:colorBackground",
             "android:timePickerDialogTheme" to "android:colorBackground",
@@ -104,7 +136,7 @@ class PaletteTest {
             val own = theme(look, window)
             assertEquals("$window: what is chosen", "?attr/mspCoral", own["android:colorAccent"])
             val button = theme(own, "android:buttonBarButtonStyle")
-            assertReadable("$window: its buttons", colour(button.getValue("android:textColor"), light()), colour(own.getValue(ground), light()))
+            assertReadable("$window: its buttons", colour(button.getValue("android:textColor"), palette), colour(own.getValue(its), palette))
         }
     }
 

@@ -9,8 +9,8 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
-use SpeedPuzzling\Web\Query\GetOwnPaidRegistration;
 use SpeedPuzzling\Web\Query\GetRefusedParticipantLinks;
+use SpeedPuzzling\Web\Query\GetRoundsUnderAnotherName;
 use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
@@ -27,7 +27,7 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *
  * Checked in this order, everything before the first change (the rolled-back-handler rule):
  * removed / another event's participant → not_available; linked to this player → already_yours; a refused pair or the
- * player's 3 refusals here → ask_organiser; the player's own paid registration would go without their yes →
+ * player's 3 refusals here → ask_organiser; other rounds would be given back than the page said → rounds_changed; the player's own paid registration would go without their yes →
  * release_not_confirmed; linked to another player → a dispute request; policy `open` → the player's other rows let go of
  * (CompetitionSelfJoin's rules) and linked (`claim`); policy `approval`, or a row registered without an account → a request (released at approval, R1).
  */
@@ -40,15 +40,20 @@ readonly final class ParticipantClaims
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
         private GuestRegistrationRepository $guestRegistrationRepository,
-        private GetOwnPaidRegistration $getOwnPaidRegistration,
+        private GetRoundsUnderAnotherName $getRoundsUnderAnotherName,
+        private RoundsGoingAlong $roundsGoingAlong,
     ) {
     }
 
+    /**
+     * @param null|list<string> $toldRoundIds the rounds the page said they give back, null = it said nothing of them
+     */
     public function claim(
         Competition $competition,
         Player $player,
         CompetitionParticipant $participant,
         bool $releasesOwnRegistration,
+        null|array $toldRoundIds = null,
     ): ClaimOutcome {
         if ($participant->competition->id->equals($competition->id) === false || $participant->isDeleted()) {
             return ClaimOutcome::NotAvailable;
@@ -65,7 +70,13 @@ readonly final class ParticipantClaims
             return ClaimOutcome::AskOrganiser;
         }
 
-        if ($releasesOwnRegistration === false && $this->getOwnPaidRegistration->isHeldBy($player->id->toString(), $competitionId, $participant->id->toString())) {
+        $rounds = $this->getRoundsUnderAnotherName->ofPlayer($competitionId, $player->id->toString());
+
+        if ($rounds->isWhatWasTold($toldRoundIds) === false) {
+            return ClaimOutcome::RoundsChanged;
+        }
+
+        if ($releasesOwnRegistration === false && $this->roundsGoingAlong->leavesAPaymentBehind($competitionId, $player->id->toString(), $participant->id->toString(), $rounds)) {
             return ClaimOutcome::ReleaseNotConfirmed;
         }
 

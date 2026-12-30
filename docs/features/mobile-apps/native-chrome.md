@@ -284,7 +284,7 @@ minimum version compares `app.version` only; the minimum build compares the buil
     fields and keep drawing the number alone. JVM / XCTest: `NavBadgesTest`, `NavBadgesTests`.
   - Look: 1-9, then 9+; 0 = no badge. **Brand coral #FE696A with a bold white number** (Jan 2026-12-03, chosen over
     the darker #C22B2F): the contrast is 2.8:1, below WCAG AA for small text - accepted for the brand look; the count is
-    also in the spoken label. No outline. iOS 26+: the system badge (`UIBarButtonItem.badge`, drawn by Liquid Glass,
+    also in the spoken label. No outline. In the dark #D23C40, 4.7:1. iOS 26+: the system badge (`UIBarButtonItem.badge`, drawn by Liquid Glass,
     12 pt bold); iOS 17-18: a custom view with a coral capsule (`BadgedBarButton`, not seen - no 17/18 runtime).
     Android: Material `BadgeDrawable` (`MspBadgeText`, bold) on the action's view, attached only once that view exists
     and every attach / detach in order on the toolbar's queue (`ToolbarBadge`), released before the actions are
@@ -947,7 +947,8 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
 - **Colours**: idle #4B566B (the site's $gray-700, 7.4:1 on white), selected glyph #E5484D (3.2:1 on the iOS lozenge
   and the Android tile - graphics ≥ 3:1; brand coral would be 2.3:1), Android selected label #2B3445 on the tile
   #FFE1E1 (10.2:1), hairline #E3E9EF. **iOS selected label #C22B2F** (4.6:1 on the lozenge, AA for its 10 pt text -
-  Jan 2026-12-03: darker than the icon, which stays #E5484D); with Increase Contrast the icon takes #C22B2F too.
+  Jan 2026-12-03: darker than the icon, which stays #E5484D); with Increase Contrast the icon takes #C22B2F too. In the dark
+  all of it is purple: [dark-mode.md](dark-mode.md#the-main-colour-is-purple-in-the-dark).
 - **iOS** (`TabBar.swift`, `MspTabBarController.tabs` override in `AddFlow.swift`, `ProfileTabAvatar` in `TopBar.swift`):
   the system UITabBar - Liquid Glass on iOS 26+, the classic bar on 17.4-18. **Every icon ends on one line** (Jan
   2026-12-03: one icon → label gap on all five tabs, 4 pt): the bar centres each image, so each image ends exactly at
@@ -1284,8 +1285,8 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
 - **The verb on Android's questions** (from 1.4.0) - `QuestionButton.kt`, bridge component `question-button`, event `asks`
   {question, button}: a question of the page has its verb on the button ("Remove") instead of "OK", from the same attributes as
   on the iPhone. The page stands still while the box is open, so `assets/question.js` sends the word first: on the tap, or in
-  `ask()`. It counts only for the same question within 3 s, else the button says OK. Colours as on the website: the verb in the
-  darker coral for words (`mspCoralWords`, 5.1:1), Cancel in the quiet grey. Hotwire's dialog had both in the brand's coral, 2.8:1.
+  `ask()`. It counts only for the same question within 3 s, else the button says OK. Colours as on the website: the verb in
+  red in both looks (`mspDanger`, 5.1:1 and more), Cancel in the quiet grey. Hotwire's dialog had both in the brand's coral, 2.8:1.
 - **Sheets (R1-5b)** - `MspWebViewController`: a presented sheet shows the grabber where it can be swiped away (not
   when `modal_dismiss_gesture_enabled` is false). Half height for the menu sheet (and the Community scope sheet) needs only `modal_style: medium` in
   the path configuration: Hotwire 1.3.1 applies `[.medium(), .large()]` itself.

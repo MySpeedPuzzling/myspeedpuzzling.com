@@ -771,6 +771,54 @@ readonly final class RoundRegistrations
     }
 
     /**
+     * The places in rounds that have begun go along when somebody takes over another name (RoundsGoingAlong), and with each
+     * what is noted of it: that they asked for it, that they are here, and the payment that pays for it. Called before the
+     * entries change hands.
+     *
+     * @param list<string> $roundIds
+     */
+    public function movePlacesOfBegunRounds(CompetitionParticipant $from, CompetitionParticipant $to, array $roundIds): void
+    {
+        if ($from->competition->takesRegistrationsByRound() === false) {
+            return;
+        }
+
+        $theirs = $this->getRoundRegistrations->ofParticipant($from->competition->id->toString(), $from->id->toString());
+        $old = $this->registrationsOf($from);
+        $new = $this->registrationsOf($to);
+        $payments = [];
+
+        foreach ($roundIds as $roundId) {
+            $round = $this->round($roundId);
+            $noted = $old->find($roundId);
+            $payment = ($theirs->rounds[$roundId] ?? null)?->payment;
+
+            if ($noted !== null) {
+                $new->of($round)->takeOver($noted);
+            }
+
+            if ($payment === null) {
+                continue;
+            }
+
+            $payments[] = $payment;
+
+            if ($new->of($round)->paidAt === null) {
+                $new->of($round)->pay($payment->paidAt);
+            } else {
+                // Paid for on both rows: two payments
+                $new->payWithoutRound($payment->paidAt);
+            }
+        }
+
+        $old->takePaymentsBack($payments);
+
+        if ($to->registrationStatus === RegistrationStatus::Waitlisted) {
+            $to->promoteFromWaitlist();
+        }
+    }
+
+    /**
      * Their own registration ends and they said yes to losing what they paid with it. The organiser's record says "Paid on …,
      * before the registration was cancelled" (CompetitionParticipant::$paidAt).
      */

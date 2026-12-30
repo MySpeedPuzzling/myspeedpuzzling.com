@@ -6,7 +6,8 @@ namespace SpeedPuzzling\Web\Results;
 
 /**
  * Something the organiser should know about an applied group of participants sheet changes - never a refusal:
- * `team_result_line_up_changed`, `same_name_as_existing`, `team_name_shared`, `team_size_off`, `waitlisted_member`.
+ * `team_result_line_up_changed`, `same_name_as_existing`, `team_name_shared`, `team_size_off`, `waitlisted_member`,
+ * `waiting_gets_place`, `place_not_moved_back`.
  * Translated by the controller as `participants_sheet_server.warning.<code>` with `parameters` (a null parameter is a
  * pair/team without a name).
  */
@@ -19,6 +20,8 @@ readonly final class SheetWarning
     public const string WAITLISTED_MEMBER = 'waitlisted_member';
     // People choose their rounds: being put into one gives the place
     public const string WAITING_GETS_PLACE = 'waiting_gets_place';
+    // An approval taken back without what the server kept of it: the link is, a place that went along with it is not
+    public const string PLACE_NOT_MOVED_BACK = 'place_not_moved_back';
 
     /**
      * @param array<string, null|string|int> $parameters

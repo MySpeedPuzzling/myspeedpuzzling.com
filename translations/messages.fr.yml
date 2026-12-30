@@ -235,6 +235,22 @@ sending:
     connect_link: "Reliez-le à votre profil"
     league_night: "Cette soirée compte dans %league% selon les règles de la ligue."
     league_table: "Voir le classement de la ligue"
+    own:
+      title: "Vos temps officiels"
+      card: "{1}1 de vos temps n'est pas encore sur votre profil.|[0,Inf[%count% de vos temps ne sont pas encore sur votre profil."
+      card_action: "Voir vos temps"
+      line_time: "Votre temps officiel :"
+      line_result: "Votre résultat officiel :"
+      line_several: "Vos temps officiels :"
+      not_listed: "Les temps déjà présents sur votre profil et associés à leur manche ne figurent pas ici."
+      maybe_same: "Vous avez déjà %time% sur ce puzzle pendant les jours de cet événement. S'il s'agit du même résultat, associez-le."
+      maybe_same_untimed: "Vous avez déjà un résultat sans temps sur ce puzzle pendant les jours de cet événement. S'il s'agit du même résultat, associez-le."
+      link: "Associer"
+      all_added: "Tous vos temps sont sur votre profil"
+      none: "Aucun temps officiel de vous ici pour l'instant"
+      none_text: "Ils s'affichent ici une fois les résultats publiés et votre profil relié à votre nom."
+      event_page: "Ouvrir la page de l'événement"
+      with: "avec %names%"
   challenge:
     nav_label: "Classement"
     overall: "Manche entière"
@@ -6404,16 +6420,47 @@ registration_question:
         nobody: "Personne : ses manches n'existent plus"
         answers: "{1}1 réponse|[0,Inf[%count% réponses"
         no_answers: "Aucune réponse"
+        preview: "Voir le formulaire comme les participants"
         see_answers: "Voir les réponses"
         move_up: "Monter"
         move_down: "Descendre"
         needs_date: "Votre événement n'a pas encore de date. Nous poserons vos questions dès qu'il en aura une, car nous supprimons les réponses 60 jours après l'événement."
         until: "Les réponses peuvent être modifiées jusqu'au"
-        until_empty: "Le jour du début de l'événement"
         until_help: "Vide : jusqu'au début de l'événement."
         aside: "Plus posées"
         aside_help: "Les réponses données restent dans le tableau des participants."
         ask_again: "La poser à nouveau"
+    start:
+        title: "Que voulez-vous demander ?"
+        help: "Une idée remplit la question pour vous. Vous pouvez tout changer avant d'enregistrer."
+        own: "Une question avec vos propres mots"
+        own_help: "Commencer avec un formulaire vide"
+        more: "Autres idées"
+    preview:
+        help: "Voici comment les participants voient vos questions en s'inscrivant. Rien de ce que vous écrivez ici n'est envoyé."
+        nothing: "Aucune question n'est posée pour l'instant."
+        back: "Retour à vos questions"
+    idea:
+        team_or_partner:
+            label: "Nom de votre équipe ou partenaire"
+            help: "Pour savoir qui joue ensemble."
+            use: "Pour former les duos et les équipes"
+        comment:
+            label: "Un commentaire pour les organisateurs"
+            use: "De la place pour tout ce qu'on veut vous dire"
+        usual_time:
+            label: "Votre temps habituel pour 500 pièces"
+            help: "Une estimation suffit, par exemple 1 heure 30 minutes."
+            use: "Pour les groupes de départ"
+        name_on_certificate:
+            label: "Nom sur le diplôme ou le badge"
+            use: "S'il diffère du nom sur le site"
+        sit_near:
+            label: "À côté de qui aimeriez-vous être ?"
+            use: "Pour le plan de table"
+        heard_about:
+            label: "Comment nous avez-vous connus ?"
+            use: "Pour savoir où annoncer le prochain événement"
     delete:
         question: "Supprimer « %question% » ?"
         with_answers: "{1}Sa réponse est supprimée aussi. C'est irréversible.|[0,Inf[Ses %count% réponses sont supprimées aussi. C'est irréversible."
@@ -10136,6 +10183,7 @@ participants_sheet_server:
     team_size_off: "%team% compte %count% personne - %round% en attend %expected% par duo/équipe.|%team% compte %count% personnes - %round% en attend %expected% par duo/équipe."
     waitlisted_member: "%name% est en liste d'attente - placé(e) dans %round% pour le moment où une place se libérera."
     waiting_gets_place: "%name% attendait une place et en a maintenant une dans %round%. Aucun e-mail n'est envoyé."
+    place_not_moved_back: "Le lien est annulé. Une place passée avec lui reste où elle est : déplacez-la à la main."
   invalid:
     not_a_list: "Ces modifications n'ont pas pu être lues - rechargez la page et refaites-les."
     too_many_groups: "Trop de modifications à la fois - faites-les en plusieurs petites étapes."
@@ -19780,6 +19828,7 @@ participant_claim_link:
         other_paid: "Votre inscription payée sous le nom %other% sera libérée."
         release_paid_confirm: "Oui, libérer mon inscription payée dès que l'organisateur confirme que ce nom est le mien"
         switch: "Passer à %name%"
+        stay: "Rester %name%"
     flash:
         linked: "Relié – ce nom de la liste des participants, c'est désormais vous."
         already_yours: "Vous êtes déjà relié à ce nom."
@@ -19835,7 +19884,16 @@ participant_linking:
         approved: "approuvé"
         join_link: "lien d'inscription"
         join_invite: "a accepté une demande d'équipe"
+    rounds:
+        gives_back: "{1}Vous rendez votre manche à venir : %rounds%.|]1,Inf[Vous rendez vos manches à venir : %rounds%."
+        gives_back_once_confirmed: "{1}Dès que l'organisateur confirme, vous rendez votre manche à venir : %rounds%.|]1,Inf[Dès que l'organisateur confirme, vous rendez vos manches à venir : %rounds%."
+        others_keep_theirs: "Les personnes qui jouent avec vous gardent leur place."
+        choose_again: "Vous pouvez à nouveau choisir des manches sous le nouveau nom tant que l'inscription est ouverte."
+        choose_again_if_free: "Vous pouvez à nouveau choisir des manches sous le nouveau nom tant que l'inscription est ouverte et qu'il reste une place."
+        only_the_organiser: "{1}Vous ne pouvez pas choisir cette manche à nouveau vous-même, seul l'organisateur peut vous y remettre.|]1,Inf[Vous ne pouvez pas choisir ces manches à nouveau vous-même, seul l'organisateur peut vous y remettre."
+        referee_enters: "{1}%rounds% est en cours : si vous changez maintenant, l'arbitre saisit votre temps.|]1,Inf[%rounds% sont en cours : si vous changez maintenant, l'arbitre saisit vos temps."
     flash:
+        rounds_changed: "Vos manches ont changé depuis l'ouverture de la page. Vérifiez ce que vous rendez, puis confirmez à nouveau."
         requested: "Envoyé – l'organisateur va le confirmer."
         dispute_sent: "Ce nom est relié à un autre profil. Nous avons demandé à l'organisateur de vérifier."
         ask_organiser: "Demandez à l'organisateur de vous relier."

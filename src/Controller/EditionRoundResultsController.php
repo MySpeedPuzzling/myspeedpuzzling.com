@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Exceptions\DraftNotVisible;
+use SpeedPuzzling\Web\Query\EventIsOnline;
 use SpeedPuzzling\Web\Results\DraftState;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
@@ -48,6 +49,8 @@ final class EditionRoundResultsController extends AbstractController
 
         return $this->render('round_results.html.twig', [
             'page' => $page,
+            // Both flags are loaded: isHiddenAsDraft() read the series
+            'online_event' => EventIsOnline::of($competition),
             'draft_state' => $competition->isHiddenAsDraft()
                 ? new DraftState(
                     kind: DraftState::KIND_COMPETITION,

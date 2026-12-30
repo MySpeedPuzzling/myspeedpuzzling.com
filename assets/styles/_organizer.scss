@@ -411,6 +411,15 @@ $mng-under: rgba(33, 37, 41, .14) !default;
     }
 }
 
+// Several quiet links that wrap on a phone: each line starts there
+.mng-card-foot--links {
+    column-gap: 1.125rem;
+
+    > .mng-quiet {
+        margin-left: -.625rem;
+    }
+}
+
 .mng-push {
     margin-left: auto;
 }
@@ -3985,7 +3994,8 @@ html:has(.has-bar) {
         }
     }
 
-    > form {
+    > form,
+    > div {
         max-width: 22rem;
         padding: .75rem;
         color: $mng-ink;

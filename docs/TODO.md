@@ -3123,7 +3123,8 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 - [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
 - [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
 - [x] The organiser's settings: add, change, order, put aside, delete a short or longer text question; the last day for changes
-- [ ] The organiser's settings: a list of ready-made questions to start from, and "See the form as people see it"
+- [x] The organiser's settings: a list of ready-made questions to start from, and "See the form as people see it"
+- [ ] More ready-made questions with their kinds: T-shirt size, first competition, lunch, how many people come to watch, helping, a parking place, photos; "Name of your team or partner" becomes "Pair or team"
 - [ ] The organiser's settings: choices, numbers, people, "Pair or team"
 - [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
 - [x] The organiser corrects an answer in the sheet
@@ -3165,6 +3166,12 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 ## Official round results (`docs/features/competitions-management/official-results.md`)
 
+- [ ] Your official times: add several solo times at once (step 2), pairs and teams after a count (step 3), the card on a league's
+  public page across its events (step 4)
+- [ ] After 28 February 2027: "Your official times" (card, list, landing, the line at the top of a round's page) at online events too: the
+  online checks of `OwnOfficialTimes` and `online_event` of the two round results controllers go
+- [ ] After 28 February 2027: "Hidden for now" in the place of "Add to my profile" on the rounds of online events too: `is_online` in
+  `OfficialEntryProfileStates::timesInRounds()` goes, with its case in `HiddenResultOnOfficialResultsTest`
 - [ ] Unfinished (pieces placed) and did-not-start results onto players' profiles - after phase 1b of
       `unfinished-results-plan.md` (today only finished results are offered as "Add to my profile").
 - [ ] Rounds with several puzzles: one total result per entry today - a result per puzzle when organisers ask.
@@ -4264,6 +4271,9 @@ See `docs/features/event-results-import/results-import-page.md` "As built: PR 4"
 
 ## Participant linking (`docs/features/competitions-management/participant-linking.md`)
 
+- [ ] After 28 February 2027: at online events too the place in a begun round goes along to the new name, and the pages say what is given back
+      (`EventIsOnline` in `GetRoundsUnderAnotherName`), and the claim link gets its way out, "Stay …" (`isOnline` of `ParticipantClaimPage`)
+- [ ] "Not on the list?" on "Change name" makes a row of their own: a begun round stays with the old name there, and nothing is said about it
 - [ ] An organiser removes a person from the sheet while a time they sent waits for the judge (time proposals): neither the
       sheet nor the judge's page says that a time was waiting. "Restore" brings the person and the time back - say it at the
       removal.

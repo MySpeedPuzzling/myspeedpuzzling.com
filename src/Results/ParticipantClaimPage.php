@@ -29,6 +29,8 @@ readonly final class ParticipantClaimPage
         public bool $publiclyVisible,
         public null|string $viewerOtherName,
         public bool $viewerOtherPaid,
+        // Its page stays as it was until after 28 February 2027 (docs/TODO.md)
+        public bool $isOnline = false,
     ) {
     }
 

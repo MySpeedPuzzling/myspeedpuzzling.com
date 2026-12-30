@@ -352,6 +352,27 @@ final class ParticipantLinks implements ResetInterface
         ));
     }
 
+    /**
+     * The organiser took back their yes and the row is as it was before it (ApprovalUndo): only the log is written, as a
+     * step of its own. Nobody hears of it - the request waits for the organiser again
+     */
+    public function wentBack(CompetitionParticipant $participant, null|Player $was, null|Player $by, DateTimeImmutable $now): void
+    {
+        $is = $participant->player;
+
+        if ($was === $is) {
+            return;
+        }
+
+        if ($was !== null) {
+            $this->log($participant, $was, ParticipantLinkAction::Unlinked, null, $by, $now);
+        }
+
+        if ($is !== null) {
+            $this->log($participant, $is, ParticipantLinkAction::Linked, $participant->connectedVia, $by, $now);
+        }
+    }
+
     private function supersede(ParticipantLinkRequest $request, DateTimeImmutable $now): void
     {
         $request->supersede($now);

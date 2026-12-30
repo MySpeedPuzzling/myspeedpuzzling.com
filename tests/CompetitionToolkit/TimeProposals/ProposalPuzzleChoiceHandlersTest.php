@@ -149,11 +149,15 @@ final class ProposalPuzzleChoiceHandlersTest extends KernelTestCase
         $proposalId = self::newProposalId();
         self::propose(self::ANNA_FINAL, proposalId: $proposalId);
         // A claim from a name, a minute ago - after the round's start (a late link that is no proof)
-        self::link(OfficialResultsFixture::PARTICIPANT_ANNA, PlayerFixture::PLAYER_ADMIN, TestClock::now()->modify('-1 minute'));
+        self::link(OfficialResultsFixture::PARTICIPANT_ANNA, PlayerFixture::PLAYER_WITH_FAVORITES, TestClock::now()->modify('-1 minute'));
         self::db()->executeStatement("UPDATE competition_participant SET connected_via = 'claim' WHERE id = :id", ['id' => OfficialResultsFixture::PARTICIPANT_ANNA]);
 
-        self::assertSame('linked_after_start', self::choose($proposalId, [['position' => 3, 'label' => 'C']])->reason);
+        self::assertSame('linked_after_start', self::choose($proposalId, [['position' => 3, 'label' => 'C']], PlayerFixture::PLAYER_WITH_FAVORITES)->reason);
         self::assertNull(self::proposalRow($proposalId)['puzzle_choice']);
+
+        // Whoever sent the time before the late link has shown whose place it is (RoundsGoingAlong)
+        self::link(OfficialResultsFixture::PARTICIPANT_ANNA, PlayerFixture::PLAYER_ADMIN, TestClock::now()->modify('-1 minute'));
+        self::assertSame(TimeProposalAnswer::CHOSEN, self::choose($proposalId, [['position' => 3, 'label' => 'C']])->status);
     }
 
     public function testADecidedProposalKeepsItsChoice(): void

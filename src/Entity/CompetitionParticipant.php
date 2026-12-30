@@ -340,6 +340,54 @@ class CompetitionParticipant
         return $this->ownRegistrationAnswers->findFirst(static fn (int $key, CompetitionRegistrationAnswer $answer): bool => $answer->question->id->equals($question->id));
     }
 
+    /**
+     * As the row was before the organiser's yes that they take back (ApprovalUndo). What the person answered at their
+     * registration is moved apart from it (giveAnswersBackTo())
+     */
+    public function goBackTo(
+        null|Player $player,
+        null|DateTimeImmutable $connectedAt,
+        null|ParticipantLinkMethod $connectedVia,
+        null|DateTimeImmutable $onlineLinkConfirmedAt,
+        null|DateTimeImmutable $privacyTickedAt,
+        null|DateTimeImmutable $deletedAt,
+        null|RegistrationStatus $registrationStatus,
+        null|DateTimeImmutable $registeredAt,
+        null|DateTimeImmutable $paidAt,
+        null|DateTimeImmutable $checkedInAt,
+    ): void {
+        $this->player = $player;
+        $this->connectedAt = $connectedAt;
+        $this->connectedVia = $connectedVia;
+        $this->onlineLinkConfirmedAt = $onlineLinkConfirmedAt;
+        $this->privacyTickedAt = $privacyTickedAt;
+        $this->deletedAt = $deletedAt;
+        $this->registrationStatus = $registrationStatus;
+        $this->registeredAt = $registeredAt;
+        $this->paidAt = $paidAt;
+        $this->checkedInAt = $checkedInAt;
+    }
+
+    /**
+     * What came along from the row with the organiser's yes goes back to it, as it is by now
+     *
+     * @param list<string> $questionIds
+     */
+    public function giveAnswersBackTo(self $row, bool $phone, array $questionIds): void
+    {
+        if ($phone) {
+            $row->phone = $this->phone;
+            $this->phone = null;
+        }
+
+        $answers = $this->ownRegistrationAnswers->filter(static fn (CompetitionRegistrationAnswer $answer): bool => in_array($answer->question->id->toString(), $questionIds, true))->toArray();
+        $row->takeOwnAnswers(array_values($answers));
+
+        foreach ($answers as $answer) {
+            $this->ownRegistrationAnswers->removeElement($answer);
+        }
+    }
+
     public function forgetRegistrationAnswers(): void
     {
         $this->privacyTickedAt = null;

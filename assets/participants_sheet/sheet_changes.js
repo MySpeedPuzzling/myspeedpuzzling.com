@@ -92,7 +92,7 @@ export function wireChange(change) {
 }
 
 export function wireGroups(groups) {
-    return groups.map((group) => ({ id: group.id, changes: group.changes.map(wireChange) }));
+    return groups.map((group) => ({ id: group.id, changes: group.changes.map(wireChange), ...(group.undoes ? { undoes: group.undoes } : {}) }));
 }
 
 /** A field's value cleaned like the server cleans it (what the server stores and later compares `from` with). */
@@ -720,7 +720,7 @@ export function invertGroups(groups, model, newId = newClientId) {
         const changes = [...recreated, ...parts.reverse().flat()];
 
         if (changes.length > 0) {
-            inverse.unshift({ id: newId(), inverseOf: group.id, changes });
+            inverse.unshift({ id: newId(), inverseOf: group.id, changes, ...(group.alone ? { alone: true } : {}) });
         }
     }
 
@@ -987,9 +987,12 @@ export function linkProfile(model, personId, player, options = {}) {
     return change.notThem ? { ...action, irreversible: action.groups.length > 0 } : action;
 }
 
+const alone = (group) => ({ ...group, alone: true });
+
 /**
  * Approve a pending link request (participant-linking.md §5.3): the `player` change to the claimant - `from` the
- * row's current player (a dispute) or null. The server lets go of the claimant's other rows first (R1).
+ * row's current player (a dispute) or null. The server lets go of the claimant's other rows first (R1), and keeps what it
+ * wrote for the undo: the group and its undo each go in a change set of their own (sheet_save_queue.js).
  */
 export function approveRequest(model, request, options = {}) {
     const person = model.person(request.participantId);
@@ -1006,7 +1009,9 @@ export function approveRequest(model, request, options = {}) {
         _player: { id: request.playerId, visible: true, name: request.playerName, code: request.playerCode, country: null, avatar: null, profileUrl: null },
     };
 
-    return buildAction(model, [[change]], { label: { key: 'approve' }, ...actionOptions(options) });
+    const action = buildAction(model, [[change]], { label: { key: 'approve' }, ...actionOptions(options) });
+
+    return { ...action, groups: action.groups.map(alone), inverse: action.inverse.map(alone) };
 }
 
 /**

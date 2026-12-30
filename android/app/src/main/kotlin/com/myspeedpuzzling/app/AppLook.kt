@@ -51,6 +51,21 @@ class AppearanceComponent(
     }
 }
 
+/**
+ * Bridge component "appearance-purple": only a name - the dark bars of this version are purple, so the site sends its purple dark look.
+ * Without it the page is coral in the dark, as the bars of 1.4.0 are (PlatformDetector::PURPLE_APPEARANCE_COMPONENT)
+ */
+class PurpleAppearanceCapability(
+    name: String,
+    delegate: BridgeDelegate<HotwireDestination>
+) : BridgeComponent<HotwireDestination>(name, delegate) {
+    override fun onReceive(message: Message) {}
+
+    companion object {
+        const val NAME = "appearance-purple"
+    }
+}
+
 /** A screen with a page of the site: it has a look of its own */
 interface HasPageLook {
     val pageLook: PageLook

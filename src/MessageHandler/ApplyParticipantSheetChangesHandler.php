@@ -23,11 +23,17 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\AppliedParticipantSheetChanges;
 use SpeedPuzzling\Web\Results\SheetChangeOutcome;
 use SpeedPuzzling\Web\Results\SheetGroupOutcome;
+use SpeedPuzzling\Web\Results\SheetWarning;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportApplier;
+use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantImportOperations;
+use SpeedPuzzling\Web\Services\ParticipantsSheet\Plan\SheetPlan;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\SheetChangesPlanner;
+use SpeedPuzzling\Web\Services\ParticipantsSheet\Undo\ApprovalUndo;
+use SpeedPuzzling\Web\Services\ParticipantsSheet\Undo\ApprovalUndoOutcome;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\SheetChangeGroup;
+use SpeedPuzzling\Web\Value\SheetChangeStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
@@ -44,6 +50,9 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * `versionBefore` is the sheet's version under the lock before the plan, `versionAfter` the version after the write -
  * read after an explicit flush, still in the transaction and under the lock, so it is exactly this write's result.
  *
+ * Taking an approved link request back is not planned from the change alone: ApprovalUndo brings back what the approval
+ * wrote, from the receipt of its change set.
+ *
  * The receipt is also the change trail: who sent the change set and its groups as received, kept 90 days with it.
  */
 #[AsMessageHandler]
@@ -57,6 +66,7 @@ readonly final class ApplyParticipantSheetChangesHandler
         private GetParticipantsSheetVersion $getVersion,
         private SheetChangesPlanner $planner,
         private ParticipantImportApplier $applier,
+        private ApprovalUndo $approvalUndo,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
         private OnlinePersonalLinks $onlinePersonalLinks,
@@ -94,7 +104,14 @@ readonly final class ApplyParticipantSheetChangesHandler
 
         // First, before the plan reads the event - under the lock nobody else writes in between
         $versionBefore = $this->getVersion->ofCompetition($competitionId);
-        $plan = $this->planner->plan($competitionId, $message->groups, $versionBefore);
+        $actingPlayer = $message->dryRun ? null : $this->actingPlayer($message->actingPlayerId);
+        // An approval and its undo come alone (sheet_save_queue.js), so what is noted of one is only its own
+        $isAlone = $message->dryRun === false && count($message->groups) === 1;
+        $undo = $isAlone ? $this->approvalUndo->takeBack($competition, $message->groups[0], $actingPlayer, $this->clock->now()) : ApprovalUndoOutcome::NotAnApproval;
+        $isPlanned = $undo === ApprovalUndoOutcome::NotAnApproval || $undo === ApprovalUndoOutcome::NothingKept;
+        $plan = $isPlanned
+            ? $this->planner->plan($competitionId, $message->groups, $versionBefore)
+            : new SheetPlan([self::answerToUndo($message->groups[0], $undo)], new ParticipantImportOperations(), []);
 
         if ($message->dryRun) {
             return new AppliedParticipantSheetChanges(
@@ -106,7 +123,10 @@ readonly final class ApplyParticipantSheetChangesHandler
             );
         }
 
-        $actingPlayer = $this->actingPlayer($message->actingPlayerId);
+        $groups = $undo === ApprovalUndoOutcome::NothingKept ? array_map(self::withPlaceNotMovedBack(...), $plan->groups) : $plan->groups;
+        $approval = $isAlone ? array_first($plan->approvals) : null;
+        $approvalBefore = $approval !== null ? $this->approvalUndo->noteBefore($competition, $approval) : null;
+        $changes = $plan->operations->isEmpty() === false || $undo === ApprovalUndoOutcome::TakenBack;
 
         if ($plan->operations->isEmpty() === false) {
             // The organiser's links (participant-linking.md §4.1)
@@ -124,13 +144,13 @@ readonly final class ApplyParticipantSheetChangesHandler
 
         // Somebody added (or given a spot back) on an event using online timing gets their personal link now - never
         // later as a side effect of a page view (docs/features/online-competitions/README.md §5.4)
-        if ($plan->operations->isEmpty() === false && $this->onlinePersonalLinks->giveMissingIfOnlineTimingIsUsed($competition, $this->clock->now()) > 0) {
+        if ($changes && $this->onlinePersonalLinks->giveMissingIfOnlineTimingIsUsed($competition, $this->clock->now()) > 0) {
             $this->entityManager->flush();
         }
 
         $versionAfter = $this->getVersion->ofCompetition($competitionId);
 
-        if ($plan->operations->isEmpty() === false) {
+        if ($changes) {
             // A name, a flag, a result, somebody added, moved or gone: the open online pages read who is who again (venue.md §2.7)
             $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competitionId, boardToo: true), [new DispatchAfterCurrentBusStamp()]);
         }
@@ -140,8 +160,9 @@ readonly final class ApplyParticipantSheetChangesHandler
             replayed: false,
             versionBefore: $versionBefore,
             versionAfter: $versionAfter,
-            groups: $plan->groups,
+            groups: $groups,
         );
+        $keptApproval = $approvalBefore !== null ? $this->approvalUndo->keep($competition, $approvalBefore) : null;
 
         $this->receiptRepository->save(new ParticipantSheetChangeReceipt(
             id: Uuid::fromString($changesetId),
@@ -151,10 +172,27 @@ readonly final class ApplyParticipantSheetChangesHandler
             versionBefore: $versionBefore,
             versionAfter: $versionAfter,
             actingPlayer: $actingPlayer,
-            changes: array_map(static fn (SheetChangeGroup $group): array => $group->toArray(), $message->groups),
+            // `approval` only of a group that came alone: null = there was none
+            changes: array_map(static fn (SheetChangeGroup $group): array => [...$group->toArray(), ...($isAlone ? ['approval' => $keptApproval] : [])], $message->groups),
         ));
 
         return $applied;
+    }
+
+    private static function answerToUndo(SheetChangeGroup $group, ApprovalUndoOutcome $undo): SheetGroupOutcome
+    {
+        $change = $group->changes[0];
+        $isDone = $undo === ApprovalUndoOutcome::TakenBack;
+        $status = $isDone ? SheetChangeStatus::Applied : SheetChangeStatus::Conflict;
+
+        return new SheetGroupOutcome($group->id, $status, [
+            new SheetChangeOutcome(0, $status, $isDone ? null : 'changed_meanwhile', $isDone ? $change->to : $change->from),
+        ]);
+    }
+
+    private static function withPlaceNotMovedBack(SheetGroupOutcome $group): SheetGroupOutcome
+    {
+        return $group->status === SheetChangeStatus::Applied ? $group->withWarning(new SheetWarning(SheetWarning::PLACE_NOT_MOVED_BACK)) : $group;
     }
 
     /**

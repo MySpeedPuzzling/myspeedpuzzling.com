@@ -1440,13 +1440,13 @@ export class SheetModel {
         return delta;
     }
 
-    /**
-     * A scratch copy of what views show - sheet_changes.js runs groups on it to compute their exact inverse.
-     */
     get questions() {
         return this.current.questions;
     }
 
+    /**
+     * A scratch copy of what views show - sheet_changes.js runs groups on it to compute their exact inverse.
+     */
     scratch() {
         return new Working(this.current);
     }

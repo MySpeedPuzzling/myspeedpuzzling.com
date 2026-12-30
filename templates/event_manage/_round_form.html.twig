@@ -4,7 +4,7 @@
     reveal_confirmation_ticked, timezone.
 #}
 {% set round = round|default(null) %}
-{# Live badge preview (round_badge_preview_controller.js, competition/_round_badge_field.html.twig) #}
+{# Live preview of the round's name with its dot (round_badge_preview_controller.js, competition/_round_badge_field.html.twig) #}
 {% set round_badge_preview = round_badge(form.badgeBackgroundColor.vars.value, schedule_position) %}
 {% form_theme form 'form/fields.html.twig' %}
 {{ form_start(form, {attr: {

@@ -30,7 +30,7 @@
             {% for round in entry.rounds %}
                 <li class="mng-row mng-row--sub" data-refereed-round="{{ round.round.id }}">
                     <div class="mng-row-main">
-                        <div class="mng-row-title"><span class="mng-round-name" style="--round-color: {{ round.round.color }}">{{ round.round.name }}</span></div>
+                        <div class="mng-row-title">{{ include('event_manage/_round_name.html.twig', {round: round.round}, with_context = false) }}</div>
                         <ul class="mng-facts mng-facts--small">
                             {% if round.time %}<li>{{ event_time_parts(round.time).time }}</li>{% endif %}
                             <li>{{ round.entries > 0 ? 'league_manage.night.entered'|trans({'%done%': round.withResult, '%total%': round.entries}) : 'results_desk.overview.nobody'|trans }}</li>

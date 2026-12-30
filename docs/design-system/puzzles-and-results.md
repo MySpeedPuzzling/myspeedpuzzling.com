@@ -74,6 +74,18 @@ side. The name links to the profile. The rating page shows the rating and its hi
 - **Charts** keep the look they have (`PuzzleTimesChart`): you in red with the word "You", first tries blue, repeats light coral, the
   median a dashed line. What all charts have in common: [charts.md](charts.md).
 
+## A round of an event
+
+A dot of the round's colour, then its name in dark words. The colour is never a ground for words
+(`tests/RoundColourGuardTest.php` names every file that paints with it).
+
+- `event_parts/_round_name.html.twig`: the name is a heading (the rounds of an event, its latest results, a round's page).
+- `event_parts/_round_dot.html.twig`: one line among others (a menu, a filter, the people of an event).
+- `event_manage/_round_name.html.twig`: the organisers' pages, the same dot, the name as big as the row or heading it stands in.
+  Only the pages of online events and the Results desk keep a small square until March 2027 (`.mng-round-name`).
+
+Why: [decisions](decisions/puzzles-and-results.md#a-rounds-colour-a-dot-never-a-box-rpl-filters-and-lists-25-december-live-the-name-30-december-being-built).
+
 ## Places to go on to
 
 A brand, a number of pieces: a plain list in columns with thin lines (`_place_links.html.twig`). Never pills: those tell something or filter.

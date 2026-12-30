@@ -236,8 +236,9 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   joined, to the card on Online timing. The event's ⋯ menu (event page, events page) has "Control room" as well; it is
   fetched for one event when opened, so the lists pay nothing - and the rows of "Manage events", drawn with the page, do
   not have it.
-- **A round's name** is `<span class="mng-round-name" style="--round-color: …">`: dark words with a small square of its colour
-  (the filled badge is the public page's). A page about one round starts with `event_manage/_round_head.html.twig`
+- **A round's name** is `event_manage/_round_name.html.twig`: the dot of the event's page and dark words, as big as the row or
+  heading around it (the public page's name is bigger). On the pages of online events and the Results desk the same file
+  prints the small square they had, until March 2027. A page about one round starts with `event_manage/_round_head.html.twig`
   (`competition`, `round_id`, `current`: edit|puzzles|null): its day, name, facts, the way to its other pages and its ⋯ menu.
 - `form_landing(form, {cardId: [fields]})` = the card a refused save lands at; `event_manage/_refused.html.twig` says it on top
   ("This is not saved yet" + "Show me"), on every form of an organiser but those with a single row of fields (the table

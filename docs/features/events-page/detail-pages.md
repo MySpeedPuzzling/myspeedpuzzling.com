@@ -220,7 +220,7 @@ participants                          (the CompetitionParticipants component, un
   block and the event page on empty spans; both become the row.
 - **Date tile**: the round's start day in its own zone (`RoundTimezone`). In person or online is the whole event's, never a
   round's: the page's head says "Online", the place or "In person", the rounds do not repeat it.
-- **Name** as the round badge in its colour (`RoundBadgeColor`, as everywhere a round appears), the category pill
+- **Name** in dark words after a dot of the round's colour (`event_parts/_round_name.html.twig`, `RoundBadgeColor`), the category pill
   (Solo / Pair / Team, `data-round-category`), the time limit, and the **start time in the event's zone with the zone
   named** (`data-round-zone`); online events add the visitor's time in the browser (below).
 - **Status**: *past* (start + time limit before now), *live* (running: "Live" with the dot), *next* (the first round not
@@ -348,7 +348,7 @@ participants                          (the CompetitionParticipants component, un
   the whole site) and `.text-primary` are `$ev-coral-ink` #c9393f
   (5.1:1 on white, 4.6:1 on the coral wash; `$primary` #fe696a is 2.8:1), success / danger / warning texts, pills and
   buttons (the puzzles' "Solved" / "For sale" pills, the registration card) and the participants table get the darker
-  `$ev-go` / `$ev-danger-ink` / ink text. Round badges pick black or white by APCA (`RoundBadgeColor`).
+  `$ev-go` / `$ev-danger-ink` / ink text.
 
 ## Every kind of event
 
@@ -427,7 +427,7 @@ once the round has results.** Leagues are unchanged.
 
 - **One round with results** (event and edition page; `EventPageResultsResolver`, `_round_results_inline.html.twig`):
   the one-row timeline is replaced by a "Results" section (`id="event-results"`, the row's `id="round-<id>"` kept on
-  the round block): the round's badge, category, limit and time; its puzzle card (80 px picture, name, pieces · brand,
+  the round block): the round's name, category, limit and time; its puzzle card (80 px picture, name, pieces · brand,
   no link on either, a small "Puzzle page" link - none while the picture is hidden); the round's links (watch live,
   Analytics studio, Add my time, the organiser's own results ↗) and, for organisers, Results desk · Live entry; then
   **the round results page's own table**: `RoundResultsPageBuilder::forLoadedRound()` (the round page's `build()` now

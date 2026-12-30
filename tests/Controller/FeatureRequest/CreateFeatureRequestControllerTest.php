@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\FeatureRequest;
 
 use PHPUnit\Framework\Attributes\TestWith;
+use SpeedPuzzling\Web\Message\CreateFeatureRequest;
 use SpeedPuzzling\Web\Tests\DataFixtures\FeatureRequestFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 final class CreateFeatureRequestControllerTest extends WebTestCase
 {
@@ -61,6 +64,36 @@ final class CreateFeatureRequestControllerTest extends WebTestCase
         $this->assertResponseRedirects();
         $browser->followRedirect();
         $this->assertResponseIsSuccessful();
+    }
+
+    /**
+     * The list closes the way here after the third one. A page opened before keeps what was written
+     */
+    public function testOverTheMonthlyLimitTheIdeaStays(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $page = $browser->request('GET', '/en/feature-requests/new');
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+
+        try {
+            for ($idea = 1; $idea <= 3; $idea++) {
+                $bus->dispatch(new CreateFeatureRequest(PlayerFixture::PLAYER_WITH_STRIPE, 'Idea ' . $idea, 'Words'));
+            }
+        } catch (HandlerFailedException) {
+            // Some of this month's are in the fixtures
+        }
+
+        $crawler = $browser->submit($page->filter('form[name="feature_request_form"]')->form(), [
+            'feature_request_form[title]' => 'One more',
+            'feature_request_form[description]' => 'Written for a long time.',
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('the limit of 3 feature suggestions this month', $crawler->filter('main [role=alert]')->text());
+        self::assertSame('One more', $crawler->filter('#feature_request_form_title')->attr('value'));
+        self::assertSame('Written for a long time.', $crawler->filter('#feature_request_form_description')->text());
+        self::assertSame('new-request-title', $crawler->filter('#feature_request_form_title')->attr('data-kept-words-refused-at-value'));
     }
 
     /**

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\UsedUpLimits;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
@@ -22,6 +23,8 @@ use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
  */
 final class PartnerRequestControllersTest extends WebTestCase
 {
+    use UsedUpLimits;
+
     private const string SAME_ORIGIN = 'http://localhost';
     private const string RETURN_PATH = '/en/events/partner-finder-open';
 
@@ -47,6 +50,33 @@ final class PartnerRequestControllersTest extends WebTestCase
         $connection = $browser->getContainer()->get(Connection::class);
         self::assertSame(1, $connection->fetchOne('SELECT COUNT(*) FROM partner_request WHERE from_player_id = :id', ['id' => PlayerFixture::PLAYER_ADMIN]));
         self::assertSame(0, $connection->fetchOne('SELECT COUNT(*) FROM partner_request WHERE from_player_id = :id', ['id' => PlayerFixture::PLAYER_PRIVATE]));
+    }
+
+    /**
+     * The row is a frame: a redirect drew it anew, without the note, and the sentence on the page around it was never seen.
+     */
+    public function testOverTheDailyLimitTheNoteStaysInItsRow(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $this->useUp('limiter.partner_request', PlayerFixture::PLAYER_ADMIN);
+        $listing = PartnerFinderFixture::LISTING_REGULAR_PAIR;
+
+        $row = $browser->request('GET', self::RETURN_PATH . '/partners')->filter('turbo-frame#partner-listing-' . $listing);
+        self::assertCount(1, $row->filter('form > #partner-refused-' . $listing));
+
+        $this->send($browser, ['HTTP_TURBO_FRAME' => 'partner-listing-' . $listing]);
+        $this->assertResponseStatusCodeSame(422);
+        $stream = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('action="update" target="partner-refused-' . $listing . '"', $stream);
+        self::assertStringContainsString('role="alert"', $stream);
+        self::assertStringContainsString('try again tomorrow', $stream);
+        self::assertSame([], $this->flashes($browser), 'Said in the row, not once more on the next page');
+
+        // Without scripts there is no frame: the page says it
+        $this->send($browser);
+        $this->assertResponseRedirects(self::RETURN_PATH, 303);
+        self::assertArrayHasKey('warning', $this->flashes($browser));
     }
 
     public function testOnlyTheListingsOwnerSeesTheReplyPage(): void
@@ -156,13 +186,16 @@ final class PartnerRequestControllersTest extends WebTestCase
         self::assertGreaterThan(0, $crawler->filter('form[action*="/partners/request/"][action$="/reply"]')->count());
     }
 
-    private function send(KernelBrowser $browser): void
+    /**
+     * @param array<string, string> $server
+     */
+    private function send(KernelBrowser $browser, array $server = []): void
     {
         $browser->request(
             'POST',
             '/en/partners/listing/' . PartnerFinderFixture::LISTING_REGULAR_PAIR . '/request',
             ['_token' => 'csrf-token', 'kind' => 'pair', 'note' => 'Hello!', 'return' => self::RETURN_PATH],
-            server: ['HTTP_ORIGIN' => self::SAME_ORIGIN],
+            server: ['HTTP_ORIGIN' => self::SAME_ORIGIN, ...$server],
         );
     }
 

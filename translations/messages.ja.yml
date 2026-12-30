@@ -4082,6 +4082,7 @@ badges:
     "success": "パズルが売買・交換リストに追加されました。"
     "title": "売買・交換リストに追加"
   "already_in_list": "このパズルは既に売買・交換リストにあります。"
+  "selling_paused": "販売が一時停止中のため、現在は出品を追加できません。"
   "condition":
     "new": "新品"
     "like_new": "新品同様"

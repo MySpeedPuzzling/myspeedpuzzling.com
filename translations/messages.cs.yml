@@ -4303,6 +4303,7 @@ recap_progress:
     confirm_button: "Odebrat"
     "success": "Puzzle bylo odebráno z tvého seznamu k prodeji/výměně."
   "already_in_list": "Toto puzzle už je ve tvém seznamu k prodeji/výměně."
+  "selling_paused": "Tvůj prodej je pozastavený, takže teď nabídku přidat nejde."
   "not_in_collection": "Nejdřív přidej do sbírky"
   "membership_required":
     "message": "Seznam k prodeji/výměně je dostupný výhradně členům."

@@ -6,7 +6,8 @@
 
 {% block content %}
     <div class="mx-auto" style="max-width: 500px;">
-        {% set locked = not logged_user.profile.activeMembership %}
+        {% set selling_paused = selling_paused|default(false) %}
+        {% set locked = not logged_user.profile.activeMembership and not selling_paused %}
         {% set puzzle_link %}<a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>{% endset %}
         {{ include('_page_head.html.twig', {title: 'sell_swap_list.add.title'|trans, facts: [locked ? puzzle_link : null]}, with_context = false) }}
 
@@ -26,7 +27,12 @@
                     }, with_context = false) }}
                 {% endif %}
 
-                {% if locked %}
+                {% if selling_paused %}
+                    <div class="mb-3">{{ include('sell-swap/_selling_paused.html.twig') }}</div>
+                    <div class="text-center">
+                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-quiet">{{ 'forms.cancel'|trans }}</a>
+                    </div>
+                {% elseif locked %}
                     {{ include('members_only/_glass.html.twig', {feature: 'sell_swap', size: 'tall', bare: true, testid: 'sell-swap-locked'}, with_context = false) }}
                     <div class="text-center">
                         <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-quiet">{{ 'forms.cancel'|trans }}</a>

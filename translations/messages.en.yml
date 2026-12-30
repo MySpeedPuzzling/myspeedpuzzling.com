@@ -4817,6 +4817,7 @@ sell_swap_list:
         confirm_button: "Remove"
         success: "Puzzle was removed from your sell/swap list."
     already_in_list: "This puzzle is already in your sell/swap list."
+    selling_paused: "Your selling is paused, so you can't add an offer right now."
     not_in_collection: "Add to collection first"
     membership_required:
         message: "The sell/swap list is available exclusively to members."

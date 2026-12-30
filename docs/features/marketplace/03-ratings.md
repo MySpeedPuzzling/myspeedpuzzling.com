@@ -150,6 +150,9 @@ A deal that cannot be rated (rated in another tab, more than 30 days ago, not on
 form. When something was sent, it answers 422 and gives the review back as a text to copy (`rating/_refused.html.twig`) - sending
 it again can never work, so no form stays. Opened by its address, the page still leads back with a flash.
 
+A saved rating closes the window and loads the page under it again (`_refresh_in_place_stream.html.twig`): the thanks are read
+there, and the line that asked for the rating is gone. Before, they waited for the next page, whatever that was.
+
 ### Profile Rating Display
 
 On player profile, show:

@@ -4166,6 +4166,7 @@ badges:
     confirm_button: "Eliminar"
     "success": "El puzzle fue eliminado de tu lista de venta/intercambio."
   "already_in_list": "Este puzzle ya está en tu lista de venta/intercambio."
+  "selling_paused": "Tus ventas están en pausa, así que ahora no puedes añadir una oferta."
   "membership_required":
     "message": "La lista de venta/intercambio está disponible exclusivamente para miembros."
   "mark_sold":

@@ -10,17 +10,18 @@
       - shapes (null|html): of other rows than a puzzle's
       - order_key (null|string): where a collection keeps its order, for one whose other rows are fetched (assets/far_rows.js): its
         first rows are not the first ones of another order, nor of an address with a filter
+      - always_said (bool): a board or numbers, the line about last time stands there after a reload too (assets/remembered_lists.js)
 #}
 {%- set remember = remember|default(null) -%}
 {%- set order_key = order_key|default(null) -%}
 {% if remember is not null or order_key is not null %}
-<div class="ls-on opens-later-shapes" {{ html_attr({'data-kept': remember is null ? null : 'msp-filters:' ~ remember.player ~ ':' ~ remember.list, 'data-seen': remember is null ? null : remember.seen|json_encode, 'data-order': order_key}) }}>
+<div class="ls-on opens-later-shapes" {{ html_attr({'data-kept': remember is null ? null : 'msp-filters:' ~ remember.player ~ ':' ~ remember.list, 'data-seen': remember is null ? null : remember.seen|json_encode, 'data-order': order_key, 'data-always-said': always_said|default(false) ? '' : null}) }}>
     {{ include('_loading.html.twig', {shapes: shapes ?? include('puzzle/_rows_waiting.html.twig', with_context = false), again: ''}, with_context = false) }}
 </div>
 <script>
     if (document.readyState === 'loading') {
         ((shapes) => {
-            const { kept, order, seen } = shapes.dataset;
+            const { kept, order, seen, alwaysSaid } = shapes.dataset;
             const list = shapes.closest('[data-controller~="collection-filter"], [data-controller~="remembered-list"]');
             let waits = order !== undefined && location.search !== '';
             let told = false;
@@ -29,12 +30,14 @@
                 const entry = kept === undefined ? null : JSON.parse(localStorage.getItem(kept));
                 // A list the server filters says what its address brought: with a filter in it the rows are right already, but for the private ones
                 const said = JSON.parse(list.querySelector('[data-state]')?.dataset.state ?? '{}').chosen ?? '';
-                waits ||= said === '' ? !!(entry?.chosen || entry?.private) : !!entry?.private && entry.chosen === said;
+                const again = sessionStorage.getItem('msp-last-page') === location.pathname || ['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type);
+                const lacksTheLine = alwaysSaid !== undefined && again && said !== '' && entry?.chosen === said;
+                waits ||= lacksTheLine || (said === '' ? !!(entry?.chosen || entry?.private) : !!entry?.private && entry.chosen === said);
                 // As the scripts decide it: a new visit, the address says nothing, no puzzle was added - and more is kept than an order
                 const now = JSON.parse(seen ?? 'null');
                 const filters = new URLSearchParams(entry?.chosen ?? '');
-                ['sort', 'sortBy', 'category', 'period'].forEach((name) => filters.delete(name));
-                told = location.search === '' && sessionStorage.getItem('msp-last-page') !== location.pathname && !['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type)
+                if (alwaysSaid === undefined) ['sort', 'sortBy', 'category', 'period'].forEach((name) => filters.delete(name));
+                told = lacksTheLine || location.search === '' && (alwaysSaid !== undefined || !again)
                     && (filters.toString() !== '' || !!entry?.private) && now.newest <= entry.seen.newest && now.rows <= entry.seen.rows;
             } catch {}
             if (waits) {

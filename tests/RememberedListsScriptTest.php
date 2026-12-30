@@ -23,7 +23,7 @@ final class RememberedListsScriptTest extends TestCase
     /**
      * @var array{
      *     request: mixed, opened: mixed, off: mixed, address: string, left: int, failed: bool, noAnswer: bool, path: bool, quiet: mixed, showMore: mixed, lateAnswer: mixed,
-     *     everybodys: mixed, database: mixed, cleared: mixed, gone: mixed, switchedOn: mixed, switchedOff: mixed, fullLoad: mixed,
+     *     everybodys: mixed, database: mixed, boards: array<string, mixed>, cleared: mixed, gone: mixed, switchedOn: mixed, switchedOff: mixed, fullLoad: mixed,
      *     room: mixed, pulled: mixed, pulledWithTheAddress: mixed, linkAfterAPull: mixed, fromAnotherPage: mixed, afterAPausePrivate: Look, afterAPauseWithTheAddress: mixed, changed: Look, fullLoadAnswered: Look, reloaded: mixed, reloadedElse: Look, back: Look, linkWithAFilter: Look, added: Look,
      * }
      */
@@ -103,6 +103,48 @@ final class RememberedListsScriptTest extends TestCase
             'lateList' => ['kept' => 'brand=Quillfish', 'sent' => [], 'on' => true],
             'lateAsks' => ['kept' => 'brand=Quillfish', 'sent' => [['toOpen', ['chosen' => 'brand=Quillfish', 'private' => null, 'seen' => ['newest' => '', 'rows' => 0], 'player' => '018d0000-0000-0000-0000-00000000ada1', 'again' => false]]]],
         ], self::$facts['database']);
+    }
+
+    /**
+     * A puzzle's times, the MSP Rating and Insights: filtered they look like the whole
+     */
+    public function testABoardIsToldOfLastTimeAfterAReloadToo(): void
+    {
+        $opens = static fn (string $list, string $chosen): array => [['of' => $list, 'opens' => ['chosen' => $chosen, 'private' => null, 'seen' => ['newest' => '', 'rows' => 0], 'player' => '018d0000-0000-0000-0000-00000000ada1']]];
+        $times = $opens('times', 'first_try=1&country=cz');
+        $address = '?first_try=1&country=cz';
+        $asked = static fn (string $search): array => ['waits' => true, 'again' => [false], 'search' => $search];
+        $asItIs = static fn (string $search): array => ['waits' => false, 'again' => [], 'search' => $search];
+
+        self::assertSame([
+            'anyPuzzle' => [$times, $times],
+            'allPuzzles' => null,
+            'withAFilter' => null,
+            'linkWithTheSame' => null,
+            'pause' => $times,
+            'pauseWithTheAddress' => $times,
+            'pauseWithAnother' => null,
+            'rating' => $opens('rating', 'country=cz'),
+            'ratingSearched' => null,
+            'insights' => $opens('insights', 'period=all&brands%5B0%5D=a'),
+            'reloaded' => $asked($address),
+            'reloadedAnswered' => ['waits' => false, 'again' => [false], 'search' => $address],
+            'pulled' => $asked(''),
+            'pulledWithTheAddress' => $asked($address),
+            'linkWithTheSameLoaded' => $asItIs($address),
+            'reloadedElse' => $asItIs('?unboxed=1'),
+            'visited' => $asItIs($address),
+            'aFewTimes' => $asItIs(''),
+            'otherTab' => $asItIs('') + ['chosen' => 'first_try=1&country=cz', 'path' => '/en/puzzle/*'],
+            'changed' => ['chosen' => 'unboxed=1', 'path' => '/en/puzzle/*'],
+            'room' => [
+                'filters' => 'opens-later opens-told',
+                'reloadWithTheAddress' => 'opens-later opens-told',
+                'pulled' => 'opens-later opens-told',
+                'linkWithTheSame' => '',
+                'linkWithAnother' => '',
+            ],
+        ], self::$facts['boards']);
     }
 
     public function testTheAddressSaysThePublicOnesAlone(): void

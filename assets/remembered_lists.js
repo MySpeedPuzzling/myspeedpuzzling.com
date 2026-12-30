@@ -2,12 +2,14 @@ import { askForRows } from './kept_rows.js';
 import { RememberedFilters, sayWhichPageGoes } from './remembered_filters.js';
 
 /**
- * "Remember my filters" on the lists the server filters (docs/design-system/filters.md): the player's own results, the marketplace and
- * the puzzle database. A visit inside the site hands the server what was kept, in the header Back uses too (kept_rows.js): the first
+ * "Remember my filters" on the lists the server filters (docs/design-system/filters.md): the player's own results, the marketplace, the
+ * puzzle database, a puzzle's times, the MSP Rating and Insights. A visit inside the site hands the server what was kept, in the header Back uses too (kept_rows.js): the first
  * answer is filtered already. Never in the address - some of it is private. The list itself: remembered_list_controller.js.
  *
  * names: every filter an address can hold, also those that are never kept (the search, an event) - then the address is right.
  * playerIn: where the address says whose list it is; else it is for whoever is signed in, and the server is told who that was
+ * alwaysSaid: a board or numbers. Filtered they look like the whole, so the line about last time stands there after a reload too
+ * placeOf: the page as it is known by, where one switch is for many pages
  */
 const LISTS = {
     results: {
@@ -20,7 +22,26 @@ const LISTS = {
     puzzles: {
         names: ['brand', 'search', 'pieces', 'tag', 'artist', 'difficultyTiers', 'sortBy', 'list', 'period'],
     },
+    times: {
+        names: ['first_try', 'unboxed', 'favorites', 'mine', 'country'],
+        alwaysSaid: true,
+        // Every puzzle's page
+        placeOf: (path) => path.replace(/[^/]+$/, '*'),
+    },
+    rating: {
+        names: ['search', 'country', 'onlyFavorites'],
+        alwaysSaid: true,
+    },
+    insights: {
+        names: ['period', 'year', 'from', 'to', 'pieces', 'results', 'brands', 'difficulty', 'events', 'unboxed', 'shelf', 'weekdays', 'personality', 'traits', 'timeOfDay'],
+        alwaysSaid: true,
+    },
 };
+
+export const isAlwaysSaid = (list) => LISTS[list].alwaysSaid === true;
+
+/** What an entry knows its page by */
+export const placeOf = (list, path) => LISTS[list].placeOf?.(path) ?? path;
 
 /** Which of the list's filters an address names */
 export const filtersIn = (list, search) => [...new URLSearchParams(search).keys()].filter((name) => LISTS[list].names.includes(name.split('[')[0]));
@@ -32,6 +53,18 @@ export function withFilters(list, href, chosen) {
     new URLSearchParams(chosen).forEach((value, name) => url.searchParams.append(name, value));
 
     return url.href;
+}
+
+const inOneOrder = (params) => [...params].map(([name, value]) => `${name}=${value}`).sort();
+
+/** The address has the filters that were kept, and no others: a Live component writes the ones that are off too, as "unboxed=0" or "country=" */
+function saysWhatWasKept(list, search, chosen) {
+    const names = filtersIn(list, search);
+    const kept = inOneOrder(new URLSearchParams(chosen));
+    const said = inOneOrder([...new URLSearchParams(search)].filter(([name]) => names.includes(name)))
+        .filter((one) => kept.includes(one) || !/=0?$/.test(one));
+
+    return said.join('&') === kept.join('&');
 }
 
 /** What the server is told of an entry (Value\RememberedFilters) */
@@ -65,13 +98,16 @@ export function installRememberedLists({ navigator }, win = window) {
         for (const [list, { playerIn }] of Object.entries(LISTS)) {
             const player = playerIn ? playerIn(pathname) : viewerOf(win.document);
 
-            if (!player || filtersIn(list, search).length > 0) continue;
+            if (!player) continue;
 
             const entry = new RememberedFilters({ player, list, seen: null, storage: () => win.localStorage }).read();
 
             // Only the page this was kept on: others end with a player's id too, and what is private stays off their requests
-            if (entry?.path === pathname && (entry.chosen !== '' || entry.private)) {
-                askForRows(detail.fetchOptions, JSON.stringify([{ of: list, opens: { ...forTheServer({ list, player }, entry), ...(again ? { again } : {}) } }]));
+            if (entry?.path !== placeOf(list, pathname) || (entry.chosen === '' && !entry.private)) continue;
+
+            // An address with a filter wins. A board brought up to date has the kept ones in it: they are handed over for the line
+            if (filtersIn(list, search).length === 0 || (again && isAlwaysSaid(list) && saysWhatWasKept(list, search, entry.chosen))) {
+                askForRows(detail.fetchOptions, JSON.stringify([{ of: list, opens: { ...forTheServer({ list, player }, entry), ...(again && !isAlwaysSaid(list) ? { again } : {}) } }]));
 
                 return;
             }

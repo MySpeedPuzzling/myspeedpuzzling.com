@@ -3,7 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { session } from '@hotwired/turbo';
 import { QUIET_RENDER } from '../native_page_refresh.js';
 import { RememberedFilters, isLeftHere, isLoadedAgain, isPulled, showRows } from '../remembered_filters.js';
-import { filtersIn, forTheServer, withFilters } from '../remembered_lists.js';
+import { filtersIn, forTheServer, isAlwaysSaid, placeOf, withFilters } from '../remembered_lists.js';
 
 // Not a word from the server: the whole list, as without the switch
 const NO_ANSWER_AFTER = 5000;
@@ -65,6 +65,10 @@ export default class extends Controller {
         return JSON.parse(this.switchTarget.dataset.remembers);
     }
 
+    place() {
+        return placeOf(this.about().list, window.location.pathname);
+    }
+
     remembered() {
         return this.hasSwitchTarget ? new RememberedFilters(this.about()) : null;
     }
@@ -80,7 +84,7 @@ export default class extends Controller {
 
         this.switchTarget.checked = remembered.isOn;
         // The page in another language: the next visit's request knows its address
-        remembered.isAt(window.location.pathname);
+        remembered.isAt(this.place());
 
         if (this.said.opened) {
             this.show();
@@ -91,11 +95,16 @@ export default class extends Controller {
 
         const { search } = window.location;
         const entry = remembered.read();
+        const { list } = this.about();
         const pulled = isPulled();
         const again = pulled || isLoadedAgain() || session.navigator?.currentVisit?.action === 'replace';
 
+        const isAsKept = again && entry !== null && isSame(entry, this.said);
+        // A board loaded again has its filters from the address, but not the line that says so
+        const lacksTheLine = isAsKept && isAlwaysSaid(list) && this.said.chosen !== '';
+
         // The page's own request brought them already (remembered_lists.js)
-        if (again && entry !== null && isSame(entry, this.said)) {
+        if (isAsKept && !lacksTheLine) {
             this.show();
             this.putInAddress();
 
@@ -105,13 +114,13 @@ export default class extends Controller {
         // The address of a page loaded again says all but what is private
         const lacksPrivate = again && Boolean(entry?.private) && this.said.private === null && entry.chosen === this.said.chosen;
 
-        if (!lacksPrivate && remembered.opens({ address: search, names: filtersIn(this.about().list, search), asLeft: isLeftHere() }) === null) {
+        if (!lacksPrivate && !lacksTheLine && remembered.opens({ address: search, names: filtersIn(list, search), asLeft: isLeftHere() }) === null) {
             this.show();
 
             return;
         }
 
-        this.kept = JSON.stringify({ ...forTheServer(this.about(), entry), again: lacksPrivate || pulled });
+        this.kept = JSON.stringify({ ...forTheServer(this.about(), entry), again: !isAlwaysSaid(list) && (lacksPrivate || pulled) });
         this.noAnswer = window.setTimeout(this.onFailed, NO_ANSWER_AFTER);
         this.element.dataset.asks = '';
     }
@@ -150,7 +159,7 @@ export default class extends Controller {
     }
 
     more() {
-        return { path: window.location.pathname, private: this.said.private };
+        return { path: this.place(), private: this.said.private };
     }
 
     putInAddress() {

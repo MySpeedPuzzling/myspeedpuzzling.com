@@ -96,5 +96,9 @@
     {# A tap on a person opens their rating card (MspRatingCardController) #}
     <twig:MspRating:ThisWeek />
 
+    {# Members can have it open the way they left it (docs/design-system/filters.md "Remember my filters") #}
+    {% set remembers = logged_player is not null and logged_player.activeMembership %}
+    {% if remembers %}<div data-controller="remembered-list">{% endif %}
     <twig:MspRatingLadder />
+    {% if remembers %}</div>{% endif %}
 {% endblock %}

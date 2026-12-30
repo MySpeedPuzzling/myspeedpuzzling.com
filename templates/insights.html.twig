@@ -10,7 +10,10 @@
 {% block content %}
     <twig:PlayerHeader player="{{ player }}" tab="insights" />
 
-    {{ component('Insights') }}
+    {# It can open the way they left it (docs/design-system/filters.md "Remember my filters") #}
+    <div data-controller="remembered-list">
+        {{ component('Insights') }}
+    </div>
     {# For the lists in the lazy frames too #}
     {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
 {% endblock %}

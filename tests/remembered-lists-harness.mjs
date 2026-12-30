@@ -215,10 +215,10 @@ facts.added = { ...look(live), kept: kept() };
 
 // The page's own line before the rows, while the browser loads it: do the rows wait, and with room for the line about last time?
 const [, line] = /<script>([\s\S]*?)<\/script>/.exec(readFileSync(new URL('../templates/filters/_remembered_rows.html.twig', import.meta.url), 'utf8'));
-const loads = ({ type = 'navigate', search = '', rows = 40, said = '', left = '/en/faq' } = {}) => {
+const loads = ({ type = 'navigate', search = '', rows = 40, said = '', left = '/en/faq', always = false } = {}) => {
     w.document.body.innerHTML = `<div data-controller="collection-filter"><span data-state="${JSON.stringify(state(said)).replaceAll('"', '&quot;')}"></span><div></div></div>`;
     const shapes = list().lastElementChild;
-    Object.assign(shapes.dataset, { kept: KEY, seen: JSON.stringify(seen(rows)) });
+    Object.assign(shapes.dataset, { kept: KEY, seen: JSON.stringify(seen(rows)), ...(always ? { alwaysSaid: '' } : {}) });
     new Function('document', 'localStorage', 'sessionStorage', 'location', 'performance', 'setTimeout', line)(
         { readyState: 'loading', currentScript: { previousElementSibling: shapes } }, w.localStorage, { getItem: (key) => (key === 'msp-last-page' ? left : null) }, { search, pathname: PATH }, { getEntriesByType: () => [{ type }] }, () => {},
     );
@@ -284,6 +284,79 @@ puzzles = await database('', '?pieces=1000');
 facts.database.lateList = { kept: await answers(puzzles, searched('pieces=1000')), sent: puzzles.sent, on: w.document.querySelector('input').checked };
 puzzles = await database('', '?campaign=x');
 facts.database.lateAsks = { kept: await answers(puzzles, searched('')), sent: puzzles.sent };
+
+// --- Boards and numbers: filtered they look like the whole, so the line about last time comes after a reload too
+const PUZZLE = '/en/puzzle/018d0002-0000-0000-0000-000000000001';
+const OTHER = '/en/puzzle/018d0002-0000-0000-0000-000000000002';
+const asksFor = (address, visit = link) => asks(visit, { url: `https://msp.test${address}` });
+w.localStorage.clear();
+keepFor('times', '/en/puzzle/*', 'first_try=1&country=cz');
+keepFor('rating', '/en/msp-rating', 'country=cz');
+keepFor('insights', '/en/insights', 'period=all&brands%5B0%5D=a');
+w.document.body.innerHTML = signedIn(PLAYER);
+w.history.replaceState(null, '', PUZZLE);
+facts.boards = {
+    anyPuzzle: [asksFor(PUZZLE), asksFor(OTHER)],
+    allPuzzles: asksFor('/en/puzzle'),
+    withAFilter: asksFor(`${OTHER}?unboxed=1`),
+    linkWithTheSame: asksFor(`${OTHER}?country=cz&first_try=1`),
+    pause: asksFor(PUZZLE, { action: 'replace' }),
+    pauseWithTheAddress: asksFor(`${PUZZLE}?country=cz&first_try=1&unboxed=0&mine=&return=x`, { action: 'replace' }),
+    pauseWithAnother: asksFor(`${PUZZLE}?first_try=1`, { action: 'replace' }),
+    rating: asksFor('/en/msp-rating'),
+    ratingSearched: asksFor('/en/msp-rating?search=eva'),
+    insights: asksFor('/en/insights'),
+};
+const board = async (said, { visit = null, type = 'reload', search = '', left = '/en/faq', withSwitch = true } = {}) => {
+    session.navigator.currentVisit = visit;
+    loadedAs = type;
+    w.sessionStorage.setItem('msp-last-page', left);
+    w.history.replaceState(null, '', PUZZLE + search);
+    const about = JSON.stringify({ player: PLAYER, list: 'times', seen: { newest: '', rows: 0 } }).replaceAll('"', '&quot;');
+    const html = (now, on) => `<span data-remembered-list-target="state" data-state="${JSON.stringify(now).replaceAll('"', '&quot;')}"></span>${on ? `<input type="checkbox" data-remembered-list-target="switch" data-remembers="${about}">` : ''}`;
+    w.document.body.innerHTML = `<div data-controller="remembered-list" class="opens-later"><div data-controller="live">${html(said, withSwitch)}</div></div>`;
+    await settle();
+    const times = component();
+    list().firstElementChild.dispatchEvent(new w.CustomEvent('live:connect', { bubbles: true, detail: { component: times } }));
+
+    return {
+        look: () => ({ waits: list().classList.contains('opens-later'), again: times.sent.map(([, { again }]) => again), search: w.location.search }),
+        answers: async (now, on = true) => {
+            times.element.innerHTML = html(now, on);
+            times.says('render:finished');
+            await settle();
+
+            return JSON.parse(w.localStorage.getItem(`msp-filters:${PLAYER}:times`));
+        },
+    };
+};
+const KEPT = 'first_try=1&country=cz';
+let times = await board(state(KEPT), { search: '?first_try=1&country=cz' });
+facts.boards.reloaded = times.look();
+await times.answers(state(KEPT, true));
+facts.boards.reloadedAnswered = times.look();
+facts.boards.pulled = (await board(state(), { type: 'navigate', left: PUZZLE })).look();
+facts.boards.pulledWithTheAddress = (await board(state(KEPT), { type: 'navigate', left: PUZZLE, search: '?first_try=1&country=cz' })).look();
+facts.boards.linkWithTheSameLoaded = (await board(state(KEPT), { type: 'navigate', search: '?first_try=1&country=cz' })).look();
+facts.boards.reloadedElse = (await board(state('unboxed=1'), { search: '?unboxed=1' })).look();
+facts.boards.visited = (await board(state(KEPT, true), { visit: link, type: 'navigate' })).look();
+// A puzzle with a few times has no filters and so no switch; the tab with more has them
+times = await board(state(), { type: 'navigate', withSwitch: false });
+facts.boards.aFewTimes = times.look();
+const { chosen, path } = await times.answers(state());
+facts.boards.otherTab = { ...times.look(), chosen, path };
+facts.boards.changed = (({ chosen, path }) => ({ chosen, path }))(await times.answers(state('unboxed=1')));
+w.sessionStorage.clear();
+
+const boardLoads = (options) => { w.history.replaceState(null, '', PATH); return loads({ always: true, ...options }); };
+keep({ chosen: 'period=month' });
+facts.boards.room = {
+    filters: boardLoads(),
+    reloadWithTheAddress: boardLoads({ type: 'reload', search: '?period=month', said: 'period=month' }),
+    pulled: boardLoads({ left: PATH }),
+    linkWithTheSame: boardLoads({ search: '?period=month', said: 'period=month' }),
+    linkWithAnother: boardLoads({ search: '?period=year', said: 'period=year' }),
+};
 
 // The switch
 keep(null);

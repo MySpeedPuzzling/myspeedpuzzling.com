@@ -2,6 +2,8 @@
     {# The search, then the filters as pills (docs/design-system/filters.md) #}
     {% set isMember = logged_user.profile is not null and logged_user.profile.activeMembership %}
     {% set rating_country = this.activeCountry %}
+    {% set rating_filters = this.filterPills|filter(pill => pill.isOn)|length %}
+    {% set remember = this.remember %}
     {% set rating_sheet %}
         {% if isMember %}
             {% set rating_country_field %}
@@ -21,7 +23,17 @@
                 {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: rating_country is not null ? rating_country.name|country_label : null, field: rating_country_field}, with_context = false) }}
                 {# The same switch as on the Level / AP / Karma boards (one filter, one name on every board) #}
                 {{ include('filters/_part.html.twig', {key: 'favorites', icon: 'fav', label: 'xp.leaderboard.favorites_only'|trans, switch: {id: 'rating-only-favorites', model: 'on(change)|onlyFavorites', on: this.onlyFavorites}}, with_context = false) }}
+                {{ include('filters/_remember.html.twig', {
+                    id: 'rating-remember',
+                    remember: remember,
+                    hint: null,
+                    attributes: {'data-remembered-list-target': 'switch', 'data-action': 'change->remembered-list#remember'},
+                }, with_context = false) }}
             {% endset %}
+            <span hidden data-remembered-list-target="state" data-state="{{ this.rememberedState|json_encode }}"></span>
+            {% if this.asLastTime and rating_filters > 0 and this.entries is not empty %}
+                {{ include('filters/_opened_as_last_time.html.twig', with_context = false) }}
+            {% endif %}
             {{ include('filters/_sheet.html.twig', {
                 id: 'rating-filters',
                 parts: rating_parts,
@@ -50,6 +62,7 @@
         sheet: rating_sheet,
     }, with_context = false) }}
 
+    {{ include('filters/_remembered_rows.html.twig', {remember: remember, shapes: include('times/_rows_waiting.html.twig', with_context = false), always_said: true}, with_context = false) }}
     <div class="ls-list">
     {# Where am I: the viewer's place in the list on screen (its filters), the next milestone and a jump to their row #}
     {% set viewer_position = this.viewerPosition %}
@@ -121,13 +134,15 @@
             {{ include('leaderboards/_window_announcer.html.twig', announcement) }}
         {% endif %}
     {% else %}
+        {% set from_last_time = this.asLastTime ? 'filters.remembered.still_on'|trans({'%count%': rating_filters}) : null %}
         {% set clear_filters = {attributes: {'data-clears-filters': '', 'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}} %}
         {% if this.search|trim != '' or this.onlyFavorites %}
             {{ include('_nothing_found.html.twig', {
                 icon: 'place',
                 fits: 'people',
-                filters: this.filterPills|filter(pill => pill.isOn)|length,
+                filters: rating_filters,
                 query: this.search,
+                note: from_last_time,
                 clear: clear_filters,
                 clear_search: {
                     label: 'filters.clear_search'|trans,
@@ -138,6 +153,7 @@
             {{ include('_nothing_here.html.twig', {
                 icon: 'place',
                 title: 'leaderboards.empty_country'|trans({'%country%': this.activeCountry.name|country_label}),
+                text: from_last_time,
                 button: clear_filters|merge({label: 'puzzle_search.filters.clear_all'|trans}),
             }, with_context = false) }}
         {% else %}

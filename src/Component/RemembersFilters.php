@@ -8,8 +8,8 @@ use SpeedPuzzling\Web\Value\RememberedFilters;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 
 /**
- * "Remember my filters" (docs/design-system/filters.md) on a list everybody can open: the marketplace and the puzzle database, for whoever
- * is signed in. Nothing of it is private and nothing is ever "added", so there is less to it than on one's own results
+ * "Remember my filters" (docs/design-system/filters.md) on a list everybody can open: the marketplace, the puzzle database, a puzzle's
+ * times, the MSP Rating, and on one's Insights, for whoever is signed in. Nothing of it is private and nothing is ever "added", so there is less to it than on one's own results
  * (PlayerSolvedPuzzles). The browser's part: remembered_list_controller.js, remembered_lists.js.
  */
 trait RemembersFilters
@@ -41,6 +41,7 @@ trait RemembersFilters
     /** @return array<string, mixed> as the page's address says them, without what was typed */
     abstract private function filtersToRemember(): array;
 
+    /** A search that changes the filters by coming or going. Where it leaves them alone: false */
     abstract private function isSearched(): bool;
 
     /**

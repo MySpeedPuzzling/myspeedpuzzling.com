@@ -136,6 +136,51 @@ async function phone({ body = 'lists-to-keyboard', touch = true, app = false, ro
 
 const rows = (height, count, start = 0) => Array.from({ length: count }, (_, at) => ({ top: start + at * height, bottom: start + (at + 1) * height }));
 
+/** The picker in the scanner's sheet, the page behind it at 95 */
+async function inSheet() {
+    const the = await phone();
+    const { document, first, scrollTo } = the;
+    scrollTo(95);
+    // The sheet: 84 to 600. Its part that scrolls: 122 to 520, the field at 318, the end of its form 40 px under the part's end
+    const sheet = document.createElement('div');
+    sheet.className = 'multiscan-sheet';
+    const part = document.createElement('div');
+    part.className = 'multiscan-sheet-body';
+    // It grows as soon as it may: its form is longer than it is
+    const grown = () => (sheet.style.maxHeight ? 72 : 0);
+    sheet.getBoundingClientRect = () => ({ top: 84 - grown(), bottom: 600, height: 516 + grown() });
+    const content = document.getElementById('content');
+    content.before(sheet);
+    sheet.append(part);
+    part.append(content);
+    let scrolled = 0;
+    Object.defineProperties(part, {
+        clientHeight: { get: () => 398 + grown() }, offsetHeight: { get: () => 398 + grown() },
+        scrollHeight: { get: () => Math.max(398 + grown(), 438 + (Number.parseFloat(part.style.paddingBottom) || 0)) },
+        scrollTop: { get: () => scrolled, set: (to) => { scrolled = Math.min(to, part.scrollHeight - part.clientHeight); } },
+    });
+    part.getBoundingClientRect = () => ({ top: 122 - grown(), bottom: 520 });
+    const label = document.getElementById('words');
+    const place = (element, top, high) => { element.getBoundingClientRect = () => ({ top: top - scrolled - grown(), bottom: top + high() - scrolled - grown(), left: 0, width: 300, height: high() }); };
+    const list = first.dropdown_content;
+    const card = () => (list.classList.contains('is-low') ? 36 : CARD);
+    const rowsThere = () => [...list.querySelectorAll('.option')];
+    const high = () => Math.min(44 * rowsThere().length + (list.querySelector('.create') ? card() + 5 : 0), Number.parseInt(list.style.maxHeight, 10) || 200);
+    place(label, 294, () => 20);
+    place(first.wrapper, 318, () => FIELD);
+    place(list, 370, high);
+    place(first.dropdown, 370, high);
+    new document.defaultView.MutationObserver(() => {
+        rowsThere().forEach((option, at) => place(option, 370 + 44 * at, () => 44));
+        const add = list.querySelector('.create');
+        if (add) place(add, 370, card);
+    }).observe(list, { childList: true });
+
+    const asBefore = () => assert.deepEqual([scrolled, the.page(), sheet.style.maxHeight, part.style.height, part.style.paddingBottom], [0, 95, '', '', '']);
+
+    return { ...the, sheet, part, list, asBefore };
+}
+
 const scenarios = {
     async 'a list ends inside a row, whatever the height of the rows'() {
         for (const height of [44, 56, 74, 92, 130]) {
@@ -272,6 +317,55 @@ const scenarios = {
             await wait(150);
             keyboard(false);
             assert.deepEqual([first.isOpen, first.control_input.placeholder, page()], [false, '', 0]);
+        }
+    },
+    async 'in the scanner\'s sheet its own part brings the field up, the page behind stays, and all is as before once it is left'() {
+        const { first, tap, type, keyboard, page, height, close, wait, sheet, part, list, asBefore } = await inSheet();
+        await tap(first.control_input);
+        keyboard(true);
+        await type(first, 'garden');
+        const top = first.wrapper.getBoundingClientRect().top;
+        assert.equal(sheet.getBoundingClientRect().top, 12, 'the sheet goes up as in the apps');
+        assert.equal(part.style.height, '470px');
+        assert.equal(part.style.getPropertyPriority('padding-bottom'), 'important', 'a `py-…` of the part would win otherwise');
+        assert.equal(top, 82, 'under the sheet\'s head, its words above it');
+        assert.equal(page(), 95);
+        assert.equal(close(first), null, 'the sheet has an × of its own');
+        assert.ok(top + FIELD + 4 + Number.parseInt(height(first), 10) <= SEEN - 8, 'above the keyboard');
+        assert.ok(Number.parseInt(height(first), 10) >= 44 + 44 / 3, 'a row and a bit of the next');
+        assert.equal(list.classList.contains('is-lowest'), false, '"Add as a new" stays in view');
+        // Again without leaving the field: it goes back to where it was at first
+        first.close(false);
+        await tap(first.control_input);
+        first.setTextboxValue('');
+        first.blur();
+        await wait(150);
+        asBefore();
+    },
+    async 'without an × of its own the list in the sheet closes with the arrow, Escape, a tap beside it and a choice'() {
+        const ways = {
+            arrow: ({ first, tap }) => tap(first.control),
+            Escape: ({ first }) => {
+                const key = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+                Object.defineProperty(key, 'keyCode', { value: 27 });
+                first.control_input.dispatchEvent(key);
+            },
+            beside: ({ part, tap }) => tap(part),
+            choice: ({ first, tap }) => tap(first.dropdown_content.querySelector('.option')),
+        };
+
+        for (const [name, way] of Object.entries(ways)) {
+            const the = await inSheet();
+            await the.tap(the.first.control_input);
+            the.keyboard(true);
+            assert.equal(the.first.isOpen, true, name);
+            await way(the);
+            assert.equal(the.first.isOpen, false, name);
+            assert.equal(the.first.getValue(), name === 'choice' ? 'Garden at Noon' : '', name);
+            the.first.blur();
+            the.keyboard(false);
+            await the.wait(150);
+            the.asBefore();
         }
     },
     async 'a link beside the words makes room for the x while the list is open'() {

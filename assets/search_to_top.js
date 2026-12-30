@@ -14,6 +14,9 @@ export const GAP = 8;
 /** Not worth moving the whole page for */
 export const NEAR = 64;
 
+/** What is seen of the page over the scanner's sheet while somebody types in it, as in the apps (_native-app.scss) */
+const OVER_SHEET = 12;
+
 /** What a keyboard with its bar leaves of the page, a little less than the smallest measured (docs/features/mobile-apps/keyboard.md) */
 const LEFT_BY_KEYBOARD = 0.5;
 
@@ -36,7 +39,8 @@ export function moveUp({ top, contentEnd, head, height }) {
 /** What is fixed at the top of the page */
 export const headHeight = () => pixels('--header-height') + pixels('--compact-bar-height');
 
-const pixels = (name) => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+const pixelsOf = (element, name) => Number.parseFloat(getComputedStyle(element).getPropertyValue(name)) || 0;
+const pixels = (name) => pixelsOf(document.documentElement, name);
 
 /** The page itself scrolls: not a window, a sheet or a box with a scroll of its own */
 function inPage(element) {
@@ -117,6 +121,56 @@ export function bringUp(field, box = field, above = 0) {
     }
 
     return true;
+}
+
+/**
+ * The same in the scanner's sheet, whose own part scrolls: the sheet grows to the top of the screen, as it does in the apps, and the
+ * field stands at the top of that part. The page behind is left alone. Null where there is nothing of the kind.
+ *
+ * @param {function(number): number} above  as in bringUp(), asked with where the part starts then
+ * @returns {null|{at: function(): number, top: number, back: function(boolean): void}}  `at` = where the part stands now, `top` = where it
+ *     starts, `back` gives the sheet its own height again and, asked for it, scrolls to where it was
+ */
+export function bringUpInSheet(box, above = () => 0) {
+    const part = window.matchMedia(PHONE).matches ? box.closest('.multiscan-sheet-body') : null;
+    const sheet = part?.closest('.multiscan-sheet') ?? null;
+
+    if (sheet === null) {
+        return null;
+    }
+
+    const from = part.scrollTop;
+    const { scrollHeight: content, offsetHeight: before } = part;
+    const { top, height } = sheet.getBoundingClientRect();
+    const more = Math.max(0, Math.floor(top - OVER_SHEET));
+    // A browser that takes the keyboard's room from the window would push the sheet's head out of it
+    sheet.style.maxHeight = `min(${Math.ceil(height + more)}px, 100vh - ${OVER_SHEET}px)`;
+    part.style.height = `${before + more}px`;
+
+    const start = part.getBoundingClientRect().top;
+    const to = Math.max(0, from + Math.round(box.getBoundingClientRect().top - above(start) - start - GAP));
+    const missing = to + part.clientHeight - content;
+
+    if (missing > 0) {
+        // Room under the last field. The part's own padding is a `py-…`, and those are `!important`
+        part.style.setProperty('padding-bottom', `${Math.ceil(missing + pixelsOf(part, 'padding-bottom'))}px`, 'important');
+    }
+
+    part.scrollTop = to;
+
+    return {
+        at: () => part.scrollTop,
+        top: start,
+        back: (there) => {
+            sheet.style.removeProperty('max-height');
+            part.style.removeProperty('height');
+            part.style.removeProperty('padding-bottom');
+
+            if (there) {
+                part.scrollTop = from;
+            }
+        },
+    };
 }
 
 /** Back to where the page was before bringUp() */

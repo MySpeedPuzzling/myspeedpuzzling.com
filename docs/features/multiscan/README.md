@@ -235,7 +235,12 @@ Paths, in order:
   tray's re-renders), searches name + EAN prefix, and a typed name that is no brand becomes `newBrand` as text:
   `AddPuzzle` gets it and `ManufacturerResolver` makes it the existing brand of that name (case and spacing
   ignored) before it would create a new one (`docs/features/brand-duplicates.md`). Only the selected brand
-  (the one the EAN prefix detected) is rendered, `MultiscanTray::selectedBrand()`.
+  (the one the EAN prefix detected) is rendered, `MultiscanTray::selectedBrand()`. A typed name that is left without choosing
+  "Add as a new brand" is added too (`createOnBlur`), as in the add form (decided 2026-12-30): without it a whole new name would be gone
+  without a word, and a half-typed one is rare - the field shows "+ name", a moderator sees it.
+- **On a phone** (2026-12-30) the brand field comes to the top of the sheet's own part and its list ends above the keyboard, as on the
+  add form (`LISTS_TO_KEYBOARD`, `bringUpInSheet()` in `assets/search_to_top.js`). Safari moved the page behind the sheet for its fields and
+  left it there: once they are left it stands where it was (`onSheetField()` in `multiscan_controller.js`, for everybody, not in the apps).
 - **The search carries into the new puzzle** (2026-12-09): "Add as a new puzzle" after a search starts with the
   name searched for (only while the name is empty) - nobody types it twice.
 - **Skip for now** — the row moves to a separate **Unresolved** section under the actionable list,

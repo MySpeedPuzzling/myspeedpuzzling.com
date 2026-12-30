@@ -143,7 +143,7 @@ final readonly class FcmClient
                 'ttl' => $ttlSeconds . 's',
                 'collapse_key' => substr($message->threadId, 0, 64),
                 'notification' => [
-                    'channel_id' => $message->category->value,
+                    'channel_id' => $message->category->androidChannel(),
                     // A newer push of the same thread replaces the shown one
                     'tag' => $message->threadId,
                     'click_action' => 'com.myspeedpuzzling.app.OPEN_PUSH',

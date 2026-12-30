@@ -7163,6 +7163,9 @@ registration_answers:
 
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
+    spot_given:
+        event: "You have a spot at %event%. You were on the waitlist."
+        round: "You have a spot in %round% at %event%. You were on the waitlist."
     teammate_left:
         who: "%name%"
         pair: "%name% is no longer in your pair for %round% at %event%"
@@ -20877,6 +20880,7 @@ native_app:
             faster: "Someone was faster than you"
             comments: "Comments"
             questions: "Questions"
+            waitlist: "You have a spot!"
         categories:
             messages:
                 label: "Messages"
@@ -20908,6 +20912,9 @@ native_app:
             questions:
                 label: "Questions about puzzles"
                 help: "Questions about puzzles you solved and answers to yours"
+            waitlist:
+                label: "A spot from the waitlist"
+                help: "When the organiser gives you a spot"
         settings:
             save: "Save"
             saved: "Your push notification settings are saved."

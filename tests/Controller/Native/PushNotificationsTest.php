@@ -291,7 +291,7 @@ final class PushNotificationsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         // Everything on but the followed players' times and "faster"
-        self::assertCount(7, $crawler->filter('[data-testid="push-settings-form"] input[type="checkbox"][checked]'));
+        self::assertCount(8, $crawler->filter('[data-testid="push-settings-form"] input[type="checkbox"][checked]'));
         self::assertCount(0, $crawler->filter('#push-category-followed[checked]'));
         // The phone's state row, never the notifications page's offer
         self::assertCount(1, $crawler->filter('[data-testid="push-state"][data-native-push-mode-value="settings"]'));

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
+use SpeedPuzzling\Web\Services\SpotGivenNotifications;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
@@ -31,6 +32,7 @@ readonly final class PromoteParticipantFromWaitlistHandler
     public function __construct(
         private CompetitionParticipantRepository $participantRepository,
         private CompetitionRegistrationMailer $registrationMailer,
+        private SpotGivenNotifications $spotGiven,
         private OnlinePersonalLinks $onlinePersonalLinks,
         private ClockInterface $clock,
         private EntityManagerInterface $entityManager,
@@ -76,5 +78,6 @@ readonly final class PromoteParticipantFromWaitlistHandler
         }
 
         $this->registrationMailer->send($participant, RegistrationEmail::Promoted);
+        $this->spotGiven->tell($participant);
     }
 }

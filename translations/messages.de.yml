@@ -6602,6 +6602,9 @@ registration_answers:
 
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
+    spot_given:
+        event: "Du hast einen Platz bei %event%. Du warst auf der Warteliste."
+        round: "Du hast einen Platz: %round%, %event%. Du warst auf der Warteliste."
     teammate_left:
         who: "%name%"
         pair: "%name% ist nicht mehr in deinem Paar: %round%, %event%"
@@ -20622,6 +20625,7 @@ native_app:
             faster: "Jemand war schneller als du"
             comments: "Kommentare"
             questions: "Fragen"
+            waitlist: "Du hast einen Platz!"
         categories:
             messages:
                 label: "Nachrichten"
@@ -20653,6 +20657,9 @@ native_app:
             questions:
                 label: "Fragen zu Puzzles"
                 help: "Fragen zu Puzzles, die du gelöst hast, und Antworten auf deine"
+            waitlist:
+                label: "Ein Platz von der Warteliste"
+                help: "Wenn die Organisation dir einen Platz gibt"
         settings:
             save: "Speichern"
             saved: "Deine Einstellungen für Push-Benachrichtigungen sind gespeichert."

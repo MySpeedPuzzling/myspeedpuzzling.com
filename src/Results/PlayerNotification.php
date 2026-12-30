@@ -645,6 +645,15 @@ readonly final class PlayerNotification
         return $this->participantLinkCompetitionId !== null && $this->notificationType === NotificationType::TeammateLeft;
     }
 
+    /**
+     * A spot from the waitlist (registration.md): the event rides on the participant link fields, the round - when it is a
+     * single one - on the round fields
+     */
+    public function isSpotGivenNotification(): bool
+    {
+        return $this->participantLinkCompetitionId !== null && $this->notificationType === NotificationType::SpotGiven;
+    }
+
     /** `round_registration.teammate_left.*` */
     public function teammateLeftWords(): string
     {

@@ -6592,6 +6592,9 @@ registration_answers:
 
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
+    spot_given:
+        event: "%event%の枠が取れました。キャンセル待ちからの繰り上げです。"
+        round: "%event%「%round%」の枠が取れました。キャンセル待ちからの繰り上げです。"
     teammate_left:
         who: "%name%さん"
         pair: "%name%があなたのペアから抜けました：%event%「%round%」"
@@ -20614,6 +20617,7 @@ native_app:
             faster: "あなたより速いパズラーがいました"
             comments: "コメント"
             questions: "質問"
+            waitlist: "枠が取れました！"
         categories:
             messages:
                 label: "メッセージ"
@@ -20645,6 +20649,9 @@ native_app:
             questions:
                 label: "パズルについての質問"
                 help: "完成させたパズルについての質問と、あなたの質問への回答"
+            waitlist:
+                label: "キャンセル待ちからの繰り上げ"
+                help: "主催者があなたに枠を用意したとき"
         settings:
             save: "保存"
             saved: "プッシュ通知の設定を保存しました。"

@@ -6682,6 +6682,9 @@ registration_answers:
 
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
+    spot_given:
+        event: "Máš místo na %event%. Posouváš se z čekací listiny."
+        round: "Máš místo: %round%, %event%. Posouváš se z čekací listiny."
     teammate_left:
         who: "%name%"
         pair: "%name% už není ve tvé dvojici: %round%, %event%"
@@ -20621,6 +20624,7 @@ native_app:
             faster: "Někdo byl rychlejší než ty"
             comments: "Komentáře"
             questions: "Otázky"
+            waitlist: "Máš místo!"
         categories:
             messages:
                 label: "Zprávy"
@@ -20652,6 +20656,9 @@ native_app:
             questions:
                 label: "Otázky k puzzle"
                 help: "Otázky k puzzle, která jsi složil(a), a odpovědi na ty tvoje"
+            waitlist:
+                label: "Místo z čekací listiny"
+                help: "Když ti organizátor dá místo"
         settings:
             save: "Uložit"
             saved: "Nastavení push notifikací je uložené."

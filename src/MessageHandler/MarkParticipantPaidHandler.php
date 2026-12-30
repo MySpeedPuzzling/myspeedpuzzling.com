@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\MarkParticipantPaid;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
+use SpeedPuzzling\Web\Services\SpotGivenNotifications;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
@@ -27,6 +28,7 @@ readonly final class MarkParticipantPaidHandler
         private CompetitionParticipantRepository $participantRepository,
         private ClockInterface $clock,
         private CompetitionRegistrationMailer $registrationMailer,
+        private SpotGivenNotifications $spotGiven,
         private MessageBusInterface $messageBus,
     ) {
     }
@@ -66,6 +68,7 @@ readonly final class MarkParticipantPaidHandler
         if ($status === RegistrationStatus::Waitlisted) {
             // Promoted with it: entered in a round already, going only now - the open online pages read it again
             $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($message->competitionId, boardToo: true), [new DispatchAfterCurrentBusStamp()]);
+            $this->spotGiven->tell($participant);
         }
 
         $this->registrationMailer->send($participant, RegistrationEmail::Paid);

@@ -76,7 +76,7 @@ class Notification implements EntityWithEvents
         #[JoinColumn(onDelete: 'CASCADE')]
         #[Immutable]
         public null|GuestLinkRequest $targetGuestLinkRequest = null,
-        // OfficialResultPublished: the round whose official results the player is in; TeammateLeft: the round, if only one
+        // OfficialResultPublished: the round whose official results the player is in; TeammateLeft, SpotGiven: the round, if only one
         #[ManyToOne]
         #[JoinColumn(onDelete: 'CASCADE')]
         #[Immutable]
@@ -118,7 +118,7 @@ class Notification implements EntityWithEvents
         #[JoinColumn(onDelete: 'CASCADE')]
         #[Immutable]
         public null|ParticipantLinkRequest $targetParticipantLinkRequest = null,
-        // ParticipantListedYou: the participant the organiser linked the player to; TeammateLeft: who left the pair or team
+        // ParticipantListedYou: the participant the organiser linked the player to; TeammateLeft: who left the pair or team; SpotGiven: the reader's own
         #[ManyToOne]
         #[JoinColumn(onDelete: 'CASCADE')]
         #[Immutable]

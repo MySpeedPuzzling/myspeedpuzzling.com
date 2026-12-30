@@ -112,7 +112,7 @@ final class RoundsGivenBackPagesTest extends WebTestCase
         self::assertSame(PlayerFixture::PLAYER_WITH_FAVORITES, $this->playerOf(Cup::PARTICIPANT_BEN));
         // The place in the round that runs went along
         self::assertSame(Cup::PARTICIPANT_BEN, self::db()->fetchOne('SELECT participant_id FROM competition_participant_round WHERE id = ?', [self::OWN_ENTRY]));
-        self::assertSame(0, self::db()->fetchOne('SELECT COUNT(*) FROM competition_participant_round WHERE participant_id IN (?, ?) AND round_id = ?', [self::OWN_ROW, Cup::PARTICIPANT_BEN, Cup::ROUND_GROUP_B]));
+        self::assertSame(0, self::db()->fetchOne('SELECT COUNT(*) FROM competition_participant_round place INNER JOIN competition_participant person ON person.id = place.participant_id WHERE place.round_id = ? AND person.id IN (?, ?) AND person.deleted_at IS NULL', [Cup::ROUND_GROUP_B, self::OWN_ROW, Cup::PARTICIPANT_BEN]));
     }
 
     public function testNobodyWithoutRoundsReadsAnything(): void

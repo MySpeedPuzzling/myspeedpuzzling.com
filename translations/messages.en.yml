@@ -2008,6 +2008,8 @@ puzzle_box:
         known_box: "Both are in the box %name%, as different puzzles."
         yes: "Yes, the same puzzle twice"
         no: "No, different puzzles"
+        this_puzzle: "This puzzle"
+        picked: "The one you picked"
     offer:
         already_in_box: "You already offer %puzzle% in the box %box%. A puzzle can be in one offer only."
         puzzle_reserved: "You have reserved %puzzle% for somebody. Remove that reservation first, then offer the whole box."

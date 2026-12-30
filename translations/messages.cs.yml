@@ -1565,6 +1565,8 @@ competition_referees:
     "known_box": "Obě jsou v krabici %name% jako různá puzzle."
     "yes": "Ano, stejné puzzle dvakrát"
     "no": "Ne, různá puzzle"
+    "this_puzzle": "Tohle puzzle"
+    "picked": "Vybrané puzzle"
   "offer":
     "already_in_box": "%puzzle% už nabízíš v krabici %box%. Puzzle může být jen v jedné nabídce."
     "puzzle_reserved": "%puzzle% máš pro někoho rezervované. Nejdřív tu rezervaci zruš, potom nabídni celou krabici."

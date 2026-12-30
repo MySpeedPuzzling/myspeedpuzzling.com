@@ -163,6 +163,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   one stands under the other, and for somebody who listens. An × without Cancel: nothing is written there that could be lost. "It is one
   puzzle now" also explains why the name and the picture changed; "Joined" alone sounds as if the player had joined something. No question
   before joining: the card has just asked it.
+- **Also in "Report duplicate"**, where two puzzles with one barcode ask "Is it the same picture?" (30 December): the pieces and the brand tell
+  two editions apart, and a missing picture is said. There it is "This puzzle" and "The one you picked": both have the barcode, and that
+  form also opens on lists.
 - **Turned down:** a tick for each difference (the moderator does that), names cut to two lines (the end often says which edition it is), the
   colourful placeholder for a missing picture (beside a real one it looks like another puzzle).
 

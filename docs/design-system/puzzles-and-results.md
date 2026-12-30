@@ -64,10 +64,12 @@ solo time at that piece count) get the big picture in its own light ([glow](card
 
 ## Two puzzles to compare
 
-`puzzle/_two_puzzles.html.twig`, in "The same puzzle twice" after a scanned barcode: which one it is ("On this page", "Has this barcode"), the whole
-picture, the whole name, "500 pieces · Brand". Pictures (144 to 200 px high), names and facts stand at the same height, so a difference is easy to see.
+`puzzle/_two_puzzles.html.twig`, in "The same puzzle twice" after a scanned barcode ("On this page", "Has this barcode") and in "Is it
+the same picture?" of "Report duplicate" ("This puzzle", "The one you picked"): which one it is, the whole picture, the whole name,
+"500 pieces · Brand". Pictures (144 to 200 px high), names and facts stand at the same height, so a difference is easy to see.
 
-- Two columns while each has room for 8 rem of text, else one under the other: the words over the pictures stay true.
+- Two columns while each has room for 7 rem of text, so also in a card at 320 px: pictures are compared side by side. With large letters
+  one stands under the other, and the words over the pictures stay true.
 - No picture, or one still kept secret: our puzzle icon and "No picture yet", never the colourful placeholder.
 - Nothing is cut or turned: a long name wraps, a picture on its side is shown as it is.
 

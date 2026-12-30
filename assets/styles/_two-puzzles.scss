@@ -1,8 +1,9 @@
 // Two puzzles beside each other, to be compared (templates/puzzle/_two_puzzles.html.twig)
 .two-puzzles {
     display: grid;
-    // Beside each other while each has room for 8 rem of text; `--letters` (the apps) makes that more with large letters
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(8rem * var(--letters, 1))), 1fr));
+    // Beside each other while each has room for 7 rem of text, so also in a card at 320 px; `--letters` (the apps) makes that more with
+    // large letters
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(7rem * var(--letters, 1))), 1fr));
     column-gap: .75rem;
 }
 

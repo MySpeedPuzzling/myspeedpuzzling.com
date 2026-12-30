@@ -19837,13 +19837,13 @@ participant_linking:
         join_link: "lien d'inscription"
         join_invite: "a accepté une demande d'équipe"
     rounds:
-        gives_back: "{1}Vous rendez votre manche à venir : %rounds%.|]1,Inf[Vous rendez vos manches à venir : %rounds%."
-        gives_back_once_confirmed: "{1}Dès que l'organisateur confirme, vous rendez votre manche à venir : %rounds%.|]1,Inf[Dès que l'organisateur confirme, vous rendez vos manches à venir : %rounds%."
+        gives_back: "{1}Vous rendez votre manche à venir : %rounds%.|[0,Inf[Vous rendez vos manches à venir : %rounds%."
+        gives_back_once_confirmed: "{1}Dès que l'organisateur confirme, vous rendez votre manche à venir : %rounds%.|[0,Inf[Dès que l'organisateur confirme, vous rendez vos manches à venir : %rounds%."
         others_keep_theirs: "Les personnes qui jouent avec vous gardent leur place."
         choose_again: "Vous pouvez à nouveau choisir des manches sous le nouveau nom tant que l'inscription est ouverte."
         choose_again_if_free: "Vous pouvez à nouveau choisir des manches sous le nouveau nom tant que l'inscription est ouverte et qu'il reste une place."
-        only_the_organiser: "{1}Vous ne pouvez pas choisir cette manche à nouveau vous-même, seul l'organisateur peut vous y remettre.|]1,Inf[Vous ne pouvez pas choisir ces manches à nouveau vous-même, seul l'organisateur peut vous y remettre."
-        referee_enters: "{1}%rounds% est en cours : si vous changez maintenant, l'arbitre saisit votre temps.|]1,Inf[%rounds% sont en cours : si vous changez maintenant, l'arbitre saisit vos temps."
+        only_the_organiser: "{1}Vous ne pouvez pas choisir cette manche à nouveau vous-même, seul l'organisateur peut vous y remettre.|[0,Inf[Vous ne pouvez pas choisir ces manches à nouveau vous-même, seul l'organisateur peut vous y remettre."
+        referee_enters: "{1}%rounds% est en cours : si vous changez maintenant, l'arbitre saisit votre temps.|[0,Inf[%rounds% sont en cours : si vous changez maintenant, l'arbitre saisit vos temps."
     flash:
         rounds_changed: "Vos manches ont changé depuis l'ouverture de la page. Vérifiez ce que vous rendez, puis confirmez à nouveau."
         requested: "Envoyé – l'organisateur va le confirmer."

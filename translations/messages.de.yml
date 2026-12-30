@@ -19841,13 +19841,13 @@ participant_linking:
         join_link: "Beitrittslink"
         join_invite: "Team-Anfrage angenommen"
     rounds:
-        gives_back: "{1}Du gibst deine noch bevorstehende Runde zurück: %rounds%.|]1,Inf[Du gibst deine noch bevorstehenden Runden zurück: %rounds%."
-        gives_back_once_confirmed: "{1}Sobald der Veranstalter bestätigt, gibst du deine noch bevorstehende Runde zurück: %rounds%.|]1,Inf[Sobald der Veranstalter bestätigt, gibst du deine noch bevorstehenden Runden zurück: %rounds%."
+        gives_back: "{1}Du gibst deine noch bevorstehende Runde zurück: %rounds%.|[0,Inf[Du gibst deine noch bevorstehenden Runden zurück: %rounds%."
+        gives_back_once_confirmed: "{1}Sobald der Veranstalter bestätigt, gibst du deine noch bevorstehende Runde zurück: %rounds%.|[0,Inf[Sobald der Veranstalter bestätigt, gibst du deine noch bevorstehenden Runden zurück: %rounds%."
         others_keep_theirs: "Wer mit dir spielt, behält den Platz."
         choose_again: "Unter dem neuen Namen kannst du wieder Runden wählen, solange die Anmeldung offen ist."
         choose_again_if_free: "Unter dem neuen Namen kannst du wieder Runden wählen, solange die Anmeldung offen ist und es einen freien Platz gibt."
-        only_the_organiser: "{1}Du kannst diese Runde nicht selbst wieder wählen, nur der Veranstalter kann dich wieder eintragen.|]1,Inf[Du kannst diese Runden nicht selbst wieder wählen, nur der Veranstalter kann dich wieder eintragen."
-        referee_enters: "{1}%rounds% läuft gerade: Wenn du jetzt wechselst, trägt der Schiedsrichter deine Zeit ein.|]1,Inf[%rounds% laufen gerade: Wenn du jetzt wechselst, trägt der Schiedsrichter deine Zeiten ein."
+        only_the_organiser: "{1}Du kannst diese Runde nicht selbst wieder wählen, nur der Veranstalter kann dich wieder eintragen.|[0,Inf[Du kannst diese Runden nicht selbst wieder wählen, nur der Veranstalter kann dich wieder eintragen."
+        referee_enters: "{1}%rounds% läuft gerade: Wenn du jetzt wechselst, trägt der Schiedsrichter deine Zeit ein.|[0,Inf[%rounds% laufen gerade: Wenn du jetzt wechselst, trägt der Schiedsrichter deine Zeiten ein."
     flash:
         rounds_changed: "Deine Runden haben sich geändert, seit du die Seite geöffnet hast. Sieh nach, was du zurückgibst, und bestätige noch einmal."
         requested: "Gesendet – der Veranstalter bestätigt es."

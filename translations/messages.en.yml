@@ -3180,6 +3180,7 @@ scan:
     suggestions:
         title: "Is it this one?"
         brand_code_matches: "Brand code matches"
+        picked_by_player: "Picked by another player"
         this_one: "This one"
         chosen: "Picked. The barcode is added when you save."
         not_found_short: "EAN %ean% isn't in our catalogue yet."

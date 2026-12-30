@@ -53,6 +53,26 @@ The lookup (`SearchPuzzleByEanController`, `puzzle_by_ean_search`) adds `suggest
 (puzzle shape + `option` for the picker + `imageUrl`, `brandName`, `brandCode`, `reason: brand_code`) - a found code
 answers exactly as before.
 
+## 1b. Another player's pick that waits for a moderator
+
+Since 2026-12-30 (Jan: "ok do it"). A code no puzzle has, whose puzzle is then picked by name, becomes a change request
+(`typed-barcode.md`) - and until a moderator decided, everybody else with the same box still read "not found": 195 scans in
+the three weeks before, 72 in the last one. Now that puzzle comes first under "Is it this one?"
+(`Query\FindPuzzlesByWaitingEan`; `Services\MissedScanSuggestions` = these, then the brand codes of §1, 5 at most - one place
+for the lookup, multiscan and the link's own check). `reason: player`; who picked it is never sent.
+
+- **A yes is the second opinion:** the link goes the way of every tapped suggestion (`LinkEanToPuzzle`) - a puzzle without a
+  code gets it at once. The decision of 2026-12-22 stands for the first player: one pick by name always waits for a moderator.
+- **Never one's own pick:** the query leaves out the scanning player's suggestions and the link endpoint computes it again, so
+  nobody confirms themselves by scanning twice.
+- **The first player was right too:** their suggestion of just this code is approved in their own name with the write
+  (notification, karma), not closed as "has it already". One that asks for more keeps waiting.
+- **A puzzle with another code** (a newer edition) is suggested as well - one tap instead of a search - but its code still
+  waits for the moderator.
+- Signed-in players only, like everything that waits for a moderator (Jan, 2026-12-04).
+- Not suggested: a puzzle the code was declined for before, a proposal of the internal API or the image pipeline, and
+  what §1 leaves out (hidden, secret picture, "No barcode on the box").
+
 ## 2. Open Icecat, the fallback
 
 [Open Icecat](https://icecat.biz/) is the free part of a large product catalogue (brands upload their data). Asked
@@ -125,8 +145,8 @@ puzzle is preset). Works the same in the iOS and Android shells (plain `fetch`, 
 
 ## 4. In multiscan
 
-The "not found" sheet lists the same brand-code suggestions above its search ("Is it this one?", tag "Brand code
-matches", "This one") - a tap is multiscan's existing `link` action (`MultiscanTray::resolveSuggestions()`). Open
+The "not found" sheet lists the same suggestions above its search ("Is it this one?", tag "Picked by another player" or
+"Brand code matches", "This one") - a tap is multiscan's existing `link` action (`MultiscanTray::resolveSuggestions()`). Open
 Icecat is not asked there yet (the sheet is a Live component; a server-side wait of up to 2.5 s would block the
 re-render) - a later step if players want it.
 

@@ -2668,6 +2668,7 @@ badges:
   "suggestions":
     "title": "¿Es este?"
     "brand_code_matches": "El código de marca coincide"
+    "picked_by_player": "Elegido por otra persona"
     "this_one": "Este"
     "chosen": "Elegido. El código de barras se añade al guardar."
     "not_found_short": "El EAN %ean% aún no está en nuestro catálogo."

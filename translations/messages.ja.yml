@@ -2932,6 +2932,7 @@ badges:
   "suggestions":
     "title": "このパズルですか？"
     "brand_code_matches": "ブランドコードが一致"
+    "picked_by_player": "ほかの人が選びました"
     "this_one": "これ"
     "chosen": "選択しました。保存するとバーコードが追加されます。"
     "not_found_short": "EAN %ean% はまだカタログにありません。"

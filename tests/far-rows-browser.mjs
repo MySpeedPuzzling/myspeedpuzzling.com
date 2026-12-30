@@ -857,6 +857,27 @@ const inThePage = async () => {
             await loadAgain(async () => { await toRow(500); before = topOf(500); });
             stands(before, 'Scrolled on while the page is loaded again', 500);
         },
+        // assets/styles/_reduced-motion.scss: every change of a style is a transition, over a moment later. The page
+        // answered nothing any more, and Back ended elsewhere
+        async withLessMotion() {
+            const less = document.createElement('style');
+            // The page around the list and the rows are this test's own
+            less.textContent = '* { transition-duration: .01ms !important; } .item, [data-part="late"] { transition-property: none; }';
+            document.head.append(less);
+            try {
+                await more(Infinity);
+                for (let i = 0; i < 30; i++) { window.scrollBy(0, 700); await frames(4); }
+                await still();
+                await toRow(400);
+                window.scrollBy(0, 3);
+                await frames(2);
+                await keeps('Something above comes late while the page moves, with less motion', late);
+                await toRow(700);
+                await goBack('Back, with less motion', 700);
+            } finally {
+                less.remove();
+            }
+        },
         // The next page has the same <html>
         async leavesNothingBehind() {
             await toRow(30);

@@ -287,6 +287,9 @@ export class RowsWindow {
             place.style.height = `${part.height}px`;
             // Its height has the room between the rows in it already (Bootstrap's `.row > *`)
             place.style.marginTop = '0';
+            // With less motion every change of a style takes a moment (_reduced-motion.scss): measured right after, the place would
+            // still have its old height
+            place.style.transitionProperty = 'none';
 
             return place;
         });
@@ -393,6 +396,8 @@ export class RowsWindow {
         const listAt = this.rows.getBoundingClientRect().top + window.scrollY;
 
         this.makeUpFor(edge.card.getBoundingClientRect().top + window.scrollY - edge.at - (listAt - edge.listAt));
+        // Its own correction is no news: answered with another one, a page that did not follow at once would never stand
+        this.onChange.takeRecords();
     }
 
     keepList() {

@@ -55,11 +55,11 @@ final class CollectionWindowTest extends WebTestCase
     /**
      * @param non-empty-string $address
      */
-    #[TestWith([null, self::OWNER, self::PAGE], 'an admin, everything they own')]
-    #[TestWith(['everybody', self::PLAYER, self::PLAYERS_COLLECTION], 'a player, a collection they made')]
+    #[TestWith(['admins', self::OWNER, self::PAGE], 'an admin, everything they own')]
+    #[TestWith([null, self::PLAYER, self::PLAYERS_COLLECTION], 'a player, a collection they made')]
     public function testABigCollectionOfItsOwnerComesWithItsFirstRows(null|string $audience, string $owner, string $address): void
     {
-        // null = as the site is set up: admins
+        // null = as the site is set up: everybody
         if ($audience !== null) {
             $this->overrideFeatureFlagEnvValue('COLLECTION_WINDOW', $audience);
         }
@@ -123,9 +123,9 @@ final class CollectionWindowTest extends WebTestCase
     /**
      * @param non-empty-string $address
      */
-    #[TestWith([null, 300, self::PLAYER, self::PLAYERS_PAGE, self::PLAYER], 'a player who is no admin')]
-    #[TestWith([null, 300, self::PLAYER, self::PLAYERS_COLLECTION, self::PLAYER], 'a player who is no admin, a collection they made')]
-    #[TestWith([null, 300, self::PLAYER, self::PLAYERS_PAGE, self::OWNER], 'an admin at somebody else')]
+    #[TestWith(['admins', 300, self::PLAYER, self::PLAYERS_PAGE, self::PLAYER], 'a player who is no admin')]
+    #[TestWith(['admins', 300, self::PLAYER, self::PLAYERS_COLLECTION, self::PLAYER], 'a player who is no admin, a collection they made')]
+    #[TestWith(['admins', 300, self::PLAYER, self::PLAYERS_PAGE, self::OWNER], 'an admin at somebody else')]
     #[TestWith([null, 299, self::OWNER, self::PAGE, self::OWNER], 'one puzzle too few')]
     #[TestWith(['nobody', 300, self::OWNER, self::PAGE, self::OWNER], 'switched off')]
     #[TestWith(['a word nobody knows', 300, self::OWNER, self::PAGE, self::OWNER], 'a mistake in the setting')]

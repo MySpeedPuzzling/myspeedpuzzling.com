@@ -806,11 +806,11 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## A big collection's page with a part of its rows (`COLLECTION_WINDOW`)
 
 - **Feature:** the page of a player's **own** collection with 300 puzzles or more comes with its first 50 rows; the list comes as data, the other rows when they are to be seen (`docs/design-system/long-lists.md` "A collection with a part of its rows in the page")
-- **Switch:** `CollectionWindow::rowsOf()` - `COLLECTION_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. Only the owner's own page asks it: a guest, a visitor and an organization's collection have every row in the page whatever it says
+- **Switch:** `CollectionWindow::rowsOf()` - `COLLECTION_WINDOW` (`config/services.php`, default `everybody`): `nobody`, `admins` or `everybody`; any other word means `nobody`. Only the owner's own page asks it: a guest, a visitor and an organization's collection have every row in the page whatever it says
 - **Why 300** (`CollectionWindow::FROM`): a row is about 44 elements and 5 KB, so 300 rows are some 13,000 elements and 1.5 MB, and a phone begins to feel it. Below that the page needs no second request, prints whole, and the browser's own search finds every row
-- **Status: admins** (29 December 2026). The two answers it asks (`collection_list_data`, `collection_list_rows` and the main collection's) are there for whoever may open the page, switch or not
+- **Status: everybody** (30 December 2026; from 29 December for admins). The two answers it asks (`collection_list_data`, `collection_list_rows` and the main collection's) are there for whoever may open the page, switch or not
 - **Kill switch:** `COLLECTION_WINDOW=nobody`; the next page has every row again
-- **Before `everybody`:** the whole list can be printed, and the search finds the owner's comments and the names of the people a puzzle is lent to (`docs/TODO.md` "Long lists")
+- **What had to be there before `everybody`:** the whole list can be printed ("Print the list"), the search finds the owner's comments and the names of the people a puzzle is lent to, and Back comes to the same row
 - **Remove when:** it has been open for everybody for a few weeks
 
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)

@@ -246,7 +246,7 @@ return static function (ContainerConfigurator $configurator): void {
 
     // A big collection's page with a part of its rows (docs/features/feature_flags.md "COLLECTION_WINDOW"): nobody | admins |
     // everybody, any other word = nobody
-    $parameters->set('env(COLLECTION_WINDOW)', 'admins');
+    $parameters->set('env(COLLECTION_WINDOW)', 'everybody');
     $parameters->set('collectionWindow', '%env(string:COLLECTION_WINDOW)%');
 
     // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per

@@ -19,26 +19,26 @@ enum Palette {
     static let cardEdge = UIColor { $0.userInterfaceStyle == .dark ? fixed(0x4A5676) : .clear }
     static let cardShadow = colour(0x2B3445, dark: 0x000000)
 
-    // MARK: Coral
+    // MARK: The main colour: coral, purple in the dark
 
-    /// The site's $primary (assets/styles/_variables.scss): filled buttons, the round initials
-    static let coral = colour(0xFE696A, dark: 0xFE696A)
+    /// Under white words and signs: filled buttons, the round initials, the Add disc ($primary-fill of the site)
+    static let coral = colour(0xFE696A, dark: 0x7457E0)
     /// Words and signs on coral
     static let onCoral = colour(0xFFFFFF, dark: 0xFFFFFF)
-    /// Words and signs in the bars and on the page in coral: Cancel, "Try again"
-    static let barTint = colour(0xFE696A, dark: 0xFF8A8B)
-    /// The ground of an unread count
-    static let badge = colour(0xFE696A, dark: 0xFE696A)
+    /// Words and signs in the bars and on the page in it: Cancel, "Try again". AccentColor has the same two values, for the system's own windows
+    static let barTint = colour(0xFE696A, dark: 0xBCAEFF)
+    /// The ground of an unread count: coral in both looks, it says that something waits ($stays-coral of the site)
+    static let badge = colour(0xFE696A, dark: 0xD23C40)
 
     // MARK: Tab bar
 
     /// $gray-700
     static let tabIdle = colour(0x4B566B, dark: 0xCDD4E3)
-    static let tabSelected = colour(0xE5484D, dark: 0xEE5253)
-    static let tabSelectedName = colour(0xC22B2F, dark: 0xFF8A8B)
-    /// The selected tab's marker, the site's $primary-tint, and the line around it
-    static let tabMarker = colour(0xFFEDED, dark: 0x472A3B)
-    static let tabMarkerLine = colour(0xF2A19E, dark: 0xC4626B)
+    static let tabSelected = colour(0xE5484D, dark: 0xDDD5FF)
+    static let tabSelectedName = colour(0xC22B2F, dark: 0xFFFFFF)
+    /// The selected tab's marker ($primary-tint of the site, $chosen-ground in the dark) and the line around it
+    static let tabMarker = colour(0xFFEDED, dark: 0x43388A)
+    static let tabMarkerLine = colour(0xF2A19E, dark: 0x9D8BFF)
     /// Behind the glass, laid on with TabBarLook.plateOpacity
     static let tabPlate = colour(0xFFFFFF, dark: 0x29324C)
 

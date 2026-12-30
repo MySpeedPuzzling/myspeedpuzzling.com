@@ -73,6 +73,18 @@ final class TabBarTests: XCTestCase {
         }
     }
 
+    /// The disc is a picture of its own for each look (build_tab_icons.py), in the palette's main colour
+    func testTheAddDiscWearsTheLook() throws {
+        for look in [Look.light, .dark] {
+            let disc = try XCTUnwrap(TabIcons.image(TabIcons.Choice(asset: "TabAdd", rendering: .original), look: look))
+            let ground = try XCTUnwrap(color(at: CGPoint(x: 15, y: 3), in: disc))
+            var (red, green, blue, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            Palette.coral.resolvedColor(with: UITraitCollection(userInterfaceStyle: look.style)).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            XCTAssertEqual(ground.red, red, accuracy: 0.02, "\(look)")
+            XCTAssertEqual(ground.blue, blue, accuracy: 0.02, "\(look)")
+        }
+    }
+
     func testEveryTabImageIsBundled() {
         for tab in HotwireTab.all.map({ $0.url.lastPathComponent }) {
             for strategy in [TabIcons.Strategy.selectedImage, .tintOnly, .tabBarItem] {
@@ -176,6 +188,18 @@ final class TabBarTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(contrast(TabBarStyle.selectedLabel, fill), 4.5)
         XCTAssertGreaterThanOrEqual(contrast(TabBarStyle.selectedIcon.resolvedColor(with: UITraitCollection(accessibilityContrast: .normal)), fill), 3.0)
         XCTAssertLessThan(TabBarLook.soft.plateOpacity, TabBarLook.strong.plateOpacity)
+    }
+
+    /// The same in the dark, and the line against the plate it lies on; white on the main colour is AA there
+    func testTheDarkBarIsReadable() throws {
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        let marker = try XCTUnwrap(TabBarLook.soft.markerFill).resolvedColor(with: dark), plate = Palette.tabPlate.resolvedColor(with: dark)
+        XCTAssertGreaterThanOrEqual(contrast(TabBarStyle.selectedLabel.resolvedColor(with: dark), marker), 4.5)
+        XCTAssertGreaterThanOrEqual(contrast(Palette.tabSelected.resolvedColor(with: dark), marker), 3.0)
+        XCTAssertGreaterThanOrEqual(contrast(TabBarLook.soft.lineColor.resolvedColor(with: dark), plate), 3.0)
+        XCTAssertGreaterThanOrEqual(contrast(TabBarLook.strong.lineColor.resolvedColor(with: dark), plate), 4.5)
+        XCTAssertGreaterThanOrEqual(contrast(TabBarStyle.idle.resolvedColor(with: dark), plate), 4.5)
+        XCTAssertGreaterThanOrEqual(contrast(Palette.onCoral.resolvedColor(with: dark), Palette.coral.resolvedColor(with: dark)), 4.5)
     }
 
     /// Jan 2026-12-15 ("2A"): a border around the selected tab, 3:1 against the bar (graphics) even where a black

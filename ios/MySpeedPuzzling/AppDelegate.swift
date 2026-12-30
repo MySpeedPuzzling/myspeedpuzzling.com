@@ -153,6 +153,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         if Environment.darkLookEnabled {
             components.append(AppearanceComponent.self)
+            components.append(PurpleAppearanceCapability.self)
         }
         if Environment.sideMenuEnabled {
             components.append(SideMenuCapability.self)

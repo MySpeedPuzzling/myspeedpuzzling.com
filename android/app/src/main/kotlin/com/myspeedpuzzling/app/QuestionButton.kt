@@ -53,7 +53,7 @@ object QuestionButton {
     fun of(question: String, hint: Hint?, now: Long): String? =
         hint?.takeIf { it.question == question && now - it.at in 0..MAX_AGE_MS }?.button
 
-    /** Hotwire's own dialog with the verb on its button: the verb in the dark coral, Cancel quiet beside it */
+    /** Hotwire's own dialog with the verb on its button: the verb in red in both looks, Cancel quiet beside it */
     fun ask(context: Context, question: String, result: JsResult) {
         val verb = of(question, latest, SystemClock.elapsedRealtime())
         latest = null
@@ -69,7 +69,7 @@ object QuestionButton {
             }
             .setCancelable(false)
             .show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Palette.color(context, R.attr.mspCoralWords))
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Palette.color(context, R.attr.mspDanger))
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Palette.color(context, R.attr.mspBarIcon))
     }
 }

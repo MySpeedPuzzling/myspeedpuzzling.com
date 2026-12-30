@@ -107,6 +107,31 @@ phone set to dark, whatever the app's theme is, and paints a dark bar around a l
 page, not the phone. So its colours are names the theme fills in (`?attr/msp…`, `res/values/palette.xml`), and dark is a second
 list of values the app puts over its theme itself.
 
+## The main colour is purple in the dark
+
+The light look keeps our coral. In the dark the site's main colour is purple ([why](../../design-system/decisions/icons-colours-words.md)), and
+the bars go with it from the version that names `appearance-purple`.
+
+| Role | iPhone `Palette.swift` | Android `palette.xml` | Dark |
+|---|---|---|---|
+| under white words: buttons, round initials, Add, a chosen day | `coral` | `mspCoral` | `#7457E0` |
+| as a word or a sign: Cancel, "Try again", a dialog's buttons, the cursor | `barTint`, `AccentColor` | `mspBarTint`, `mspCoralWords` | `#BCAEFF` |
+| the chosen tab: ground, icon, name | `tabMarker`, `tabSelected`, `tabSelectedName` | `mspTabTile`, `mspTabSelected`, `mspTabSelectedName` | `#43388A`, `#DDD5FF`, white |
+| the line round the chosen tab | `tabMarkerLine` | none, Android's tile has no line | `#9D8BFF` |
+| an unread count | `badge` | `mspBadge` | `#D23C40`, coral: something waits |
+| "Delete" and what else a question asks to do | the system's red | `mspDanger` | `#FF8A8B`, red: `#C7393B` in the light |
+
+- **One purple cannot do both jobs.** The one under white words is 3:1 as a word on a dark window. So a word never takes `coral` / `mspCoral`, nor
+  what Material makes of it by itself (`colorPrimary`: a text button, a dialog's button): those get their colour from us.
+- **What is not chosen stays grey-white in the bars.** Navigation is not a page's quiet icon, which is light blue.
+- **Coral on purpose, in both looks:** the widgets, the icon's shortcuts and the notifications. They lie on the phone's own ground beside our
+  coral icon, and they follow the phone, not the app. So nothing in `values-night` and `drawable-night` turned purple: all of it
+  is the widgets', and the start picture's ground and logo.
+- **The page and the bars change together.** The app says `appearance-purple` beside `appearance`. 1.4.0 says only `appearance` and gets the
+  coral page for its coral bars ([dark.md](../../design-system/dark.md#two-dark-sheets)).
+- **The iPhone's Add** is a picture for each look (`TabAdd`, `TabAddDark`, `build_tab_icons.py`): the glass bar shows a picture that holds both
+  looks always in its light one.
+
 ## Traps
 
 - Contrast has to be measured again on the picked colours, in both bars.
@@ -215,7 +240,7 @@ the open app, a choice on the page Appearance and a new start after it. No light
 - **Never load a screen's view early** (`paintGround`): a sheet's page gets its web view before it is presented, and `viewDidLoad`
   decides whether it is a sheet and gets the close button.
 - **The marker and the plate of the tab bar get plain colours**, set anew when the bars change (`TabBarContrast.wear`). With a colour that
-  follows the look by itself the glass laid the system's grey over the marker: #684E67 instead of #472A3B, on 27.2 always, on
+  follows the look by itself the glass laid the system's grey over the marker: a greyer one, on 27.2 always, on
   26.1 from the launch to the first tap; in the light the same.
 - **The logo** has a second picture, `public/img/speedpuzzling-logo-dark.svg`: the same drawing over one pale edge `#dfe5f2`. The bar, the
   start picture and the moving loading logo come from it (`tools/store-assets/icon/build_dark_logo.py`). In the bar the picture keeps
@@ -268,7 +293,7 @@ in a recording of the cold start and the first tap on every tab. Not on an older
   window of Android's a page can open, with its words and its ground. A new kind of window: look at it in both looks once, then add its line there.
 - **The same windows in the light look** (1.5.0): `MspTheme` names their themes too. Without them the chosen line of a list had
   Android's green dot, and the buttons "Clear", "Cancel", "Set" were written in the brand coral, 2.8:1 on white. Now the dot is the
-  brand coral as in the dark, the buttons are `mspCoralWords` (5.1:1). The chosen day's circle, the head of the window and the clock's hand
+  main colour as in the dark, the buttons are `mspCoralWords` (5.1:1). The chosen day's circle, the head of the window and the clock's hand
   stay brand coral with white on them. Android has one colour for the circle and for today's number, so today stays brand coral too.
 - **The choice is the phone's, not the page's** (`Look.newest`): a page heard before the newest choice, in another tab or below in a
   stack, goes by the newest. The site keeps it in a cookie, which Android writes to the disk only now and then, so the app asks for it

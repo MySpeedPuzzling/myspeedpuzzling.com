@@ -97,6 +97,7 @@ class MspApplication : Application() {
         // The dark look (AppLook.kt), off until the walk is done: its name makes the site dark
         if (BuildConfig.DARK_LOOK) {
             components += BridgeComponentFactory(AppearanceComponent.NAME, ::AppearanceComponent)
+            components += BridgeComponentFactory(PurpleAppearanceCapability.NAME, ::PurpleAppearanceCapability)
         }
         // The menu under the card (SideMenu.kt), off until Jan has said yes to it on his own phone
         if (BuildConfig.SIDE_MENU) {

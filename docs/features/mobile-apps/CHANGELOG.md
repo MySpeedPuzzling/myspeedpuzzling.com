@@ -62,6 +62,11 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
 
 - The bundled path configuration knows the form of "Only a puzzle": pulling down does not reload it and lose what was typed. A copy of the
   server's, which reaches every installed version *(both)*
+- The dark look's main colour is purple, as on the website: the chosen tab, the round Add, buttons, "Cancel", the initials. Unread
+  counts and "Delete" stay red, the light look stays coral, and so do the widgets and the app's icon. The page and the bars turn
+  together: an older app keeps the coral dark look in both *(both)* - [dark-mode.md](dark-mode.md) "The main colour is purple in the dark"
+- In the dark, words without a ground (the buttons of a date's and a time's window, "Contact support" on the error screen) and the
+  cursor in the search field have their own light colour, not the one of the filled buttons *(Android)* - [dark-mode.md](dark-mode.md)
 - The bundled path configuration knows the page "Suggest a change" of a box: pulling down does not reload it and lose what was
   typed, as on the same page of a puzzle. A copy of the server's, which reaches every installed version *(both)*
 - The bundled path configuration knows "Your registration" of an event: pulling down does not reload it and lose what was typed. A

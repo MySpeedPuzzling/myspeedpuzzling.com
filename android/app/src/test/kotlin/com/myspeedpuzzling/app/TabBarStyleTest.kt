@@ -24,7 +24,7 @@ class TabBarStyleTest {
     }
 
     @Test
-    fun addIsTheCoralDiscInBothStates() {
+    fun addIsTheDiscInTheMainColourInBothStates() {
         val add = File(res, "drawable/ic_tab_add.xml").readText()
         assertTrue(add.startsWith("<?xml") && add.contains("<vector"))
         assertTrue(add.contains("\"?attr/mspCoral\""))
@@ -32,13 +32,15 @@ class TabBarStyleTest {
 
     @Test
     fun colorsMeetWcag() {
-        val colors = PaletteTest.light()
-        val white = "FFFFFF"
-        // Labels (text): 4.5:1
-        assertTrue(contrast(colors.getValue("mspTabIdle"), white) >= 4.5)
-        assertTrue(contrast(colors.getValue("mspTabSelectedName"), colors.getValue("mspTabTile")) >= 4.5)
-        // Icons (graphics, WCAG 1.4.11): 3:1
-        assertTrue(contrast(colors.getValue("mspTabSelected"), colors.getValue("mspTabTile")) >= 3.0)
+        for (colors in listOf(PaletteTest.light(), PaletteTest.dark())) {
+            // Labels (text): 4.5:1
+            assertTrue(contrast(colors.getValue("mspTabIdle"), colors.getValue("mspPage")) >= 4.5)
+            assertTrue(contrast(colors.getValue("mspTabSelectedName"), colors.getValue("mspTabTile")) >= 4.5)
+            // Icons (graphics, WCAG 1.4.11): 3:1
+            assertTrue(contrast(colors.getValue("mspTabSelected"), colors.getValue("mspTabTile")) >= 3.0)
+        }
+        // The Add disc on the dark bar; brand coral on white is below it (Jan's pick)
+        assertTrue(contrast(PaletteTest.dark().getValue("mspCoral"), PaletteTest.dark().getValue("mspPage")) >= 3.0)
     }
 
     @Test

@@ -10,15 +10,15 @@ final class PaletteTests: XCTestCase {
             ("page", Palette.page, "#FFFFFF", "#0F1526"),
             ("menuGround", Palette.menuGround, "#F3F5F9", "#1C243A"),
             ("cardShadow", Palette.cardShadow, "#2B3445", "#000000"),
-            ("coral", Palette.coral, "#FE696A", "#FE696A"),
+            ("coral", Palette.coral, "#FE696A", "#7457E0"),
             ("onCoral", Palette.onCoral, "#FFFFFF", "#FFFFFF"),
-            ("barTint", Palette.barTint, "#FE696A", "#FF8A8B"),
-            ("badge", Palette.badge, "#FE696A", "#FE696A"),
+            ("barTint", Palette.barTint, "#FE696A", "#BCAEFF"),
+            ("badge", Palette.badge, "#FE696A", "#D23C40"),
             ("tabIdle", Palette.tabIdle, "#4B566B", "#CDD4E3"),
-            ("tabSelected", Palette.tabSelected, "#E5484D", "#EE5253"),
-            ("tabSelectedName", Palette.tabSelectedName, "#C22B2F", "#FF8A8B"),
-            ("tabMarker", Palette.tabMarker, "#FFEDED", "#472A3B"),
-            ("tabMarkerLine", Palette.tabMarkerLine, "#F2A19E", "#C4626B"),
+            ("tabSelected", Palette.tabSelected, "#E5484D", "#DDD5FF"),
+            ("tabSelectedName", Palette.tabSelectedName, "#C22B2F", "#FFFFFF"),
+            ("tabMarker", Palette.tabMarker, "#FFEDED", "#43388A"),
+            ("tabMarkerLine", Palette.tabMarkerLine, "#F2A19E", "#9D8BFF"),
             ("tabPlate", Palette.tabPlate, "#FFFFFF", "#29324C"),
         ]
         for row in expected {
@@ -40,7 +40,18 @@ final class PaletteTests: XCTestCase {
     @MainActor func testTheDarkLookIsInThisBuild() {
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "UIUserInterfaceStyle") as? String, "Automatic")
         XCTAssertTrue(Environment.darkLookEnabled)
-        XCTAssertTrue(Hotwire.config.userAgent.contains("appearance"))
+        let words = Hotwire.config.userAgent.components(separatedBy: CharacterSet(charactersIn: "[]; ,"))
+        XCTAssertTrue(words.contains("appearance"))
+        XCTAssertTrue(words.contains("appearance-purple"), "the site's dark look is purple only with purple bars")
+    }
+
+    /// The system's own windows (a question's buttons, a cursor) take the asset catalog's accent
+    func testTheAccentIsTheBarsTintInBothLooks() throws {
+        let accent = try XCTUnwrap(UIColor(named: "AccentColor"))
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let look = UITraitCollection(userInterfaceStyle: style)
+            XCTAssertEqual(hexOf(accent.resolvedColor(with: look)), hexOf(Palette.barTint.resolvedColor(with: look)))
+        }
     }
 
     /// Pictures drawn in code are drawn once for each look, whatever the phone says

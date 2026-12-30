@@ -16,6 +16,7 @@
     <attr name="mspCoral" format="color" />
     <attr name="mspOnCoral" format="color" />
     <attr name="mspCoralWords" format="color" />
+    <attr name="mspDanger" format="color" />
     <attr name="mspBarTint" format="color" />
     <attr name="mspBarIcon" format="color" />
     <attr name="mspBarLift" format="color" />
@@ -42,11 +43,14 @@
         <!-- The site's secondary text grey -->
         <item name="mspQuiet">#7D879C</item>
         <item name="mspLine">#E3E9EF</item>
-        <!-- Brand red of the site ($primary in assets/styles/_variables.scss) -->
+        <!-- The main colour: brand coral ($primary in assets/styles/_variables.scss), purple in the dark. Under white words and signs:
+             buttons, the Add disc, the round initials, a chosen day -->
         <item name="mspCoral">#FE696A</item>
         <item name="mspOnCoral">#FFFFFF</item>
         <!-- A word in coral on a dialog: the site's darker coral for words, 5.1:1 on white (brand coral is 2.8:1) -->
         <item name="mspCoralWords">#C7393B</item>
+        <!-- "Delete" and what else a question asks to do: red in both looks -->
+        <item name="mspDanger">#C7393B</item>
         <!-- Words and signs in coral, on the page and in the bars -->
         <item name="mspBarTint">#FE696A</item>
         <item name="mspBarIcon">#4B566B</item>
@@ -76,17 +80,19 @@
         <item name="mspInk">#EEF1F8</item>
         <item name="mspQuiet">#8F9AB3</item>
         <item name="mspLine">#2D3650</item>
-        <item name="mspCoral">#FE696A</item>
+        <item name="mspCoral">#7457E0</item>
         <item name="mspOnCoral">#FFFFFF</item>
-        <item name="mspCoralWords">#FF8A8B</item>
-        <item name="mspBarTint">#FF8A8B</item>
+        <item name="mspCoralWords">#BCAEFF</item>
+        <item name="mspDanger">#FF8A8B</item>
+        <item name="mspBarTint">#BCAEFF</item>
         <item name="mspBarIcon">#CDD4E3</item>
         <item name="mspBarLift">#1C243A</item>
-        <item name="mspBadge">#FE696A</item>
+        <!-- Coral stays where something waits ($stays-coral of the site) -->
+        <item name="mspBadge">#D23C40</item>
         <item name="mspTabIdle">#CDD4E3</item>
-        <item name="mspTabSelected">#EE5253</item>
-        <item name="mspTabSelectedName">#EEF1F8</item>
-        <item name="mspTabTile">#472A3B</item>
+        <item name="mspTabSelected">#DDD5FF</item>
+        <item name="mspTabSelectedName">#FFFFFF</item>
+        <item name="mspTabTile">#43388A</item>
         <item name="mspTabRipple">#1FEEF1F8</item>
         <item name="mspSearchField">#29324C</item>
         <item name="mspSearchHint">#ABB5CA</item>

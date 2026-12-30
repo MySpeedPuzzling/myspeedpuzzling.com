@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\GetRegistrationPhones;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Results\PersonsRounds;
+use SpeedPuzzling\Web\Value\RegistrationAnswerState;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -50,6 +51,16 @@ readonly final class CompetitionParticipantExporter
     /** Last, only where the registration asks for a phone number or somebody has one (registration.md "Phone number") - never read back */
     public const string PHONE_HEADER = 'phone';
 
+    /**
+     * "question: T-shirt size": the organiser's own questions, the very last - never read back. The word before the label keeps
+     * a question called "Phone" or "Team name: Pairs" from being one of the columns above.
+     */
+    public const string QUESTION_COLUMN_PREFIX = 'question:';
+
+    /** Two of the three things a cell can say, beside the answer. An empty one: the question is not about this person */
+    public const string NOT_KNOWN_YET = '(not known yet)';
+    public const string NOT_ANSWERED = '(not answered yet)';
+
     /** A column "division: <round>" holds the entry's division in that round (ColumnMapping reads it back) */
     public const string DIVISION_COLUMN_PREFIX = 'division:';
 
@@ -60,6 +71,7 @@ readonly final class CompetitionParticipantExporter
         private CompetitionRepository $competitionRepository,
         private GetRoundRegistrations $getRoundRegistrations,
         private GetRegistrationPhones $getRegistrationPhones,
+        private RegistrationAnswersForOrganisers $registrationAnswers,
     ) {
     }
 
@@ -121,12 +133,19 @@ readonly final class CompetitionParticipantExporter
             $headers[] = self::PHONE_HEADER;
         }
 
+        $answers = $competition->registrationHasOwnQuestions ? $this->registrationAnswers->atEvent($competitionId) : null;
+
+        foreach ($answers->questions ?? [] as $question) {
+            $headers[] = self::QUESTION_COLUMN_PREFIX . ' ' . $question->label;
+        }
+
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
 
         $col = 1;
         foreach ($headers as $header) {
-            $sheet->setCellValue([$col, 1], $header);
+            // A question may start with = - as text, whatever it says
+            $sheet->setCellValueExplicit([$col, 1], $header, DataType::TYPE_STRING);
             $col++;
         }
 
@@ -179,6 +198,18 @@ readonly final class CompetitionParticipantExporter
 
             if ($phones !== null) {
                 $values[] = $phones[$participant->participantId] ?? null;
+            }
+
+            $theirAnswers = $answers?->of($participant->participantId, array_keys($peoplesRounds[$participant->participantId]->rounds ?? [])) ?? [];
+
+            foreach ($answers->questions ?? [] as $question) {
+                $answer = $theirAnswers[$question->id] ?? null;
+                $values[] = match ($answer?->state) {
+                    null => null,
+                    RegistrationAnswerState::Answered => $answer->text,
+                    RegistrationAnswerState::NotKnownYet => self::NOT_KNOWN_YET,
+                    RegistrationAnswerState::NotAnswered => self::NOT_ANSWERED,
+                };
             }
 
             $col = 1;

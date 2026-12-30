@@ -179,8 +179,8 @@ readonly final class CompetitionParticipantImporter
                 continue;
             }
 
-            // The export's registration columns and phone numbers - known, never imported
-            if (in_array(ColumnMapping::normaliseHeader($header), $registrationColumns, true)) {
+            // The export's registration columns, phone numbers and answers - known, never imported
+            if (in_array(ColumnMapping::normaliseHeader($header), $registrationColumns, true) || ColumnMapping::isAnswer($header)) {
                 continue;
             }
 

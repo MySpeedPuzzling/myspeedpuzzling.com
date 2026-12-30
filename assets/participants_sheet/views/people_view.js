@@ -20,7 +20,8 @@
  *   per solo round, a read-only pair/team label per pair/team round (Enter or a double click opens that round's tab at the
  *   person), the personal link of an online event (read only - a link opening a new tab, Ctrl+C copies the address;
  *   only while a round uses online timing, docs/features/online-competitions/), external id, note (`field: note`,
- *   private to the organisers), the registration (Enter/Space opens the actions its state allows -
+ *   private to the organisers), the answers to the organiser's own registration questions (read only, a column each -
+ *   registration_answers.js, only at an event with questions), the registration (Enter/Space opens the actions its state allows -
  *   registration_actions.js), registered, paid, checked in, the row actions (Edit, Remove / Restore);
  * - markers in text: "Joined by themselves", "On the waitlist", same names, "No round yet", removed rows struck through;
  * - the new-person row at the bottom (type a name, Enter, the next name) and **adding people by paste** (people_paste.js:
@@ -107,6 +108,18 @@ import {
     rememberSuggested,
     suggestionAction,
 } from '../link_suggestions.js';
+import {
+    QUESTION_COLUMN,
+    answerFilterHtml,
+    answerHtml,
+    answerOf,
+    answerText,
+    matchesAnswerFilter,
+    parseAnswerFilter,
+    questionLabel,
+    questionOfColumn,
+    questionsOf,
+} from '../registration_answers.js';
 import { moreIcon } from '../../more_icon.js';
 import { SKIP_REASONS, invitationPlan, invitationSkip, requestInvitations } from '../claim_invitations.js';
 
@@ -366,35 +379,44 @@ export function matchesRoundFilter(model, person, roundFilter) {
  * Under the filter chosen and the round select. "Waitlist" is the round's whole waitlist where people choose their rounds:
  * whoever waits for a round is not in it, so the select's own words would leave the chip at 0 beside "3 waiting".
  */
-function matchesFilterInRound(model, person, filter, duplicateKeys, roundFilter) {
+function matchesFilterInRound(model, person, filter, duplicateKeys, roundFilter, answerFilter = '') {
     const round = filter === 'waitlist' && byRound(person) && parseRoundFilter(roundFilter) !== null
         ? roundFilter.replace(/^(in|out):/, 'wait:')
         : roundFilter;
 
-    return matchesFilter(model, registrationOf(person, roundFilter), filter, duplicateKeys) && matchesRoundFilter(model, person, round);
+    return matchesFilter(model, registrationOf(person, roundFilter), filter, duplicateKeys)
+        && matchesRoundFilter(model, person, round)
+        && matchesAnswerFilter(model.competition, person, answerFilter);
 }
 
-/** Counts per filter key (search and the round select applied). */
-export function filterCounts(model, filters, query = '', roundFilter = '') {
+/** Counts per filter key (search, the round select and the answers select applied). */
+export function filterCounts(model, filters, query = '', roundFilter = '', answerFilter = '') {
     const duplicateKeys = new Set(model.duplicateNames().keys());
     const people = model.people({ includeRemoved: true }).filter((person) => matchesSearch(person, query));
     const counts = {};
 
     for (const { key } of filters) {
-        counts[key] = people.filter((person) => matchesFilterInRound(model, person, key, duplicateKeys, roundFilter)).length;
+        counts[key] = people.filter((person) => matchesFilterInRound(model, person, key, duplicateKeys, roundFilter, answerFilter)).length;
     }
 
     return counts;
 }
 
-/** The ids a filter + search + round select shows, in the people order (state order, people added on the page at the end). */
-export function visiblePeople(model, filter, query = '', held = null, roundFilter = '') {
+/** The ids a filter + search + round select + answers select shows, in the people order (state order, people added on the page at the end). */
+export function visiblePeople(model, filter, query = '', held = null, roundFilter = '', answerFilter = '') {
     const duplicateKeys = new Set(model.duplicateNames().keys());
 
     return model.people({ includeRemoved: true })
         .filter((person) => (held?.has(person.id) ?? false)
-            || (matchesSearch(person, query) && matchesFilterInRound(model, person, filter, duplicateKeys, roundFilter)))
+            || (matchesSearch(person, query) && matchesFilterInRound(model, person, filter, duplicateKeys, roundFilter, answerFilter)))
         .map((person) => person.id);
+}
+
+/** The answers select: its options count whom every other filter shows - the same people whatever is selected in it. */
+export function answerOptionsHtml(model, filter, query, roundFilter, answerFilter, say) {
+    const people = visiblePeople(model, filter, query, null, roundFilter).map((id) => model.person(id));
+
+    return answerFilterHtml(model.competition, people, answerFilter, say);
 }
 
 /**
@@ -601,6 +623,7 @@ export class PeopleView {
         this.filter = 'all';
         this.query = '';
         this.roundFilter = '';
+        this.answerFilter = '';
         this.selected = new Set();
         this.held = new Set();
         this.panelPersonId = null;
@@ -613,6 +636,7 @@ export class PeopleView {
         this.duplicateIds = new Set();
         this.positions = new Map();
         this.competitionKey = this.competitionSignature();
+        this.questionsKey = JSON.stringify(questionsOf(this.competition));
     }
 
     /** The event as the model has it now (a fetched state may switch the managed registration, the capacity...). */
@@ -701,6 +725,7 @@ export class PeopleView {
         this.searchInput = this.host.querySelector('[data-people-search]');
         this.filtersElement = this.host.querySelector('[data-people-filters]');
         this.roundSelect = this.host.querySelector('[data-people-round]');
+        this.answerSelect = this.host.querySelector('[data-people-answer]');
         this.registrationElement = this.host.querySelector('[data-people-registration]');
         this.bulkElement = this.host.querySelector('[data-people-bulk]');
         this.columnsMenu = this.host.querySelector('[data-people-columns]');
@@ -727,9 +752,17 @@ export class PeopleView {
      */
     checkCompetition() {
         const key = this.competitionSignature();
+        const questionsKey = JSON.stringify(questionsOf(this.competition));
+        const questionsChanged = questionsKey !== this.questionsKey;
 
-        if (key === this.competitionKey || !this.host) {
+        if ((key === this.competitionKey && !questionsChanged) || !this.host) {
             return false;
+        }
+
+        this.questionsKey = questionsKey;
+
+        if (parseAnswerFilter(this.competition, this.answerFilter) === null) {
+            this.answerFilter = '';
         }
 
         const [managedBefore, onlineBefore, , linksBefore] = this.competitionKey.split('|');
@@ -748,10 +781,10 @@ export class PeopleView {
             this.held = new Set(this.panelPersonId ? [this.panelPersonId] : []);
         }
 
-        const rebuild = managed !== managedBefore || online !== onlineBefore || links !== linksBefore;
+        const rebuild = managed !== managedBefore || online !== onlineBefore || links !== linksBefore || questionsChanged;
 
         if (rebuild) {
-            // Registration columns (or the personal links) came or went
+            // Registration columns (the personal links, a question) came or went
             this.rebuildGrid();
         }
 
@@ -886,7 +919,7 @@ export class PeopleView {
         if (target?.personId && this.model.person(target.personId) !== null) {
             // A jump from another tab: the filter and search let go of the person when they hide them
             if (!this.grid.rows.includes(target.personId)) {
-                this.setFilter(this.model.isRemoved(target.personId) ? 'removed' : 'all', { query: '', roundFilter: '' });
+                this.setFilter(this.model.isRemoved(target.personId) ? 'removed' : 'all', { query: '', roundFilter: '', answerFilter: '' });
             }
 
             const col = target.col && this.grid.colIndex(target.col) !== -1 ? target.col : 'name';
@@ -917,7 +950,7 @@ export class PeopleView {
         }
 
         if (!this.grid.rows.includes(id)) {
-            this.setFilter(this.model.isRemoved(id) ? 'removed' : 'all', { query: '', roundFilter: '' });
+            this.setFilter(this.model.isRemoved(id) ? 'removed' : 'all', { query: '', roundFilter: '', answerFilter: '' });
         }
 
         if (this.grid.colIndex(col) === -1) {
@@ -950,17 +983,32 @@ export class PeopleView {
     // ---------------------------------------------------------------- chrome: toolbar, counters, bulk bar
 
     columnsMenuHtml() {
-        return offeredFor(COLUMN_OPTIONS, this.competition, [], { onlineLinks: this.onlineLinksOffered(), phones: this.phonesOffered() }).map((option) => {
+        return this.columnOptions().map((option) => {
             const checked = option.fixed || this.columnOn(option.key);
 
-            return `<li role="none"><button type="button" class="dropdown-item sheet-columns-item" role="menuitemcheckbox" aria-checked="${checked ? 'true' : 'false'}" data-column="${escapeHtml(option.key)}"${option.fixed ? ' disabled' : ''}>${listLineHtml('bi-check-lg', this.say(`column_${option.key}`))}</button></li>`;
+            return `<li role="none"><button type="button" class="dropdown-item sheet-columns-item" role="menuitemcheckbox" aria-checked="${checked ? 'true' : 'false'}" data-column="${escapeHtml(option.key)}"${option.fixed ? ' disabled' : ''}>${listLineHtml('bi-check-lg', this.columnName(option.key))}</button></li>`;
         }).join('');
+    }
+
+    /** The columns the event offers: a question put aside is there to switch on, its answers are from before. */
+    columnOptions() {
+        return [
+            ...offeredFor(COLUMN_OPTIONS, this.competition, [], { onlineLinks: this.onlineLinksOffered(), phones: this.phonesOffered() }),
+            ...questionsOf(this.competition).map((question) => ({ key: `${QUESTION_COLUMN}${question.id}`, on: question.aside !== true })),
+        ];
+    }
+
+    columnName(key) {
+        const question = questionOfColumn(this.competition, key);
+
+        return question !== null ? questionLabel(question, (text, params) => this.say(text, params)) : this.say(`column_${key}`);
     }
 
     chromeHtml() {
         return `<div class="sheet-people-toolbar" data-people-toolbar>
                 ${searchFieldHtml(`type="search" data-people-search aria-label="${escapeHtml(this.say('search_label'))}"`, { placeholder: this.say('search_placeholder'), clear: this.say('search_clear') })}
                 <select class="form-select form-select-sm sheet-people-round" data-people-round aria-label="${escapeHtml(this.say('round_filter_label'))}" hidden></select>
+                ${questionsOf(this.competition).length > 0 ? this.answerSelectHtml() : ''}
                 <div class="sheet-people-filters" role="group" aria-label="${escapeHtml(this.say('filters_label'))}" data-people-filters></div>
                 <button type="button" class="btn btn-sm btn-outline-secondary sheet-people-add" data-people-add><i class="bi bi-person-plus" aria-hidden="true"></i> ${escapeHtml(this.say('add_people'))}</button>
                 <div class="dropdown sheet-people-columns">
@@ -974,6 +1022,10 @@ export class PeopleView {
             <div class="sheet-bulk-bar" role="region" aria-label="${escapeHtml(this.say('bulk_label'))}" data-people-bulk hidden></div>`;
     }
 
+    answerSelectHtml() {
+        return `<select class="form-select form-select-sm sheet-people-round" data-people-answer aria-label="${escapeHtml(this.say('answer_filter_label'))}"></select>`;
+    }
+
     wireChrome() {
         this.listen(this.searchInput, 'input', () => {
             this.setFilter(this.filter, { query: this.searchInput.value, announce: 'later' });
@@ -981,13 +1033,20 @@ export class PeopleView {
         // To the empty row at the end of the list - where a name is typed or a list pasted
         this.listen(this.host.querySelector('[data-people-add]'), 'click', () => {
             if (!this.grid.rows.includes(NEW_ROW)) {
-                this.setFilter('all', { query: '', roundFilter: '' });
+                this.setFilter('all', { query: '', roundFilter: '', answerFilter: '' });
             }
 
             this.grid.focusCell(NEW_ROW, 'name');
         });
         this.listen(this.roundSelect, 'change', () => {
             this.setFilter(this.filter, { roundFilter: this.roundSelect.value });
+        });
+        // On the toolbar: the select comes with the first question (renderAnswerSelect())
+        this.listen(this.toolbar, 'change', (event) => {
+            if (event.target === this.answerSelect) {
+                this.setFilter(this.filter, { answerFilter: this.answerSelect.value });
+                this.renderAnswerSelect(true);
+            }
         });
         this.listen(this.searchInput, 'keydown', (event) => {
             // Down from the search goes to the first row shown
@@ -1076,6 +1135,7 @@ export class PeopleView {
 
         this.renderFilters();
         this.renderRoundSelect();
+        this.renderAnswerSelect();
         this.renderRegistration();
         this.renderBulkBar();
         this.syncSelectAll();
@@ -1083,7 +1143,7 @@ export class PeopleView {
 
     renderFilters() {
         const filters = this.offeredFilters();
-        const counts = filterCounts(this.model, filters, this.query, this.roundFilter);
+        const counts = filterCounts(this.model, filters, this.query, this.roundFilter, this.answerFilter);
         const html = filters.map(({ key }) => {
             const pressed = key === this.filter;
             // Optional filters that would show nobody stay out of the way (All and the active one are always there)
@@ -1100,6 +1160,37 @@ export class PeopleView {
             if (focused) {
                 this.filtersElement.querySelector(`[data-filter="${CSS.escape(focused)}"]`)?.focus();
             }
+        }
+    }
+
+    /**
+     * Where the organiser's own questions stand, with counts - only at an event with questions.
+     *
+     * @param {boolean} chosen somebody just chose in it: its list is closed, and only the chosen option names its question
+     */
+    renderAnswerSelect(chosen = false) {
+        if (questionsOf(this.competition).length === 0) {
+            this.answerSelect?.remove();
+            this.answerSelect = null;
+
+            return;
+        }
+
+        if (this.answerSelect === null) {
+            this.roundSelect.insertAdjacentHTML('afterend', this.answerSelectHtml());
+            this.answerSelect = this.host.querySelector('[data-people-answer]');
+        }
+
+        const html = answerOptionsHtml(this.model, this.filter, this.query, this.roundFilter, this.answerFilter, (key, params) => this.say(key, params));
+
+        // An open list never changes under the finger
+        if (this.answerSelect.dataset.html !== html && (chosen || document.activeElement !== this.answerSelect)) {
+            this.answerSelect.innerHTML = html;
+            this.answerSelect.dataset.html = html;
+        }
+
+        if (this.answerSelect.value !== this.answerFilter && document.activeElement !== this.answerSelect) {
+            this.answerSelect.value = this.answerFilter;
         }
     }
 
@@ -1138,11 +1229,13 @@ export class PeopleView {
      * A filter, the search or the round select changed: the rows again, in the sort's order. `announce: 'later'` (typing
      * in the search) reads the count out once the typing pauses.
      */
-    setFilter(filter, { query = this.query, roundFilter = this.roundFilter, announce = 'now' } = {}) {
+    setFilter(filter, { query = this.query, roundFilter = this.roundFilter, answerFilter = this.answerFilter, announce = 'now' } = {}) {
         const offered = this.offeredFilters().some((item) => item.key === filter);
         this.filter = offered ? filter : 'all';
         this.query = String(query ?? '');
         this.roundFilter = parseRoundFilter(roundFilter) !== null && this.model.round(parseRoundFilter(roundFilter).roundId) !== null ? roundFilter : '';
+
+        this.answerFilter = parseAnswerFilter(this.competition, answerFilter) !== null ? answerFilter : '';
 
         if (this.searchInput && this.searchInput.value !== this.query) {
             this.searchInput.value = this.query;
@@ -1229,7 +1322,7 @@ export class PeopleView {
 
     /** Who the filter, the search and the round select show, in the sort's order. */
     visibleIds() {
-        const ids = visiblePeople(this.model, this.filter, this.query, this.held, this.roundFilter);
+        const ids = visiblePeople(this.model, this.filter, this.query, this.held, this.roundFilter, this.answerFilter);
 
         if (!this.sortActive()) {
             return ids;
@@ -1250,13 +1343,14 @@ export class PeopleView {
     // ---------------------------------------------------------------- columns and rows
 
     columnOn(key) {
-        const option = COLUMN_OPTIONS.find((candidate) => candidate.key === key);
+        const isQuestion = key.startsWith(QUESTION_COLUMN);
+        const option = (isQuestion ? this.columnOptions() : COLUMN_OPTIONS).find((candidate) => candidate.key === key);
 
         if (option === undefined || option.fixed) {
-            return true;
+            return !isQuestion;
         }
 
-        if (!offeredFor([option], this.competition, [], { onlineLinks: this.onlineLinksOffered(), phones: this.phonesOffered() }).length) {
+        if (!isQuestion && !offeredFor([option], this.competition, [], { onlineLinks: this.onlineLinksOffered(), phones: this.phonesOffered() }).length) {
             return false;
         }
 
@@ -1267,7 +1361,7 @@ export class PeopleView {
         this.columnPrefs = { ...this.columnPrefs, [key]: !this.columnOn(key) };
         writeColumnPrefs(browserStorage(), this.competition.id ?? '', this.columnPrefs);
         this.rebuildGrid();
-        this.context.announce(this.say(this.columnOn(key) ? 'column_shown' : 'column_hidden', { column: this.say(`column_${key}`) }));
+        this.context.announce(this.say(this.columnOn(key) ? 'column_shown' : 'column_hidden', { column: this.columnName(key) }));
     }
 
     buildColumns() {
@@ -1334,6 +1428,23 @@ export class PeopleView {
                         ? `<span title="${escapeHtml(column.title)}">${iconHtml('hidden', 'me-1')}${escapeHtml(label)}<span class="visually-hidden"> (${escapeHtml(column.title)})</span></span>`
                         : undefined,
                 }));
+            }
+        }
+
+        for (const question of questionsOf(this.competition)) {
+            const key = `${QUESTION_COLUMN}${question.id}`;
+
+            if (this.columnOn(key)) {
+                const label = this.columnName(key);
+                columns.push({
+                    key,
+                    label,
+                    // Read only: people answer themselves
+                    kind: 'readonly',
+                    width: 200,
+                    className: 'sheet-col-question',
+                    headerHtml: `<span class="sheet-question-head" title="${escapeHtml(label)}">${escapeHtml(label)}</span>`,
+                });
             }
         }
 
@@ -1488,6 +1599,15 @@ export class PeopleView {
     }
 
     dataCell(person, col) {
+        const question = questionOfColumn(this.competition, col);
+
+        if (question !== null) {
+            const say = (key, params) => this.say(key, params);
+            const answer = answerOf(person, question.id);
+
+            return { text: answerText(answer, say), html: answerHtml(answer, say) };
+        }
+
         switch (col) {
             case 'name':
                 return this.nameCell(person);

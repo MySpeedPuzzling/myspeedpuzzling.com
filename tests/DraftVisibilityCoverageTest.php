@@ -128,6 +128,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Services/CompetitionSlugGenerator.php' => self::WRITE,
         'Services/Drafts/UnpublishBlockers.php' => self::WRITE,
         'Services/ParticipantsSheet/SheetChangesPlanner.php' => self::ORGANISER,
+        'Services/RegistrationAnswersForOrganisers.php' => self::ORGANISER,
         'Services/RoundResults/RoundResultsReconciler.php' => self::WRITE,
         'Query/GetPuzzlesKeptByRelatedRounds.php' => self::SECRECY . ' A draft\'s night counts on purpose: its secret must not come out through another night. The night is named only to who may COMPETITION_EDIT it, anybody else reads nothing of it (SecretPuzzleKeptMessage), and to the internal API.',
         'Services/SecretPuzzleAccess.php' => self::SECRECY,

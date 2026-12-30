@@ -6313,6 +6313,15 @@ registration_question:
         placeholder: "Jméno a příjmení"
         number: "Osoba %number%"
         more: "Přidat další lidi"
+    # The organisers' participants sheet
+    sheet:
+        answered: "Odpovězeno"
+        not_known_yet: "Zatím neví"
+        not_answered: "Zatím bez odpovědi"
+        filter_label: "Filtr podle odpovědí"
+        filter_any: "Jakákoli odpověď"
+        aside: "%question% (už se neptáte)"
+        title: "Odpovědi na vaše otázky"
     refusal:
         missing: "Odpověz prosím na tuto otázku."
         missing_or_not_known: "Odpověz prosím, nebo zaškrtni „Ještě nevím“."

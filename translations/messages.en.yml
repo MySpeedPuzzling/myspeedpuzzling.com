@@ -6794,6 +6794,15 @@ registration_question:
         placeholder: "First and last name"
         number: "Person %number%"
         more: "Add more people"
+    # The organisers' participants sheet
+    sheet:
+        answered: "Answered"
+        not_known_yet: "Not known yet"
+        not_answered: "Not answered yet"
+        filter_label: "Filter by answers"
+        filter_any: "Any answer"
+        aside: "%question% (no longer asked)"
+        title: "Answers to your questions"
     refusal:
         missing: "Please answer this question."
         missing_or_not_known: "Please answer this question, or tick “I don't know yet”."

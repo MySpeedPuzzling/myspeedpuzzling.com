@@ -10,6 +10,9 @@
  * "Suggestions (N)" filter - choosing it (or `?filter=suggestions`) opens the same dialog as the desktop's; a card of a
  * person with a suggestion says who they may be, and their editor offers [Link] per candidate.
  *
+ * At an event with questions of its organiser (registration_answers.js) a third select filters by where one of them stands, and the
+ * cards then say that answer; all of a person's answers are in their editor.
+ *
  * A long list stays fast: cards are rendered in chunks of 50 ("Show 50 more"), an update re-renders only the cards of
  * the people it names (the list when who is shown changed). Native controls, 44 px targets, no sideways scroll.
  */
@@ -19,10 +22,12 @@ import { addPerson } from '../sheet_changes.js';
 import { parsePlace } from '../sheet_model.js';
 import { searchFieldHtml } from '../sheet_search.js';
 import { isGuest, performRegistrationAction, registrationStatus } from '../registration_actions.js';
+import { answerHtml, answerOf, parseAnswerFilter, questionLabel, questionsOf } from '../registration_answers.js';
 import { currentSuggestions, loadSuggestions, openSuggestionsDialog, rememberSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
 import {
     FILTERS,
     HIDDEN_WHEN_EMPTY,
+    answerOptionsHtml,
     requestedBy,
     filterCounts,
     notify,
@@ -53,6 +58,7 @@ export class PeopleListView {
         this.filter = 'all';
         this.query = '';
         this.roundFilter = '';
+        this.answerFilter = '';
         this.limit = CHUNK;
         this.held = new Set();
         this.ids = [];
@@ -106,6 +112,7 @@ export class PeopleListView {
                     ${searchFieldHtml(`type="search" data-plist-search aria-label="${escapeHtml(this.say('search_label'))}"`, { placeholder: this.say('search_placeholder'), clear: this.say('search_clear') })}
                     <select class="form-select" data-plist-filter aria-label="${escapeHtml(this.say('filters_label'))}"></select>
                     <select class="form-select sheet-plist-round" data-plist-round aria-label="${escapeHtml(this.say('round_filter_label'))}" hidden></select>
+                    ${questionsOf(this.competition).length > 0 ? this.answerSelectHtml() : ''}
                 </div>
                 <div class="sheet-people-registration" data-plist-registration${this.managed ? '' : ' hidden'}></div>
                 <form class="sheet-plist-add" data-plist-add novalidate>
@@ -123,6 +130,7 @@ export class PeopleListView {
         this.searchInput = root.querySelector('[data-plist-search]');
         this.filterSelect = root.querySelector('[data-plist-filter]');
         this.roundSelect = root.querySelector('[data-plist-round]');
+        this.answerSelect = root.querySelector('[data-plist-answer]');
         this.registrationElement = root.querySelector('[data-plist-registration]');
         this.list = root.querySelector('[data-plist-list]');
         this.more = root.querySelector('[data-plist-more]');
@@ -142,6 +150,13 @@ export class PeopleListView {
             }
         });
         this.listen(this.roundSelect, 'change', () => this.setFilter(this.filter, this.query, this.roundSelect.value));
+        // The select comes with the first question (renderAnswerSelect())
+        this.listen(root.querySelector('.sheet-plist-top'), 'change', (event) => {
+            if (event.target === this.answerSelect) {
+                this.setFilter(this.filter, this.query, this.roundFilter, this.answerSelect.value);
+                this.renderAnswerSelect(true);
+            }
+        });
         this.listen(root.querySelector('[data-plist-add]'), 'submit', (event) => {
             event.preventDefault();
             this.add();
@@ -188,9 +203,17 @@ export class PeopleListView {
         if (typeof this.context.queue?.subscribe === 'function') {
             this.cleanups.push(this.context.queue.subscribe((event) => {
                 if (event?.type === 'state') {
+                    this.forgetGoneQuestion();
                     this.renderControls();
                 }
             }));
+        }
+    }
+
+    /** The question filtered by was deleted meanwhile: everybody again. */
+    forgetGoneQuestion() {
+        if (this.answerFilter !== '' && parseAnswerFilter(this.competition, this.answerFilter) === null) {
+            this.setFilter(this.filter, this.query, this.roundFilter, '');
         }
     }
 
@@ -257,13 +280,14 @@ export class PeopleListView {
     // ---------------------------------------------------------------- filter, search, list
 
     visibleIds() {
-        return visiblePeople(this.model, this.filter, this.query, this.held, this.roundFilter);
+        return visiblePeople(this.model, this.filter, this.query, this.held, this.roundFilter, this.answerFilter);
     }
 
-    setFilter(filter, query, roundFilter = this.roundFilter) {
+    setFilter(filter, query, roundFilter = this.roundFilter, answerFilter = this.answerFilter) {
         this.filter = this.offeredFilters().some((item) => item.key === filter) ? filter : 'all';
         this.query = String(query ?? '');
         this.roundFilter = parseRoundFilter(roundFilter) !== null && this.model.round(parseRoundFilter(roundFilter).roundId) !== null ? roundFilter : '';
+        this.answerFilter = parseAnswerFilter(this.competition, answerFilter) !== null ? answerFilter : '';
         this.held = new Set(this.openId ? [this.openId] : []);
         this.limit = CHUNK;
         this.ids = this.visibleIds();
@@ -282,7 +306,7 @@ export class PeopleListView {
             return;
         }
 
-        const counts = filterCounts(this.model, filters, this.query, this.roundFilter);
+        const counts = filterCounts(this.model, filters, this.query, this.roundFilter, this.answerFilter);
         const html = filters
             .filter(({ key }) => key === 'all' || key === this.filter || counts[key] > 0 || !HIDDEN_WHEN_EMPTY.includes(key))
             .map(({ key }) => `<option value="${escapeHtml(key)}"${key === this.filter ? ' selected' : ''}>${escapeHtml(this.say('filter_option', { filter: this.say(`filter_${key}`), count: counts[key] }))}</option>`)
@@ -305,6 +329,7 @@ export class PeopleListView {
         }
 
         this.roundSelect.hidden = rounds.length === 0;
+        this.renderAnswerSelect();
         this.registrationElement.hidden = !this.managed;
 
         if (this.managed) {
@@ -314,6 +339,47 @@ export class PeopleListView {
             this.registrationElement.innerHTML = '';
             this.registrationElement.dataset.html = '';
         }
+    }
+
+    answerSelectHtml() {
+        return `<select class="form-select sheet-plist-answer" data-plist-answer aria-label="${escapeHtml(this.say('answer_filter_label'))}"></select>`;
+    }
+
+    /** @param {boolean} chosen somebody just chose in it: its list is closed, and only the chosen option names its question */
+    renderAnswerSelect(chosen = false) {
+        if (questionsOf(this.competition).length === 0) {
+            this.answerSelect?.remove();
+            this.answerSelect = null;
+
+            return;
+        }
+
+        if (this.answerSelect === null) {
+            this.roundSelect.insertAdjacentHTML('afterend', this.answerSelectHtml());
+            this.answerSelect = this.context.root.querySelector('[data-plist-answer]');
+        }
+
+        const html = answerOptionsHtml(this.model, this.filter, this.query, this.roundFilter, this.answerFilter, (key, params) => this.say(key, params));
+
+        // An open list never changes under the finger
+        if (this.answerSelect.dataset.html !== html && (chosen || document.activeElement !== this.answerSelect)) {
+            this.answerSelect.innerHTML = html;
+            this.answerSelect.dataset.html = html;
+        }
+    }
+
+    /** The answer the list is filtered by, on every card, under its question - as in the person's editor. */
+    answerLineHtml(person) {
+        const filtered = parseAnswerFilter(this.competition, this.answerFilter);
+
+        if (filtered === null) {
+            return '';
+        }
+
+        const say = (key, params) => this.say(key, params);
+
+        return `<span class="sheet-pcard-question">${escapeHtml(questionLabel(filtered.question, say))}</span>
+                <span class="sheet-pcard-answer">${answerHtml(answerOf(person, filtered.question.id), say)}</span>`;
     }
 
     renderList() {
@@ -430,6 +496,7 @@ export class PeopleListView {
         return `<button type="button" class="sheet-pcard${person.removedAt !== null ? ' is-removed' : ''}" data-open="${escapeHtml(id)}">
                 <span class="sheet-pcard-name">${person.removedAt !== null ? `<s>${escapeHtml(person.name)}</s>` : escapeHtml(person.name)}${flag}${removed}${joined}${asks}</span>
                 <span class="sheet-pcard-summary">${escapeHtml(this.roundsText(summary))}</span>
+                ${this.answerLineHtml(person)}
                 ${suggestion !== null ? `<span class="sheet-pcard-suggestion" data-pcard-suggestion><i class="bi bi-person-check" aria-hidden="true"></i> ${escapeHtml(suggestion)}</span>` : ''}
                 ${problems.length > 0 ? `<span class="sheet-pcard-problems"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ${escapeHtml(problems.join(' · '))}</span>` : ''}
                 ${attention ? `<span class="sheet-pcard-problems sheet-pcard-refused"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i> ${escapeHtml(this.context.markerFor(attention.key)?.text ?? '')}</span>` : ''}

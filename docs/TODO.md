@@ -3106,7 +3106,10 @@ Built: tables, rules, messages, the forms with "I don't know yet" and "Your regi
 - [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
 - [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
 - [ ] The organiser's settings: add, change, order, put aside, delete; the last day for changes; "See the form as people see it"
-- [ ] The participants sheet, its export and the summary per question; an event without questions stays the same to the byte
+- [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
+- [ ] The organiser corrects an answer in the sheet: before the settings make questions visible
+- [ ] The summary per question (how many of which size)
+- [ ] The sheet: "Not asked" as hidden words in the empty cell of a question that is not about the person
 - [ ] "Put together" for pairs and teams from the names people gave
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser

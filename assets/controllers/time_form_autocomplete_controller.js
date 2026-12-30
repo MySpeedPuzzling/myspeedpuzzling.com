@@ -11,7 +11,7 @@ import { focusWithListShut, showThisField } from '../first_wrong_field.js';
 import { isTouchFirst } from '../datepicker_locale.js';
 import { KEYBOARD_UP } from '../native_keyboard_keep.js';
 import { checkTypedBarcode, typedDigits } from '../typed_barcode.js';
-import { onlySameName } from '../tom_select_punctuation.js';
+import { sameBrandName } from '../same_brand_name.js';
 
 // Brand and puzzle show an option's `text` as HTML (`options_as_html`): whatever a player typed is escaped first
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -223,8 +223,14 @@ export default class extends Controller {
 
     // Real matches first, "Add as a new brand / puzzle" last (assets/tom_select_create_option.js)
     _onTomSelectConnected(event) {
-        realMatchesFirst(event.detail?.tomSelect);
+        realMatchesFirst(event.detail?.tomSelect, event.target === this.brandTarget && this._takesSameBrand() ? (typed) => this._sameBrand(typed) : null);
         showListHelp(event.detail?.tomSelect);
+
+        // "Add as a new brand" itself was tapped, or taken with Enter: not the same as a field left with a word in it (_createBrand())
+        if (event.target === this.brandTarget) {
+            event.detail?.tomSelect?.hook('before', 'onOptionSelect', (by, row) => { this._newBrandChosen = row.classList.contains('create'); });
+            event.detail?.tomSelect?.hook('after', 'onOptionSelect', () => { this._newBrandChosen = false; });
+        }
 
         // Left within 300 ms of the last key: Tom Select's delayed list would open and take the cursor back
         event.detail?.tomSelect?.on('blur', () => {
@@ -447,8 +453,8 @@ export default class extends Controller {
         // A typed name that is an existing brand selects it instead of creating a new one. Compared with
         // the plain brand `name` - never `text`, which is the option's HTML incl. the logo and "(123)",
         // where "Pussel" was found inside "Sverigepussel". An exact name wins; otherwise the only
-        // brand of that name but for its punctuation ("D.Toys" → D-Toys, the add form only), then the only one whose name starts with the text
-        // ("ravensbur" → Ravensburger); otherwise a new brand.
+        // brand of that name written differently ("D.Toys" → D-Toys, sameBrandName(), the add form only), then the only one whose name starts with the text
+        // ("ravensbur" → Ravensburger; not when "Add as a new brand" itself was chosen); otherwise a new brand.
         // The server matches a typed name against every brand again (ManufacturerResolver).
         event.detail.options.create = (input) => {
             // Its change event comes before this task ends; a brand that was chosen already has none
@@ -497,10 +503,22 @@ export default class extends Controller {
         return options;
     }
 
+    /** The add form only: elsewhere what is typed may be the brand's name put right */
+    _takesSameBrand() {
+        return this.brandTarget.dataset.takesSameBrand === 'true';
+    }
+
+    _sameBrand(typed) {
+        // Options created from typed text carry no `name`
+        return sameBrandName(typed, Object.entries(this.brandTarget.tomselect?.options ?? {})
+            .filter(([, option]) => typeof option.name === 'string')
+            .map(([value, option]) => [value, option.name]));
+    }
+
     /**
-     * The existing brand a typed name names: an exact name, else the only brand starting with it - null for a new brand
+     * The existing brand a typed name names: a brand of that name, else (`begun`) the only brand starting with it - null for a new brand
      */
-    _matchingBrand(input) {
+    _matchingBrand(input, begun = true) {
         const tom = this.brandTarget.tomselect;
         const typed = this.normalizeBrandName(input);
 
@@ -508,9 +526,17 @@ export default class extends Controller {
             return null;
         }
 
+        if (this._takesSameBrand()) {
+            const { brand, all } = this._sameBrand(input);
+
+            // Several of that name: nobody can know which one is meant, and a longer name is not it either
+            if (all.length > 0) {
+                return brand;
+            }
+        }
+
         let exactMatch = null;
         const prefixMatches = [];
-        const names = [];
 
         for (const [value, optionData] of Object.entries(tom.options)) {
             // Options created from typed text carry no `name`
@@ -519,7 +545,6 @@ export default class extends Controller {
             }
 
             const name = this.normalizeBrandName(optionData.name);
-            names.push([value, name]);
 
             if (name === typed) {
                 exactMatch = value;
@@ -531,18 +556,16 @@ export default class extends Controller {
             }
         }
 
-        if (exactMatch === null && this.brandTarget.dataset.takesSameBrand === 'true') {
-            exactMatch = onlySameName(typed, names);
-        }
-
-        return exactMatch ?? (prefixMatches.length === 1 ? prefixMatches[0] : null);
+        return exactMatch ?? (begun && prefixMatches.length === 1 ? prefixMatches[0] : null);
     }
 
     /**
-     * What a typed brand name becomes: the existing brand it names (selected, false returned) or a new brand
+     * What a typed brand name becomes: the existing brand it names (selected, false returned) or a new brand. "Add as a new brand:
+     * Harbour" adds Harbour, also beside a Harbour Lane; a field that is left may have half a word in it. Before the list was here
+     * nobody could see the longer one: _replaceTypedBrand() looks for it as before
      */
     _createBrand(input) {
-        const match = this._matchingBrand(input);
+        const match = this._matchingBrand(input, this._newBrandChosen !== true);
 
         if (match !== null) {
             this.brandTarget.tomselect.addItem(match);

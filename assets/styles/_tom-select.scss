@@ -463,6 +463,7 @@
     border-top: 1px solid var(--#{$prefix}border-color-translucent);
 }
 .ts-dropdown:has(.create) > .ts-list-help,
+.ts-dropdown.has-that-name > .ts-list-help, // the brand that was typed is there: nothing to add
 .ts-dropdown.is-without-help > .ts-list-help {
     display: none;
 }

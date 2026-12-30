@@ -488,7 +488,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **"Suggest a change" only finds them:** there the new name may be the old one with its punctuation put right, so what is added
   as new stays new.
 - **The organisers' forms** (a round's puzzles, the wizards) only find them too: nothing is taken there without being asked.
-- **A space is no punctuation:** "Puzzle bug" and "Puzzlebug" stay two names.
+- **A space or an accent makes no other name either** (since 30 December; first they did): a brand typed with a space more or less was added a second time. Such
+  a brand stands first in the list, and "Add as a new brand" is not offered then. A name that is only similar keeps the offer.
 
 ### "1st try" and Unboxed in the add form (24 December, live)
 

@@ -116,4 +116,16 @@ final class LabelGuardTest extends TestCase
         self::assertSame([], array_diff_key($classes, self::OWN_CLASSES), 'A pill with a class of its own: _label.html.twig, or OWN_CLASSES with what it is.');
         self::assertSame([], array_diff_key(self::OWN_CLASSES, $classes), 'Not there any more: take it off OWN_CLASSES.');
     }
+
+    /** A row built in PHP renders the shared part too: "live" in the list of events stayed a green box, no template had it */
+    public function testPhpBuildsNoPillOfItsOwn(): void
+    {
+        $found = [];
+
+        foreach (new Finder()->files()->in(__DIR__ . '/../src')->name('*.php')->contains('/class=\\\\?"(?:badge|label-pill)\\b/')->sortByName() as $file) {
+            $found[] = $file->getRelativePathname();
+        }
+
+        self::assertSame([], $found, 'Render _label.html.twig, as CompetitionChoicesBuilder does');
+    }
 }

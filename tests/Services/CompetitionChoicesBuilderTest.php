@@ -91,9 +91,9 @@ final class CompetitionChoicesBuilderTest extends KernelTestCase
         self::assertStringNotContainsString(' date<', $undatedCard);
 
         $liveCard = $this->option($choices, 'series:' . $live)['text'];
-        self::assertStringContainsString('>live</span>', $liveCard);
+        self::assertStringContainsString('</span> <span class="label-pill pick-row__live"><span class="live-dot" aria-hidden="true"></span><span>Live now</span></span>', $liveCard, 'the shared label (_label.html.twig)');
         self::assertStringContainsString('>1 date<', $liveCard, 'a live series shows its count - neither next nor last');
-        self::assertStringNotContainsString('>live</span>', $pastCard);
+        self::assertStringNotContainsString('label-pill', $pastCard);
     }
 
     /**

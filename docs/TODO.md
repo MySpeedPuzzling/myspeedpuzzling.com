@@ -338,6 +338,12 @@ On both phones with an app 1.4.0:
   `_barcode_scanner_viewfinder.html.twig`, which every page with a search has, online events' too
 - [ ] After 28 February: the tabs of the organiser pages (`.mng-tabs`) and of the public standings (`data-standing-tabs`) get the smaller, closer
   words of a phone too: the `:not()` in `assets/styles/_tabs.scss` goes
+- [ ] After 28 February: the state of a round on a competitor's page ("Running", "Scheduled", "Stopped", "Time's up" in
+  `competitor_page/_round.html.twig`, `BADGE_CLASSES` in `competitor_page_controller.js`) becomes the shared label instead of a filled
+  colour. Online rounds use the page, and the script changes the state while the clock runs. Then it leaves the list in `LabelGuardTest`
+- [ ] After 28 February: "Live" on a filled ground goes from the pages of online events and from the editor of a display:
+  `.online-watch-live`, `.online-studio-live-badge`, `.online-stage-badge`, `.mng-pill--live`, `.display-editor__live-chip` and the chip in
+  `displays/editor_panel.js` become the shared label with the red dot, where it does not lie on a video
 - [ ] After 28 February: the days on the online events' moderation page (`online_moderation/page.html.twig`, Bootstrap's `nav-pills`) become
   the shared pills
 - [ ] After the Safari strip of the league puzzle plan (#1463) is merged: the names of people in `league_manage/puzzle_plan/*` get

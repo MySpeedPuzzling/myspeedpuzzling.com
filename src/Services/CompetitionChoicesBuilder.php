@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Value\CompetitionPickKind;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\PickRow;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Environment;
 
 /**
  * Builds the TomSelect payload of the "Competition / event" picker (add-time, edit-time, stopwatch finish -
@@ -42,6 +43,7 @@ readonly final class CompetitionChoicesBuilder
         private CompetitionPickerDate $dates,
         private ClockInterface $clock,
         private RoundNames $roundNames,
+        private Environment $twig,
     ) {
     }
 
@@ -292,7 +294,7 @@ readonly final class CompetitionChoicesBuilder
                 : PickRow::sign('event'),
             self::escape($name),
             [$when, $where],
-            $live ? ' <span class="badge bg-success pick-row__live">' . self::escape($this->translator->trans('forms.competition_live_badge')) . '</span>' : '',
+            $live ? ' ' . trim($this->twig->render('_label.html.twig', ['kind' => 'live', 'class' => 'pick-row__live'])) : '',
         );
     }
 

@@ -784,7 +784,6 @@ sending:
   "tag": "Tag"
   "competition": "Compétition / événement"
   "competition_help": "Choisissez la compétition, lorsque ce résultat provient d'une compétition ou d'un événement en ligne."
-  "competition_live_badge": "en direct"
   "competition_not_selectable": "Cette compétition ou cet événement ne peut pas être sélectionné. Veuillez en choisir un dans la liste."
   "tags": "Tags"
   "feedback": "Message"

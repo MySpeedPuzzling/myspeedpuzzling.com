@@ -247,7 +247,7 @@ The helper routes follow `first_try_check` / `my_co_puzzlers` (one `/{_locale}/â
 | `series_readers:` | D | `used_at.more` ("and %count% more"), `series_delete_note` |
 
 The foundation and WS-B add no keys (the API and the internal API speak English). Existing keys are reused where they
-fit: `competition.round.category.{solo,duo,team}`, `forms.competition_not_selectable`, `forms.competition_live_badge`,
+fit: `competition.round.category.{solo,duo,team}`, `forms.competition_not_selectable`,
 `events.results_link`.
 
 ## 1. Foundation (sequential, integration worktree, DB `speedpuzzling_hfsf_test`)

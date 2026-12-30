@@ -101,6 +101,9 @@ A small photo gets a short word ("Not shown yet"); the whole sentence is there f
 they solved for the first time), grey where it is a fact for everybody (an achievement of the newest drop, a puzzler's first
 result). "Qualified" in a table is a short "Q" with the whole word for screen readers, the legend below explains it.
 
+PHP that builds a row (the list of events, `CompetitionChoicesBuilder`) renders `_label.html.twig` itself; `LabelGuardTest` finds
+a pill written there by hand.
+
 A script that builds a row itself (`comparison_add_controller.js`, `result_photos_controller.js`) writes the same markup:
 `<span class="label-pill"><span>words</span></span>`. Where the label has an icon the page holds it in a `<template>` and the
 script copies it (`my_data_edit_controller.js`).

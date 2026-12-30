@@ -719,7 +719,6 @@ sending:
   "tag": "Tag"
   "competition": "Wettbewerb / Veranstaltung"
   "competition_help": "Wähle den Wettbewerb, wenn dieses Ergebnis von einem Wettbewerb oder einer Online-Veranstaltung stammt."
-  "competition_live_badge": "live"
   "competition_not_selectable": "Dieser Wettbewerb oder diese Veranstaltung kann nicht ausgewählt werden. Bitte wähle eine aus der Liste."
   "tags": "Tags"
   "feedback": "Nachricht"

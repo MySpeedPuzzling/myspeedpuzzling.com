@@ -736,7 +736,6 @@ sending:
   "tag": "タグ"
   "competition": "競技会 / イベント"
   "competition_help": "この結果が競技会やオンラインイベントからのものである場合は、競技会を選択してください。"
-  "competition_live_badge": "開催中"
   "competition_not_selectable": "この競技会・イベントは選択できません。リストから選択してください。"
   "tags": "タグ"
   "feedback": "メッセージ"

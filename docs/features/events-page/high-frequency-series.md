@@ -236,7 +236,7 @@ offered), a failed fetch keeps what the page gave and is asked again on the next
 before.
 
 - **Series card**: series logo, name, "Online" or the place (flag + city), "Next: Tue 13 Oct" / "Last: Wed 7 Oct" /
-  "No dates yet" (H13), a "live" badge while an edition is live. Keywords: series name and shortcut, the organization's
+  "No dates yet" (H13), the label "Live now" while an edition is live. Keywords: series name and shortcut, the organization's
   name and short name (publicly visible organizations), the place.
 - **Order** (one SQL `ORDER BY`): live (a live one-time event, or a series with a live edition) → undated one-time
   events ("perpetual") → recent past, newest first (a series by its latest past edition's day) → upcoming, soonest

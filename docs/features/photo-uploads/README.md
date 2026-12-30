@@ -74,7 +74,7 @@ Why this one:
 - **S3 multipart uploads.** Parts must be ≥ 5 MB (except the last) - useless for a 1 MB photo; kept in mind for video
   (online competitions §5.11).
 - **Only showing progress for the plain form.** Honest, but every slow save still dies at the edge and holds a worker.
-  The plain form's progress is now the button label while it waits for photos.
+  The form's progress is the line above Save while it waits for photos.
 - **An automatic retry of a plain form carrying photos.** Re-sending 1 MB on the connection that just failed is the
   same failure again, and a long one. Automatic retry is only for a save **without** photo bytes (§3, "Save").
 - **Lowering resolution / quality.** Jan's decision.
@@ -138,8 +138,8 @@ and `multiscan_controller.js` (quick-add):
   refused the signed upload (4xx), or the `PUT` failed instantly twice without a byte sent although the page had just
   reached our server (a store this browser cannot reach - CORS, a blocked host). The plain form is the floor; nothing
   is ever worse than before.
-- **Save** (`submit_prevention_controller.js`): photos still uploading → Save waits, the button shows "Uploading
-  photos… 62 %"; an upload that gave up on the connection is resumed for 3 more attempts first. Then each uploaded photo
+- **Save** (`submit_prevention_controller.js`): photos still uploading → Save waits, a ring turns in the button and
+  the line above it says "Uploading photos… 62 %" (said once to a screen reader, its room is always there, so nothing moves); an upload that gave up on the connection is resumed for 3 more attempts first. Then each uploaded photo
   goes as its token (`photo_stash[<field>]`, its file input disabled for that request), every other photo as a file.
 - **Automatic retry of a lost save:** when the request carried no photo bytes and the answer never came (network error,
   or a non-HTML 0/502/503/504 - a deploy's moment, the edge), it is sent once more after 2.5 s ("Saving… trying once
@@ -155,11 +155,11 @@ and `multiscan_controller.js` (quick-add):
 | Situation | What happens | What the player sees |
 | --- | --- | --- |
 | Normal connection | Photo up in 1–3 s after picking | Under the photo: "Uploading the photo… 40 %" → "Photo uploaded." Save is instant |
-| Slow connection (the incident: 10 KB/s) | Upload goes on in the background, no edge timeout | "Slow connection - uploading the photo… 35 %. You can keep filling in the form." If Save comes first: button "Uploading photos… 62 %", then "Saving…" - the save itself is a few KB |
+| Slow connection (the incident: 10 KB/s) | Upload goes on in the background, no edge timeout | "Slow connection - uploading the photo… 35 %. You can keep filling in the form." If Save comes first: a ring in the button and "Uploading photos… 62 %" above it, then only the ring - the save itself is a few KB |
 | Connection drops mid-upload | Retried with backoff / on `online`; resumed if it gave up when Save is tapped | "The connection dropped - trying again in a moment…" / "No connection right now - the photo will upload as soon as it is back." |
 | Upload cannot work at all (CORS, store refusing, server refused, kill switch) | Photo goes with the form as a file - today's path | "The photo will be sent together with the form when you save." |
 | Object storage down (Hetzner outage) | `PUT` fails → retries → goes with the form → `FailoverS3Adapter` spools it locally as before | As above, the save works |
-| Save's answer lost (dropped, edge 502/504, deploy) - no photo bytes in it | One automatic resend after 2.5 s; a resend of a saved form = the saved result | "Saving… trying once more", then the result page (or "This result was already saved – here it is.") |
+| Save's answer lost (dropped, edge 502/504, deploy) - no photo bytes in it | One automatic resend after 2.5 s; a resend of a saved form = the saved result | "Saving… trying once more" above the button, its ring turns on, then the result page (or "This result was already saved – here it is.") |
 | Save lost twice, or a save with photo bytes lost | No more automatic tries | Notice above Save: saving didn't finish, everything filled in is still here, try again / another connection. Tapping Save again re-uses the uploaded photos |
 | Save slow (no answer in 20 s) | Waits | Info note: saving takes longer than usual, keep the page open |
 | Refused form (422: first try, missing field, …) | Photos come back as tokens with their preview | The form with the error; photos shown in their drop areas, "Your photo is still here" |

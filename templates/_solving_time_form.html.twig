@@ -34,7 +34,6 @@
             'data-first-try-check-time-value': solved_puzzle is defined ? solved_puzzle.timeId : '',
             'data-first-try-check-pace-value': active_stopwatch|default(null) is null ? 'true' : 'false',
             'data-submit-prevention-compress-images-value': 'true',
-            'data-submit-prevention-compressing-text-value': 'forms.compressing_images'|trans,
             'data-submit-prevention-saving-text-value': 'forms.saving'|trans,
             'data-submit-prevention-max-photo-bytes-value': constant('SpeedPuzzling\\Web\\Value\\PhotoUploadLimits::MAX_PHOTO_BYTES'),
             'data-submit-prevention-max-request-bytes-value': constant('SpeedPuzzling\\Web\\Value\\PhotoUploadLimits::MAX_REQUEST_BYTES'),
@@ -743,10 +742,6 @@
             {% endif %}
         </div>
 
-        {# submit-prevention writes its messages right before the Save button: a row of their own (_result-form.scss) #}
-        {% set save_words -%}
-            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span data-submit-prevention-target="label">{{ 'forms.save'|trans }}</span>
-        {%- endset %}
         {# The fields of "Don't show this result yet" are no part of the form object, their mistake counts too #}
         {% set wrong_fields = solving_time_form.vars.wrong_fields ?? null %}
         {% if hidden_until.error ?? null %}
@@ -757,8 +752,11 @@
             } %}
         {% endif %}
         <template data-submit-prevention-target="waitIcon">{{ own_icon('wait', 'line', 'bi') }}</template>
+        {# "Uploading photos… 62%" while Save waits for them. Its room is there from the start, so Save never moves. The longer
+           messages stand right before the button, a row of their own (_result-form.scss) #}
+        <p class="save-progress" data-submit-prevention-target="progress"></p>
         {{ include('form/_end.html.twig', {
-            main: save_words,
+            main: 'forms.save'|trans,
             main_attributes: {name: 'submit', 'data-submit-prevention-target': 'submit'},
             wrong: wrong_fields,
             cancel: cancel ?? null,

@@ -131,7 +131,7 @@ final class UnreadablePhotoFormScriptTest extends TestCase
         self::assertSame([['files' => ['finishedPuzzlesPhoto' => 2_345_678, 'puzzlePhoto' => null], 'tokens' => [], 'dropped' => [], 'comment' => 'typed by the player']], self::at($slow, 'sent'));
         self::assertSame([], self::at($slow, 'notes', 'finishedPuzzlesPhoto'));
         self::assertTrue(self::at($slow, 'whileChecking', 'buttonDisabled'));
-        self::assertSame('SAVING', self::at($slow, 'whileChecking', 'label'));
+        self::assertSame(['Save', true, ''], [self::at($slow, 'whileChecking', 'button'), self::at($slow, 'whileChecking', 'working'), self::at($slow, 'whileChecking', 'progress')]);
         self::assertGreaterThanOrEqual(1400, self::at($slow, 'tookMs'));
         self::assertLessThan(3500, self::at($slow, 'tookMs'));
     }
@@ -308,9 +308,29 @@ final class UnreadablePhotoFormScriptTest extends TestCase
         self::assertSame('either', self::at($seconds, 'reports', 0, 'failure'));
 
         // No photo in the request: resent once by itself, as before - no message yet
-        self::assertNull(self::at($withoutPhoto, 'alert'));
-        self::assertSame('RETRYING', self::at($withoutPhoto, 'label'));
-        self::assertSame([], self::at($withoutPhoto, 'reports'));
+        $lostOnce = self::at($withoutPhoto, 'lostOnce');
+        self::assertNull(self::at($lostOnce, 'alert'));
+        self::assertSame(['Save', true, 'RETRYING', 'RETRYING'], [self::at($lostOnce, 'button'), self::at($lostOnce, 'working'), self::at($lostOnce, 'progress'), self::at($lostOnce, 'heard')]);
+        // The line stays while it is on its way again
+        self::assertSame(['Save', true, 'RETRYING'], [self::at($withoutPhoto, 'again', 'button'), self::at($withoutPhoto, 'again', 'working'), self::at($withoutPhoto, 'again', 'progress')]);
+        // Lost twice: the message, and the button as it was
+        self::assertSame(['NETWORK', 'Save', false, false, ''], [self::at($withoutPhoto, 'alert'), self::at($withoutPhoto, 'button'), self::at($withoutPhoto, 'working'), self::at($withoutPhoto, 'buttonDisabled'), self::at($withoutPhoto, 'progress')]);
+        self::assertSame([['save', 'failed', true]], array_map(static fn (mixed $report): array => self::fields($report, ['event', 'outcome', 'retried']), self::reports($withoutPhoto)));
+    }
+
+    public function testSaveKeepsItsWordAndTheLineAboveItSaysHowFarThePhotosAre(): void
+    {
+        ['save-waits-for-the-photo' => $facts] = $this->scenarios(['save-waits-for-the-photo']);
+
+        self::assertSame(['Save', true, true], [self::at($facts, 'waiting', 'button'), self::at($facts, 'waiting', 'working'), self::at($facts, 'waiting', 'buttonDisabled')]);
+        self::assertSame('PHOTOS 10%', self::at($facts, 'waiting', 'progress'));
+        self::assertSame('PHOTOS 60%', self::at($facts, 'further', 'progress'));
+        // Said once to a screen reader, not at every percent
+        self::assertSame(['PHOTOS 10%', 'PHOTOS 10%'], [self::at($facts, 'waiting', 'heard'), self::at($facts, 'further', 'heard')]);
+
+        // The photo is there: one save, still on its way, nothing left to count
+        self::assertCount(1, (array) self::at($facts, 'sent'));
+        self::assertSame(['Save', true, '', 'SAVING'], [self::at($facts, 'sentWith', 'button'), self::at($facts, 'sentWith', 'working'), self::at($facts, 'sentWith', 'progress'), self::at($facts, 'sentWith', 'heard')]);
     }
 
     /**

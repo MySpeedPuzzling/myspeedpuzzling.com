@@ -870,11 +870,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours: Share is the one button whose sign everybody knows. **Turned down:** Share always without its word (it
   often fits); a bell without "Follow series" (it looks like notifications).
 
-### Rounds above an event's participants (`rpl`, 25 December, live)
+### A round's colour: a dot, never a box (`rpl`, filters and lists 25 December, live; the name 30 December, being built)
 
-- **What:** the normal filter pills, with a small dot in the round's colour.
-- **Why this one:** ours. The coloured buttons looked like no other filter, and nothing said how to get back to everybody.
-  **Lost:** the big colour; many rounds slide.
+- **What:** wherever players see a round it is a small dot of its colour and its name in dark words (light in the dark look). In
+  the filters above an event's participants, in lists and menus the dot stands in the line. Where the name is a heading (the
+  rounds of an event, its latest results, the title of a round's page, the preview in the round's form) the name is bigger
+  than what stands under it, in the weight of every heading (500), and a long one goes on under the name, not under the dot (in the menu "All rounds" too).
+- **The problem:** the coloured buttons looked like no other filter, and nothing said how to get back to everybody. The name of a
+  round kept its solid box after that: nine rounds were nine boxes in nine loud colours, black words on some and white on others.
+- **Why this one:** ours. The colour only tells rounds apart, a dot is enough for it; the name is what people read. The dot has a
+  thin edge in the colour of the words: yellow and white are seen on white, black in the dark look.
+- **Lost:** the big colour. Rounds were found by it while scrolling, now by the size of the name and by the date tile.
+  Many rounds slide in the filters.
+- **Turned down:** the box in paler colours (still a box, and an organiser's own colour would not be theirs any more); a coloured
+  line at the left of the round (a second mark beside the date tile).
+- **The organisers' pages** had a small square before the same dark words, a third look for one thing: they have the dot too.
+- **Not yet:** the square on the pages of online events and the Results desk, the badge on the displays of an event, after February ([TODO](../../TODO.md)).
 
 ### Insights: the questions at the top (`insq`, 25 December, live)
 

@@ -7,6 +7,7 @@ import { prefillFromStep, seatAdvanced } from '../official_results_qualification
 import { chooseTranslation } from '../translation_choice.js';
 
 const ROUND_PLACEHOLDER = '00000000-0000-0000-0000-000000000000';
+const NO_COLOUR = '#6c757d';
 
 /**
  * "Advance the qualified" (docs/features/competitions-management/results-desk.md) - from the results desk (the
@@ -152,8 +153,13 @@ export default class extends Controller {
         return first ? this.round(first)?.category ?? null : null;
     }
 
+    /** As event_manage/_round_name.html.twig: the Results desk (it hands its round as the source) keeps the square until March 2027 */
     roundLabel(round) {
-        return `<span class="mng-round-name" style="--round-color: ${escapeAttribute(round.color ?? '#6c757d')}">${escapeHtml(round.name)}</span>`;
+        if (this.sourceValue === '') {
+            return `<span class="ev-round-name ev-round-name--inherit"><span class="round-dot" style="background-color: ${escapeAttribute(round.color ?? NO_COLOUR)}" aria-hidden="true"></span>${escapeHtml(round.name)}</span>`;
+        }
+
+        return `<span class="mng-round-name" style="--round-color: ${escapeAttribute(round.color ?? NO_COLOUR)}">${escapeHtml(round.name)}</span>`;
     }
 
     renderChoose() {

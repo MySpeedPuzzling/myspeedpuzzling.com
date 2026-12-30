@@ -1,15 +1,20 @@
 {#
-    The round's badge colour next to a live preview of its badge: the name on the colour the event pages show it in,
-    text colour picked for contrast (RoundBadgeColor). Needs `round_badge_preview` = round_badge(...) - the form
-    carries round_badge_preview_controller.js (see the add/edit round templates).
+    The round's colour next to a live preview of its name as the event pages show it: a dot of the colour, then the name
+    (event_parts/_round_name.html.twig; written here once more, the script fills the two parts). Needs
+    `round_badge_preview` = round_badge(...) - the form carries round_badge_preview_controller.js (see the add/edit round
+    templates).
 #}
 {{ form_row(form.badgeBackgroundColor, {attr: form.badgeBackgroundColor.vars.attr|merge({
     'data-colorpicker-clear-label-value': 'competition.round.form.badge_color_clear'|trans,
 })}) }}
 <div data-round-badge-preview>
     {{ include('form/_label.html.twig', {words: 'competition.round.form.badge_preview'|trans, tag: 'span'}, with_context: false) }}
-    <span class="badge fs-6 text-wrap text-start mw-100" data-round-badge-preview-target="badge" style="background-color: {{ round_badge_preview.background }}; color: {{ round_badge_preview.text }};">
-        {{- form.name.vars.value is not empty ? form.name.vars.value : 'competition.round.form.name'|trans -}}
+    <span class="ev-round-name">
+        {{- '' -}}
+        <span class="round-dot" data-round-badge-preview-target="dot" style="background-color: {{ round_badge_preview.background }};" aria-hidden="true"></span>
+        {{- '' -}}
+        <span data-round-badge-preview-target="words">{{ form.name.vars.value is not empty ? form.name.vars.value : 'competition.round.form.name'|trans }}</span>
+        {{- '' -}}
     </span>
     <div class="form-text" data-round-badge-preview-target="automaticNote"{% if not round_badge_preview.automatic %} hidden{% endif %}>
         {{ 'competition.round.form.badge_color_automatic'|trans }}

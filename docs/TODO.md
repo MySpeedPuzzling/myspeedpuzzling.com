@@ -290,6 +290,13 @@ On both phones with an app 1.4.0:
   and `together()` in `native_leave_guard_controller.js` go, the panels' own guards with them (`options_panel.js`, `result_panel.js`)
 - [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
   configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
+- [ ] After 28 February: the round's name on the displays (`round_badge` in `assets/displays/render.js`, its presets and the editor) is still words
+  on the round's colour: a dot and the name, as on the site. Then `RoundBadgeColor::text()`, `textColor` of the round read models and the
+  line in `RoundColourGuardTest` go
+- [ ] After 28 February: a round's name on the pages of online events and the Results desk gets the dot of every other page: the first branch
+  of `event_manage/_round_name.html.twig`, the second answer of `roundLabel()` in `advance_qualified_controller.js`, `.mng-round-name` and its
+  lines in `RoundColourGuardTest` go, `online_rounds/_timing_round.html.twig` includes the partial, `editorRoundHtml()` in
+  `results_desk_controller.js` looks for `.ev-round-name`. The participants sheet's `.sheet-round-swatch` is that dot already
 - [ ] After 28 February: the editor of a display (`edit_competition_display`, `add_competition_display` in the same list) gets its dark colours:
   about 25 light ones are typed in `display_editor.scss`. The stage in it is the display itself and never changes with the look
 - [ ] After 28 February: the organisers' empty place (`organizer/_empty.html.twig`, a white card with an icon) gets the look of `_nothing_here.html.twig`:

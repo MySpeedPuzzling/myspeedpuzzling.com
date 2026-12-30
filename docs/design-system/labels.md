@@ -122,7 +122,7 @@ size smaller, a whole one would cover the icon.
 
 - A result's 1st try, Unboxed, Relax and so on: `_result_pill.html.twig` ([result-badges.md](../features/result-badges.md)).
 - The mark of a members-only part: `members_only/_tag.html.twig`.
-- A colour that carries data: a round's colour picked by the organiser, a difficulty, a calendar's legend.
+- A colour that carries data: a difficulty, a calendar's legend.
 - Achievement Points (amber, `ap-chip`) and the level (indigo, `xp-level-chip`): each has its colour so nobody mixes them up; the
   facts on a medal's own sheet (`medal-chip`, its rarity has a colour) belong to the medals. The highlight on the reveal card of the
   last piece (`xpl-highlight`) is part of that celebration, in its indigo.

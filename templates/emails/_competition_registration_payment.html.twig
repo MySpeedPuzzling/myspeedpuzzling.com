@@ -6,7 +6,7 @@
         <p><strong>{{ 'competition_registration.entry_fee'|trans }}</strong> {{ entryFeeText }}</p>
     {% endif %}
     {% if paymentInstructions %}
-        <p style="word-break: break-word;"><strong>{{ 'competition_registration.payment_instructions'|trans }}</strong><br>{{ paymentInstructions|chat_links(new_tab: true)|nl2br }}</p>
+        <p><strong>{{ 'competition_registration.payment_instructions'|trans }}</strong><br>{{ paymentInstructions|nl2br }}</p>
     {% endif %}
     <p class="small-print">{{ 'competition_registration.no_payment_processing'|trans }}</p>
 {% endif %}

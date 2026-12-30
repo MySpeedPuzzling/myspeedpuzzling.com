@@ -1265,7 +1265,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
                     'withPayment' => true,
                     'eventUrl' => 'https://example.com/event',
                     'entryFeeText' => $payload('entryFeeText', '10 EUR'),
-                    'paymentInstructions' => $field === 'paymentInstructions' ? self::PAYLOAD . ' https://example.com/' . self::PAYLOAD : 'At the door',
+                    'paymentInstructions' => $payload('paymentInstructions', 'At the door'),
                 ]];
             }
         }

@@ -66,20 +66,21 @@ final class OrganiserTextLinksTest extends WebTestCase
         $bus = self::getContainer()->get(MessageBusInterface::class);
         $bus->dispatch(new ChangeCompetitionRegistrationSettings(self::EVENT, true, null, null, null, 'Europe/Prague', '10 EUR', self::TEXT));
         $bus->dispatch(new JoinCompetition(self::EVENT, PlayerFixture::PLAYER_ADMIN));
-        // A new tab for every address: a form stands beside it, or it is an e-mail
+        // A new tab for every address: a form stands beside it
         $expected = self::WORDS . '<a href="' . self::ADDRESS . '" target="_blank" rel="noopener nofollow ugc">' . self::ADDRESS . '</a>.';
 
         $mails = self::getMailerMessages();
         self::assertNotSame([], $mails);
         $mail = quoted_printable_decode(array_last($mails)->toString());
-        self::assertMatchesRegularExpression('~<a href="' . preg_quote(self::ADDRESS, '~') . '" target="_blank" rel="noopener nofollow ugc"[^>]*>' . preg_quote(self::ADDRESS, '~') . '</a>\.</p>~', $mail);
+        self::assertStringContainsString(self::ADDRESS, $mail);
+        self::assertStringNotContainsString('href="' . self::ADDRESS, $mail, 'never a link of theirs in an e-mail of ours');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $crawler = $browser->request('GET', '/en/events/czech-nationals-2024');
         self::assertStringContainsString($expected, $crawler->filter('[data-registration-payment-instructions]')->html());
 
-        // The same words stand in several places (rounds, a guest's link, the e-mails)
-        foreach (new Finder()->files()->in(__DIR__ . '/../../templates')->name('*.twig')->contains('/paymentInstructions\s*\|\s*nl2br/') as $template) {
+        // The same words stand in several places (rounds, a guest's link)
+        foreach (new Finder()->files()->in(__DIR__ . '/../../templates')->exclude('emails')->name('*.twig')->contains('/paymentInstructions\s*\|\s*nl2br/') as $template) {
             self::fail($template->getRelativePathname() . ' shows how to pay without links');
         }
     }

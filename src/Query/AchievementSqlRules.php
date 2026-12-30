@@ -36,12 +36,12 @@ SQL;
      * have none. **Never a result from a spreadsheet import**: its `tracked_at` is made up (noon of the solve day, or
      * the moment of the import for a result solved today - docs/features/data-import/adding.md "Readers of the hour")
      * - an import has no hour. Nor a result of "Mark as solved" (`bulk`): logged at the moment a backlog was marked,
-     * not when it was solved. Never an unfinished result either: it is not a solve (CountsAsSolve). Requires alias `pst`
+     * not when it was solved; nor official times of an event saved together (`official_entry`). Never an unfinished result either: it is not a solve (CountsAsSolve). Requires alias `pst`
      * and `owning_player` = the player's row.
      */
     public const string IS_NIGHT_OWL_RESULT = '(' . CountsAsSolve::SQL_CONDITION . ' AND ' . <<<SQL
 pst.player_id = owning_player.id
- AND (pst.created_via IS NULL OR pst.created_via NOT IN ('spreadsheet_import', 'bulk'))
+ AND (pst.created_via IS NULL OR pst.created_via NOT IN ('spreadsheet_import', 'bulk', 'official_entry'))
  AND owning_player.timezone IS NOT NULL
  AND pst.finished_at IS NOT NULL
  AND CAST((pst.tracked_at AT TIME ZONE 'UTC') AT TIME ZONE owning_player.timezone AS date) = CAST(pst.finished_at AS date)

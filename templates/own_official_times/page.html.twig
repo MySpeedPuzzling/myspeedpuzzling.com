@@ -2,7 +2,7 @@
 
 {# "Your official times" of one event (docs/features/competitions-management/official-results.md): the signed-in player's own
    published results that are not on their profile yet, those to add first. Variables: times (OwnOfficialTimesOfEvent), reference
-   (CompetitionReference), event_url #}
+   (CompetitionReference), event_url, results_url #}
 
 {% block title %}{{ 'round_results.official.own.title'|trans }} – {{ reference.displayName }}{% endblock %}
 
@@ -14,7 +14,8 @@
     {% set event_link %}<a href="{{ event_url }}">{{ reference.displayName }}</a>{% endset %}
     {{ include('_page_head.html.twig', {title: 'round_results.official.own.title'|trans, facts: [event_link]}, with_context = false) }}
 
-    {% if times.open is empty %}
+    {% set together = times.together %}
+    {% if times.open is empty and together is empty %}
         {% set all_added = times.times is not empty %}
         {{ include('_nothing_here.html.twig', {
             icon: 'time',
@@ -24,11 +25,25 @@
             test_id: 'own-official-times-none',
         }, with_context = false) }}
     {% else %}
-        <p class="small text-muted">{{ 'round_results.official.own.not_listed'|trans }}</p>
-        <ul class="result-rows result-rows-small list-unstyled mb-4" data-own-official-times-list>
-            {% for time in times.open %}
-                {{ include('own_official_times/_row.html.twig', {time: time, reference: reference, competition_id: times.event.id, position: loop.index}, with_context = false) }}
-            {% endfor %}
-        </ul>
+        {# A frame: the answer to "Add 9 times" comes in the place of the list, the page does not jump to its top #}
+        <turbo-frame id="own-official-times" class="d-block" target="_top">
+            {% set with_tick = times.countWithTick %}
+            {% set has_answer = times.saved.isEmpty == false %}
+            {% if together is empty %}
+                {% if has_answer %}{{ include('own_official_times/_saved.html.twig', {times: times, results_url: results_url, spoken: true}, with_context = false) }}{% endif %}
+                <p class="small text-muted">{{ 'round_results.official.own.not_listed'|trans }}</p>
+            {% else %}
+                {{ include('own_official_times/_together.html.twig') }}
+                {% if times.oneByOne is not empty %}<h2 class="part-title mb-2">{{ 'round_results.official.own.one_by_one'|trans }}</h2>{% endif %}
+            {% endif %}
+            {% if times.oneByOne is not empty %}
+                <ul class="result-rows result-rows-small list-unstyled mb-4" data-own-official-times-list>
+                    {% for time in times.oneByOne %}
+                        {{ include('own_official_times/_row.html.twig', {time: time, reference: reference, competition_id: times.event.id, position: together|length + loop.index}, with_context = false) }}
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if together is not empty %}<p class="small text-muted">{{ 'round_results.official.own.not_listed'|trans }}</p>{% endif %}
+        </turbo-frame>
     {% endif %}
 {% endblock %}

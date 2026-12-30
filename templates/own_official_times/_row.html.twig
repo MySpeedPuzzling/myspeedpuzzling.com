@@ -5,23 +5,13 @@
 #}
 {% set round = time.round %}
 {% set round_words = round_name(round.name, round.generatedName) %}
-{% set results_route = reference.roundResultsRouteName %}
 <li data-own-official-time="{{ time.entryRef }}" data-state="{{ time.state.value }}">
     <div class="puzzle-row puzzle-row-small">
         {{ include('puzzle/_row_picture.html.twig', {puzzle_id: time.puzzleId, name: time.puzzleName, brand: time.manufacturerName, image: time.puzzleImage, ratio: time.puzzleImageRatio, statuses: null, with_difficulty: false, small: true, position: position}, with_context = false) }}
         <div class="puzzle-row-body">
             <a class="puzzle-row-name" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: time.puzzleId}) }}" title="{{ time.puzzleName }}">{{ time.puzzleName }}</a>
-            <div class="puzzle-row-meta facts-line facts-line--auto">
-                <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': time.piecesCount})|raw }}</span>
-                {% if time.manufacturerName is not null %}<span>{{ time.manufacturerName }}</span>{% endif %}
-            </div>
             <span class="puzzle-row-time">{{ include('own_official_times/_result.html.twig', {time: time}, with_context = false) }}</span>
-            <div class="puzzle-row-meta facts-line facts-line--auto">
-                <span>{% if results_route is not null and round.slug is not null %}<a class="position-relative z-2" href="{{ path(results_route, reference.routeParameters|merge({roundSlug: round.slug})) }}">{{ round_words }}</a>{% else %}{{ round_words }}{% endif %}</span>
-                <span>{{ round.dayKnown ? round.localStartsAt|events_date('yMMMEd') : week_of(round.startsAt, round.timezone) }}</span>
-                {% if time.teamName is not null %}<span>{{ time.teamName }}</span>{% endif %}
-                {% if time.partners is not empty %}<span>{{ 'round_results.official.own.with'|trans({'%names%': time.partners|map(person => person.playerName)|join(', ')}) }}</span>{% endif %}
-            </div>
+            {{ include('own_official_times/_row_facts.html.twig', {time: time, reference: reference}, with_context = false) }}
             {% if time.maybeTheSame is not null %}
                 <div class="puzzle-row-meta" data-maybe-the-same>{{ include('own_official_times/_maybe_same.html.twig', {time: time}, with_context = false) }}</div>
             {% endif %}
@@ -41,6 +31,8 @@
                 <input type="hidden" name="_token" value="{{ csrf_token('choose_solving_time_round_' ~ time.linkableTimeId) }}">
                 <button type="submit" class="btn btn-sm btn-outline-primary text-wrap"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'shared_round.link_to_round'|trans({'%round%': round_words}) }}</button>
             </form>
+        {% elseif time.state.value == 'on_profile' %}
+            <span class="small text-success" data-official-on-profile><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'round_results.official.on_profile'|trans }}</span>
         {% elseif time.state.value == 'waiting' %}
             {{ include('round_results/_waiting_result.html.twig', {puzzle_name: null}, with_context = false) }}
         {% endif %}

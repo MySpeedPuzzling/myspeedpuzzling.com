@@ -1,0 +1,17 @@
+{#
+    What became of the times saved together a moment ago: where the button stood, so also under a longer list.
+    Variables: times (OwnOfficialTimesOfEvent), results_url, spoken (bool): only the first of the two is read out
+#}
+{% set added = times.saved.added|length %}
+{% set not_added = times.saved.notAdded|length %}
+<div class="own-times-saved"{% if spoken %} role="status"{% endif %} data-own-official-times-saved>
+    {% if times.saved.sentTooLate %}
+        {{ include('_notice.html.twig', {kind: 'problem', text: 'shared_round.flash.try_again'|trans}, with_context = false) }}
+    {% endif %}
+    {% if added > 0 %}
+        {{ include('_notice.html.twig', {kind: 'done', text: 'round_results.official.own.added'|trans({'%count%': added}), link: {url: results_url, label: 'round_results.official.own.see_results'|trans}}, with_context = false) }}
+    {% endif %}
+    {% if not_added > 0 %}
+        {{ include('_notice.html.twig', {kind: 'waiting', text: ('round_results.official.own.' ~ (times.notAddedHaveTheirButtons ? 'not_added_button' : 'not_added'))|trans({'%count%': not_added})}, with_context = false) }}
+    {% endif %}
+</div>

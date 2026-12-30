@@ -754,6 +754,106 @@ $puzzle-rows-compact-narrow: 312px;
     --row-button-height: 48px;
 }
 
+// "Your official times": a row with a tick is the shared tick (_choice.html.twig) with the parts of a small row in it - its
+// name is the tick's label. Under it, from where the name begins, "It was my first try" and the link to the add form
+.own-time-tick {
+    flex: 1 0 100%;
+    padding-block: .75rem .25rem;
+
+    .field-choice-words {
+        display: grid;
+        grid-template-columns: 56px minmax(0, 1fr) auto;
+        column-gap: .75rem;
+    }
+
+    .form-check-label {
+        grid-column: 2;
+        font-weight: $font-weight-medium;
+        line-height: 1.35;
+    }
+
+    .puzzle-row-picture {
+        --puzzle-row-picture: 56px;
+        grid-row: 1 / span 2;
+        grid-column: 1;
+        align-self: start;
+    }
+
+    .puzzle-row-time {
+        grid-column: 3;
+    }
+
+    .own-time-tick-facts {
+        grid-column: 2 / -1;
+    }
+
+    // A narrow phone and large letters: the time goes under the name, both have the whole width
+    @container puzzle-list (max-width: 21rem) {
+        .puzzle-row-time {
+            grid-row: 2;
+            grid-column: 2 / -1;
+            padding-left: 0;
+        }
+
+        .own-time-tick-facts {
+            grid-row: 3;
+        }
+    }
+}
+
+.own-time-first-try {
+    flex: 1 0 100%;
+    margin: 0;
+    padding-left: 36px;
+    border-left: 0;
+
+    + .own-time-form-link {
+        margin-top: -.25rem;
+    }
+}
+
+.own-time-form-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-left: 36px;
+    padding-bottom: .25rem;
+    color: $ink;
+    font-size: $font-size-sm;
+    text-decoration-color: $quiet;
+    text-underline-offset: 3px;
+
+    &--android {
+        min-height: 48px;
+    }
+
+    &:hover {
+        color: $ink;
+        text-decoration-color: currentColor;
+    }
+}
+
+.own-times-button {
+    @include media-breakpoint-down(sm) {
+        width: 100%;
+    }
+
+    .own-times-button-plain {
+        display: none;
+    }
+
+    // Nobody counts the ticks
+    @media (scripting: none) {
+        .own-times-button-counted {
+            display: none;
+        }
+
+        .own-times-button-plain {
+            display: inline;
+        }
+    }
+}
+
 // Large letters: a row stands on two storeys. On top the picture and whatever ends the row (heart, ⋯, time, day), under them the
 // name and all other words over the full width, none of them cut.
 $puzzle-row-two-storeys: 15.5rem;

@@ -1,0 +1,9 @@
+{#
+    Saves the ticked times: above the first row and, in a longer list, once more under the last one. It says how many
+    (own_times_together_controller.js counts them), without a script the words that are always right.
+    Variables: labels (what it says for 0, 1, 2 … ticked), count (ticked now)
+#}
+<button type="submit" class="btn btn-primary own-times-button" data-own-times-together-target="button"{{ count == 0 ? ' disabled' }}>
+    {{- own_icon('plus', 'line', 'bi me-1') -}}
+    <span class="own-times-button-counted" data-own-times-together-target="label">{{ labels[count] }}</span><span class="own-times-button-plain">{{ 'round_results.official.own.add_chosen'|trans }}</span>
+</button>

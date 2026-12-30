@@ -220,6 +220,72 @@ Object.assign(scenarios, {
     },
 });
 
+/** Safari's part: the page has moved for a field in the sheet and stays there when the keyboard goes */
+let page = 0;
+Object.defineProperty(window, 'scrollY', { get: () => page });
+Object.defineProperty(window.document, 'scrollingElement', { value: { get scrollTop() { return page; }, set scrollTop(top) { page = top; } } });
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const phone = async (run) => {
+    mouse = true; // every media query answers yes: (pointer: coarse) too
+    page = 95;
+    show('4005556555550', true);
+    const field = $('#multiscan-new-name');
+    field.focus();
+    page = 496;
+
+    try {
+        await run(field);
+    } finally {
+        window.isNativeApp = false;
+        show('');
+        mouse = false;
+    }
+};
+Object.assign(scenarios, {
+    async 'a field of the sheet is left: the page behind stands where it was, also when the browser moves it once more'() {
+        await phone(async (field) => {
+            field.blur();
+            await wait(200);
+            assert.equal(page, 95);
+            page = 300;
+            await wait(450);
+            assert.equal(page, 95);
+        });
+    },
+    async 'on to a button of the sheet it goes back, on to the next field not yet'() {
+        await phone(async (field) => {
+            const next = field.cloneNode();
+            field.after(next);
+            next.focus();
+            await wait(200);
+            assert.equal(page, 496);
+            const button = window.document.createElement('button');
+            field.after(button);
+            button.focus();
+            await wait(200);
+            assert.equal(page, 95);
+        });
+    },
+    async 'the sheet has closed meanwhile: the page may go to the row that was added'() {
+        await phone(async (field) => {
+            field.blur();
+            await wait(200);
+            show('');
+            page = 700;
+            await wait(450);
+            assert.equal(page, 700);
+        });
+    },
+    async 'in the apps nothing: they move their page back themselves'() {
+        await phone(async (field) => {
+            window.isNativeApp = true;
+            field.blur();
+            await wait(200);
+            assert.equal(page, 496);
+        });
+    },
+});
+
 const results = {};
 
 for (const [name, run] of Object.entries(scenarios)) {

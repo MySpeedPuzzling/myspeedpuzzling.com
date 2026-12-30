@@ -2,12 +2,13 @@ import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
 import { say } from '../floating_message.js';
 import { compressedOrOriginal, shouldCompress } from '../image_compression.js';
-import { sheetDelta } from '../native_keyboard_keep.js';
+import { isTextField, sheetDelta } from '../native_keyboard_keep.js';
 import { createNotice } from '../notice.js';
 import { PhotoUpload, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata } from '../photo_metadata.js';
 import { probePhoto } from '../photo_readability.js';
 import { scrollBehavior } from '../reduced_motion.js';
+import { goBackTo } from '../search_to_top.js';
 import { chooseTranslation } from '../translation_choice.js';
 
 /** The notice's number arrives as text; the message is a browser_translation(). */
@@ -61,6 +62,8 @@ export default class extends Controller {
         this.queue = [];
         this.draining = false;
         this.inflight = null;
+        // Where the page behind the sheet stood when a field in it got the cursor
+        this.behind = null;
         this.lastNoticeSeq = null;
         this.photos = new Map();
         this.creating = false;
@@ -73,6 +76,7 @@ export default class extends Controller {
 
         this._boundScanned = (event) => this.onScanned(event);
         this._boundVisibility = () => this.onVisibilityChange();
+        this._boundSheetField = (event) => this.onSheetField(event);
 
         this.component = await getComponent(this.trayTarget);
 
@@ -85,11 +89,17 @@ export default class extends Controller {
     connect() {
         this.element.addEventListener('barcode-scanner:scanned', this._boundScanned);
         document.addEventListener('visibilitychange', this._boundVisibility);
+        this.element.addEventListener('focusin', this._boundSheetField);
+        this.element.addEventListener('focusout', this._boundSheetField);
     }
 
     disconnect() {
         this.element.removeEventListener('barcode-scanner:scanned', this._boundScanned);
         document.removeEventListener('visibilitychange', this._boundVisibility);
+        this.element.removeEventListener('focusin', this._boundSheetField);
+        this.element.removeEventListener('focusout', this._boundSheetField);
+        clearTimeout(this.leaving);
+        this.behind = null;
     }
 
     onScanned(event) {
@@ -99,6 +109,45 @@ export default class extends Controller {
         }
 
         this.enqueue(String(code));
+    }
+
+    /**
+     * Safari moves the whole page for a field low in the sheet and leaves the page behind it there when the keyboard goes: once no
+     * field of the sheet has the cursor the page stands where it was. Once more when the keyboard is gone, while the sheet is
+     * still open: after that the page may go to the row that was added. The apps move their page back themselves
+     */
+    onSheetField(event) {
+        if (window.isNativeApp === true || !window.matchMedia('(pointer: coarse)').matches || !event.target.closest('.multiscan-sheet')) {
+            return;
+        }
+
+        if (event.type === 'focusin') {
+            if (isTextField(event.target)) {
+                clearTimeout(this.leaving);
+                this.behind ??= window.scrollY;
+            }
+
+            return;
+        }
+
+        clearTimeout(this.leaving);
+
+        const back = (last) => {
+            if (this.behind === null || isTextField(document.activeElement)) {
+                return;
+            }
+
+            if (!last || this.element.querySelector('.multiscan-sheet:not(.d-none)')) {
+                goBackTo(this.behind);
+            }
+
+            if (last) {
+                this.behind = null;
+            } else {
+                this.leaving = setTimeout(() => back(true), 400);
+            }
+        };
+        this.leaving = setTimeout(() => back(false), 120);
     }
 
     toggleTyped(event) {

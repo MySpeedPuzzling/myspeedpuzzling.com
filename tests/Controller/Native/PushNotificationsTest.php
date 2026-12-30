@@ -319,7 +319,7 @@ final class PushNotificationsTest extends WebTestCase
         self::assertSame(
             // The questions category is hidden while FEED_QA is off for this player: saving keeps its stored value - none
             // yet, so its default (D-push-keep); "faster" is off until the player turns it on
-            ['catalogue' => true, 'comments' => true, 'events' => true, 'faster' => false, 'followed' => true, 'marketplace' => false, 'messages' => true, 'questions' => true, 'reactions' => true, 'together' => true],
+            ['catalogue' => true, 'comments' => true, 'events' => true, 'faster' => false, 'followed' => true, 'marketplace' => false, 'messages' => true, 'questions' => true, 'reactions' => true, 'together' => true, 'waitlist' => true],
             $saved,
         );
     }

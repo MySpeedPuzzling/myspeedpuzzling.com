@@ -766,6 +766,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Lost:** Pieces, Brand and Price need a small swipe on a phone, and fewer people will read the line about ticking.
 - **Turned down:** "How it works?" under the offers: it saves no room, and new people would find it only at the end of the list.
 
+### The wishlist's first screen (30 December, waits for Jan's look)
+
+- **What:** above the search stands one small line: "150 are on the marketplace, 40 ship to you. See them". What people you follow could
+  lend is the number on "Ask to borrow"; its window says who they are and that the fewest are asked. No line of our own about what a
+  wishlist is.
+- **The problem:** a description everybody knows, a line about lending and a white card with a button stood before the search, so on a phone
+  the first puzzle began below the middle of the screen.
+- **Why this one:** ours (first screen for one's own things): the numbers help, but they are no message to be answered. The line stays although
+  the filters "On the marketplace" and "Ships to me" have the same numbers: they are away on a short list and when all puzzles fit.
+- **Turned down:** only the filters (nobody would learn of the offers on a short list); the lending sentence in a second small line
+  (the button beside it says the same).
+
 ### Reserved (`smc`, 25 December, live)
 
 - **What:** grey for somebody else, coral for you. **Why this one:** ours. Before, the red word meant "not for you", the

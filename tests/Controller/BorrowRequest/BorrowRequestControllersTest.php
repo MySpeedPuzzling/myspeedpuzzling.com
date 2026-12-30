@@ -54,30 +54,48 @@ final class BorrowRequestControllersTest extends WebTestCase
     public function testTheOwnerOfTheWishlistSeesOffersAndWhoCouldLendIt(): void
     {
         TestingLogin::asPlayer($this->browser, $this->asker);
-        // "Confirm your e-mail" goes before the offers; asking is a button and stays
+        // The offers are a quiet line and asking is a button: both stay beside "Confirm your e-mail"
         $crawler = $this->browser->request('GET', '/en/wish-list/' . $this->asker);
         self::assertSame(['Confirm your e-mail'], $crawler->filter('.notice-title')->each(static fn (Crawler $title): string => $title->text()));
         self::assertCount(1, $crawler->filter('.notice'));
         self::assertCount(1, $crawler->filter('[data-testid="ask-to-borrow"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="wishlist-offers"]'));
 
         $this->borrowDatabase()->executeStatement('UPDATE user_account SET email_verified_at = registered_at WHERE user_id = :user', ['user' => 'test|borrow-asker']);
         $crawler = $this->browser->request('GET', '/en/wish-list/' . $this->asker);
 
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('.notice'));
+        self::assertCount(0, $crawler->filter('.notice'));
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertStringContainsString('1 offer', $content);
         self::assertStringContainsString('Ships to you', $content);
         self::assertStringContainsString('Anna has it', $content);
-        self::assertStringContainsString('1 of your 1 wishlist puzzles is on the marketplace right now. 1 of them ships to you.', $crawler->filter('[data-testid="wishlist-offers"]')->text());
+        self::assertSame('1 is on the marketplace, 1 ships to you. See it', $crawler->filter('[data-testid="wishlist-offers"]')->text());
+        self::assertSame('/en/marketplace?onMyWishlist=1&shipToMyCountry=1', $crawler->filter('[data-testid="wishlist-offers"] a')->attr('href'));
         // The first button of the page; the list is public, so Edit gave up its place beside Share and is behind ⋯
         $ask = $crawler->filter('.page-head-buttons > :first-child');
         self::assertSame('Ask to borrow 1', $ask->filter('.d-sm-inline')->text() . ' ' . $ask->filter('.page-head-count')->text());
         self::assertSame(json_encode([$this->lighthouse]), $ask->attr('data-collection-selection-puzzles-param'));
-        self::assertSame('People you follow could lend you 1 puzzle from this list. Ask the fewest people for the most puzzles.', $crawler->filter('[data-testid="ask-to-borrow-line"]')->text());
+        self::assertSame('People you follow could lend you 1 puzzle from this list.', $ask->attr('title'));
         self::assertSame(['Edit', 'My borrow requests'], $crawler->filter('.page-head-buttons .dropdown-menu .dropdown-item')->each(static fn (Crawler $item): string => $item->text()));
         // Asking is free: a player without a membership gets the selection with "Ask to borrow"
         self::assertCount(1, $crawler->filter('button[formaction="/en/borrow-requests/ask"]'));
+    }
+
+    public function testTheLineOfTheOffersSaysOnlyWhatIsKnown(): void
+    {
+        TestingLogin::asPlayer($this->browser, $this->asker);
+        $line = fn (): Crawler => $this->browser->request('GET', '/en/wish-list/' . $this->asker)->filter('[data-testid="wishlist-offers"]');
+
+        $this->borrowDatabase()->executeStatement("UPDATE player SET country = 'jp' WHERE id = :id", ['id' => $this->asker]);
+        self::assertSame('1 is on the marketplace, none ships to you. See it', $line()->text());
+        self::assertSame('/en/marketplace?onMyWishlist=1', $line()->filter('a')->attr('href'));
+
+        $this->borrowDatabase()->executeStatement('UPDATE player SET country = NULL WHERE id = :id', ['id' => $this->asker]);
+        self::assertSame('1 is on the marketplace. See it', $line()->text());
+
+        $this->borrowDatabase()->executeStatement('UPDATE sell_swap_list_item SET published_on_marketplace = false WHERE puzzle_id = :puzzle', ['puzzle' => $this->lighthouse]);
+        self::assertCount(0, $line());
     }
 
     public function testAVisitorSeesTheOffersOnly(): void
@@ -88,6 +106,7 @@ final class BorrowRequestControllersTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertStringContainsString('1 offer', $content);
+        self::assertStringNotContainsString('wishlist-offers', $content);
         self::assertStringNotContainsString('has it', $content);
         self::assertStringNotContainsString('/en/borrow-requests/ask', $content);
     }
@@ -102,6 +121,7 @@ final class BorrowRequestControllersTest extends WebTestCase
         ], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN, 'HTTP_TURBO_FRAME' => 'modal-frame']);
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-borrow-ask-sheet-target="chips"] input[name="assignments[' . $this->owner . '][]"][value="' . $this->lighthouse . '"]'));
+        self::assertSame('People you follow could lend you this puzzle. Ask the fewest people for the most puzzles.', $crawler->filter('[data-testid="ask-sheet-lead"]')->text());
         self::assertSame('A', $crawler->filter('[data-borrow-ask-sheet-target="group"] .lb-avatar')->text(), 'Anna has neither a photo nor a country');
 
         $this->browser->request('POST', '/en/borrow-requests/send', [

@@ -1,0 +1,20 @@
+{#
+    One quiet line above the owner's wishes (docs/features/wishlist-availability.md): how many of them are on the marketplace, how many
+    of those ship to them, and the way there. It says so also beside the filters "On the marketplace" and "Ships to me": those are
+    away while every puzzle fits them, and on a list of three. No line without an offer. From the page: wishlist_availability
+#}
+{% if wishlist_availability.isOwnList and wishlist_availability.puzzlesOnMarketplace > 0 %}
+    {% set offers = wishlist_availability.puzzlesOnMarketplace %}
+    {% set shipped = wishlist_availability.puzzlesShippedToViewer %}
+    {{ include('_status_line.html.twig', {
+        icon: 'offer',
+        text: 'wishlist_availability.banner.marketplace'|trans({
+            '%count%': offers,
+            '%shipped%': wishlist_availability.viewerHasCountry ? 'wishlist_availability.banner.shipped'|trans({'%count%': shipped}) : '',
+        }),
+        link: {url: path('marketplace', {onMyWishlist: 1, shipToMyCountry: shipped > 0 ? 1 : null}), label: 'wishlist_availability.banner.see_on_marketplace'|trans({'%count%': offers})},
+        small: true,
+        class: 'mb-3',
+        testid: 'wishlist-offers',
+    }, with_context = false) }}
+{% endif %}

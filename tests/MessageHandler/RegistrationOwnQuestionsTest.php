@@ -288,7 +288,7 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         self::assertSame([$small, $medium], $this->optionIds($size));
 
         // Only somebody who cancelled chose it: nothing to ask, but it is still what they said
-        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = NOW() WHERE id = ?', [$this->rowOf(self::ADMIN)]);
+        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = ?', [$this->rowOf(self::ADMIN)]);
         $this->forget();
         $this->messageBus->dispatch($edit($kept, new RegistrationQuestionOptionDraft('XL', $medium)));
         self::assertSame(['Small' => false, 'XL' => false], $this->optionsLeft($size));

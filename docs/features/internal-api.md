@@ -270,11 +270,13 @@ same bytes. "Restore original picture" for moderators builds on this (web review
 ### Brands
 
 Duplicate brands (the same brand created by several players, see [`brand-duplicates.md`](./brand-duplicates.md)) are
-merged here. Every endpoint writes a `puzzle_moderation_decision` row (`source = internal_api`) and needs
+merged here. Every writing endpoint writes a `puzzle_moderation_decision` row (`source = internal_api`) and needs
 `INTERNAL_API_REVIEWER_PLAYER_ID`.
 
 | Method | Path | Purpose |
 |---|---|---|
+| `GET` | `/internal-api/manufacturers?q=&logo=&limit=&offset=` | Find brands, approved or not, the ones with the most puzzles first |
+| `PUT` | `/internal-api/manufacturers/{id}/logo` | Give a brand its logo, or a better one |
 | `POST` | `/internal-api/manufacturers/{id}/merge` | Fold duplicate brands into the brand `{id}` |
 | `POST` | `/internal-api/manufacturers/{id}/approve` | Approve a genuinely new brand |
 | `POST` | `/internal-api/manufacturers/{id}/delete` | Delete a brand nothing uses any more |
@@ -309,6 +311,23 @@ redirecting to it (the database would quietly null the proposal and cascade the 
 brand instead, which moves all of those. The deleted brand's slug gets no redirect (there is nothing to send it to) and
 is free for a new brand again. One `brand_deleted` decision holds its name, slug, approval and `added_at` - the only
 trace of it.
+
+**Find**: `q` matches a part of the name or slug (accents and letter case ignored), `logo` is `all` (default), `missing`
+or `present`, `limit` 1-100 (default 25). Answers `{"total", "limit", "offset", "manufacturers": [{"manufacturerId",
+"name", "slug", "approved", "logo", "puzzlesCount"}]}`.
+
+**Logo** body: `logoBase64` (required - the image itself, a `data:image/...;base64,` prefix is allowed: JPEG, PNG, GIF or
+WebP, at most 5 MB; else a `400`) and an optional `decisionNote` (where it comes from). Answers the brand (`200`). This is
+the only way to set a logo, the site has no form for it. Pages show it at most 200 px large: crop
+it to its edges and prefer a transparent PNG, a larger file only costs storage. Each upload gets a path of its own
+(`brand-logo/<slug>-<time>.<ext>`), so no old thumbnail stays cached; the previous file is kept, its path is in the
+`brand_logo_changed` decision (`details.previousLogo`). The cached list of all brands is refreshed at once.
+
+```bash
+base64 -i logo.png | jq -Rs '{logoBase64: gsub("\\s"; ""), decisionNote: "From the maker'"'"'s website"}' \
+  | curl -X PUT "$APP_URL/internal-api/manufacturers/019a0000-0000-7000-8000-000000000001/logo" \
+    -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H "Content-Type: application/json" -d @-
+```
 
 ### Time verification
 

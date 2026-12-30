@@ -74,6 +74,10 @@ Vouchers: `POST /internal-api/vouchers` `{"type": "percentage_discount", "percen
 (or `"type": "free_months", "months": 3`) - `201` with the codes, shown only this once. Give them to the user, never
 write them into a file, issue or commit.
 
+Brand logos: find the brand with `GET /internal-api/manufacturers?q=…` (or `?logo=missing`), then
+`PUT /internal-api/manufacturers/{id}/logo` `{"logoBase64": "…", "decisionNote": "where it comes from"}` - crop the image to
+its edges first, a transparent PNG is best (shown at most 200 px large). Never by SQL and a file copy.
+
 Puzzle merge-request and brand endpoints: see `docs/features/internal-api.md`. A merge approve sends every candidate's
 `recordVersion` from `GET /internal-api/puzzle-merge-requests` (read right before) as `recordVersions` - a puzzle saved
 in between answers `409` and nothing is merged.

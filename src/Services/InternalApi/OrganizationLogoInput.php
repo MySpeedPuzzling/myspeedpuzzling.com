@@ -10,8 +10,6 @@ use SpeedPuzzling\Web\Exceptions\CompetitionSeriesNotFound;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\Validator\Constraints\Image;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * The logo of an organization create / update body (docs/features/internal-api.md "Organizations, series and drafts"),
@@ -20,18 +18,16 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  *   Its stored path is shared, like an organization made from a series shares the series' logo: logos are never
  *   deleted when replaced, so neither side can lose it;
  * - `logoBase64` - the image itself (a `data:image/...;base64,` prefix is allowed), stored like the web form's upload
- *   and checked by the same rule (an image, JPEG / PNG / GIF / WebP, at most 5 MB).
+ *   and checked by the same rule (Base64ImageInput).
  */
 final readonly class OrganizationLogoInput
 {
     public const array FIELDS = ['logoFromCompetitionId', 'logoFromSeriesId', 'logoBase64'];
 
-    private const int MAX_BYTES = 5 * 1024 * 1024;
-
     public function __construct(
         private CompetitionRepository $competitionRepository,
         private CompetitionSeriesRepository $competitionSeriesRepository,
-        private ValidatorInterface $validator,
+        private Base64ImageInput $base64ImageInput,
     ) {
     }
 
@@ -83,49 +79,6 @@ final readonly class OrganizationLogoInput
             return ['storedLogo' => $logo, 'uploadedLogo' => null];
         }
 
-        $base64 = $input->string('logoBase64');
-        if ($base64 === null) {
-            return ['storedLogo' => null, 'uploadedLogo' => null];
-        }
-
-        return ['storedLogo' => null, 'uploadedLogo' => $this->decode($input, $base64)];
-    }
-
-    private function decode(InternalApiInput $input, string $base64): null|UploadedFile
-    {
-        $base64 = preg_replace('/^data:image\/[a-z0-9.+-]+;base64,/i', '', $base64) ?? $base64;
-        $bytes = base64_decode($base64, true);
-
-        if ($bytes === false || $bytes === '') {
-            $input->addError('logoBase64', 'must be a base64-encoded image.');
-
-            return null;
-        }
-
-        if (strlen($bytes) > self::MAX_BYTES) {
-            $input->addError('logoBase64', 'the image can be at most 5 MB.');
-
-            return null;
-        }
-
-        $path = tempnam(sys_get_temp_dir(), 'org-logo-');
-        if ($path === false || file_put_contents($path, $bytes) === false) {
-            throw new \RuntimeException('Could not write the logo into a temporary file.');
-        }
-
-        $file = new UploadedFile($path, 'logo', null, null, true);
-        $violations = $this->validator->validate($file, new Image(
-            maxSize: '5M',
-            mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
-        ));
-
-        if (count($violations) > 0) {
-            unlink($path);
-            $input->addError('logoBase64', (string) $violations->get(0)->getMessage());
-
-            return null;
-        }
-
-        return $file;
+        return ['storedLogo' => null, 'uploadedLogo' => $this->base64ImageInput->read($input, 'logoBase64')];
     }
 }

@@ -459,6 +459,90 @@ paths:
         "422":
           description: The result breaks a rule of the record (e.g. more than 20 other names) - nothing is changed.
 
+  /internal-api/manufacturers:
+    get:
+      summary: Find brands
+      operationId: listManufacturers
+      description: Approved or not, the ones with the most puzzles first.
+      parameters:
+        - name: q
+          in: query
+          description: Part of the name or slug, accents and letter case ignored.
+          schema:
+            type: string
+        - name: logo
+          in: query
+          schema:
+            type: string
+            enum: [all, present, missing]
+            default: all
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: The brands
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  limit:
+                    type: integer
+                  offset:
+                    type: integer
+                  manufacturers:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Manufacturer"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /internal-api/manufacturers/{manufacturerId}/logo:
+    put:
+      summary: Give a brand its logo, or a better one
+      operationId: changeManufacturerLogo
+      description: |
+        Stored under a new path each time, the previous file is kept. Writes a
+        `brand_logo_changed` row to `puzzle_moderation_decision`.
+
+        Requires `INTERNAL_API_REVIEWER_PLAYER_ID` to be configured.
+      parameters:
+        - $ref: "#/components/parameters/ManufacturerId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManufacturerLogo"
+      responses:
+        "200":
+          description: The brand with its new logo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Manufacturer"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /internal-api/manufacturers/{manufacturerId}/merge:
     post:
       summary: Merge duplicate brands into this one
@@ -7892,6 +7976,36 @@ components:
         decisionNote:
           type: [string, "null"]
           description: Why. Stored as the decision's note.
+
+    Manufacturer:
+      type: object
+      properties:
+        manufacturerId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: [string, "null"]
+        approved:
+          type: boolean
+        logo:
+          type: [string, "null"]
+          description: Its path on the object storage.
+        puzzlesCount:
+          type: integer
+
+    ManufacturerLogo:
+      type: object
+      additionalProperties: false
+      required: [logoBase64]
+      properties:
+        logoBase64:
+          type: string
+          description: The image, base64 (a data URI prefix is allowed) - JPEG, PNG, GIF or WebP, at most 5 MB.
+        decisionNote:
+          type: [string, "null"]
+          description: Where the logo comes from.
 
     ManufacturerApproval:
       type: object

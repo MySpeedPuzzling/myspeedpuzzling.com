@@ -5,7 +5,7 @@ import WebKit
 /// The bottom tab bar's look (Jan's pick 2026-12-03, proposal C - docs/features/mobile-apps/native-chrome.md "Tab bar"):
 /// the system UITabBar (Liquid Glass on iOS 26+, the classic bar before), Phosphor outlines in grey when idle, the
 /// filled glyph in a deeper coral when selected, Add as a brand-coral disc (an untinted image - still a normal tab with
-/// its label), the player's picture on Profile with a coral ring when selected.
+/// its label), the player's picture on Profile with a coral ring when selected. In the dark all of it is purple.
 /// Icons: Assets.xcassets `Tab*` (tools/store-assets/tabs/build_tab_icons.py; Phosphor, MIT - LICENSE-phosphor.txt),
 /// except Puzzles: Apple's SF Symbol `puzzlepiece` / `puzzlepiece.fill` (Jan 2026-12-06 - the system's own piece; SF
 /// Symbols may be used on Apple platforms only, so Android and the website draw Lucide's `puzzle` - TabSymbol below).
@@ -104,7 +104,8 @@ enum TabIcons {
     static func image(_ choice: Choice, look: Look = .light) -> UIImage? {
         if let image = cache[look]?[choice] { return image }
         let base = switch choice.source {
-        case .asset: UIImage(named: choice.asset)
+        // Its own colours: one picture for each look. One that holds both shows always the light one in the glass bar
+        case .asset: UIImage(named: choice.rendering == .original && look == .dark ? choice.asset + "Dark" : choice.asset)
         case .symbol: TabSymbol.image(named: choice.asset)
         }
         guard let asset = base else { return nil }
@@ -248,7 +249,8 @@ extension MspTabBarController {
     private func images(at index: Int, strategy: TabIcons.Strategy) -> (idle: UIImage?, selected: UIImage?) {
         let name = HotwireTab.all[index].url.lastPathComponent
         if name == "profile", let profileImages {
-            return (profileImages.idle, strategy == .tintOnly ? nil : LookPicture.of(profileImages.selected, look: Appearance.shared.bars))
+            let look = Appearance.shared.bars
+            return (LookPicture.of(profileImages.idle, look: look), strategy == .tintOnly ? nil : LookPicture.of(profileImages.selected, look: look))
         }
         return TabIcons.images(tab: name, strategy: strategy, look: Appearance.shared.bars)
     }

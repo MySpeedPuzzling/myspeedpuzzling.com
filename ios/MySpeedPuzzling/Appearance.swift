@@ -22,6 +22,14 @@ final class AppearanceComponent: BridgeComponent {
     }
 }
 
+/// Bridge component "appearance-purple": only a name - the dark bars of this version are purple, so the site sends its purple dark
+/// look. Without it the page is coral in the dark, as the bars of 1.4.0 are (PlatformDetector::PURPLE_APPEARANCE_COMPONENT)
+final class PurpleAppearanceCapability: BridgeComponent {
+    override class var name: String { "appearance-purple" }
+
+    override func onReceive(message: Message) {}
+}
+
 /// A screen with a page of the site: it has a look of its own
 @MainActor
 protocol HasPageLook: UIViewController {

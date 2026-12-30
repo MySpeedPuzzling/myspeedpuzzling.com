@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Brand red for what the system draws outside our theme: notifications. The app itself takes mspCoral (palette.xml) -->
+    <!-- Brand red for what the system draws outside our theme: notifications. The app itself takes mspCoral (palette.xml),
+         which is purple in the dark; this one stays coral beside our coral icon -->
     <color name="msp_primary">#FE696A</color>
 
     <!-- Light, whatever the phone says. MspDarkLook is laid over it while the page in front is dark (AppLook.kt) -->
@@ -97,11 +98,18 @@
         <item name="android:datePickerDialogTheme">@style/MspDarkLook.AndroidPicker</item>
         <item name="android:timePickerDialogTheme">@style/MspDarkLook.AndroidPicker</item>
         <item name="android:timePickerStyle">@style/MspDarkLook.AndroidClock</item>
+        <!-- The cursor and the marks on text: the purple of the buttons is 2.5:1 on a field -->
+        <item name="colorControlActivated">?attr/mspBarTint</item>
+        <item name="android:colorControlActivated">?attr/mspBarTint</item>
     </style>
 
-    <!-- The windows of a date and of a time: Android lays a theme of its own over ours for each -->
+    <!-- The windows of a date and of a time: Android lays a theme of its own over ours for each. The chosen day has white on it, so
+         it takes the purple of the buttons, and the words of the buttons the lighter one, as in MspTheme -->
     <style name="MspDarkLook.AndroidPicker" parent="android:ThemeOverlay.Material.Dialog">
         <item name="android:colorBackground">?attr/mspBarLift</item>
+        <item name="android:colorAccent">?attr/mspCoral</item>
+        <item name="android:colorControlActivated">?attr/mspCoral</item>
+        <item name="android:buttonBarButtonStyle">@style/MspTheme.AndroidPickerButton</item>
     </style>
 
     <!-- The clock in a time's window. Android's light one has a face of a fixed light grey (#EEEEEE), whatever the words are -->
@@ -113,6 +121,8 @@
     <style name="MspDarkLook.AndroidDialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert.Framework">
         <item name="android:colorBackgroundFloating">?attr/mspBarLift</item>
         <item name="android:colorAccent">?attr/mspCoral</item>
+        <item name="android:colorControlActivated">?attr/mspCoral</item>
+        <item name="android:buttonBarButtonStyle">@style/MspTheme.AndroidButton</item>
         <item name="android:textColorPrimary">@color/msp_words</item>
         <item name="android:textColorSecondary">@color/msp_words_second</item>
         <item name="android:textColorAlertDialogListItem">@color/msp_words</item>

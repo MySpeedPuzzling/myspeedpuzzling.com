@@ -256,7 +256,7 @@ final class AvatarButton: UIButton {
         imageView?.contentMode = .scaleAspectFill
         addAction(UIAction { [weak self] _ in self?.onTap() }, for: .touchUpInside)
 
-        setImage(Self.initialsImage(initials), for: .normal)
+        setImage(LookPicture.draw { Self.initialsImage(initials) }, for: .normal)
 
         guard let imageURL, let url = URL(string: imageURL), Self.isOwnHost(url) else { return }
 

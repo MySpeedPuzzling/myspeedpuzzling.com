@@ -1195,6 +1195,44 @@ const scenarios = {
         return { before, after: Object.fromEntries(['shelf', 'cellar'].map((words) => [words, found(words)])) };
     },
 
+    // What is about the rows alone steps back while something is typed and nothing is found: never for the filters, never in between
+    async aboveRows() {
+        window.localStorage.clear();
+        await mount(['lake', 'lagoon', 'cats'].map((id, index) => ({ id, name: id, brand: 'trefl', pieces: 500, solved: 0, lent: 0, added: index })), { place: true });
+        const list = document.getElementById('list');
+        const rows = [1, 2].map(() => {
+            const row = document.createElement('div');
+            row.className = 'd-flex';
+            row.dataset.collectionFilterTarget = 'aboveRows';
+            list.before(row);
+
+            return row;
+        });
+        const field = document.getElementById('list-search');
+        field.focus();
+        await settle();
+        const changes = [];
+        new window.MutationObserver((seen) => changes.push(...seen.map(({ target }) => target.className))).observe(rows[0], { attributes: true, attributeFilter: ['class'] });
+        const type = async (words) => {
+            field.value = words;
+            controller().typed();
+            await Promise.resolve();
+
+            return `${words}: ${shown().length} found, ${rows.every((row) => row.classList.contains('d-none')) ? 'back' : rows.some((row) => row.classList.contains('d-none')) ? 'one of two' : 'there'}`;
+        };
+        const typed = [];
+
+        for (const words of ['la', 'lag', 'lagx', 'lagxy', 'lag', 'x', '']) typed.push(await type(words));
+
+        const pieces = document.querySelector('[data-collection-filter-target="piecesMin"]');
+        pieces.value = '900';
+        controller().filter();
+        const byFilter = await type('');
+        const both = await type('la');
+
+        return { typed, byFilter, both, changes, focus: document.activeElement === field };
+    },
+
     // "Remember my filters": the entry itself is remembered-filters-harness.mjs's, here is what the list does with it
     async rememberMine() {
         const key = 'msp-filters:ada:collection:1';

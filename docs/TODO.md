@@ -22,6 +22,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Part 3: the marketplace and the puzzle database, only for whoever is signed in. The feature request is done when this is live
 - [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on
 
+## A search that finds nothing, above the keyboard (`docs/design-system/nothing-here.md`, 2026-12-29)
+
+- [ ] iPhone app, a list of one's own with the keyboard up: the player's head and tabs are gone, but the search still leaves their room free, about
+  a head's height. With it "Clear the search" and one or two rows more would be in sight. The head comes back when the keyboard goes and would
+  then lie over the field (`search_to_top.js`)
+
 ## Web base image (`docs/ci-pipeline.md` "Base image", 2026-12-29)
 
 - [ ] Hardening: Dependabot alerts of this repository are off, and no gate looks for known holes in PHP and JavaScript packages

@@ -6,6 +6,7 @@
 // 2.8:1 on white, so a selected chip or tag keeps neutral dark text ($gray-900) with the coral icon and indicator; links
 // are coral, the site's link colour, at the semi-bold size the site already uses for them.
 $hf-tint: rgba($primary, .12) !default;
+$hf-chosen: $hf-tint !default; // the chosen line of the list beside the feed
 $hf-card-radius: $card-border-radius;
 $hf-bar-followed: inset 3px 0 0 rgba($primary, .55); // at the side of a card about somebody you follow
 
@@ -394,7 +395,7 @@ $hf-chips-fade: 28px;
 
         // Selected: the primary tint and a primary icon; the text stays dark (no bar on the edge - Jan 2026-12-09)
         &.is-selected {
-            background: $hf-tint;
+            background: $hf-chosen;
             box-shadow: none;
 
             .bi {
@@ -1450,7 +1451,7 @@ $hf-chips-fade: 28px;
     height: 28px;
     border-radius: 50%;
     background: $hf-tint;
-    color: $primary;
+    color: $icon-quiet;
 }
 
 .hf-card-note {
@@ -1657,7 +1658,7 @@ $hf-chips-fade: 28px;
 
     .bi {
         display: none;
-        color: $primary;
+        color: $icon-quiet;
     }
 }
 
@@ -2237,7 +2238,7 @@ $hf-moment-beside: 576px;
 
     .own-icon {
         flex: none;
-        color: $primary;
+        color: $icon-quiet;
         font-size: 1.125rem;
         line-height: 1;
     }
@@ -2350,7 +2351,7 @@ $hf-moment-beside: 576px;
 
         > .own-icon {
             margin-right: .1875rem;
-            color: $primary;
+            color: $icon-quiet;
         }
     }
 }

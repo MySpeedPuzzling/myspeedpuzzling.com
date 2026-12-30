@@ -46,6 +46,7 @@ $stays-coral:           $primary !default;
 // soft coral filling of one that is off
 $icon-on:               #ee5253 !default;
 $icon-on-in:            $white !default; // the lines that lie on it
+$icon-quiet:            $primary !default; // an icon in the main colour that is not chosen
 $icon-soft:             $primary !default;
 $icon-soft-opacity:     .28 !default;
 $ev-cal-dim-opacity:    .88 !default; // the other events once a day of the calendar is chosen: links still, so their small grey words can be read

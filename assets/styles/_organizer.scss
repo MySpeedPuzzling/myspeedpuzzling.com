@@ -1706,7 +1706,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     margin-bottom: .75rem;
     border-radius: 50%;
     background: $mng-coral-soft;
-    color: $primary;
+    color: $icon-quiet;
     font-size: 1.5rem;
 }
 
@@ -4475,7 +4475,7 @@ html:has(.has-bar) {
 
     > .bi {
         margin-top: .0625rem;
-        color: $primary;
+        color: $icon-quiet;
         font-size: 1.125rem;
         line-height: 1.3;
     }

@@ -62,7 +62,8 @@ Coral in the light, purple in the dark. In the dark one purple cannot do every j
 
 | It is … | Write | In the light |
 |---|---|---|
-| a line, an icon, a bar or a dot without a word | `$primary` | coral |
+| a line, a bar or a dot without a word, the icon of something of yours or that is on | `$primary` | coral |
+| an icon that is not chosen and has no word in the main colour beside it | `$icon-quiet` | `$primary` |
 | under a white word or a white sign | `$primary-fill` | `$primary` |
 | the large band with white words at the end of a page | `$primary-band` | coral into red |
 | a word, a link | `$primary-ink` | its own |

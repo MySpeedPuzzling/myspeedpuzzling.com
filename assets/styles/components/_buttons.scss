@@ -139,7 +139,7 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 .btn-outline-primary:not(#{$btn-kept}) {
   > i,
   > svg {
-    color: var(--btn-icon, #{$primary});
+    color: var(--btn-icon, #{$icon-quiet});
   }
 
   &:hover,
@@ -157,7 +157,7 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
   .btn-check:not(:checked) + &:hover {
     > i,
     > svg {
-      color: var(--btn-icon, #{$primary});
+      color: var(--btn-icon, #{$icon-quiet});
     }
   }
 }

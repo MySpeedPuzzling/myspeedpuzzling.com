@@ -315,7 +315,7 @@
   .btn-outline-secondary:not(:hover) {
     background: $card;
 
-    i { color: $primary; }
+    i { color: $icon-quiet; }
   }
 }
 
@@ -950,7 +950,7 @@
   line-height: 1.25;
   text-align: left;
 
-  i { color: $primary; }
+  i { color: $icon-quiet; }
 
   &:hover { background: ground-tint($primary, 92%); }
 

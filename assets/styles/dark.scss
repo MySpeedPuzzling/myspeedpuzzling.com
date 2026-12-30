@@ -62,7 +62,8 @@ $switch-piece:      $chosen-ground !default;
 $shadow-chosen:     inset 0 0 0 1.5px $primary !default;
 $icon-on:           #ddd5ff !default;
 $icon-on-in:        $chosen-ground !default;
-$icon-soft:         #8cc4ff !default; // blue = quiet, purple = chosen
+$icon-quiet:        #8cc4ff !default; // blue = quiet, purple = chosen or beside a purple word
+$icon-soft:         $icon-quiet !default;
 $icon-soft-opacity: .52 !default;
 
 // Coral that says something stays: wrong, refused, delete, waits for you, on now
@@ -241,6 +242,7 @@ $you-edge-in-row:              $you-edge;
 
 // Purple and green words on their own tint
 $hf-tint:                      $primary-tint;
+$hf-chosen:                    $chosen-ground;
 $popular-coral-word:           $primary-ink;
 $popular-green-word:           $success-ink;
 $popular-initials-word:        $primary-ink;
@@ -443,6 +445,33 @@ $ins-ref-soft:                 #30355f;
     .link-primary { color: $primary-ink !important; }
     .border-primary { border-color: $primary !important; }
     .ss-scan.active { background: $primary-fill; }
+
+    // Icons in the darker coral of a word or in a helper class, without a purple word beside them: quiet like all the others
+    i.text-primary,
+    svg.text-primary { color: $icon-quiet !important; }
+    .cmp-similar-icon,
+    .floating-message-icon,
+    .gift-points i,
+    .membership-icon,
+    .pfg-card-count .bi,
+    .pfg-trust .bi,
+    .puzzle-card-buttons .players-card-action .own-icon,
+    .rpe-joins i,
+    .topbar-light .topbar-link > i,
+    .topbar-light .topbar-text > i { color: $icon-quiet; }
+    .cmp-similar-icon,
+    .hf-event-icon,
+    .membership-icon,
+    .mng-empty-icon { background: rgba($icon-quiet, .14); }
+
+    // Chosen in a list at the side: as a chosen pill
+    .hf-chips-vertical .hf-chip.is-selected,
+    .settings-nav-item[aria-current='page'] {
+        background: $chosen-ground;
+        box-shadow: $shadow-chosen;
+
+        .bi { color: $icon-on; }
+    }
 }
 
 // A marked word (what could not be read in an import): the browser's own word on it is black

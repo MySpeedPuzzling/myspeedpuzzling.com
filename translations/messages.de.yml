@@ -6410,7 +6410,7 @@ registration_question:
         several_of_list: "Mehrere aus einer Liste"
         option_aside: "%option% (nicht mehr angeboten)"
         together: "Zusammen"
-        above_the_limit: "Über deiner Grenze von %limit%"
+        above_the_limit: "Über deiner Grenze (%limit%)"
         on_waitlist: "Auf der Warteliste, oben nicht mitgezählt:"
     start:
         title: "Was möchtest du fragen?"

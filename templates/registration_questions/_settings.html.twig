@@ -26,7 +26,6 @@
                                     <li>{% if not question.onlyChosenRounds %}{{ 'registration_question.settings.everybody'|trans }}{% elseif one.rounds is empty %}{{ 'registration_question.settings.nobody'|trans }}{% else %}{{ one.rounds|map(round => round_name(round.name, round.generatedName))|join(', ') }}{% endif %}</li>
                                     {% if question.isRequired %}<li>{{ 'registration_question.form.required'|trans }}</li>{% endif %}
                                 </ul>
-                                {% if numbers[question.id] is defined and not numbers[question.id].isEmpty %}{{ include('registration_questions/_numbers.html.twig', {question: question, numbers: numbers[question.id]}, with_context: false) }}{% endif %}
                             </div>
                             <div class="mng-row-aside">
                                 {% if asked|length > 1 %}
@@ -39,6 +38,7 @@
                                     <a href="{{ path('edit_registration_question', {competitionId: competition.id, questionId: question.id}) }}" class="mng-quiet" title="{{ 'organizer.edit'|trans }}">{{ own_icon('edit', 'line', 'bi mng-edit-icon') }}<span class="mng-edit-word">{{ 'organizer.edit'|trans }}</span><span class="visually-hidden">: {{ words }}</span></a>
                                 {% endif %}
                             </div>
+                            {% if numbers[question.id] is defined and not numbers[question.id].isEmpty %}{{ include('registration_questions/_numbers.html.twig', {question: question, numbers: numbers[question.id]}, with_context: false) }}{% endif %}
                         </li>
                     {% endfor %}
                 </ul>

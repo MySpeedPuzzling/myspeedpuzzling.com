@@ -6400,7 +6400,7 @@ registration_question:
         several_of_list: "リストからいくつでも"
         option_aside: "%option%（現在は選べません）"
         together: "合計"
-        above_the_limit: "上限%limit%を超える回答"
+        above_the_limit: "上限（%limit%）を超える回答"
         on_waitlist: "キャンセル待ち（上の数には含まれません）："
     start:
         title: "何を尋ねますか？"

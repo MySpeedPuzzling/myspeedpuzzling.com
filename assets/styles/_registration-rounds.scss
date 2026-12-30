@@ -667,28 +667,27 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
-.own-option-move,
-.own-options-done {
+.own-option .own-option-move,
+.own-options-foot .own-options-done {
     display: none;
 }
 
 .is-ordering {
-    .own-option-move {
+    .own-option .own-option-move,
+    .own-options-foot .own-options-done {
         display: inline-flex;
     }
 
-    .own-options-done {
-        display: inline-flex;
-    }
-
-    .own-option-remove,
-    .own-options-add,
-    .own-options-order {
+    .own-option .own-option-remove,
+    .own-options-foot .own-options-add,
+    .own-options-foot .own-options-order {
         display: none;
     }
 }
 
 .own-options-foot {
+    // As high while the order is changed as before
+    min-height: 2.75rem;
     display: flex;
     flex-wrap: wrap;
     gap: 0 .75rem;
@@ -717,6 +716,7 @@ html.native-keyboard-up .rr-bar-ground::before {
 }
 
 .own-option-question {
+    float: none;
     margin-bottom: .25rem;
     font-size: 1rem;
     font-weight: 500;
@@ -727,6 +727,10 @@ html.native-keyboard-up .rr-bar-ground::before {
     .own-options-foot {
         display: none !important;
     }
+}
+
+.own-question-numbers {
+    flex: 1 0 100%;
 }
 
 .own-question-numbers strong {

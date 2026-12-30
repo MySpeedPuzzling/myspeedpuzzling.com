@@ -6490,7 +6490,7 @@ registration_question:
         several_of_list: "Několik ze seznamu"
         option_aside: "%option% (už se nenabízí)"
         together: "Dohromady"
-        above_the_limit: "Nad tvým limitem %limit%"
+        above_the_limit: "Nad tvým limitem (%limit%)"
         on_waitlist: "Na čekací listině, nahoře nepočítáno:"
     start:
         title: "Na co se chceš zeptat?"

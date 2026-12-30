@@ -6971,7 +6971,7 @@ registration_question:
         several_of_list: "Several from a list"
         option_aside: "%option% (no longer offered)"
         together: "Together"
-        above_the_limit: "Above your limit of %limit%"
+        above_the_limit: "Above your limit (%limit%)"
         on_waitlist: "On the waitlist, not counted above:"
     start:
         title: "What do you want to ask?"

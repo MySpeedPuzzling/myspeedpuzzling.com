@@ -11,6 +11,7 @@
 {% set answer = row.vars.data ? row.vars.data.answer : null %}
 <li class="own-option" data-option-list-target="row">
     {{ form_widget(row.children.id) }}
+    {% if asks %}<input type="hidden" name="{{ row.children.renameOf.vars.full_name }}" value="{{ name }}">{% endif %}
     <div class="own-option-line">
         {{ form_widget(row.children.label, {attr: {
             class: 'form-control' ~ (asks and not answer ? ' is-invalid' : ''),
@@ -27,9 +28,8 @@
     </div>
     {% if chosen > 0 %}<div class="form-text" id="{{ row.vars.id }}_chosen" data-option-chosen>{{ 'registration_question.form.option_chosen'|trans({'%count%': chosen}) }}</div>{% endif %}
     {% if asks %}
-        <fieldset class="own-option-renamed" data-option-renamed>
+        <div class="own-option-renamed"><fieldset data-option-renamed>
             <legend class="own-option-question">{{ 'registration_question.form.renamed'|trans({'%count%': chosen, '%old%': was, '%new%': name}) }}</legend>
-            <input type="hidden" name="{{ row.children.renameOf.vars.full_name }}" value="{{ name }}">
             {% for value in ['same', 'another'] %}
                 {{ include('form/_choice.html.twig', {
                     kind: 'circle',
@@ -40,7 +40,7 @@
                     checked: answer == value,
                 }, with_context: false) }}
             {% endfor %}
-        </fieldset>
+        </fieldset></div>
     {% endif %}
     {% do row.setRendered %}
     {% do row.children.renameOf.setRendered %}

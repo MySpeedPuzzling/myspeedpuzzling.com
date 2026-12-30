@@ -19,7 +19,7 @@
             {% if answers > 0 %}
                 {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'registration_question.form.answered'|trans({'%count%': answers}), text: 'registration_question.form.answered_help'|trans, attr: 'data-question-answered'}, with_context: false) }}
             {% endif %}
-            {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
+            {% if not preset %}{{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}{% endif %}
 
             <div class="mng-card mng-form-card{{ form.kind is defined ? ' own-question-by-kind' }}" id="question-words">
             {% if not preset %}

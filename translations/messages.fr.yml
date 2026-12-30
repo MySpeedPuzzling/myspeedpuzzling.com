@@ -6481,7 +6481,7 @@ registration_question:
         several_of_list: "Plusieurs dans une liste"
         option_aside: "%option% (plus proposé)"
         together: "Au total"
-        above_the_limit: "Au-dessus de votre limite de %limit%"
+        above_the_limit: "Au-dessus de votre limite (%limit%)"
         on_waitlist: "Sur la liste d'attente, non comptées ci-dessus :"
     start:
         title: "Que voulez-vous demander ?"

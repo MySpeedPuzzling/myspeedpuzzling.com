@@ -77,15 +77,14 @@ export default class extends Controller {
                 return;
             }
 
-            // Unticked as well: Undo brings the very same card back (taken_off.js)
+            // Lent and borrowed, or borrowed and one's own: the puzzle's other row is still there, on the other tab or far from the page
             const still = new Set(this.checkboxTargets.filter((box) => box.checked).map((box) => box.value));
-            gone.forEach((box) => {
-                this.show(box, false);
-                this.selected.delete(box.value);
-            });
             const goneRows = new Set(gone.map((box) => this.rowOf(box)));
-            // Lent and borrowed: the puzzle's row on the other tab is there, and ticked
-            gone.filter(({ value }) => still.has(value) || this.list?.hasAnotherRow(value, goneRows)).forEach((box) => this.selected.add(box.value));
+            const left = gone.filter(({ value }) => !still.has(value) && !this.list?.hasAnotherRow(value, goneRows));
+
+            // Unticked as well: Undo brings the very same card back (taken_off.js)
+            gone.forEach((box) => this.show(box, false));
+            left.forEach(({ value }) => this.selected.delete(value));
             this.update();
         });
     }

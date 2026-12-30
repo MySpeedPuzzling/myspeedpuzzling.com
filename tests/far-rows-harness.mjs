@@ -537,7 +537,12 @@ const scenarios = {
         await removed(own());
         const kept = { count: state().count, first: here()[0], ...await find(pair) };
 
-        return { both, one, range, all, changed, returned, kept };
+        // Given back without a tick: nothing is ticked by that
+        await start();
+        await removed(loan());
+        const untouched = { selected: selected(), ...await find(pair) };
+
+        return { both, one, range, all, changed, returned, kept, untouched };
     },
 
     async changes() {

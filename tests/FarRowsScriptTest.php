@@ -83,6 +83,7 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame([['own'], ['borrowed']], $facts['changed']);
         self::assertSame(['count' => '1 puzzle', 'selected' => 1, 'numbers' => [300], 'keys' => ['own'], 'ticked' => 1], $facts['returned']);
         self::assertSame(['count' => '1 puzzle', 'first' => 300, 'numbers' => [300], 'keys' => ['borrowed'], 'ticked' => 0], $facts['kept']);
+        self::assertSame(['selected' => 0, 'numbers' => [300], 'keys' => ['own'], 'ticked' => 0, 'count' => '1 puzzle'], $facts['untouched']);
     }
 
     /** "Remember my filters": the first picture is the filtered one, here too */

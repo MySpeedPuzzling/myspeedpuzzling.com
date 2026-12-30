@@ -3701,6 +3701,14 @@ Registry and how the numbers were taken: [`database-indexes.md`](database-indexe
 - [ ] Two hand-made indexes exist only on production (`custom_puzzlers_gin`, `custom_seconds_to_solve_order_asc`, both
       used): put them into a migration + `tests/bootstrap.php` with the query they serve, or drop them
 
+## Hidden puzzles asked with `NOT IN` (`SecretPuzzlesOnLists::sqlNotHidden()`, 2026-12-29)
+
+The planner counts the set into every row it looks up (the reason stands at `sqlNoneHidden()`; offers read it once as an array).
+Counted once per collection, so worth measuring:
+
+- [ ] `GetCollectionsSharedWithViewer` (the number of puzzles of each collection shared with somebody)
+- [ ] `GetOrganization` (the number of puzzles of each collection of an organization)
+
 ## Speed check of the autumn SEO round
 
 Measured 2026-09-30: [`features/seo/performance-2026-10.md`](features/seo/performance-2026-10.md).

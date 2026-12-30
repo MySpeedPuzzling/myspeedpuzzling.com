@@ -387,6 +387,7 @@ SQL,
     {
         $iso = self::ISO_UTC;
         $hidden = self::secretPuzzleExcluded('p');
+        $secretInBox = self::secretPuzzle('in_box');
         $currency = self::sellerCurrency('seller');
         $after = self::NIL_UUID;
 
@@ -411,6 +412,10 @@ JOIN player seller ON seller.id = l.player_id
 LEFT JOIN player reserved_for ON reserved_for.id = l.reserved_for_player_id
 WHERE l.id > :after
     AND {$hidden}
+    AND NOT EXISTS (
+        SELECT 1 FROM sell_swap_list_item_box_puzzle other_puzzle JOIN puzzle in_box ON in_box.id = other_puzzle.puzzle_id
+        WHERE other_puzzle.listing_id = l.id AND {$secretInBox}
+    )
 ORDER BY l.id
 LIMIT :limit
 SQL,
@@ -464,6 +469,10 @@ LEFT JOIN player seller ON seller.id = s.seller_id
 WHERE s.id > :after
     AND (s.seller_id IS NOT NULL OR s.buyer_player_id IS NOT NULL)
     AND {$hidden}
+    AND NOT EXISTS (
+        SELECT 1 FROM sold_swapped_item_box_puzzle other_puzzle JOIN puzzle in_box ON in_box.id = other_puzzle.puzzle_id
+        WHERE other_puzzle.sale_id = s.id AND {$secretInBox}
+    )
 ORDER BY s.id
 LIMIT :limit
 SQL,

@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\RequestableListing;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
 
@@ -28,6 +29,7 @@ readonly final class GetRequestableListings
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
@@ -44,6 +46,7 @@ readonly final class GetRequestableListings
             return [];
         }
 
+        $shown = $this->secretPuzzlesOnLists->sqlOfferForAnybody('ssli');
         $query = <<<SQL
 SELECT
     ssli.id AS listing_id,
@@ -77,7 +80,7 @@ CROSS JOIN LATERAL (
     ) AS hidden
 ) seller_hidden
 WHERE ssli.id = ANY(:listingIds)
-    AND (p.hide_until IS NULL OR p.hide_until <= :now::timestamp)
+    {$shown}
     AND NOT EXISTS (
         SELECT 1 FROM user_block ub
         WHERE (ub.blocker_id = seller.id AND ub.blocked_id = :buyerId)

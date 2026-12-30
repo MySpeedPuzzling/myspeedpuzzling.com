@@ -150,6 +150,9 @@ that would otherwise be forgotten. Newest section on top.
   or be gone at once
 - [ ] At 200 % letters on 320 px a merge request's page scrolls sideways: the first line of "Always verify"
       (`templates/admin/_moderation_traps.html.twig`) does not wrap.
+- [ ] At 200 % letters the arrow of a long word ("Achievements", German "Bibliothek") stands past the end of its line in the player's
+      card (`players/_card_shortcuts.html.twig`, `card-button-line` in `assets/styles/players/_card.scss`): 320 px German, 390 px
+      English. No word is cut.
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
 

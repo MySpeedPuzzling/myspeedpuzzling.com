@@ -31,7 +31,8 @@ Recent activity), on Home and on the pages under "Where it opens". The other lis
 | "Open the puzzle" | yes | yes | yes |
 
 **The numbers** are one statement (`GetPuzzleCard`). No median where it is the fastest time. Without a solo time the fastest pair, else
-the fastest team; without any time the number of solves; nobody at all: a sentence. A time that waits for verification is in none.
+the fastest team; without any time the number of solves; nobody at all: a sentence ("Nobody else …"
+where the viewer's own time stands above it and waits). A time that waits for verification is in none.
 
 **The offers** are counted like on the puzzle's page and behind its link: without the sellers the viewer blocked.
 

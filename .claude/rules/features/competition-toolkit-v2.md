@@ -8,6 +8,9 @@ paths:
   - "src/**/DisplayBracket.php"
   - "src/**/*CompetitorList*"
   - "src/**/*DisplayControl*"
+  - "src/**/DisplayDesign*"
+  - "src/**/*DisplayToEvent*"
+  - "src/**/*OtherEvents*"
   - "src/**/*RoundSpotlight*"
   - "src/**/AnalyticsStudioSignals.php"
   - "src/**/*WarmAnalyticsStudioPredictions*"
@@ -73,6 +76,10 @@ The as-built summary of the toolkit's v2 packages (record: `docs/features/compet
   `CompetitionDisplaysLock`, never the participants lock; data-free `control` signal makes displays fetch at once;
   time/rank on a spotlight only when results may show (published or `source: live`). Phone page
   `competition_display_control`, stopwatch-page card (only for events with displays, cached presence).
+- **Use a display from another event** (`displays.md`, same heading): a copy with its own link, files and the current round,
+  never a shared design; results before publishing off unless ticked. `CopyCompetitionDisplayToEvent` (outside a
+  transaction, copies the pictures) → `AddCopiedCompetitionDisplay` (displays lock); `DisplayDesignForAnotherEvent` is the
+  one place that knows what in a design belongs to one event - a new element naming something of its event goes there.
 - **Displays editor** (`displays.md` "Editor"): multi-select via `EditorState.selectedIds` (`selectedId` = one id or
   null - single-element code never acts on one of several); group maths in pure `assets/displays/arrange.js`; sibling
   snapping in `geometry.js` `options.lines`; one undo step per gesture.

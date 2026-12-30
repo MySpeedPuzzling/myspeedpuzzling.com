@@ -1,7 +1,9 @@
 {#
     "New display" (D-displays-overlays.md §8.1) with the way to the live control beside it - posts to
     add_competition_display, which opens the new display's editor (at the event's limit it comes back to where it was).
-    Variables: add_display_form, displays (to know whether the cap is reached), competition, next (true = it is the thing to do).
+    Beside it, for who has displays at other events too: "Use a display from another event" (a copy, displays.md).
+    Variables: add_display_form, displays (to know whether the cap is reached), other_displays (DisplaysOfOtherEvents),
+    displays_return, competition, next (true = it is the thing to do).
 #}
 {% set form = add_display_form %}
 <div class="mng-display-adds">
@@ -34,5 +36,23 @@
                 {{ form_end(form) }}
             </div>
         </details>
+        {% if other_displays.newest is not empty %}
+            {#- Its list opens under the whole row: the button somebody just pressed stays where it is -#}
+            <button type="button" class="btn btn-outline-primary mng-needs-script collapsed" data-bs-toggle="collapse" data-bs-target="#displays-from-events" aria-expanded="false" aria-controls="displays-from-events" data-displays-from-events-toggle><i class="bi bi-copy me-1" aria-hidden="true"></i>{{ 'competition_display.from_event.open'|trans }}</button>
+        {% endif %}
     {% endif %}
 </div>
+{% if other_displays.newest is not empty %}
+    {% set from_event = {competition_id: competition.id, displays_return: displays_return, token: csrf_token(constant('SpeedPuzzling\\Web\\Services\\CompetitionToolkit\\CompetitionDisplayActions::FROM_ANOTHER_EVENT_CSRF'))} %}
+    <div class="mng-add collapse" id="displays-from-events" data-displays-from-events>
+        <div class="mng-edit-panel">
+            <p class="mng-panel-help">{{ 'competition_display.from_event.help'|trans }}</p>
+            {{ include('competition_toolkit/_display_from_event_rows.html.twig', from_event|merge({items: other_displays.newest}), with_context: false) }}
+            {% if other_displays.more is not empty %}
+                {% embed '_fold.html.twig' with {fold: {title: 'competition_display.from_event.more'|trans, count: other_displays.more|length, wide: true}} %}{% block body %}
+                    {{ include('competition_toolkit/_display_from_event_rows.html.twig', from_event|merge({items: other_displays.more}), with_context: false) }}
+                {% endblock %}{% endembed %}
+            {% endif %}
+        </div>
+    </div>
+{% endif %}

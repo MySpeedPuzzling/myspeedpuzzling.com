@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -37,6 +38,12 @@ final class HiddenResultNewPuzzleSecretTest extends WebTestCase
     {
         [$browser, $ids] = $this->savedHiddenWithANewPuzzle(firstAttempt: false);
         $puzzleId = $ids['new_puzzle_id'];
+
+        // Never "everybody sees it": the words after saving say how long it stays secret
+        $browser->followRedirect(); // "My profile" leads on to the profile itself
+        $said = $browser->followRedirect()->filter('[data-flash="info"]')->each(static fn (Crawler $message): string => $message->text());
+        self::assertCount(1, $said);
+        self::assertStringContainsString('Your new puzzle stays secret until your result is shown. A moderator will check it then.', $said[0]);
 
         $puzzle = $this->puzzleRow($puzzleId);
         self::assertFalse($puzzle['approved']);

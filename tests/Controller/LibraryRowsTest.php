@@ -76,7 +76,7 @@ final class LibraryRowsTest extends WebTestCase
             foreach ($pages as $url) {
                 $page = $browser->request('GET', $url);
                 self::assertResponseIsSuccessful($url);
-                $rows = $page->filter('.puzzle-row')->count();
+                $rows = $page->filter('[data-puzzle-id] .puzzle-row')->count();
                 self::assertGreaterThan(0, $rows, $url);
 
                 if ($viewer !== PlayerFixture::PLAYER_WITH_STRIPE) {
@@ -169,7 +169,8 @@ final class LibraryRowsTest extends WebTestCase
             $after = $this->rowOfTheStream($browser, PuzzleFixture::PUZZLE_500_02, $collectionId);
 
             self::assertCount(1, $after->filter('.puzzle-mark-' . PuzzleFixture::PUZZLE_500_02 . ' [data-mark="solved"]'));
-            self::assertCount(1, $after->filter('.puzzle-row-fact-mine'));
+            // Their best once, wherever the page has it: on the facts line or in an estimate led by it (the whole row: ReplacedRowTest)
+            self::assertCount(1, $after->filter('.puzzle-row-fact-mine, .est-line__icon--best'));
             self::assertCount(1, $after->filter('.puzzle-solved-times'));
             self::assertSame($before->filter('.puzzle-solved-times')->text(), $after->filter('.puzzle-solved-times')->text());
 

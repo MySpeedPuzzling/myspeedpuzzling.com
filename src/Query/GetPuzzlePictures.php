@@ -57,6 +57,33 @@ SQL;
     }
 
     /**
+     * Whether the puzzle and its picture are shown to everybody - only then a box picture is, and may come.
+     */
+    public function mayShow(string $puzzleId): bool
+    {
+        $hidden = PuzzleArtists::sqlHidden('puzzle');
+
+        return $this->database->fetchOne(
+            "SELECT NOT {$hidden} FROM puzzle WHERE puzzle.id = :puzzleId",
+            ['puzzleId' => $puzzleId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')],
+        ) === true;
+    }
+
+    /**
+     * The puzzle's own box picture as its page shows it.
+     */
+    public function boxPicture(string $puzzleId): null|StoredPicture
+    {
+        $boxPicture = self::sqlBoxPicture('puzzle');
+        $json = $this->database->fetchOne(
+            "SELECT {$boxPicture} FROM puzzle WHERE puzzle.id = :puzzleId",
+            ['puzzleId' => $puzzleId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')],
+        );
+
+        return self::fromJson(is_string($json) ? $json : null);
+    }
+
+    /**
      * @param list<string> $puzzleIds
      * @return array<string, string> Puzzle id => the path of its box picture, for those that have one (the merge review)
      */

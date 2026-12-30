@@ -44,6 +44,17 @@ readonly final class CollectionRowFacts
     }
 
     /**
+     * The full boxes among these, each drawn as one card
+     *
+     * @param list<string> $boxIds
+     * @return list<PuzzleBoxView>
+     */
+    public function boxesOf(array $boxIds): array
+    {
+        return array_values(array_filter($this->fullBoxes, static fn (PuzzleBoxView $box): bool => in_array($box->boxId, $boxIds, true)));
+    }
+
+    /**
      * "Solved" is the viewer's own: the owner's on their page, a visitor's on somebody else's, null for a guest
      */
     public function solvedStatuses(): null|UserPuzzleStatuses

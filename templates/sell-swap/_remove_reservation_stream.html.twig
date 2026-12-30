@@ -22,11 +22,7 @@
         </template>
     </turbo-stream>
 {% elseif context == 'list' %}
-    <turbo-stream action="replace" target="library-sell-swap-{{ item.puzzleId }}">
-        <template>
-            {{ include('sell-swap/_item.html.twig', {item: item, settings: settings, isOwnProfile: true}, with_context = false) }}
-        </template>
-    </turbo-stream>
+    {{ include('sell-swap/_item_stream.html.twig', {item: item, settings: settings}, with_context = false) }}
 {% endif %}
 
 {{ include('_toast_stream.html.twig', {message: message}) }}

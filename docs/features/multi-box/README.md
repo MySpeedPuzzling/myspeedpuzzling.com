@@ -334,7 +334,7 @@ Three steps: the write side, the moderators' list and form with the bell, the pl
 
 ## Offering a whole box
 
-Built in steps; nothing offers a box yet. This is the first one, the tables (2026-12-29).
+Built in steps; nothing offers a box yet. Here so far: the tables and whoever reads offers (both 2026-12-29).
 
 - **One offer, one price, one sale.** An offer of a box is one row of `sell_swap_list_item` with the box's name (`box_name`, set =
   an offer of a box) and the number on the box (`box_puzzles_count`, may be more than we know). `puzzle_id` stays and is the box's
@@ -355,6 +355,31 @@ Built in steps; nothing offers a box yet. This is the first one, the tables (202
 - `IsPuzzleInUse` and `PuzzleMergeForeignKeyCoverageTest` know both tables. A deleted account takes its offers along, the sales
   stay with all their puzzles.
 - Tests: `BoxOffersInPuzzleMergeTest`, `BoxOfferTablesTest` (seeding: `BoxOfferSeeding`).
+
+### Who reads offers
+
+- **"The offers of this puzzle" is `Value\OfferedPuzzle`**: `pairs()` = one row per offer and puzzle in it, `salePairs()` for sales. A box
+  is found by each of its puzzles and counted once. The first puzzle never stands among the others too, or the offer counts twice;
+  the database cannot guard that, whoever writes an offer does.
+- **A filter of the marketplace is passed by one puzzle alone**: brand, pieces, difficulty, artist, words, "this puzzle" and "On my
+  wishlist" together. The brand of one and the pieces of another would find a box with no such puzzle in it. 500 pieces finds
+  a box with one 500 among 1000s.
+- **Order**: by name = the box's name; easiest first = its easiest puzzle, hardest first = its hardest; by words = its best match.
+- **The box's name** finds the offer through its puzzles (`PuzzleTextSearch::boxTest()`), so no column was needed. Two gaps we
+  accept: a box renamed or undone later, and one with fewer than two public puzzles, are found by their puzzles only. On the
+  seller's own list the copied name is searched too.
+- **Offered alone and in a box**: "your offer of this puzzle" is the single one.
+- **Prices for Google leave boxes out** (`marketplaceOffersByPuzzleId()`): the price of a box is not the price of one puzzle.
+- **One hidden puzzle hides the whole offer** (`hide_until`), whichever place it has: the offer is its seller's alone, in every number
+  too, and nobody can write about it (`SecretPuzzlesOnLists`, `GetSellSwapListItems::isItsSellersAlone()`).
+- **A puzzle whose picture alone is hidden** counts as one we do not know: the offer stays, but no filter, word, wish or order
+  finds it by that puzzle and its photos are not shown - for the seller neither, or the marketplace would tell them. An offer of
+  that one puzzle stays as it was.
+- Accepted: "Popular now" on `/puzzle` keeps its numbers for two hours, so an offer can count there that long after another puzzle
+  of its box became secret - the count was made before that and names nothing.
+- Opening a new chat about somebody else's offer costs one statement more: only the database knows all the puzzles of the box.
+- Guards: `OfferReadersAreClassifiedTest` (every statement over offers and sales, and PHP that asks the first puzzle alone),
+  `BoxOffersAreFoundTest`, `SecretPuzzleInBoxOfferTest` - **a new reader goes into the last two**.
 
 ## Checked after the release (2026-12-23)
 

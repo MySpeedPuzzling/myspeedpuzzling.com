@@ -1,0 +1,20 @@
+{#
+    A deal that cannot be rated (any more): why, in place of the form, and what was written meanwhile as a text to take along
+    (docs/design-system/forms.md "A text to copy"). `why` a translation key, `words`, `in_modal`: the page has Back.
+#}
+<div{{ app.request.isMethod('POST') ? ' role="alert"' }}>
+    {{ include('_notice.html.twig', {kind: 'info', inside: true, text: why|trans}, with_context = false) }}
+</div>
+{% if words != '' %}
+    <div class="field mt-3 mb-0" data-testid="review-to-take-along" data-controller="copy-link" data-copy-link-url-value="{{ words }}" data-copy-link-copied-value="{{ 'online_join.copied'|trans }}">
+        {{ include('form/_label.html.twig', {words: 'rating.review_label'|trans, for: 'review_text'}, with_context: false) }}
+        {# `rows` for a browser that cannot size it by the text: about 34 letters stand in a line on a phone #}
+        <textarea id="review_text" class="form-control field-readonly is-whole-text" rows="{{ words|split("\n")|reduce((rows, line) => rows + max(1, (line|length / 34)|round(0, 'ceil')), 0) }}" readonly data-copy-link-target="field">{{ words }}</textarea>
+        <button type="button" class="btn btn-outline-secondary mt-2" data-copy-link-target="button" data-action="copy-link#copy">
+            <i class="bi bi-copy me-1" aria-hidden="true"></i><span>{{ 'online_join.copy'|trans }}</span><span class="visually-hidden">: {{ 'rating.review_label'|trans }}</span>
+        </button>
+    </div>
+{% endif %}
+{% if in_modal %}
+    {{ include('form/_end.html.twig', {cancel: {words: 'forms.close'|trans, attributes: {'data-bs-dismiss': 'modal'}}}, with_context = false) }}
+{% endif %}

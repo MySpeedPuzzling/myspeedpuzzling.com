@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Message\BackfillRoundPuzzleReveals;
 use SpeedPuzzling\Web\Services\PuzzleImageNamer;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
+use SpeedPuzzling\Web\Value\OfferedPuzzle;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\RoundPuzzleOwnership;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -206,6 +207,7 @@ readonly final class BackfillRoundPuzzleRevealsHandler
             return [];
         }
 
+        $pairs = OfferedPuzzle::pairs();
         /** @var list<array{id: string, name: string, times: int|string, collections: int|string, wishlists: int|string, listings: int|string, loans: int|string}> $rows */
         $rows = $this->entityManager->getConnection()->fetchAllAssociative(
             <<<SQL
@@ -215,7 +217,7 @@ SELECT
     (SELECT COUNT(*) FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) AS times,
     (SELECT COUNT(*) FROM collection_item ci WHERE ci.puzzle_id = p.id) AS collections,
     (SELECT COUNT(*) FROM wish_list_item wli WHERE wli.puzzle_id = p.id) AS wishlists,
-    (SELECT COUNT(*) FROM sell_swap_list_item ssli WHERE ssli.puzzle_id = p.id) AS listings,
+    (SELECT COUNT(*) FROM {$pairs} offered WHERE offered.puzzle_id = p.id) AS listings,
     (SELECT COUNT(*) FROM lent_puzzle lp WHERE lp.puzzle_id = p.id) AS loans
 FROM puzzle p
 WHERE p.id IN (:ids)

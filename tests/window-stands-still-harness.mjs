@@ -145,6 +145,36 @@ const scenarios = {
 
         return { mouse: await focusOf(true), finger: await focusOf(false) };
     },
+    // Sent from the buttons far down, refused as a whole: its top, the sentence has the focus. A field that is wrong: as before
+    async refused() {
+        const back = async (inside, asBefore = false) => {
+            await page();
+            document.body.classList.toggle('links-as-before', asBefore);
+            ask('known');
+            await until(() => shared().classList.contains('show'));
+            await wait(350);
+            await answer(`${FORM.replace('<form>', '<form class="modal-body">').replace('</form>', '<button id="save">Save</button></form>')}`);
+            await wait(60);
+            document.getElementById('save').focus();
+            shared().scrollTop = 300;
+            shared().querySelector('.modal-content').scrollTop = 200;
+            frame().dispatchEvent(new CustomEvent('turbo:before-fetch-request', { bubbles: true, detail: { url: '/', fetchOptions: { method: 'POST' } } }));
+            await answer(FORM.replace('<form>', `<form class="modal-body">${inside}`));
+            await wait(60);
+            document.body.classList.remove('links-as-before');
+
+            return [document.activeElement === shared() ? 'the window' : document.activeElement.textContent.trim(), shared().scrollTop, shared().querySelector('.modal-content').scrollTop];
+        };
+
+        return {
+            form: await back('<div class="alert alert-danger">For members only</div>'),
+            place: await back('<div role="alert"><p>Rated already</p></div>'),
+            both: await back('<div class="alert alert-danger">For members only</div><p class="form-end-wrong">One field</p>'),
+            hidden: await back('<div class="alert alert-danger" hidden>Later</div>'),
+            field: await back('<p class="invalid-feedback">Too long</p><p class="form-end-wrong">One field</p>'),
+            online: await back('<div class="alert alert-danger">For members only</div>', true),
+        };
+    },
     // Every other window: nothing for 300 ms, as before
     async others() {
         await page();

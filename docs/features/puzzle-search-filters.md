@@ -99,8 +99,9 @@ narrowed computer window gets 18 px, because half of its scrollbar lies over eac
   stand in a column on the right; beside their heart button the picture has only the tick. The heart on the picture
   replaces the Wishlist pill; solved **and** wished for keeps the pill beside the tick. The own best time is on a row
   once: where "My times", Practice or an estimate led by it has it, the facts line shows the usual time.
-  Data: `ResolvePuzzleListInsights::forRows()` once per page; a card a stream puts on the page again asks for its one puzzle
-  (`puzzle_row_insights()`), so it keeps difficulty, times, solves and mark. A tick on somebody else's list is always the viewer's:
+  Data: `ResolvePuzzleListInsights::forRows()` once per page; a card a stream puts on the page again (lent, wished for,
+  removed elsewhere …) is the row a reload would draw: `Services\ResolveReplacedRow` asks the pages' own services for its one puzzle -
+  times, estimate, Practice, offers of a Wishlist list, the box to tick, the numbers the sorting reads (`ReplacedRowTest`). A tick on somebody else's list is always the viewer's:
   whether the owner solved it is said only by "Solved by …" to those who may know. Test: `LibraryRowsTest`.
   The filter hides and orders the rows by style: never lean on `:last-child` there.
 

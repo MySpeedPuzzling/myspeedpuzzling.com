@@ -700,6 +700,9 @@ final class PuzzleAddController extends AbstractController
                         throw new \LogicException('A new puzzle reached the handler without a photo.');
                     }
 
+                    // A result hidden until its moment keeps its new puzzle secret too (hidden-results.md §18)
+                    $keepSecret = $hiddenUntilCheck?->hiddenUntil !== null && $mode !== PuzzleAddMode::Collection;
+
                     // Sent again, the puzzle is already there and the handler creates nothing
                     try {
                         $this->messageBus->dispatch(
@@ -714,8 +717,7 @@ final class PuzzleAddController extends AbstractController
                                 brandCodes: BrandCodeList::fromInputs($data->puzzleBrandCodes),
                                 alternativeNames: $data->toPuzzleNames(),
                                 puzzlePhotoBrowserMetadata: $data->puzzlePhotoBrowserMetadata,
-                                // A result hidden until its moment keeps its new puzzle secret too (hidden-results.md §18)
-                                keepSecret: $hiddenUntilCheck?->hiddenUntil !== null && $mode !== PuzzleAddMode::Collection,
+                                keepSecret: $keepSecret,
                                 nameLanguage: $data->nameLanguage,
                             ),
                         );
@@ -730,7 +732,8 @@ final class PuzzleAddController extends AbstractController
                     $data->puzzle = $newPuzzleId->toString();
                     $addedPuzzleId = $newPuzzleId->toString();
 
-                    $this->addFlash('warning', $this->translator->trans('flashes.puzzle_needs_approve'));
+                    // Who sees it: everybody at once, before any moderator (puzzle-approvals.md) - or nobody until the result is shown
+                    $this->addFlash('info', $this->translator->trans($keepSecret ? 'flashes.new_puzzle_secret' : 'flashes.new_puzzle_public'));
                 }
 
                 // Step 2: Mode-specific handling - or, hidden, the waiting row instead of the result

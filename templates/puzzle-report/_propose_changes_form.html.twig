@@ -138,51 +138,88 @@
         {{ include('puzzle-report/_waiting_values.html.twig', {place: 'artists', suggestions: suggestions}, with_context = false) }}
     </div>
 
-    {# Photo upload with collapsible help #}
-    <div class="field"{% if opens_at == 'photo' %} data-controller="opens-here"{% endif %}>
-        {{ form_label(propose_form.photo) }}
-        {{ include('photo_stash/_photo_drop_area.html.twig', {
-            field: propose_form.photo,
-            stash_field: 'photo',
-            kept_photo: (kept_photos|default({})).photo ?? null,
-        }, with_context = false) }}
+    {# The puzzle's two pictures (docs/features/puzzle-pictures.md "What players do"), each with the one of today #}
+    <div class="suggest-pictures">
+        <div class="field"{% if opens_at == 'photo' %} data-controller="opens-here"{% endif %}>
+            {{ form_label(propose_form.photo) }}
+            {{ include('form/_help.html.twig', {words: 'puzzle_report.form.photo_help'|trans, id: 'suggest-photo-help', class: 'mt-0 mb-2'}, with_context: false) }}
 
-        {{ include('puzzle-report/_waiting_values.html.twig', {place: 'image', suggestions: suggestions}, with_context = false) }}
-        {{ include('puzzle/_photo_help.html.twig', with_context = false) }}
-    </div>
+            {% if puzzle.puzzleImage is not null %}
+                {# A sideways picture is turned right here (picture_turn_controller.js) - no photo to take again #}
+                <div class="mb-3" data-controller="picture-turn">
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                        <div class="picture-turn-stage">
+                            <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}"
+                                 alt="{{ 'puzzle_report.form.current_image'|trans }}: {{ puzzle.puzzleName }}"
+                                 class="picture-turn-image"
+                                 data-picture-turn-target="picture"
+                                 {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 140) }}>
+                        </div>
+                        <div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-icon btn-outline-secondary" data-action="picture-turn#left"
+                                        aria-label="{{ 'image_editor.rotate_left'|trans }}" title="{{ 'image_editor.rotate_left'|trans }}">
+                                    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="btn btn-icon btn-outline-secondary" data-action="picture-turn#right"
+                                        aria-label="{{ 'image_editor.rotate_right'|trans }}" title="{{ 'image_editor.rotate_right'|trans }}">
+                                    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <div class="form-text" role="status">
+                                <span data-picture-turn-target="hint">{{ 'puzzle_report.form.turn_help'|trans }}</span>
+                                <span data-picture-turn-target="turned" hidden>{{ 'puzzle_report.form.turned'|trans }}</span>
+                            </div>
+                            {{ form_widget(propose_form.pictureTurn, {attr: {'data-picture-turn-target': 'degrees'}}) }}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
 
-    {% if puzzle.puzzleImage is not null %}
-        {# A sideways picture is turned right here (picture_turn_controller.js) - no photo to take again #}
-        <div class="field" data-controller="picture-turn">
-            {{ include('form/_label.html.twig', {tag: 'span', words: 'puzzle_report.form.current_image'|trans}, with_context: false) }}
-            <div class="d-flex align-items-center gap-3 flex-wrap">
-                <div class="picture-turn-stage">
-                    <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}"
-                         alt="{{ puzzle.puzzleName }}"
-                         class="picture-turn-image"
-                         data-picture-turn-target="picture"
-                         {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 140) }}>
-                </div>
-                <div>
-                    <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-icon btn-outline-secondary" data-action="picture-turn#left"
-                                aria-label="{{ 'image_editor.rotate_left'|trans }}" title="{{ 'image_editor.rotate_left'|trans }}">
-                            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-                        </button>
-                        <button type="button" class="btn btn-icon btn-outline-secondary" data-action="picture-turn#right"
-                                aria-label="{{ 'image_editor.rotate_right'|trans }}" title="{{ 'image_editor.rotate_right'|trans }}">
-                            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                    <div class="form-text" role="status">
-                        <span data-picture-turn-target="hint">{{ 'puzzle_report.form.turn_help'|trans }}</span>
-                        <span data-picture-turn-target="turned" hidden>{{ 'puzzle_report.form.turned'|trans }}</span>
-                    </div>
-                    {{ form_widget(propose_form.pictureTurn, {attr: {'data-picture-turn-target': 'degrees'}}) }}
-                </div>
-            </div>
+            {{ include('photo_stash/_photo_drop_area.html.twig', {
+                field: propose_form.photo,
+                stash_field: 'photo',
+                kept_photo: (kept_photos|default({})).photo ?? null,
+            }, with_context = false) }}
+
+            {{ include('puzzle-report/_waiting_values.html.twig', {place: 'image', suggestions: suggestions}, with_context = false) }}
+            {{ include('puzzle/_photo_help.html.twig', with_context = false) }}
         </div>
-    {% endif %}
+
+        {# Not there while the puzzle is hidden (BoxPictureToSuggest) #}
+        {% if propose_form.boxPhoto is defined %}
+            <div class="field suggest-box-field" data-testid="box-photo-field">
+                {{ form_label(propose_form.boxPhoto) }}
+                {{ include('form/_help.html.twig', {words: 'puzzle_report.form.box_photo_help'|trans, id: 'suggest-box-photo-help', class: 'mt-0 mb-2'}, with_context: false) }}
+
+                {% if box_picture_now.path is not null %}
+                    <img src="{{ box_picture_now.path|puzzle_image('puzzle_small') }}"
+                         alt="{{ 'puzzle_report.form.box_photo_now'|trans }}: {{ puzzle.puzzleName }}"
+                         class="suggest-box-picture"
+                         data-testid="box-photo-now">
+                    {% if box_picture_now.ofSharedBox %}
+                        {{ include('form/_help.html.twig', {words: 'puzzle_report.form.box_photo_shared'|trans, class: 'mt-0 mb-2'}, with_context: false) }}
+                    {% endif %}
+                {% else %}
+                    {{ include('form/_help.html.twig', {words: 'puzzle_report.form.box_photo_none'|trans, class: 'mt-0 mb-2'}, with_context: false) }}
+                {% endif %}
+
+                {{ include('photo_stash/_photo_drop_area.html.twig', {
+                    field: propose_form.boxPhoto,
+                    stash_field: 'boxPhoto',
+                    kept_photo: (kept_photos|default({})).boxPhoto ?? null,
+                }, with_context = false) }}
+                {# Seen, and read out, once a photo is chosen (_image-editor.scss); the reason why nothing was sent says more #}
+                {% if propose_form.boxPhoto.vars.valid %}
+                    <div role="status">
+                        {{ include('form/_help.html.twig', {words: 'puzzle_report.form.box_photo_alone'|trans, class: 'suggest-box-alone'}, with_context: false) }}
+                    </div>
+                {% endif %}
+
+                {{ include('puzzle-report/_waiting_values.html.twig', {place: 'boxImage', suggestions: suggestions}, with_context = false) }}
+            </div>
+        {% endif %}
+    </div>
 
     {{ include('form/_end.html.twig', {
         main: 'puzzle_report.form.submit_changes'|trans,

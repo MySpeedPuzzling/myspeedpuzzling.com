@@ -95,7 +95,7 @@ API has the same with optional overrides (`POST /internal-api/competitions/{id}/
   the copied rounds (`copyStandings()`);
 - the displays (competition toolkit D8, toolkit/D-displays-overlays.md §3.3): name, kind, language, design, results
   flags, follow mode - each with a **new link** (token; the source's TV links keep showing the source), a pinned round
-  and the followed rounds remapped onto the copied rounds, pictures copied to the copy's own
+  and the followed rounds, a chosen standing and a board's division remapped onto the copied ones, pictures copied to the copy's own
   `competition-displays/<id>/` prefix (the design sanitizer accepts only the event's own uploads) - a picture missing
   from the storage is left out (warning in the log) (`copyDisplays()`);
 - the advancement steps (competition toolkit A8): same settings, their rounds and by-source map remapped onto the copied

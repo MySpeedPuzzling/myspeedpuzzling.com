@@ -4,6 +4,8 @@
 
     Inputs:
       - icon, fits: see _nothing_found.html.twig
+      - remember: see _remember.html.twig, null = somebody else's list. Then also: the filters from last time hide all of it, and
+        nobody has touched them today
 #}
 {%- set clear = {attributes: {'data-action': 'collection-filter#clearFilters'}} -%}
 {%- set clear_search = {
@@ -20,4 +22,20 @@
             {{ include('_nothing_found.html.twig', {icon: icon, fits: fits}|merge(given), with_context = false) }}
         </div>
     {% endfor %}
+    {% if remember|default(null) is not null %}
+        {% set all = (fits == 'offers' ? 'marketplace.offers_count' : 'brand_directory.puzzles_count')|trans({'%count%': remember.seen.rows, '%formatted_count%': remember.seen.rows|plain_number}) %}
+        {% set sentences = (1..8)|map(count => 'filters.remembered.all_hidden'|trans({'%list%': all, '%count%': count})) %}
+        {% set still_on = (1..2)|map(count => 'filters.remembered.still_on'|trans({'%count%': count})) %}
+        <div data-nothing-because="remembered" hidden>
+            {{ include('_nothing_here.html.twig', {
+                icon: icon,
+                title: sentences|first,
+                title_attributes: {'data-nothing-found': sentences|json_encode},
+                text: still_on|first,
+                text_attributes: {'data-nothing-found': still_on|json_encode},
+                button: {label: 'puzzle_search.filters.clear_all'|trans, attributes: {'data-clears-filters': ''}|merge(clear.attributes)},
+                test_id: 'nothing-found',
+            }, with_context = false) }}
+        </div>
+    {% endif %}
 </div>

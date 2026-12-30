@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Results\ClubLoanOffTheList;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Value\OfferedPuzzle;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
@@ -169,15 +170,17 @@ SQL, ['ids' => $moving, 'holderId' => $holderId], ['ids' => ArrayParameterType::
     }
 
     /**
-     * How many of the collection's puzzles the holder offers on their sell/swap list - they stay the holder's listings.
+     * How many of the collection's puzzles the holder offers on their sell/swap list, alone or in a box - they stay the holder's listings.
      */
     public function listingsAmong(string $collectionId, string $holderId): int
     {
+        $pairs = OfferedPuzzle::pairs();
         $count = $this->database->executeQuery(<<<SQL
-SELECT COUNT(DISTINCT ssli.puzzle_id)
+SELECT COUNT(DISTINCT offered.puzzle_id)
 FROM sell_swap_list_item ssli
+JOIN {$pairs} offered ON offered.listing_id = ssli.id
 WHERE ssli.player_id = :holderId
-    AND EXISTS (SELECT 1 FROM collection_item ci WHERE ci.collection_id = :collectionId AND ci.puzzle_id = ssli.puzzle_id)
+    AND EXISTS (SELECT 1 FROM collection_item ci WHERE ci.collection_id = :collectionId AND ci.puzzle_id = offered.puzzle_id)
 SQL, ['collectionId' => $collectionId, 'holderId' => $holderId])->fetchOne();
 
         return is_numeric($count) ? (int) $count : 0;

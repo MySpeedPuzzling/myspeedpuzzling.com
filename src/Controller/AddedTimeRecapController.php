@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerSkillCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapGroupPredictionCards;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapPredictionCards;
+use SpeedPuzzling\Web\Services\Recap\RecapBarcodeHint;
 use SpeedPuzzling\Web\Services\Recap\RecapHeroBuilder;
 use SpeedPuzzling\Web\Services\Recap\RecapTriesBuilder;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
@@ -75,6 +76,7 @@ final class AddedTimeRecapController extends AbstractController
         readonly private HasVerifiedEmail $hasVerifiedEmail,
         readonly private RecapHeroBuilder $recapHeroBuilder,
         readonly private AddFormSameBox $addFormSameBox,
+        readonly private RecapBarcodeHint $recapBarcodeHint,
         #[Autowire(param: 'resultPhotos')]
         readonly private bool $resultPhotos,
     ) {
@@ -239,6 +241,7 @@ final class AddedTimeRecapController extends AbstractController
             'ask_for_review' => $askForReview,
             // A new puzzle said to share a box
             'box_asks_for_next' => $boxAsksForNext,
+            'barcode_hint' => $this->recapBarcodeHint->forResult($solvingPuzzle, $viewer?->playerId, $boxAsksForNext),
             'duplicates' => $duplicates,
             'viewer_player_id' => $viewer?->playerId,
             'viewer_is_member' => $viewerIsMember,

@@ -158,4 +158,4 @@ function wordsLostInTheDark(lightCss, darkCss) {
     };
 }
 
-module.exports = { wordsLostInTheDark, KNOWN };
+module.exports = { wordsLostInTheDark, KNOWN, colour, over, ratio };

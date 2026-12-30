@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { session } from '@hotwired/turbo';
+import { showField } from '../first_wrong_field.js';
 
 /* stimulusFetch: 'lazy' */
 
@@ -35,6 +36,12 @@ export default class extends Controller {
         session.history.replace(new URL(window.location.href), session.history.restorationIdentifier);
     }
 
+    /** "Go there" of a refused form: always stays on the page, in the apps a visit would lose what was typed. The address stays too */
+    field(event) {
+        event.preventDefault();
+        showField(decodeURIComponent((this.element.getAttribute('href') ?? '').slice(1)), this.element);
+    }
+
     jump(event) {
         let id = decodeURIComponent((this.element.getAttribute('href') ?? '').replace(/^#/, ''));
         let target = id === '' ? null : document.getElementById(id);
@@ -42,6 +49,11 @@ export default class extends Controller {
         if (target === null && this.fallbackValue !== '') {
             id = this.fallbackValue;
             target = document.getElementById(id);
+        }
+
+        // As in the browser: no such place means the top of the page
+        if (target === null && id === 'top') {
+            target = document.documentElement;
         }
 
         // No target (yet): the browser's own jump

@@ -11,7 +11,7 @@
 // - A refused form without a visible mistake moves nothing: the page stays at its top, where Turbo puts it.
 // - A sentence that stood on the page before the form was sent ("Your profile is private") is none of its mistakes.
 // - A form the browser sends itself (data-turbo="false") has no such answer to hear: there the line at the end of a refused
-//   form (form/_end.html.twig) says it. One without that line stays at the top of its page (docs/TODO.md).
+//   form (form/_end.html.twig) says it. One without that line stays at the top of its page.
 // - A form the browser itself refuses (an empty `required` field) is never sent. The browser goes to the first field and says why;
 //   here is only that it goes there at once.
 // - An organiser's page and the steps of the wizard know their own way (organizer_landing_controller.js, wizard_step_controller.js).

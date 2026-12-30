@@ -70,9 +70,6 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/online_rounds/_settings_form.html.twig' => 2,
         'templates/online_rounds/links.html.twig' => 1,
         'templates/online_venue/_solved_ahead.html.twig' => 1,
-        'templates/site_search/_panel.html.twig' => 6,
-        'templates/site_search/_results.html.twig' => 5,
-        'templates/site_search/_show_all.html.twig' => 1,
     ];
 
     /** @var null|array<string, string> file => contents */

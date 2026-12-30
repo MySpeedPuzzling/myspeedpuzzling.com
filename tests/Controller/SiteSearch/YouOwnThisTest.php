@@ -32,7 +32,7 @@ final class YouOwnThisTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $own = $crawler->filter('[data-testid="site-search-own-copy"]');
         self::assertCount(1, $own);
-        self::assertSame('In your collection Your copy', trim((string) preg_replace('/\s+/', ' ', $own->text())));
+        self::assertSame('In your collection Your copy', trim((string) preg_replace('/\s+/u', ' ', $own->text())));
         self::assertSame('modal-frame', $own->attr('data-turbo-frame'));
         self::assertSame('option', $own->attr('role'));
 
@@ -60,7 +60,7 @@ final class YouOwnThisTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::OWNER);
 
         $crawler = $browser->request('GET', self::SCANNED);
-        self::assertStringContainsString('In your collection · 3 copies', $crawler->filter('[data-testid="site-search-own-copy"]')->text());
+        self::assertStringContainsString('In your collection Your copy · 3 copies', $crawler->filter('[data-testid="site-search-own-copy"]')->text());
     }
 
     public function testNobodyElseAndNoGuestSeesIt(): void

@@ -237,6 +237,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   they leave the line for time and solves, and it fits the narrowest phone.
 - **Turned down:** the number big on the right (no room for ⋯); picture tiles (modern, but you see fewer puzzles at once); a
   flame for popular (Jan: nobody would know what it means).
+- **In the site's search too** (30 December, decided by the coordinator): its puzzles and boxes are the same row, not a line of their
+  own with the pieces at the end. A tap still opens the page, not the puzzle's card: whoever searches wants to get somewhere.
 - **Use something else when:** people choose by the picture alone, as in a photo wall.
 
 ### Two puzzles beside each other on a tablet held upright (30 December, decided by the coordinator and the designer)

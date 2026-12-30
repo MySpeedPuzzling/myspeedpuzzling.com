@@ -22972,7 +22972,6 @@ site_search:
         organizers: "Veranstalter"
         brands: "Marken"
         events: "Events"
-    pieces: "%count% Teile"
     solved: "%count%× gelöst"
     private_profile: "Privates Profil"
     favorite: "Folge ich"

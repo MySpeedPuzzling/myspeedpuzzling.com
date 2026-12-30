@@ -34,6 +34,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Forms that catch only `HandlerFailedException` still end on the 500 page when the database refuses at the flush or the commit: that
   error comes after the handler and is not wrapped (`doctrine_transaction`). The first message catches both; one answer for all forms is open.
 
+## The site search in dark (`docs/features/site-search.md`, 2026-12-30)
+- [ ] The marked word, "Your copy" and "Show all" take the colour links have everywhere in dark (`#bcaeff`, 6.4 : 1), today `#9d8bff` (4.6 : 1)
+
 ## Remember my filters (`docs/design-system/filters.md`, 2026-12-29)
 
 - [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on

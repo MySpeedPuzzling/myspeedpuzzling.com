@@ -83,7 +83,7 @@
     border-radius: 50%;
     background: $gray-600;
     color: $white;
-    font-size: .625rem;
+    font-size: .875rem;
 }
 
 .ss-scan {
@@ -133,7 +133,7 @@
     border-radius: .875rem;
     background: var(--ss-soft);
     color: var(--ss-ink);
-    font-size: .875rem;
+    font-size: 1.2rem;
 
     &:hover {
         background: var(--ss-line);
@@ -264,10 +264,11 @@
 }
 
 .ss-body {
-    padding: .25rem 0 2rem;
+    padding: 0 0 2rem; // nothing above: the pinned chips would stand that much lower, and the results show in between
 }
 
 .ss-section {
+    container: ss-section / inline-size; // for "Your copy"
     padding: .75rem 1rem .25rem;
 }
 
@@ -343,13 +344,13 @@
     border: 0;
     background: none;
     color: $text-soft;
-    font-size: .75rem;
+    font-size: 1.0625rem;
 }
 
 .ss-row {
     display: flex;
     align-items: center;
-    gap: .75rem;
+    gap: 1rem;
     min-height: 3.25rem;
     padding: .5rem 0;
     color: var(--ss-ink);
@@ -361,7 +362,7 @@
 
     .lb-avatar {
         flex: none;
-        margin-right: 0;
+        margin: 0 calc((2.75rem - 34px) / 2); // in the middle of the other rows' picture, so the names stand in one line
     }
 
     .search-highlight {
@@ -372,32 +373,93 @@
     }
 }
 
-// "You own this" under a puzzle the signed-in viewer has (docs/features/collections/home-collection/README.md "Owner
-// tools") - under the row's text, a tap target of its own
-.ss-own {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: .375rem;
-    min-height: 2.75rem;
-    margin: -.375rem 0 .25rem 3.5rem; // the thumb (2.75rem) and the gap
-    color: var(--ss-muted);
-    font-size: .8125rem;
-    text-decoration: none;
+// A puzzle: the shared small row inside the option (puzzle/_row_compact.html.twig), its words as big as the list's other rows
+// and beginning where theirs do
+.ss-row > .puzzle-row.puzzle-row-compact {
+    flex: 1;
+    min-width: 0;
+    column-gap: calc(3.75rem - 48px); // the other rows' picture (2.75rem) and gap (1rem), the puzzle's picture is 48 px
+    padding: 0;
 
-    i {
-        color: var(--ss-accent);
+    .puzzle-row-name {
+        font-size: 1rem;
+        line-height: 1.3;
     }
 
-    &:hover {
-        color: var(--ss-ink);
+    .puzzle-name-local,
+    .puzzle-row-meta {
+        font-size: .8125rem;
+    }
+
+    .puzzle-row-facts {
+        margin-top: 0;
+    }
+
+    .box-choice-picture {
+        width: 48px;
+        height: 48px;
+    }
+}
+
+.ss-results {
+    @include large-letters-container(puzzle-list);
+}
+
+// "You own this" on a puzzle the signed-in viewer has (docs/features/collections/home-collection/README.md "Owner tools"), a fact
+// that is a link of its own: a line close under the facts, on a wide list at the end of their line. The finger area reaches a
+// little over the facts and into the room above the next row, never onto its picture or name
+.ss-hit {
+    position: relative;
+}
+
+.ss-own {
+    position: relative; // over the rows' own links
+    display: flex; // no text line around the words: on a wide list they stand on the facts' line exactly
+    width: fit-content;
+    margin: -.95rem 0 -.5rem 3.75rem; // the picture and the gap
+    padding: .55rem .5rem 1rem 0;
+    color: var(--ss-accent);
+    font-size: .8125rem;
+    line-height: 1.5;
+    text-decoration: none;
+
+    // 48 px, by a little more room below: further up it would lie over the middle of the facts
+    :where(html.platform-android) & {
+        padding-bottom: 1.25rem;
+    }
+
+    // The puzzle's words begin at the edge then
+    @include large-letters(15.5rem, puzzle-list) {
+        margin-left: 0;
+    }
+
+    @container ss-section (min-width: 36rem) {
+        position: absolute;
+        right: 0;
+        bottom: -.5rem;
+        margin: 0;
+        padding: .8rem 0 1rem;
+    }
+
+    .puzzle-row-fact {
+        align-items: flex-start; // the box at the first line where the words take two
+        white-space: normal;
+
+        .own-icon {
+            flex: none;
+            margin-top: .1rem; // the middle of that line
+            color: inherit;
+        }
     }
 }
 
 .ss-own-open {
-    color: var(--ss-accent);
     font-weight: 600;
-    white-space: nowrap;
+}
+
+.ss-own-count {
+    color: var(--ss-muted);
+    font-weight: 400;
 }
 
 .ss-row-button {
@@ -463,8 +525,7 @@
     color: var(--ss-faint);
     font-size: 1.15rem;
 
-    img,
-    .ss-thumb-img {
+    img {
         width: 100%;
         height: 100%;
         object-fit: cover;
@@ -577,6 +638,11 @@
     @include focus-ring;
     border-radius: .625rem;
     background: var(--ss-hover);
+
+    // "Your copy" lies a little over the facts: a frame, no ground
+    &.ss-own {
+        background: none;
+    }
 }
 
 .ss-none {

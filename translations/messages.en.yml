@@ -23228,7 +23228,6 @@ site_search:
         organizers: "Organizers"
         brands: "Brands"
         events: "Events"
-    pieces: "%count% pcs"
     solved: "solved %count%×"
     private_profile: "Private profile"
     favorite: "Following"

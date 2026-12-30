@@ -48,16 +48,16 @@ final class SiteSearchBoxesTest extends WebTestCase
         $box = $rows->eq(0);
         self::assertSame('site-search-box', $box->attr('data-testid'));
         self::assertSame('/en/box/' . $boxId, $box->attr('href'));
-        self::assertSame('Ukiyo-E <Trio>', $box->filter('.ss-row-title')->text());
+        self::assertSame('Ukiyo-E <Trio>', $box->filter('.puzzle-row-name')->text());
         self::assertSame('Ukiyo-E', $box->filter('.search-highlight')->text());
-        $facts = fn (): string => $this->find('ukiyo-e')->filter('[data-testid="site-search-box"] .ss-row-meta')->last()->text();
+        $facts = fn (): string => $this->find('ukiyo-e')->filter('[data-testid="site-search-box"] .puzzle-row-meta')->text();
         $brand = $this->database->fetchOne('SELECT name FROM manufacturer WHERE id = (SELECT manufacturer_id FROM puzzle WHERE id = :id)', ['id' => self::A]);
         self::assertIsString($brand);
         $this->database->executeStatement('UPDATE puzzle SET manufacturer_id = (SELECT manufacturer_id FROM puzzle WHERE id = :a) WHERE id IN (:b, :c)', ['a' => self::A, 'b' => self::B, 'c' => self::C]);
-        self::assertSame('3 puzzles · 500 pieces each · ' . $brand, $facts());
+        self::assertSame('3 puzzles 500 pieces each ' . $brand, $facts());
         // Of several brands none is said
         $this->database->executeStatement('UPDATE puzzle SET manufacturer_id = (SELECT id FROM manufacturer WHERE name <> :brand ORDER BY id LIMIT 1) WHERE id = :c', ['brand' => $brand, 'c' => self::C]);
-        self::assertSame('3 puzzles · 500 pieces each', $facts());
+        self::assertSame('3 puzzles 500 pieces each', $facts());
         // The chip counts puzzles
         self::assertSame(3, $this->results('ukiyo-e')->count(SiteSearchResults::PUZZLES));
 
@@ -70,15 +70,15 @@ final class SiteSearchBoxesTest extends WebTestCase
     public function testABoxWithAHiddenPuzzleTellsNothingOfIt(): void
     {
         $boxId = $this->box([self::A, self::B, self::C], 'Lantern Nights');
-        $this->database->executeStatement("UPDATE puzzle_box SET image = 'photo-of-the-box.jpg'");
-        self::assertStringContainsString('photo-of-the-box', $this->find('lantern')->html());
+        $this->database->executeStatement("UPDATE puzzle_box SET image = 'photoofthebox.jpg'");
+        self::assertStringContainsString('photoofthebox', $this->find('lantern')->html());
 
         foreach (['hide_until', 'hide_image_until'] as $hidden) {
             $this->database->executeStatement("UPDATE puzzle SET {$hidden} = " . TestClock::SQL_NOW . " + INTERVAL '2 days' WHERE id = :id", ['id' => self::B]);
             $page = $this->find('lantern');
             // The photo shows every puzzle inside
             self::assertStringContainsString('2 puzzles', $page->filter('[data-testid="site-search-box"]')->text());
-            self::assertStringNotContainsString('photo-of-the-box', $page->html());
+            self::assertStringNotContainsString('photoofthebox', $page->html());
             self::assertStringNotContainsString(self::B, $page->html());
             $this->database->executeStatement("UPDATE puzzle SET {$hidden} = NULL");
         }

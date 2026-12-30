@@ -5,7 +5,8 @@
 
     Inputs:
       - puzzle_id, name, brand (null|string), image (null|string), ratio (null|float)
-      - statuses: UserPuzzleStatuses of the VIEWER, never of the list's owner - empty() for a guest; null: a list that marks nothing
+      - statuses: UserPuzzleStatuses of the VIEWER, never of the list's owner - empty() for a guest; null: a list that marks nothing.
+        Or OwnPuzzleMarks, the same two questions for a few puzzles
       - marks_wish (bool, optional, default true): false beside a visitor's own heart button - the picture then has the tick only
       - with_difficulty (bool): the viewer is a member; tier (null|DifficultyTier, null = not rated yet);
         tier_estimated (bool, optional): an estimated tier, dashed with "?"
@@ -16,13 +17,14 @@
       - zoom (null|{url, label}, optional): instead of `href`: a tap opens the picture big, in the lightbox of the .gallery
         around the list; `label` says so to a screen reader
       - small (bool, optional): 56 px, in a .puzzle-row-small; compact (bool, optional): 48 px, in a .puzzle-row-compact
+      - silent (bool, optional): no alt text, where the row is one link or option that says the name anyway
       - position (int): the first 4 of a page load at once; first (bool, optional): the likely LCP picture
 #}
 {%- set size = compact|default(false) ? 48 : (small|default(false) ? 56 : 84) -%}
 {%- set picture -%}{{- lazy_puzzle_image(
     image,
     'puzzle_small',
-    'puzzle_img_alt'|trans({'%puzzle%': (brand is not null ? brand ~ ' ') ~ name}),
+    silent|default(false) ? '' : 'puzzle_img_alt'|trans({'%puzzle%': (brand is not null ? brand ~ ' ') ~ name}),
     position|default(999),
     size,
     'puzzle-row-image-box',

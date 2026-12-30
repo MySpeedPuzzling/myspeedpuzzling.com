@@ -6413,16 +6413,47 @@ registration_question:
         nobody: "Nikdo: její kola už nejsou"
         answers: "{1}1 odpověď|[2,4]%count% odpovědi|[0,Inf[%count% odpovědí"
         no_answers: "Žádné odpovědi"
+        preview: "Podívat se na formulář očima účastníků"
         see_answers: "Zobrazit odpovědi"
         move_up: "Posunout nahoru"
         move_down: "Posunout dolů"
         needs_date: "Tvoje událost ještě nemá datum. Na tvoje otázky se začneme ptát, až ho bude mít, protože odpovědi mažeme 60 dní po události."
         until: "Odpovědi jde měnit do"
-        until_empty: "Den začátku události"
         until_help: "Prázdné: dokud událost nezačne."
         aside: "Už se neptáme"
         aside_help: "Odpovědi, které lidé dali, jsou pořád v tabulce účastníků."
         ask_again: "Znovu se ptát"
+    start:
+        title: "Na co se chceš zeptat?"
+        help: "Nápad ti otázku předvyplní. Než ji uložíš, můžeš všechno změnit."
+        own: "Otázka vlastními slovy"
+        own_help: "Začít s prázdným formulářem"
+        more: "Další nápady"
+    preview:
+        help: "Takhle lidé uvidí tvoje otázky, když se registrují. Nic z toho, co tu napíšeš, se neodešle."
+        nothing: "Teď se nikoho na nic neptáme."
+        back: "Zpět na tvoje otázky"
+    idea:
+        team_or_partner:
+            label: "Jméno týmu nebo parťáka"
+            help: "Ať víme, kdo k sobě patří."
+            use: "Pro složení dvojic a týmů"
+        comment:
+            label: "Vzkaz pro organizátory"
+            use: "Místo na cokoli, co ti lidé chtějí říct"
+        usual_time:
+            label: "Tvůj obvyklý čas na 500 dílků"
+            help: "Stačí odhad, třeba 1 hodina 30 minut."
+            use: "Pro rozdělení do startovních skupin"
+        name_on_certificate:
+            label: "Jméno na diplom nebo visačku"
+            use: "Když se liší od jména na webu"
+        sit_near:
+            label: "Vedle koho chceš sedět?"
+            use: "Pro zasedací pořádek"
+        heard_about:
+            label: "Odkud nás znáš?"
+            use: "Ať víš, kde příště událost oznámit"
     delete:
         question: "Smazat „%question%“?"
         with_answers: "{1}Smaže se i 1 odpověď na ni. Nejde to vrátit.|[2,4]Smažou se i %count% odpovědi na ni. Nejde to vrátit.|[0,Inf[Smaže se i %count% odpovědí na ni. Nejde to vrátit."

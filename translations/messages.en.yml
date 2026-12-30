@@ -6894,16 +6894,47 @@ registration_question:
         nobody: "Nobody: its rounds are gone"
         answers: "{1}1 answer|[0,Inf[%count% answers"
         no_answers: "No answers"
+        preview: "See the form as people see it"
         see_answers: "See the answers"
         move_up: "Move up"
         move_down: "Move down"
         needs_date: "Your event has no date yet. We ask your questions once it has one, because we delete the answers 60 days after the event."
         until: "People can change their answers until"
-        until_empty: "The day the event begins"
         until_help: "Empty: until the event begins."
         aside: "No longer asked"
         aside_help: "The answers people gave are still in the participants sheet."
         ask_again: "Ask it again"
+    start:
+        title: "What do you want to ask?"
+        help: "An idea fills in the question for you. You can change everything before you save it."
+        own: "A question in your own words"
+        own_help: "Start with an empty form"
+        more: "More ideas"
+    preview:
+        help: "This is how people see your questions when they register. Nothing you write here is sent."
+        nothing: "Nobody is asked anything right now."
+        back: "Back to your questions"
+    idea:
+        team_or_partner:
+            label: "Name of your team or partner"
+            help: "So we know who belongs together."
+            use: "To put pairs and teams together"
+        comment:
+            label: "A comment for the organisers"
+            use: "Room for anything people want to tell you"
+        usual_time:
+            label: "Your usual time for 500 pieces"
+            help: "A rough guess is enough, for example 1 hour 30 minutes."
+            use: "For the starting groups"
+        name_on_certificate:
+            label: "Name on the certificate or badge"
+            use: "When it differs from the name on the site"
+        sit_near:
+            label: "Who would you like to sit near?"
+            use: "For the seating plan"
+        heard_about:
+            label: "Where did you hear about us?"
+            use: "So you know where to announce the next event"
     delete:
         question: "Delete “%question%”?"
         with_answers: "{1}Its 1 answer is deleted too. This cannot be undone.|[0,Inf[Its %count% answers are deleted too. This cannot be undone."

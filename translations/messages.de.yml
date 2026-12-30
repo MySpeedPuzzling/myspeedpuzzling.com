@@ -6333,16 +6333,47 @@ registration_question:
         nobody: "Niemand: ihre Runden gibt es nicht mehr"
         answers: "{1}1 Antwort|[0,Inf[%count% Antworten"
         no_answers: "Keine Antworten"
+        preview: "Formular ansehen, wie es die Leute sehen"
         see_answers: "Antworten ansehen"
         move_up: "Nach oben"
         move_down: "Nach unten"
         needs_date: "Deine Veranstaltung hat noch kein Datum. Wir stellen deine Fragen, sobald sie eines hat, denn wir löschen die Antworten 60 Tage nach der Veranstaltung."
         until: "Antworten lassen sich ändern bis"
-        until_empty: "Tag des Beginns"
         until_help: "Leer: bis die Veranstaltung beginnt."
         aside: "Nicht mehr gefragt"
         aside_help: "Die Antworten stehen weiter in der Teilnehmertabelle."
         ask_again: "Wieder fragen"
+    start:
+        title: "Was möchtest du fragen?"
+        help: "Eine Idee füllt die Frage für dich aus. Du kannst alles ändern, bevor du speicherst."
+        own: "Eine Frage in deinen eigenen Worten"
+        own_help: "Mit einem leeren Formular beginnen"
+        more: "Weitere Ideen"
+    preview:
+        help: "So sehen die Leute deine Fragen, wenn sie sich anmelden. Nichts, was du hier schreibst, wird gesendet."
+        nothing: "Im Moment wird niemand etwas gefragt."
+        back: "Zurück zu deinen Fragen"
+    idea:
+        team_or_partner:
+            label: "Name deines Teams oder Partners"
+            help: "Damit wir wissen, wer zusammengehört."
+            use: "Um Paare und Teams zusammenzustellen"
+        comment:
+            label: "Eine Nachricht an die Organisatoren"
+            use: "Platz für alles, was dir die Leute sagen möchten"
+        usual_time:
+            label: "Deine übliche Zeit für 500 Teile"
+            help: "Eine grobe Schätzung reicht, zum Beispiel 1 Stunde 30 Minuten."
+            use: "Für die Startgruppen"
+        name_on_certificate:
+            label: "Name auf Urkunde oder Namensschild"
+            use: "Wenn er anders ist als auf der Website"
+        sit_near:
+            label: "Neben wem möchtest du sitzen?"
+            use: "Für den Sitzplan"
+        heard_about:
+            label: "Wie hast du von uns erfahren?"
+            use: "Damit du weißt, wo du die nächste Veranstaltung ankündigst"
     delete:
         question: "„%question%“ löschen?"
         with_answers: "{1}Auch die 1 Antwort wird gelöscht. Das lässt sich nicht rückgängig machen.|[0,Inf[Auch die %count% Antworten werden gelöscht. Das lässt sich nicht rückgängig machen."

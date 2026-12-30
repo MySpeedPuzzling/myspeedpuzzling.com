@@ -6404,16 +6404,47 @@ registration_question:
         nobody: "Personne : ses manches n'existent plus"
         answers: "{1}1 réponse|[0,Inf[%count% réponses"
         no_answers: "Aucune réponse"
+        preview: "Voir le formulaire comme les participants"
         see_answers: "Voir les réponses"
         move_up: "Monter"
         move_down: "Descendre"
         needs_date: "Votre événement n'a pas encore de date. Nous poserons vos questions dès qu'il en aura une, car nous supprimons les réponses 60 jours après l'événement."
         until: "Les réponses peuvent être modifiées jusqu'au"
-        until_empty: "Le jour du début de l'événement"
         until_help: "Vide : jusqu'au début de l'événement."
         aside: "Plus posées"
         aside_help: "Les réponses données restent dans le tableau des participants."
         ask_again: "La poser à nouveau"
+    start:
+        title: "Que voulez-vous demander ?"
+        help: "Une idée remplit la question pour vous. Vous pouvez tout changer avant d'enregistrer."
+        own: "Une question avec vos propres mots"
+        own_help: "Commencer avec un formulaire vide"
+        more: "Autres idées"
+    preview:
+        help: "Voici comment les participants voient vos questions en s'inscrivant. Rien de ce que vous écrivez ici n'est envoyé."
+        nothing: "Aucune question n'est posée pour l'instant."
+        back: "Retour à vos questions"
+    idea:
+        team_or_partner:
+            label: "Nom de votre équipe ou partenaire"
+            help: "Pour savoir qui joue ensemble."
+            use: "Pour former les duos et les équipes"
+        comment:
+            label: "Un commentaire pour les organisateurs"
+            use: "De la place pour tout ce qu'on veut vous dire"
+        usual_time:
+            label: "Votre temps habituel pour 500 pièces"
+            help: "Une estimation suffit, par exemple 1 heure 30 minutes."
+            use: "Pour les groupes de départ"
+        name_on_certificate:
+            label: "Nom sur le diplôme ou le badge"
+            use: "S'il diffère du nom sur le site"
+        sit_near:
+            label: "À côté de qui aimeriez-vous être ?"
+            use: "Pour le plan de table"
+        heard_about:
+            label: "Comment nous avez-vous connus ?"
+            use: "Pour savoir où annoncer le prochain événement"
     delete:
         question: "Supprimer « %question% » ?"
         with_answers: "{1}Sa réponse est supprimée aussi. C'est irréversible.|[0,Inf[Ses %count% réponses sont supprimées aussi. C'est irréversible."

@@ -162,5 +162,5 @@
         {{ form_rest(form) }}
         {{ include('organizer/_save_bar.html.twig', {label: 'competition.save_changes'|trans}, with_context: false) }}
     {{ form_end(form) }}
-    {{ include('registration_questions/_settings_forms.html.twig', {competition: competition, questions: questions, answers: answers}, with_context: false) }}
+    {{ include('registration_questions/_settings_forms.html.twig', with_context: false) }}
 {% endblock %}

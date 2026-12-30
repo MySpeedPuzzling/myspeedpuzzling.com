@@ -810,7 +810,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
-        foreach (['', '/questions/' . $questions['short_text']] as $page) {
+        foreach (['', '/questions/preview', '/questions/' . $questions['short_text']] as $page) {
             $browser->request('GET', '/en/manage-event-registration/' . $event . $page);
             self::assertResponseIsSuccessful();
             $this->assertEscaped((string) $browser->getResponse()->getContent(), 'organiser\'s own questions ' . $page);

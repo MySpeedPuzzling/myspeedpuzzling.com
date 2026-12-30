@@ -152,3 +152,4 @@ form_message:
     artist_note: "Cuéntanos en pocas palabras quién eres."
 registration_question_label_missing: "Escribe tu pregunta."
 registration_question_kind_missing: "Elige cómo se responde."
+registration_question_no_round: "Elige al menos una ronda."

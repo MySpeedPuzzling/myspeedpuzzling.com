@@ -6,7 +6,8 @@
         <p><strong>{{ 'competition_registration.entry_fee'|trans }}</strong> {{ entryFeeText }}</p>
     {% endif %}
     {% if paymentInstructions %}
-        <p><strong>{{ 'competition_registration.payment_instructions'|trans }}</strong><br>{{ paymentInstructions|nl2br }}</p>
+        {# A long address has no place to break: it would make the whole mail wider than the phone #}
+        <p style="word-break: break-word; overflow-wrap: anywhere;"><strong>{{ 'competition_registration.payment_instructions'|trans }}</strong><br>{{ paymentInstructions|nl2br }}</p>
     {% endif %}
     <p class="small-print">{{ 'competition_registration.no_payment_processing'|trans }}</p>
 {% endif %}

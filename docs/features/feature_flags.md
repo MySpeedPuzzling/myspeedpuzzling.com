@@ -843,6 +843,14 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Kill switch:** `SOLVED_WINDOW=nobody`; the next page has every row again
 - **Remove when:** it has been open for everybody for a few weeks
 
+## A big list of unsolved puzzles with a part of its rows (`UNSOLVED_WINDOW`)
+
+- **Feature:** the same for the page "Unsolved puzzles" of the player themself, from 300 rows on (`docs/design-system/long-lists.md` "The unsolved puzzles the same way")
+- **Switch:** `UnsolvedWindow::rowsOf()` - `UNSOLVED_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. A guest and a visitor have every row in the page whatever it says
+- **Status: admins** (30 December 2026). `unsolved_list_data` and `unsolved_list_rows` answer the owner alone, switch or not; `unsolved_puzzles_print` prints everybody's own list
+- **Kill switch:** `UNSOLVED_WINDOW=nobody`; the next page has every row again
+- **Remove when:** it has been open for everybody for a few weeks
+
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)
 
 - **Feature:** the line "Your streak on your home screen" in the list of what a membership unlocks (`templates/membership/_benefits.html.twig`, item `streak_widget`; `docs/features/mobile-apps/widget.md` "My puzzling"). Only the line: the widget itself has no flag, it ships with the apps' version 1.1.0

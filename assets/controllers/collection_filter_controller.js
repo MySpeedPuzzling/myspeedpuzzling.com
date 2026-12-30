@@ -224,6 +224,11 @@ export default class extends Controller {
         return this.far?.known ? this.far.between(id, other) : null;
     }
 
+    /** Whether the puzzle has a row beside these (their names): borrowed and one's own it has two, and one may not be in the page */
+    hasAnotherRow(puzzleId, rows) {
+        return this.far?.known === true && [...this.far.records.values()].some(({ id, data }) => data.puzzleId === puzzleId && !rows.has(id));
+    }
+
     isAway(id) {
         return this.far?.known ? this.far.records.has(id) : this.away.has(id);
     }

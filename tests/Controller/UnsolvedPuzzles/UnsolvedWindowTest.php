@@ -257,7 +257,7 @@ final class UnsolvedWindowTest extends WebTestCase
         self::assertSame('Unsolved Puzzles', $page->filter('h1')->text());
         self::assertSame(self::pageOf(self::PLAYER), $page->filter('.controls a')->attr('href'));
 
-        $printed = static fn (Crawler $page): array => $page->filter('li[data-puzzle-id]')->extract(['data-puzzle-id']);
+        $printed = static fn (Crawler $page): array => $page->filter('li[data-puzzle-id]')->each(static fn (Crawler $line): string => (string) $line->attr('data-puzzle-id'));
         $all = $printed($page);
         self::assertCount(5, $all);
         self::assertSame($both, $all[0], 'What is borrowed comes first');

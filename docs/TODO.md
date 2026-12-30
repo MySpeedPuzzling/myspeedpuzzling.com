@@ -4453,7 +4453,7 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] Walk the page in the iOS and Android apps (camera, photo, date field).
 
 ## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
-- [ ] Then somebody else's collection, unsolved, the wishlist
+- [ ] Then somebody else's collection, the wishlist
 - [ ] A reload in the browser after "Show all" of a list opened in steps can end below the list, at the page's foot: the browser scrolls
   before the rows are open again. Any length, older than the big lists; not in the apps
 - [ ] A gallery saved, "My fields" values saved and a Partner Finder listing saved still load the page again from its top (a plain

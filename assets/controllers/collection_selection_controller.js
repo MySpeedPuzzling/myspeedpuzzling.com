@@ -83,8 +83,9 @@ export default class extends Controller {
                 this.show(box, false);
                 this.selected.delete(box.value);
             });
+            const goneRows = new Set(gone.map((box) => this.rowOf(box)));
             // Lent and borrowed: the puzzle's row on the other tab is there, and ticked
-            gone.filter((box) => still.has(box.value)).forEach((box) => this.selected.add(box.value));
+            gone.filter(({ value }) => still.has(value) || this.list?.hasAnotherRow(value, goneRows)).forEach((box) => this.selected.add(box.value));
             this.update();
         });
     }

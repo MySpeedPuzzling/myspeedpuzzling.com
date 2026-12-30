@@ -99,7 +99,7 @@ final readonly class PuzzleLibraryItemsFactory
             $ownerPlayerId,
         );
 
-        return array_values(array_map(
+        return array_map(
             fn (UnsolvedPuzzleItem $item): UnsolvedPuzzleResponse => new UnsolvedPuzzleResponse(
                 puzzleId: $item->puzzleId,
                 puzzleName: $item->puzzleName,
@@ -115,7 +115,7 @@ final readonly class PuzzleLibraryItemsFactory
                 solves: $insights->solves($item->puzzleId),
             ),
             $items,
-        ));
+        );
     }
 
     /**

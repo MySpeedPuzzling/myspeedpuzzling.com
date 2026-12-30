@@ -1,7 +1,8 @@
 {#
     The window with the barcode reader, where the camera has no place on the page (the add form, "Puzzles needing
     improvement"). In the apps it fills the screen (_native-flows.scss `data-native-scanner-sheet`), and a shell with a
-    scanner of its own opens that one instead. The host opens it, starts the camera by `toggleButton` and listens to
+    scanner of its own opens that one instead; on the web the hint stands under the picture (_barcode-entry.scss
+    `.scanner-window`). The host opens it, starts the camera by `toggleButton` and listens to
     `barcode-scanner:scanned`; it stands inside the host controller's scope.
     - id: of the window; its title gets `<id>-title`
     - attributes: what the host holds on to (its Stimulus target)
@@ -9,7 +10,7 @@
     - type_instead: the action of "Type the number instead"; without one there is no such button
 #}
 <div {{ html_attr({
-    class: 'modal fade',
+    class: 'modal fade' ~ (is_native_app() ? '' : ' scanner-window'),
     id: id,
     tabindex: '-1',
     role: 'dialog',

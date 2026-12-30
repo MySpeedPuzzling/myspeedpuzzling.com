@@ -451,6 +451,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Not a limit:** a sum of results with different limits shows none, none is better than a wrong one. The time somebody went
   on solving after the limit is never shown as the limit.
 
+### The scanner's hint stands under the picture (30 December, waits for Jan)
+
+- **What:** in the website's scanner window "Hold the barcode about 20 cm away …" stands under the camera's picture in grey
+  words. Light and zoom stay on the picture, the picture keeps its size.
+- **The problem:** on the narrowest phones the German hint has two lines, and they covered the lower part of the picture, where
+  people hold the barcode.
+- **Why this one:** the apps have it there already, and there is room in the window. Its place stays empty once a code reads, so
+  nothing jumps under the thumb.
+- **Turned down:** shorter words (both halves help: the distance and the tap to refocus).
+- **Use something else when:** the screen is lower than 400 px (a phone held sideways), or the scanner stands in a page or a
+  search: there every line counts, and the hint lies over the picture.
+
 ### Compare: who, and one switch (`cmpp`, `cmpv`, 25 December, live)
 
 - **What:** whole names in white pills, you with the coral line; one switch Table / Cards / Charts.

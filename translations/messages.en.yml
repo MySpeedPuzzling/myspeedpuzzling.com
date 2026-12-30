@@ -14498,7 +14498,7 @@ insights:
             likely: "Most likely time"
             range80: "The wider range we expect"
             basis: "What it rests on"
-            estimated_note: "Estimated: the puzzle has too few solves to measure it yet. Estimates have a dashed outline and a question mark."
+            estimated_note: "Estimated: the puzzle has too few solves to measure it yet. An estimated time has a dashed outline."
         context:
             hardest_1: "The hardest %pieces%-piece puzzle in your collection"
             hardest_2: "The 2nd-hardest %pieces%-piece puzzle in your collection"

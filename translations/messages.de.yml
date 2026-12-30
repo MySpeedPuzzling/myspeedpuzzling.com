@@ -14252,7 +14252,7 @@ insights:
             likely: "Wahrscheinlichste Zeit"
             range80: "Der breitere Bereich, mit dem wir rechnen"
             basis: "Worauf sie beruht"
-            estimated_note: "Geschätzt: Das Puzzle hat noch zu wenige Lösungen, um es zu messen. Schätzungen erkennst du am gestrichelten Rand und am Fragezeichen."
+            estimated_note: "Geschätzt: Das Puzzle hat noch zu wenige Lösungen, um es zu messen. Eine geschätzte Zeit hat einen gestrichelten Rand."
         context:
             hardest_1: "Das schwierigste Puzzle mit %pieces% Teilen in deiner Sammlung"
             hardest_2: "Das zweitschwierigste Puzzle mit %pieces% Teilen in deiner Sammlung"

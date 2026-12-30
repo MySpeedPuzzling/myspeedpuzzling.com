@@ -30,7 +30,7 @@ final class CollectionTypeFormTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/create-collection', server: self::FRAME);
         self::assertResponseIsSuccessful();
-        // The modal: an explicit action, the seven types, "Only me" first and checked
+        // The modal: an explicit action, the seven types, "Only me" checked
         $form = $crawler->filter('form[name="collection_form"]');
         self::assertStringEndsWith('/en/create-collection', (string) $form->attr('action'));
         self::assertSame(['owned', 'wishlist', 'ordered', 'to_do', 'practice', 'sold', 'list'], $crawler->filter('input[name="collection_form[type]"]')->each(static fn (Crawler $radio): string => (string) $radio->attr('value')));

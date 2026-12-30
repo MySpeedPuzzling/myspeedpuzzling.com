@@ -12,13 +12,13 @@
 {%- set on_mine = app.request.attributes.get('playerId') == me.playerId -%}
 {%- set word -%}
     <span class="desk-face"><twig:XpRing :player="me" variant="nav">
-        {{- include('_player_avatar.html.twig', {player_id: me.playerId, name: my_name, avatar: me.avatar, country_code: null}, with_context = false) -}}
+        {{- include('_player_avatar.html.twig', {player_id: me.playerId, name: my_name, avatar: me.avatar, country_code: me.avatar is null and me.countryCode ? me.countryCode.name : null}, with_context = false) -}}
     </twig:XpRing></span><span>{{ 'native_app.titles.profile'|trans }}<i class="bi bi-chevron-down" aria-hidden="true"></i></span>
 {%- endset -%}
 {{- desk.toggle('me', 'desk-only desk-word desk-word--me', word, lit) -}}
 {%- set menu -%}
     <a class="desk-me-head" href="{{ path('my_profile') }}"{{ currentRoute == 'player_profile' and on_mine ? ' aria-current="page"' }}>
-        <span class="desk-face desk-face--big">{{ include('_player_avatar.html.twig', {player_id: me.playerId, name: my_name, avatar: me.avatar, country_code: null}, with_context = false) }}</span>
+        <span class="desk-face desk-face--big">{{ include('_player_avatar.html.twig', {player_id: me.playerId, name: my_name, avatar: me.avatar, country_code: me.avatar is null and me.countryCode ? me.countryCode.name : null}, with_context = false) }}</span>
         <span class="desk-me-who"><b>{{ my_name }}</b><small>{{ 'comparison_similar.view_profile'|trans }}</small></span>
         <i class="bi bi-chevron-right" aria-hidden="true"></i>
     </a>

@@ -9,8 +9,8 @@
     holder (null|ClubLoanHolder), player_id, picked (null|string - what a refused form carried, or who asked), ask
     (null|BorrowRequestOverview - opened from the request this lends for), lent_out_row (null|string - opened from the row of this loan)
 #}
-{% macro person(value, label, code, avatar, picked) %}
-    <option value="{{ value }}"{{ picked is not null and picked|lower == value|lower ? ' selected' }} data-data="{{ {code: code, avatar: avatar ? avatar|thumbnail('puzzle_small') : null}|json_encode }}">{{ label }}</option>
+{% macro person(value, label, code, avatar, country, picked) %}
+    <option value="{{ value }}"{{ picked is not null and picked|lower == value|lower ? ' selected' }} data-data="{{ {code: code, avatar: avatar ? avatar|thumbnail('puzzle_small') : null, country: country}|json_encode }}">{{ label }}</option>
 {% endmacro %}
 <turbo-frame id="modal-frame">
     <div class="modal-header">
@@ -77,12 +77,12 @@
                 {% endif %}
                 {% if recent is not empty %}
                     <optgroup label="{{ 'organization_collection.lend.lent_before'|trans }}">
-                        {% for person in recent %}{{ _self.person(person.value, person.label, person.code, person.avatar, picked) }}{% endfor %}
+                        {% for person in recent %}{{ _self.person(person.value, person.label, person.code, person.avatar, person.country, picked) }}{% endfor %}
                     </optgroup>
                 {% endif %}
                 {% if favorites is not empty %}
                     <optgroup label="{{ 'multiscan.field.people_favorites'|trans }}">
-                        {% for favorite in favorites %}{{ _self.person('#' ~ favorite.playerCode|upper, player_display_name(favorite.playerName, favorite.playerCode), favorite.playerCode|upper, favorite.playerAvatar, picked) }}{% endfor %}
+                        {% for favorite in favorites %}{{ _self.person('#' ~ favorite.playerCode|upper, player_display_name(favorite.playerName, favorite.playerCode), favorite.playerCode|upper, favorite.playerAvatar, favorite.playerCountry ? favorite.playerCountry.name : null, picked) }}{% endfor %}
                     </optgroup>
                 {% endif %}
             </select>

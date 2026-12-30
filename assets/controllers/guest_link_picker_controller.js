@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { playerFaceHtml } from '../player_face.js';
 
 /**
  * "They have an account now" of a guest on the Pairs & teams page: finds the player by name or by code.
@@ -95,7 +96,7 @@ export default class extends Controller {
                     .catch(() => callback());
             },
             render: {
-                option: person => `<div class="d-flex align-items-center">${this.avatarHtml(person)}<span>${escapeHtml(person.label)}</span>${person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : ''}${person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : ''}</div>`,
+                option: person => `<div class="d-flex align-items-center">${playerFaceHtml({ ...person, id: person.key })}<span>${escapeHtml(person.label)}</span>${person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : ''}${person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : ''}</div>`,
                 item: person => `<div>${escapeHtml(person.label)}${person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : ''}</div>`,
                 no_results: () => `<div class="no-results">${escapeHtml(texts.noResults)}</div>`,
             },
@@ -169,17 +170,5 @@ export default class extends Controller {
             favorite: person.favorite ? 1 : 0,
             nameMatch: guest !== '' && name === guest ? 2 : (sameFirstName ? 1 : 0),
         };
-    }
-
-    avatarHtml(person) {
-        if (person.avatar) {
-            return `<img class="copuzzler-avatar" src="${encodeURI(person.avatar)}" alt="" loading="lazy">`;
-        }
-
-        const inner = person.country
-            ? `<span class="fi fi-${String(person.country).replace(/[^a-z]/gi, '')}"></span>`
-            : '<i class="bi bi-person-circle"></i>';
-
-        return `<span class="copuzzler-avatar copuzzler-avatar--icon" aria-hidden="true">${inner}</span>`;
     }
 }

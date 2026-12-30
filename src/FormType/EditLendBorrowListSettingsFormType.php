@@ -27,7 +27,7 @@ final class EditLendBorrowListSettingsFormType extends AbstractType
             'required' => true,
             'expanded' => true,
             'big_marks' => true,
-            'choices' => [CollectionVisibility::Private, CollectionVisibility::Public],
+            'choices' => CollectionVisibility::choicesOfLists(),
             'choice_label' => static fn (CollectionVisibility $visibility): string => $visibility->translationKey(),
         ]);
     }

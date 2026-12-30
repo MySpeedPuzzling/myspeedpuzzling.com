@@ -9,7 +9,7 @@
 {% from '_difficulty_icon.html.twig' import icon as difficulty_icon %}
 {% set tier_name = tier is not null ? tier.translationKey|trans : 'puzzle_intelligence.difficulty.tiers.unknown'|trans %}
 {% set small = size|default('') == 'sm' %}
-<span class="diff-corner{{ small ? ' diff-corner--sm' }}{{ estimated|default(false) ? ' diff-corner--estimated' }}"{% if estimated|default(false) %} style="--est-chip-color: var(--{{ tier.icon }})" data-estimated{% endif %} role="img" title="{{ estimated|default(false) ? 'insights.estimate.tier_estimated'|trans({'%tier%': tier_name}) : tier_name }}"
+<span class="diff-corner{{ small ? ' diff-corner--sm' }}{{ estimated|default(false) ? ' diff-corner--estimated' }}"{% if estimated|default(false) %} style="--est-level-color: var(--{{ tier.icon }})" data-estimated{% endif %} role="img" title="{{ estimated|default(false) ? 'insights.estimate.tier_estimated'|trans({'%tier%': tier_name}) : tier_name }}"
     aria-label="{{ 'puzzle_intelligence.difficulty.tier_label'|trans }}: {{ estimated|default(false) ? 'insights.estimate.tier_estimated'|trans({'%tier%': tier_name}) : tier_name }}"
     data-testid="difficulty-corner">
     {{- difficulty_icon(tier, false, small ? 12 : 16) -}}

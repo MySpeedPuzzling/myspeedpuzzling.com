@@ -259,7 +259,7 @@ WITH newest AS MATERIALIZED (
     ORDER BY notification.notified_at DESC, notification.id DESC
     LIMIT {$newest}
 )
-SELECT player.id, player.name, player.code, player.avatar
+SELECT player.id, player.name, player.code, player.avatar, player.country
 FROM newest
     INNER JOIN puzzle_solving_time ON puzzle_solving_time.id = newest.target_solving_time_id
     INNER JOIN player ON player.id = puzzle_solving_time.player_id
@@ -270,7 +270,7 @@ ORDER BY MAX(newest.notified_at) DESC, player.id
 LIMIT {$faces}
 SQL;
 
-        /** @var list<array{id: string, name: null|string, code: string, avatar: null|string}> $rows */
+        /** @var list<array{id: string, name: null|string, code: string, avatar: null|string, country: null|string}> $rows */
         $rows = $this->database
             ->executeQuery($query, ['playerId' => $playerId, 'since' => self::utc($look->since)])
             ->fetchAllAssociative();

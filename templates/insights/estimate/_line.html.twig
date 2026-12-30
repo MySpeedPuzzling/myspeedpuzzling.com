@@ -1,7 +1,7 @@
 {#
     A personal time estimate on a list row (option C, docs/features/insights/estimates.md): one line under the name -
-    the likely range in its white box ("53–58 min") or the player's own best, the puzzle's tier chip; where both do
-    not fit the chip goes to a second line, neither is ever cut or left out. A tap opens the sheet (#estimate-sheet in
+    the likely range in its white box ("53–58 min") or the player's own best, the puzzle's level (_difficulty_level.html.twig); where both do
+    not fit the level goes to a second line, neither is ever cut or left out. A tap opens the sheet (#estimate-sheet in
     base.html.twig) with both ranges and what they rest on. Renders nothing without an estimate for the puzzle - a locked or opted-out viewer keeps
     the row as it was (ResolvePersonalEstimates).
     Inputs: estimates (null|PersonalEstimates), puzzle_id, name (the puzzle's name, for the sheet), class (optional),
@@ -11,7 +11,7 @@
 {%- set estimate = estimates is not null ? estimates.of(puzzle_id) : null -%}
 {%- if estimate is not null and estimate.isLineUp -%}
     {#- "Estimates for" is a pair/team (docs/features/pair-team-predictions/README.md D4): the line-up's time with the
-        icon of a pair or a team, so nobody takes it for their solo time - still one line, no tier chip (the row's own difficulty
+        icon of a pair or a team, so nobody takes it for their solo time - still one line, no level (the row's own difficulty
         icon stays the puzzle's); a rough one dashed with "?" -#}
     <button type="button" class="est-line est-line--line-up{{ estimate.rough ? ' est-line--estimated' }} {{ class|default('') }}" data-testid="estimate-line" data-basis="line-up"
         {{ include('insights/line_up/_sheet_values.html.twig', {estimate: estimate, line_up: estimates.lineUp, name: name|default('')}, with_context = false) }}>
@@ -43,7 +43,7 @@
             {%- set on_picture = tier_on_picture|default(false) -%}
             {#- On the picture already: not shown and not read here, yet there for the sheet, which copies it (estimate_sheet_controller.js) -#}
             {%- if on_picture %}<span hidden>{% endif -%}
-            {{- include('insights/estimate/_chip.html.twig', {estimate: estimate}, with_context = false) -}}
+            {{- include('_difficulty_level.html.twig', {tier: estimate.tier, estimated: estimate.tierEstimated, in_line: true}, with_context = false) -}}
             {%- if on_picture %}</span>{% endif -%}
         {%- endif -%}
         <span class="visually-hidden">{{ 'insights.estimate.a11y.details'|trans }}</span>

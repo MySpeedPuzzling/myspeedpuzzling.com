@@ -31,8 +31,8 @@ readonly final class CoPuzzlerPicker
      * @param array<string> $groupPlayers The form's current co-puzzlers: "#CODE" or a guest name
      * @param null|string $trackerPlayerId Whoever tracked the time, when somebody else is editing it
      * @return array{
-     *     chips: list<array{key: string, value: string, label: string, code: null|string, guest: bool, country: null|string, avatar: null|string}>,
-     *     tracker: null|array{key: string, value: string, label: string, code: null|string, guest: bool, country: null|string, avatar: null|string},
+     *     chips: list<array{key: string, value: string, label: string, code: null|string, guest: bool, country: null|string, avatar: null|string, hidden: bool}>,
+     *     tracker: null|array{key: string, value: string, label: string, code: null|string, guest: bool, country: null|string, avatar: null|string, hidden: bool},
      *     viewerKey: null|string,
      * }
      */

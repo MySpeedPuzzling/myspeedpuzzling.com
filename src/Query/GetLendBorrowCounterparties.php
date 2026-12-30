@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\LendBorrowCounterparty;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
@@ -20,6 +21,7 @@ readonly final class GetLendBorrowCounterparties
 
     public function __construct(
         private Connection $database,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -28,6 +30,8 @@ readonly final class GetLendBorrowCounterparties
      */
     public function byPlayerId(string $playerId): array
     {
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('p');
+
         $query = <<<SQL
 WITH mine AS (
     SELECT
@@ -43,18 +47,19 @@ SELECT
     p.code AS player_code,
     p.name AS player_name,
     p.avatar AS player_avatar,
+    CASE WHEN {$isPrivate} THEN NULL ELSE p.country END AS player_country,
     NULLIF(TRIM(mine.other_name), '') AS other_name,
     COUNT(*) AS times,
     MAX(mine.transferred_at) AS last_at
 FROM mine
 LEFT JOIN player p ON p.id = mine.other_id
 WHERE mine.other_id IS NOT NULL OR NULLIF(TRIM(mine.other_name), '') IS NOT NULL
-GROUP BY mine.role, p.code, p.name, p.avatar, NULLIF(TRIM(mine.other_name), '')
+GROUP BY mine.role, p.id, NULLIF(TRIM(mine.other_name), '')
 ORDER BY times DESC, last_at DESC
 LIMIT :limit
 SQL;
 
-        /** @var list<array{role: string, player_code: null|string, player_name: null|string, player_avatar: null|string, other_name: null|string, times: int|string, last_at: string}> $rows */
+        /** @var list<array{role: string, player_code: null|string, player_name: null|string, player_avatar: null|string, player_country: null|string, other_name: null|string, times: int|string, last_at: string}> $rows */
         $rows = $this->database
             ->executeQuery($query, ['playerId' => $playerId, 'limit' => self::LIMIT])
             ->fetchAllAssociative();
@@ -78,6 +83,7 @@ SQL;
                 label: $label,
                 code: $row['player_code'],
                 avatar: $row['player_avatar'],
+                country: $row['player_country'],
                 times: (int) $row['times'],
             );
         }

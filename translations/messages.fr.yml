@@ -14247,7 +14247,7 @@ insights:
             likely: "Temps le plus probable"
             range80: "La plage élargie que nous prévoyons"
             basis: "Sur quoi elle repose"
-            estimated_note: "Estimé : le puzzle a encore trop peu de résolutions pour être mesuré. Les estimations ont un contour en pointillés et un point d’interrogation."
+            estimated_note: "Estimé : le puzzle a encore trop peu de résolutions pour être mesuré. Un temps estimé a un contour en pointillés."
         context:
             hardest_1: "Le puzzle de %pieces% pièces le plus difficile de ta collection"
             hardest_2: "Le 2e puzzle de %pieces% pièces le plus difficile de ta collection"

@@ -48,12 +48,13 @@ readonly final class GetOrganizationBorrowers
 SQL;
         }
 
-        /** @var list<array{code: null|string, name: null|string, avatar: null|string, typed_name: null|string, times: int}> $rows */
+        /** @var list<array{code: null|string, name: null|string, avatar: null|string, country: null|string, typed_name: null|string, times: int}> $rows */
         $rows = $this->database->executeQuery(<<<SQL
 SELECT
     borrower.code,
     CASE WHEN {$isPrivate} THEN NULL ELSE borrower.name END AS name,
     CASE WHEN {$isPrivate} THEN NULL ELSE borrower.avatar END AS avatar,
+    CASE WHEN {$isPrivate} THEN NULL ELSE borrower.country END AS country,
     CASE WHEN borrower.id IS NULL THEN TRIM(lpt.to_player_name) END AS typed_name,
     COUNT(*) AS times
 FROM lent_puzzle_transfer lpt
@@ -76,6 +77,7 @@ SQL, ['organizationId' => $organizationId, 'viewerId' => $viewerId, 'limit' => s
                 label: $code !== null ? PlayerDisplayName::of($row['name'], $code) : ($row['typed_name'] ?? ''),
                 code: $code,
                 avatar: $row['avatar'],
+                country: $row['country'],
                 times: $row['times'],
             );
         }, $rows);

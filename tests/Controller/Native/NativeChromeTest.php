@@ -211,6 +211,7 @@ final class NativeChromeTest extends WebTestCase
         self::assertSame('standard', $hub->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-layout-value'));
         self::assertSame('left', $hub->filter('[data-id="account"]')->attr('data-side'));
         self::assertSame('J', $hub->filter('[data-id="account"]')->attr('data-initials'));
+        self::assertStringEndsWith('/img/flags/cz.png', (string) $hub->filter('[data-id="account"]')->attr('data-image-url'), 'no photo: the flag, the letter only without a country');
         self::assertSame(['account', 'messages'], $this->buttons($browser->request('GET', '/en/puzzlers', server: $app)));
         self::assertSame(['account', 'share'], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, server: $app)));
         self::assertSame([], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, server: $app)), 'someone else\'s profile');
@@ -251,9 +252,10 @@ final class NativeChromeTest extends WebTestCase
         self::assertSame(['search', 'messages', 'notifications', 'menu'], $this->buttons($browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, server: $app)), 'someone else\'s profile');
         self::assertSame(['search', 'messages', 'notifications', 'menu'], $this->buttons($browser->request('GET', '/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01, server: $app)), 'a form for one puzzle is pushed');
 
-        // The Profile tab's icon: the player's initial (and picture) through auth-state - only for such a shell
+        // The Profile tab's icon: the player's initial (and picture, without a photo the flag) through auth-state - only for such a shell
         $hub = $browser->request('GET', '/en/hub', server: $app);
         self::assertSame('J', $hub->filter('[data-controller="native-auth-state"]')->attr('data-native-auth-state-initials-value'));
+        self::assertStringEndsWith('/img/flags/cz.png', (string) $hub->filter('[data-controller="native-auth-state"]')->attr('data-native-auth-state-avatar-value'));
         $old = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => self::android('button', 'auth-state')]);
         self::assertNull($old->filter('[data-controller="native-auth-state"]')->attr('data-native-auth-state-initials-value'));
     }

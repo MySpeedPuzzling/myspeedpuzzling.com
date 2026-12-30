@@ -7,6 +7,7 @@ import { moveIntoSight } from '../first_wrong_field.js';
 import { DOUBLE_CLICK_MS } from '../question.js';
 import { disposeBootstrapInstance } from '../left_page_release.js';
 import { onlySetAside } from '../form_set_aside.js';
+import { playerFace, playerFaceHtml } from '../player_face.js';
 
 /**
  * Solo / Pair / Team picker of the add/edit time form - docs/features/pairs-and-teams/README.md.
@@ -866,7 +867,7 @@ export default class extends Controller {
         const chip = document.createElement('span');
         chip.className = 'copuzzler-chip' + (locked ? ' copuzzler-chip--locked' : '');
         chip.dataset.key = person.key;
-        chip.append(this.avatarElement(person));
+        chip.append(playerFace({ ...person, id: person.key }));
 
         const label = document.createElement('span');
         label.className = 'copuzzler-chip__label';
@@ -892,27 +893,6 @@ export default class extends Controller {
         }
 
         return chip;
-    }
-
-    avatarElement(person) {
-        if (person.avatar) {
-            const image = document.createElement('img');
-            image.className = 'copuzzler-avatar';
-            image.src = person.avatar;
-            image.alt = '';
-            image.loading = 'lazy';
-
-            return image;
-        }
-
-        const icon = document.createElement('span');
-        icon.className = 'copuzzler-avatar copuzzler-avatar--icon';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.innerHTML = person.country
-            ? `<span class="fi fi-${person.country.replace(/[^a-z]/gi, '')}"></span>`
-            : `<i class="bi ${person.guest ? 'bi-person' : 'bi-person-circle'}"></i>`;
-
-        return icon;
     }
 
     renderIdentity() {
@@ -1148,7 +1128,7 @@ export default class extends Controller {
             button.dataset.action = 'copuzzler-picker#pickPerson';
             button.dataset.key = person.key;
             button.disabled = full;
-            button.append(this.avatarElement(person));
+            button.append(playerFace({ ...person, id: person.key }));
 
             const label = document.createElement('span');
             label.className = 'copuzzler-option__title';
@@ -1362,7 +1342,7 @@ export default class extends Controller {
                 render: {
                     option: person => `<div>${pickRow({
                         kind: 'player',
-                        picture: this.avatarElement(person).outerHTML,
+                        picture: playerFaceHtml({ ...person, id: person.key }, '', true),
                         name: escapeHtml(person.label),
                         after: person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : '',
                         lines: [[

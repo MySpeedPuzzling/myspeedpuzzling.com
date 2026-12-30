@@ -283,7 +283,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertStringContainsString('Average', (string) $corners->filter('[title="Average"]')->attr('aria-label'));
         $words = $crawler->filter('.puzzle-picker-card [data-testid="picker-difficulty"]')->each(static fn (Crawler $word): string => $word->text());
         self::assertCount(2, array_keys($words, 'Average', true), 'In words too: a title is out of reach on a phone');
-        self::assertCount(0, $crawler->filter('.puzzle-picker-card .est-line > [data-testid="estimate-chip"]'));
+        self::assertCount(0, $crawler->filter('.puzzle-picker-card .est-line > [data-testid="difficulty-level"]'));
         // The personal estimate line (docs/features/insights/estimates.md) on the three puzzles with a prediction, "no
         // prediction" on the fourth
         self::assertCount(3, $crawler->filter('.puzzle-picker-card .puzzle-picker-estimate [data-testid="estimate-line"]'), 'An estimate on the three puzzles with a prediction');

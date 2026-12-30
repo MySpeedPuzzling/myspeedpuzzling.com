@@ -14252,7 +14252,7 @@ insights:
             likely: "Tiempo más probable"
             range80: "El rango ampliado que esperamos"
             basis: "En qué se basa"
-            estimated_note: "Estimado: el puzzle aún tiene muy pocas resoluciones para medirlo. Las estimaciones llevan un borde discontinuo y un signo de interrogación."
+            estimated_note: "Estimado: el puzzle aún tiene muy pocas resoluciones para medirlo. Un tiempo estimado lleva un borde discontinuo."
         context:
             hardest_1: "El puzzle de %pieces% piezas más difícil de tu colección"
             hardest_2: "El segundo puzzle de %pieces% piezas más difícil de tu colección"

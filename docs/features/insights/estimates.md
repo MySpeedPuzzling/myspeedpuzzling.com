@@ -10,7 +10,7 @@ tab → "Image prediction" (option C, mobile first). Gates: [`image-estimate-gat
 | Where | What |
 |---|---|
 | Puzzle page | The card under the page's one Solo · Pair · Team switch (`insights/estimate/_card.html.twig`, see "One switch"), a part of the card about the viewer (`../puzzle-page.md` "My card first"): our prediction as the range on its zones, "Likely for you" ([`prediction-feel.md`](./prediction-feel.md), decision 15 - no single time, no odds). A tap opens the lists' sheet with what it rests on ("Your pace and 214 solves") and the line about the player's collection ("The 2nd-hardest 1000-piece puzzle in your collection"). The player's own best stands beside it in the same card. The difficulty is not said again on the card: the page's line of facts has it, with the estimated tier ("Hard?", dashed) in place of "not enough data" |
-| Collections (system + custom), wishlist, unsolved | One line under the pieces (`insights/estimate/_line.html.twig`): **the range in a small box ("53–58 min")**; the tier is on the picture's corner, not said again in the line (`tier_on_picture` keeps the chip hidden, for the sheet); the player's own best with a trophy where the range is no better than it. It does not depend on the collections' "Display" menu (Off / My times - the "+ predictions" option was retired 2026-12-10, a stored value reads as "My times"). In selection mode a tap on the line opens the sheet and never ticks the card |
+| Collections (system + custom), wishlist, unsolved | One line under the pieces (`insights/estimate/_line.html.twig`): **the range in a small box ("53–58 min")**; the tier is on the picture's corner, not said again in the line (`tier_on_picture` keeps the level hidden, for the sheet); the player's own best with a trophy where the range is no better than it. It does not depend on the collections' "Display" menu (Off / My times - the "+ predictions" option was retired 2026-12-10, a stored value reads as "My times"). In selection mode a tap on the line opens the sheet and never ticks the card |
 | Puzzle Picker card | The same line in place of the card's prediction row. The tier is on the picture's corner, for members. "Could beat your record by …" stays: measured from the raw prediction and said only from a rounding step (5 or 10 minutes) on, like "… slower than your best"; the line shows the range here even where the best time is faster (`PuzzlePickerCardEstimateTest`) |
 | Marketplace card | The same line under the puzzle's link; the tier on the picture's corner, an estimated one too (dashed ring + "?") |
 | The sheet | A tap on a line opens `#estimate-sheet` (one per page, `base.html.twig`): the likely range, the wider one, what it rests on, the tier. A bottom sheet on phones |
@@ -101,8 +101,8 @@ rule then needs no change. Since v7 is shown (2026-10-31) the candidate's own pr
 already leans on it; no bump was needed.
 
 **The tier** is the puzzle's, never personal (README: a hard puzzle is 1.49-1.54× an easy one in every speed band):
-measured from 5 indices on (solid chip); at 1-4 `DifficultyTier::fromScore(exp(shrunk log difficulty))`; at 0 the
-picture's tier where its gate passed (both dashed + "?").
+measured from 5 indices on (`_difficulty_level.html.twig`); at 1-4 `DifficultyTier::fromScore(exp(shrunk log difficulty))`; at 0 the
+picture's tier where its gate passed (both with "(estimated)" behind the word).
 
 ## How it reads
 
@@ -122,8 +122,10 @@ picture's tier where its gate passed (both dashed + "?").
   (`PredictionWindowFormatter::ranges()`, Twig `prediction_window_ranges()`): minutes only when both qualify, else both
   in hours - "1h – 1h 9min" with "57min – 1h 14min", never next to "57–74 min".
 - **How sure** is the width of the range itself (decision 15; the words "Quite sure" and the certainty bar went with it).
-- **Estimated vs measured is never colour alone**: dashed outline + "?" after the tier + "(estimated)" in the accessible
-  name (chip, corner); the card's outline is dashed too and a hidden "(estimated)" follows the range; the line's hidden text says "for you, estimated". The sheet gives the focus back to the line it was opened
+- **Estimated vs measured is never colour alone**: an estimated level is the same coloured sign and dark word as a measured one, with
+  "(estimated)" in grey behind it, at the top of the puzzle page and in lists (one part, `_difficulty_level.html.twig`: a word needs no
+  learning, a "?" in one place and a word in the other would be two looks for one thing). On a picture's corner there is no room for a word:
+  a dashed ring + "?" and "(estimated)" in the accessible name. A time keeps its dashed outline; the card's outline is dashed too and a hidden "(estimated)" follows the range; the line's hidden text says "for you, estimated". The sheet gives the focus back to the line it was opened
   from.
 - **Context line** in the sheet the card opens: "The 2nd-hardest 1000-piece puzzle in your collection" on a measured tier, "Likely the
   2nd-hardest …" on an estimated one.
@@ -173,8 +175,8 @@ before. The rendering of the picks is 6b's.
   the picture never replacing a prediction from solves, secret puzzles never, the community time for a player without
   a pace, the collection rank.
 - `tests/Controller/PersonalEstimatesDisplayTest.php` - a guest: no markup and **no estimate statement** on the puzzle
-  page; the card (same window wording, the Insights panel without its own prediction), the estimated chip (dashed,
-  "?", "(estimated)"), the free player's lock, opted out, one line per row for exactly one estimate statement per page, the sheet
+  page; the card (same window wording, the Insights panel without its own prediction), the estimated level
+  ("(estimated)"), the free player's lock, opted out, one line per row for exactly one estimate statement per page, the sheet
   once per page, the Picker card, gate pass vs fail on a k = 0 puzzle (gate record read once), a secret puzzle on a
   list.
 - `tests/Value/EstimateTimeTest.php` - rounding, never outside the shown window (a sweep).

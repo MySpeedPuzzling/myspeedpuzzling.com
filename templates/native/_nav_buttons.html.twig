@@ -56,7 +56,7 @@
     {% if profile is not null %}
         <a href="{{ path('native_more') }}" data-native-nav-buttons-target="button" data-id="account" data-side="{{ side }}" data-style="avatar"
            data-title="{{ 'native_chrome.more.title'|trans }}"
-           data-image-url="{{ profile.avatar ? absolute_url(profile.avatar|thumbnail('puzzle_small')) }}"
+           data-image-url="{{ include('native/_face_address.html.twig', {profile: profile}, with_context = false)|trim }}"
            data-initials="{{ (profile.playerName ?? profile.code)|default('?')|first|upper }}"
            data-ios-image="person.crop.circle" data-android-image="account"></a>
     {% else %}

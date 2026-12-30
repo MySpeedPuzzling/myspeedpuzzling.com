@@ -1,0 +1,17 @@
+{#
+    The face of one other person of a line-up, as everywhere (_player_avatar.html.twig): the photo, else the flag of their
+    country, else the letter. A masked private player is a hat and glasses, with nothing that tells who it is; a guest has a
+    dashed edge. Never a player id (docs/features/pair-team-predictions/README.md D7).
+    Input: member (LineUpMember)
+#}
+<span class="lu-avatar lu-avatar--{{ member.masked ? 'masked' : (member.guest ? 'guest' : 'player') }}">
+    {{- include('_player_avatar.html.twig', {
+        player_id: member.playerId,
+        name: member.masked ? '' : member.label,
+        avatar: member.avatar,
+        country_code: member.avatar is null and member.countryCode ? member.countryCode.name : null,
+        hidden: member.masked,
+        size: 'xs',
+    }, with_context = false) -}}
+</span>
+{#- -#}

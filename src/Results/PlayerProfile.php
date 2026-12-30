@@ -795,7 +795,7 @@ readonly final class PlayerProfile
             $code = is_string($member['code'] ?? null) ? $member['code'] : '';
             $members[] = ($member['is_private'] ?? true) !== false && in_array($memberId, $revealedPrivatePlayerIds, true) === false
                 ? LineUpMember::masked($code)
-                : LineUpMember::player($memberId, $code, is_string($member['name'] ?? null) ? $member['name'] : null, is_string($member['avatar'] ?? null) ? $member['avatar'] : null);
+                : LineUpMember::player($memberId, $code, is_string($member['name'] ?? null) ? $member['name'] : null, is_string($member['avatar'] ?? null) ? $member['avatar'] : null, CountryCode::fromCode(is_string($member['country'] ?? null) ? $member['country'] : null));
         }
 
         if ($members === []) {

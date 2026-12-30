@@ -337,14 +337,14 @@
                         {% else %}
                             <div class="navbar-tool dropdown ms-1 ms-lg-0 me-n1 me-lg-2">
                                 <a class="dropdown-toggle navbar-tool navbar-avatar-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'menu.my_profile'|trans }}">
-                                    {# The player's own face (or initial) with their XP level ring - all from the viewer's profile row, no query #}
+                                    {# The player's own face with their XP level ring - all from the viewer's profile row, no query #}
                                     <div class="navbar-tool-icon-box navbar-avatar-box">
                                         <twig:XpRing :player="logged_user.profile" variant="nav">
                                             {{- include('_player_avatar.html.twig', {
                                                 player_id: logged_user.profile.playerId,
                                                 name: player_display_name(logged_user.profile.playerName, logged_user.profile.code),
                                                 avatar: logged_user.profile.avatar,
-                                                country_code: null,
+                                                country_code: logged_user.profile.avatar is null and logged_user.profile.countryCode ? logged_user.profile.countryCode.name : null,
                                                 size: 'lg',
                                             }) -}}
                                         </twig:XpRing>
@@ -579,6 +579,8 @@
         {# The icons many scripts put into what they build (assets/own_icon.js) #}
         <template data-own-icon="plus">{{ own_icon('plus', 'line', 'bi') }}</template>
         <template data-own-icon="several">{{ own_icon('several', 'line', 'bi') }}</template>
+        {%- if logged_user.profile is not null %}<template data-own-icon="private">{{ own_icon('private', 'line', 'bi') }}</template><template data-own-icon="privatesmall">{{ own_icon('privatesmall', 'line', 'bi') }}</template>{% endif %}
+
         {# What stands in a picker's row without a logo (Value/PickRow.php) #}
         <svg class="d-none" aria-hidden="true">{{ pick_row_signs() }}</svg>
 
@@ -636,7 +638,7 @@
                widget: the personal home-screen widget's read-only token, '' signed out (native_widget_controller.js,
                docs/features/mobile-apps/widget.md "Personal widget") #}
             {% if native_bridge_component('auth-state') %}
-                <div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value="{{ logged_user.profile is not null ? 'true' : 'false' }}" data-native-auth-state-account-value="{{ logged_user.profile is not null ? logged_user.profile.playerId }}"{% if logged_user.profile is not null and native_bridge_component('top-bar') %} data-native-auth-state-avatar-value="{{ logged_user.profile.avatar ? absolute_url(logged_user.profile.avatar|thumbnail('puzzle_small')) }}" data-native-auth-state-initials-value="{{ (logged_user.profile.playerName ?? logged_user.profile.code)|default('?')|first|upper }}"{% endif %}></div>
+                <div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value="{{ logged_user.profile is not null ? 'true' : 'false' }}" data-native-auth-state-account-value="{{ logged_user.profile is not null ? logged_user.profile.playerId }}"{% if logged_user.profile is not null and native_bridge_component('top-bar') %} data-native-auth-state-avatar-value="{{ include('native/_face_address.html.twig', {profile: logged_user.profile}, with_context = false)|trim }}" data-native-auth-state-initials-value="{{ (logged_user.profile.playerName ?? logged_user.profile.code)|default('?')|first|upper }}"{% endif %}></div>
             {% endif %}
             {% if native_bridge_component('widget') %}
                 <div hidden data-controller="native-widget" data-native-widget-token-value="{{ logged_user.profile is not null ? native_widget_token() }}" data-native-widget-account-value="{{ logged_user.profile is not null ? logged_user.profile.playerId }}"></div>

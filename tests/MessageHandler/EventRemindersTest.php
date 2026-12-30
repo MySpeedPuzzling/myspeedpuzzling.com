@@ -216,6 +216,21 @@ final class EventRemindersTest extends RoundRegistrationTestCase
         self::assertStringEndsWith('starts at 10:00', $this->said()[0]);
     }
 
+    /**
+     * Its page is not found then
+     */
+    public function testTheLineIsGoneWhileTheEventIsNotPublic(): void
+    {
+        $this->clockAt('2026-10-15 07:45:00');
+        $this->remind();
+
+        $this->event('is_draft = true');
+        self::assertSame([], $this->said());
+
+        $this->event('is_draft = false');
+        self::assertCount(1, $this->said());
+    }
+
     public function testAnUnopenedReminderIsNoNewsAfterwards(): void
     {
         $this->clockAt('2026-10-15 07:45:00');

@@ -755,6 +755,10 @@ $puzzle-rows-compact-narrow: 312px;
 }
 
 @mixin own-time-under-its-name {
+    .puzzle-row-picture {
+        grid-row: 1 / span 3;
+    }
+
     .puzzle-row-time {
         grid-row: 2;
         grid-column: 2 / -1;
@@ -810,8 +814,14 @@ $puzzle-rows-compact-narrow: 312px;
         grid-column: 3;
     }
 
+    // They lie above the tick's target: a tap on them is for the tick, only a link in them is their own
     .own-time-tick-facts {
         grid-column: 2 / -1;
+        pointer-events: none;
+
+        a {
+            pointer-events: auto;
+        }
     }
 
     // The narrowest phones: the time goes under the name, both have the whole width
@@ -837,6 +847,16 @@ $puzzle-rows-compact-narrow: 312px;
 
     + .own-time-form-link {
         margin-top: -.25rem;
+    }
+
+    // Side by side with the link where there is room
+    @include media-breakpoint-up(md) {
+        flex: none;
+
+        + .own-time-form-link {
+            margin: 0 0 0 1.5rem;
+            padding-bottom: 0;
+        }
     }
 }
 

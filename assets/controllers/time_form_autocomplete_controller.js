@@ -7,7 +7,7 @@ import { showListHelp } from '../tom_select_list_help.js';
 import { sayNothingFoundInList } from '../tom_select_nothing_found.js';
 import { ownIcon, ownIconHtml } from '../own_icon.js';
 import { scrollBehavior } from '../reduced_motion.js';
-import { focusWithListShut } from '../first_wrong_field.js';
+import { focusWithListShut, showThisField } from '../first_wrong_field.js';
 import { isTouchFirst } from '../datepicker_locale.js';
 import { KEYBOARD_UP } from '../native_keyboard_keep.js';
 import { checkTypedBarcode, typedDigits } from '../typed_barcode.js';
@@ -1547,7 +1547,8 @@ export default class extends Controller {
         this._resetSubmitPrevention();
 
         if (!this.brandTarget.value) {
-            brandTomSelect.focus();
+            this._showRequiredError(this.brandTarget);
+            showThisField(this.brandTarget);
             return;
         }
 
@@ -1565,7 +1566,7 @@ export default class extends Controller {
         this.onBrandValueChanged(this.brandTarget.value);
 
         this._showPuzzleRequiredError();
-        focusWithListShut(puzzleTomSelect);
+        showThisField(this.puzzleTarget);
     }
 
     _resetSubmitPrevention() {
@@ -1599,13 +1600,17 @@ export default class extends Controller {
 
         event.preventDefault();
 
-        if (this.element.querySelector('.js-puzzle-required-error')) {
+        // One Save asks every field, its answer is the first. The next Save says it again, wherever the page is by then
+        if (this._saidMissing) {
             return;
         }
 
+        this._saidMissing = true;
+        setTimeout(() => { this._saidMissing = false; });
+
         this._resetSubmitPrevention();
         this._showRequiredError(field);
-        focusWithListShut(field.tomselect);
+        showThisField(field);
     }
 
     _showPuzzleRequiredError() {
@@ -1625,9 +1630,7 @@ export default class extends Controller {
         input.setAttribute('aria-invalid', 'true');
         input.setAttribute('aria-describedby', [error.id, input.getAttribute('aria-describedby')].filter(Boolean).join(' '));
 
-        const anchor = field.tomselect.wrapper;
-        anchor.insertAdjacentElement('afterend', error);
-        anchor.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+        field.tomselect.wrapper.insertAdjacentElement('afterend', error);
 
         // Gone as soon as the field gets a value
         this._requiredErrorWatched ??= new WeakSet();

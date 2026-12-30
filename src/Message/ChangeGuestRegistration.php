@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 
 /**
  * Somebody registered without an account changes their rounds by their personal link (docs/features/
@@ -25,6 +26,8 @@ readonly final class ChangeGuestRegistration implements SerializedByLock
         public array $releasedPayments = [],
         // They were told that without a round their registration ends, and said yes
         public bool $mayEnd = false,
+        // To the organiser's own questions that come with a round they add
+        public RegistrationOwnAnswers $ownAnswers = new RegistrationOwnAnswers(),
     ) {
     }
 

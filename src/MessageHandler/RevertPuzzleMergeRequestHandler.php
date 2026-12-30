@@ -41,6 +41,7 @@ use SpeedPuzzling\Web\Entity\Tag;
 use SpeedPuzzling\Web\Entity\WishListItem;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestNotFound;
 use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
 use SpeedPuzzling\Web\Message\RecalculateKarma;
@@ -111,6 +112,7 @@ readonly final class RevertPuzzleMergeRequestHandler
      * @throws PuzzleMergeRequestNotFound
      * @throws PlayerNotFound
      * @throws InvalidPuzzleValues
+     * @throws PuzzleChangedMeanwhile
      */
     public function __invoke(RevertPuzzleMergeRequest $message): void
     {
@@ -148,12 +150,17 @@ readonly final class RevertPuzzleMergeRequestHandler
             throw new InvalidPuzzleValues('The audit of this merge is incomplete - it can only be reverted by hand.');
         }
 
+        // Sellers first, then the puzzle: the order everybody who writes offers keeps (SellerOffersLock)
+        $lockedSellerIds = $this->mergedPuzzlesInOffers->lockSellers([$mergeRequest->survivorPuzzleId->toString()]);
+
         // The survivor is locked like a merge locks it: an edit committing meanwhile waits until the revert commits
         $locked = [];
 
         foreach ($this->puzzleRepository->findByIdsForUpdate([$mergeRequest->survivorPuzzleId->toString(), $restoredId]) as $puzzle) {
             $locked[strtolower($puzzle->id->toString())] = $puzzle;
         }
+
+        $this->mergedPuzzlesInOffers->assertNoOtherSeller([$mergeRequest->survivorPuzzleId->toString()], $lockedSellerIds);
 
         if (isset($locked[strtolower($restoredId)])) {
             throw new InvalidPuzzleValues('The merged puzzle exists - this merge was reverted already.');

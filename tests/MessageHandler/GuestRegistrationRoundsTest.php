@@ -53,6 +53,18 @@ final class GuestRegistrationRoundsTest extends RoundRegistrationTestCase
         self::assertSame([], $this->entrantsOf(self::FIRST));
     }
 
+    public function testARoundThatBeganStaysWithARegistrationWithoutAnAccountToo(): void
+    {
+        $this->byRound(withoutAccount: true);
+        $row = $this->guest([self::FIRST, self::SECOND]);
+        $this->startsAt(self::FIRST, '-1 hour');
+
+        $this->messageBus->dispatch(new CancelGuestRegistration(self::EVENT, $this->registrationOf($row)));
+
+        self::assertSame([self::FIRST => 'reserved'], $this->roundsOfRow($row));
+        self::assertSame($row, $this->database->fetchOne('SELECT participant_id FROM guest_registration WHERE participant_id = ?', [$row]), 'Their link still opens it');
+    }
+
     public function testWhatTheyPaidForADeletedRoundPaysForTheNextOneAndNobodyAsksForMoneyAgain(): void
     {
         $this->byRound(withoutAccount: true);

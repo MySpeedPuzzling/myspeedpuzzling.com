@@ -1,9 +1,11 @@
 import { session } from '@hotwired/turbo';
 import { unpackRows } from './list_rows_data.js';
+import { keyOfPlace } from './kept_rows.js';
 import { inOrder, linesOf } from './list_rows.js';
 import { announce } from './live_region.js';
 import { fromKeyboard, welcomeRow } from './new_rows.js';
 import { ofThoseSaid } from './row_data.js';
+import { showRows } from './remembered_filters.js';
 import { takeMenuLines } from './row_menu.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from './rows_in_steps.js';
 import { RowsWindow } from './rows_window.js';
@@ -23,10 +25,15 @@ import { RowsWindow } from './rows_window.js';
  *   once more, and nobody waits for it (`renew`).
  * - The rows that stood first the last time in this order, or around the place Back returns to, are asked for together with the list
  *   (`askEarly`): one wait instead of two. Only a guess that saves time: the list decides, and what it wants besides is fetched.
+ * - Back asks for the page with the rows around the reader's place in it (`data-around-place`, kept_rows.js): they are read at once, the
+ *   rooms above and below them kept, and everything else comes as always (`standAround`).
  * - Rows that are not to be seen leave the page, marked `data-let-go`: they are still in the list.
  */
 // As many as Controller\CollectionListRowsController answers at once
 const AT_ONCE = 100;
+// What Back brings in the page itself (Value\RowsAroundPlace), and how many of them stand above the reader's row
+const NEAR = 50;
+const NEAR_ABOVE = 15;
 // Rows that left the page and may be back with the next letter typed
 const ON_THE_SHELF = 100;
 // Between two questions while somebody scrolls, and how many screens in that time are a fling past the rows
@@ -39,6 +46,8 @@ const LEAVING = ['turbo:visit', 'turbo:before-render', 'popstate', 'pagehide'];
 const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
 // Rows that are new in the page still grow: the "More" of a long comment comes once it was measured
 const STILL_GROWING = 1500;
+// Turbo puts the page back to its pixel before `turbo:load`. Should that never come, the reader's own scroll counts after this
+const ARRIVING = 400;
 
 // Which rows stood first, per address and order (ids of puzzles and boxes, on this device only), of the last few lists
 const FIRST_ROWS = 'msp-first-rows';
@@ -55,6 +64,7 @@ const LOOK = /\.puzzle-[a-z-]+-([0-9a-f]{8}-[0-9a-f-]{27})/;
 
 class OutOfDate extends Error {}
 
+const idOf = ({ dataset }) => dataset.puzzleId ?? dataset.boxId;
 const namesOf = (records) => records.map(({ id, puzzles }) => (puzzles === undefined ? [id] : [id, 1]));
 
 export class FarRows {
@@ -84,6 +94,7 @@ export class FarRows {
 
         this.onStream = (event) => this.streamed(event.target);
         this.onLeave = () => this.keepPlace();
+        this.onMoved = () => this.moved();
 
         document.addEventListener('turbo:before-stream-render', this.onStream);
         LEAVING.forEach((name) => window.addEventListener(name, this.onLeave));
@@ -102,6 +113,7 @@ export class FarRows {
         document.removeEventListener('turbo:before-stream-render', this.onStream);
         LEAVING.forEach((name) => window.removeEventListener(name, this.onLeave));
         this.letPlaceGo();
+        window.removeEventListener('scroll', this.onMoved);
         this.state = 'left';
     }
 
@@ -111,8 +123,16 @@ export class FarRows {
     async ask() {
         this.state = 'asking';
         this.list.asksForOrder();
-        this.placeKey = this.keyOfPlace();
-        this.findPlace();
+        this.placeKey = keyOfPlace(session.restorationIdentifier, location);
+
+        // Once more, with the rows around the place still there: somebody may stand at another one by now
+        if (this.isAround) {
+            this.takeEdge();
+        } else {
+            this.findPlace();
+            this.standAround();
+        }
+
         this.hideAll();
         this.waitForList();
 
@@ -194,7 +214,11 @@ export class FarRows {
     }
 
     learn(list, rows = null) {
+        if (this.isAround) this.takeEdge();
+
         this.take(list);
+
+        if (this.place) this.place.row = this.standIn(this.place.row, (id) => this.records.has(id) || this.boxes.has(id));
 
         if (rows !== null) {
             this.cardsOf(rows).forEach((card, id) => {
@@ -249,21 +273,32 @@ export class FarRows {
     // Before the list is known: rows in the page's own order can stay, anything else waits
     waitForList() {
         const { rows, waits, end } = this.places;
-        const chosen = this.list.isAnythingChosen();
+
+        // Something else was chosen meanwhile: these rows are not its first ones
+        if (this.isAround && this.list.criteria() !== this.aroundFor) {
+            this.letPlaceGo();
+            this.endAround();
+        }
+
+        const chosen = this.list.isAnythingChosen() && !this.isAround;
         const here = rows.hidden ? 0 : rows.offsetHeight;
         // Hidden rows have no height: the one before counts
         const height = this.height = Math.max(here, this.height ?? this.kept?.height ?? 0);
 
         this.places.outOfDate.hidden = true;
-        // The page itself hid it until this knows what is to be seen (collections/detail.html.twig)
-        rows.parentElement.style.visibility = '';
+        // The page itself hid them until this knows what is to be seen
+        showRows(this.list.element);
         rows.setAttribute('aria-busy', 'true');
         waits.dispatchEvent(new CustomEvent('loading-place:waiting'));
         // Back finds its old place: the page is as high as it was before the rows are there again
         waits.style.minHeight = `${chosen ? height : height - here}px`;
-        waits.hidden = !chosen && height <= here;
+        // These rows are the last of the list: the page ends under them, however high it was before
+        const isEnd = this.isAround && this.kept?.isEnd === true;
+        waits.hidden = isEnd || (!chosen && height <= here);
         rows.hidden = chosen;
-        end.hidden = !waits.hidden;
+        end.hidden = isEnd || !waits.hidden;
+
+        if (this.isAround && this.place) this.holdPlace();
     }
 
     fail(error) {
@@ -289,7 +324,18 @@ export class FarRows {
 
         if (!this.known) {
             if (!isOutOfDate) waits.dispatchEvent(new CustomEvent('loading-place:failed'));
-            this.list.standsInOrderOfPage();
+
+            if (this.isAround) {
+                // They stay, in the order they stood in. The next ones would not follow them: the link opens the page from its start
+                this.takeEdge();
+                this.places.rows.style.paddingTop = '';
+                if (this.place) this.putInPlace();
+                this.letPlaceGo();
+                end.querySelector('a').href = location.pathname + location.search;
+            } else {
+                this.list.standsInOrderOfPage();
+            }
+
             this.list.apply();
 
             return;
@@ -298,7 +344,9 @@ export class FarRows {
         // Somebody who scrolls on asks for other rows (fill())
         this.failed = new Set(this.missing.map(({ id }) => id));
         this.onTheWay = null;
+        this.endAround();
         this.window.paint();
+        this.backToPlace();
         this.say(isOutOfDate ? 'waiting' : 'failed');
     }
 
@@ -471,7 +519,8 @@ export class FarRows {
             this.letPlaceGo();
         }
 
-        const isAnotherList = criteria !== this.laidFor;
+        // The rows that came around the place are the first ones of this list, not of the one before
+        const isAnotherList = criteria !== this.laidFor && !(this.isAround && this.laidFor === undefined);
         this.laidFor = criteria;
 
         const boxes = [...this.boxes.values()];
@@ -489,6 +538,7 @@ export class FarRows {
         const shown = this.lines.slice(0, this.steps.limit).flatMap(({ cards }) => cards);
 
         all.forEach((record, index) => { record.place = [index + 1, all.length]; });
+        if (this.isAround) this.window.startWith(shown);
         this.window.show(shown, { around: this.placeIn(shown), isNew: isAnotherList });
         this.failed = null;
         this.onTheWay = null;
@@ -678,14 +728,22 @@ export class FarRows {
         window.clearTimeout(this.late);
         rows.hidden = false;
         rows.removeAttribute('aria-busy');
+        // Read before anything goes: without the room around these rows the page may be too short for where the reader is. A row they
+        // only pass is the window's from here on: held here, it would pull a page back that still glides
+        if (this.isAround) {
+            this.window.takeOver();
+            if (this.place?.isPassed && this.window.edge) this.letPlaceGo();
+        }
         outOfDate.hidden = true;
         waits.classList.remove('ls-now');
         waits.style.minHeight = '';
         waits.hidden = true;
+        // The empty places keep the room above from here on
+        this.endAround();
         this.window.paint();
         this.steps.count(this.lines);
         this.list.showChosen();
-        this.placeKey = this.keyOfPlace();
+        this.placeKey = keyOfPlace(session.restorationIdentifier, location);
         this.keepFirstRows();
         this.backToPlace();
         // Now the heights of these rows are known, and somebody may have scrolled while they were fetched
@@ -795,10 +853,6 @@ export class FarRows {
 
     // ---- Back ----
 
-    keyOfPlace() {
-        return `msp-far-rows:${session.restorationIdentifier}:${location.pathname}${location.search}`;
-    }
-
     // When this is called the address may already be the next page's: the key is the one of the rows that are here
     keepPlace() {
         const { rows, end, waits } = this.places;
@@ -814,10 +868,111 @@ export class FarRows {
             sessionStorage.setItem(this.placeKey, JSON.stringify({
                 height: Math.round(bottom - top),
                 ...(edge === null ? {} : { row: edge.record.id, top: edge.top, rows: namesOf(this.window.inRange.slice(0, AT_ONCE)) }),
+                ...this.nearPlace(edge?.record ?? null, top),
             }));
         } catch {
             // Blocked storage: Back shows the first rows
         }
+    }
+
+    /** The rows Back brings in the page itself, how far below the list's upper edge they begin, and the order they stand in */
+    nearPlace(record, listTop) {
+        // A box is closed again when the page comes back
+        const closed = new Set([...this.together].filter(({ open }) => open).flatMap(({ puzzles }) => puzzles));
+        const seen = this.window.inRange.filter(({ id, card }) => !closed.has(id) && card?.parentElement === this.places.rows);
+        let first = Math.max(0, (record === null ? 0 : seen.indexOf(record)) - NEAR_ABOVE);
+
+        // Not for a searched list. The filters are in the address: Back has the same list again
+        if (seen.length === 0 || this.list.isSearched() || (record !== null && !seen.includes(record))) return {};
+        // The page's own first rows are there anyway, with enough of them below this one
+        if (!this.list.isAnythingChosen() && (record === null || record.place[0] <= NEAR - 2 * NEAR_ABOVE)) return {};
+
+        // Whole lines: two rows stand beside each other on a computer
+        const { left } = this.places.rows.getBoundingClientRect();
+        while (first > 0 && seen[first].card.getBoundingClientRect().left - left > window.innerWidth / 4) first--;
+
+        return {
+            near: namesOf(seen.slice(first, first + NEAR)),
+            above: Math.round(seen[first].card.getBoundingClientRect().top - listTop),
+            isEnd: first + NEAR >= seen.length && this.steps.limit >= this.lines.length && this.window.records[this.window.records.length - 1] === seen[seen.length - 1],
+            order: this.list.sortBy,
+            orderKey: this.list.sortKeyValue,
+        };
+    }
+
+    /** The page came with the rows around the place: in the order they were seen, with the room above them */
+    standAround() {
+        const { rows } = this.places;
+
+        this.isAround = 'aroundPlace' in rows.dataset;
+
+        if (!this.isAround) return;
+
+        this.aroundFor = this.list.criteria();
+
+        const cards = new Map(this.cardsHere.map((card) => [idOf(card), card]));
+
+        (this.kept?.near ?? []).map(([id]) => cards.get(id)).filter((card) => card !== undefined).forEach((card) => rows.append(card));
+        cards.forEach((card) => card.classList.remove('collection-in-box'));
+        rows.style.paddingTop = `${this.kept?.above ?? 0}px`;
+
+        if (this.place) this.place.row = this.standIn(this.place.row, (id) => cards.has(id));
+
+        this.isArriving = true;
+        const arrived = () => window.requestAnimationFrame(() => window.requestAnimationFrame(() => { this.isArriving = false; }));
+        window.addEventListener('turbo:load', arrived, { once: true });
+        window.setTimeout(arrived, ARRIVING);
+        window.addEventListener('scroll', this.onMoved, { passive: true });
+    }
+
+    // Turbo puts the page back to its pixel just after these rows came. Later it is the reader: a dragged scroll bar tells nothing
+    // else, nor does a page that still glides
+    moved() {
+        if (!this.place) return;
+
+        if (this.isArriving) {
+            this.putInPlace();
+        } else if (Math.abs(this.offPlace()) >= 2) {
+            this.letPlaceGo();
+        }
+    }
+
+    endAround() {
+        if (!this.isAround) return;
+
+        const { rows } = this.places;
+
+        this.isAround = false;
+        delete rows.dataset.aroundPlace;
+        rows.style.paddingTop = '';
+    }
+
+    get cardsHere() {
+        return [...this.places.rows.children].filter((card) => idOf(card) !== undefined);
+    }
+
+    // The row is gone: the next one after it takes its height, after the last one the one before
+    standIn(row, isThere) {
+        if (row === undefined || isThere(row)) return row;
+
+        const ids = (this.kept?.rows ?? []).map(([id]) => id);
+        const at = ids.indexOf(row);
+
+        return ids.slice(at + 1).find(isThere) ?? ids.slice(0, Math.max(0, at)).filter(isThere).pop() ?? row;
+    }
+
+    // Whoever scrolled among these rows while the list was on its way stays where they are now
+    takeEdge() {
+        // Nobody did: the place itself, not where it stands to the pixel now - Back after Back that would add up
+        if (this.place) return;
+
+        const { rows } = this.places;
+        const edge = this.cardsHere.map((card) => ({ card, box: card.getBoundingClientRect() })).find(({ box }) => box.bottom > 0 && box.height > 0);
+
+        // The list's own upper edge is on the screen: its first rows come there. Without the room above it is the edge of these rows
+        if (edge === undefined || edge.box.top > window.innerHeight || (rows.style.paddingTop !== '' && rows.getBoundingClientRect().top >= 0)) return;
+
+        this.takePlace({ row: idOf(edge.card), top: edge.box.top, isPassed: true });
     }
 
     findPlace() {
@@ -856,6 +1011,11 @@ export class FarRows {
     backToPlace() {
         if (!this.place) return;
 
+        this.holdPlace();
+        this.placed ??= window.setTimeout(() => this.letPlaceGo(), STILL_GROWING);
+    }
+
+    holdPlace() {
         this.putInPlace();
 
         if (this.onGrowth !== undefined) return;
@@ -864,13 +1024,17 @@ export class FarRows {
         // (expandable_text_controller.js) and end in "loop completed with undelivered notifications"
         this.onGrowth = new MutationObserver(() => this.putInPlace());
         this.onGrowth.observe(this.places.rows, { subtree: true, childList: true, attributes: true });
-        this.placed = window.setTimeout(() => this.letPlaceGo(), STILL_GROWING);
+    }
+
+    offPlace() {
+        const { row, top } = this.place;
+        const card = [...this.places.rows.children].find((child) => idOf(child) === row);
+
+        return card === undefined ? 0 : card.getBoundingClientRect().top - top;
     }
 
     putInPlace() {
-        const { row, top } = this.place;
-        const card = [...this.places.rows.children].find(({ dataset }) => (dataset.puzzleId ?? dataset.boxId) === row);
-        const by = card === undefined ? 0 : card.getBoundingClientRect().top - top;
+        const by = this.offPlace();
 
         if (Math.abs(by) >= 1) window.scrollBy({ top: by, behavior: 'instant' });
     }
@@ -878,8 +1042,10 @@ export class FarRows {
     letPlaceGo() {
         this.place = null;
         window.clearTimeout(this.placed);
+        this.placed = undefined;
         this.onGrowth?.disconnect();
         this.onGrowth = undefined;
         HANDS.forEach((name) => window.removeEventListener(name, this.onHand));
+        if (!this.isAround) window.removeEventListener('scroll', this.onMoved);
     }
 }

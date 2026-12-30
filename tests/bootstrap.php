@@ -551,6 +551,12 @@ function createCustomIndexes(): void
     $pdo->exec('CREATE INDEX IF NOT EXISTS custom_lent_puzzle_transfer_fk_collection ON lent_puzzle_transfer (collection_id) WHERE collection_id IS NOT NULL');
     $pdo->exec('DROP INDEX IF EXISTS idx_cab390b0514956fd');
 
+    // Who on the team answered a club's ask and the collection it was asked from (Version20261229222833): NULL on every ask of a player
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_borrow_item_fk_answered_by ON borrow_request_item (answered_by_id) WHERE answered_by_id IS NOT NULL');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_borrow_item_fk_collection ON borrow_request_item (collection_id) WHERE collection_id IS NOT NULL');
+    $pdo->exec('DROP INDEX IF EXISTS idx_904d48602fc55a77');
+    $pdo->exec('DROP INDEX IF EXISTS idx_904d4860514956fd');
+
     // Sell/swap requests: one open ask per buyer and listing (Version20261027093158)
     $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_listing_request_item_one_open ON listing_request_item (buyer_id, listing_id) WHERE status IN ('waiting', 'yes')");
 

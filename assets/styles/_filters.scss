@@ -374,6 +374,23 @@
     --#{$prefix}gutter-x: 2rem;
 }
 
+// A few pills only: on a computer the count and the order stand at the end of the search's line, the pills under both
+.filter-place--short {
+    @include media-breakpoint-up(lg) {
+        flex-flow: row wrap;
+        align-items: center;
+
+        > .filter-row {
+            display: contents;
+
+            > .filter-bar {
+                flex: 1 0 100%;
+                order: 1;
+            }
+        }
+    }
+}
+
 // The count, "Clear all" on a phone, and at the end the order
 .filter-row-end {
     display: flex;
@@ -1127,6 +1144,65 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
     flex: none;
     float: none;
     margin: 0;
+}
+
+// "Remember my filters": the last line, no filter itself
+.filter-remember {
+    margin-top: .5rem;
+    border-top: 1px solid $line;
+
+    .filter-line {
+        padding-block: .5rem;
+    }
+
+    small {
+        display: block;
+        color: $text-soft;
+        font-size: .875rem;
+        line-height: 1.35;
+    }
+}
+
+.filter-part--line + .filter-remember {
+    margin-top: 0;
+    border-top: 0;
+}
+
+// "14 of 48 puzzles": on a computer the last word is only heard (writeCountOf())
+.filter-count-unit {
+    @include media-breakpoint-up(lg) {
+        @include visually-hidden;
+    }
+}
+
+// "Opened with your filters from last time.", under the count
+.filter-note {
+    display: flex;
+    gap: .55rem;
+    margin: -.25rem 0 0;
+    color: $ink;
+    font-size: .9375rem;
+    line-height: 1.4;
+}
+
+// The rows of a list that opens with filters or an order from last time: grey shapes until they are the right ones
+// (templates/filters/_remembered_rows.html.twig)
+.opens-later-shapes {
+    display: none;
+}
+
+.opens-later {
+    .opens-later-shapes {
+        display: block;
+    }
+
+    .opens-later-shapes ~ * {
+        display: none;
+    }
+
+    .filter-row {
+        visibility: hidden;
+    }
 }
 
 // The fields of a filter that has no choices of its own (a price from-to, faster than 25 PPM)

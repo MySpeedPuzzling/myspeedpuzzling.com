@@ -43,7 +43,7 @@
                     {{ include('emails/card/_puzzle_row.html.twig', {
                         image: offer.image ?? null,
                         name: offer.name,
-                        details: (['listing_request.pieces'|trans({'%count%': offer.pieces})]|merge(offer.brand is not null ? [offer.brand] : []))|join(' · '),
+                        details: ((offer.pieces is not null ? ['listing_request.pieces'|trans({'%count%': offer.pieces})] : [])|merge(offer.brand is not null ? [offer.brand] : []))|join(' · '),
                         first: loop.first,
                     }) }}
                 {% endfor %}

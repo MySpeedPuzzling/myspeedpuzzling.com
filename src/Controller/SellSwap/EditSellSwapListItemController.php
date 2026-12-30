@@ -16,11 +16,13 @@ use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
+use SpeedPuzzling\Web\Services\GoneListingAnswer;
 use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotoPicker;
 use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotoPublisher;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ListingPhotoLimits;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -36,6 +38,7 @@ final class EditSellSwapListItemController extends AbstractController
         readonly private SellSwapListItemRepository $sellSwapListItemRepository,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private GoneListingAnswer $goneListingAnswer,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private GetCollectionItems $getCollectionItems,
         readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
@@ -68,15 +71,25 @@ final class EditSellSwapListItemController extends AbstractController
         $loggedPlayer = $this->retrieveLoggedUserProfile->getProfile();
         assert($loggedPlayer !== null);
 
-        $item = $this->sellSwapListItemRepository->get($itemId);
+        try {
+            $item = $this->sellSwapListItemRepository->get($itemId);
+        } catch (SellSwapListItemNotFound $exception) {
+            if ($request->isMethod('POST') === false && GoneListingAnswer::isWindow($request) === false) {
+                throw $exception;
+            }
+
+            return $this->goneListingAnswer->respond($request, $loggedPlayer->playerId);
+        }
 
         // Only allow editing own items
         if ($item->player->id->toString() !== $loggedPlayer->playerId) {
             throw $this->createAccessDeniedException();
         }
 
-        // Membership required
-        if ($loggedPlayer->activeMembership === false) {
+        $inWindow = $request->headers->get('Turbo-Frame') === 'modal-frame';
+
+        // Membership required. The window says so itself (the members' notice in place of the form), it swallows a flash
+        if ($loggedPlayer->activeMembership === false && $inWindow === false && $request->isMethod('POST') === false) {
             $this->addFlash('warning', $this->translator->trans('sell_swap_list.membership_required.message'));
 
             return $this->redirectToRoute('sell_swap_list_detail', ['playerId' => $loggedPlayer->playerId]);
@@ -104,19 +117,29 @@ final class EditSellSwapListItemController extends AbstractController
         ]);
         $form->handleRequest($request);
 
+        // Ended while the form was open: said above it, and what was filled in stays
+        if ($form->isSubmitted() && $loggedPlayer->activeMembership === false) {
+            $form->addError(new FormError($this->translator->trans('sell_swap_list.membership_required.message')));
+        }
+
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->messageBus->dispatch(
-                new EditSellSwapListItem(
-                    sellSwapListItemId: $itemId,
-                    playerId: $loggedPlayer->playerId,
-                    listingType: $formData->listingType,
-                    price: $formData->price,
-                    condition: $formData->condition,
-                    comment: $formData->comment,
-                    publishedOnMarketplace: $formData->publishedOnMarketplace,
-                    eventIds: $form->has('eventIds') ? array_values($formData->eventIds) : null,
-                ),
-            );
+            try {
+                $this->messageBus->dispatch(
+                    new EditSellSwapListItem(
+                        sellSwapListItemId: $itemId,
+                        playerId: $loggedPlayer->playerId,
+                        listingType: $formData->listingType,
+                        price: $formData->price,
+                        condition: $formData->condition,
+                        comment: $formData->comment,
+                        publishedOnMarketplace: $formData->publishedOnMarketplace,
+                        eventIds: $form->has('eventIds') ? array_values($formData->eventIds) : null,
+                    ),
+                );
+            } catch (SellSwapListItemNotFound) {
+                // The listing was sold, swapped or removed at this very moment
+                return $this->goneListingAnswer->respond($request, $loggedPlayer->playerId);
+            }
 
             // The photos of the seller's copy they ticked - after the listing is saved, never at its cost
             $photoProblem = $this->listingPhotoPublisher->publish(
@@ -130,7 +153,7 @@ final class EditSellSwapListItemController extends AbstractController
 
             // A stream only for the modal: Turbo 8 asks for streams on every form, and a full-page form answered
             // with a 200 stream stays on its own page (.claude/rules/frontend.md) - it is redirected below
-            if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+            if ($inWindow && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 $puzzleId = $item->puzzle->id->toString();
@@ -188,11 +211,12 @@ final class EditSellSwapListItemController extends AbstractController
             'item' => $item,
             'marketplace_events' => $marketplaceEvents,
             'listing_photos' => $listingPhotos,
-            'context' => $request->query->getString('context', 'detail'),
-            'collection_id' => $request->query->getString('collection_id', ''),
+            // From the address when the window opens, a refused form sends it itself
+            'context' => $request->request->getString('context', $request->query->getString('context', 'detail')),
+            'collection_id' => $request->request->getString('collection_id', $request->query->getString('collection_id', '')),
         ];
 
-        if ($request->headers->get('Turbo-Frame') === 'modal-frame') {
+        if ($inWindow) {
             return $this->render('sell-swap/edit_modal.html.twig', $templateParams);
         }
 

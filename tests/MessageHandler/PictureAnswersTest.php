@@ -10,21 +10,28 @@ use League\Flysystem\Filesystem;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
+use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\PuzzleImageChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleImageNotRestorable;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Message\ApprovePuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\PutBothPicturesBack;
 use SpeedPuzzling\Web\Message\UseEarlierPictureAsBoxPicture;
+use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
 use SpeedPuzzling\Web\Query\GetPuzzleHistory;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Results\ProposedChangeOutcome;
+use SpeedPuzzling\Web\Results\PuzzleChangeRequestOutcome;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PuzzlePictureSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\PictureAnswer;
+use SpeedPuzzling\Web\Value\ProposedChangeResult;
+use SpeedPuzzling\Web\Value\ProposedPicturePlace;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
@@ -101,6 +108,74 @@ final class PictureAnswersTest extends KernelTestCase
 
         if ($answer === PictureAnswer::NewIsBox) {
             self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->database->fetchOne('SELECT added_by_id FROM puzzle_picture WHERE puzzle_id = ?', [self::PUZZLE]), 'the photo of the player');
+        }
+    }
+
+    public function testAPhotoOfTheBoxGoesWhereItWasSuggestedForAndNeverBecomesTheMainPictureByItself(): void
+    {
+        // The internal API names a field, no answer: "image" is what a caller from before the box pictures says
+        foreach (['image', 'boxImage'] as $field) {
+            $this->filesystem->write(self::PROPOSED, self::PROPOSED);
+            $id = $this->proposal(place: ProposedPicturePlace::Box);
+            $this->approveField($id, $field);
+
+            self::assertSame([self::MAIN, self::PROPOSED], $this->pictures(), $field);
+            // Plainly approved: who sent a photo of the box knows where it went
+            self::assertSame('PuzzleChangeRequestApproved', $this->database->fetchOne('SELECT type FROM notification WHERE target_change_request_id = ?', [$id]));
+        }
+
+        $outcome = self::getContainer()->get(GetPuzzleChangeRequests::class);
+        $request = $outcome->byId($id) ?? self::fail('Gone');
+        $fields = PuzzleChangeRequestOutcome::of($request, $outcome->approvalDecision($request)['details'] ?? null);
+        self::assertSame([['Box picture', ProposedChangeResult::Applied]], array_map(static fn (ProposedChangeOutcome $change): array => [$change->label, $change->result], $fields->fields));
+        self::assertSame([], $fields->reviewerChanges);
+
+        // A main picture is not turned into one of the box
+        try {
+            $this->approveField($this->proposal(), 'boxImage');
+            self::fail('Approved as something else than suggested.');
+        } catch (InvalidPuzzleValues) {
+            self::assertSame([self::MAIN, self::PROPOSED], $this->pictures());
+        }
+    }
+
+    public function testAPhotoOfTheBoxOfAPuzzleWithoutAPictureIsItsMainOne(): void
+    {
+        $this->puzzle(['image' => null]);
+        $this->approveField($this->proposal(place: ProposedPicturePlace::Box), 'boxImage');
+
+        self::assertSame([self::PROPOSED, null], $this->pictures());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, null|string>}>
+     */
+    public static function puzzlesHiddenSince(): iterable
+    {
+        yield 'its picture is hidden' => [['hide_image_until' => '2099-01-01 00:00:00']];
+        yield 'without any picture' => [['hide_image_until' => '2099-01-01 00:00:00', 'image' => null]];
+        yield 'kept secret by a competition' => [['hide_until' => '2099-01-01 00:00:00']];
+    }
+
+    /**
+     * @param array<string, null|string> $columns
+     */
+    #[DataProvider('puzzlesHiddenSince')]
+    public function testAPhotoOfTheBoxOfAPuzzleHiddenSinceWaits(array $columns): void
+    {
+        $id = $this->proposal(place: ProposedPicturePlace::Box);
+        $this->puzzle($columns);
+        $before = $this->pictures();
+
+        foreach (['image', 'boxImage'] as $field) {
+            try {
+                $this->approveField($id, $field);
+                self::fail($field . ' was taken.');
+            } catch (PuzzleIsStillSecret) {
+                $this->entityManager->clear();
+                self::assertSame($before, $this->pictures());
+                self::assertSame(PuzzleReportStatus::Pending, self::getContainer()->get(PuzzleChangeRequestRepository::class)->get($id)->status);
+            }
         }
     }
 
@@ -256,6 +331,18 @@ final class PictureAnswersTest extends KernelTestCase
         $this->entityManager->clear();
     }
 
+    private function approveField(string $id, string $field): void
+    {
+        $this->messageBus->dispatch(new ApprovePuzzleChangeRequest(
+            changeRequestId: $id,
+            puzzleId: self::PUZZLE,
+            reviewerId: PlayerFixture::PLAYER_ADMIN,
+            selectedFields: [$field],
+            decisionSource: MergeDecisionSource::InternalApi,
+        ));
+        $this->entityManager->clear();
+    }
+
     private function putBack(string $decisionId): void
     {
         $this->messageBus->dispatch(new PutBothPicturesBack(self::PUZZLE, $decisionId, PlayerFixture::PLAYER_ADMIN));
@@ -276,7 +363,7 @@ final class PictureAnswersTest extends KernelTestCase
         $this->entityManager->clear();
     }
 
-    private function proposal(null|string $pipelineFingerprint = null): string
+    private function proposal(null|string $pipelineFingerprint = null, null|ProposedPicturePlace $place = null): string
     {
         $puzzle = self::getContainer()->get(PuzzleRepository::class)->get(self::PUZZLE);
         $id = Uuid::uuid7();
@@ -300,6 +387,7 @@ final class PictureAnswersTest extends KernelTestCase
             originalImage: $puzzle->image,
             source: $pipelineFingerprint !== null ? PuzzleChangeRequestSource::ImagePipeline : PuzzleChangeRequestSource::Player,
             sourceImageFingerprint: $pipelineFingerprint,
+            proposedImagePlace: $place,
         ));
         $this->entityManager->flush();
         $this->entityManager->clear();

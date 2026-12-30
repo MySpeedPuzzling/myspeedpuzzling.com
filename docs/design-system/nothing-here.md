@@ -28,6 +28,12 @@ the page. No card, no frame.
 the typed words or the order), "Nothing found for “…”" with one hint and the way back. Both at once: "Clear all", and "Clear the search"
 underlined.
 
+**A search in an own list that finds nothing** is read above a phone's keyboard: what stands between the count and the rows and is about the
+rows alone (the links of a collection, "Display", "Estimates for": `data-collection-filter-target="aboveRows"`) steps back while something is
+typed and nothing is found, and is back with the first row that fits or the emptied field. Everywhere, never by the keyboard, so nothing
+moves when that comes or goes; the field, the pills and the count keep their places. With filters alone they stay. A new line there gets the target.
+In the iPhone app the sentence is in sight then; its button may lie under the phone's bar, and the × in the field does the same.
+
 ## The open list of a picker
 
 One plain line where the rows were (`.no-results`): "Nothing found for “…”", no drawing, no hint, no button. A picker that takes a new name

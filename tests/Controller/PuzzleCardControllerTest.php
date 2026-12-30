@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
+use SpeedPuzzling\Web\Tests\PuzzlePictureSeeding;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\PuzzleCardShape;
@@ -514,6 +515,9 @@ final class PuzzleCardControllerTest extends WebTestCase
         $solved = $this->puzzle('Counted, solved');
         $this->solo(self::FREE, $solved, 3000);
         $this->solo(self::MEMBER, $solved, 3000);
+        $pictured = $this->seedPuzzle(500, 'Counted, pictured', $this->seedManufacturer('Pictured'), image: 'counted.jpg', imageRatio: 1.4);
+        $boxed = $this->seedPuzzle(500, 'Counted, boxed', $this->seedManufacturer('Boxed too'), image: 'counted-too.jpg', imageRatio: 1.4);
+        PuzzlePictureSeeding::picture($this->database(), $boxed, 'counted-box.jpg');
 
         foreach (
             [
@@ -522,6 +526,10 @@ final class PuzzleCardControllerTest extends WebTestCase
                 [self::FREE, $solved, 8, 'free, solved'],
                 [self::MEMBER, $puzzle, 7, 'member, not solved'],
                 [self::MEMBER, $solved, 9, 'member, solved'],
+                // One more: the box it is sold in with others, for the second large picture as on the puzzle's page. Asked only
+                // with a main picture and without a box picture of its own, which comes with the card's own statement
+                [self::MEMBER, $pictured, 8, 'member, not solved, with a picture: its box too'],
+                [self::MEMBER, $boxed, 7, 'member, not solved, with a picture and its own box picture'],
             ] as [$viewer, $puzzleId, $budget, $who]
         ) {
             if ($viewer !== null) {

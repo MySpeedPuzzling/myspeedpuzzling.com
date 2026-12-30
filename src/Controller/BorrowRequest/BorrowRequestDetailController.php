@@ -13,11 +13,13 @@ use SpeedPuzzling\Web\Repository\BorrowRequestRepository;
 use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\BorrowAnswerOutcome;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -104,7 +106,7 @@ final class BorrowRequestDetailController extends AbstractController
         $openChat = $request->request->getString('chat') === '1';
 
         try {
-            $this->messageBus->dispatch(new AnswerBorrowRequest(
+            $envelope = $this->messageBus->dispatch(new AnswerBorrowRequest(
                 requestId: $requestId,
                 playerId: $ownerId,
                 answers: $answers,
@@ -124,6 +126,17 @@ final class BorrowRequestDetailController extends AbstractController
         }
 
         $borrowRequest = $this->borrowRequestRepository->get($requestId);
+        $outcome = $envelope->last(HandledStamp::class)?->getResult();
+
+        // A club's ask has many readers: somebody else on the team was faster, or the asker took it back. The page says who and what
+        if ($borrowRequest->isOrganizations() && $outcome instanceof BorrowAnswerOutcome && $outcome->tooLate > 0) {
+            $this->addFlash('warning', $this->translator->trans(
+                $outcome->saved > 0 ? 'organization_collection.ask.flash.partly_too_late' : 'organization_collection.ask.flash.too_late',
+            ));
+
+            return $this->redirectToRoute('borrow_request_detail', ['requestId' => $requestId], Response::HTTP_SEE_OTHER);
+        }
+
         $conversation = $borrowRequest->isReplied()
             ? $this->conversationRepository->findAcceptedBetween($this->playerRepository->get($ownerId), $borrowRequest->asker)
             : null;

@@ -1,0 +1,10 @@
+{# How to pay for a spot at the whole event. Variable: registration (EventRegistration) #}
+{% if registration.paymentInstructions %}
+    <div class="grey-tile small mb-2 text-break" data-registration-payment-instructions>
+        <strong>{{ 'competition_registration.card.payment_instructions'|trans }}</strong><br>
+        {{ registration.paymentInstructions|chat_links(new_tab: true)|nl2br }}
+    </div>
+{% endif %}
+{% if registration.entryFeeText or registration.paymentInstructions %}
+    <p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>
+{% endif %}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\SellSwap;
 
+use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\ListingPhotoLimits;
 use SpeedPuzzling\Web\FormData\AddToSellSwapListFormData;
@@ -22,6 +23,7 @@ use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotoPublisher;
 use SpeedPuzzling\Web\Services\OwnedListGuard;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -48,6 +50,7 @@ final class AddPuzzleToSellSwapListController extends AbstractController
         readonly private ListingPhotoPublisher $listingPhotoPublisher,
         readonly private OwnedListGuard $ownedListGuard,
         readonly private GetBorrowRequests $getBorrowRequests,
+        readonly private PlayerRepository $playerRepository,
     ) {
     }
 
@@ -80,6 +83,15 @@ final class AddPuzzleToSellSwapListController extends AbstractController
 
         $isInSellSwapList = $this->getSellSwapListItems->isPuzzleInSellSwapList($loggedPlayer->playerId, $puzzleId);
 
+        // Said before anything is typed: the handler would refuse the finished form
+        if ($isInSellSwapList === false && $this->playerRepository->get($loggedPlayer->playerId)->marketplaceBanned) {
+            return $this->render(
+                $request->headers->get('Turbo-Frame') === 'modal-frame' ? 'sell-swap/modal.html.twig' : 'sell-swap/add_item.html.twig',
+                ['puzzle' => $puzzle, 'is_in_sell_swap_list' => false, 'selling_paused' => true],
+                new Response(status: $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
+            );
+        }
+
         // The form is only shown to members adding a new listing - nobody else pays for the events query
         $marketplaceEvents = $loggedPlayer->activeMembership && $isInSellSwapList === false
             ? $this->getMarketplaceEvents->forPlayer($loggedPlayer->playerId)
@@ -91,14 +103,13 @@ final class AddPuzzleToSellSwapListController extends AbstractController
         ]);
         $form->handleRequest($request);
 
+        // Ended while the form was open: the members' notice stands in place of the form (a flash is lost behind the window)
+        if ($form->isSubmitted() && !$loggedPlayer->activeMembership) {
+            $form->addError(new FormError($this->translator->trans('sell_swap_list.membership_required.message')));
+        }
+
         // Handle POST - add to sell/swap list
         if ($form->isSubmitted() && $form->isValid()) {
-            if (!$loggedPlayer->activeMembership) {
-                $this->addFlash('warning', $this->translator->trans('sell_swap_list.membership_required.message'));
-
-                return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
-            }
-
             /** @var AddToSellSwapListFormData $formData */
             $formData = $form->getData();
 
@@ -197,8 +208,9 @@ final class AddPuzzleToSellSwapListController extends AbstractController
             'borrow_asks' => $loggedPlayer->activeMembership && $isInSellSwapList === false
                 ? $this->getBorrowRequests->openAsksOfPuzzle($loggedPlayer->playerId, $puzzleId)
                 : [],
-            'context' => $request->query->getString('context', 'detail'),
-            'collection_id' => $request->query->getString('collection_id', ''),
+            // From the address when the window opens, a refused form sends it itself
+            'context' => $request->request->getString('context', $request->query->getString('context', 'detail')),
+            'collection_id' => $request->request->getString('collection_id', $request->query->getString('collection_id', '')),
         ];
 
         // Turbo Frame request - return frame content only

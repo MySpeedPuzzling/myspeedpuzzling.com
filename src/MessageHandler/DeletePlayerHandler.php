@@ -85,6 +85,7 @@ use SpeedPuzzling\Web\Repository\ResultMediaRepository;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
+use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinksOfDeletedAccount;
@@ -106,6 +107,7 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 final class DeletePlayerHandler
 {
     public function __construct(
+        private readonly SellerOffersLock $sellerOffersLock,
         private readonly EntityManagerInterface $entityManager,
         private readonly HiddenResultRepository $hiddenResultRepository,
         private readonly SecretPuzzleHides $secretPuzzleHides,
@@ -164,6 +166,8 @@ final class DeletePlayerHandler
      */
     public function __invoke(DeletePlayer $message): void
     {
+        $this->sellerOffersLock->lock([$message->playerId]);
+
         $player = $this->playerRepository->get($message->playerId);
         $playerId = $player->id->toString();
         $playerName = $player->name ?? $player->code;

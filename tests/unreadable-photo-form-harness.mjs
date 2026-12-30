@@ -104,11 +104,32 @@ globalThis.XMLHttpRequest = class {
 const { Application } = await import(stimulusUrl);
 const { default: SubmitPreventionController } = await import('../assets/controllers/submit_prevention_controller.js');
 
+const { default: FileDropAreaController } = await import('../assets/controllers/file_drop_area_controller.js');
+const { default: KeptPhotoController } = await import('../assets/controllers/kept_photo_controller.js');
 const { default: PpmValidatorController } = await import('../assets/controllers/ppm_validator_controller.js');
 
 const application = Application.start(window.document.documentElement);
 application.register('submit-prevention', SubmitPreventionController);
 application.register('ppm-validator', PpmValidatorController);
+application.register('file-drop-area', FileDropAreaController);
+application.register('kept-photo', KeptPhotoController);
+
+// The preview of a chosen photo: its name instead of its bytes, `readMs` later
+globalThis.FileReader = class {
+    readAsDataURL(file) {
+        setTimeout(() => this.onload({ target: { result: 'data:image/jpeg,' + file.name } }), file.readMs ?? 0);
+    }
+};
+globalThis.Image = class {
+    set src(value) {
+        this.address = value;
+        setTimeout(() => this.onload?.(), 0);
+    }
+
+    get src() {
+        return this.address;
+    }
+};
 
 const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -235,6 +256,11 @@ function buildForm({ uploads = true, newPuzzle = false, ppm = false } = {}) {
         inputs[field] = {
             input,
             // `silently`: the file is in the form without the page having noticed (an old page, another path)
+            // The browser empties the field by itself and says so
+            empty() {
+                files = [];
+                input.dispatchEvent(new window.Event('change', { bubbles: true }));
+            },
             pick(file, silently = false) {
                 files = [file];
 
@@ -295,6 +321,35 @@ function look(form) {
 }
 
 const save = (form) => form.requestSubmit();
+
+// The drop area as the page has it, with the scripts that draw it. `picture`: of a result saved before; `kept`: a photo kept
+// from a refused submit (photo_stash/)
+function liveArea(form, { picture = false, kept = false } = {}) {
+    const area = form.querySelector('[data-field="finishedPuzzlesPhoto"] .file-drop-area');
+    const shown = kept ? '<img alt="" data-kept-photo-target="preview" src="kept.jpg">' : (picture ? '<img alt="" src="stored.jpg">' : '') + '<i class="bi bi-cloud-arrow-up"></i>';
+    area.querySelector('.file-drop-icon').innerHTML = shown;
+    area.querySelector('.file-drop-message').textContent = kept ? 'kept.jpg' : 'FIRST WORDS';
+
+    if (kept) {
+        area.querySelector('.file-drop-message').setAttribute('data-kept-photo-target', 'message');
+        area.insertAdjacentHTML('beforeend', '<input type="hidden" name="photo_stash[finishedPuzzlesPhoto]" value="kept-token" data-kept-photo-target="token"><div data-kept-photo-target="note">KEPT</div>');
+        area.setAttribute('data-kept-photo-drop-text-value', 'FIRST WORDS');
+        area.setAttribute('data-controller', 'kept-photo');
+    }
+
+    area.parentElement.setAttribute('data-controller', 'file-drop-area');
+
+    return () => ({
+        pictures: [...area.querySelectorAll('.file-drop-icon img, .file-drop-preview img')].map((image) => image.getAttribute('src').replace('data:image/jpeg,', '')),
+        cloud: area.querySelector('.bi-cloud-arrow-up') !== null,
+        words: area.querySelector('.file-drop-message').textContent,
+        tools: area.querySelectorAll('.file-drop-edit-btn').length,
+        keptNote: area.querySelector('[data-kept-photo-target="note"]') !== null,
+        status: look(form).statuses.finishedPuzzlesPhoto,
+    });
+}
+
+const named = (name, readMs = 0) => Object.assign(new File([new Uint8Array(1000)], name, { type: 'image/jpeg' }), { readMs });
 
 function answered(form, detail) {
     form.dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail }));
@@ -360,6 +415,94 @@ const scenarios = {
         await settle();
 
         return facts(form, { afterPick });
+    },
+
+    // Older browsers empty the field when its window is opened again and cancelled
+    async 'field-emptied'() {
+        const { form, inputs } = buildForm();
+        const area = liveArea(form);
+        await settle();
+        const seen = [area()];
+        const { finishedPuzzlesPhoto: field } = inputs;
+        field.pick(named('first.jpg'));
+        await until(() => look(form).statuses.finishedPuzzlesPhoto[0] === 'DONE' && area().tools === 1);
+        seen.push(area());
+        field.empty();
+        await settle();
+        seen.push(area());
+        save(form);
+        await settle();
+        answered(form, lostAtOnce());
+        field.pick(named('second.jpg'));
+        await until(() => look(form).statuses.finishedPuzzlesPhoto[0] === 'DONE' && area().tools === 1);
+        seen.push(area());
+        await until(() => sent.length === 2);
+
+        return facts(form, { seen });
+    },
+
+    // The photo is uploaded, the save dies, the field is emptied: the token of that save must not bring the photo along
+    async 'field-emptied-after-a-save-that-died'() {
+        const { form, inputs } = buildForm();
+        const area = liveArea(form);
+        await settle();
+        inputs.finishedPuzzlesPhoto.pick(named('first.jpg'));
+        await until(() => look(form).statuses.finishedPuzzlesPhoto[0] === 'DONE');
+        save(form);
+        await settle();
+        answered(form, lostAtOnce());
+        await settle();
+        inputs.finishedPuzzlesPhoto.empty();
+        await settle();
+        const seen = area();
+        // The lost save is tried again by itself
+        await until(() => sent.length === 2);
+
+        return facts(form, { seen });
+    },
+
+    // The edit form shows the result's photo, which stays when no new one is sent
+    async 'field-emptied-over-a-stored-picture'() {
+        const { form, inputs } = buildForm();
+        const area = liveArea(form, { picture: true });
+        await settle();
+        const seen = [area()];
+        inputs.finishedPuzzlesPhoto.pick(named('first.jpg'));
+        await until(() => area().tools === 1);
+        seen.push(area());
+        inputs.finishedPuzzlesPhoto.empty();
+        await settle();
+        seen.push(area());
+
+        return facts(form, { seen });
+    },
+
+    // Another photo chosen over a kept one, then the field emptied: neither is sent, so neither is shown
+    async 'field-emptied-over-a-kept-photo'() {
+        const { form, inputs } = buildForm();
+        const area = liveArea(form, { kept: true });
+        await settle();
+        const seen = [area()];
+        inputs.finishedPuzzlesPhoto.pick(named('first.jpg'));
+        await until(() => area().tools === 1);
+        inputs.finishedPuzzlesPhoto.empty();
+        await settle();
+        seen.push(area());
+        save(form);
+        await settle();
+
+        return facts(form, { seen });
+    },
+
+    async 'second-photo-read-faster'() {
+        const { form, inputs } = buildForm();
+        const area = liveArea(form);
+        await settle();
+        inputs.finishedPuzzlesPhoto.pick(named('large.jpg', 60));
+        inputs.finishedPuzzlesPhoto.pick(named('small.jpg'));
+        await wait(120);
+
+        return facts(form, { seen: area() });
     },
 
     // A device that does not answer the one-byte read in time is not judged: the upload starts as it always did

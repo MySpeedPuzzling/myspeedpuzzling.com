@@ -12,8 +12,10 @@ use SpeedPuzzling\Web\Exceptions\RegistrationAnswersClosed;
 use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Repository\CompetitionRegistrationQuestionRepository;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswersRead;
+use SpeedPuzzling\Web\Value\RegistrationQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestionRefusal;
 
 /**
@@ -47,14 +49,13 @@ readonly final class RegistrationOwnQuestions
 
         return array_filter(
             $this->questionRepository->ofCompetition($competition->id->toString()),
-            static function (CompetitionRegistrationQuestion $asked) use ($roundIds, $participant, $isFirstTime, $heldRoundIds, $choosesRounds): bool {
-                $question = $asked->question();
-
-                return $question->isAside === false
-                    && $question->isAbout($roundIds, $choosesRounds)
-                    && ($isFirstTime || $question->isAbout($heldRoundIds, $choosesRounds) === false)
-                    && $participant?->ownAnswerTo($asked)->isEmpty() !== false;
-            },
+            static fn (CompetitionRegistrationQuestion $asked): bool => $asked->question()->isAsked(
+                $roundIds,
+                $choosesRounds,
+                $isFirstTime,
+                $heldRoundIds,
+                isAnswered: $participant?->ownAnswerTo($asked)->isEmpty() === false,
+            ),
         );
     }
 
@@ -72,12 +73,14 @@ readonly final class RegistrationOwnQuestions
             $question = $entity->question();
             $answer = $question->read($sent->to($id));
 
+            if ($answer instanceof RegistrationOwnAnswer && $answer->isEmpty()) {
+                $answer = $question->refusalOfNoAnswer($competition->takesRegistrationsByRound());
+            }
+
             if ($answer instanceof RegistrationQuestionRefusal) {
                 $refusals[$id] = $answer;
-            } elseif ($answer->isEmpty() === false) {
+            } elseif ($answer !== null) {
                 $answers[$id] = $answer;
-            } elseif ($question->hasToBeAnswered($competition->takesRegistrationsByRound())) {
-                $refusals[$id] = RegistrationQuestionRefusal::Missing;
             }
         }
 
@@ -154,14 +157,21 @@ readonly final class RegistrationOwnQuestions
                 continue;
             }
 
+            // Left alone: also one the question would refuse by now (fewer people in a team since then)
+            if ($sent->to($id)->equals($shown->to($id))) {
+                continue;
+            }
+
             $current = $participant->ownAnswerTo($entity);
             $answer = $question->read($sent->to($id), $current->optionIds);
 
             if ($answer instanceof RegistrationQuestionRefusal) {
                 $refusals[$id] = $answer;
-            } elseif ($answer->equals($shown->to($id)) === false) {
-                if ($answer->isEmpty() && $question->hasToBeAnswered($choosesRounds)) {
-                    $refusals[$id] = RegistrationQuestionRefusal::Missing;
+            } elseif ($answer->equals(self::asKept($question, $shown->to($id), $current)) === false) {
+                $refusal = $answer->isEmpty() ? $question->refusalOfNoAnswer($choosesRounds) : null;
+
+                if ($refusal !== null) {
+                    $refusals[$id] = $refusal;
                 }
 
                 $changed[$id] = [$entity, $answer];
@@ -175,5 +185,16 @@ readonly final class RegistrationOwnQuestions
         foreach ($changed as [$entity, $answer]) {
             $participant->answerOwnQuestion($entity, $answer, $now);
         }
+    }
+
+    /**
+     * What the page showed, read as an answer is: a browser sends the lines of a hidden field back with other ends than they
+     * were kept with
+     */
+    private static function asKept(RegistrationQuestion $question, RegistrationOwnAnswer $shown, RegistrationOwnAnswer $current): RegistrationOwnAnswer
+    {
+        $read = $question->read($shown, $current->optionIds);
+
+        return $read instanceof RegistrationOwnAnswer ? $read : $shown;
     }
 }

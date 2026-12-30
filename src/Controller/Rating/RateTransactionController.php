@@ -64,6 +64,11 @@ final class RateTransactionController extends AbstractController
         $fallbackRedirect = $this->redirectToRoute('sold_swapped_history', ['playerId' => $loggedPlayer->playerId]);
 
         if (!$this->getTransactionRatings->canRate($soldSwappedItemId, $loggedPlayer->playerId)) {
+            // The window swallows a flash, and with the words sent they would be gone
+            if ($isTurboFrameRequest || $request->isMethod('POST')) {
+                return $this->refused($request, 'rating.cannot_rate');
+            }
+
             $this->addFlash('warning', $this->translator->trans('rating.cannot_rate'));
 
             return $returnUrl !== '' ? $this->redirect($returnUrl) : $fallbackRedirect;
@@ -114,22 +119,17 @@ final class RateTransactionController extends AbstractController
                 if ($isTurboFrameRequest) {
                     $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
-                    return $this->render('rating/_rate_transaction_success_stream.html.twig');
+                    return $this->render('_refresh_in_place_stream.html.twig');
                 }
 
                 return $returnUrl !== '' ? $this->redirect($returnUrl) : $fallbackRedirect;
             } catch (HandlerFailedException $exception) {
-                $realException = $exception->getPrevious();
-
-                if ($realException instanceof DuplicateTransactionRating) {
-                    $this->addFlash('warning', $this->translator->trans('rating.already_rated'));
-                } elseif ($realException instanceof TransactionRatingExpired) {
-                    $this->addFlash('warning', $this->translator->trans('rating.expired'));
-                } elseif ($realException instanceof TransactionRatingNotAllowed) {
-                    $this->addFlash('danger', $this->translator->trans('rating.not_allowed'));
-                }
-
-                return $returnUrl !== '' ? $this->redirect($returnUrl) : $fallbackRedirect;
+                return $this->refused($request, match (true) {
+                    $exception->getPrevious() instanceof DuplicateTransactionRating => 'rating.already_rated',
+                    $exception->getPrevious() instanceof TransactionRatingExpired => 'rating.expired',
+                    $exception->getPrevious() instanceof TransactionRatingNotAllowed => 'rating.not_allowed',
+                    default => throw $exception,
+                });
             }
         }
 
@@ -139,5 +139,20 @@ final class RateTransactionController extends AbstractController
         }
 
         return $this->render('rating/rate_transaction.html.twig', $templateParams);
+    }
+
+    /**
+     * Nothing is left to rate: why, in place of the form, and what was written as a text to take along
+     */
+    private function refused(Request $request, string $why): Response
+    {
+        return $this->render(
+            $request->headers->get('Turbo-Frame') === 'modal-frame' ? 'rating/_rate_transaction_modal.html.twig' : 'rating/rate_transaction.html.twig',
+            [
+                'refused' => $why,
+                'review_text' => trim($request->request->getString('review_text')),
+            ],
+            new Response(status: $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK),
+        );
     }
 }

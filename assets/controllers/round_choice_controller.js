@@ -7,11 +7,11 @@ const PLACE_KEY = 'round-choice-place';
 /**
  * "Choose your rounds" (templates/choose_registration_rounds.html.twig): the places above the rounds, what the button will do in words
  * ("1 place · 2 waitlists · You give up: Evening 2"), the question about what is paid - asked only while it is being given
- * back - and a quiet note on two ticked rounds with the same start. Without JavaScript every round, the question and an
- * enabled button are there and the server decides.
+ * back - a quiet note on two ticked rounds with the same start, and the organiser's own questions that come with a round.
+ * Without JavaScript every round, the question and an enabled button are there and the server decides.
  */
 export default class extends Controller {
-    static targets = ['row', 'box', 'chips', 'month', 'monthCount', 'monthTicked', 'summary', 'submit', 'paid', 'ends', 'division'];
+    static targets = ['row', 'box', 'chips', 'month', 'monthCount', 'monthTicked', 'summary', 'submit', 'paid', 'ends', 'division', 'question', 'questions', 'questionAdded'];
     static values = { texts: Object, paidAhead: Boolean };
 
     connect() {
@@ -53,6 +53,29 @@ export default class extends Controller {
         this.sayItEnds(back);
         this.noteSameTimes();
         this.countPerMonth();
+        this.askWhatComesWithTheRounds();
+    }
+
+    // What was typed stays in a question that goes with its round, and is there again with it. The server reads only the asked ones
+    askWhatComesWithTheRounds() {
+        const ticked = this.boxTargets.filter(box => box.checked).map(box => box.value);
+        let added = 0;
+
+        for (const question of this.questionTargets) {
+            const asked = question.dataset.rounds.split(' ').some(round => ticked.includes(round));
+
+            added += asked && question.hidden ? 1 : 0;
+            question.hidden = !asked;
+        }
+
+        if (this.hasQuestionsTarget) {
+            this.questionsTarget.hidden = [...this.questionsTarget.querySelectorAll('[data-registration-question]')].every(question => question.hidden);
+        }
+
+        // For who does not see it come below the rounds
+        if (added > 0 && this.hasQuestionAddedTarget) {
+            this.questionAddedTarget.textContent = this.count('questionsAdded', added);
+        }
     }
 
     // Said on the header, so a folded month does not hide what is ticked in it

@@ -113,7 +113,8 @@ const comparator = (sort) => {
             return a.name < b.name ? -1 : 1;
         }
 
-        return sort === 'oldest' ? b.position - a.position : a.position - b.position;
+        // The page's own order from its other end: "Oldest" where the newest stand first, "Latest" where the oldest do
+        return ['oldest', 'latest'].includes(sort) ? b.position - a.position : a.position - b.position;
     };
 };
 

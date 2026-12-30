@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Events\NotificationCreated;
+use SpeedPuzzling\Web\Message\PushCatalogueDecisions;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
@@ -18,6 +19,8 @@ use SpeedPuzzling\Web\Value\PushCategory;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
@@ -44,6 +47,7 @@ readonly final class PushOnNotificationCreated
         private RateLimiterFactoryInterface $pushQaPerQuestionLimiter,
         private RateLimiterFactoryInterface $pushQaPerPlayerLimiter,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -57,6 +61,16 @@ readonly final class PushOnNotificationCreated
         }
 
         $notificationIds = array_map(static fn (UuidInterface $id): string => $id->toString(), $event->notificationIds());
+
+        // A moderator goes through many suggestions in a row: their push waits until it is quiet, one for all of them
+        if ($event->type->isCatalogueDecision()) {
+            $this->messageBus->dispatch(
+                new PushCatalogueDecisions($playerId, max($notificationIds)),
+                [new DelayStamp(PushCatalogueDecisions::DELAY_SECONDS * 1000)],
+            );
+
+            return;
+        }
 
         // Everything of one job is written in one transaction. Rows pushed already = a worker died after that and before it said
         // so, and the job came again: nobody gets the same twenty twice (nor the next twenty)

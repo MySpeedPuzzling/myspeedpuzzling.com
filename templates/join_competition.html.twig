@@ -21,8 +21,10 @@
 
     <div class="rr-page pb-4">
         {{ include('_page_head.html.twig', {title: page_title}, with_context: false) }}
-        {% if missing|default([]) is not empty and not is_self_joined %}
-            {{ include('_registration_mistakes.html.twig', {errors: missing, fields: {phone: 'registration-phone', privacy: 'registration-privacy-read'}}, with_context: false) }}
+        {% if missing.form is defined and not is_self_joined %}
+            <div role="alert" tabindex="-1" autofocus data-registration-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: missing.form|trans}, with_context = false) }}</div>
+        {% elseif missing|default([]) is not empty and not is_self_joined %}
+            {{ include('_registration_mistakes.html.twig', {errors: missing, fields: {phone: 'registration-phone'}|merge(own_questions ? own_questions.anchors : {})|merge({privacy: 'registration-privacy-read'}), labels: registration_question_labels(own_questions)}, with_context: false) }}
         {% endif %}
 
         <div class="card"><div class="card-body p-4">

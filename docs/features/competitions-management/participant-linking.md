@@ -24,7 +24,7 @@ Independent design review 2026-11-17 (2 blockers, 7 should-fix, cuts). The orche
 
 | # | Amendment | Affects |
 |---|---|---|
-| R1 | **Approving a claim / dispute releases the claimant's other rows first.** Approve = one atomic group: `CompetitionSelfJoin::releaseOtherParticipants()` rules (own self-joined row soft-deleted unless it holds official data, organiser's row only unlinked; `releases_own_registration` honoured) then link. Never refused with `player_linked_elsewhere` because the claimant tapped "I'm going" before (`SheetPlanRun.php:500-503, :762`). Test: claimant who already has their own row. | §5.3, L2 |
+| R1 | **Approving a claim / dispute releases the claimant's other rows first.** Approve = one atomic group: `CompetitionSelfJoin::releaseOtherParticipants()` rules (own self-joined row soft-deleted unless it holds official data or a time that waits for the judge, organiser's row only unlinked; `releases_own_registration` honoured) then link. Never refused with `player_linked_elsewhere` because the claimant tapped "I'm going" before (`SheetPlanRun.php:500-503, :762`). Test: claimant who already has their own row. | §5.3, L2 |
 | R2 | **Suggestions never pre-tick a name-based candidate.** Tier 1 "Joined by themselves" is a name match too (profile names are free text), so nothing is pre-ticked except tier 2 "Linked at another date" with a unique candidate and a matching country. The dialog shows #code, country and the date the person joined. | D9, §7.2, L5 |
 | R3 | **Late links that are proof may propose.** `TimeProposalOwnership` refuses a link made after the round's first stopwatch start only when `connected_via` is `claim` or NULL (old rows); `claim_link`, `claim_approved`, `organiser`, `import`, `online_link`, `self_join` made during the event may propose ("connect even during it"). | §10.1, L2 |
 | R4 | **Claim tokens never reach logs/Sentry**: `/claim/<token>` and `/<locale>/claim/<token>` added to `OnlineTokenRedactor` (+ its Sentry scrubber, `RedactOnlineTokensProcessor`), pinned by a test. | §6.5, L4a |
@@ -725,7 +725,7 @@ No e-mail for these (in-app; the existing notification digest carries them if th
 | Organiser | links someone with a wrong `#code` | any | as above; the preview showed "→ #CODE · Name" before confirming |
 | Two players | claim the same row at once | open | the lock serialises: first linked, second → dispute request |
 | Player | claims while the organiser links another person to the row | approval | organiser's link supersedes the request (§4); claimant notified |
-| Player already linked as another participant | claims a second row | open | switch (today's release rules: own self-joined row soft-deleted unless it holds official data, organiser's row only unlinked) |
+| Player already linked as another participant | claims a second row | open | switch (today's release rules: own self-joined row soft-deleted unless it holds official data or a time that waits for the judge, organiser's row only unlinked) |
 | Player | spams claims | any | one pending request per event; limiter `participant_claim` 10 per 10 min per player; 3 refusals per event ends self-claims |
 | Organiser | sends invitations repeatedly | - | per person ≤ 1 / 24 h, ≤ 3 total; per event ≤ 1,000 / day; suppression list; one-click refusal |
 | Anybody | uses invitations to learn whether an address has an account | - | nothing in the mail, the claim page or the sheet depends on it (D10) |

@@ -22,7 +22,7 @@ readonly final class RegistrationOwnAnswers
     }
 
     /**
-     * `own[<question>][text]`, `[options][]` and `[people][]`. Only the shape is read here, and never more than a question may
+     * `own[<question>][text]`, `[options][]`, `[people][]` and `[unknown]`. Only the shape is read here, and never more than a question may
      * have plus one: too many are refused by RegistrationQuestion::read(), not cut off silently.
      */
     public static function fromRequest(Request $request, string $field = self::FIELD): self
@@ -39,6 +39,7 @@ readonly final class RegistrationOwnAnswers
                 is_string($text) ? $text : '',
                 self::texts($sent['options'] ?? [], RegistrationQuestion::MAX_OPTIONS_KEPT),
                 self::texts($sent['people'] ?? [], RegistrationQuestion::MAX_PEOPLE),
+                ($sent['unknown'] ?? null) === '1',
             );
         }
 
@@ -59,6 +60,7 @@ readonly final class RegistrationOwnAnswers
                     is_string($text) ? $text : '',
                     array_values(array_filter((array) ($answer['options'] ?? []), is_string(...))),
                     array_values(array_filter((array) ($answer['people'] ?? []), is_string(...))),
+                    ($answer['unknown'] ?? null) === true,
                 );
             }
         }
@@ -67,16 +69,29 @@ readonly final class RegistrationOwnAnswers
     }
 
     /**
-     * @return null|array<string, array{text: string, options: list<string>, people: list<string>}> null = nothing to keep
+     * @return null|array<string, array{text: string, options: list<string>, people: list<string>, unknown?: true}> null = nothing to keep
      */
     public function toStored(): null|array
     {
         $given = array_filter($this->byQuestion, static fn (RegistrationOwnAnswer $answer): bool => $answer->isEmpty() === false);
 
         return $given === [] ? null : array_map(
-            static fn (RegistrationOwnAnswer $answer): array => ['text' => $answer->text, 'options' => $answer->optionIds, 'people' => $answer->people],
+            static fn (RegistrationOwnAnswer $answer): array => ['text' => $answer->text, 'options' => $answer->optionIds, 'people' => $answer->people] + ($answer->isNotKnownYet ? ['unknown' => true] : []),
             $given,
         );
+    }
+
+    /**
+     * As much of each as a question may take: for what is kept unchecked (the form of a robot is, too)
+     */
+    public function cut(): self
+    {
+        return new self(array_map(static fn (RegistrationOwnAnswer $answer): RegistrationOwnAnswer => new RegistrationOwnAnswer(
+            mb_substr($answer->text, 0, RegistrationQuestion::LONG_TEXT_MAX_LENGTH),
+            array_map(static fn (string $id): string => mb_substr($id, 0, 36), $answer->optionIds),
+            array_map(static fn (string $name): string => mb_substr($name, 0, RegistrationQuestion::PERSON_NAME_MAX_LENGTH), $answer->people),
+            $answer->isNotKnownYet,
+        ), $this->byQuestion));
     }
 
     public function to(string $questionId): RegistrationOwnAnswer

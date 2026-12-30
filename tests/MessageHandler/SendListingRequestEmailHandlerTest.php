@@ -14,8 +14,10 @@ use SpeedPuzzling\Web\Repository\ListingRequestRepository;
 use SpeedPuzzling\Web\Services\EmailPreferencesLinkGenerator;
 use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestEmailsUnsubscribeUrl;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\ListingRequestSeeding;
+use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -52,6 +54,7 @@ final class SendListingRequestEmailHandlerTest extends KernelTestCase
             mailer: $this->mailer,
             translator: $container->get(TranslatorInterface::class),
             clock: $container->get(ClockInterface::class),
+            secretPuzzleAccess: $container->get(SecretPuzzleAccess::class),
         );
 
         $listing = $this->seedListing(self::SELLER, $this->seedPuzzle(1000, 'Lighthouse at Dusk'));
@@ -81,6 +84,25 @@ final class SendListingRequestEmailHandlerTest extends KernelTestCase
         self::assertSame([['image' => null, 'name' => 'Swap Me', 'pieces' => 500, 'brand' => null]], $context['offers']);
         self::assertIsString($context['answerUrl']);
         self::assertStringContainsString('/sell-swap-requests/' . $this->requestId, $context['answerUrl']);
+    }
+
+    /**
+     * Sent late: a round hid both puzzles since. The seller's own listing is theirs to read, what the buyer offers is not
+     */
+    public function testAnOfferHiddenMeanwhileIsNotNamed(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle SET hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '3 days', approved = false WHERE name IN ('Lighthouse at Dusk', 'Swap Me')");
+        self::getContainer()->get('doctrine.orm.entity_manager')->clear();
+
+        ($this->handler)(new SendListingRequestEmail($this->requestId));
+
+        $email = $this->mailer->sent[0];
+        self::assertInstanceOf(TemplatedEmail::class, $email);
+        self::assertSame(['Lighthouse at Dusk'], array_column((array) $email->getContext()['listings'], 'name'));
+        self::assertSame([['image' => null, 'name' => 'Secret puzzle', 'pieces' => null, 'brand' => null]], $email->getContext()['offers']);
+        self::getContainer()->get('twig.mime_body_renderer')->render($email);
+        self::assertStringContainsString('Secret puzzle', (string) $email->getHtmlBody());
+        self::assertStringNotContainsString('500 pieces', (string) $email->getHtmlBody());
     }
 
     public function testNothingWhenTheSellerSwitchedTheseEmailsOff(): void

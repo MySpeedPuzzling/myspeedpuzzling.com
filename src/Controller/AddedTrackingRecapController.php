@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Services\AddFormSameBox;
+use SpeedPuzzling\Web\Services\Recap\RecapBarcodeHint;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\RecapProgress;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,6 +30,7 @@ final class AddedTrackingRecapController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ClockInterface $clock,
         readonly private AddFormSameBox $addFormSameBox,
+        readonly private RecapBarcodeHint $recapBarcodeHint,
     ) {
     }
 
@@ -54,13 +56,16 @@ final class AddedTrackingRecapController extends AbstractController
             throw $this->createNotFoundException();
         }
 
+        // The browser that added it (docs/features/multi-box/README.md)
+        $boxAsksForNext = $this->addFormSameBox->asksForNext($request, $trackedPuzzle->puzzleId);
+
         return $this->render('added_tracking_recap.html.twig', [
             'tracked_puzzle' => $trackedPuzzle,
             // `players` are the others of whoever saved the result: a partner who opens the page meets them too
             'saved_by' => $viewer->playerId === $trackedPuzzle->playerId ? null : $this->getPlayerProfile->byId($trackedPuzzle->playerId),
             'viewer_player_id' => $viewer->playerId,
-            // The browser that added it (docs/features/multi-box/README.md)
-            'box_asks_for_next' => $this->addFormSameBox->asksForNext($request, $trackedPuzzle->puzzleId),
+            'box_asks_for_next' => $boxAsksForNext,
+            'barcode_hint' => $this->recapBarcodeHint->forResult($trackedPuzzle, $viewer->playerId, $boxAsksForNext),
             'celebrate' => $trackedPuzzle->trackedAt !== null && RecapProgress::isFresh($trackedPuzzle->trackedAt, $this->clock->now()),
         ]);
     }

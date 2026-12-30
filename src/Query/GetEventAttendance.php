@@ -41,7 +41,8 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
  * always ran.
  *
  * Where people choose their rounds (registration.md "Per round") the rounds and the viewer's places in them are read with
- * statements of their own - one for a visitor, two for somebody registered.
+ * statements of their own - one for a visitor, two for somebody registered. The organiser's own questions of somebody
+ * registered (GetRegistrationQuestions) are two more, at an event that has any.
  *
  * And the viewer's pending link request (participant-linking.md §6.1 "Waiting for the organiser") - in the same statement.
  *
@@ -66,6 +67,7 @@ readonly final class GetEventAttendance
         private GetRegistrationRounds $getRegistrationRounds,
         private GetRoundRegistrations $getRoundRegistrations,
         private GetGuestRegistration $getGuestRegistration,
+        private GetRegistrationQuestions $getRegistrationQuestions,
     ) {
     }
 
@@ -282,6 +284,7 @@ SQL;
         [$onlineColumns, $onlineJoin] = self::mayBeOnline($event)
             ? [self::SQL_ONLINE_LINK_COLUMNS, "\n" . $this->sqlOnlineLinkJoin()]
             : ['', ''];
+        $isOnline = EventIsOnline::sql('this_event', 'event_series');
         $parameters = [
             'competitionId' => $event->id,
             'playerId' => $playerId,
@@ -324,6 +327,12 @@ SELECT
         INNER JOIN competition_series event_series ON event_series.id = this_event.series_id
         WHERE this_event.id = :competitionId
     ) AS series_country_code,
+    (
+        SELECT {$isOnline}
+        FROM competition this_event
+        LEFT JOIN competition_series event_series ON event_series.id = this_event.series_id
+        WHERE this_event.id = :competitionId
+    ) AS is_online,
     mine.id AS player_participant_id,
     mine.registration_status AS player_status,
     mine.source AS player_source,
@@ -355,6 +364,7 @@ SQL;
          *     waitlisted_count: int|string,
          *     has_not_connected_participants: bool,
          *     series_country_code: null|string,
+         *     is_online: bool,
          *     player_participant_id: null|string,
          *     player_status: null|string,
          *     player_source: null|string,
@@ -388,6 +398,10 @@ SQL;
             )
             : RegistrationAvailability::NotPublic;
 
+        $rounds = $event->registrationByRound && $row['player_participant_id'] !== null
+            ? $this->getRoundRegistrations->ofParticipant($event->id, $row['player_participant_id'])
+            : new PersonsRounds();
+
         $registration = new EventRegistration(
             availability: $availability,
             capacity: $event->capacity,
@@ -404,13 +418,18 @@ SQL;
             hasListedNames: $row['has_not_connected_participants'],
             choice: $event->registrationByRound ? new RoundChoice(
                 $this->getRegistrationRounds->ofCompetition($event->id),
-                $row['player_participant_id'] !== null ? $this->getRoundRegistrations->ofParticipant($event->id, $row['player_participant_id']) : new PersonsRounds(),
+                $rounds,
             ) : null,
             // Competition::takesGuestRegistrations()
             withoutAccount: $event->registrationWithoutAccount && ($event->dateTo ?? $event->dateFrom) !== null,
             ownGuestRegistrations: $event->registrationWithoutAccount && $connected === false && $playerId !== null
                 ? $this->getGuestRegistration->ofAccount($event->id, $playerId)
                 : [],
+            ownQuestions: $row['player_participant_id'] !== null
+                ? $this->getRegistrationQuestions->forParticipant($event, $row['player_participant_id'], $rounds)
+                : null,
+            answersCanChange: $event->registrationQuestions->takesChangedAnswers($this->clock->now(), $event->dateFrom, $event->dateTo, $timezone),
+            isPageLinked: RegistrationPageIsLinked::at($event->asksOwnRegistrationQuestions(), $row['is_online']),
         );
 
         return new EventAttendance(

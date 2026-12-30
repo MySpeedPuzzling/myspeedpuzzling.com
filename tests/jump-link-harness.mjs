@@ -25,6 +25,7 @@ const { window } = new JSDOM(`<!DOCTYPE html><body>
     </div>
     <section id="place"></section><section id="other"></section>
     <a id="toFold" href="#words" data-controller="jump-link" data-action="jump-link#jump">x</a>
+    <a id="toTop" href="#top" data-controller="jump-link" data-action="jump-link#jump">x</a>
     <details id="outer"><summary>a</summary><details id="inner"><summary>b</summary><p id="words"></p></details></details></body>`, { url: 'https://example.test/page' });
 
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
@@ -57,5 +58,12 @@ for (const [name, selector, init] of [['own', '#own b'], ['held', '#held'], ['mi
 window.Element.prototype.scrollIntoView = () => {};
 window.document.querySelector('#toFold').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
 facts.folds = [window.document.querySelector('#outer').open, window.document.querySelector('#inner').open, window.location.hash];
+
+// "Back to top": no place has that id, the browser means the top of the page
+let scrolledTo = null;
+window.Element.prototype.scrollIntoView = function () { scrolledTo = this.tagName; };
+const up = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+window.document.querySelector('#toTop').dispatchEvent(up);
+facts.top = [up.defaultPrevented, scrolledTo];
 
 process.stdout.write(JSON.stringify(facts));

@@ -29,6 +29,7 @@
 
                     {{ form_start(form) }}
 
+                    {{ form_errors(form) }}
                     {{ include('sell-swap/_offer_fields.html.twig') }}
 
                     {{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: {href: cancelUrl}, form: form}, with_context: false) }}

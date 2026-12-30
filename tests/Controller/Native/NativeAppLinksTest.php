@@ -50,6 +50,10 @@ final class NativeAppLinksTest extends WebTestCase
         self::assertContains(['/' => '/login-link/check', 'comment' => 'sign_in_link_check'], $components);
         // The Home tab: the App Store's in-app event "Puzzled 2026" links there (AppHomeLinkController)
         self::assertContains(['/' => '/app/home', 'comment' => 'app_home_link'], $components);
+        // "Your registration" of the registration e-mails, in every language
+        foreach (['/moje-registrace', '/en/my-registration', '/es/my-registration', '/ja/my-registration', '/fr/my-registration', '/de/my-registration'] as $path) {
+            self::assertContains(['/' => $path . '/????????-????-????-????-????????????', 'comment' => 'my_registration'], $components);
+        }
         // The other e-mailed links of an account (TestFlight 1191: the confirmation link opened Safari) - the reset
         // token exactly, so /password-reset/sent and the request form stay in the browser
         self::assertContains(['/' => '/verify-email', 'comment' => 'verify_email'], $components);
@@ -219,6 +223,9 @@ final class NativeAppLinksTest extends WebTestCase
 
         self::assertSame('puzzles', $tabOf('/en/puzzle/' . self::SAMPLE_ID));
         self::assertSame('home', $tabOf('/app/home'));
+        self::assertSame('home', $tabOf('/en/my-registration/' . self::SAMPLE_ID));
+        self::assertSame('home', $tabOf('/moje-registrace/' . self::SAMPLE_ID));
+        self::assertNull($tabOf('/en/registration/' . self::SAMPLE_TOKEN), 'The personal link is a secret: the browser');
         self::assertSame('puzzles', $tabOf('/vysledek/' . self::SAMPLE_ID . '?return=/en/hub'));
         self::assertSame('community', $tabOf('/ja/プレイヤー-プロフィール/' . self::SAMPLE_ID));
         self::assertSame('community', $tabOf('/ja/' . rawurlencode('プレイヤー-プロフィール') . '/' . self::SAMPLE_ID));

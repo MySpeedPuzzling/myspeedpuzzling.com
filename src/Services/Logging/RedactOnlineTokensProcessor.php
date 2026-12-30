@@ -14,7 +14,8 @@ use Monolog\Processor\ProcessorInterface;
  * exception's message in "Uncaught PHP Exception …" - and the messages of the exceptions in them (the router's 404 /
  * 405 on a link's path carry the whole URI), rewritten in place: the same exception object, so its class, trace and
  * everything else that reads it stay. A token found in a link's path in the record is redacted wherever else it stands
- * in it too. Other objects are left as they are; Sentry is scrubbed on its own (OnlineTokenSentryScrubber).
+ * in it too. The same texts lose the values of a row the database refused (RefusedRowText). Other objects are left as
+ * they are; Sentry is scrubbed on its own (OnlineTokenSentryScrubber).
  */
 #[AsMonologProcessor]
 final readonly class RedactOnlineTokensProcessor implements ProcessorInterface
@@ -34,7 +35,7 @@ final readonly class RedactOnlineTokensProcessor implements ProcessorInterface
             $this->redactor->redactThrowable($throwable, $known);
         }
 
-        $message = $this->redactor->redact($record->message, $known);
+        $message = $this->redactor->redactReport($record->message, $known);
         $context = $this->redactor->redactValue($record->context, $known);
         $extra = $this->redactor->redactValue($record->extra, $known);
 

@@ -229,11 +229,7 @@ class CompetitionRound implements EntityWithEvents
      */
     public function expectedTeamSize(): null|int
     {
-        return match ($this->category) {
-            RoundCategory::Solo => null,
-            RoundCategory::Duo => 2,
-            RoundCategory::Team => $this->teamSize,
-        };
+        return $this->category->expectedTeamSize($this->teamSize);
     }
 
     /**

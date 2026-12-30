@@ -63,9 +63,10 @@ final class OrganizationPagesQueryBudgetTest extends WebTestCase
 
     /**
      * "Our puzzles" (docs/features/collections/organization-collections.md) rides on the organization's statement and is
-     * filtered in PHP: collections add no statement for a guest, a player outside the team or the team
+     * filtered in PHP: collections add no statement for a guest or a player outside the team. The team pays one more: how many
+     * requests wait, beside the link to "Lending" (GetOrganizationAsks::waitingFor())
      */
-    public function testCollectionsAddNoStatement(): void
+    public function testCollectionsAddNoStatementButTheTeamsNumber(): void
     {
         $browser = self::createClient();
         $viewers = [null, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES];
@@ -84,8 +85,9 @@ final class OrganizationPagesQueryBudgetTest extends WebTestCase
         $connection->executeStatement("UPDATE collection SET visibility = 'private' WHERE id = :id", ['id' => CollectionFixture::COLLECTION_PUBLIC]);
 
         foreach ($viewers as $i => $viewer) {
-            self::assertSame($before[$i], $this->measureAs($browser, $viewer), ($viewer ?? 'guest') . ': collections must not add statements to the page');
-            self::assertCount($viewer === PlayerFixture::PLAYER_WITH_FAVORITES ? 2 : 1, $browser->getCrawler()->filter('[data-org-collection]'));
+            $isTeam = $viewer === PlayerFixture::PLAYER_WITH_FAVORITES;
+            self::assertSame($before[$i] + ($isTeam ? 1 : 0), $this->measureAs($browser, $viewer), ($viewer ?? 'guest') . ': collections must not add statements to the page');
+            self::assertCount($isTeam ? 2 : 1, $browser->getCrawler()->filter('[data-org-collection]'));
         }
     }
 

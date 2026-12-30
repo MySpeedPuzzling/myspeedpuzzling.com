@@ -630,9 +630,15 @@ asks too, with the page's own window - one question everywhere, no texts in the 
   show it on the way back until the page is there again. "Discard" left at once, so the question stood in that picture. Now the
   visit waits until the question is closed (`question_gone.js`, about a third of a second). Not in it: the grey behind the
   iPhone's bars, which clears a moment later, may still be in the picture.
-- **So is the list behind ⋯** (2026-12-29, web only, iPhone app): the page a line opens is asked for two drawn frames after the list
-  is off the page (`visitsWaitUntilDrawn()` in `native_way_out.js`), else the list was seen again for a moment on the way back. It
-  and the wait for "Back is free" are one wait, the later one counts; nothing drawn for a second: the page is opened anyway.
+- **So is the list behind ⋯** (2026-12-29, web only, both apps): the page a line opens is asked for once the list is
+  off the screen (`visitsWaitUntilDrawn()` in `native_way_out.js`), else the list was seen again for a moment on the way
+  back. How the page knows: two frames in a row that came in time, at most 40 ms after the one before (right after the
+  app's start they come late, and two of any length were not enough). On Android that alone still showed the list in 2 of
+  18 tries, so there the browser's own report of the tap is waited for too (Event Timing, it comes once the frame after the
+  tap was shown). In WebKit two frames are a good guess and no promise. The wait ends after 300 ms, on the iPhone after
+  150 (there the list was seen in 1 of 20 tries without any wait, on Android in all 20). It and the wait for "Back is free"
+  are one wait, the later one counts. What stood before the app's own visit
+  (`native_kept_answer.js` on Android) is put back afterwards.
 - A second tap on Me still goes to the menu (above) - no question there.
 - **The host on air** (2026-12-22, web only): the stage page holds Back the same way
   while the host is seen or heard ("You are live." - `on_air_guard.js`, venue-parts.md §3 "As built: the host stays on
@@ -1677,6 +1683,9 @@ handling, not from this change (seen on the iOS simulator only; not investigated
 **The web had the same slide on a forward Turbo visit** - gone since 2026-12-24 (`html:where(:not([aria-busy]))` in
 `app.scss`). Its links to a place on the same page glide without asking for the page again
 (`jump_link_controller.js` `glide`, rendered on the web only: here such a tap stays the shell's).
+**In a form that visit costs what was typed** (2026-12-30: "Go there" at the end of a refused form, a window even closed): such a
+link has `jump-link#jump`, at the end of a form `jump-link#field`; a tap a script takes is no visit. `SamePageLinksInTheAppsTest`
+keeps the list of templates whose links may stay plain, with the reason.
 
 **2. A white screen slid in on a push (shells, new build).** Both shells push the new screen at once and keep it
 blank until the page renders: Hotwire iOS covers the new screen with an empty "screenshot" over the hidden web view,
@@ -2096,7 +2105,7 @@ It wraps the adapter, not `navigator.proposeVisit`, because a redirect on an ord
 - **Not on the iPhone**: Hotwire iOS 1.3.1 carries the text too, but reads it (a cold boot shows it with `loadHTMLString`, and
   `redirected` decides whether a sheet closes), so the same script would break something there.
 - An app version does not matter: the repair is in the page.
-- **The app does it too, from 1.4.1 on**, so it does not hang on a script of the website: `AnswerStaysInPage.kt`
+- **The app does it too, from 1.5.0 on**, so it does not hang on a script of the website: `AnswerStaysInPage.kt`
   puts `assets/js/answer_stays_in_page.js` into Hotwire's own `turbo.js` when Hotwire runs that in a page
   (`MspWebView.evaluateJavascript`), between the adapter and its registration. It changes the adapter's class, so the website's
   wrapper lies around it and takes the text first; alone it gives the page back the same way, without the care for messages.

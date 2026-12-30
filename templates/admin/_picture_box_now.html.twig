@@ -1,5 +1,7 @@
 {# Which box picture the puzzle has now, under the pictures of a review. Expects: request (PuzzleChangeRequestOverview) #}
-{% if request.puzzleHidden %}
+{% if request.puzzleHidden and request.proposesBoxPicture() %}
+    <p class="small mb-0 mt-2" data-role="box-picture-now">This is a picture of the box, and a hidden puzzle cannot have one yet. Leave it until the puzzle is out, or use the picture as the main one.</p>
+{% elseif request.puzzleHidden %}
     <p class="small text-muted mb-0 mt-2" data-role="box-picture-now">A box picture can be added once this puzzle is shown to everybody.</p>
 {% elseif request.puzzleBoxImage %}
     <div class="picture-box-now small text-muted mt-2" data-role="box-picture-now">

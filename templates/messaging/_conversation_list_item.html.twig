@@ -32,11 +32,11 @@
     </div>
 
     <div class="conversation-row-text" id="conversation-text-{{ conversation.conversationId }}">
-        {% if conversation.puzzleName %}
+        {% if conversation.isAboutPuzzle %}
             <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
                 <span class="text-primary flex-shrink-0" style="font-size: 0.7rem;" title="{{ 'marketplace.title'|trans }}">{{ own_icon('offer', 'line', 'bi') }}</span>
                 {# As wide as the name, down to 4rem: on a narrow phone the label then goes under it #}
-                <small class="text-muted text-truncate" style="flex: 1 1 4rem; max-width: max-content;">{{ conversation.puzzleName }}</small>
+                <small class="text-muted text-truncate" style="flex: 1 1 4rem; max-width: max-content;">{{ conversation.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans }}</small>
                 {% if conversation.listingType %}
                     {{ include('_label.html.twig', {kind: conversation.listingType}, with_context = false) }}
                 {% endif %}

@@ -14,8 +14,10 @@ use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\RequestGuestRegistration;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
+use SpeedPuzzling\Web\Query\GetRegistrationQuestions;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
+use SpeedPuzzling\Web\Results\RegistrationQuestionForm;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\Email\EmailDomainMailCheck;
 use SpeedPuzzling\Web\Services\GuestRegistrationChecks;
@@ -24,7 +26,7 @@ use SpeedPuzzling\Web\Services\Turnstile\TurnstileVerifier;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\GuestRegistrationForm;
 use SpeedPuzzling\Web\Value\MistypedEmailDomain;
-use SpeedPuzzling\Web\Value\RegistrationAnswerRefusal;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -54,6 +56,7 @@ final class GuestRegistrationController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly LoggerInterface $logger,
         private readonly TranslatorInterface $translator,
+        private readonly GetRegistrationQuestions $getRegistrationQuestions,
     ) {
     }
 
@@ -144,12 +147,22 @@ final class GuestRegistrationController extends AbstractController
             }
         }
 
+        $ticked = $form->roundIds ?? $registration->choice?->tickedFirst() ?? [];
+
         return self::keptNowhere($this->render('guest_registration/form.html.twig', [
             'competition' => $competition,
             'competition_url' => $competitionUrl,
             'registration' => $registration,
             'choice' => $registration->choice,
-            'ticked' => $form->roundIds ?? $registration->choice?->tickedFirst() ?? [],
+            'ticked' => $ticked,
+            'own_questions' => RegistrationQuestionForm::ofRegistration(
+                $this->getRegistrationQuestions->forSomebodyNew($competition),
+                $form->ownAnswers ?? new RegistrationOwnAnswers(),
+                $errors,
+                $registration->choice?->listedIds() ?? [],
+                $ticked,
+                choosesRounds: $registration->choice !== null,
+            ),
             'values' => $form ?? new GuestRegistrationForm(),
             'errors' => $errors,
             'error_parameters' => [
@@ -240,7 +253,7 @@ final class GuestRegistrationController extends AbstractController
         } catch (RoundRegistrationRefused $refused) {
             return [GuestRegistrationChecks::fieldOf($refused->refusal) => 'round_registration.refusal.' . $refused->refusal->value];
         } catch (RegistrationAnswersMissing $missing) {
-            return RegistrationAnswerRefusal::messages($missing->refusals);
+            return $missing->messages();
         } catch (GuestRegistrationRefused $refused) {
             return ['form' => 'guest_registration.refusal.' . $refused->refusal->value];
         } catch (HandlerFailedException $e) {

@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\ToggleableFailingFilesystemAdapter;
+use SpeedPuzzling\Web\Tests\PuzzlePictureSeeding;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
@@ -504,6 +505,42 @@ final class PuzzleChangeRequestPipelineInternalApiTest extends WebTestCase
         // Only the image pipeline's pictures are archived
         self::assertNull($this->changeRequests()->get($changeRequestId)->originalArchivePath);
         self::assertFalse($this->filesystem()->fileExists(PuzzleOriginalImageArchive::pathFor(self::OTHER_PUZZLE, $original)));
+    }
+
+    public function testAPhotoOfTheBoxIsListedAsOneAndApprovedIntoItsPlace(): void
+    {
+        $id = Uuid::uuid7()->toString();
+        $puzzle = $this->puzzles()->get(self::OTHER_PUZZLE);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new SubmitPuzzleChangeRequest(
+            changeRequestId: Uuid::uuid7()->toString(),
+            puzzleId: self::OTHER_PUZZLE,
+            reporterId: PlayerFixture::PLAYER_REGULAR,
+            proposedName: $puzzle->name,
+            proposedBrand: $puzzle->manufacturer?->id->toString(),
+            proposedPiecesCount: $puzzle->piecesCount,
+            proposedEans: $puzzle->eans(),
+            proposedBrandCodes: $puzzle->brandCodes(),
+            proposedPhoto: null,
+            originalAlternativeNames: $puzzle->alternativeNames(),
+            originalNameLanguage: $puzzle->nameLanguage,
+            proposedBoxPhoto: PuzzlePictureSeeding::photo(),
+            boxChangeRequestId: $id,
+        ));
+        self::assertSame([$id], $this->changeRequestsOf(self::OTHER_PUZZLE));
+        self::assertSame('box', $this->listed('source=player')[$id]['proposedImagePlace']);
+
+        // It is in nobody's way: the pipeline may still propose a better main picture
+        self::assertArrayHasKey('changeRequestId', $this->propose(self::OTHER_PUZZLE));
+
+        // A caller that knows nothing of box pictures: "image"
+        self::callInternalApi($this->browser, 'POST', '/internal-api/puzzle-change-requests/' . $id . '/approve', ['selectedFields' => ['image']]);
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame(self::IMAGES[self::OTHER_PUZZLE], $this->puzzles()->get(self::OTHER_PUZZLE)->image);
+        self::assertCount(1, PuzzlePictureSeeding::rows($this->database(), self::OTHER_PUZZLE));
+
+        $item = $this->listed('source=player&status=approved')[$id];
+        self::assertIsArray($item['decision']);
+        self::assertSame(['keep', 'from_proposal'], [$item['decision']['image'], $item['decision']['boxPicture']]);
     }
 
     /**

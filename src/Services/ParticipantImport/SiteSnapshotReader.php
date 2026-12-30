@@ -9,6 +9,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Query\GetOwnPaidRegistration;
 use SpeedPuzzling\Web\Query\GetRefusedParticipantLinks;
+use SpeedPuzzling\Web\Query\GetTimeProposals;
 use SpeedPuzzling\Web\Query\RoundDivisionsJson;
 use SpeedPuzzling\Web\Results\RoundDivision;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
@@ -146,10 +147,12 @@ SQL,
         }
 
         $entries = [];
+        $timeWaits = GetTimeProposals::sqlWaitsForEntry('cpr');
         $entryRows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT cpr.id, cpr.participant_id, cpr.round_id, cpr.team_id, cpr.division_id,
-    (cpr.result_seconds IS NOT NULL OR cpr.result_pieces_placed IS NOT NULL OR cpr.result_did_not_start OR cpr.qualified_at IS NOT NULL OR cpr.result_puzzles IS NOT NULL) AS own_official_data
+    (cpr.result_seconds IS NOT NULL OR cpr.result_pieces_placed IS NOT NULL OR cpr.result_did_not_start OR cpr.qualified_at IS NOT NULL OR cpr.result_puzzles IS NOT NULL) AS own_official_data,
+    {$timeWaits} AS time_waits
 FROM competition_participant_round cpr
 INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
 WHERE cp.competition_id = :competitionId
@@ -158,13 +161,14 @@ SQL,
             $parameters,
         );
         foreach ($entryRows as $row) {
-            /** @var array{id: string, participant_id: string, round_id: string, team_id: null|string, division_id: null|string, own_official_data: bool} $row */
+            /** @var array{id: string, participant_id: string, round_id: string, team_id: null|string, division_id: null|string, own_official_data: bool, time_waits: bool} $row */
             $entries[] = [
                 'id' => $row['id'],
                 'participantId' => $row['participant_id'],
                 'roundId' => $row['round_id'],
                 'teamId' => $row['team_id'],
                 'ownOfficialData' => $row['own_official_data'] === true,
+                'timeWaits' => $row['time_waits'],
                 'divisionId' => $row['division_id'] !== null ? strtolower($row['division_id']) : null,
             ];
         }

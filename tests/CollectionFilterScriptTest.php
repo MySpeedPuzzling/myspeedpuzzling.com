@@ -57,6 +57,7 @@ final class CollectionFilterScriptTest extends TestCase
 
         self::assertSame([
             'oldest' => ['p5', 'p4', 'p3', 'p2', 'p1'],
+            'latest' => ['p5', 'p4', 'p3', 'p2', 'p1'],
             'name' => ['p2', 'p4', 'p3', 'p1', 'p5'],
             // Equal piece counts by name
             'pieces_asc' => ['p4', 'p2', 'p5', 'p3', 'p1'],
@@ -261,7 +262,7 @@ final class CollectionFilterScriptTest extends TestCase
     public function testTheTickedPuzzlesAndTheFiltersKeepOutOfEachOthersWay(): void
     {
         // Escape closes the open filters first, the next one unticks
-        self::assertSame(['escape' => ['ticked' => 1, 'is-panel-open' => 1, 'show' => 1, 'closed' => 0, 'count' => '4 puzzles']], $this->scenarios(['escape']));
+        self::assertSame(['escape' => ['ticked' => 1, 'is-panel-open' => 1, 'show' => 1, 'closed' => 0, 'count' => '4 puzzles', 'cameBack' => ['3 puzzles', ''], 'undone' => '4 puzzles']], $this->scenarios(['escape']));
     }
 
     public function testThePillsShowWhatTheFieldsHoldAndTheAddressKeepsIt(): void
@@ -312,6 +313,38 @@ final class CollectionFilterScriptTest extends TestCase
         // A filter that cannot change the list is not offered, until it can
         self::assertSame(['Filters00 active', 'Pieces', 'Difficulty', 'On the marketplace'], $facts['nothingLent']);
         self::assertSame(['Filters00 active', 'Pieces', 'Difficulty', 'At home or lent out', 'On the marketplace'], $facts['oneLent']);
+    }
+
+    /** docs/design-system/filters.md "Remember my filters" */
+    public function testTheListOpensWithTheFiltersFromLastTime(): void
+    {
+        $facts = $this->scenarios(['rememberMine'])['rememberMine'];
+        $of = static function (string $moment, string ...$names) use ($facts): array {
+            self::assertIsArray($facts[$moment]);
+
+            return array_map(static fn (string $name): mixed => $facts[$moment][$name] ?? null, $names);
+        };
+
+        // Nothing is kept before the switch is on, and what was typed never is
+        self::assertSame([false, 0, '3 of 5 puzzles'], $of('offAtFirst', 'isOn', 'entries', 'count'));
+        self::assertSame('solved=1&lent=1', $facts['written']);
+
+        // The next visit, and the rows are let in
+        self::assertSame([['p4', 'p5'], '2 of 5 puzzles', ['filter-solved-1', 'filter-lent-1'], true, true, '?solved=1&lent=1', false], $of('next', 'shown', 'count', 'pills', 'note', 'isOn', 'address', 'waits'));
+        self::assertSame(['note' => false, 'kept' => 'solved=1'], $facts['touched'], 'Changed = not from last time any more');
+        self::assertSame(['', true, '5', false], $of('cleared', 'kept', 'isOn', 'count', 'note'));
+        self::assertSame([['p1', 'p2', 'p3', 'p4', 'p5'], [], true, false], $of('afterClear', 'shown', 'pills', 'isOn', 'note'));
+
+        // They hide everything: that is said instead of the line
+        self::assertSame(['Hidden by two, they are on', false, '0 of 5 puzzles'], $of('allHidden', 'nothing', 'note', 'count'));
+        self::assertSame('Two and typed', $facts['allHiddenAndTyped']);
+
+        // Nothing here has them any more
+        self::assertSame([['p1', 'p2', 'p3', 'p4', 'p5'], [], false, ''], $of('gone', 'shown', 'pills', 'note', 'address'));
+        self::assertSame([['p2', 'p3', 'p5'], false, '?solved=0'], $of('byLink', 'shown', 'note', 'address'), 'A link with a filter wins');
+        self::assertSame('?pieces=1000', $facts['afterRedirect']);
+        self::assertSame([0], $of('off', 'entries'));
+        self::assertSame(['shown' => ['p1', 'p2', 'p3', 'p4', 'p5'], 'address' => '', 'count' => '5'], $facts['somebodyElses']);
     }
 
     public function testAListThatIsNoFlexRowMovesTheCardsAtOnce(): void
@@ -434,6 +467,26 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['Top shelf' => 'lake', 'Nová' => 'cats', 'trefl shelf' => 'lake', 'cellar' => '', 'laketop' => ''], $facts['before']);
         // A saved comment is found at once - on a row that says none to this person it does not begin to be
         self::assertSame(['shelf' => '', 'cellar' => 'lake'], $facts['after']);
+    }
+
+    /** On a phone the sentence lay under the keyboard. The keyboard has no say: nothing moves when it comes or goes */
+    public function testWhatIsAboutTheRowsStepsBackWhileASearchFindsNothing(): void
+    {
+        ['aboveRows' => $facts] = $this->scenarios(['aboveRows']);
+
+        self::assertSame([
+            'la: 2 found, there',
+            'lag: 1 found, there',
+            'lagx: 0 found, back',
+            'lagxy: 0 found, back',
+            'lag: 1 found, there',
+            'x: 0 found, back',
+            ': 3 found, there',
+        ], $facts['typed']);
+        self::assertSame(': 0 found, there', $facts['byFilter'], 'Filters alone: no keyboard is open');
+        self::assertSame('la: 0 found, back', $facts['both']);
+        self::assertSame(['d-flex d-none', 'd-flex', 'd-flex d-none', 'd-flex', 'd-flex d-none'], $facts['changes'], 'Letter by letter, never something in between');
+        self::assertTrue($facts['focus']);
     }
 
     /**

@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedGuestCache;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\FeedCardKind;
 use SpeedPuzzling\Web\Value\FeedChip;
 use SpeedPuzzling\Web\Value\FeedEventKind;
@@ -53,6 +54,7 @@ readonly final class GetHomeFeedRows
         private PrivateProfileAccess $privateProfileAccess,
         private ResultPhotosVisibility $resultPhotosVisibility,
         private HomeFeedGuestCache $guestCache,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
@@ -260,7 +262,7 @@ SQL;
         $own = $following->viewerId !== null && Uuid::isValid($following->viewerId)
             ? 'fe.actor_id <> CAST(:viewerId AS UUID)'
             : 'true';
-        $onWishlist = WishedPuzzle::condition('CAST(:viewerId AS UUID)', 'ssli.puzzle_id');
+        $onWishlist = WishedPuzzle::inOffer('CAST(:viewerId AS UUID)', 'ssli.id', $this->secretPuzzlesOnLists->sqlFoundBy('offered'));
         // Cut the scan before the joins: only listings and rows of followed people can count (GIN on participant_ids,
         // the (kind, occurred_at) index) - not every row since the mark through every join and subquery
         $candidates = "(fe.kind = 'listing' OR " . self::participantsOverlap(self::uuids($following->followedIds)) . ')';
@@ -355,12 +357,13 @@ SQL;
         $listingVisible = "fe.kind = 'listing' AND ssli.published_on_marketplace = true AND ssli.reserved = false AND {$notSecret}"
             . ($viewerId !== null ? ' AND ssli.player_id <> CAST(:viewerId AS UUID)' : '')
             . " AND {$this->privateProfileAccess->sqlIsPublic('actor')} AND actor.marketplace_banned = false"
+            . $this->secretPuzzlesOnLists->sqlOfferForAnybody('ssli')
             . $this->hiddenPlayers->sqlExclude('ssli.player_id');
 
         $roundVisible = "fe.kind = 'round_results' AND cr.results_published_at IS NOT NULL AND {$competitionVisible}";
 
         $onWishlist = $viewerId !== null
-            ? WishedPuzzle::condition('CAST(:viewerId AS UUID)', 'ssli.puzzle_id')
+            ? WishedPuzzle::inOffer('CAST(:viewerId AS UUID)', 'ssli.id', $this->secretPuzzlesOnLists->sqlFoundBy('offered'))
             : 'false';
 
         $pieces = 'true';
@@ -441,7 +444,7 @@ SQL;
         $viewerId = self::uuidOrNull($query->viewerId);
         $photoShown = $this->photoShownSql($viewerId);
         $onWishlist = $viewerId !== null
-            ? WishedPuzzle::condition('CAST(:viewerId AS UUID)', 'ssli.puzzle_id')
+            ? WishedPuzzle::inOffer('CAST(:viewerId AS UUID)', 'ssli.id', $this->secretPuzzlesOnLists->sqlFoundBy('offered'))
             : 'false';
         $memberPrivate = $this->privateProfileAccess->sqlIsPrivate('member');
         $competitionVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;

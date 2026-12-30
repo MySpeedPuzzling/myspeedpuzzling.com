@@ -96,6 +96,7 @@ readonly final class WaitingSuggestionWords
     {
         return match ($value->field) {
             PuzzleProposalField::Image => [$this->translator->trans('puzzle_report.waiting.new_photo')],
+            PuzzleProposalField::BoxImage => [$this->translator->trans('puzzle_report.waiting.box_photo')],
             PuzzleProposalField::EanAbsent => [$this->translator->trans('puzzle_report.waiting.ean_absent')],
             PuzzleProposalField::Name => [$this->translator->trans('puzzle_report.waiting.main_title', ['%value%' => $this->shown($value->added[0] ?? '')])],
             PuzzleProposalField::NameLanguage => [$this->translator->trans('puzzle_report.waiting.main_title_language', ['%value%' => $this->language($value->added[0] ?? '')])],

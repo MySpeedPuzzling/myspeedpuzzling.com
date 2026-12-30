@@ -130,6 +130,8 @@ final class CompetitionToolkitController extends AbstractController
             }
         }
 
+        $displays = $this->getCompetitionDisplays->ofCompetition($competitionId);
+
         // A refused form answers 422 (render() sets it when handed the form itself)
         $response = $this->render('competition_toolkit/hub.html.twig', [
             'competition' => $competition,
@@ -141,7 +143,8 @@ final class CompetitionToolkitController extends AbstractController
             // "Print tags": the kind the saved QR mode prints first (CompetitionTagPrintKind::defaultFor())
             'print_tags_kind' => $competitorPageSettings !== null ? self::printTagsKind($competitorPageSettings, $rounds) : null,
             // Displays & overlays: the card's own forms post to their controllers and come back here
-            'displays' => $this->getCompetitionDisplays->ofCompetition($competitionId),
+            'displays' => $displays,
+            'other_displays' => $this->competitionDisplaysPage->displaysOfOtherEvents($competitionId, count($displays)),
             'add_display_form' => $this->competitionDisplaysPage->addForm($request, $competitionId, $request->getRequestUri())->createView(),
             'displays_return' => $request->getRequestUri(),
             // Standings & bracket: the list, managed on competition_standings_manage

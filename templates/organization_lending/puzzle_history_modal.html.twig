@@ -1,0 +1,11 @@
+{# "Lent 5 times" of a card, as a window (OrganizationPuzzleHistoryController). Variables: organization, puzzle (PuzzleOverview), history #}
+<turbo-frame id="modal-frame">
+    <div class="modal-header">
+        <h5 class="modal-title">{{ 'organization_lending.history.times'|trans({'%count%': history.total}) }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+    </div>
+    <div class="modal-body">
+        <p class="fw-semibold mb-2">{{ puzzle.puzzleName }}</p>
+        {{ include('organization_lending/_puzzle_history.html.twig', {history: history}, with_context = false) }}
+    </div>
+</turbo-frame>

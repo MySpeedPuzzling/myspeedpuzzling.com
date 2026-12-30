@@ -123,16 +123,16 @@ def test_runner_reports_a_stop_and_a_deadline_and_restores_signal_handlers(api, 
     assert r2.run() == EXIT_DEADLINE
 
 
-def test_a_run_ended_early_runs_no_derive(monkeypatch, tmp_path, api):
+def test_a_stopped_run_runs_no_derive(monkeypatch, tmp_path, api):
     monkeypatch.setenv("PUZZLE_VISION_HOME", str(tmp_path))
     args = cli.parser().parse_args(["run", "--profile", "m3-max", "--daily"])
     ctx = cli.Context(args)
     ctx._api = api
     called = []
-    monkeypatch.setattr("puzzle_vision.runner.Runner.run", lambda self: EXIT_DEADLINE)
+    monkeypatch.setattr("puzzle_vision.runner.Runner.run", lambda self: EXIT_STOPPED)
     monkeypatch.setattr(cli, "cmd_derive", lambda *a: called.append("derive"))
     monkeypatch.setattr(cli, "cmd_propose_crops", lambda *a: called.append("crops"))
-    assert cli.cmd_run(args, ctx) == EXIT_DEADLINE and called == []
+    assert cli.cmd_run(args, ctx) == EXIT_STOPPED and called == []
     assert not cli.pid_file(ctx).exists()
 
 

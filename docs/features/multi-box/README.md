@@ -334,7 +334,8 @@ Three steps: the write side, the moderators' list and form with the bell, the pl
 
 ## Offering a whole box
 
-Built in steps; nothing offers a box yet. This is the first one, the tables (2026-12-29).
+Built in steps; nobody can offer a box yet. Here so far: the tables, whoever reads offers and whoever writes them (all 2026-12-29).
+Missing: the look of such an offer, and the window that makes one.
 
 - **One offer, one price, one sale.** An offer of a box is one row of `sell_swap_list_item` with the box's name (`box_name`, set =
   an offer of a box) and the number on the box (`box_puzzles_count`, may be more than we know). `puzzle_id` stays and is the box's
@@ -355,6 +356,65 @@ Built in steps; nothing offers a box yet. This is the first one, the tables (202
 - `IsPuzzleInUse` and `PuzzleMergeForeignKeyCoverageTest` know both tables. A deleted account takes its offers along, the sales
   stay with all their puzzles.
 - Tests: `BoxOffersInPuzzleMergeTest`, `BoxOfferTablesTest` (seeding: `BoxOfferSeeding`).
+
+### Who reads offers
+
+- **"The offers of this puzzle" is `Value\OfferedPuzzle`**: `pairs()` = one row per offer and puzzle in it, `salePairs()` for sales. A box
+  is found by each of its puzzles and counted once. The first puzzle never stands among the others too, or the offer counts twice;
+  the database cannot guard that, whoever writes an offer does.
+- **A filter of the marketplace is passed by one puzzle alone**: brand, pieces, difficulty, artist, words, "this puzzle" and "On my
+  wishlist" together. The brand of one and the pieces of another would find a box with no such puzzle in it. 500 pieces finds
+  a box with one 500 among 1000s.
+- **Order**: by name = the box's name; easiest first = its easiest puzzle, hardest first = its hardest; by words = its best match.
+- **The box's name** finds the offer through its puzzles (`PuzzleTextSearch::boxTest()`), so no column was needed. Two gaps we
+  accept: a box renamed or undone later, and one with fewer than two public puzzles, are found by their puzzles only. On the
+  seller's own list the copied name is searched too.
+- **Offered alone and in a box**: "your offer of this puzzle" is the single one.
+- **Prices for Google leave boxes out** (`marketplaceOffersByPuzzleId()`): the price of a box is not the price of one puzzle.
+- **One hidden puzzle hides the whole offer** (`hide_until`), whichever place it has: the offer is its seller's alone, in every number
+  too, and nobody can write about it (`SecretPuzzlesOnLists`, `GetSellSwapListItems::isItsSellersAlone()`).
+- **A puzzle whose picture alone is hidden** counts as one we do not know: the offer stays, but no filter, word, wish or order
+  finds it by that puzzle and its photos are not shown - for the seller neither, or the marketplace would tell them. An offer of
+  that one puzzle stays as it was.
+- Accepted: "Popular now" on `/puzzle` keeps its numbers for two hours, so an offer can count there that long after another puzzle
+  of its box became secret - the count was made before that and names nothing.
+- Opening a new chat about somebody else's offer costs one statement more: only the database knows all the puzzles of the box.
+- Guards: `OfferReadersAreClassifiedTest` (every statement over offers and sales, and PHP that asks the first puzzle alone),
+  `BoxOffersAreFoundTest`, `SecretPuzzleInBoxOfferTest` - **a new reader goes into the last two**.
+
+### Who writes offers
+
+- **`OfferBox` puts a box on the list as one offer.** Nothing sends the message yet; whoever does asks for the membership first, like
+  the form for one puzzle. The offer holds what the box's page shows (`GetPuzzleBoxes::byId()`): never "all of them as one picture".
+  Three known puzzles of four are an offer of a "box of 4".
+- **A secret puzzle, or one with a secret picture, is exactly like one we do not know yet.** Nothing but the box's page is looked
+  at, so the offer, the refusals and the number of statements are the same - for organisers, moderators and admins too. A refusal
+  would tell the seller that a puzzle nobody may know of is in the box. An offer the seller has of that puzzle alone stays.
+- **A box replaces the offers of its single puzzles.** They go like with "Remove" (`OffersLeaveList`): requests close, who asked is
+  told, the chats stay. Refused before anything changes: a puzzle in a reserved offer (`PuzzleIsReserved` - it is promised to
+  somebody) or in another box (`PuzzleIsOfferedInBox`). Both name the puzzle and the offer.
+- **Adding one puzzle of an offered box is refused** (`PuzzleIsOfferedInBox`). Adding a puzzle that is on the list already changes that
+  offer: over a box it would write the price of one puzzle.
+- **One writer of a seller's offers at a time: `SellerOffersLock`.** The database does not see a puzzle in two boxes, or alone and in a
+  box, so every handler that adds, changes or takes off offers takes the lock first and looks afterwards. Always in this order:
+  the seller, the puzzles, the offers. The key is the owner of the offers, whoever acts. Two things follow:
+  - **An offer the controller loaded may be gone or reserved after the wait**: read it with `getAsStoredNow()`. Two taps on "Sold" made two
+    sales before.
+  - **A merge and its revert lock the sellers before the puzzles.** They locked the puzzles alone; with a seller who holds their lock
+    and waits for a puzzle, both would wait for each other. A seller who comes in between the two locks is not waited for: the
+    moderator is told that something changed and tries again. A new offer holds its puzzles (`holdPuzzles()`) before it looks at the
+    others, so a merge is over by then or begins after it.
+  - Without the lock: publishing photos (it copies files meanwhile, a merge would wait for the object storage; the offer itself does
+    not change), and a deleted account freeing what was reserved for it at other sellers (one statement, no offer comes or goes).
+- **Every puzzle of a box leads to its offer**: "Remove" at a puzzle and the actions on ticked puzzles. "The offer of this puzzle" is
+  the same as in the lists (alone, else the oldest box). Ticked puzzles of one box are one offer, done and counted once; "left
+  out" counts puzzles that are in no offer (`OffersOfPuzzles`).
+- **Sold: one sale, one price, one rating each.** At home every puzzle leaves by itself, by the rules for one puzzle, with a "Previously
+  owned" entry each, all on the one sale. The dialog's answer (`SaleAtHome`) is still about the first puzzle.
+- **Photos** come from the copies of all its puzzles (`PuzzlesOfListingPhotos`), at most as many as for one puzzle. A puzzle whose
+  picture became secret offers none; what was shown before stays on the offer until the reveal.
+- Guards: `OfferWritersTakeTheLockTest` (**a new writer takes the lock or says there why not**), `SellerOffersLockTest`,
+  `OfferBoxHandlerTest`, `BoxOfferActionsTest`.
 
 ## Checked after the release (2026-12-23)
 

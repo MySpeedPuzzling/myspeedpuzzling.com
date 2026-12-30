@@ -21,6 +21,10 @@ export default class extends Controller {
     imageElement = null;
     // A photo handed in by `image-editor:edit` (the add form's photo row): the edited photo goes back to its callback
     onApply = null;
+    // All editors of a page share one window: only the one that opened it answers its buttons
+    opened = false;
+    // One photo per opened window: a second tap on "Apply" - before the picture is made, or while the window fades - does nothing
+    applying = false;
 
     connect() {
         this.createModal();
@@ -157,11 +161,14 @@ export default class extends Controller {
     bindModalEvents() {
         // Init cropper after modal is fully shown (fixes viewport size issue)
         this.modalElement.addEventListener('shown.bs.modal', () => {
-            this.initCropper();
+            if (this.opened) {
+                this.initCropper();
+            }
         });
 
         // Destroy cropper when modal is hidden
         this.modalElement.addEventListener('hidden.bs.modal', () => {
+            this.opened = false;
             this.destroyCropper();
         });
 
@@ -181,6 +188,7 @@ export default class extends Controller {
 
     initCropper() {
         this.destroyCropper();
+        this.applying = false;
 
         this.cropper = new this.CropperClass(this.imageElement, {
             viewMode: 0,
@@ -248,22 +256,43 @@ export default class extends Controller {
     }
 
     apply() {
-        if (!this.cropper) {
+        const cropper = this.cropper;
+
+        if (!cropper || this.applying) {
             return;
         }
 
-        const canvas = this.cropper.getCroppedCanvas({
+        const canvas = cropper.getCroppedCanvas({
             maxWidth: 2048,
             maxHeight: 2048,
             imageSmoothingEnabled: true,
             imageSmoothingQuality: 'high',
         });
 
+        // The photo is still being loaded into the window
+        if (!canvas) {
+            return;
+        }
+
+        this.applying = true;
+
         const original = this.originalFile;
         const input = this.currentFileInput;
         const onApply = this.onApply;
 
         canvas.toBlob(async (blob) => {
+            // Closed meanwhile: the photo stays as it was
+            if (this.cropper !== cropper) {
+                return;
+            }
+
+            // A picture too large for the browser: the window stays open, "Apply" can be tapped again
+            if (blob === null) {
+                this.applying = false;
+
+                return;
+            }
+
             const fileName = (original.name || 'photo.jpg').replace(/\.[^.]+$/, '.jpg');
             const file = new File([blob], fileName, {
                 type: 'image/jpeg',
@@ -274,25 +303,26 @@ export default class extends Controller {
             // that one, since the canvas drops it (docs/features/upload-image-metadata.md). Never fails
             rememberPhotoMetadata(file, await photoMetadataFor(original));
 
-            if (onApply) {
-                this.onApply = null;
-                onApply(file);
-                this.hideModal();
-
+            if (this.cropper !== cropper) {
                 return;
             }
 
-            const dataTransfer = new DataTransfer();
-            dataTransfer.items.add(file);
-            input.files = dataTransfer.files;
+            if (onApply) {
+                onApply(file);
+            } else {
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                input.files = dataTransfer.files;
 
-            input.dispatchEvent(new Event('change', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
 
             this.hideModal();
         }, 'image/jpeg', 0.92);
     }
 
     showModal() {
+        this.opened = true;
         this.modalInstance = Modal.getOrCreateInstance(this.modalElement);
         this.modalInstance.show();
     }

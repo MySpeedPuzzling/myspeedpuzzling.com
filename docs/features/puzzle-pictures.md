@@ -8,7 +8,11 @@ its **box**, because the box tells two editions apart: brand, number, pieces. Th
 | 1 | The table, moderators add / replace / remove the box picture, "Use as the box picture" on the history, the puzzle page shows it | built 2026-12-29 |
 | 2a | The four answers: moderators keep both pictures when a suggestion brings the other kind, "Put both pictures back" | built 2026-12-29 |
 | 2b | A merge keeps another main picture as the box picture | built 2026-12-29 |
-| 3 | Players send a photo of the box with a new puzzle or a suggestion, "This picture is wrong" | open |
+| 3a | Players send a picture of the box with "Suggest a change" | built 2026-12-29 |
+| 3b | "This picture is wrong" under the box picture of today | open |
+| 3c | The puzzle card's large picture swipes to the box | open |
+
+"Add a puzzle" asks for no picture of the box: its form stays as short as it is.
 
 ## What there is (step 1)
 
@@ -21,10 +25,15 @@ its **box**, because the box tells two editions apart: brand, number, pieces. Th
 
 ### Where it shows
 
-Only on the puzzle's page: small, on the corner of the main picture, with the word "Box". A tap opens it in the same viewer.
+On the puzzle's page: small, on the corner of the main picture, with the word "Box". A tap opens it in the same viewer.
 It is a CSS background: the page keeps one `<img>` of the puzzle, the one search engines take, and `og:image` and the
 structured data name the main picture. It costs no statement (`GetPuzzleSummary` reads it with
-`GetPuzzlePictures::sqlBoxPicture()`). Lists, the puzzle card, event pages, rounds, displays, overlays and the API do not
+`GetPuzzlePictures::sqlBoxPicture()`).
+
+On the puzzle's card only in the large picture, as the second one; the card itself shows the main one (`GetPuzzleCard`, the same
+column). The box of several puzzles below costs the card one statement, asked only with a main picture and no box picture of its own.
+
+Lists, event pages, rounds, displays, overlays and the API do not
 have it.
 
 **A puzzle sold with others in one box** ([multi-box](multi-box/README.md)) shows the picture of that box while it has no box
@@ -82,12 +91,63 @@ A suggested picture is answered on its card in "Picture proposals" and on the re
 - **The decision log keeps the old words** for the main picture (`details.image` = `proposed` / `keep` / `upload`): the image
   pipeline measures itself by them and stops at one it does not know. A crop taken as the box picture is therefore `keep`,
   and `details.boxPicture` (`from_main` / `from_proposal`) says the rest.
-- The internal API's approval always means answer 1.
+- The internal API's approval gives no answer: a picture goes where it was suggested for, 1 or 3 ("What players do").
 
 **"Put both pictures back"** stands under a history line that changed both pictures at once, as long as the puzzle still has
 the two it left (`PuzzleHistoryEntry::leftBothPictures()`, `PutBothPicturesBack`): the same two pictures again, or no box
 picture where there was none. It writes one new line, which has the button too. The box picture stays its uploader's: the line that replaced it keeps
 their id (`details.before.boxImageAddedById`), "Use as the box picture" reads it too.
+
+### What players do
+
+"Suggest a change" has a second field, **"Picture of the box"**, under "Picture of the puzzle"
+(`ProposePuzzleChangesFormData::$boxPhoto`). It shows the box picture of today, says when that one belongs to a box with
+several puzzles (it is never changed from here: a new one is this puzzle's own), or asks for one. The tips for a good photo
+stand at the first field only, they say "not the entire box". The words "Picture of the puzzle" replaced "New Photo", so that
+the two fields say what each is for.
+
+- **Which picture is meant is a column**, `puzzle_change_request.proposed_image_place` (`ProposedPicturePlace`): `box`, else
+  the main one, as in every row from before.
+- **One suggestion holds one picture.** The picture of the box is always a suggestion of its own, also when it is sent
+  together with other changes: the form says so once a photo is chosen and "Your 2 suggestions wait for review" after it. So both
+  pictures at once are **two cards** for the moderator, each with its four answers, two answers in the bell, two lines "waits
+  for review" - each under its field, each taken back alone - and two of the five waiting places.
+- **Room for one only**: nothing is half sent. The form comes back (422) with the reason at the field, everything typed and
+  both photos kept. Sent without the picture of the box, the rest goes.
+- **While the puzzle or its picture is hidden** there is no field and no hint that there could be one, and the server refuses
+  the photo (`PuzzleIsStillSecret`), also from an admin (`BoxPictureToSuggest`, `PuzzleBoxPicture::assertPuzzleShown()`).
+
+**The moderator** reads the label "Player's suggestion" at the answer the player meant (1 or 3; never on a crop of the image
+pipeline). Order and keys stay, nothing is chosen on a card by itself. The request's own page starts with that answer.
+
+- **No main picture yet**: the photo of the box becomes the main one, as everywhere, and the label stands at 1.
+- **Hidden since it was sent**: it cannot go where it belongs, and "Keep as it is" would throw a good photo away. So it is in no
+  list and no count (the team's "Not sure" included), for admins too, until the puzzle is shown, and is back then by itself
+  (`GetPuzzleChangeRequests::sqlDecidableNow()`). Its own page says so, offers 1 and 4 without the label and starts with 4.
+- **The internal API** never puts a photo of the box in the main picture's place: `selectedFields` `image`, which is all an
+  older caller knows, and `boxImage` both put it in the box's place. A hidden puzzle answers 409, `boxImage` alone on a
+  suggestion of a main picture 422; both together, as a caller selecting every field sends them, are fine.
+- The player reads the usual "approved": the picture went where they sent it.
+
+**Who reads a suggested picture**, and what a picture of the box means there:
+
+| Place | A picture of the box |
+|---|---|
+| `PuzzleProposalChanges` | the field `boxImage`, never `image`; two photos never count as the same |
+| `GetPendingPuzzleProposals` | waits under its own field; "Box picture" in the moderators' summary; does not lock `image` for the pipeline |
+| `WaitingSuggestionWords` | "a picture of the box" |
+| `GetPuzzleChangeRequests`, picture queue and its count | a card like any other |
+| `OtherProposal` | shown beside the other ones, "as the box picture" when the places differ |
+| `PuzzleChangeRequestOverview` | "Box picture"; another main picture since then does not make it outdated |
+| `PuzzleChangeRequestOutcome` | the line "Box picture", or that it became the main one |
+| `GetPuzzleHistory` | "A picture of the box" |
+| `GetPuzzlesNeedingImprovement` | does not count as a new main picture: the need stays |
+| "Puzzles needing improvement", the row after sending | its badge changes for a main picture only |
+| `GetChangeRequestsForInternalApi` | `proposedImagePlace`, `decision.boxPicture` |
+| `GetAiExportRows` | the changed field is `boxImage`, so the crops' numbers stay clean |
+| Reject, take back | the file is deleted, as for any picture |
+| `GetStoredFileReferences`, `PuzzleChangeRequestRepository`, `PuzzleImageStorage` | the file is one of the request's, whichever picture it is |
+| `tools/puzzle-vision` | reads the pipeline's own requests only, they are always main pictures |
 
 ### Merges
 

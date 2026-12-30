@@ -24,6 +24,8 @@ readonly final class AskToBorrowPuzzles implements SerializedByLock
      *        (docs/features/collections/organization-collections.md O14); organizations and owners count together
      *        against MAX_OWNERS
      * @param array<string, null|string> $organizationNotes organization id => an optional note to its team
+     * @param array<string, string> $collections puzzle id => the club's collection it is asked from (O25); one that the
+     *        club or the asker does not have it in is left out, the ask goes to the club all the same
      */
     public function __construct(
         public string $sendId,
@@ -32,6 +34,7 @@ readonly final class AskToBorrowPuzzles implements SerializedByLock
         public array $notes = [],
         public array $puzzlesByOrganization = [],
         public array $organizationNotes = [],
+        public array $collections = [],
     ) {
     }
 

@@ -44,8 +44,8 @@ The rules: "The One Button Rule", "The Focus Rule". Why: [decisions](decisions/c
   `.btn-icon-until-sm` / `-until-xl`: a circle only below that width, where the word is hidden; `.btn-icon-md-until-xxl`: only between the
   two. Only the stopwatch and ⋯ go without a word, always with an `aria-label`.
 - **A small button to touch** (`.btn-hit` beside `.btn-sm` / `.btn-xs`): 44 px to hit (48 in the Android app) around what is drawn smaller.
-  `.btn-quiet` and `.link-button` have it already. A row of such buttons that can wrap has `.btn-hit-row` around it: its lines stand just
-  far enough apart (9 px, 13 px in the Android app) that no two hit areas overlap.
+  `.btn-quiet`, `.link-button` and "‹ Back to …" (`.btn-back`) have it already. A row of such buttons that can wrap has
+  `.btn-hit-row` around it: its lines stand just far enough apart (9 px, 13 px in the Android app) that no two hit areas overlap.
 - **Two parts in a button's words** (`.btn-facts` around two spans, "Continue to payment · €6.00 / month"): the style draws the dot between
   them, and none when they stand on two lines.
 
@@ -102,4 +102,7 @@ place and colours stay as walked, also in the Android app (`$btn-kept` in `compo
   `:focus-visible` only. It is a real `outline`, so nothing moves and it stays in the high contrast colours of Windows.
 - Never after a tap: a window or list that opens or closes moves the focus by `giveFocus()` (`assets/give_focus.js`), never by a bare
   `focus()`, which Safari takes for the keyboard's. The focus goes there for everybody, a screen reader needs it.
+- Never around what is only read: a line, a notice or a heading that only a script can give the focus to (`tabindex="-1"`), so that a
+  screen reader reads it. One rule takes the browser's own box away there (`$focus-no-control` in `components/_buttons.scss`); a part
+  needs no `outline: 0` of its own. A row that shows where the list goes on draws its ring itself.
 - The organiser pages and those of a live online round follow in March 2027 (`docs/TODO.md`).

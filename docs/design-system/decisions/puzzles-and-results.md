@@ -187,6 +187,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   come after them.
 - **Use something else when:** never redraw a chart along with its page. The charts' look is a question of its own.
 
+### The picture of the box beside the puzzle's picture (`pzbox`, `pzboxs`, `pzboxm`, 29 December, being built)
+
+- **What:** a small picture with the word "Box" on the corner of the main one; two fields in "Suggest a change"; four answers
+  for the moderator, always in the same order and none of them coral, with the small label "Player's suggestion" at the one the
+  player meant ([puzzle-pictures.md](../../features/puzzle-pictures.md)).
+- **The problem:** a puzzle had one picture, so a photo of the box pushed the artwork out, or the other way round.
+- **Why this one:** Jan's picks. The artwork is what people recognise, so it stays the main picture; the box tells two editions
+  apart. "Player's suggestion" is a label and not a badge or a button: it says a fact and must not look like the thing to tap.
+  Nothing is chosen on the card by itself, because a player can be wrong about their own photo.
+- **Two photos are two suggestions**, because each is decided and taken back alone. The form says so before the tap.
+- **Turned down:** an icon for "Box" (the word is clear in every language); showing which answer is expected with a colour;
+  one card for both pictures (sixteen possible answers).
+
 ### A puzzle in a list (`row`, 23 December, live)
 
 - **What:** picture, name, pieces and brand, one line of facts with icons; the tick or heart and the difficulty sit on the
@@ -224,6 +237,34 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   The buttons moved to the window's foot: with the question they lay below the edge of a small phone.
 - **Turned down:** ticks for each puzzle of the box (whoever lends a part lends single puzzles); a loan of the box as a thing
   of its own (each puzzle can be passed on and returned alone).
+
+### An organization's page "Lending" (30 December, the designer's read)
+
+- **What:** names of people are dark plain words. "Open the request" is a small underlined link of its own; in "Answered lately" the whole
+  row opens the request, with an arrow at its end. The button stands under the puzzles on a phone, at the right end of the card from 768 px.
+  A label stands close to the puzzle it is about. Under "Secret puzzle" one quiet line says why: "Secret until a competition reveals it".
+- **The problem:** "For Robin Example" was a red link and led to the request, not to the person. Five red names made the last part, the least
+  important one, the loudest. "Secret puzzle" alone did not tell the team why they cannot see what they answer for.
+- **Turned down:** the name as an underlined link (it still looked like the way to a person); "Lend to …" that only refuses while the
+  puzzle is out.
+
+### What an organization has lent out (30 December)
+
+- **What:** a tab of its page "Lending": one white area with thin lines, on a computer the puzzle, the person and the buttons in three columns. One button a row, "Returned"; the rest is behind ⋯. How long
+  a puzzle is out is said in days, in grey. After "Returned" the row stays, reads "Returned" and has an Undo.
+- **The problem:** the loans of a club stood on the cards of each collection. After a club evening somebody with a pile of boxes had to find
+  every card, and a loan with a note asked a question each time.
+- **Turned down:** a card for each loan like the requests beside it (those are answered one by one, here somebody looks through 50 rows); red for a long loan (the club sets no term, and it would blame somebody); the row going away at once, with an Undo in the floating
+  message (the next return takes the message's place, so the one before could not be taken back any more).
+
+### Who had a puzzle of an organization (30 December)
+
+- **What:** a third tab, "History": the rows of "Lent out" without its button, the latest first. On a card "Lent 5 times" is a quiet
+  underlined line and opens the same list for its puzzle. A day nobody wrote down is said: "3 Dec, return not recorded".
+- **The problem:** a return deletes the loan, so nobody on the team could say who had a box when a piece turned out to be missing.
+- **Turned down:** the table of a player's own lending history (a line for every hand-over, two for one loan; a club asks who had it
+  and from when to when); an end we would have to guess; red for "Lent 5 times" (on every card, louder than what can be done); a bin on
+  each row (removing a name is rare and has no way back: behind ⋯, with a question).
 
 ### A box's names in other languages (28 December, ours)
 

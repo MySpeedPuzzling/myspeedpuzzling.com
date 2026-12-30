@@ -1,7 +1,8 @@
 {#
     "The barcode is missing. Got the box? Scan it": the one thing this puzzle misses most, for signed-in players
     (docs/features/puzzles-needing-improvement.md "Puzzle page hint"). A phone scans the box here, a computer opens "Suggest a
-    change" at the field; a scan or a suggestion takes the line away (its streams).
+    change" at the field; a scan or a suggestion takes the line away (its streams). The page after a saved result asks for the
+    barcode with it too (RecapBarcodeHint).
     Inputs: hint (null|PuzzleImprovementHint - null while a suggestion waits), puzzle_id, puzzle_name
 #}
 {% if hint is not null and not hint.isEmpty() %}

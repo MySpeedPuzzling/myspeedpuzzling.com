@@ -71,6 +71,16 @@ final class ChatLinksTwigExtensionTest extends TestCase
             '<a href="https://example.com/g/abc"' . self::EXTERNAL . '>https://example.com/g/abc</a>',
         ];
         yield 'a scheme alone is no link' => ['https:// nothing', 'https:// nothing'];
+        yield 'not in the middle of a word' => ['xhttps://example.com', 'xhttps://example.com'];
+        yield 'no host' => ['https:///nothing', 'https:///nothing'];
+        yield 'square brackets and an ellipsis' => [
+            '[https://example.com/x]…',
+            '[<a href="https://example.com/x"' . self::EXTERNAL . '>https://example.com/x</a>]…',
+        ];
+        yield 'Japanese puts no spaces around it' => [
+            '詳細（https://example.com/x）はhttps://example.com/y。',
+            '詳細（<a href="https://example.com/x"' . self::EXTERNAL . '>https://example.com/x</a>）は<a href="https://example.com/y"' . self::EXTERNAL . '>https://example.com/y</a>。',
+        ];
     }
 
     #[DataProvider('messages')]
@@ -80,6 +90,38 @@ final class ChatLinksTwigExtensionTest extends TestCase
         $requestStack->push(Request::create('http://localhost:8080/en/messages/1'));
 
         self::assertSame($expected, (new ChatLinksTwigExtension($requestStack))->linkify($message));
+    }
+
+    /** On a form nobody is led away from what they typed - by an address of ours neither */
+    public function testInANewTabEveryAddressIs(): void
+    {
+        $link = static fn (string $url): string => '<a href="' . $url . '" target="_blank" rel="noopener nofollow ugc">' . $url . '</a>';
+
+        self::assertSame(
+            '&lt;b&gt; ' . $link('https://example.com/a?b=1&amp;c=2') . ', ' . $link('https://myspeedpuzzling.com/en/events') . '.',
+            (new ChatLinksTwigExtension(new RequestStack()))->linkify('<b> https://example.com/a?b=1&c=2, https://myspeedpuzzling.com/en/events.', newTab: true),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{null|string, null|string}>
+     */
+    public static function textsWithAddresses(): iterable
+    {
+        yield 'one' => ['We keep a list (https://example.com/a?b=1&c=2).', 'https://example.com/a?b=1&c=2'];
+        yield 'the same twice' => ['https://example.com/a, again: https://example.com/a.', 'https://example.com/a'];
+        yield 'two' => ['https://example.com/a or https://example.com/b', null];
+        yield 'none' => ['We keep a list.', null];
+        yield 'only a scheme' => ['https:// nothing', null];
+        yield 'another scheme' => ['javascript:alert(1)', null];
+        yield 'markup behind it' => ['https://example.com/"onclick="alert(1)', 'https://example.com/'];
+        yield 'no text' => [null, null];
+    }
+
+    #[DataProvider('textsWithAddresses')]
+    public function testTheOnlyAddressOfAText(null|string $text, null|string $url): void
+    {
+        self::assertSame($url, ChatLinksTwigExtension::onlyLink($text));
     }
 
     public function testWithoutARequestOnlyOurDomainIsInternal(): void

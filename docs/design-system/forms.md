@@ -122,6 +122,11 @@ names the forms without big marks, so a new one is a decision.
 | `form` or `wrong` | after a refused form: "2 things are missing. Go to the first one" above the button |
 | `class`, `attributes` | of the block; `form-end-column` keeps three answers of a small window under each other on a computer too |
 
+"Go to the first one" never leaves the page (`jump_link_controller.js` `field`, `showField()` in `assets/first_wrong_field.js`): the
+name above the field is in sight, a fold opens, the focus goes into the field, no list and no calendar opens over the words. A field
+that cannot be seen or is not there gives way to the first mistake that can. Without scripts it is the browser's own jump. A field a script
+finds wrong by itself is shown the same way (`showThisField()`).
+
 Its buttons are the family's (44px, 48 on Android, round ends).
 
 On a phone the main button takes the whole width, Cancel stands below, Delete after a line. Anything wider has one row on the right,

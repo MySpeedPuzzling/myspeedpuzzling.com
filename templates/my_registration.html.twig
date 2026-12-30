@@ -1,0 +1,68 @@
+{% extends 'base.html.twig' %}
+
+{# "Your registration" (MyRegistrationController): somebody registered with their account - where they stand, their rounds, their
+   answers to the organiser's own questions. Variables: competition, competition_url, attendance, registration (EventRegistration),
+   change (RegistrationChangeWindow), first_round (null|RegistrationRound), teams (round id => PersonsTeam), answers
+   (null|OwnRegistrationAnswers), contact_url (OrganisersContactUrl), errors (field => translation key), csrf_id #}
+
+{% set hide_comparison_launcher = true %}
+{% set title = 'guest_registration.link.title'|trans %}
+
+{% block title %}{{ title }} · {{ competition.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+    {{ include('_page_crumbs.html.twig', {levels: [{name: 'events.title'|trans, url: path('events')}, {name: competition.name, url: competition_url}]}) }}
+
+    <div class="rr-page gr-page pb-4">
+        {{ include('_page_head.html.twig', {title: title, facts: [competition.dateFrom ? event_dates(competition.dateFrom, competition.dateTo)]}, with_context: false) }}
+
+        {% if errors.form is defined %}
+            <div role="alert" tabindex="-1" autofocus data-answers-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: errors.form|trans}, with_context = false) }}</div>
+        {% elseif errors is not empty and answers %}
+            {{ include('_registration_mistakes.html.twig', {errors: errors, fields: answers.anchors, labels: registration_question_labels(answers.all)}, with_context: false) }}
+        {% endif %}
+
+        <div class="card mb-3" data-my-registration-status>
+            <div class="card-body">
+                {% if registration.choice %}
+                    {{ include('_registration_rounds_status.html.twig', {choice: registration.choice, registration: registration, paid_ahead: registration.isPaidAhead, teams: teams, on_page: true}, with_context: false) }}
+                {% else %}
+                    {{ include('_registration_whole_event.html.twig', {competition: competition, registration: registration, first_round: first_round, is_past: not change.isOpen}, with_context: false) }}
+                    {% for team in teams %}
+                        <p class="small mb-2"><strong>{{ round_name(team.roundName, team.generatedRoundName) }}</strong> {{ include('_registration_my_team.html.twig', {team: team}, with_context: false) }}</p>
+                    {% endfor %}
+                {% endif %}
+                {% set choice = registration.choice %}
+                {% set began = choice and choice.hasRoundsOver %}
+                {% if change.isOpen %}
+                    {{ include('_registration_actions.html.twig', {competition_id: competition.id, attendance: attendance, registration: registration}, with_context: false) }}
+                {% endif %}
+                {# Until when, and what is closed #}
+                <p class="small text-muted mt-2 mb-0" data-registration-until>
+                    {%- if not change.isOpen %}{{ 'registration_answers.registration_closed'|trans }}
+                    {%- elseif change.until %}{{ 'registration_answers.change_until'|trans({'%date%': change.until|events_date('MMMEd') ~ (change.isWholeDay ? '' : ', ' ~ change.until|date('H:i', false))}) }}
+                    {%- elseif change.isPerRound %}{{ 'registration_answers.change_per_round'|trans }}
+                    {%- endif %}
+                    {%- if change.isOpen and choice and not registration.isOpen and choice.canChange(false) %} {{ 'round_registration.page.only_give_back'|trans }}{% endif %}
+                    {%- if change.isOpen and began %} {{ 'registration_answers.round_began'|trans }}
+                        {%- set write %}<a href="{{ contact_url }}" class="link-underline text-reset"{% if contact_url starts with 'http' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'registration_answers.write_to_organisers'|trans }}</a>{% endset %} {{ 'registration_answers.to_cancel'|trans|e|replace({'%write%': write})|raw }}
+                    {%- endif -%}
+                </p>
+                <p class="small mt-2 mb-0"><a href="{{ competition_url }}#registration" class="link-underline text-reset">{{ 'guest_registration.link.event_page'|trans }}</a></p>
+            </div>
+        </div>
+
+        {% if answers %}
+            {{ include('_registration_answers.html.twig', {
+                answers: answers,
+                action: path('my_registration', {competitionId: competition.id}),
+                csrf_id: csrf_id,
+                contact_url: contact_url,
+            }, with_context: false) }}
+        {% endif %}
+        {% if answers is null or answers.canChange %}
+            <p class="small text-muted mt-3" data-registration-contact>{{ 'registration_answers.a_question'|trans }} <a href="{{ contact_url }}" class="link-underline text-reset"{% if contact_url starts with 'http' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'registration_answers.write_to_them'|trans }}</a></p>
+        {% endif %}
+    </div>
+{% endblock %}

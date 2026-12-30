@@ -91,6 +91,20 @@ final readonly class PushComposer
         ));
     }
 
+    /**
+     * Several suggestions of the player decided one after another
+     */
+    public function forCatalogueDecisions(int $count, bool $allApproved, null|string $locale): PushMessage
+    {
+        return $this->localeSwitcher->runWithLocale(self::locale($locale), fn (): PushMessage => new PushMessage(
+            category: PushCategory::Catalogue,
+            title: $this->trans('native_app.push.title.catalogue'),
+            body: $this->trans($allApproved ? 'native_app.push.suggestions_approved' : 'native_app.push.suggestions_decided', ['%count%' => $count]),
+            path: $this->path('notifications'),
+            threadId: 'catalogue-decisions',
+        ));
+    }
+
     private function compose(NotificationType $type, PlayerNotification $n, string $notificationId): PushMessage
     {
         $actor = $n->targetPlayerIsPrivate ? $this->someone() : ($n->targetPlayerName ?? $this->someone());

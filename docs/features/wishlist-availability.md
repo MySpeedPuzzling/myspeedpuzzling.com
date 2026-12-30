@@ -57,6 +57,12 @@ collection (it has its own ask). Whatever keeps the viewer from asking gets one 
 ("Anna would like to borrow this puzzle", link to the request) - `GetBorrowRequests::openAsksOfPuzzle()`, whoever the owner
 blocks left out. It is a notice only; nothing stops the sale.
 
+**Kept secret after it was asked for**: a request follows the reveal like the other lists. While a round hides the puzzle,
+its row reads "Secret puzzle" for whoever may not see it, the lender too - no name, brand, pieces, picture or link
+(`GetBorrowRequests` asks `SecretPuzzleAccess::hiddenFromPlayerAmong()` once for all puzzles of the page) - and the request is
+answered and withdrawn as always; lending waits for the reveal. The same in an e-mail sent late and in the first message of
+the chat; what a chat already says stays. Whoever may see the puzzle (its organisers, admins, who added it) reads all of it.
+
 **Flow**
 
 1. The owner of the list ticks puzzles (the collection pages' selection bar - for free players too, with "Ask to
@@ -73,7 +79,8 @@ blocks left out. It is a notice only; nothing stops the sale.
    `player.borrow_request_emails`, signed one-click unsubscribe `borrow_request_emails_unsubscribe`).
 5. The owner answers on `borrow_request_detail` (GET only shows - mail scanners): per puzzle **Yes** / **I don't have it
    any more** (pre-ticked "also take it out of my collection" → the existing `RemovePuzzlesFromAllCollections`) /
-   **Not this time**. Only waiting puzzles change. The asker is told (`BorrowRequestAnswered`).
+   **Not this time**. Only waiting puzzles change. The asker is told (`BorrowRequestAnswered`) - between two players not
+   when a block came between them; an organization's answer always (organization-collections.md O25).
 6. A yes - or "Reply in chat" - opens a chat from the owner's side, accepted from the start even when the asker has
    direct messages off (`StartConversation::$borrowRequestId`, checked in the handler like `partnerRequestId`).
 7. The hand-over is recorded with the existing lend/borrow forms, pre-filled from the request ("Lend to …" /
@@ -84,7 +91,9 @@ blocks left out. It is a notice only; nothing stops the sale.
    (`myspeedpuzzling:expire-borrow-requests`, daily; the asker is told - `BorrowRequestExpired`).
 
 **Statuses** (`BorrowRequestItemStatus`): waiting, yes, not_owned, declined, withdrawn, expired, lent. Open = waiting
-or yes.
+or yes. A puzzle handed over reads "Lent" to whoever was asked - a player or an organization's team - and "Borrowed" to
+the asker (`_status_badge.html.twig`, 2026-12-30): one word for both told the lender the opposite, German most of all.
+"Doesn't have it any more" has its lender's word too (`not_owned_lender`). The hint about a yes goes once nothing is open.
 
 **Pages**: the wishlist and the owner's Wishlist collections (chips, notice, "Ask to borrow" as the first button while a favorite could lend something: it ticks the suggested plan, and a line under the head says for how many puzzles and that the fewest people are asked, `wishlist/_ask_to_borrow_line.html.twig`; "My borrow requests" is behind ⋯ then, and Edit too when the list is public; sheet), `borrow_requests` (`/en/borrow-requests`, Asked by me / Asked of me),
 `borrow_request_detail`. Who asks is named to the owner even when private (asking was consent); a private owner the

@@ -235,7 +235,7 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 | the marketplace, lending, events, Insights | an offer, reserved, currency, histories and tables, an event, an online event for its host, rounds, the questions on Insights | [Marketplace, lending and events](decisions/puzzles-and-results.md#marketplace-lending-and-events) |
 | a button or an action | round buttons, registration, delete, Undo or ask, the list behind ⋯, show more, back to top | [Buttons and what they do](decisions/controls-and-forms.md#buttons-and-what-they-do) |
 | a choice | switch, marks or boxes, option cards, a league's divisions, the chosen line, tabs, a tab's shortcuts | [One of several](decisions/controls-and-forms.md#one-of-several) |
-| filters and search | pills, the sheet, how many in sight, the search while you type | [Filters](decisions/controls-and-forms.md#filters) |
+| filters and search | pills, the sheet, how many in sight, remembered filters, the search while you type | [Filters](decisions/controls-and-forms.md#filters) |
 | a form | fields, no empty line, star or "optional", the end, the event wizard's bar, Cancel, the add form, the day it starts with, quiet ways out | [Forms](decisions/controls-and-forms.md#forms) |
 | a window, a title, the name in the apps' bar, a fold, the keyboard ring, getting ready for an online round | the same | [Windows and the page around them](decisions/controls-and-forms.md#windows-and-the-page-around-them) |
 | something the site says | messages, notices, an e-mail that came back, the code to confirm an address, the line in a chat, labels | [What the site tells you](decisions/messages-and-states.md#what-the-site-tells-you) |

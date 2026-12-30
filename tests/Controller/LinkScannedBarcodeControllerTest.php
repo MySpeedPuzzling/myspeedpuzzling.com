@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * "Scan barcode" on "Puzzles needing improvement" (docs/features/puzzles-needing-improvement.md "Scan the barcodes of
@@ -105,10 +107,14 @@ final class LinkScannedBarcodeControllerTest extends WebTestCase
     /**
      * On the puzzle's page the line turns into a card: the puzzle that has the barcode, "Is it the same puzzle?" and two answers.
      * "Yes" opens the report of a duplicate with that puzzle picked, and only the player sends it. The list keeps its message.
+     * A puzzle another player picked for the same code is no answer here, and its suggestion stays with the moderators.
      */
     public function testThePuzzlePageAsksWhetherItIsTheSamePuzzle(): void
     {
         $browser = self::createClient();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(
+            new LinkEanToPuzzle(PuzzleFixture::PUZZLE_1000_01, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_PUZZLE_300, proposeOnly: true),
+        );
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $card = $this->cardAfterAScan($browser, PuzzleFixture::EAN_PUZZLE_300);
@@ -116,6 +122,7 @@ final class LinkScannedBarcodeControllerTest extends WebTestCase
         self::assertSame(['Puzzle 11'], $card->filter('.puzzle-row-name')->each(static fn (Crawler $name): string => $name->text()));
         self::assertStringContainsString("300\u{00A0}pieces", $card->filter('.puzzle-row-meta')->text());
         self::assertStringContainsString('Is it the same puzzle?', $card->text());
+        self::assertStringNotContainsString('Picked by another player', $card->text());
         self::assertSame(['yes' => 'Yes, the same', 'no' => 'No, a different one'], array_column($card->filter('[data-action="same-puzzle#answer"]')->each(
             static fn (Crawler $answer): array => [$answer->attr('data-same-puzzle-answer-param'), $answer->text()],
         ), 1, 0));
@@ -139,6 +146,7 @@ final class LinkScannedBarcodeControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('action="remove" target="improvement-hint-' . PuzzleFixture::PUZZLE_9000 . '"', (string) $browser->getResponse()->getContent());
         self::assertSame(1, self::getContainer()->get(Connection::class)->fetchOne('SELECT count(*) FROM puzzle_merge_request WHERE source_puzzle_id = ? AND reporter_id = ?', [PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_REGULAR]));
+        self::assertSame('pending', self::getContainer()->get(Connection::class)->fetchOne('SELECT status FROM puzzle_change_request WHERE puzzle_id = ? AND proposed_ean = ?', [PuzzleFixture::PUZZLE_1000_01, PuzzleFixture::EAN_PUZZLE_300]));
     }
 
     /**

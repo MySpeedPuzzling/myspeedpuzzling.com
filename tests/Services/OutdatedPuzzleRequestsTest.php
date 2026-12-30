@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Message\ApprovePuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\CloseOutdatedPuzzleRequests;
 use SpeedPuzzling\Web\Message\EditPuzzle;
+use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
@@ -176,6 +177,23 @@ final class OutdatedPuzzleRequestsTest extends KernelTestCase
         self::assertNotNull($decision);
         self::assertSame(PuzzleModerationAction::ChangeRequestOutdated, $decision->action);
         self::assertNull($decision->decidedById);
+    }
+
+    /**
+     * A barcode a player picked for one puzzle while the other one has it: they turn out to be the same puzzle.
+     */
+    public function testAPickedBarcodeIsClosedOnceItsPuzzleIsMergedWithTheOneThatHasIt(): void
+    {
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_PUZZLE_300, proposeOnly: true));
+        $pick = array_first($this->changeRequestRepository->findPendingForPuzzles([$this->puzzleRepository->get(PuzzleFixture::PUZZLE_9000)]))?->id->toString();
+        self::assertNotNull($pick);
+
+        $this->approve($this->report(PuzzleFixture::PUZZLE_9000, [PuzzleFixture::PUZZLE_300]), PuzzleFixture::PUZZLE_300);
+
+        $request = $this->changeRequestRepository->get($pick);
+        self::assertSame(PuzzleFixture::PUZZLE_300, $request->puzzle->id->toString());
+        self::assertSame(PuzzleReportStatus::Outdated, $request->status);
+        self::assertSame(PuzzleReportOutdatedReason::AlreadyApplied, $request->outdatedReason);
     }
 
     public function testApprovingAProposalClosesTheOnesAskingForNothingMore(): void

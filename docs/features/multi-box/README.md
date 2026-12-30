@@ -367,6 +367,8 @@ API say the first puzzle only; and the window that makes an offer.
   the database.
 - **Merging X into Y** (`MergedPuzzlesInOffers`): a box's offer never goes. X in it becomes Y; both in one offer = one place, the
   first puzzle's or Y's own. Offered alone and in a box: the single offer goes, its askers are told as with any dropped duplicate.
+  A chat about an offer that goes stays, about Y and no offer - not about the offer that stays: that may be another copy with another
+  price, and the two people may have a chat about it already.
   Two boxes of one player that both hold Y now: both stay, the seller decides. Sales move the same way. `box_puzzles_count` stays,
   like everything the seller listed.
 - **The revert** gives every place back under its old id (`givenUp` in the audit: offer or sale, puzzle, position), while the offer

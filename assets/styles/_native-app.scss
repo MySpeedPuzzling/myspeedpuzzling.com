@@ -737,6 +737,21 @@ html:root {
     }
 }
 
+// Skip / Remove of the scanner's sheet wait until the keyboard is down: while typing the room goes to the search's results (walked:
+// one more result row in sight on an iPhone 17 Pro). The form of a new puzzle keeps its button above the keyboard, without the
+// two ways out
+@mixin only-the-main-button {
+    > .card-footer:not(:has(.form-end-main)),
+    > .card-footer:has(.form-end-main) :is(.form-end-cancel, .form-end-delete) {
+        display: none;
+    }
+}
+
+// The Android app says that somebody types with a class of its own (assets/phone_bar.js); it goes with the keyboard, also by Back
+html.native-app.platform-android.is-typing .multiscan-sheet {
+    @include only-the-main-button;
+}
+
 // The iOS app while the keyboard is up (native_keyboard_fields_controller.js sets the class and the variables; never
 // on Android, whose WebView shrinks by itself): iOS keeps the layout viewport as high as without the keyboard, so a
 // `position: fixed` modal ran on under it and a bottom sheet's field, list and button were covered (a player, 2026-12-15).
@@ -812,16 +827,7 @@ html.native-app.native-keyboard-up {
         max-height: calc(var(--native-viewport-height, 100vh) - 12px);
         transform: translateY(-100%);
 
-        // Skip / Remove wait until the keyboard is down: while typing the room goes to the search's results (walked:
-        // one more result row in sight on an iPhone 17 Pro)
-        > .card-footer:not(:has(.form-end-main)) {
-            display: none;
-        }
-
-        // The form of a new puzzle keeps its button above the keyboard, without the two ways out
-        > .card-footer:has(.form-end-main) :is(.form-end-cancel, .form-end-delete) {
-            display: none;
-        }
+        @include only-the-main-button;
 
         // Tablets: the centred card keeps its 24 px above the keyboard
         @media (min-width: 768px) {

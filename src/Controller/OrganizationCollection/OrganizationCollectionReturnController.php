@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Results\ClubLoan;
 use SpeedPuzzling\Web\Security\CollectionVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Services\WhoAddedPuzzles;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,6 +39,7 @@ final class OrganizationCollectionReturnController extends AbstractController
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private WhoAddedPuzzles $whoAddedPuzzles,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
     ) {
@@ -125,6 +127,7 @@ final class OrganizationCollectionReturnController extends AbstractController
                 'puzzle_name' => $this->getPuzzleOverview->byId($puzzleId)->puzzleName,
                 'collection_id' => $collection->id->toString(),
                 'loan' => $this->getOrganizationCollectionLoans->open($organizationId, $librarianId)[$puzzleId] ?? null,
+                'who_added' => $this->whoAddedPuzzles->ofPuzzle($collection, $puzzleId),
                 'times' => $this->getOrganizationLoanHistory->times($organizationId, $librarianId)[$puzzleId] ?? 0,
                 'slug' => $collection->organization->slug,
                 'message' => $message,

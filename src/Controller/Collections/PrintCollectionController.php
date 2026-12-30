@@ -4,35 +4,33 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Collections;
 
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
-use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
+use SpeedPuzzling\Web\Services\OpenCollection;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Value\CollectionSelection;
 use SpeedPuzzling\Web\Value\PuzzleSelection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The owner's collection on paper (docs/design-system/long-lists.md "Printing"): every puzzle in small rows, for a page that holds only
- * some of its rows and so cannot be printed whole.
+ * A collection on paper (docs/design-system/long-lists.md "Printing"): the page of a big one holds only some of its rows, so a
+ * browser cannot print it.
  *
  * - POST: the puzzles the page's search and filters leave, in its order - the browser knows them, the list may have thousands.
  *   Without them (no script, nothing chosen) and by GET: the whole collection, in its own order.
- * - Owner only - another player's collection is "not found"; never indexed, never cached.
+ * - For whoever may see the collection (OpenCollection), to anybody else it is "not found"; the owner's comments are on the
+ *   owner's paper alone. Never indexed, never cached.
  */
 final class PrintCollectionController extends AbstractController
 {
     public function __construct(
+        readonly private OpenCollection $openCollection,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        readonly private GetPlayerCollections $getPlayerCollections,
         readonly private GetCollectionItems $getCollectionItems,
-        readonly private TranslatorInterface $translator,
     ) {
     }
 
@@ -48,46 +46,40 @@ final class PrintCollectionController extends AbstractController
         name: 'collection_print',
         methods: ['GET', 'POST'],
     )]
-    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
-    public function __invoke(Request $request, string $collectionId): Response
+    #[Route(path: '/{_locale}/main-collection-print/{playerId}', name: 'main_collection_print', methods: ['GET', 'POST'])]
+    public function __invoke(Request $request, null|string $collectionId = null, null|string $playerId = null): Response
     {
-        $player = $this->retrieveLoggedUserProfile->getProfile();
-        assert($player !== null);
-
-        $selection = CollectionSelection::fromRequest(
-            $request,
-            $collectionId,
-            $this->getPlayerCollections->byPlayerId($player->playerId, true),
-            $this->translator->trans('collections.system_name'),
-            // Nothing is changed
-            max: PHP_INT_MAX,
-        );
-
-        if ($selection === null) {
-            throw new CollectionNotFound();
+        // One's own main collection, from a page that was open since before it had an address of its owner
+        if ($collectionId === Collection::SYSTEM_ID) {
+            $collectionId = null;
+            $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
         }
 
-        $all = $this->getCollectionItems->byCollectionAndPlayer($selection->collectionId, $player->playerId);
+        $opened = $this->openCollection->forAnswer($collectionId, $playerId) ?? throw new CollectionNotFound();
+        $listId = $opened->collection->collectionId;
+        $ownerId = $opened->owner->playerId;
+
+        $all = $this->getCollectionItems->byCollectionAndPlayer($listId, $ownerId);
         $items = $all;
 
         // Also when nothing fits the filters: that is an empty list then, not the whole one
         if ($request->request->getString(PuzzleSelection::FIELD) !== '') {
             $byPuzzle = array_column($all, null, 'puzzleId');
-            $items = array_filter(array_map(static fn (string $id): null|CollectionItemOverview => $byPuzzle[$id] ?? null, $selection->puzzleIds));
+            $items = array_filter(array_map(
+                static fn (string $id): null|CollectionItemOverview => $byPuzzle[$id] ?? null,
+                PuzzleSelection::fromRequest($request, PHP_INT_MAX)->puzzleIds,
+            ));
         }
 
-        $response = $this->render('collections/print.html.twig', [
-            'title' => $selection->collectionName,
+        return $this->render('collections/print.html.twig', [
+            'title' => $opened->collection->name,
             'items' => $items,
             'total' => count($all),
-            'back_url' => $selection->collectionId === null
-                ? $this->generateUrl('system_collection_detail', ['playerId' => $player->playerId])
-                : $this->generateUrl('collection_detail', ['collectionId' => $selection->collectionId]),
-        ]);
-
-        $response->headers->set('Cache-Control', 'private, no-store');
-        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
-
-        return $response;
+            'back_url' => $listId === null
+                ? $this->generateUrl('system_collection_detail', ['playerId' => $ownerId])
+                : $this->generateUrl('collection_detail', ['collectionId' => $listId]),
+            'with_comments' => $opened->isOwn(),
+            'with_copies' => $opened->collection->type?->countsAsOwned() !== false,
+        ], new Response(headers: ['Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex, nofollow']));
     }
 }

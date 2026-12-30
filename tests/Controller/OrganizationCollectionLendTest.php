@@ -103,15 +103,18 @@ final class OrganizationCollectionLendTest extends WebTestCase
     public function testALoanAndAReturnReplaceOnlyTheCardsLastRow(): void
     {
         $browser = $this->clubCollection();
+        // Put there by somebody else: its card says so to whoever lends, before the loan and after it
+        $this->database()->executeStatement('UPDATE collection_item SET added_by_id = :adder, added_by_someone_else = true WHERE collection_id = :list AND puzzle_id = :puzzle', ['adder' => PlayerFixture::PLAYER_ADMIN, 'list' => self::COLLECTION, 'puzzle' => self::PUZZLE]);
         TestingLogin::asPlayer($browser, self::TEAM);
 
         $stream = $this->submitInWindow($browser, ['borrowerCode' => 'Wanda Withoutaccount', 'notes' => 'Box is <taped>']);
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'text/vnd.turbo-stream.html; charset=UTF-8');
-        self::assertSame(['organization-loan-' . self::PUZZLE, 'modal-frame', 'toast-container'], $stream->filter('turbo-stream')->each(static fn (Crawler $node): string => (string) $node->attr('target')));
+        self::assertSame(['library-collection-' . self::PUZZLE, 'organization-loan-' . self::PUZZLE, 'modal-frame', 'toast-container'], $stream->filter('turbo-stream')->each(static fn (Crawler $node): string => (string) $node->attr('target')));
         self::assertStringContainsString('Puzzle 9 is lent to Wanda Withoutaccount.', $stream->filter('[target="toast-container"]')->html());
         self::assertStringContainsString('Box is &lt;taped&gt;', $stream->html());
         $this->assertTheRowIsThePages($browser, $stream);
+        self::assertSame('{"lent":"1","people":"wanda withoutaccount\\nbox is <taped>\\nadmin user\\n"}', $stream->filter('[action="set_data"]')->attr('values'));
 
         // Passed on: the window says who has it, and the latest note is the one that counts
         $window = $browser->request('GET', self::LEND_URL);
@@ -127,6 +130,7 @@ final class OrganizationCollectionLendTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Puzzle 9 is back from ' . PlayerFixture::PLAYER_REGULAR_NAME . '.', $stream->filter('[target="toast-container"]')->html());
         $this->assertTheRowIsThePages($browser, $stream);
+        self::assertSame('{"lent":"0","people":"admin user\\n"}', $stream->filter('[action="set_data"]')->attr('values'));
 
         // Somebody else was faster: nothing breaks, the row shows how things are
         $stream = $browser->submit($return, [], self::TURBO);
@@ -394,9 +398,18 @@ final class OrganizationCollectionLendTest extends WebTestCase
         $row = '#organization-loan-' . self::PUZZLE;
         $plain = static fn (string $html): string => (string) preg_replace(['/\s*data-organization-loan-message-value="[^"]*"/', '/ value="[^"]*"/', '/\s+/'], ['', '', ' '], $html);
 
+        $page = $browser->request('GET', self::LIST_URL);
+
         self::assertSame(
-            $plain($browser->request('GET', self::LIST_URL)->filter($row)->outerHtml()),
+            $plain($page->filter($row)->outerHtml()),
             $plain($stream->filter($row)->outerHtml()),
+        );
+
+        // What the filters and the search read of the card, also of one that is not in the page
+        $card = $page->filter('#library-collection-' . self::PUZZLE);
+        self::assertSame(
+            ['lent' => $card->attr('data-lent'), 'people' => $card->attr('data-people')],
+            json_decode((string) $stream->filter('[action="set_data"]')->attr('values'), true),
         );
     }
 

@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Entity\SoldSwappedItemBoxPuzzle;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Exceptions\SoldSwappedItemNotFound;
+use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemBoxPuzzleRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Repository\SoldSwappedItemBoxPuzzleRepository;
@@ -42,6 +43,7 @@ readonly final class MergedPuzzlesInOffers
         private SoldSwappedItemBoxPuzzleRepository $saleBoxPuzzleRepository,
         private ListingRequestCloser $listingRequestCloser,
         private ListingPhotosGoing $listingPhotosGoing,
+        private ConversationRepository $conversationRepository,
     ) {
     }
 
@@ -258,6 +260,12 @@ readonly final class MergedPuzzlesInOffers
             // Asks for the dropped offers close as unavailable - the buyer asks again for the one that stays
             $this->listingRequestCloser->listingsGoing($dropped);
             $this->listingPhotosGoing->listingsGoing($dropped);
+
+            // The chats about them stay, about the survivor and no offer. Never moved to the offer that stays: it may be
+            // another copy with another price, and the two may have a chat about that one already
+            foreach ($this->conversationRepository->findAllByListItems($dropped) as $conversation) {
+                $conversation->listingLeft();
+            }
 
             foreach ($dropped as $listing) {
                 $this->sellSwapListItemRepository->delete($listing);

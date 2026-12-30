@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Services\LendBorrowParticipantParser;
 use SpeedPuzzling\Web\Services\OrganizationCollections\LentOutAnswer;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Services\WhoAddedPuzzles;
 use SpeedPuzzling\Web\Value\ClubLoanSeen;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -58,6 +59,7 @@ final class OrganizationCollectionLendController extends AbstractController
         readonly private LendBorrowParticipantParser $participantParser,
         readonly private GetFavoritePlayers $getFavoritePlayers,
         readonly private LentOutAnswer $lentOutAnswer,
+        readonly private WhoAddedPuzzles $whoAddedPuzzles,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
     ) {
@@ -166,6 +168,7 @@ final class OrganizationCollectionLendController extends AbstractController
                         'puzzle_name' => $puzzle->puzzleName,
                         'collection_id' => $collection->id->toString(),
                         'loan' => $loan,
+                        'who_added' => $this->whoAddedPuzzles->ofPuzzle($collection, $puzzle->puzzleId),
                         'times' => $this->getOrganizationLoanHistory->times($organizationId, $librarianId)[$puzzle->puzzleId] ?? 0,
                         'slug' => $organization->slug,
                         'message' => $message,

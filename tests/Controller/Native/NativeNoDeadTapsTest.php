@@ -46,6 +46,7 @@ final class NativeNoDeadTapsTest extends WebTestCase
         'month_recap_picture' => 'a puzzle the month recap draws on its canvas, loaded by its script - nothing links to it',
         'event_photos_card' => 'an event Photos page\'s preview card: its og:image, fetched by chat apps and crawlers - no page links it (galleries E1)',
         'collection_print' => 'a collection\'s list on paper: collections/detail.html.twig offers it outside the apps only (CollectionWindowTest)',
+        'main_collection_print' => 'the main collection on paper, the same way',
         'solved_puzzles_print' => 'the solved puzzles on paper: solved_puzzles/detail.html.twig offers it outside the apps only (SolvedWindowTest)',
         'unsolved_puzzles_print' => 'the unsolved puzzles on paper: unsolved_puzzles/detail.html.twig offers it outside the apps only (UnsolvedWindowTest)',
         'wishlist_print' => 'the wishlist on paper: wishlist/detail.html.twig offers it outside the apps only (WishlistWindowTest)',

@@ -27,6 +27,14 @@ readonly final class WhoAddedPuzzle
         return $this->playerId === null && $this->isFormer === false;
     }
 
+    /**
+     * The name "Added by …" says: none for the viewer ("Added by you"), somebody who is gone or somebody hidden
+     */
+    public function nameOnRow(): null|string
+    {
+        return $this->isViewer ? null : $this->displayName();
+    }
+
     public function displayName(): null|string
     {
         return $this->playerCode === null ? null : PlayerDisplayName::of($this->playerName, $this->playerCode);

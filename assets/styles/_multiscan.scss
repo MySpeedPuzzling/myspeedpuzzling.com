@@ -494,25 +494,9 @@ $multiscan-stripe: $shape-bar !default;
     overflow-y: auto;
 }
 
-// Quick-add brand picker: logo (or the brand's initial) in a fixed square so names line up
-.multiscan-brand-logo {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    object-fit: contain;
-    background: $logo-ground;
-}
-
-.multiscan-brand-logo-empty {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: $fill;
-    color: $quiet;
-    font-size: 0.8125rem;
-    font-weight: 600;
-}
-
-.multiscan-quick-add .ts-dropdown .ts-dropdown-content {
-    max-height: 40vh;
+// With a mouse the list ends where the fields end (_tom-select.scss)
+@media not all and (hover: hover) and (pointer: fine) {
+    .multiscan-quick-add .ts-dropdown .ts-dropdown-content {
+        max-height: 40vh;
+    }
 }

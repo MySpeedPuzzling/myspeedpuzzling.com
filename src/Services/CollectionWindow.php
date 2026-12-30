@@ -11,7 +11,8 @@ use SpeedPuzzling\Web\Results\OpenedCollection;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Which rows the page of a collection comes with: every one, or - a big collection, for its owner - a part (Services\ListWindow)
+ * Which rows the page of a collection comes with: every one, or - a big collection - a part (Services\ListWindow). One switch for
+ * its owner, another one for everybody else who may see it, a club's collection included: that is nobody's own
  */
 readonly final class CollectionWindow
 {
@@ -21,6 +22,7 @@ readonly final class CollectionWindow
         private GetCollectionItems $getCollectionItems,
         private ListWindow $listWindow,
         private string $collectionWindowAudience,
+        private string $visitorCollectionWindowAudience,
     ) {
     }
 
@@ -32,7 +34,7 @@ readonly final class CollectionWindow
         $listId = $opened->collection->collectionId;
         $ownerId = $opened->owner->playerId;
 
-        if ($opened->isOwn() && $this->listWindow->isOpenFor($this->collectionWindowAudience)) {
+        if ($this->listWindow->isOpenFor($opened->isOwn() ? $this->collectionWindowAudience : $this->visitorCollectionWindowAudience)) {
             $rows = $this->listWindow->rowsOf(
                 $this->getCollectionItems->puzzleIdsOf($listId, $ownerId),
                 fn (array $ids): array => $this->getCollectionItems->byCollectionAndPlayer($listId, $ownerId, $ids),

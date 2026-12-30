@@ -14,7 +14,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Which rows the page of one's own list comes with: every one, or - of a big list - the first ones, while assets/far_rows.js gets
+ * Which rows the page of a list comes with: every one, or - of a big list - the first ones, while assets/far_rows.js gets
  * the list as data and the other rows when they are needed (docs/design-system/long-lists.md). Back brings the rows around the
  * reader's place instead of the first ones, with the same statements. Which list, and for whom: CollectionWindow, SolvedWindow,
  * UnsolvedWindow, WishlistWindow.

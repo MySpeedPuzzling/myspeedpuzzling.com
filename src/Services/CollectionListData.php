@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Results\CollectionListEntry;
 use SpeedPuzzling\Web\Results\CollectionRowFacts;
 use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Results\PuzzleListInsights;
+use SpeedPuzzling\Web\Results\WhoAddedPuzzle;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\SearchText;
@@ -27,9 +28,10 @@ readonly final class CollectionListData
 
     /**
      * @param list<CollectionListEntry> $entries In the order of the page
+     * @param array<string, WhoAddedPuzzle> $whoAdded keyed by the item's id, only for a viewer who may know
      * @return array<string, mixed>
      */
-    public static function of(array $entries, CollectionRowFacts $facts, PuzzleListInsights $insights): array
+    public static function of(array $entries, CollectionRowFacts $facts, PuzzleListInsights $insights, array $whoAdded = []): array
     {
         $ids = array_column($entries, 'puzzleId');
         $brands = [];
@@ -101,9 +103,10 @@ readonly final class CollectionListData
                     ...($wishes->isOwnList ? [$wishes->lendableOrganizationsCount($id)] : []),
                 ];
             }, $ids),
-            // Only for the owner, only of the rows that have one: by the row's place
-            'comments' => $facts->isOwn ? self::lines($entries, static fn (CollectionListEntry $entry): array => [$entry->comment]) : null,
-            'people' => $facts->isOwn ? self::lines($entries, static fn (CollectionListEntry $entry): array => $facts->peopleOf($entry->puzzleId)) : null,
+            // Of a collection: what its rows show to everybody who may see them, only of the rows that have one, by the row's place
+            'comments' => self::lines($entries, static fn (CollectionListEntry $entry): array => [$entry->comment]),
+            // Only for somebody whose rows name people: the owner, whoever lends for the club, the chosen people
+            'people' => $facts->namesPeople ? self::lines($entries, static fn (CollectionListEntry $entry): array => $facts->peopleOf($entry->puzzleId, $whoAdded[$entry->addedItemId ?? ''] ?? null)) : null,
             // Only of the rows that are not called by their puzzle: by the row's place
             'rowKeys' => array_filter(array_column($entries, 'rowKey')) === [] ? null : array_filter(array_map(static fn (CollectionListEntry $entry): null|string => $entry->rowKey, $entries)),
             'boxes' => array_map(static fn (PuzzleBoxView $box): array => [

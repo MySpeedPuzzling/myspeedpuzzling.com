@@ -836,6 +836,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The artist's line is the same card, and artist and guest stand last too** (designer): on top it was the easy tap that made somebody twice, or a
   guest of a player who has an account.
 - **No fact went:** each has its place now, and nothing is cut.
+- **The scanner's brands have the row too** (coordinator): it is the same list of brands, and it had kept a look of its own.
+  The light ground under a logo came back with it, for the add form too (designer): a dark logo could not be read in the dark look.
 - **Pieces, brand code and EAN are one running line** that breaks only between two of them (coordinator): a line each made every puzzle a row higher.
 - **On a phone a bit of the third row peeps out above the card** (designer): two whole rows looked like the whole list, and whoever has the third
   puzzle would add it again. The card is 49 px there instead of 57.

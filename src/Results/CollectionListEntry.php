@@ -19,10 +19,12 @@ readonly final class CollectionListEntry
         public null|string $brandName,
         // The barcodes as stored (`puzzle.ean`)
         public null|string $ean,
-        // Read for the owner alone, null also when there is none
+        // Of a collection, as its row shows it to everybody who may see the list
         public null|string $comment = null,
         // What its row is called when that is not the puzzle (UnsolvedPuzzleItem::rowKey())
         public null|string $rowKey = null,
+        // Its row in the collection when somebody else than the owner put it there (WhoAddedPuzzles)
+        public null|string $addedItemId = null,
     ) {
     }
 }

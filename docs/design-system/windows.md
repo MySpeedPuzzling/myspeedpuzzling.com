@@ -5,7 +5,7 @@ The rules: "The Window Rule", "The Question Rule". Why: [decisions](decisions/co
 
 ## Windows
 
-One frame for all (`_window.scss`): white, no edge, no line under the title; a window's own stylesheet sets no corners, shadow or
+One frame for all (`_window.scss`): white, no edge, no line under the title until something has scrolled under it, and then .5rem below the words (`$modal-title-room`); a window's own stylesheet sets no corners, shadow or
 place of its own. The title is `window-title` in `ink`, the × 44px to hit (Android 48), its cross ends where the text ends. The
 page behind is dimmed in our dark blue: once, a second window over the first makes it no darker, and in the iPhone app the strips
 behind the glass bars dim and clear with it ([how](../features/mobile-apps/native-chrome.md#the-strips-and-the-dim-jan-2026-12-27-iphone-app-web-part-only)).

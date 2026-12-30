@@ -807,9 +807,10 @@ $modal-content-inner-border-radius:   var(--window-corner) !default;
 $modal-content-box-shadow-xs:         $shadow-window !default;
 $modal-content-box-shadow-sm-up:      $modal-content-box-shadow-xs !default;
 $modal-title-line-height:             1.25 !default;
+$modal-title-room:                    var(--window-title-room, .5rem) !default; // under a window's title, out of the 1rem above the content: the line of a scrolled window does not touch the words
 $modal-header-padding-y:              1.5rem !default;
 $modal-header-padding-x:              $modal-inner-padding !default;
-$modal-header-padding:                $modal-header-padding-y $modal-header-padding-x 0 !default;
+$modal-header-padding:                $modal-header-padding-y $modal-header-padding-x $modal-title-room !default;
 $modal-header-border-width:           0 !default;
 $modal-backdrop-bg:                   $dim !default;
 $modal-backdrop-opacity:              $window-dim !default;

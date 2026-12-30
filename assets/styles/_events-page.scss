@@ -585,7 +585,7 @@
 // Stays while the countries scroll under it
 .ev-sheet-search {
     flex: none;
-    margin: 1rem var(--#{$prefix}modal-padding) .75rem;
+    margin: calc(1rem - #{$modal-title-room}) var(--#{$prefix}modal-padding) .75rem;
 }
 
 .ev-sheet-list {

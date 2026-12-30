@@ -194,6 +194,43 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         self::assertResponseRedirects();
     }
 
+    /**
+     * Back from a found puzzle: the browser asks for the page anew and hands over what the page said about itself (kept_rows.js)
+     */
+    public function testBackFromAFoundPuzzleShowsTheSameSearchAgain(): void
+    {
+        $known = $this->seedCataloguePuzzle('Zq Again & "Harbour" é', 500);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $page = $this->browser->request('GET', self::OFFER)->filter('[data-testid="only-a-puzzle-page"]');
+        self::assertNull($page->attr('data-kept-rows'), 'Nothing was searched for yet');
+        $token = (string) $page->filter('input[name="_token"]')->attr('value');
+        $said = $this->browser->request('POST', self::OFFER, ['_token' => $token, 'search' => ' Zq Again & "Harbour" é '])->filter('[data-testid="only-a-puzzle-page"]')->attr('data-kept-rows');
+        self::assertNotNull($said);
+
+        // Meanwhile a search was started anew somewhere else
+        $this->browser->request('GET', self::SEARCH);
+
+        $crawler = $this->browser->request('GET', self::OFFER, server: ['HTTP_X_KEPT_ROWS' => rawurlencode('[' . $said . ']')]);
+        self::assertResponseIsSuccessful();
+        self::assertPrivate($this->browser);
+        $search = $crawler->filter('[data-testid="only-a-puzzle-search"]');
+        self::assertSame('Zq Again & "Harbour" é', $search->attr('value'));
+        self::assertNull($search->attr('autofocus'), 'No keyboard over the list');
+        self::assertSame('/en/sell-swap/' . $known . '/add', $crawler->filter('[data-testid="only-a-puzzle-found"] a.puzzle-row-name')->attr('href'));
+        self::assertSame($said, $crawler->filter('[data-testid="only-a-puzzle-page"]')->attr('data-kept-rows'), 'And once more');
+
+        // "None of these, add it as new" knows the name again
+        self::assertSame('Zq Again & "Harbour" é', $this->browser->request('GET', self::NEW . '?for=offer')->filter('input[name="catalogue[name]"]')->attr('value'));
+
+        // What another list keeps is not a search
+        foreach (['[{"of":"only-a-puzzle","search":["Zq"]}]', '[{"of":"players","search":"Zq Again"}]', '{'] as $other) {
+            $crawler = $this->browser->request('GET', self::OFFER, server: ['HTTP_X_KEPT_ROWS' => rawurlencode($other)]);
+            self::assertResponseIsSuccessful();
+            self::assertSame('', (string) $crawler->filter('[data-testid="only-a-puzzle-search"]')->attr('value'), $other);
+        }
+    }
+
     public function testAfterTenFoundPuzzlesTheWayToANewOneIsNear(): void
     {
         TestingLogin::asPlayer($this->browser, $this->seedPairingPlayer('alone-many')->id->toString());

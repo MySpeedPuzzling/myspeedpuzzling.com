@@ -666,7 +666,8 @@ if (pages.stage) {
 if (pages.stage) {
     const page = await open(pages.stage);
     const doc = page.window.document;
-    const go = (Math.floor(Date.now() / 1000) + 3600) * 1000;
+    // 15:00 in the round's zone, on the test clock's day: the page names the day of a start that is not today
+    const go = Date.parse('2026-10-14T13:00:00Z');
     let now = go;
     page.controller.clock.serverNow = () => now;
     const place = doc.querySelector('[data-online-control-target="secretPlace"]');
@@ -709,7 +710,8 @@ if (pages.stage) {
     at(-1000);
     page.controller.state = { ...page.controller.state, round: { ...page.controller.state.round, startedAtMs: go, stopwatchStatus: 'scheduled' }, secretAtStart: { count: 2, startedAtMs: go, revealAtMs: go + 300_000 } };
     steps.planned = [-900, 5].map(at);
-    steps.plannedLine = (at(-900), target('clockLine').textContent.replace(/\d\d:\d\d:\d\d/, 'TIME'));
+    // A quarter of an hour before, from midnight in the round's zone on, and one second earlier
+    steps.plannedLines = [-900, -54_000, -54_001].map((seconds) => (at(seconds), target('clockLine').textContent));
     // Another start than the one the answer was about: nothing is said until it is known
     page.controller.state = { ...page.controller.state, secretAtStart: { count: 2, startedAtMs: go - 1000, revealAtMs: go } };
     steps.unknown = at(-900);

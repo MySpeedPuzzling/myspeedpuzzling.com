@@ -3155,6 +3155,7 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 - [ ] Whoever is in a pair or team with a free place adds somebody to it on "Your registration" ("Add"); it waits for the organisers, who say yes. Until then the page says "To add somebody, write to the organisers."
 - [ ] "Put together" for pairs and teams from the names people gave
+- [ ] The captain registers the whole pair or team: a setting per round, "Everybody registers for themselves" (today's way, stays the first choice) or "One person registers the whole pair or team". Needs a plan of its own: places counted by team, people not known yet, one payment for the team, check-in, a teammate who registered alone as well, a teammate who takes their place by a link, the waitlist, guests, results
 - [ ] In the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
 - [ ] In the sheet's column whom somebody wants to puzzle with is empty once they are in the pair or team of that round; on "Your registration" it may stay
 - [ ] The dashed frame of "Use “Sar” as written" is hardly visible: the grey of the field's frame

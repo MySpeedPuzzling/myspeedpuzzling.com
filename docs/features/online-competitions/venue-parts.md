@@ -3780,12 +3780,12 @@ person alone, never on who looks, so nobody can compare two screens. One service
 - **When the round is over, nothing turns their camera on by itself**: "Camera as it was" (§4) never applies to who recorded a
   round of the lounge's day, at its end, after the release or on the next visit that day (the directory's
   `recordedRoundStartedAt`, `LoungeAccess::recordedRoundOfToday()`; 12 h before the lounge opens still count). The page says "The
-  round you solved in advance is over. Your camera can be turned on again" (`me.cameraAgain`) until they used the camera button
+  round you solved offline is over. Your camera can be turned on again" (`me.cameraAgain`) until they used the camera button
   once that day: the row of their camera keeps the device of a tap, on or off; switched off by this rule (`takenOff()`) it has none.
   For everybody else the line "Your camera stays on in the lounge as it was" is also a notice over the page, above the open
   result window, which covers the lounge right then.
 - The hosts' evidence camera of a live round is no part of it: hosts see it as ever.
-- A host who shares the control room on screen shows who solved ahead: it says "Solved in advance" beside the name.
+- A host who shares the control room on screen shows who solved ahead: it says "Solved offline" beside the name.
 
 **What stays on the device.** Pictures and events wait there until the server has them. Then, and as soon as a run no longer
 counts (dropped, or another one was begun - the state's `goneRuns`), everything of that run leaves the device, also when the page is
@@ -3826,7 +3826,7 @@ filming:
 - **The hosts**: the list "to check" goes by the moment of sending. A solve still going on is compared with the time that has
   passed (left for pictures on their way: the time one bundle takes to fill at the run's own pace and a minute for its upload, so
   longer in a round without a limit), and pictures of two devices count once per moment, so "74 of about 47"
-  cannot happen. The control room shows "Solved in advance" or "Solving in advance" instead of "Offline", counted apart
+  cannot happen. The control room shows "Solved offline" or "Still solving offline" instead of "Offline" (= no connection), counted apart
   (`GetOnlineLiveParticipants` `ahead`). The question before publishing says "N results come in after the round has ended" and does not
   call them missing (`official_results_desk_publish.js`); a recording that waits for a decision is named there as "not checked yet"
   with the way to the list, never as "no time yet". It counts as without a result for the button and for no-shows.
@@ -4300,7 +4300,7 @@ The writer reads the online entries once more and makes no team with two of them
   was not dropped takes no new member by a name typed at the door, and somebody with a recording gets into no pair without it: the
   round goes to the host, also when both named each other (`VenueTeamRecordings`, asked by `VenueTeamPlanner::forGuest()` and once
   more by `VenueTeamWriter`, because a phone may record in between). Whoever typed the name reads "the organiser will confirm" and
-  nothing else. The host reads the reason on its own line: "Nora solved this round in advance. Whoever joins counts as having solved
+  nothing else. The host reads the reason on its own line: "Nora solved this round offline. Whoever joins counts as having solved
   it too", or "… alone. Together with Gus, that solve does not count" (`GetVenueSolvedAhead`, hosts with ONLINE_ROUNDS_MANAGE only).
   Which of the two depends on who names whom: a new pair stands on the place of the person who typed the names, so a solve of their own
   becomes the pair's; somebody who is only named joins the other one's place, and what they solved alone counts for nothing there.

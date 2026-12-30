@@ -22,6 +22,7 @@ final class ParticipantsSheetPeopleTextsTest extends KernelTestCase
         'assets/participants_sheet/views/people_list_view.js',
         'assets/participants_sheet/registration_actions.js',
         'assets/participants_sheet/people_paste.js',
+        'assets/participants_sheet/registration_answers.js',
     ];
 
     // Keys built from a prefix in the JS (`filter_${key}`...) - each listed value must exist
@@ -29,6 +30,7 @@ final class ParticipantsSheetPeopleTextsTest extends KernelTestCase
         'filter_' => ['all', 'no_round', 'no_solo', 'multi_solo', 'joined', 'not_linked', 'asks', 'linked_themselves', 'suggestions', 'waitlist', 'not_paid', 'paid', 'checked_in', 'not_checked_in', 'duplicates', 'removed'],
         'column_' => ['name', 'country', 'player', 'rounds', 'onlineLink', 'externalId', 'source', 'joined', 'registration', 'registered', 'paid', 'checkedIn', 'note', 'phone', 'email', 'invited'],
         'col_' => ['onlineLink', 'externalId', 'source', 'joined', 'registration', 'registered', 'paid', 'checkedIn', 'note', 'phone', 'email', 'invited'],
+        'answer_' => ['answered', 'not_known_yet', 'not_answered'],
         'invite_skip_' => ['not_on_list', 'linked', 'no_email', 'said_no', 'invited_recently'],
         'invite_skipped_' => ['not_on_list', 'linked', 'no_email', 'said_no', 'invited_recently'],
         'source_' => ['self_joined', 'imported', 'manual', 'join_link'],

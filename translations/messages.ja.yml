@@ -6223,6 +6223,15 @@ registration_question:
         placeholder: "氏名"
         number: "%number%人目"
         more: "さらに追加"
+    # The organisers' participants sheet
+    sheet:
+        answered: "回答済み"
+        not_known_yet: "まだ未定"
+        not_answered: "未回答"
+        filter_label: "回答で絞り込む"
+        filter_any: "すべての回答"
+        aside: "%question%（現在は質問していません）"
+        title: "質問への回答"
     refusal:
         missing: "この質問に回答してください。"
         missing_or_not_known: "質問に回答するか、「まだわかりません」にチェックを入れてください。"

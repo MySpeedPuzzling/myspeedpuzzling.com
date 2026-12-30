@@ -25,7 +25,7 @@ const applied = (groups) => ({
  * A People tab on a page: `confirm` = every acted group is saved at once (the model's base moves on - like a quick
  * server), else they stay pending. `dryRun(groups)` = the server's dry run answer.
  */
-async function setup({ state = smallState(), url = BASE_URL, dryRun = applied, confirm = false, phone = false } = {}) {
+export async function setup({ state = smallState(), url = BASE_URL, dryRun = applied, confirm = false, phone = false } = {}) {
     setupDom({ url });
     const proto = window.HTMLDialogElement.prototype;
 
@@ -114,7 +114,7 @@ async function setup({ state = smallState(), url = BASE_URL, dryRun = applied, c
 
 const openDialog = (selector = 'dialog.sheet-preview') => [...document.querySelectorAll(selector)].find((dialog) => dialog.hasAttribute('open')) ?? null;
 const submit = (dialog) => dialog.querySelector('form').dispatchEvent(new window.Event('submit', { cancelable: true }));
-const fire = (element, type) => element.dispatchEvent(new window.Event(type, { bubbles: true }));
+export const fire = (element, type) => element.dispatchEvent(new window.Event(type, { bubbles: true }));
 const lineOf = (dialog, text) => [...dialog.querySelectorAll('.sheet-preview-line')].find((line) => line.textContent.includes(text)) ?? null;
 
 function managed(state, capacity = 20) {

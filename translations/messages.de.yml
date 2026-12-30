@@ -6233,6 +6233,15 @@ registration_question:
         placeholder: "Vor- und Nachname"
         number: "Person %number%"
         more: "Weitere Personen hinzufügen"
+    # The organisers' participants sheet
+    sheet:
+        answered: "Beantwortet"
+        not_known_yet: "Noch nicht bekannt"
+        not_answered: "Noch keine Antwort"
+        filter_label: "Nach Antworten filtern"
+        filter_any: "Alle Antworten"
+        aside: "%question% (wird nicht mehr gefragt)"
+        title: "Antworten auf deine Fragen"
     refusal:
         missing: "Bitte beantworte diese Frage."
         missing_or_not_known: "Bitte beantworte die Frage oder wähle „Weiß ich noch nicht“."

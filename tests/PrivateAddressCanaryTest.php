@@ -46,7 +46,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
     use OverridesFeatureFlagEnv;
 
     /** Names of `{variables}` that say what is shown, not who may see it. An `…Id` is the same: it opens nothing by itself */
-    private const string ORDINARY_VARIABLES = '_locale action analyzer answer cardLocale countryCode decision ean edition
+    private const string ORDINARY_VARIABLES = '_locale action analyzer answer cardLocale category countryCode decision ean edition
         editionSlug ext fold format group id idOrSlug kind list modal mode month name page part period photoFingerprint pieces piecesCount
         platform provider roundSlug scope seriesSlug size slug standingSlug style tab tableNumber topic type variant version year';
 
@@ -54,15 +54,15 @@ final class PrivateAddressCanaryTest extends WebTestCase
     private const string ORDINARY_PARAMETERS = '_locale _profile above action after all as ask asked attention auto back backup batch
         before below borrower box boxes brand by cancel card case category change chip choose collection collection_id comment competition
         confirm context count country cursor date day days delete_return display division done draft duplicate_confirmed ean edition entrant
-        entries entriesKnown entry error event event_collection events favorites field filter first first_attempt flags flow
-        focus for form format frame from from_detail from_round group group_players hear hint idea ids import input joined kind labels lang last
-        layout league left lent_out_row limit list live locale location logo makes merge method missing mode moment month months name new next nextAfter not_on_list notice obs offset
+        entries entriesKnown entry error event event_collection events favorites field filter first first_attempt first_try flags flow
+        focus for form format frame from from_detail from_round group group_players hear hint idea ids import input joined kind labels lang last last_time
+        layout league left lent_out_row limit list live locale location logo makes merge method mine missing mode moment month months name new next nextAfter not_on_list notice obs offset
         online onlyFavorites order organization origin other other_player_id own owner pace pace_confirmed page paper part participant
         path people period photo pieces plan player popover priceLookupKey productId prompt propose puzzle puzzlers q query
         recurring ref request resolution return returnTo return_title round round_choice row rows saved scope search seconds seed
         seen select sent series sheet show shown signals_page since skip social social_link_provider social_link_result sort
         source sourceCollectionId standing start status step store structure suggest suggested_for suggested_seconds summary surface tab table tag taken_back
-        taken team tests theme ticked tier time to total type tz view viewer waitlist was weak_signals week who';
+        taken team tests theme ticked tier time to total type tz unboxed view viewer waitlist was weak_signals week who';
 
     /**
      * Names that may well be a secret, and are none only where they are read today (variables and parameters). Another

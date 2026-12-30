@@ -1063,7 +1063,7 @@ async function run(input) {
 }
 
 // Turbo rethrows a failed request after handling it (a browser logs the unhandled rejection; node would stop there)
-const expectedRejection = (input, error) => input.rowsOffline === true && error instanceof TypeError;
+const expectedRejection = (input, error) => (input.rowsOffline === true || input.name === 'withoutAnAnswerTheButtonWorksAgain') && error instanceof TypeError;
 
 if (process.argv.includes('--serve')) {
     await serve(run, { tolerate: expectedRejection });

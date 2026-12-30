@@ -678,6 +678,8 @@ const scenarios = {
             mark: ['.puzzle-mark-'],
             statuses: ['.puzzle-toggles-', '.puzzle-pills-', '.puzzle-card-switches-'],
             menu: ['.puzzle-dropdown-actions-', '.more-menu .puzzle-dropdown-actions-'],
+            // The last row of a club's card, by its id
+            loan: ['#organization-loan-'],
             chip: ['.qa-chip-label-'],
         })) {
             makeList(400);
@@ -687,7 +689,7 @@ const scenarios = {
             await settle();
             asked = [];
             Object.assign(puzzles[4], { solved: 1, mark: 'solved' });
-            for (const start of targets) await stream(`<turbo-stream action="replace" targets="${start}${idOf(5)}"><template></template></turbo-stream>`);
+            for (const start of targets) await stream(`<turbo-stream action="replace" ${start.startsWith('#') ? `target="${start.slice(1)}` : `targets="${start}`}${idOf(5)}"><template></template></turbo-stream>`);
             await pause(150);
             await settle();
             const data = asked.filter((one) => one === 'data').length;

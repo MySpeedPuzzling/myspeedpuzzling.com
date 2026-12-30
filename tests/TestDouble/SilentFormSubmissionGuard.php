@@ -29,6 +29,7 @@ final readonly class SilentFormSubmissionGuard implements EventSubscriberInterfa
         'newsletter_subscribe' => 'the footer form targets modal-frame; a page answers only a native post without JavaScript',
         'collection_labels' => 'shelf labels: the selection bar posts the ticked ids with data-turbo="false" into a new tab, and the print page (no Turbo on it) re-posts them for its next page - a page to print, never a Turbo form',
         'collection_print' => 'the list on paper: the page posts its puzzles in their order with data-turbo="false" into a new tab - a page to print, never a Turbo form',
+        'main_collection_print' => 'the main collection on paper, the same way',
         'solved_puzzles_print' => 'the solved puzzles on paper, the same way',
         'unsolved_puzzles_print' => 'the unsolved puzzles on paper, the same way',
         'wishlist_print' => 'the wishlist on paper, the same way',

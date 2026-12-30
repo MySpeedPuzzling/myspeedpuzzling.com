@@ -62,6 +62,8 @@ const AFTER_THE_LAST_STREAM = 100;
 const ROW = /^library-(?:collection|solved|unsolved|wishlist)-([0-9a-f-]{36})$/;
 // puzzle/_row_mark_stream, _status_toggles_stream, _dropdown_actions_stream
 const LOOK = /\.puzzle-[a-z-]+-([0-9a-f]{8}-[0-9a-f-]{27})/;
+// organization_collection/_loan_changed_stream: the last row of a club's card, by its puzzle
+const LOAN = /^organization-loan-([0-9a-f-]{36})$/;
 
 class OutOfDate extends Error {}
 
@@ -454,7 +456,7 @@ export class FarRows {
         const action = stream.getAttribute('action');
         const target = stream.getAttribute('target');
         const targets = stream.getAttribute('targets');
-        const look = LOOK.exec(targets ?? '')?.[1];
+        const look = (LOOK.exec(targets ?? '') ?? LOAN.exec(target ?? ''))?.[1];
         const ids = [target, ...(stream.getAttribute('rows') ?? '').split(' ')].map((id) => ROW.exec(id ?? '')?.[1]).filter((id) => id !== undefined);
 
         // An answer on its way may be older than this

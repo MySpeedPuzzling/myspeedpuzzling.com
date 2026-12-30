@@ -73,16 +73,61 @@ final class PrintCollectionTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function testNobodyElsePrintsIt(): void
+    /** Whoever may see the collection, a guest too - without the owner's comments. Anybody else is told it is not there */
+    public function testWhoeverMaySeeItPrintsIt(): void
     {
-        $this->browser->request('GET', self::PRINT);
-        self::assertStringContainsString('/login', (string) $this->browser->getResponse()->headers->get('Location'));
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE collection_item SET comment = 'Top shelf', copies = 3 WHERE player_id = :id", ['id' => self::OWNER]);
+        $main = '/en/main-collection-print/' . self::OWNER;
 
-        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
-        $this->browser->request('GET', self::PRINT);
-        self::assertResponseStatusCodeSame(404);
-        $this->browser->request('POST', self::PRINT, ['puzzles' => PuzzleFixture::PUZZLE_1000_05]);
-        self::assertResponseStatusCodeSame(404);
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+            $this->browser->restart();
+
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($this->browser, $viewer);
+            }
+
+            $database->executeStatement("UPDATE player SET puzzle_collection_visibility = 'public' WHERE id = :id", ['id' => self::OWNER]);
+            $database->executeStatement("UPDATE collection SET visibility = 'public' WHERE id = :id", ['id' => CollectionFixture::COLLECTION_PUBLIC]);
+
+            foreach ([self::PRINT => '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC, $main => '/en/puzzle-collection/' . self::OWNER] as $print => $back) {
+                $page = $this->browser->request('GET', $print);
+                self::assertResponseIsSuccessful();
+                self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
+                self::assertGreaterThan(0, count(self::puzzlesOf($page)));
+                self::assertStringNotContainsString('Top shelf', $page->html());
+                self::assertStringContainsString('3 copies', $page->text());
+                self::assertSame($back, $page->filter('.controls a')->attr('href'));
+            }
+
+            $chosen = array_slice(self::puzzlesOf($this->browser->request('GET', self::PRINT)), 0, 2);
+            self::assertSame($chosen, self::puzzlesOf($this->browser->request('POST', self::PRINT, ['puzzles' => implode(',', $chosen)])));
+
+            $database->executeStatement("UPDATE player SET puzzle_collection_visibility = 'private' WHERE id = :id", ['id' => self::OWNER]);
+            $database->executeStatement("UPDATE collection SET visibility = 'private' WHERE id = :id", ['id' => CollectionFixture::COLLECTION_PUBLIC]);
+
+            foreach ([self::PRINT, $main, '/en/collection/what/print', '/en/main-collection-print/what'] as $print) {
+                $this->browser->request('GET', $print);
+                self::assertResponseStatusCodeSame(404, $print);
+                $this->browser->request('POST', $print, ['puzzles' => PuzzleFixture::PUZZLE_1000_05]);
+                self::assertResponseStatusCodeSame(404, $print);
+            }
+        }
+
+        $this->browser->restart();
+        $this->browser->request('GET', '/en/collection/__system_collection__/print');
+        self::assertResponseStatusCodeSame(404, 'A guest has none.');
+    }
+
+    /** On a list of wishes the number of copies is nowhere to be read (CollectionType) */
+    public function testNoCopiesOfPuzzlesNobodyHas(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE collection_item SET copies = 3 WHERE player_id = :id', ['id' => self::OWNER]);
+        $database->executeStatement("UPDATE collection SET type = 'wishlist' WHERE id = :id", ['id' => CollectionFixture::COLLECTION_PUBLIC]);
+        TestingLogin::asPlayer($this->browser, self::OWNER);
+
+        self::assertStringNotContainsString('3 copies', $this->browser->request('GET', self::PRINT)->text());
     }
 
     /**

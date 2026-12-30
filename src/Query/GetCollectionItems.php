@@ -139,9 +139,10 @@ SQL;
 
         $comment = $withComments ? 'ci.comment' : 'NULL::text AS comment';
 
-        /** @var list<array{puzzle_id: string, puzzle_name: string, search_names: null|string, search_codes: null|string, ean: null|string, pieces_count: int, manufacturer_name: null|string, comment: null|string}> $rows */
+        /** @var list<array{puzzle_id: string, puzzle_name: string, search_names: null|string, search_codes: null|string, ean: null|string, pieces_count: int, manufacturer_name: null|string, comment: null|string, added_item_id: null|string}> $rows */
         $rows = $this->list($collectionId, $playerId, <<<SQL
-p.id AS puzzle_id, p.name AS puzzle_name, p.search_names, {$codes}, {$ean}, p.pieces_count, m.name AS manufacturer_name, {$comment}
+p.id AS puzzle_id, p.name AS puzzle_name, p.search_names, {$codes}, {$ean}, p.pieces_count, m.name AS manufacturer_name, {$comment},
+CASE WHEN ci.added_by_someone_else THEN ci.id END AS added_item_id
 SQL, 'JOIN puzzle p ON ci.puzzle_id = p.id LEFT JOIN manufacturer m ON p.manufacturer_id = m.id', ['now' => $this->clock->now()->format('Y-m-d H:i:s')]);
 
         return array_map(static fn (array $row): CollectionListEntry => new CollectionListEntry(
@@ -153,6 +154,7 @@ SQL, 'JOIN puzzle p ON ci.puzzle_id = p.id LEFT JOIN manufacturer m ON p.manufac
             brandName: $row['manufacturer_name'],
             ean: $row['ean'],
             comment: $row['comment'],
+            addedItemId: $row['added_item_id'],
         ), $rows);
     }
 

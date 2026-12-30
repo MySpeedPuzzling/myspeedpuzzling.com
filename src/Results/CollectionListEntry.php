@@ -23,6 +23,8 @@ readonly final class CollectionListEntry
         public null|string $comment = null,
         // What its row is called when that is not the puzzle (UnsolvedPuzzleItem::rowKey())
         public null|string $rowKey = null,
+        // Its row in the collection when somebody else than the owner put it there (WhoAddedPuzzles)
+        public null|string $addedItemId = null,
     ) {
     }
 }

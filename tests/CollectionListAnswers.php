@@ -18,7 +18,8 @@ use Symfony\Component\Process\Process;
 final class CollectionListAnswers
 {
     /**
-     * Both answers as one text, '' when both say there is no such list - asked for by the address of the page
+     * Both answers as one text, '' when both say there is no such list - asked for by the address of the page. A collection's list
+     * on paper comes along: whoever may open the page may print it, nobody else
      *
      * @param list<string> $puzzleIds
      */
@@ -36,6 +37,18 @@ final class CollectionListAnswers
         }
 
         Assert::assertSame($contents[0] === '', $contents[1] === '', 'The two answers do not agree on who may see the list.');
+
+        $print = self::printAddress($pageUrl);
+
+        if ($print !== null) {
+            $browser->request('GET', $print);
+            Assert::assertSame($contents[0] === '' ? 404 : 200, $browser->getResponse()->getStatusCode(), 'The paper does not agree on who may see the list.');
+
+            if ($contents[0] !== '') {
+                self::assertNeverKept($browser);
+                $contents[1] .= (string) $browser->getResponse()->getContent();
+            }
+        }
 
         // Names as somebody reads them: JSON writes ě and / in another way
         return stripslashes(self::readable($contents[0])) . $contents[1];
@@ -62,6 +75,16 @@ final class CollectionListAnswers
 
         // Their addresses stand in the page
         Assert::assertSame('noindex, nofollow', $headers->get('X-Robots-Tag'));
+    }
+
+    /**
+     * null = no collection's page
+     */
+    public static function printAddress(string $pageUrl): null|string
+    {
+        $print = preg_replace(['~^/en/collection/([^/?]+)$~', '~^/en/puzzle-collection/([^/?]+)$~'], ['/en/collection/$1/print', '/en/main-collection-print/$1'], $pageUrl);
+
+        return $print === $pageUrl ? null : $print;
     }
 
     public static function address(string $pageUrl): string

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Query\GetCollectionItems;
+use SpeedPuzzling\Web\Results\CollectionListEntry;
 use SpeedPuzzling\Web\Services\CollectionListData;
 use SpeedPuzzling\Web\Services\OpenCollection;
 use SpeedPuzzling\Web\Services\ResolveCollectionRows;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
+use SpeedPuzzling\Web\Services\WhoAddedPuzzles;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,6 +26,7 @@ final class CollectionListDataController
         readonly private GetCollectionItems $getCollectionItems,
         readonly private ResolveCollectionRows $resolveCollectionRows,
         readonly private ResolvePuzzleListInsights $resolvePuzzleListInsights,
+        readonly private WhoAddedPuzzles $whoAddedPuzzles,
     ) {
     }
 
@@ -42,11 +45,16 @@ final class CollectionListDataController
 
         $entries = $this->getCollectionItems->entriesOf($opened->collection->collectionId, $opened->owner->playerId, withComments: $opened->isOwn());
         $puzzleIds = array_column($entries, 'puzzleId');
+        $collection = $opened->collection;
+        $whoAdded = array_any($entries, static fn (CollectionListEntry $entry): bool => $entry->addedItemId !== null)
+            ? $this->whoAddedPuzzles->inCollection($opened->owner->playerId, $collection->collectionId, $collection->visibility, $collection->organizationId)
+            : [];
 
         return new JsonResponse(CollectionListData::of(
             $entries,
             $this->resolveCollectionRows->facts($opened, $puzzleIds),
             $this->resolvePuzzleListInsights->forViewer($opened->viewer, $puzzleIds),
+            $whoAdded,
         ), headers: $neverKept);
     }
 }

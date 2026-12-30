@@ -51,8 +51,8 @@
 
     {% set own_path = collection.collectionId ? path('collection_detail', {collectionId: collection.collectionId}) : path('system_collection_detail', {playerId: player.playerId}) %}
     {% set edit_path = collection.collectionId ? path('edit_collection', {collectionId: collection.collectionId, returnTo: 'detail', 'return': own_path, 'return_title': collection.name}) : path('edit_system_collection', {playerId: player.playerId, 'return': own_path, 'return_title': collection.name}) %}
-    {# The owner's list on paper, when its page cannot be printed whole. Printing inside the apps is unverified #}
-    {% set print_path = own_collection_page and items|length < total and not is_native_app() ? path('collection_print', {collectionId: collection.collectionId ?? system_collection_id}) : null %}
+    {# The list on paper, when its page cannot be printed whole. Printing inside the apps is unverified #}
+    {% set print_path = items|length < total and not is_native_app() ? (collection.collectionId is null ? path('main_collection_print', {playerId: player.playerId}) : path('collection_print', {collectionId: collection.collectionId})) : null %}
     {% set in_modal = {'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'} %}
 
     {# The quiet line under the name: whose, how many, who sees it #}
@@ -130,6 +130,8 @@
         {# Beside "Ask to borrow" there is no room for it, and wishes are not what stands on the shelf #}
         {% set pick_from_it = asks ? null : {label: 'puzzle_picker.pick_from_collection'|trans, icon: ['next'], url: pick_url, class: 'puzzle-picker-collection-link', attr: {rel: 'nofollow'}} %}
         {% set more %}{% if asks %}{{ include('wishlist/_ask_to_borrow_menu.html.twig', {edit_path: edit_in_menu ? edit_path : null}, with_context = false) }}{% endif %}{{ include('collections/_more_menu.html.twig') }}{% endset %}
+    {% elseif print_path is not null %}
+        {% set more %}{{ include('collections/_print_line.html.twig', {print_path: print_path}, with_context = false) }}{% endset %}
     {% endif %}
 
     {{ include('_page_head.html.twig', {
@@ -205,10 +207,10 @@
         {% if part > 1 %}
             {% set route = app.request.attributes.get('_route') %}
             {% set of = app.request.attributes.get('_route_params') %}
-            {{ include('_page_numbers.html.twig', {page: part, pages: parts, previous: path(route, part == 2 ? of : of|merge({part: part - 1})), next: part < parts ? path(route, of|merge({part: part + 1})) : null, nofollow: true}, with_context = false) }}
+            {{ include('_page_numbers.html.twig', {page: part, pages: parts, previous: path(route, part == 2 ? of : of|merge({part: part - 1})), next: part < parts ? path(route, of|merge({part: part + 1})) : null, nofollow: own_collection_page}, with_context = false) }}
         {% else %}
             {% if fetches_rows %}{{ include('collections/_far_rows.html.twig', {again_url: own_path}, with_context = false) }}{% endif %}
-            {{ include('_rows_in_steps.html.twig', {total: total, more_url: fetches_rows ? own_path ~ '?part=2' : null}, with_context = false) }}
+            {{ include('_rows_in_steps.html.twig', {total: total, more_url: fetches_rows ? own_path ~ '?part=2' : null, nofollow: own_collection_page}, with_context = false) }}
         {% endif %}
 
         {% if can_tick %}

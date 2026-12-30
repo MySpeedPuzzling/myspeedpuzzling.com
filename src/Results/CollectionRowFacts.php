@@ -43,6 +43,8 @@ readonly final class CollectionRowFacts
         public array $clubLent,
         // How often the club gave each puzzle to somebody, for whoever lends (O28)
         public array $clubTimes,
+        // Its rows name people to this viewer: the owner, whoever lends for the club, and the chosen people, who read who added a puzzle
+        public bool $namesPeople = false,
     ) {
     }
 
@@ -65,6 +67,7 @@ readonly final class CollectionRowFacts
             clubLoans: [],
             clubLent: [],
             clubTimes: [],
+            namesPeople: true,
         );
     }
 
@@ -103,18 +106,25 @@ readonly final class CollectionRowFacts
     }
 
     /**
-     * The people the row names, for the search of the owner: who has the puzzle, whose it is, who could lend a wished one - nobody
-     * for anybody else
+     * The people the row names, for the search: who has the puzzle, whose it is, who could lend a wished one - to the owner alone;
+     * who borrowed it from the club and the note, to whoever lends; who put it on the list, to whoever may know
      *
      * @return list<null|string>
      */
-    public function peopleOf(string $puzzleId): array
+    public function peopleOf(string $puzzleId, null|WhoAddedPuzzle $whoAdded = null): array
     {
-        return $this->isOwn ? [
-            $this->ownerStatuses->lentToNames[$puzzleId] ?? null,
-            $this->ownerStatuses->borrowedFromNames[$puzzleId] ?? null,
-            ...($this->wishlistAvailability?->namesOn($puzzleId) ?? []),
-        ] : [];
+        $loan = $this->clubLoans[$puzzleId] ?? null;
+
+        return [
+            ...($this->isOwn ? [
+                $this->ownerStatuses->lentToNames[$puzzleId] ?? null,
+                $this->ownerStatuses->borrowedFromNames[$puzzleId] ?? null,
+                ...($this->wishlistAvailability?->namesOn($puzzleId) ?? []),
+            ] : []),
+            $loan?->borrowerName,
+            $loan?->note,
+            $whoAdded?->nameOnRow(),
+        ];
     }
 
     /**

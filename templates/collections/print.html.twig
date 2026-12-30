@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 {#
-    The owner's collection on paper (PrintCollectionController, docs/design-system/long-lists.md "Printing"). Standalone like the
+    A collection on paper, for whoever may see it (PrintCollectionController, docs/design-system/long-lists.md "Printing"). Standalone like the
     shelf labels: no site chrome, two rows beside each other, some 50 puzzles on an A4 or Letter page. Black on white.
 
     Also for the solved and the unsolved puzzles and the wishlist (PrintSolvedPuzzlesController, PrintUnsolvedPuzzlesController,
     PrintWishlistController): their rows have no copies and no comment.
 
-    Variables: title, items (in the order to print), total (puzzles of the list), back_url
+    Variables: title, items (in the order to print), total (puzzles of the list), back_url, with_comments (the owner's paper has them,
+    nobody else's), with_copies (of puzzles somebody has: CollectionType)
 #}
 <html lang="{{ app.request.locale }}">
 <head>
@@ -76,8 +77,8 @@
                     <img src="{{ item.image|puzzle_image('puzzle_small') }}" alt="" width="32" height="32" decoding="async">
                     <div>
                         <b>{{ item.puzzleName }}</b>
-                        <span>{{ item.manufacturerName ? item.manufacturerName ~ ' · ' }}{{ 'collection_tools.labels.pieces'|trans({'%count%': item.piecesCount}) }}{{ item.copies|default(1) > 1 ? ' · ' ~ 'your_copy.copies_count'|trans({'%count%': item.copies}) }}</span>
-                        {% if item.comment|default %}<em>{{ item.comment }}</em>{% endif %}
+                        <span>{{ item.manufacturerName ? item.manufacturerName ~ ' · ' }}{{ 'collection_tools.labels.pieces'|trans({'%count%': item.piecesCount}) }}{{ with_copies|default(false) and item.copies > 1 ? ' · ' ~ 'your_copy.copies_count'|trans({'%count%': item.copies}) }}</span>
+                        {% if with_comments|default(false) and item.comment %}<em>{{ item.comment }}</em>{% endif %}
                     </div>
                 </li>
             {% endfor %}

@@ -180,7 +180,7 @@ final class FarRowsScriptTest extends TestCase
     {
         $facts = $this->scenario('looks');
 
-        foreach (['mark', 'statuses', 'menu'] as $stream) {
+        foreach (['mark', 'statuses', 'menu', 'loan'] as $stream) {
             self::assertSame([5], self::at($facts, $stream, 'fetched'), "{$stream}: a row that was put aside does not come back as it was.");
             self::assertSame(['solved', 4], [self::at($facts, $stream, 'mark'), self::at($facts, $stream, 'position')], $stream);
             // The streams of one answer ask once, and the filter knows it before the row is there

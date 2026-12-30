@@ -108,10 +108,12 @@ final class OrganizationCollectionLendTest extends WebTestCase
         $stream = $this->submitInWindow($browser, ['borrowerCode' => 'Wanda Withoutaccount', 'notes' => 'Box is <taped>']);
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'text/vnd.turbo-stream.html; charset=UTF-8');
-        self::assertSame(['organization-loan-' . self::PUZZLE, 'modal-frame', 'toast-container'], $stream->filter('turbo-stream')->each(static fn (Crawler $node): string => (string) $node->attr('target')));
+        self::assertSame(['library-collection-' . self::PUZZLE, 'organization-loan-' . self::PUZZLE, 'modal-frame', 'toast-container'], $stream->filter('turbo-stream')->each(static fn (Crawler $node): string => (string) $node->attr('target')));
         self::assertStringContainsString('Puzzle 9 is lent to Wanda Withoutaccount.', $stream->filter('[target="toast-container"]')->html());
         self::assertStringContainsString('Box is &lt;taped&gt;', $stream->html());
         $this->assertTheRowIsThePages($browser, $stream);
+        // What the filters and the search read of the card, also of one that is not in the page
+        self::assertSame('{"lent":"1","people":"wanda withoutaccount\\nbox is <taped>\\n"}', $stream->filter('[action="set_data"]')->attr('values'));
 
         // Passed on: the window says who has it, and the latest note is the one that counts
         $window = $browser->request('GET', self::LEND_URL);

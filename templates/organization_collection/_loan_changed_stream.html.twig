@@ -3,6 +3,8 @@
     of its card is drawn again, the page keeps its place, search and filters. Refused: the row is drawn as things are now.
     Variables: puzzle_id, puzzle_name, collection_id, loan (null|ClubLoan), times and slug (see _card_loan.html.twig), message, type (of the toast)
 #}
+{# First what the filters and the search read, also of a card that is not in the page (assets/far_rows.js) #}
+<turbo-stream action="set_data" target="library-collection-{{ puzzle_id }}" values="{{ {lent: loan is null ? '0' : '1', people: [loan.borrowerName ?? null, loan.note ?? null]|search_lines}|json_encode }}"></turbo-stream>
 <turbo-stream action="replace" target="organization-loan-{{ puzzle_id }}">
     <template>{{ include('organization_collection/_card_loan.html.twig', {puzzle_id: puzzle_id, puzzle_name: puzzle_name, collection_id: collection_id, lends: true, loan: loan, asks: false, lent_out: false, times: times, slug: slug, message: message}, with_context = false) }}</template>
 </turbo-stream>

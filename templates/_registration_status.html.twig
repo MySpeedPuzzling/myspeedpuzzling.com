@@ -1,5 +1,6 @@
 {#
-    Where somebody registered for the whole event stands, and how to pay: on the registration card and on "Your registration".
+    Where somebody registered for the whole event stands, and how to pay: on the registration card ("Your registration":
+    _registration_whole_event.html.twig).
     With rounds to choose: _registration_rounds_status.html.twig.
 
     - registration: SpeedPuzzling\Web\Results\EventRegistration
@@ -10,13 +11,5 @@
     <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: 'competition_registration.card.you_are_paid'|trans}, with_context = false) }}</div>
 {% else %}
     <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: 'competition_registration.card.you_are_reserved'|trans}, with_context = false) }}</div>
-    {% if registration.paymentInstructions %}
-        <div class="grey-tile small mb-2" data-registration-payment-instructions>
-            <strong>{{ 'competition_registration.card.payment_instructions'|trans }}</strong><br>
-            {{ registration.paymentInstructions|nl2br }}
-        </div>
-    {% endif %}
-    {% if registration.entryFeeText or registration.paymentInstructions %}
-        <p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>
-    {% endif %}
+    {{ include('_registration_to_pay.html.twig', {registration: registration}, with_context: false) }}
 {% endif %}

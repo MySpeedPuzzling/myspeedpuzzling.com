@@ -6808,6 +6808,13 @@ leave_part:
     save: "Save without them"
 
 registration_answers:
+    only_organisers: "Only the organisers can change this round."
+    to_cancel: "To cancel, %write%."
+    change_per_round: "You can change each round until it begins."
+    change_until: "You can change this until %date%."
+    registration_closed: "Your registration can no longer be changed here."
+    round_began: "A round that has started can no longer be changed."
+    together_with: "with %names%"
     title: "Your answers"
     still_open: "{1}1 still open|[0,Inf[%count% still open"
     until_day: "You can change your answers until %date%."
@@ -6832,6 +6839,8 @@ round_registration:
         duo: "Pairs - each partner registers"
         team: "Teams - each member registers"
     state:
+        was_waiting: "You were on the waitlist"
+        was_yours: "You had a spot"
         waiting: "Waitlist #%position%"
         paid: "Paid"
         yours: "You have a spot"
@@ -6894,6 +6903,7 @@ round_registration:
         to_pay: "To pay: %rounds%"
         earlier: "{1}1 earlier round|[0,Inf[%count% earlier rounds"
         leave:
+            includes: "That includes your pair or team: %rounds%."
             reserved: "You give up all your rounds at once: your spots go to somebody else, and you lose your turn on the waitlists. If you register again later, you start over."
             paid: "You give up all your rounds at once, also what you paid for. MySpeedPuzzling does not process payments - ask the organiser about a refund. If you register again later, you start over."
             waitlisted: "You leave the waitlists of all your rounds and lose your turn on them."
@@ -7028,6 +7038,7 @@ competition_registration:
         cancel: "Cancel registration"
         leave_waitlist: "Leave the waitlist"
         leave_confirm:
+            keep: "Keep my registration"
             reserved: "Your spot is released for somebody else. If you register again later, you start over - on the waitlist if the event is full by then."
             paid: "You paid for this spot. Cancelling releases it for somebody else. MySpeedPuzzling does not process payments - the organiser keeps the record of your payment, so ask them about a refund. If you register again later, you start over - on the waitlist if the event is full by then."
             waitlisted: "You leave the waitlist and lose your place in it."

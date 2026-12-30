@@ -45,6 +45,8 @@ readonly final class EventRegistration
         public null|PersonsRegistrationQuestions $ownQuestions = null,
         // The last day for changes of those answers is not over
         public bool $answersCanChange = false,
+        // The event's card leads to "Your registration" (RegistrationPageIsLinked)
+        public bool $isPageLinked = false,
     ) {
     }
 
@@ -68,10 +70,10 @@ readonly final class EventRegistration
         return $questions !== null && ($canChange ? $questions->theirs() !== [] : $questions->saidSomething());
     }
 
-    /** Where the organiser asks questions of their own the card leads to "Your registration" - also with none about them */
+    /** The card leads to "Your registration" - once they have something there */
     public function hasPageOfItsOwn(): bool
     {
-        return $this->ownQuestions !== null && $this->isRegistered() && $this->isFirstTime() === false;
+        return $this->isPageLinked && $this->isRegistered() && $this->isFirstTime() === false;
     }
 
     /** What the organisers still wait for, while it can be answered */

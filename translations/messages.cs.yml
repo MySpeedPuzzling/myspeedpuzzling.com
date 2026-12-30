@@ -6327,6 +6327,13 @@ leave_part:
     save: "Uložit bez nich"
 
 registration_answers:
+    only_organisers: "Tohle kolo můžou změnit jen pořadatelé."
+    to_cancel: "Pokud chceš registraci zrušit, %write%."
+    change_per_round: "Každé kolo můžeš změnit, dokud nezačne."
+    change_until: "Změnit to můžeš do %date%."
+    registration_closed: "Tvoji registraci už tu nejde změnit."
+    round_began: "Kolo, které už začalo, nejde změnit."
+    together_with: "s: %names%"
     title: "Tvoje odpovědi"
     still_open: "{1}1 čeká na odpověď|[2,4]%count% čekají na odpověď|[0,Inf[%count% čeká na odpověď"
     until_day: "Odpovědi můžeš změnit do: %date%."
@@ -6351,6 +6358,8 @@ round_registration:
         duo: "Dvojice - registruje se každý sám"
         team: "Týmy - registruje se každý sám"
     state:
+        was_waiting: "Na čekací listině"
+        was_yours: "Místo bylo tvoje"
         waiting: "Čekací listina #%position%"
         paid: "Zaplaceno"
         yours: "Máš místo"
@@ -6413,6 +6422,7 @@ round_registration:
         to_pay: "K zaplacení: %rounds%"
         earlier: "{1}1 dřívější kolo|[2,4]%count% dřívější kola|[0,Inf[%count% dřívějších kol"
         leave:
+            includes: "Přijdeš i o místo ve dvojici nebo týmu: %rounds%."
             reserved: "Vracíš všechna kola najednou: místa dostane někdo jiný a přijdeš o pořadí na čekacích listinách. Když se později zaregistruješ znovu, začínáš od začátku."
             paid: "Vracíš všechna kola najednou, i to, co máš zaplacené. MySpeedPuzzling platby nezpracovává - na vrácení peněz se zeptej organizátora. Když se později zaregistruješ znovu, začínáš od začátku."
             waitlisted: "Odejdeš z čekacích listin všech svých kol a přijdeš o pořadí na nich."
@@ -6557,6 +6567,7 @@ competition_registration:
       closed: "Registrace je uzavřena."
       not_public: "Registrace se otevře, jakmile bude událost schválena."
     leave_confirm:
+      keep: "Nechat registraci"
       reserved: "Tvoje místo se uvolní pro někoho jiného. Pokud se později zaregistruješ znovu, začínáš od začátku - na čekací listině, pokud bude událost do té doby plná."
       paid: "Toto místo máš zaplacené. Zrušením se uvolní pro někoho jiného. MySpeedPuzzling nezpracovává platby - záznam o tvojí platbě vede organizátor, ptej se ho proto na vrácení peněz. Pokud se později zaregistruješ znovu, začínáš od začátku - na čekací listině, pokud bude událost do té doby plná."
       waitlisted: "Odejdeš z čekací listiny a ztratíš na ní své pořadí."

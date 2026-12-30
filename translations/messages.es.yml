@@ -6248,6 +6248,13 @@ leave_part:
     save: "Guardar sin ellos"
 
 registration_answers:
+    only_organisers: "Solo la organización puede cambiar esta ronda."
+    to_cancel: "Para cancelar, %write%."
+    change_per_round: "Puedes cambiar cada ronda hasta que empiece."
+    change_until: "Puedes cambiarlo hasta: %date%."
+    registration_closed: "Tu inscripción ya no se puede cambiar aquí."
+    round_began: "Una ronda que ya ha empezado no se puede cambiar."
+    together_with: "con %names%"
     title: "Tus respuestas"
     still_open: "{1}1 sin responder|[0,Inf[%count% sin responder"
     until_day: "Puedes cambiar tus respuestas hasta el %date%."
@@ -6272,6 +6279,8 @@ round_registration:
         duo: "Parejas - cada persona se inscribe"
         team: "Equipos - cada miembro se inscribe"
     state:
+        was_waiting: "Estabas en la lista de espera"
+        was_yours: "Tenías plaza"
         waiting: "Lista de espera n.º %position%"
         paid: "Pagado"
         yours: "Tienes plaza"
@@ -6334,6 +6343,7 @@ round_registration:
         to_pay: "Por pagar: %rounds%"
         earlier: "{1}1 ronda anterior|[0,Inf[%count% rondas anteriores"
         leave:
+            includes: "Eso incluye tu pareja o equipo: %rounds%."
             reserved: "Devuelves todas tus rondas a la vez: tus plazas pasan a otra persona y pierdes tu turno en las listas de espera. Si vuelves a inscribirte, empiezas de nuevo."
             paid: "Devuelves todas tus rondas a la vez, también lo que pagaste. MySpeedPuzzling no gestiona pagos: pregunta al organizador por el reembolso. Si vuelves a inscribirte, empiezas de nuevo."
             waitlisted: "Sales de las listas de espera de todas tus rondas y pierdes tu turno."
@@ -6478,6 +6488,7 @@ competition_registration:
       closed: "La inscripción está cerrada."
       not_public: "La inscripción se abre cuando el evento sea aprobado."
     leave_confirm:
+      keep: "Mantener mi inscripción"
       reserved: "Tu plaza se libera para otra persona. Si te vuelves a inscribir más tarde, empiezas de cero: en la lista de espera si para entonces el evento está completo."
       paid: "Pagaste esta plaza. Al cancelar, se libera para otra persona. MySpeedPuzzling no procesa pagos: el organizador guarda el registro de tu pago, así que pregúntale por un reembolso. Si te vuelves a inscribir más tarde, empiezas de cero: en la lista de espera si para entonces el evento está completo."
       waitlisted: "Sales de la lista de espera y pierdes tu puesto en ella."

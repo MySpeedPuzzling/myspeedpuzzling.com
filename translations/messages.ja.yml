@@ -6237,6 +6237,13 @@ leave_part:
     save: "それ以外を保存"
 
 registration_answers:
+    only_organisers: "このラウンドを変更できるのは主催者だけです。"
+    to_cancel: "キャンセルしたい場合は、%write%。"
+    change_per_round: "各ラウンドは開始まで変更できます。"
+    change_until: "%date%まで変更できます。"
+    registration_closed: "登録内容はここでは変更できなくなりました。"
+    round_began: "すでに始まったラウンドは変更できません。"
+    together_with: "%names%と一緒に"
     title: "あなたの回答"
     still_open: "{1}未回答1件|[0,Inf[未回答%count%件"
     until_day: "回答は%date%まで変更できます。"
@@ -6261,6 +6268,8 @@ round_registration:
         duo: "ペア - それぞれが登録します"
         team: "チーム - メンバーそれぞれが登録します"
     state:
+        was_waiting: "キャンセル待ちでした"
+        was_yours: "枠がありました"
         waiting: "キャンセル待ち %position%番目"
         paid: "支払い済み"
         yours: "枠を確保済み"
@@ -6323,6 +6332,7 @@ round_registration:
         to_pay: "未払い：%rounds%"
         earlier: "{1}以前のラウンド 1件|[0,Inf[以前のラウンド %count%件"
         leave:
+            includes: "ペアやチームの参加も取り消されます：%rounds%"
             reserved: "すべてのラウンドを一度に返します。枠は他の人に渡り、キャンセル待ちの順番も失われます。後でもう一度登録すると、最初からになります。"
             paid: "支払い済みのものも含め、すべてのラウンドを一度に返します。MySpeedPuzzlingは支払いを扱いません。返金については主催者に問い合わせてください。後でもう一度登録すると、最初からになります。"
             waitlisted: "すべてのラウンドのキャンセル待ちから外れ、順番も失われます。"
@@ -6467,6 +6477,7 @@ competition_registration:
       closed: "登録は締め切られました。"
       not_public: "登録はイベントが承認された後に始まります。"
     leave_confirm:
+      keep: "登録を続ける"
       reserved: "あなたの枠は他の人に開放されます。後で再度登録する場合は最初からやり直しとなり、その時点で満員ならキャンセル待ちになります。"
       paid: "この枠はお支払い済みです。キャンセルすると、枠は他の人に開放されます。MySpeedPuzzlingでは支払いを処理しません。お支払いの記録は主催者が保管していますので、返金については主催者にお尋ねください。後で再度登録する場合は最初からやり直しとなり、その時点で満員ならキャンセル待ちになります。"
       waitlisted: "キャンセル待ちをやめると、順番は失われます。"

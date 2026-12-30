@@ -1,0 +1,9 @@
+{# What somebody has at the event or in one round, as a label. Variables: is_waiting, position (null|int), is_paid, is_past (it has
+   begun: grey, in the past - nobody says that they were there) #}
+{% if is_past %}
+    {{ include('_label.html.twig', {label: ('round_registration.state.' ~ (is_waiting ? 'was_waiting' : (is_paid ? 'paid' : 'was_yours')))|trans}, with_context: false) }}
+{% elseif is_waiting %}
+    {{ include('_label.html.twig', {kind: 'waiting', label: 'round_registration.state.waiting'|trans({'%position%': position})}, with_context: false) }}
+{% else %}
+    {{ include('_label.html.twig', {kind: 'you', icon: 'bi-check-lg', label: (is_paid ? 'round_registration.state.paid' : 'round_registration.state.yours')|trans}, with_context: false) }}
+{% endif %}

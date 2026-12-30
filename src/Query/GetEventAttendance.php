@@ -284,6 +284,7 @@ SQL;
         [$onlineColumns, $onlineJoin] = self::mayBeOnline($event)
             ? [self::SQL_ONLINE_LINK_COLUMNS, "\n" . $this->sqlOnlineLinkJoin()]
             : ['', ''];
+        $isOnline = EventIsOnline::sql('this_event', 'event_series');
         $parameters = [
             'competitionId' => $event->id,
             'playerId' => $playerId,
@@ -326,6 +327,12 @@ SELECT
         INNER JOIN competition_series event_series ON event_series.id = this_event.series_id
         WHERE this_event.id = :competitionId
     ) AS series_country_code,
+    (
+        SELECT {$isOnline}
+        FROM competition this_event
+        LEFT JOIN competition_series event_series ON event_series.id = this_event.series_id
+        WHERE this_event.id = :competitionId
+    ) AS is_online,
     mine.id AS player_participant_id,
     mine.registration_status AS player_status,
     mine.source AS player_source,
@@ -357,6 +364,7 @@ SQL;
          *     waitlisted_count: int|string,
          *     has_not_connected_participants: bool,
          *     series_country_code: null|string,
+         *     is_online: bool,
          *     player_participant_id: null|string,
          *     player_status: null|string,
          *     player_source: null|string,
@@ -421,6 +429,7 @@ SQL;
                 ? $this->getRegistrationQuestions->forParticipant($event, $row['player_participant_id'], $rounds)
                 : null,
             answersCanChange: $event->registrationQuestions->takesChangedAnswers($this->clock->now(), $event->dateFrom, $event->dateTo, $timezone),
+            isPageLinked: RegistrationPageIsLinked::at($event->asksOwnRegistrationQuestions(), $row['is_online']),
         );
 
         return new EventAttendance(

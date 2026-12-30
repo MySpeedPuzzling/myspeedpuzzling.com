@@ -1,4 +1,4 @@
 {% trans_default_domain 'emails' %}
-{# Under the button, where the organiser asks questions of their own: the way to "Your registration", never an answer itself - an
+{# Under the button (RegistrationPageIsLinked): the way to "Your registration", never an answer itself - an
    e-mail stays where it is, the answers are deleted 60 days after the event. Variable: registrationUrl #}
 {% if registrationUrl|default(null) %}<p><a href="{{ registrationUrl }}">{{ 'competition_registration.your_registration_button'|trans }}</a></p>{% endif %}

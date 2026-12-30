@@ -6247,6 +6247,13 @@ leave_part:
     save: "Ohne sie speichern"
 
 registration_answers:
+    only_organisers: "Diese Runde kann nur die Organisation ändern."
+    to_cancel: "Wenn du stornieren möchtest, %write%."
+    change_per_round: "Du kannst jede Runde ändern, bis sie beginnt."
+    change_until: "Du kannst das bis %date% ändern."
+    registration_closed: "Deine Anmeldung lässt sich hier nicht mehr ändern."
+    round_began: "Eine Runde, die schon begonnen hat, lässt sich nicht mehr ändern."
+    together_with: "mit %names%"
     title: "Deine Antworten"
     still_open: "{1}1 noch offen|[0,Inf[%count% noch offen"
     until_day: "Du kannst deine Antworten bis %date% ändern."
@@ -6271,6 +6278,8 @@ round_registration:
         duo: "Paare - jede Person meldet sich selbst an"
         team: "Teams - jedes Mitglied meldet sich selbst an"
     state:
+        was_waiting: "Du warst auf der Warteliste"
+        was_yours: "Du hattest einen Platz"
         waiting: "Warteliste #%position%"
         paid: "Bezahlt"
         yours: "Du hast einen Platz"
@@ -6333,6 +6342,7 @@ round_registration:
         to_pay: "Noch zu bezahlen: %rounds%"
         earlier: "{1}1 frühere Runde|[0,Inf[%count% frühere Runden"
         leave:
+            includes: "Dazu gehört auch dein Paar oder Team: %rounds%."
             reserved: "Du gibst alle Runden auf einmal zurück: Deine Plätze bekommt jemand anderes, und du verlierst deinen Rang auf den Wartelisten. Wenn du dich später wieder anmeldest, fängst du neu an."
             paid: "Du gibst alle Runden auf einmal zurück, auch das, wofür du bezahlt hast. MySpeedPuzzling wickelt keine Zahlungen ab - frage den Veranstalter nach einer Erstattung. Wenn du dich später wieder anmeldest, fängst du neu an."
             waitlisted: "Du verlässt die Wartelisten aller deiner Runden und verlierst deinen Rang."
@@ -6477,6 +6487,7 @@ competition_registration:
       closed: "Die Anmeldung ist geschlossen."
       not_public: "Die Anmeldung öffnet, sobald die Veranstaltung genehmigt ist."
     leave_confirm:
+      keep: "Anmeldung behalten"
       reserved: "Dein Platz wird für jemand anderen frei. Wenn du dich später erneut anmeldest, beginnst du von vorn – auf der Warteliste, falls die Veranstaltung dann voll ist."
       paid: "Du hast für diesen Platz bezahlt. Mit der Stornierung wird er für jemand anderen frei. MySpeedPuzzling wickelt keine Zahlungen ab – der Veranstalter führt den Nachweis deiner Zahlung, frag ihn also nach einer Rückerstattung. Wenn du dich später erneut anmeldest, beginnst du von vorn – auf der Warteliste, falls die Veranstaltung dann voll ist."
       waitlisted: "Du verlässt die Warteliste und verlierst deinen Platz darauf."

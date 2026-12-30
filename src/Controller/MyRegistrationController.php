@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
@@ -12,6 +13,9 @@ use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
+use SpeedPuzzling\Web\Query\GetPersonsTeams;
+use SpeedPuzzling\Web\Query\GetRegistrationRounds;
+use SpeedPuzzling\Web\Results\RegistrationChangeWindow;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\OwnRegistrationAnswers;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
@@ -28,8 +32,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * "Your registration" of somebody registered with their account (docs/features/competitions-management/registration.md "Own
- * questions"): their place or wait, their rounds and what is to pay, their answers to the organiser's own questions, until when
- * they can be changed and whom to write to. Always there, also after the last day for changes. Without an account the
+ * questions"): their place or wait, their rounds, their pair or team and what is to pay, the way to change or cancel it until
+ * the event begins, their answers to the organiser's own questions and whom to write to. Always there, afterwards to read. Without an account the
  * personal link is that page (GuestRegistrationLinkController).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
@@ -43,6 +47,9 @@ final class MyRegistrationController extends AbstractController
     public function __construct(
         private readonly GetCompetitionEvents $getCompetitionEvents,
         private readonly GetEventAttendance $getEventAttendance,
+        private readonly GetPersonsTeams $getPersonsTeams,
+        private readonly GetRegistrationRounds $getRegistrationRounds,
+        private readonly ClockInterface $clock,
         private readonly IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
         private readonly CompetitionDetailUrl $competitionDetailUrl,
         private readonly OrganisersContactUrl $organisersContactUrl,
@@ -96,7 +103,8 @@ final class MyRegistrationController extends AbstractController
             }
         }
 
-        $registration = $this->getEventAttendance->forEvent($competition, $profile->playerId, true)->registration;
+        $attendance = $this->getEventAttendance->forEvent($competition, $profile->playerId, true);
+        $registration = $attendance->registration;
 
         if ($registration === null || $registration->isFirstTime()) {
             // Not registered, or no round of theirs yet
@@ -106,10 +114,16 @@ final class MyRegistrationController extends AbstractController
         // Without a question about them there is nothing to be refused
         $answers = OwnRegistrationAnswers::of($competition, $registration, $typed, $shown, $errors);
 
+        $rounds = $registration->choice->rounds ?? $this->getRegistrationRounds->ofCompetition($competitionId);
+
         $response = $this->render('my_registration.html.twig', [
             'competition' => $competition,
             'competition_url' => $competitionUrl,
+            'attendance' => $attendance,
             'registration' => $registration,
+            'change' => RegistrationChangeWindow::of($registration, $competition, $rounds, $this->clock->now()),
+            'first_round' => array_first($rounds),
+            'teams' => $this->getPersonsTeams->ofPlayer($competitionId, $profile->playerId),
             'answers' => $answers,
             'contact_url' => $this->organisersContactUrl->of($competition),
             'errors' => $errors,

@@ -98,6 +98,24 @@
         others: other_proposals['Names'] ?? [],
     }) }}
     {{ include('admin/_puzzle_record_fields.html.twig', {fields: review_fields, others: other_proposals}) }}
+    {% if request.saysBoxPictureWrong %}
+        <div class="border border-2 border-warning rounded-3 p-3 mb-3 shadow-sm" data-role="box-picture-wrong">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                <span class="form-label fw-semibold mb-0">Box picture</span>
+                <span class="badge bg-warning text-dark">Said to be wrong</span>
+            </div>
+            {% if request.puzzleHidden %}
+                <p class="mb-0">Not shown while the puzzle is hidden. Leave this until the puzzle is out.</p>
+            {% else %}
+                {% if request.puzzleBoxImage %}
+                    <a class="gallery-item d-inline-block" href="{{ uploaded_asset(request.puzzleBoxImage) }}" target="_blank" rel="noopener">
+                        <img src="{{ request.puzzleBoxImage|puzzle_image('puzzle_medium') }}" alt="Box: {{ request.puzzleName }}" loading="lazy" decoding="async" class="picture-wrong-box rounded border">
+                    </a>
+                {% endif %}
+                <p class="mb-0 mt-2">Another puzzle, another box, or hard to read? <strong>Approve and save</strong> takes the box picture away, and the history can put it back. <strong>Reject</strong> keeps it.</p>
+            {% endif %}
+        </div>
+    {% endif %}
     {{ include('admin/_puzzle_record_image.html.twig', {
         current_image: request.puzzleImage,
         proposed_image: request.hasImageChange() ? request.proposedImage : null,

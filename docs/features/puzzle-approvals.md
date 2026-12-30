@@ -145,8 +145,8 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
   lock): codes and names count as the same when each of them comes or goes in some waiting request, a photo never is.
   Nothing else suggested: `SuggestionWaitsAlready`, the form comes back (422) with what was typed and a thank-you. Partly:
   the rest is filed and the thank-you names what was not sent again. The names belong together: one of them new, all go.
-- **A picture of the box is a request of its own** (field `boxImage`), also when sent with other changes: two requests, two
-  waiting places ([puzzle-pictures.md](puzzle-pictures.md) "What players do").
+- **What is said about the box picture is a request of its own** (`boxImage` = a new one, `boxImageWrong` = the one of today
+  is wrong), also when sent with other changes: two requests, two waiting places ([puzzle-pictures.md](puzzle-pictures.md) "What players do").
 - **At most five waiting per player and puzzle** (`TooManyWaitingSuggestions`), so nobody fills the queue; admins and
   moderators, the internal API and the image pipeline have no limit. The scanner's quiet proposal (`proposeOnly`) stops
   there without a word - nobody asked for it.
@@ -267,7 +267,7 @@ first** (no confidence last, then by filing), 24 a page. Admins and moderators (
 `^/admin/puzzle-…change-requests` rule); not behind the Insights flag. English like the other review pages.
 
 - **One card per request** (`admin/_picture_proposal_card.html.twig`): the puzzle's picture now and the proposed one side by side, `puzzle_medium` thumbnails, lazy-loaded, the lightbox for full size; which box picture it has now; the badge
-  with the confidence and the model version; the four answers ([puzzle-pictures.md](puzzle-pictures.md)), one tap decides;
+  with the confidence and the model version; the four answers ([puzzle-pictures.md](puzzle-pictures.md)), one tap decides; a box picture called wrong has two, keep (4) and take away (5);
   "Keep as it is, with a reason of your own" folded underneath; links to the request and the puzzle's history.
 - **Decisions go through the existing messages and are recorded as today** (decision log, karma, notification):
   the first three = `ApprovePuzzleChangeRequest` with `selectedFields: ['image']` and the `PictureAnswer` (the proposed picture only, everything else as

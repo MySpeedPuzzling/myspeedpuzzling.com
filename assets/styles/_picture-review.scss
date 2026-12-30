@@ -141,6 +141,13 @@
   }
 }
 
+// The box picture somebody called wrong, on the request's own page: large enough to see whether it is
+.picture-wrong-box {
+  display: block;
+  max-width: 100%;
+  max-height: 14rem;
+}
+
 .picture-box-now {
   display: flex;
   align-items: center;

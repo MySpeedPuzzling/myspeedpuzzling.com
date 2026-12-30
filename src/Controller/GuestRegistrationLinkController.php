@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Message\RenameGuestRegistration;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\GetGuestRegistration;
+use SpeedPuzzling\Web\Query\GetPersonsTeams;
 use SpeedPuzzling\Web\Query\GetRegistrationQuestions;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
@@ -74,6 +75,7 @@ final class GuestRegistrationLinkController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly GuestRegistrationMemo $memo,
         private readonly GetRegistrationQuestions $getRegistrationQuestions,
+        private readonly GetPersonsTeams $getPersonsTeams,
     ) {
     }
 
@@ -174,6 +176,8 @@ final class GuestRegistrationLinkController extends AbstractController
             // Null = the event does not manage its registration any more
             'registration' => $registration,
             'choice' => $choice,
+            // Whom they play with - not yet at the online events that stay as they are (RegistrationPageIsLinked)
+            'teams' => $registration?->isPageLinked === true && $view->participantId !== null ? $this->getPersonsTeams->ofParticipant($view->competitionId, $view->participantId) : [],
             'refusal' => $refusal,
             'refused_action' => $refusal !== null ? $action : null,
             'missing' => $missing,

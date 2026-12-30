@@ -218,12 +218,14 @@
     {%- set native_modal_page = is_native_app() and (app.request.attributes.get('_canonical_route') ?? app.request.attributes.get('_route')) in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::ALL_MODAL_ROUTES') %}
     {#- The online event's pages keep their links as they were until the events of February 2027 are over (_links.scss) -#}
     {%- set links_as_before = online_event_page(app.request.attributes.get('_canonical_route') ?? app.request.attributes.get('_route') ?? '') %}{# The bar with the five places on a phone (PhoneBar) #}{% set phone_bar = phone_bar_is_on() %}
+    {#- The list under a field goes down to the keyboard of a phone (ListsToKeyboard, assets/list_end.js) -#}
+    {%- set lists_to_keyboard = lists_to_keyboard_is_on() %}
     {#- `.bottom-edge` (_window.scss): the strip behind the iPhone app's glass menu and Safari's bar. In a browser not yet on the pages of online events, the Results desk and the participants sheet -#}
     {%- set has_bottom_edge = is_ios() or (is_web() and not online_event_page_or_desk(app.request.attributes.get('_canonical_route') ?? app.request.attributes.get('_route') ?? '')) %}
     {# A page adds its own class with `{% set page_body_class = '…' %}` at its top (outside blocks) #}
-    <body class="lang-{{ app.request.locale }}{{ comparison_launcher ? ' has-comparison-launcher' }}{{ links_as_before ? ' links-as-before' }}{{ phone_bar ? ' has-phone-bar' }}{{ page_body_class|default(null) ? ' ' ~ page_body_class }}"
+    <body class="lang-{{ app.request.locale }}{{ comparison_launcher ? ' has-comparison-launcher' }}{{ links_as_before ? ' links-as-before' }}{{ phone_bar ? ' has-phone-bar' }}{{ lists_to_keyboard ? ' lists-to-keyboard' }}{{ page_body_class|default(null) ? ' ' ~ page_body_class }}"
           data-controller="pwa-lifecycle{{ not native_modal_page ? ' players-card' }} gallery file-drop-area datepicker{{ site_search_web ? ' site-search-overlay' }}{{ old_global_search ? ' global-search' }} toast{% if load_analytics %} analytics{% endif %}"
-          {% if load_analytics %}data-analytics-tracking-id-value="{{ ga_tracking }}"{% endif %}{% if no_analytics|default(false) and is_web() %} data-turbo="false"{% endif %} data-datepicker-clear="{{ 'forms.clear'|trans }}">{{ is_native_app() ? include('_letter_size.html.twig', with_context = false) }}
+          {% if load_analytics %}data-analytics-tracking-id-value="{{ ga_tracking }}"{% endif %}{% if no_analytics|default(false) and is_web() %} data-turbo="false"{% endif %} data-datepicker-clear="{{ 'forms.clear'|trans }}"{% if lists_to_keyboard %} data-list-close="{{ 'forms.close'|trans }}"{% endif %}>{{ is_native_app() ? include('_letter_size.html.twig', with_context = false) }}
         <a href="#main-content" class="visually-hidden-focusable">{{ 'forms.skip_to_content'|trans }}</a>
         {% if sandbox %}
             {# Every page of the sandbox says what it is (docs/features/sandbox/README.md) #}

@@ -19,9 +19,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class OfferReadersAreClassifiedTest extends TestCase
 {
-    private const string BY_ID = 'Reads the offer or sale by its own id and names its first puzzle; the whole box is shown from step 4 on.';
+    private const string BY_ID = 'Reads the offer or sale by its own id. A box: its copied name, what is inside from GetOfferedBoxes.';
 
-    private const string OWN_ROWS = 'One row per offer of the seller\'s own; the whole box is shown from step 4 on.';
+    private const string OWN_ROWS = 'One row per offer or sale of the seller\'s own. A box: GetOfferedBoxes.';
 
     private const string COUNTS_OFFERS = 'Counts offers or asks whether there is one - of which puzzles does not matter.';
 
@@ -33,7 +33,7 @@ final class OfferReadersAreClassifiedTest extends TestCase
     private const array CLASSIFIED = [
         'MessageHandler/BackfillFeedEventsHandler.php' => [1, self::COUNTS_OFFERS . ' One row of the feed per offer.'],
         'MessageHandler/DeletePlayerHandler.php' => [1, self::COUNTS_OFFERS . ' Frees what the player had reserved.'],
-        'Query/GetAiExportRows.php' => [4, self::EVERY_ONE_OF_THEM . ' None of an offer or sale with a secret one; the box itself as data from step 4 on.'],
+        'Query/GetAiExportRows.php' => [6, self::EVERY_ONE_OF_THEM . ' None of an offer or sale with a secret one.'],
         'Query/GetConversations.php' => [3, self::BY_ID],
         'Query/GetEventCollectionPuzzles.php' => [1, self::ASKS_THE_RULE],
         'Query/GetEventOfferChoices.php' => [1, self::OWN_ROWS],
@@ -50,11 +50,11 @@ final class OfferReadersAreClassifiedTest extends TestCase
         'Query/GetMarketplaceListings.php' => [4, self::ASKS_THE_RULE . ' The order by difficulty reads the other puzzles itself.'],
         'Query/GetMessages.php' => [1, self::BY_ID],
         'Query/GetNotifications.php' => [1, self::BY_ID],
-        'Query/GetOfferedBoxes.php' => [2, self::EVERY_ONE_OF_THEM],
+        'Query/GetOfferedBoxes.php' => [6, self::EVERY_ONE_OF_THEM],
         'Query/GetOrganizationCollectionLoans.php' => [1, self::ASKS_THE_RULE],
         'Query/GetPlayerCard.php' => [1, self::COUNTS_OFFERS],
         'Query/GetPlayersDirectory.php' => [1, self::COUNTS_OFFERS],
-        'Query/GetPlayersWithUnreadMessages.php' => [1, self::BY_ID . ' Only whose offer it is; the puzzle named is the chat\'s own.'],
+        'Query/GetPlayersWithUnreadMessages.php' => [1, self::BY_ID . ' Here only whose offer it is.'],
         'Query/GetPreviouslyOwnedPuzzles.php' => [1, self::BY_ID],
         'Query/GetPuzzleCard.php' => [1, self::ASKS_THE_RULE],
         'Query/GetPuzzleIdsForSitemap.php' => [1, self::ASKS_THE_RULE],
@@ -71,16 +71,14 @@ final class OfferReadersAreClassifiedTest extends TestCase
     private const array ASKED_IN_PHP = [
         'Controller/Messaging/ConversationDetailController.php' => self::ITS_OWN_PICTURE,
         'Controller/Rating/RateTransactionController.php' => self::ITS_OWN_PICTURE,
-        'Controller/SellSwap/BringListingToEventController.php' => self::ITS_OWN_PICTURE,
-        'Controller/SellSwap/MarkAsReservedController.php' => self::ITS_OWN_PICTURE,
-        'Controller/SellSwap/RemoveReservationController.php' => self::ITS_OWN_PICTURE,
         'MessageHandler/ChangePuzzleBoxPictureHandler.php' => 'The places of a box in the catalogue, no offer.',
         'MessageHandler/ReleaseHiddenResultHandler.php' => 'A result, no offer.',
         'MessageHandler/SendBorrowRequestEmailHandler.php' => 'A puzzle asked to be lent, no offer.',
         'MessageHandler/SendListingRequestEmailHandler.php' => self::ITS_OWN_PICTURE,
+        'Services/Messaging/OffersInChats.php' => self::ITS_OWN_PICTURE,
     ];
 
-    private const string ITS_OWN_PICTURE = 'The picture of the very puzzle it shows, not whether the offer may be seen.';
+    private const string ITS_OWN_PICTURE = 'The picture of the very puzzle it shows, not whether the offer may be seen. Never of a box: GetOfferedBoxes leaves a hidden puzzle out.';
 
     /** The rules themselves */
     private const array RULES = ['Value/OfferedPuzzle.php', 'Services/SecretPuzzlesOnLists.php'];

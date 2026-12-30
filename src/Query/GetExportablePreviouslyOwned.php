@@ -19,6 +19,7 @@ readonly final class GetExportablePreviouslyOwned
         private Connection $database,
         private ClockInterface $clock,
         private string $uploadedAssetsBaseUrl,
+        private GetOfferedBoxes $getOfferedBoxes,
     ) {
     }
 
@@ -45,6 +46,7 @@ SELECT
     UPPER(buyer.code) AS buyer_code,
     buyer.id IS NOT NULL AS buyer_registered,
     (SELECT COUNT(*) FROM copy_photo cp WHERE cp.previously_owned_puzzle_id = pop.id) AS photos,
+    ssi.box_name,
     {$puzzleColumns}
 FROM previously_owned_puzzle pop
 INNER JOIN puzzle p ON p.id = pop.puzzle_id
@@ -62,8 +64,13 @@ SQL;
             ])
             ->fetchAllAssociative();
 
+        $boxes = $this->getOfferedBoxes->ofSales(array_filter(
+            array_column(array_filter($rows, static fn (array $row): bool => $row['box_name'] !== null), 'sold_swapped_item_id'),
+            is_string(...),
+        ));
+
         return array_map(
-            fn (array $row): ExportablePreviouslyOwned => ExportablePreviouslyOwned::fromDatabaseRow($row, $this->uploadedAssetsBaseUrl),
+            fn (array $row): ExportablePreviouslyOwned => ExportablePreviouslyOwned::fromDatabaseRow($row, $this->uploadedAssetsBaseUrl, $boxes),
             $rows,
         );
     }

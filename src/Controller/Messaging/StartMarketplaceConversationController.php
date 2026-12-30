@@ -119,7 +119,7 @@ final class StartMarketplaceConversationController extends AbstractController
 
         // The offer of a puzzle still hidden, alone or in its box, is its seller's alone, as on the marketplace
         // (SecretPuzzlesOnLists) - a conversation that already is stays open (above)
-        if ($existingConversation === null && $sellSwapListItem->player->id->toString() !== $loggedPlayer->playerId && $this->getSellSwapListItems->isItsSellersAlone($sellSwapListItem->id->toString())) {
+        if (($existingConversation === null || $sellSwapListItem->boxName !== null) && $sellSwapListItem->player->id->toString() !== $loggedPlayer->playerId && $this->getSellSwapListItems->isItsSellersAlone($sellSwapListItem->id->toString())) {
             throw new SellSwapListItemNotFound();
         }
 

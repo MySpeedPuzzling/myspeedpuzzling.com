@@ -1560,6 +1560,8 @@ competition_referees:
     "remove_question": "Odebrat krabici %box% ze seznamu k prodeji/výměně, i se všemi puzzlemi v ní? Cena, stav i fotky nabídky zmizí s ní. Otevřené žádosti se uzavřou a kdo se ptal nebo psal, dostane zprávu."
     "removed": "Krabice byla odebrána z tvého seznamu k prodeji/výměně."
     "available_again": "Krabice už není rezervovaná a je znovu k mání."
+    "whole_box": "celá krabice %box%"
+    "whole_box_for": "%price% za celou krabici %box%"
     "sold":
       "remove": "Odebrat její puzzle i z mé sbírky"
       "remove_help": "Komentáře, tvoje vlastní pole a fotky zůstanou v části Dříve vlastněné (Moje data). Vypni to, pokud ta puzzle pořád máš."
@@ -4454,7 +4456,7 @@ recap_progress:
     "button": "Označit jako rezervované"
     "confirm": "Potvrdit rezervaci"
     "reserved_for_input": "Rezervováno pro"
-    "reserved_for_input_help": "Zadej kód hráče (např. #ABC123) nebo jméno. Nech prázdné, pokud neznáš."
+    "reserved_for_input_help": "Zadej kód hráče (např. #ABC123) nebo jméno. Nech prázdné, pokud neznáš. Jméno, které sem napíšeš, vidíš jen ty. Vybraný hráč uvidí „Rezervováno pro tebe“."
     "reserved_for_input_placeholder": "#ABC123 nebo jméno..."
     "title": "Označit jako rezervované"
   "on_marketplace": "Na tržišti"
@@ -4814,6 +4816,7 @@ recap_progress:
   "ignored_notice": "Tato žádost o konverzaci byla ignorována."
   "ignored_status": "Ignorováno"
   "interested_in_puzzle": "%name% má zájem o tvoje puzzle"
+  "interested_in_box": "%name% má zájem o tvoji krabici"
   "jump_to_latest": "Přejít na nejnovější zprávu"
   "max_characters": "Maximálně 2000 znaků."
   "message_empty": "Zpráva nemůže být prázdná."
@@ -4865,6 +4868,20 @@ recap_progress:
     "listing_sold_to_this_puzzler": "Prodáno/vyměněno tomuto puzzlerovi."
     "listing_sold_to_you": "Prodáno/vyměněno: toto puzzle je teď tvoje."
     "listing_removed": "Tato nabídka byla odstraněna prodejcem."
+    "box":
+      "listing_reserved_for_you": "Tato krabice je rezervovaná pro tebe."
+      "listing_reserved_for_this_puzzler": "Tato krabice byla rezervována pro tohoto puzzlera."
+      "listing_reserved_for_someone_else": "Tato krabice byla rezervována pro někoho jiného."
+      "listing_reserved": "Tato krabice byla rezervována."
+      "listing_reservation_removed": "Tato krabice již není rezervovaná a je opět dostupná."
+      "listing_sold_to_you": "Prodáno/vyměněno: tato krabice je teď tvoje."
+      "listing_sold_to_this_puzzler": "Prodáno/vyměněno tomuto puzzlerovi."
+      "listing_sold_to_someone_else": "Tato krabice byla prodána/vyměněna někomu jinému."
+      "listing_sold": "Tato krabice byla prodána/vyměněna někomu jinému."
+      "preview":
+        "listing_reserved": "Krabice byla rezervována"
+        "listing_reservation_removed": "Krabice je opět dostupná"
+        "listing_sold": "Krabice byla prodána/vyměněna"
     "preview":
       "listing_reservation_removed": "Puzzle je opět dostupné"
       "listing_reserved": "Puzzle bylo rezervováno"
@@ -6535,6 +6552,13 @@ registration_answers:
     closed_meanwhile: "Poslední den pro změny už uplynul. Nic se nezměnilo."
 
 round_registration:
+    # The bell, when somebody gives their place in the pair or team back
+    teammate_left:
+        who: "%name%"
+        pair: "%name% už není ve tvé dvojici: %round%, %event%"
+        team: "%name% už není ve tvém týmu: %round%, %event%"
+        event: "%name% už ve více kolech není ve tvé dvojici nebo týmu: %event%"
+        somebody: "Někdo"
     category:
         duo: "Dvojice - registruje se každý sám"
         team: "Týmy - registruje se každý sám"

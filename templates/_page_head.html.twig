@@ -18,7 +18,7 @@
                       html: a shared button's own markup (`btn btn-outline-secondary`) from a `set` block - its label and icon
                       as well, for the width of its words
                     Where the words do not fit, the last button keeps only its icon, then the one before it; the first one
-                    keeps its words. They stay readable for screen readers
+                    keeps its words. They stay readable for screen readers. With large letters the others go under the first
       on_computer   one more button, only from lg on: its line stays behind ⋯ below that (`d-lg-none` on the <li>)
       beside        one more button, on a phone in the title's own line: the way to the reader's own things ("Manage my offers"). As
                     in `buttons`; its words stay and go on in a second line where the title needs the room
@@ -43,7 +43,10 @@
 {%- endmacro -%}
 {%- macro button(button, folds) -%}
     {%- set tag = button.url is defined ? 'a' : 'button' -%}
-    <{{ tag }} class="btn btn-outline-secondary{{ button.class|default ? ' ' ~ button.class }}"{% if button.url is defined %} href="{{ button.url }}"{% else %} type="button"{% endif %}{% for name, value in (folds ? {title: button.label} : {})|merge(button.attr|default({})) %} {{ name }}="{{ value }}"{% endfor %}>{{ _self.icon(button.icon|default('')) }}<span class="page-head-word">{{ button.label }}{% if button.count is defined %} <span class="page-head-count">{{ button.count }}</span>{% endif %}{% if button.icon|default('') is iterable and button.icon[0] == 'lock' %}<span class="visually-hidden"> ({{ 'membership.members_exclusive_short'|trans }})</span>{% endif %}</span>{% if button.badge|default %}{{ include('_label.html.twig', {kind: 'new', label: button.badge, class: 'page-head-badge'}, with_context = false) }}{% endif %}</{{ tag }}>
+    {# Room for a line break after a slash, as in the title. The character (U+200B) and no <wbr>: that moves the letters a hair #}
+    {%- set shown_label -%}{{ button.label }}{%- endset -%}
+    {%- set shown_label = '<' in shown_label ? shown_label : shown_label|replace({'/': "/\xE2\x80\x8B"}) -%}
+    <{{ tag }} class="btn btn-outline-secondary{{ button.class|default ? ' ' ~ button.class }}"{% if button.url is defined %} href="{{ button.url }}"{% else %} type="button"{% endif %}{% for name, value in (folds ? {title: button.label} : {})|merge(button.attr|default({})) %} {{ name }}="{{ value }}"{% endfor %}>{{ _self.icon(button.icon|default('')) }}<span class="page-head-word">{{ shown_label|raw }}{% if button.count is defined %} <span class="page-head-count">{{ button.count }}</span>{% endif %}{% if button.icon|default('') is iterable and button.icon[0] == 'lock' %}<span class="visually-hidden"> ({{ 'membership.members_exclusive_short'|trans }})</span>{% endif %}</span>{% if button.badge|default %}{{ include('_label.html.twig', {kind: 'new', label: button.badge, class: 'page-head-badge'}, with_context = false) }}{% endif %}</{{ tag }}>
 {%- endmacro -%}
 {%- if hidden and shown_facts is empty and shown_buttons is empty and shown_menu is empty -%}
 <h1 class="visually-hidden">{{ title }}</h1>
@@ -65,7 +68,9 @@
         <div class="page-head-buttons page-head-beside">{{ _self.button(beside|merge({class: (beside.class|default('') ~ ' btn-hit')|trim}), false) }}</div>
     {% endif %}
     {% if shown_buttons is not empty or shown_menu is not empty %}
-        <div class="page-head-buttons">
+        {# All but the first are one group (_page-head.scss). `--rest`: how many of them a phone shows #}
+        {% set grouped = shown_buttons|length + (shown_menu is not empty ? 1 : 0) > 1 and shown_buttons is not empty %}
+        <div class="page-head-buttons{{ shown_buttons|length + (shown_menu is not empty ? 1 : 0) > 2 ? ' page-head-buttons--three' }}">
             {% for button in shown_buttons %}
                 {% set for_computers = button.on_computer|default(false) %}
                 {% set folds = not loop.first and button.icon|default('') is not empty %}
@@ -84,6 +89,7 @@
                 {% else %}
                     {{ markup }}
                 {% endif %}
+                {% if loop.first and grouped %}<div class="page-head-rest" style="--rest: {{ max(usual_count - 1, 0) + (shown_menu is not empty ? 1 : 0) }}">{% endif %}
             {% endfor %}
             {% if shown_menu is not empty %}
                 <div class="dropdown">
@@ -91,6 +97,7 @@
                     <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: menu_title}, with_context = false) }}>{{ menu }}</ul>
                 </div>
             {% endif %}
+            {% if grouped %}</div>{% endif %}
         </div>
     {% endif %}
 </div>

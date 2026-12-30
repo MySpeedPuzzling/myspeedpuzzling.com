@@ -10,6 +10,9 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\ChatPuzzle;
 use SpeedPuzzling\Web\Results\MessagesPage;
 use SpeedPuzzling\Web\Results\MessageView;
+use SpeedPuzzling\Web\Results\OfferedBox;
+use SpeedPuzzling\Web\Services\Messaging\OffersInChats;
+use SpeedPuzzling\Web\Value\ChatOffer;
 use SpeedPuzzling\Web\Value\SystemMessageType;
 
 readonly final class GetMessages
@@ -17,6 +20,7 @@ readonly final class GetMessages
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private OffersInChats $offersInChats,
     ) {
     }
 
@@ -65,6 +69,8 @@ SELECT * FROM (
         cm.read_at,
         cm.system_message_type,
         cm.system_message_target_player_id,
+        c.box_name,
+        c.sell_swap_list_item_id AS listing_id,
         puzzle.id AS puzzle_id,
         (puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp) AS puzzle_image_hidden,
         puzzle.name AS puzzle_name,
@@ -104,7 +110,9 @@ SQL;
             $data = array_slice($data, 1);
         }
 
-        $messages = array_map(static function (array $row) use ($viewerId): MessageView {
+        $box = $this->boxOf($data);
+
+        $messages = array_map(static function (array $row) use ($viewerId, $box): MessageView {
             /** @var array{
              *     message_id: string,
              *     sender_id: null|string,
@@ -117,6 +125,8 @@ SQL;
              *     read_at: null|string,
              *     system_message_type: null|string,
              *     system_message_target_player_id: null|string,
+             *     box_name: null|string,
+             *     listing_id: null|string,
              *     puzzle_id: null|string,
              *     puzzle_image_hidden: null|bool,
              *     puzzle_name: null|string,
@@ -141,8 +151,26 @@ SQL;
                     $row['system_message_target_player_id'],
                     $viewerId,
                     $row['other_participant_id'],
+                    ofBox: $row['box_name'] !== null,
                 );
             }
+
+            $price = ChatPuzzle::price($row['listing_type'], $row['listing_price'] !== null ? (float) $row['listing_price'] : null);
+            $puzzle = match (true) {
+                $row['puzzle_id'] === null, $row['puzzle_name'] === null => null,
+                $row['box_name'] !== null => $box === null ? null : ChatPuzzle::ofBox($box, $price, $row['listing_currency']),
+                $row['puzzle_image_hidden'] === true => null,
+                default => new ChatPuzzle(
+                    puzzleId: $row['puzzle_id'],
+                    name: $row['puzzle_name'],
+                    piecesCount: $row['puzzle_pieces_count'],
+                    brand: $row['puzzle_brand'],
+                    image: $row['puzzle_image'],
+                    imageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+                    price: $price,
+                    currency: $row['listing_currency'],
+                ),
+            };
 
             return new MessageView(
                 messageId: $row['message_id'],
@@ -155,20 +183,8 @@ SQL;
                 isOwnMessage: $row['sender_id'] === $viewerId,
                 isSystemMessage: $isSystemMessage,
                 systemTranslationKey: $systemTranslationKey,
-                puzzleId: $row['puzzle_id'],
-                puzzle: $row['puzzle_id'] !== null && $row['puzzle_name'] !== null && $row['puzzle_image_hidden'] !== true ? new ChatPuzzle(
-                    puzzleId: $row['puzzle_id'],
-                    name: $row['puzzle_name'],
-                    piecesCount: $row['puzzle_pieces_count'],
-                    brand: $row['puzzle_brand'],
-                    image: $row['puzzle_image'],
-                    imageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
-                    price: ChatPuzzle::price(
-                        $row['listing_type'],
-                        $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
-                    ),
-                    currency: $row['listing_currency'],
-                ) : null,
+                puzzleId: $row['box_name'] === null ? $row['puzzle_id'] : null,
+                puzzle: $puzzle,
                 senderCode: $row['sender_code'],
                 senderCountry: $row['sender_country'],
             );
@@ -178,5 +194,18 @@ SQL;
             messages: $messages,
             hasOlderMessages: $hasOlderMessages,
         );
+    }
+
+    /**
+     * The box the lines from the site are about - all of one conversation, so of one offer
+     *
+     * @param array<array<string, mixed>> $rows
+     */
+    private function boxOf(array $rows): null|OfferedBox
+    {
+        /** @var null|array{listing_id: null|string, puzzle_id: string, box_name: string} $line */
+        $line = array_find($rows, static fn (array $row): bool => $row['box_name'] !== null && $row['puzzle_id'] !== null);
+
+        return $line === null ? null : $this->offersInChats->inLine(new ChatOffer($line['listing_id'], $line['puzzle_id'], $line['box_name']));
     }
 }

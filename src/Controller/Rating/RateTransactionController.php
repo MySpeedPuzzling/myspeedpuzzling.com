@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\DuplicateTransactionRating;
 use SpeedPuzzling\Web\Exceptions\TransactionRatingExpired;
 use SpeedPuzzling\Web\Exceptions\TransactionRatingNotAllowed;
 use SpeedPuzzling\Web\Message\RateTransaction;
+use SpeedPuzzling\Web\Query\GetOfferedBoxes;
 use SpeedPuzzling\Web\Query\GetTransactionRatings;
 use SpeedPuzzling\Web\Repository\SoldSwappedItemRepository;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -32,6 +33,7 @@ final class RateTransactionController extends AbstractController
         readonly private SoldSwappedItemRepository $soldSwappedItemRepository,
         readonly private TranslatorInterface $translator,
         readonly private ClockInterface $clock,
+        readonly private GetOfferedBoxes $getOfferedBoxes,
     ) {
     }
 
@@ -80,6 +82,7 @@ final class RateTransactionController extends AbstractController
 
         $templateParams = [
             'sold_swapped_item' => $soldSwappedItem,
+            'box' => $soldSwappedItem->boxName === null ? null : $this->getOfferedBoxes->ofSales([$soldSwappedItemId])[$soldSwappedItemId] ?? null,
             'puzzle_image_hidden' => $soldSwappedItem->puzzle->isImageHiddenAt($this->clock->now()),
             'other_player' => $otherPlayer,
             'is_seller' => $isSeller,

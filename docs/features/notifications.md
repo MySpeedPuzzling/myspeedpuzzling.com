@@ -289,6 +289,14 @@ one more arm in `socialRowsShown()` (flag or admin, the puzzle open, the questio
 badge and oldest-unread alike. Push category `questions` (tab `home`); limiters `push_qa_per_question` (10 min) and
 `push_qa_per_player` (20 a day). docs/features/home-feed/phase-5-puzzle-qa.md "Notifications".
 
+## Somebody left your pair or team (2026-12-30)
+
+`TeammateLeft` (in-app only, in the push category `events` like the other quiet kinds) rides on the participant's branch of the
+query: `target_competition_participant_id` = who left, `target_competition_round_id` only when it is a single round (the
+round's branch leaves the kind out), `actor_player_id` = their account. The name is the one the event's public pages show,
+and none across a block, either way. Who writes it and when: `docs/features/competitions-management/registration.md`
+"Somebody leaves a pair or team".
+
 ## The bell's count
 
 Since 2026-12-17 (Jan) `bellForPlayer()` → `Value\BellCount`: **the number counts only news about the reader**, new

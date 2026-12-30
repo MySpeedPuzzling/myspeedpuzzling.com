@@ -53,7 +53,7 @@ SELECT
     cr.resolved_at,
     resolved_by.name AS resolved_by_name,
     cr.admin_note,
-    p.name AS puzzle_name
+    COALESCE(c.box_name, p.name) AS puzzle_name
 FROM conversation_report cr
 JOIN conversation c ON cr.conversation_id = c.id
 CROSS JOIN LATERAL (SELECT %s AS reporter_is_initiator) side

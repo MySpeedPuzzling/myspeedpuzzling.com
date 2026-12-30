@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Services\GuestRegistrationAddress;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
+use SpeedPuzzling\Web\Services\TeammateLeftNotifications;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\PartnerListingClosedReason;
@@ -39,6 +40,7 @@ readonly final class LeaveCompetitionHandler
         private MessageBusInterface $messageBus,
         private RoundRegistrations $roundRegistrations,
         private GuestRegistrationAddress $guestRegistrationAddress,
+        private TeammateLeftNotifications $teammateLeft,
     ) {
     }
 
@@ -80,6 +82,7 @@ readonly final class LeaveCompetitionHandler
             // A row holding official results is the organiser's record - the player only lets go of it
             if ($participant->source === ParticipantSource::SelfJoined && $this->officialResultsGuard->participantHasOfficialData($participantId) === false) {
                 $this->roundRegistrations->endPayments($participant);
+                $this->teammateLeft->leavesTheEvent($participant);
                 $participant->softDelete($this->clock->now());
                 $this->participantLinks->participantRemoved($participant, $this->clock->now());
                 $this->guestRegistrationAddress->forget($participant);

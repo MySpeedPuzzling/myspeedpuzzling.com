@@ -12,7 +12,7 @@ export const unpackRows = (answer) => {
         return null;
     }
 
-    const { ids, names, search, pieces, brands, brand, eans, artists, by, solved, lent, ownerSolved, tiers, scores, wishes, comments, people, boxes } = answer;
+    const { ids, names, search, pieces, brands, brand, eans, artists, by, solved, lent, ownerSolved, tiers, scores, wishes, comments, people, boxes, rowKeys } = answer;
     const artistsOf = (at) => (by[at] === 0 ? [] : by[at].map((index) => artists[index]));
 
     const rows = ids.map((puzzleId, at) => {
@@ -21,6 +21,7 @@ export const unpackRows = (answer) => {
 
         return {
             puzzleId,
+            ...(rowKeys?.[at] === undefined ? {} : { rowKey: rowKeys[at] }),
             piecesCount: String(pieces[at]),
             search: search[at] + (brand[at] === null ? '' : `${foldedBrand}\n`) + theirs.map(([, , lines]) => lines).join(''),
             artists: JSON.stringify(theirs.map(([id, name]) => ({ id, name }))),

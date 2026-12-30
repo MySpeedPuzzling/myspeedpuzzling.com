@@ -43,6 +43,7 @@ import './turbo-stream-actions.js'
 import { installQuestion } from './question.js';
 import { installWindowKeyboard } from './window_keyboard.js';
 import { installPhoneBar } from './phone_bar.js';
+import { installListOverKeyboard } from './list_over_keyboard.js';
 import { installPhoneMenu } from './phone_menu.js';
 import { installKeptWords } from './kept_words.js';
 import { installSending } from './sending.js';
@@ -124,6 +125,8 @@ installQuestion(Turbo);
 // The end of a window above a phone browser's keyboard
 installWindowKeyboard();
 installPhoneBar();
+// The list under a field goes down to the keyboard, its field to the top of the page
+installListOverKeyboard();
 installPhoneMenu();
 // The lists behind ⋯: from the bottom on a phone (action_list.js)
 installActionLists(Dropdown);

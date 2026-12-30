@@ -37,6 +37,10 @@ readonly final class ConversationOverview
         public bool $isOtherPlayerHidden = false,
         /** The puzzle itself is kept secret from the viewer: neither named nor led to, only that there is one */
         public bool $isPuzzleSecret = false,
+        /** A whole box is offered: `puzzleName` is its name, and there is no puzzle. Null also while it is kept secret from the viewer */
+        public null|OfferedBox $box = null,
+        /** The words say "box", as the site's lines in the chat do - also when the box may not be named */
+        public bool $isAboutBox = false,
     ) {
     }
 

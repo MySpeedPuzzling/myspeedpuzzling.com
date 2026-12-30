@@ -1,0 +1,18 @@
+{#
+    The rows of "Unsolved puzzles", without what is around them: on the page, and in an answer the ones asked for
+    (Controller\UnsolvedPuzzles\UnsolvedListRowsController). What a row says comes from Services\ResolveUnsolvedRows, so both draw the same.
+
+    Input, beside its parameters: menus - puzzle_row_menus(), whoever includes this prints puzzle/_row_menus.html.twig after it
+#}
+{% for item in items %}
+    {{ include('_puzzle_library_item.html.twig', {
+        item: item,
+        page_context: 'unsolved',
+        selectable: can_select,
+        collection: collection,
+        puzzle_statuses: puzzle_statuses,
+        logged_user: logged_user,
+        isOwnProfile: isOwnProfile,
+        menus: menus,
+    }) }}
+{% endfor %}

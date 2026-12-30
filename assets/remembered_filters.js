@@ -40,6 +40,9 @@ const withoutTyped = (params) => {
 /** The newest day and the number of rows only ever go up when something was added: not by a removal, its Undo or an edit */
 const hasMore = (now, before) => now.newest > before.newest || now.rows > before.rows;
 
+/** After Back into the middle of a big list the page's first row is not the newest: the later day of the two is right */
+const withNewest = (now, before) => ({ ...now, newest: now.newest > before.newest ? now.newest : before.newest });
+
 export class RememberedFilters {
     /**
      * player, list: whose and which; '' = nobody's: nothing is read or written
@@ -85,7 +88,7 @@ export class RememberedFilters {
         const entry = this.read();
         const next = { ...entry, chosen: withoutTyped(params), ...more };
 
-        if (entry !== null && JSON.stringify(next) !== JSON.stringify(entry)) this.write({ ...next, seen: this.seen });
+        if (entry !== null && JSON.stringify(next) !== JSON.stringify(entry)) this.write({ ...next, seen: withNewest(this.seen, entry.seen) });
     }
 
     /** Where a list the server filters is: its request is known by the path. Not a choice of the person's, like `seen` */

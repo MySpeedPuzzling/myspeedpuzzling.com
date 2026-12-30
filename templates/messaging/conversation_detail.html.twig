@@ -68,6 +68,7 @@
                     brand: puzzle_context.manufacturerName ?? null,
                     image: puzzle_context.image,
                     ratio: puzzle_context.imageRatio,
+                    box: puzzle_context.box,
                     listing_type: puzzle_context.listingType ?? null,
                     price: (puzzle_context.price ?? null) is not null ? puzzle_context.price|price_in(puzzle_context.currency ?? null) : null,
                     condition: puzzle_context.condition ?? null,

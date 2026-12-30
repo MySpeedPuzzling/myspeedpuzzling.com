@@ -633,6 +633,22 @@ readonly final class PlayerNotification
     }
 
     /**
+     * Somebody gave their place in the reader's pair or team back (registration.md "Somebody leaves a pair or team"): the
+     * event and who left ride on the participant link fields (no name = never told whom), the round on the round fields and
+     * whether it was a pair or a team on the partner request's kind - both null for several rounds at once
+     */
+    public function isTeammateLeftNotification(): bool
+    {
+        return $this->participantLinkCompetitionId !== null && $this->notificationType === NotificationType::TeammateLeft;
+    }
+
+    /** `round_registration.teammate_left.*` */
+    public function teammateLeftWords(): string
+    {
+        return $this->roundName !== null && $this->partnerRequestKind !== null ? $this->partnerRequestKind->value : 'event';
+    }
+
+    /**
      * "New community photos at {event}" (docs/features/galleries.md §4.8): the event's id, name and address ride on the
      * participant link fields - no uploader is named
      */

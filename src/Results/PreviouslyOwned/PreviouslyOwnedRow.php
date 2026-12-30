@@ -36,6 +36,8 @@ readonly final class PreviouslyOwnedRow
         public null|string $buyerPlayerName,
         public null|string $buyerPlayerCode,
         public null|string $buyerName,
+        // Sold with the whole box: price and buyer are of all its puzzles
+        public null|string $boxName,
         public int $photoCount,
         public null|string $comment,
         public array $collectionNames,

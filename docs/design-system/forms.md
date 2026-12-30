@@ -117,7 +117,7 @@ where the server builds it, `assets/pick_row.js` where a script does (`PickRowPa
 
 - The picture (44 px; a person round), then the name, then the facts under it in soft grey. Without a logo stands the sign of the kind, so all
   names begin at the same place; a kind that never has pictures (artists) has no place for one.
-- What was typed is **bold**. No pink ground: that is the colour of something to tap or of trouble.
+- What was typed is **bold**, in every list of the site. No pink ground: that is the colour of something to tap or of trouble.
 - Facts are lists of lines: `[['1000 pieces', '14872', 'EAN …'], …]`. The dots between them are drawn; a line that is too long breaks between two
   facts and never begins with a dot. No fact is cut off with "…".
 - Everything passed in is HTML: escape what a player typed. A word that is not part of the search ("pieces") goes into `<span class="no-highlight">`.
@@ -126,6 +126,32 @@ where the server builds it, `assets/pick_row.js` where a script does (`PickRowPa
   "... artist", "... collection", "Add as a guest". The first real match is marked, Enter takes it.
 - Chosen, the same HTML stands in the field; a brand's is put on one line there.
 - The markup is cached by browsers: a change raises `PuzzleChoicesBuilder::FORMAT_VERSION` and `AddFormBrandsController::FORMAT_VERSION`.
+
+### On a phone the list goes down to the keyboard
+
+Behind `LISTS_TO_KEYBOARD` (admins, 30 December 2026). A tap into the field moves the page once, before the keyboard is there: the field stands under the
+page's head with its words above it and an × beside them (`closeList()`: what was typed goes first, or leaving the field would add it). A link in that place
+("Change default") steps aside while the list is open. When the
+field is left the page is back where it was, unless somebody has scrolled or writes in another field already. From Brand the cursor
+goes on to Puzzle, and that one comes up in the same way.
+
+- **It ends inside a row**, a third to a half of it showing, whatever the rows' height (`listHeight()` in `assets/list_end.js`). So the end of the
+  list moves a little while somebody types.
+- "Add as a new …" stays in view. With little room it gets lower (`is-low`), in the lowest list it comes after the last row
+  (`is-lowest`). Where the card comes after the last row or stands alone it has only its dashed frame, no line around it.
+- **The help line** at the foot of the list (`.ts-list-help`) is left out when fewer than two whole rows would stand above it
+  (`roomBesideHelp()`): by the room, whatever the size of the letters. The card says the same as soon as somebody types.
+- **The words over the field and the ×** stay as long as one row and a third of the next fit under it (7 rem). With less they make
+  room; a field without a placeholder (Brand) then has its name inside until it is left (`nameInField()`). The list closes with a tap
+  beside it or the keyboard's own key.
+- **The website** (`assets/list_over_keyboard.js`): asks `visualViewport`, as Safari and Chrome lay the keyboard over the page. Until it is there the
+  list keeps clear of where the last one was. Less than 64 px of room: 200 px as before. The page moves with `bringUp()` of
+  `assets/search_to_top.js`: phones only, never in a window, a sheet or a box that scrolls by itself; there only the list's end changes.
+- **The apps** (`native_keyboard_fields_controller.js`): they moved the field already. New are the end inside a row, up to 480 px, the words on Android
+  too, and the ×. After a choice the page stays where it is, as before.
+- With a mouse: `fitToRoom()` in `tom_select_create_option.js`, no switch.
+
+Tests: `ListOverKeyboardScriptTest`, `NativeKeyboardKeepScriptTest`, `ListsToKeyboardTest`.
 
 ## The end of a form
 

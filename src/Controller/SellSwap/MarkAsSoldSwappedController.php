@@ -17,7 +17,6 @@ use SpeedPuzzling\Web\Query\GetOfferedBoxes;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
-use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\SellSwapListItemBoxPuzzleRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
@@ -51,7 +50,6 @@ final class MarkAsSoldSwappedController extends AbstractController
         readonly private GetConversationPartnersForListing $getConversationPartnersForListing,
         readonly private GetCollectionItems $getCollectionItems,
         readonly private GetSellSwapListItems $getSellSwapListItems,
-        readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private GetPlayerCollections $getPlayerCollections,
@@ -172,17 +170,9 @@ final class MarkAsSoldSwappedController extends AbstractController
                             $loggedPlayer->playerId,
                         );
                     }
-                } elseif ($atHome->puzzleStays() && $context === 'unsolved-detail') {
-                    $templateParams['item'] = $this->getUnsolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
-                    $templateParams['puzzle_statuses'] = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
-
-                    if ($templateParams['item'] === null) {
-                        $templateParams['remaining_count'] = $this->getUnsolvedPuzzles->countByPlayerId($loggedPlayer->playerId);
-                    }
                 } elseif ($context === 'unsolved-detail') {
-                    // For unsolved-detail context: remove the card and update count
-                    // When puzzle is marked as sold, user no longer owns it
-                    $templateParams['remaining_count'] = $this->getUnsolvedPuzzles->countByPlayerId($loggedPlayer->playerId);
+                    // Its rows say themselves what is left (unsolved_puzzles/_changed_rows_stream.html.twig)
+                    $templateParams['puzzle_statuses'] = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
                 } elseif ($context === 'solved-detail') {
                     // For solved-detail context: puzzle stays (based on solving time, not ownership)
                     // Just update the card with new badges (sell/swap badge removed)

@@ -1712,6 +1712,21 @@ $hf-chips-fade: 28px;
     width: 64px;
 }
 
+// A whole box (puzzle/_box_mini)
+.hf-row-thumb > .box-choice-picture {
+    width: 64px;
+    font-size: 2rem;
+
+    &:not(.is-whole) {
+        height: 64px;
+    }
+
+    img {
+        max-height: 64px;
+        object-fit: contain;
+    }
+}
+
 // "Pair" / "Team" under a multi-person result's picture: small, muted, centred on the 64 px column
 .hf-solvers {
     display: block;

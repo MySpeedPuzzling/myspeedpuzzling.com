@@ -9,6 +9,13 @@ use SpeedPuzzling\Web\Value\SystemMessageType;
 
 final class SystemMessageTypeTest extends TestCase
 {
+    public function testAWholeBoxHasWordsOfItsOwn(): void
+    {
+        self::assertSame('messaging.system.box.listing_reserved', SystemMessageType::resolveTranslationKey(SystemMessageType::ListingReserved, null, null, ofBox: true));
+        self::assertSame('messaging.system.box.listing_sold_to_you', SystemMessageType::resolveTranslationKey(SystemMessageType::ListingSold, 'you', 'you', ofBox: true));
+        self::assertSame('messaging.system.listing_removed', SystemMessageType::resolveTranslationKey(SystemMessageType::ListingRemoved, null, null, ofBox: true));
+    }
+
     public function testListingReservedForViewer(): void
     {
         $key = SystemMessageType::resolveTranslationKey(

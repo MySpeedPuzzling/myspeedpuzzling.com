@@ -14,7 +14,6 @@ use SpeedPuzzling\Web\Query\GetBorrowedPuzzles;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
-use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Services\LendBorrowParticipantParser;
@@ -46,7 +45,6 @@ final class BorrowPuzzleController extends AbstractController
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private LendBorrowParticipantParser $participantParser,
         readonly private GetWishListItems $getWishListItems,
-        readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetCollectionItems $getCollectionItems,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
@@ -174,15 +172,6 @@ final class BorrowPuzzleController extends AbstractController
                         $collectionIdForQuery,
                     );
                     $templateParams['collection_id'] = $collectionId;
-                } elseif ($context === 'unsolved-detail') {
-                    // For unsolved-detail context: user is owner (tracking borrow source)
-                    // Fetch unsolved item for card replacement with updated badges
-                    $templateParams['is_owner'] = true;
-
-                    $unsolvedItem = $this->getUnsolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
-                    if ($unsolvedItem !== null) {
-                        $templateParams['item'] = $unsolvedItem;
-                    }
                 } elseif ($context === 'solved-detail') {
                     // For solved-detail context: user is owner (tracking borrow source)
                     // Fetch solved item for card replacement with updated badges

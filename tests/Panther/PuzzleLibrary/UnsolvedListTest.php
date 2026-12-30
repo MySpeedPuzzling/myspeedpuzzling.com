@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Panther\PuzzleLibrary;
 
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\Panther\AbstractPantherTestCase;
@@ -545,8 +546,8 @@ final class UnsolvedListTest extends AbstractPantherTestCase
         // Get initial count
         $initialCount = (int) $client->getCrawler()->filter('#unsolved-count')->text();
 
-        // Find the puzzle card for PUZZLE_3000 (borrowed from PLAYER_REGULAR via LENT_06)
-        $puzzleCardSelector = '#library-unsolved-' . PuzzleFixture::PUZZLE_3000;
+        // The row of PUZZLE_3000, borrowed from PLAYER_REGULAR: named by its loan (UnsolvedPuzzleItem::rowKey())
+        $puzzleCardSelector = '#library-unsolved-' . LentPuzzleFixture::LENT_06;
         $client->waitForVisibility($puzzleCardSelector);
 
         // Open the dropdown menu
@@ -593,8 +594,8 @@ final class UnsolvedListTest extends AbstractPantherTestCase
         // Get initial count
         $initialCount = (int) $client->getCrawler()->filter('#unsolved-count')->text();
 
-        // Find the puzzle card for PUZZLE_3000 (borrowed from PLAYER_REGULAR via LENT_06)
-        $puzzleCardSelector = '#library-unsolved-' . PuzzleFixture::PUZZLE_3000;
+        // The row of PUZZLE_3000, borrowed from PLAYER_REGULAR: named by its loan (UnsolvedPuzzleItem::rowKey())
+        $puzzleCardSelector = '#library-unsolved-' . LentPuzzleFixture::LENT_06;
         $client->waitForVisibility($puzzleCardSelector);
 
         // Open the dropdown menu

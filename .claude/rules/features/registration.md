@@ -101,7 +101,8 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   registration - one condition, `RegistrationPageIsLinked` (an online event without own questions not before March 2027). What somebody can do with their
   registration is one template for the card and the page (`_registration_actions.html.twig`); the page closes what has begun and says so. Cancelling gives back only what is ahead: a round that
   began and the registration stay (`RoundRegistrations::keepWhatBegan()`, a guest's link too). One's own
-  pair or team is shown whole, also with somebody they blocked (`GetPersonsTeams`), by the event's public names.
+  pair or team is shown whole, also with somebody they blocked (`GetPersonsTeams`), by the event's public names; the personal link shows it too.
+  Whoever gives their own place in a pair or team back is told of in the others' bell (`TeammateLeftNotifications`, asked before the entries go; across a block "Somebody"): a new way to leave calls it.
 - **Own questions** (doc "Own questions"; `registration_has_own_questions`; the organiser's pages, `Controller/RegistrationQuestions`, offer short and longer texts so far): all limits are constants
   of `RegistrationQuestion` and hold on the server; `RegistrationOwnQuestions` says who is asked and keeps the answers. "No answer" is no row, a row without
   content is "not known yet" (`RegistrationOwnAnswer`: `isEmpty()` = no row, `isOpen()` = either of the two): a reader tells the three states apart.

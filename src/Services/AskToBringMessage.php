@@ -43,7 +43,7 @@ readonly final class AskToBringMessage
             $locale = $buyer->locale ?? $request->getLocale();
 
             return $this->translator->trans('marketplace_events.chat.prefill', [
-                '%puzzle%' => $offer->puzzle->name,
+                '%puzzle%' => $offer->boxName ?? $offer->puzzle->name,
                 '%event%' => $event->reference->displayName(),
                 '%date%' => $this->eventDateFormatter->format($event->dateFrom, $event->dateTo, $locale),
             ], locale: $locale);

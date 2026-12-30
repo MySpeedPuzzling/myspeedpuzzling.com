@@ -1,13 +1,12 @@
 {#
     One sell/swap list item: the collection-filter wrapper + the card.
-    Shared by the list page and the reserve / remove-reservation streams.
+    Shared by the list page and the streams that put it there again (sell-swap/_item_stream.html.twig).
 
-    Parameters: item, settings, isOwnProfile, logged_user (optional), sellSwapReturnUrl / sellSwapReturnTitle (optional),
-    puzzle_insights + insights_with_difficulty (optional, see _puzzle_library_item.html.twig - absent on streams)
+    Parameters: item, settings, isOwnProfile, logged_user, sellSwapReturnUrl / sellSwapReturnTitle, puzzle_insights +
+    insights_with_difficulty (see _puzzle_library_item.html.twig), seller_id (for a visitor)
 #}
-{% set show_insights = puzzle_insights is defined %}
-{% set with_difficulty = show_insights and insights_with_difficulty|default(false) %}
-{% set insight = show_insights ? (puzzle_insights[item.puzzleId] ?? null) : null %}
+{% set with_difficulty = insights_with_difficulty|default(false) %}
+{% set insight = puzzle_insights[item.puzzleId] ?? null %}
 {# Members select several listings at once (docs/features/collections/bulk-actions.md "Other lists") #}
 {% set selectable = isOwnProfile and logged_user.profile is not null and logged_user.profile.activeMembership %}
 {# A signed-in visitor asks for several listings at once (docs/features/marketplace/12-listing-requests.md) - not one
@@ -26,7 +25,7 @@
      data-difficulty-score="{{ insight is not null and insight.difficultyScore is not null ? insight.difficultyScore|number_format(4, '.', '') : '' }}"
      {% endif %}
      data-search="{{ item.searchNames ~ item.searchCodes ~ (item.manufacturerName is null ? '' : item.manufacturerName|search_fold ~ "\n") ~ (insight is not null ? insight.artists.searchLines : '') }}"
-     {# The artist filter's values (collection_filter_controller.js) - a secret puzzle's are masked; absent on streams #}
+     {# The artist filter's values (collection_filter_controller.js) - a secret puzzle's are masked #}
      {% if insight is not null %}
      data-artists="{{ insight.artists.idsAndNames|json_encode }}"
      {% endif %}
@@ -40,7 +39,6 @@
         logged_user: logged_user|default(null),
         sellSwapReturnUrl: sellSwapReturnUrl|default(null),
         sellSwapReturnTitle: sellSwapReturnTitle|default(null),
-        show_insights: show_insights,
         with_difficulty: with_difficulty,
         insight: insight,
         selectable: selectable,

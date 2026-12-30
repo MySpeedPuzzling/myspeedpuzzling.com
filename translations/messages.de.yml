@@ -154,7 +154,7 @@ sending:
 "facebook": "Facebook"
 "instagram": "Instagram"
 "search": "Suchen"
-"puzzle_waiting_for_approval": "Kürzlich hinzugefügtes Puzzle wartet auf die Prüfung durch einen Administrator. Das kann eine Weile dauern, aber wir tun unser Bestes - vielen Dank für deine Geduld."
+"puzzle_waiting_for_approval": "Ein Moderator prüft dieses neue Puzzle. Das kann eine Weile dauern."
 "puzzle_img_alt": "%puzzle% - Puzzlebild"
 "back_to_top": "Nach oben"
 "loading": "Lädt"
@@ -4630,7 +4630,7 @@ badges:
   "propose_changes":
     "description": "Was ist falsch oder fehlt? Jeder Vorschlag wird von einem Moderator geprüft."
   "report_duplicate":
-    "description": "Melde, dass dieses Puzzle ein Duplikat eines anderen Puzzles ist. Ein Administrator wird prüfen und die Einträge zusammenführen, falls bestätigt."
+    "description": "Melde, dass dieses Puzzle ein Duplikat eines anderen Puzzles ist. Ein Moderator wird prüfen und die Einträge zusammenführen, falls bestätigt."
     "max_puzzles_info": "Du kannst bis zu %max% Puzzles gleichzeitig als Duplikate melden."
   "scan":
     "button": "Barcode des anderen Puzzles scannen"
@@ -14698,7 +14698,7 @@ puzzles_needing_improvement:
     scan:
         button: "Barcode scannen"
         added: "Danke! Der Barcode %code% ist jetzt bei diesem Puzzle."
-        karma: "+1 Karma"
+        karma: "+1 Karma"
         proposed: "Danke! Der Barcode %code% ist vorgeschlagen - eine Moderatorin oder ein Moderator prüft ihn."
         already_assigned: "Dieser Barcode gehört in der Datenbank schon zu einem anderen Puzzle. Ist es dasselbe Puzzle, melde es als Duplikat."
         invalid: "Das sieht nicht nach einem Puzzle-Barcode aus - bitte versuche es noch einmal."

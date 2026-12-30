@@ -941,13 +941,31 @@ async function scenario(item) {
         const field = form.querySelector(`[name="puzzle_add_form[${item.saveRefused}]"]`);
         const tom = field.tomselect;
         field.id = item.saveRefused;
-        window.Element.prototype.scrollIntoView = function () { facts.scrolledTo = this === tom.wrapper ? 'the field' : this.className; };
-        brandTom.blur();
-        form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect.blur();
-        await settle();
-        form.requestSubmit();
-        await wait(300);
-        await settle();
+        // A page that glides is stopped by the keyboard of a phone: at once, and before the cursor goes in
+        window.Element.prototype.scrollIntoView = function (options) {
+            facts.scrolled = {
+                toItsField: this.contains(tom.wrapper) && !this.matches('form'),
+                glides: options.behavior === 'smooth' || window.document.documentElement.style.scrollBehavior !== 'auto',
+                block: options.block,
+                cursorBefore: window.document.activeElement === tom.control_input,
+            };
+        };
+        const save = async () => {
+            brandTom.blur();
+            form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect.blur();
+            await settle();
+            form.requestSubmit();
+            await wait(300);
+            await settle();
+        };
+        // The browser checks nothing: the form's own script is the one that stops it
+        form.noValidate = item.unchecked === true;
+        await save();
+        // Scrolled away and saved again without a change
+        facts.first = facts.scrolled;
+        facts.scrolled = null;
+        await save();
+        facts.sentences = form.querySelectorAll('.js-puzzle-required-error').length;
         const input = tom.control_input;
         const heard = () => (input.getAttribute('aria-describedby') ?? '').split(' ').map((id) => window.document.getElementById(id)?.textContent ?? '').join(' ').trim();
         facts.refused = { cursor: window.document.activeElement === input, open: tom.isOpen, heard: heard(), invalid: input.getAttribute('aria-invalid') };

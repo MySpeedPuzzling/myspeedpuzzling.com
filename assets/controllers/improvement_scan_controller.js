@@ -3,13 +3,22 @@ import { Controller } from '@hotwired/stimulus';
 import * as bootstrap from 'bootstrap';
 import * as Turbo from '@hotwired/turbo';
 
+const COVERS_FOR_MS = 1500;
+
+// A connection that hangs must not keep the button dead
+const GIVES_UP_AFTER_MS = 20000;
+
 /**
  * "Scan barcode" on the rows of "Puzzles needing improvement" (docs/features/puzzles-needing-improvement.md "Scan the
  * barcodes of your puzzles"): one scanner modal for the page. A row's button opens it for that puzzle; the first code
- * read (`barcode-scanner:scanned`) closes it and goes to LinkScannedBarcodeController, whose Turbo stream turns the
- * row's badge into "Barcode added" and shows a toast. Nothing else on the page changes - the list keeps its scroll.
- * The puzzle's own page asks for its barcode the same way (puzzle/_improvement_hint.html.twig); there "Type the number
- * instead" goes on to the change form: a typed number is a suggestion, a scanned one is written at once.
+ * read (`barcode-scanner:scanned`) goes to LinkScannedBarcodeController, whose Turbo stream turns the row's badge into
+ * "Barcode added" and shows a toast. Nothing else on the page changes - the list keeps its scroll.
+ * The puzzle's own page and the page after a saved result ask for the barcode the same way
+ * (puzzle/_improvement_hint.html.twig); there "Type the number instead" goes on to the change form: a typed number is a
+ * suggestion, a scanned one is written at once.
+ *
+ * The window closes with the answer, so what the answer takes away moves the page while the window still covers it - but
+ * never later than COVERS_FOR_MS after the read.
  */
 export default class extends Controller {
     static targets = ['modal', 'puzzleName', 'typeLink'];
@@ -31,6 +40,11 @@ export default class extends Controller {
 
     open(event) {
         event.preventDefault();
+
+        // The last scan is still on its way
+        if (this.sending) {
+            return;
+        }
 
         const button = event.currentTarget;
         this.puzzleId = button.dataset.puzzleId;
@@ -71,10 +85,17 @@ export default class extends Controller {
 
         this.sending = true;
         this.puzzleId = null;
-        bootstrap.Modal.getInstance(this.modalTarget)?.hide();
 
-        const body = new URLSearchParams({ ean: code, _token: this.tokenValue });
+        const modal = bootstrap.Modal.getInstance(this.modalTarget);
+        const answered = this.send(puzzleId, code).finally(() => {
+            this.sending = false;
+        });
 
+        await Promise.race([answered, new Promise((resolve) => setTimeout(resolve, COVERS_FOR_MS))]);
+        modal?.hide();
+    }
+
+    async send(puzzleId, code) {
         try {
             const response = await fetch(this.urlValue.replace('__PUZZLE__', encodeURIComponent(puzzleId)), {
                 method: 'POST',
@@ -82,7 +103,8 @@ export default class extends Controller {
                     'Accept': 'text/vnd.turbo-stream.html',
                     'Content-Type': 'application/x-www-form-urlencoded',
                 },
-                body,
+                body: new URLSearchParams({ ean: code, _token: this.tokenValue }),
+                signal: AbortSignal.timeout?.(GIVES_UP_AFTER_MS),
             });
 
             // 200 = linked, 422 = refused - both are a stream (badge and/or toast)
@@ -90,9 +112,7 @@ export default class extends Controller {
                 Turbo.renderStreamMessage(await response.text());
             }
         } catch (e) {
-            // Offline: the row stays as it was, the button is still there to try again
-        } finally {
-            this.sending = false;
+            // Offline: the page stays as it was, the button is still there to try again
         }
     }
 }

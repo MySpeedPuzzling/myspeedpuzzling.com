@@ -22,6 +22,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Part 3: the marketplace and the puzzle database, only for whoever is signed in. The feature request is done when this is live
 - [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on
 
+## A search that finds nothing, above the keyboard (`docs/design-system/nothing-here.md`, 2026-12-29)
+
+- [ ] iPhone app, a list of one's own with the keyboard up: the player's head and tabs are gone, but the search still leaves their room free, about
+  a head's height. With it "Clear the search" and one or two rows more would be in sight. The head comes back when the keyboard goes and would
+  then lie over the field (`search_to_top.js`)
+
 ## Web base image (`docs/ci-pipeline.md` "Base image", 2026-12-29)
 
 - [ ] Hardening: Dependabot alerts of this repository are off, and no gate looks for known holes in PHP and JavaScript packages
@@ -3873,8 +3879,9 @@ Phase 1 shipped 2026-09-29: [`features/auth-ux-redesign.md`](features/auth-ux-re
 
 Shipped with #214, thumbnails + profile/marketplace filters 2026-10-03 (d8b3183d, b39d8e30). Design: [`features/list-difficulty-and-my-list-filter.md`](features/list-difficulty-and-my-list-filter.md).
 
-- [x] Turbo-stream re-renders of a library card (move, lend, wish, ...) keep the difficulty, solve count and `data-difficulty-tier`: the card asks for its one puzzle (`puzzle_row_insights()`, 2026-12-23)
-- [ ] ... the sell/swap list's own card still drops them when reserved / unreserved, and a streamed library card has no estimate line or "My times" until reload
+- [x] Turbo-stream re-renders of a library card (move, lend, wish, ...) keep the difficulty, solve count and `data-difficulty-tier`: the card asks for its one puzzle (2026-12-23)
+- [x] ... the sell/swap list's own card too, and a streamed library card has its estimate, "My times", Practice line, offers and box to tick (`Services\ResolveReplacedRow`, 2026-12-30)
+- [ ] A borrowed puzzle on the unsolved page gets no row back after a wish (`GetUnsolvedPuzzles::byPuzzleIdAndPlayerId()` knows only the player's own ones), so its mark comes with the next reload; by the code "Remove from …" there takes the card off although the loan goes on (`CollectionRemovalResponder`) - to check
 - [ ] Same for the marketplace card re-rendered by the reserve / unreserve streams (`sell-swap/_mark_reserved_stream`, `_remove_reservation_stream`): no corner until reload - resolve the one puzzle's tier with `ResolveDifficultyTiers` there
 - [ ] Round results show no tier for a puzzle without any picture either (the gate is "picture is out", the cheap proxy for "revealed") - expose the hide state from `GetEditionRounds` if that ever matters
 - [ ] Sort by difficulty on the profile results and the marketplace (the comparison has it) - not asked for yet

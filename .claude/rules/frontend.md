@@ -122,7 +122,8 @@ address to nobody. Two independent halves:
   `event`, `offer`, `photo`), a sentence, a button, never drawn rows (they say "still loading"); `small` in a window; its texts under `nothing_here.*`. The owner's list gets the button, anybody else's only the sentence. A Turbo
   stream that empties a list renders the same partial as the page.
   After a filter or a search: `_nothing_found.html.twig` ("Nobody fits all 3 filters", "Nothing found for …"), its "Clear all"
-  calls the same action as the bar above the list; a list filtered by a script hands it `in_browser` and `assets/nothing_found.js`.
+  calls the same action as the bar above the list; a list filtered by a script hands it `in_browser` and `assets/nothing_found.js`. A line
+  between the count and the rows of such a list gets the target `aboveRows`: it steps back while a search finds nothing.
 - **A part that comes after the page = `_loading.html.twig` + `loading-place`** (DESIGN.md "The Loading Rule"): a lazy frame, a
   deferred Live component (`data-loading-place-live-value`), a box a script fills. Nothing for 1 s, then grey shapes in the real
   rows' boxes, after 10 s and on a failure "Try again". Never a spinner of its own. In a window somebody opened the shapes stand from the start

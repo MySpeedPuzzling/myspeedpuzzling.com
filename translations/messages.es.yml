@@ -157,7 +157,7 @@ sending:
 "facebook": "Facebook"
 "instagram": "Instagram"
 "search": "Buscar"
-"puzzle_waiting_for_approval": "Puzzle añadido recientemente, pendiente de revisión por un administrador. Puede tardar un poco, pero hacemos todo lo posible: gracias por tu paciencia."
+"puzzle_waiting_for_approval": "Un moderador revisará este puzzle nuevo. Puede tardar un poco."
 "puzzle_img_alt": "%puzzle% - imagen del puzzle"
 "back_to_top": "Volver arriba"
 "loading": "Cargando"
@@ -4631,7 +4631,7 @@ badges:
   "propose_changes":
     "description": "¿Qué está mal o falta? Un moderador revisa cada sugerencia."
   "report_duplicate":
-    "description": "Reporta que este puzzle es un duplicado de otro puzzle. Un administrador revisará y fusionará los registros si se confirma."
+    "description": "Reporta que este puzzle es un duplicado de otro puzzle. Un moderador revisará y fusionará los registros si se confirma."
     "max_puzzles_info": "Puedes reportar hasta %max% puzzles como duplicados a la vez."
   "scan":
     "button": "Escanear el código de barras del otro puzzle"
@@ -14698,7 +14698,7 @@ puzzles_needing_improvement:
     scan:
         button: "Escanear código"
         added: "¡Gracias! El código de barras %code% ya está en este puzzle."
-        karma: "+1 karma"
+        karma: "+1 karma"
         proposed: "¡Gracias! El código de barras %code% queda sugerido: lo revisará un moderador."
         already_assigned: "Este código de barras ya pertenece a otro puzzle de la base de datos. Si es el mismo puzzle, avísanos de que está duplicado."
         invalid: "Eso no parece el código de barras de un puzzle. Inténtalo de nuevo."

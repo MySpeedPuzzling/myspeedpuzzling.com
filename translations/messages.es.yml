@@ -18078,6 +18078,16 @@ competition_display:
             division: "Este evento no tiene una división con el mismo nombre, así que se muestra toda la ronda."
             results: "Muestra los resultados cuando se publican."
             pictures: "No se encontró una imagen y se ha omitido."
+    to_event:
+        open: "Usar en otro evento"
+        title: "Usar «%name%» en otro evento"
+        none_title: "No hay ningún otro evento próximo"
+        none: "Aquí aparecen tus eventos que aún no se han celebrado."
+        copy: "Copiar allí"
+        live_there: "Mostrar los resultados antes de publicarlos también allí"
+        added: "«%name%» ahora también está en %event%."
+        limit_reached: "%event% ya tiene %max% pantallas. Un evento no puede tener más."
+        full: "Las %max% pantallas están en uso."
     preset:
         group_any: "Pantalla u overlay"
         blank: "En blanco"

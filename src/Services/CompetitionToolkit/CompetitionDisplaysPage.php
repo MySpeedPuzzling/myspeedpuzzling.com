@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionDisplays;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
 use SpeedPuzzling\Web\Query\GetDisplaysOfOtherEvents;
+use SpeedPuzzling\Web\Query\GetEventsForADisplay;
 use SpeedPuzzling\Web\Results\DisplaysOfOtherEvents;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -32,6 +33,7 @@ readonly final class CompetitionDisplaysPage
         private GetCompetitionRoundsForManagement $getCompetitionRoundsForManagement,
         private GetCompetitionEvents $getCompetitionEvents,
         private GetDisplaysOfOtherEvents $getDisplaysOfOtherEvents,
+        private GetEventsForADisplay $getEventsForADisplay,
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private Security $security,
         private FormFactoryInterface $formFactory,
@@ -66,6 +68,16 @@ readonly final class CompetitionDisplaysPage
     }
 
     /**
+     * "Use at another event" in a display's ⋯ - only for who has another event.
+     */
+    public function hasOtherEvents(string $competitionId): bool
+    {
+        $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+
+        return $playerId !== null && $this->getEventsForADisplay->hasOther($competitionId, $playerId, $this->security->isGranted(AdminAccessVoter::ADMIN_ACCESS));
+    }
+
+    /**
      * @param null|FormInterface<AddCompetitionDisplayFormData> $addForm
      * @return array<string, mixed> the variables of competition_toolkit/displays.html.twig
      */
@@ -80,6 +92,7 @@ readonly final class CompetitionDisplaysPage
             'rounds' => $this->getCompetitionRoundsForManagement->ofCompetition($competitionId),
             'displays' => $displays,
             'other_displays' => $this->displaysOfOtherEvents($competitionId, count($displays)),
+            'has_other_events' => $displays !== [] && $this->hasOtherEvents($competitionId),
             'add_display_form' => ($addForm ?? $this->addForm($request, $competitionId, $returnPath))->createView(),
             'displays_return' => $returnPath,
         ];

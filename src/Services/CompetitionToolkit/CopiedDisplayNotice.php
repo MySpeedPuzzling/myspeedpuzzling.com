@@ -20,9 +20,12 @@ readonly final class CopiedDisplayNotice
     ) {
     }
 
-    public function text(CopiedCompetitionDisplay $copied): string
+    /**
+     * @param string $added the first sentence: that it was added, or which event it is at now
+     */
+    public function text(CopiedCompetitionDisplay $copied, string $added): string
     {
-        $lines = [$this->translator->trans('competition_display.flash.added')];
+        $lines = [$added];
 
         if ($copied->typedTexts !== []) {
             $quoted = array_map(

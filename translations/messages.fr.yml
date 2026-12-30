@@ -18071,6 +18071,16 @@ competition_display:
             division: "Cet événement n'a pas de division du même nom : toute la manche est affichée."
             results: "Il affiche les résultats une fois publiés."
             pictures: "Une image est introuvable et a été laissée de côté."
+    to_event:
+        open: "Utiliser pour un autre événement"
+        title: "Utiliser « %name% » pour un autre événement"
+        none_title: "Aucun autre événement à venir"
+        none: "Vos événements à venir s'affichent ici."
+        copy: "Copier là-bas"
+        live_there: "Y afficher aussi les résultats avant leur publication"
+        added: "« %name% » est maintenant aussi dans %event%."
+        limit_reached: "%event% a déjà %max% affichages. Un événement ne peut pas en avoir plus."
+        full: "Les %max% affichages sont utilisés."
     preset:
         group_any: "Écran ou incrustation"
         blank: "Vierge"

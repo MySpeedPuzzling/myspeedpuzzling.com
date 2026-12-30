@@ -18075,6 +18075,16 @@ competition_display:
             division: "Diese Veranstaltung hat keine Division mit demselben Namen, daher wird die ganze Runde gezeigt."
             results: "Ergebnisse zeigt sie erst nach der Veröffentlichung."
             pictures: "Ein Bild wurde nicht gefunden und fehlt."
+    to_event:
+        open: "Bei einer anderen Veranstaltung verwenden"
+        title: "„%name%“ bei einer anderen Veranstaltung verwenden"
+        none_title: "Keine andere Veranstaltung steht bevor"
+        none: "Hier stehen deine Veranstaltungen, die noch kommen."
+        copy: "Dorthin kopieren"
+        live_there: "Ergebnisse auch dort vor der Veröffentlichung zeigen"
+        added: "„%name%“ gibt es jetzt auch bei %event%."
+        limit_reached: "%event% hat schon %max% Anzeigen. Mehr kann eine Veranstaltung nicht haben."
+        full: "Alle %max% Anzeigen sind belegt."
     preset:
         group_any: "Bildschirm oder Overlay"
         blank: "Leer"

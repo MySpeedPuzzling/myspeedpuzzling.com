@@ -1,0 +1,56 @@
+{% extends 'event_manage/_layout.html.twig' %}
+
+{#
+    "Use at another event" (UseDisplayAtAnotherEventController, displays.md): the organiser's coming events, each with
+    "Copy there" - one form, the button says where to. Variables: competition, display (CompetitionDisplayOverview),
+    events (list<EventForADisplay>), live (the tick as it was before a refusal).
+#}
+
+{% set competition_id = competition.id %}
+{% set active = 'more' %}
+{% set short_crumbs = true %}
+{% set displays_url = path('competition_displays', {competitionId: competition.id}) %}
+{% set crumbs = [
+    {label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})},
+    {label: 'competition_toolkit.title'|trans, url: path('competition_toolkit', {competitionId: competition.id})},
+    {label: 'competition_display.list.title'|trans, url: displays_url},
+] %}
+{% set key = 'competition_display.to_event.' %}
+{% set page_title = (key ~ 'title')|trans({'%name%': display.name}) %}
+
+{% block title %}{{ page_title }} - {{ competition.name }}{% endblock %}
+
+{% block event_content %}
+    <div class="mng-narrow" data-display-at-another-event>
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: events is empty ? null : 'competition_display.from_event.help'|trans}, with_context: false) }}
+        {% if events is empty %}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'cal', title: (key ~ 'none_title')|trans, text: (key ~ 'none')|trans, back: displays_url} only %}
+                {% block actions %}<a href="{{ back }}" class="btn btn-outline-secondary web-back">{{ 'competition_display.list.all'|trans }}</a>{% endblock %}
+            {% endembed %}
+        {% else %}
+            <form method="post" action="{{ path('use_display_from_another_event', {competitionId: events|first.competitionId}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\CompetitionToolkit\\CompetitionDisplayActions::FROM_ANOTHER_EVENT_CSRF')) }}">
+                <input type="hidden" name="from_display" value="1">
+                <input type="hidden" name="display" value="{{ display.id }}">
+                {% if display.usesLiveResults %}
+                    <label class="mng-tick mb-3"><input type="checkbox" class="form-check-input" name="live" value="1" autocomplete="off"{{ live ? ' checked' }}><span>{{ (key ~ 'live_there')|trans }}</span></label>
+                {% endif %}
+                <div class="mng-card mng-card--list">
+                    <ul class="mng-list">
+                        {% for event in events %}
+                            {%- set name = (event.seriesName is not null ? event.seriesName ~ "\xC2\xA0· " : '') ~ event.name -%}
+                            <li class="mng-row" data-display-to-event="{{ event.competitionId }}">
+                                <div class="mng-row-main">
+                                    <div class="mng-row-title">{{ name }}{% if event.isDraft %} {{ include('_label.html.twig', {kind: 'draft'}, with_context = false) }}{% endif %}</div>
+                                    {% if event.dateFrom is not null %}<div class="mng-row-sub">{{ event.dateFrom|events_date('yMMMEd') }}</div>{% endif %}
+                                    {% if event.isFull %}<div class="mng-row-sub">{{ (key ~ 'full')|trans({'%max%': constant('SpeedPuzzling\\Web\\Entity\\CompetitionDisplay::MAX_PER_COMPETITION')}) }}</div>{% endif %}
+                                </div>
+                                {% if not event.isFull %}<div class="mng-row-aside"><button type="submit" name="copy" value="{{ event.copyId }}" formaction="{{ path('use_display_from_another_event', {competitionId: event.competitionId}) }}" class="btn btn-outline-secondary">{{ (key ~ 'copy')|trans }}<span class="visually-hidden">: {{ name }}</span></button></div>{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

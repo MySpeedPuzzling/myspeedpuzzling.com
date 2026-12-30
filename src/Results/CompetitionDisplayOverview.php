@@ -29,6 +29,8 @@ readonly final class CompetitionDisplayOverview
         public null|array $followRoundIds,
         public int $designVersion,
         public DateTimeImmutable $updatedAt,
+        // It shows results before they are published
+        public bool $usesLiveResults,
     ) {
     }
 

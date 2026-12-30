@@ -83,7 +83,7 @@
     border-radius: 50%;
     background: $gray-600;
     color: $white;
-    font-size: .625rem;
+    font-size: .875rem;
 }
 
 .ss-scan {
@@ -133,7 +133,7 @@
     border-radius: .875rem;
     background: var(--ss-soft);
     color: var(--ss-ink);
-    font-size: .875rem;
+    font-size: 1.2rem;
 
     &:hover {
         background: var(--ss-line);
@@ -264,10 +264,11 @@
 }
 
 .ss-body {
-    padding: .25rem 0 2rem;
+    padding: 0 0 2rem; // nothing above: the pinned chips would stand that much lower, and the results show in between
 }
 
 .ss-section {
+    container: ss-section / inline-size; // for "Your copy"
     padding: .75rem 1rem .25rem;
 }
 
@@ -343,7 +344,7 @@
     border: 0;
     background: none;
     color: $text-soft;
-    font-size: .75rem;
+    font-size: 1.0625rem;
 }
 
 .ss-row {
@@ -404,32 +405,59 @@
     @include large-letters-container(puzzle-list);
 }
 
-// "You own this" under a puzzle the signed-in viewer has (docs/features/collections/home-collection/README.md "Owner
-// tools") - under the row's text, a tap target of its own
+// "You own this" on a puzzle the signed-in viewer has (docs/features/collections/home-collection/README.md "Owner tools"), a fact
+// that is a link of its own: a line close under the facts, on a wide list at the end of their line. The finger area reaches a
+// little over the facts and into the room above the next row, never onto its picture or name
+.ss-hit {
+    position: relative;
+}
+
 .ss-own {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: .375rem;
-    min-height: 2.75rem;
-    margin: -.375rem 0 .25rem 3.75rem; // the picture and the gap
-    color: var(--ss-muted);
+    position: relative; // over the rows' own links
+    display: block;
+    width: fit-content;
+    margin: -.95rem 0 -.5rem 3.75rem; // the picture and the gap
+    padding: .55rem .5rem 1rem 0;
+    color: var(--ss-accent);
     font-size: .8125rem;
+    line-height: 1.5;
     text-decoration: none;
 
-    i {
-        color: var(--ss-accent);
+    // 48 px
+    :where(html.platform-android) & {
+        margin-top: -1.2rem;
+        padding-top: .8rem;
     }
 
-    &:hover {
-        color: var(--ss-ink);
+    // The puzzle's words begin at the edge then
+    @include large-letters(15.5rem, puzzle-list) {
+        margin-left: 0;
+    }
+
+    @container ss-section (min-width: 36rem) {
+        position: absolute;
+        right: 0;
+        bottom: -.5rem;
+        margin: 0;
+        padding-right: 0;
+    }
+
+    .puzzle-row-fact {
+        white-space: normal;
+
+        .own-icon {
+            color: inherit;
+        }
     }
 }
 
 .ss-own-open {
-    color: var(--ss-accent);
     font-weight: 600;
-    white-space: nowrap;
+}
+
+.ss-own-count {
+    color: var(--ss-muted);
+    font-weight: 400;
 }
 
 .ss-row-button {
@@ -608,6 +636,11 @@
     @include focus-ring;
     border-radius: .625rem;
     background: var(--ss-hover);
+
+    // "Your copy" lies a little over the facts: a frame, no ground
+    &.ss-own {
+        background: none;
+    }
 }
 
 .ss-none {

@@ -342,8 +342,8 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
   selection). Statements: the player's collections, the items, "Where it is" (one each). **Web only:** the native apps
   show neither "Shelf labels" nor "Print labels" (`is_native_app()` - printing from the WebView is unverified); the
   page still opens from a direct link.
-- **"You own this"** in the site search (dropdown, search page, the apps' search; typed or scanned): under a puzzle the
-  signed-in player has, "In your collection · N copies · Your copy" - a separate option linking `my_data_puzzle_row`
+- **"You own this"** in the site search (dropdown, search page, the apps' search; typed or scanned): on a puzzle the
+  signed-in player has, "Your copy · N copies" at the end of the facts (site-search.md) - a separate option linking `my_data_puzzle_row`
   `?context=collection&return=<the puzzle's page>` in the modal (a page in the apps), closing the overlay. The return is
   the puzzle's page on purpose: a move saved there must not take a card off a collection page behind the modal (the
   sheet's streams are keyed by puzzle and page). `GetOwnCopiesOfPuzzles` - one

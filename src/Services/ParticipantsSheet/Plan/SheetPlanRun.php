@@ -121,6 +121,9 @@ final class SheetPlanRun
     /** @var array<string, true> participants whose own paid registration goes only on their yes (GetOwnPaidRegistration) */
     private array $ownPaidRegistrations = [];
 
+    /** @var array<string, true> participants whose time, sent to the judge, waits for a yes */
+    private array $timeWaits = [];
+
     /** @var State the event before the change set */
     private readonly array $start;
 
@@ -197,6 +200,10 @@ final class SheetPlanRun
                 'ownData' => $entry['ownOfficialData'],
                 'division' => $entry['divisionId'] ?? null,
             ];
+
+            if ($entry['timeWaits'] ?? false) {
+                $this->timeWaits[$entry['participantId']] = true;
+            }
 
             if ($entry['teamId'] !== null) {
                 $this->members[$entry['teamId']][$entry['participantId']] = true;
@@ -624,8 +631,9 @@ final class SheetPlanRun
     /**
      * R1: the claimant's other active rows of the event let go of before the approved link - the rules of
      * CompetitionSelfJoin::releaseOtherParticipants(): their own self-joined row is removed unless it holds a result
-     * (then only unlinked), an organiser's row is only unlinked. Their own paid registration - also of rounds they chose
-     * themselves on another name - goes only on the yes they gave at the claim (`releases_own_registration`).
+     * or a time that waits for the judge (then only unlinked), an organiser's row is only unlinked. Their own paid
+     * registration - also of rounds they chose themselves on another name - goes only on the yes they gave at the claim
+     * (`releases_own_registration`).
      *
      * @param Request $request
      */
@@ -652,7 +660,7 @@ final class SheetPlanRun
             $phone ??= $other['phone'];
             $other['phone'] = null;
 
-            if ($other['selfJoined'] && $this->keptInEventBy($otherId) === null) {
+            if ($other['selfJoined'] && $this->keptInEventBy($otherId) === null && isset($this->timeWaits[$otherId]) === false) {
                 // Their own "I left" record, as when they switch rows themselves - not made the organiser's
                 $this->recordTeamsOf($otherId);
                 $other['deleted'] = true;

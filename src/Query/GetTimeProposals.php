@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\ProposalPuzzleChoice;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundPuzzleLabel;
+use SpeedPuzzling\Web\Value\TimeProposalStatus;
 
 /**
  * Time proposals of a round for the judges' tools and the competitor's own answers (competition toolkit P1,
@@ -70,6 +71,20 @@ SQL;
     public function __construct(
         private Connection $database,
     ) {
+    }
+
+    /**
+     * Condition of a statement: a time sent for this entry (competition_participant_round), or for its pair/team, waits
+     * for the judge's yes
+     */
+    public static function sqlWaitsForEntry(string $entryAlias): string
+    {
+        $pending = TimeProposalStatus::Pending->value;
+
+        return <<<SQL
+(EXISTS (SELECT 1 FROM competition_time_proposal waiting WHERE waiting.participant_round_id = {$entryAlias}.id AND waiting.status = '{$pending}')
+    OR EXISTS (SELECT 1 FROM competition_time_proposal waiting WHERE waiting.team_id = {$entryAlias}.team_id AND waiting.status = '{$pending}'))
+SQL;
     }
 
     // The round's puzzles in the organiser's order (RoundPuzzleLabel) - read only for a proposal with a puzzle choice

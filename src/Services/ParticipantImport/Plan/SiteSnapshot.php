@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Value\PlayerReference;
  * never changed.
  *
  * @phpstan-type SnapshotParticipant array{id: string, name: string, country: null|string, externalId: null|string, playerId: null|string, playerName: null|string, deletedAt: null|DateTimeImmutable, selfJoined: bool, organizerNote: null|string, email?: null|string, phone?: null|string, registrationStatus: null|string, connectedVia?: null|string, playerCode?: null|string, playerMasked?: bool, refusedPlayerIds?: list<string>, holdsOwnPaidRegistration?: bool}
- * @phpstan-type SnapshotEntry array{id: string, participantId: string, roundId: string, teamId: null|string, ownOfficialData: bool, divisionId?: null|string}
+ * @phpstan-type SnapshotEntry array{id: string, participantId: string, roundId: string, teamId: null|string, ownOfficialData: bool, timeWaits?: bool, divisionId?: null|string}
  * @phpstan-type SnapshotTeam array{id: string, roundId: string, name: null|string, divisionId?: null|string}
  * @phpstan-type SnapshotPlayer array{code: string, name: null|string, masked: bool}
  * @phpstan-type SnapshotReference array{status: string, playerId: null|string}
@@ -33,7 +33,8 @@ readonly final class SiteSnapshot
     /**
      * @param list<ParticipantImportRound> $rounds ordered by starts_at, name, id
      * @param list<SnapshotParticipant> $participants every participant of the event, active first, then by id (today's matching order)
-     * @param list<SnapshotEntry> $entries by id; `ownOfficialData` = the entry's own result or qualified mark (solo rounds)
+     * @param list<SnapshotEntry> $entries by id; `ownOfficialData` = the entry's own result or qualified mark (solo rounds),
+     *        `timeWaits` = a time sent for it, or for its pair/team, waits for the judge
      * @param array<string, SnapshotTeam> $teams team id => team, by id
      * @param array<string, array<string, true>> $results player id => round ids of this event the player has a result in
      *        (alone or as a member of a pair/team)

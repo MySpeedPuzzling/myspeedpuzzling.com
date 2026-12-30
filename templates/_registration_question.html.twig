@@ -14,7 +14,8 @@
 {% set id = field.id %}
 {% set name = 'own[' ~ question.id ~ ']' %}
 {% set words = registration_question_label(field.asked) %}
-{% set mark = (marks ?? true) ? (field.isNeeded ? 'needed' : 'optional') : 'none' %}
+{# In a pair or team already: nothing is left to fill in or to leave out #}
+{% set mark = (marks ?? true) and not field.team ? (field.isNeeded ? 'needed' : 'optional') : 'none' %}
 {% set help = kind != 'pair_or_team' and question.onlyChosenRounds
     ? ('registration_question.for_rounds'|trans({'%rounds%': field.asked.rounds|map(round => round_name(round.name, round.generatedName))|join(', ')}) ~ ' ' ~ question.help)|trim
     : question.help %}

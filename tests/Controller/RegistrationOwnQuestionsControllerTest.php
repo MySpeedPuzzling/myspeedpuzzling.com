@@ -593,6 +593,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-own-answers="open"], [data-controller="named-puzzlers"]');
         self::assertSame([PlayerFixture::PLAYER_REGULAR_NAME, 'Teammate 2: not known yet'], $crawler->filter("#own-$question .own-question-mates li")->each(static fn (Crawler $line): string => $line->text()));
         self::assertSelectorTextContains("#own-$question", 'To add somebody, write to the organisers.');
+        self::assertSelectorTextNotContains("#own-$question", 'optional');
         $this->browser->submit($crawler->filter(self::ANSWERS_FORM)->form(), ["own[$question][text]" => 'Corner & Club']);
         self::assertResponseRedirects(self::ANSWERS, 303);
         self::assertSame('Corner & Club', $this->text('SELECT name FROM competition_team WHERE id = ?', $team));

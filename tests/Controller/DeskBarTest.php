@@ -245,7 +245,7 @@ final class DeskBarTest extends WebTestCase
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
 
-        foreach (['/en/faq' => 1, '/_error/404' => 1, '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation' => 0, '/en/participants-sheet/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP => 0] as $address => $expected) {
+        foreach (['/en/faq' => 1, '/_error/404' => 1, '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation' => 0, '/en/manage-round-results/' . OfficialResultsFixture::ROUND_GROUP_A => 0] as $address => $expected) {
             $page = $browser->request('GET', $address);
             self::assertCount(1, $page->filter('header.has-desk-bar'), $address);
             self::assertCount($expected, $page->filter('header.has-tablet-bar'), $address);

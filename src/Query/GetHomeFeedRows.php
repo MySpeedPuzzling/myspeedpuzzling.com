@@ -13,6 +13,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedCandidate;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedMember;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedRow;
+use SpeedPuzzling\Web\Results\OfferedBox;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedGuestCache;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
@@ -55,6 +56,7 @@ readonly final class GetHomeFeedRows
         private ResultPhotosVisibility $resultPhotosVisibility,
         private HomeFeedGuestCache $guestCache,
         private SecretPuzzlesOnLists $secretPuzzlesOnLists,
+        private GetOfferedBoxes $getOfferedBoxes,
     ) {
     }
 
@@ -113,8 +115,13 @@ SQL;
             ],
         );
 
+        $boxes = $this->getOfferedBoxes->ofOffers(array_filter(
+            array_column(array_filter($read['rows'], static fn (array $row): bool => $row['box_name'] !== null), 'listing_id'),
+            is_string(...),
+        ));
+
         return [
-            'rows' => array_map(fn (array $row): FeedRow => $this->hydrate($row, $viewerId), $read['rows']),
+            'rows' => array_map(fn (array $row): FeedRow => $this->hydrate($row, $viewerId, $boxes), $read['rows']),
             'readMark' => $read['readMark'],
         ];
     }
@@ -505,6 +512,7 @@ fe.id,
     END AS series_slug,
     CASE WHEN fe.competition_id IS NULL AND {$seriesPickVisible} THEN COALESCE(cs.shortcut, cs.name) END AS series_name,
     ssli.id AS listing_id,
+    ssli.box_name,
     ssli.listing_type,
     ssli.price,
     ssli.condition,
@@ -527,10 +535,11 @@ SQL;
 
     /**
      * @param array<string, mixed> $row
+     * @param array<string, OfferedBox> $boxes
      */
-    private function hydrate(array $row, null|string $viewerId): FeedRow
+    private function hydrate(array $row, null|string $viewerId, array $boxes): FeedRow
     {
-        /** @var array{id: string, kind: string, occurred_at: string, weight: int|string, facts: string, actor_id: null|string, participant_ids: string, pieces_count: null|int|string, actor_name: null|string, actor_code: null|string, actor_avatar: null|string, actor_country: null|string, actor_private: null|bool, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, puzzle_image_ratio: null|string|float, brand_name: null|string, time_id: null|string, seconds_to_solve: null|int|string, puzzling_type: null|string, comment: null|string, finished_at: null|string, members: null|string, photos: null|string, competition_name: null|string, competition_slug: null|string, series_slug: null|string, series_name: null|string, listing_id: null|string, listing_type: null|string, price: null|float|string, condition: null|string, sell_swap_list_settings: null|string, on_wishlist: bool, round_name: null|string, round_generated_name: null|string, round_slug: null|string} $row */
+        /** @var array{id: string, kind: string, occurred_at: string, weight: int|string, facts: string, actor_id: null|string, participant_ids: string, pieces_count: null|int|string, actor_name: null|string, actor_code: null|string, actor_avatar: null|string, actor_country: null|string, actor_private: null|bool, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, puzzle_image_ratio: null|string|float, brand_name: null|string, time_id: null|string, seconds_to_solve: null|int|string, puzzling_type: null|string, comment: null|string, finished_at: null|string, members: null|string, photos: null|string, competition_name: null|string, competition_slug: null|string, series_slug: null|string, series_name: null|string, listing_id: null|string, box_name: null|string, listing_type: null|string, price: null|float|string, condition: null|string, sell_swap_list_settings: null|string, on_wishlist: bool, round_name: null|string, round_generated_name: null|string, round_slug: null|string} $row */
         $utc = new DateTimeZone('UTC');
 
         /** @var array<mixed> $facts */
@@ -580,6 +589,9 @@ SQL;
         $decodedPhotos = $row['photos'] !== null ? Json::decode($row['photos'], forceArrays: true) : [];
         $photos = array_values(array_filter($decodedPhotos, 'is_string'));
 
+        // An offer of a whole box: nothing of its first puzzle, which can be one that is kept secret
+        $box = $boxes[$row['listing_id'] ?? ''] ?? null;
+
         return new FeedRow(
             id: $row['id'],
             kind: FeedEventKind::from($row['kind']),
@@ -589,12 +601,12 @@ SQL;
             actorId: $actor?->playerId,
             actor: $actor,
             participantIds: array_map('strtolower', $participants),
-            piecesCount: $row['pieces_count'] !== null ? (int) $row['pieces_count'] : null,
-            puzzleId: $row['puzzle_id'],
-            puzzleName: $row['puzzle_name'],
-            puzzleImage: $row['puzzle_image'],
-            puzzleImageRatio: $row['puzzle_image_ratio'] !== null ? (string) $row['puzzle_image_ratio'] : null,
-            brandName: $row['brand_name'],
+            piecesCount: $box === null && $row['pieces_count'] !== null ? (int) $row['pieces_count'] : null,
+            puzzleId: $box === null ? $row['puzzle_id'] : null,
+            puzzleName: $box->name ?? $row['puzzle_name'],
+            puzzleImage: $box === null ? $row['puzzle_image'] : $box->picture(),
+            puzzleImageRatio: $box === null && $row['puzzle_image_ratio'] !== null ? (string) $row['puzzle_image_ratio'] : null,
+            brandName: $box === null ? $row['brand_name'] : null,
             timeId: $row['time_id'],
             seconds: $row['seconds_to_solve'] !== null ? (int) $row['seconds_to_solve'] : null,
             puzzlingType: $row['puzzling_type'],
@@ -615,6 +627,7 @@ SQL;
             roundSlug: $row['round_slug'],
             seriesSlug: $row['series_slug'],
             seriesName: $row['series_name'],
+            box: $box,
         );
     }
 

@@ -1312,6 +1312,27 @@ const scenarios = {
         return { typed, byFilter, both, changes, focus: document.activeElement === field };
     },
 
+    // An offer of a whole box (sell-swap/_item.html.twig) is one row with the pieces of all its puzzles
+    async rememberedWithABox() {
+        const mine = { player: 'ada', list: 'offers:1', seen: { newest: '2026-12-05T10:00:00', rows: 7 } };
+        const cards = [
+            ...CARDS,
+            { id: 'box', name: 'four seasons', brand: 'trefl', pieces: '500 1000', added: '2026-12-06T10:00:00' },
+            { id: 'smallBox', name: 'two gardens', brand: 'trefl', pieces: '300 500', added: '2026-12-07T10:00:00' },
+        ];
+        const open = () => mount(cards, { place: true, remember: mine });
+        window.localStorage.clear();
+        await open();
+        pick('pieces', '1000');
+        const byHand = shown();
+        window.localStorage.setItem('msp-filters:ada:offers:1', JSON.stringify({ v: 1, at: 1, seen: mine.seen, chosen: 'pieces=1000' }));
+        await open();
+        const facts = { byHand, remembered: shown(), note: !document.querySelector('[data-collection-filter-target="rememberedNote"]').hidden };
+        window.localStorage.clear();
+
+        return facts;
+    },
+
     // "Remember my filters": the entry itself is remembered-filters-harness.mjs's, here is what the list does with it
     async rememberMine() {
         const key = 'msp-filters:ada:collection:1';

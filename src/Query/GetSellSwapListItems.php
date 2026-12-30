@@ -429,16 +429,8 @@ SQL;
     private function searchKeys(): string
     {
         $hidden = PuzzleArtists::sqlHidden('p');
-        $pairs = OfferedPuzzle::pairs();
         $found = $this->secretPuzzlesOnLists->sqlFoundBy('offered');
-        $ofBox = static fn (string $key): string => <<<SQL
-(
-        SELECT string_agg(in_box.{$key}, '' ORDER BY in_box.id)
-        FROM {$pairs} offered
-        JOIN puzzle in_box ON in_box.id = offered.puzzle_id
-        WHERE offered.listing_id = ssli.id{$found}
-    )
-SQL;
+        $ofBox = static fn (string $key): string => OfferedPuzzle::sqlSearchKeyOfBox($key, 'ssli.id', $found);
 
         return <<<SQL
 CASE WHEN ssli.box_name IS NULL THEN p.search_names ELSE {$ofBox('search_names')} END AS search_names,

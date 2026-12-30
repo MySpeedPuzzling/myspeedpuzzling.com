@@ -19,6 +19,7 @@ readonly final class TransactionRatingView
         public int $stars,
         public null|string $reviewText,
         public DateTimeImmutable $ratedAt,
+        // Of a whole box its name, without puzzleId
         public string $puzzleName,
         public null|int $puzzlePiecesCount,
         public string $transactionType,

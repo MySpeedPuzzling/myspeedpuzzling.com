@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\Export;
 
+use DateTimeImmutable;
+use SpeedPuzzling\Web\Tests\BoxOfferSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use SpeedPuzzling\Web\Tests\EventCollectionSeeding;
@@ -36,6 +38,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 final class PuzzleLibraryExportBuilderTest extends KernelTestCase
 {
+    use BoxOfferSeeding;
+
     public function testEverySectionIsThereInOrderAndEveryRowHasEveryColumn(): void
     {
         $document = $this->build(PlayerFixture::PLAYER_WITH_STRIPE);
@@ -197,6 +201,63 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         self::assertTrue($shown[SellSwapListItemFixture::SELLSWAP_01]);
         self::assertTrue($shown[SellSwapListItemFixture::SELLSWAP_02]);
         self::assertFalse($shown[SellSwapListItemFixture::SELLSWAP_07], 'A past event stays in the export, just not shown on the site.');
+    }
+
+    /**
+     * docs/features/multi-box/README.md "Around an offer of a box"
+     */
+    public function testAWholeBoxIsNamedAndAHiddenPuzzleInItIsNot(): void
+    {
+        self::bootKernel();
+        $farAhead = new DateTimeImmutable('2099-01-01');
+        $known = [$this->seedPuzzle(1000, 'Wombat Meadow'), $this->seedPuzzle(500, 'Bilby Station')];
+        $hidden = $this->seedPuzzle(7753, 'Numbat Lighthouse', image: 'numbat.jpg', hideImageUntil: $farAhead);
+        $secret = $this->seedPuzzle(7753, 'Numbat Station', hideUntil: $farAhead);
+        $asIfNotKnown = $this->offeredAndSold($known);
+
+        foreach ($asIfNotKnown as $row) {
+            self::assertSame('Wombat Meadow', $row['puzzle_name']);
+            self::assertSame('Bandicoot Days', $row['box_name']);
+        }
+
+        self::assertSame('Wombat Meadow; Bilby Station', $asIfNotKnown['sell_swap']['box_puzzles']);
+        self::assertSame('Wombat Meadow; Bilby Station', $asIfNotKnown['sold_swapped']['box_puzzles']);
+
+        foreach ([[$hidden, ...$known], [...$known, $hidden], [$secret, ...$known], [...$known, $secret]] as $puzzles) {
+            self::assertSame($asIfNotKnown, $this->offeredAndSold($puzzles));
+        }
+
+        $nothingToShow = $this->offeredAndSold([$secret, $hidden]);
+        self::assertSame(['Bandicoot Days', 'Bandicoot Days', 'Bandicoot Days'], array_column($nothingToShow, 'box_name'));
+        self::assertStringNotContainsString('Numbat', (string) json_encode($nothingToShow));
+        self::assertNull($this->section($this->build(PlayerFixture::PLAYER_WITH_STRIPE), 'sell_swap')->rows[0]['box_name'], 'One puzzle is no box.');
+    }
+
+    /**
+     * The rows of a new seller with one offer at an event and one sale, without the ids and moments of its own
+     *
+     * @param non-empty-list<string> $puzzles
+     * @return array{sell_swap: array<string, mixed>, sell_swap_events: array<string, mixed>, sold_swapped: array<string, mixed>}
+     */
+    private function offeredAndSold(array $puzzles): array
+    {
+        $seller = $this->seedPlayer('Olga');
+        $offer = $this->seedBoxOffer($seller, $puzzles, 'Bandicoot Days');
+        $this->seedBoxSale($seller, $puzzles, boxName: 'Bandicoot Days');
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO sell_swap_list_item_event (sell_swap_list_item_id, competition_id, added_at) VALUES (:offer, :event, '2026-01-01 12:00:00')",
+            ['offer' => $offer, 'event' => CompetitionFixture::COMPETITION_WJPC_2024],
+        );
+        $document = $this->build($seller);
+        $rows = [];
+
+        foreach (['sell_swap', 'sell_swap_events', 'sold_swapped'] as $name) {
+            $section = $this->section($document, $name);
+            self::assertCount(1, $section->rows, $name);
+            $rows[$name] = array_diff_key($section->rows[0], array_flip(['sell_swap_item_id', 'sold_swapped_item_id', 'added_at', 'sold_at']));
+        }
+
+        return $rows;
     }
 
     public function testACustomCurrencyIsTheOneTheSellerTypedIn(): void

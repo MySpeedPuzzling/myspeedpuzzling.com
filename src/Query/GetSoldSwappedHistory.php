@@ -18,6 +18,7 @@ readonly final class GetSoldSwappedHistory
         private Connection $database,
         private ClockInterface $clock,
         private PrivateProfileAccess $privateProfileAccess,
+        private GetOfferedBoxes $getOfferedBoxes,
     ) {
     }
 
@@ -35,6 +36,7 @@ SELECT
     ssi.currency,
     ssi.buyer_name,
     ssi.sold_at,
+    ssi.box_name,
     p.id as puzzle_id,
     p.name as puzzle_name,
     p.identification_number as puzzle_identification_number,
@@ -60,7 +62,12 @@ SQL;
             ->executeQuery($query, ['now' => $this->clock->now()->format('Y-m-d H:i:s'), 'playerId' => $playerId])
             ->fetchAllAssociative();
 
-        return array_map(static function (array $row): SoldSwappedItemOverview {
+        $boxes = $this->getOfferedBoxes->ofSales(array_filter(
+            array_column(array_filter($data, static fn (array $row): bool => $row['box_name'] !== null), 'sold_swapped_item_id'),
+            is_string(...),
+        ));
+
+        return array_map(static function (array $row) use ($boxes): SoldSwappedItemOverview {
             /** @var array{
              *     sold_swapped_item_id: string,
              *     listing_type: string,
@@ -68,6 +75,7 @@ SQL;
              *     currency: string|null,
              *     buyer_name: string|null,
              *     sold_at: string,
+             *     box_name: string|null,
              *     puzzle_id: string,
              *     puzzle_name: string,
              *     puzzle_identification_number: string|null,
@@ -84,15 +92,17 @@ SQL;
              * } $row
              */
 
+            $box = $boxes[$row['sold_swapped_item_id']] ?? null;
+
             return new SoldSwappedItemOverview(
                 soldSwappedItemId: $row['sold_swapped_item_id'],
-                puzzleId: $row['puzzle_id'],
-                puzzleName: $row['puzzle_name'],
-                puzzleIdentificationNumber: $row['puzzle_identification_number'],
-                piecesCount: $row['pieces_count'],
-                manufacturerName: $row['manufacturer_name'],
-                image: $row['image'],
-                imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
+                puzzleId: $box === null ? $row['puzzle_id'] : null,
+                puzzleName: $box->name ?? $row['puzzle_name'],
+                puzzleIdentificationNumber: $box === null ? $row['puzzle_identification_number'] : null,
+                piecesCount: $box === null ? $row['pieces_count'] : null,
+                manufacturerName: $box === null ? $row['manufacturer_name'] : null,
+                image: $box === null ? $row['image'] : null,
+                imageRatio: $box === null && $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
                 listingType: ListingType::from($row['listing_type']),
                 price: $row['price'] !== null ? (float) $row['price'] : null,
                 currency: $row['currency'],
@@ -106,6 +116,7 @@ SQL;
                     typedName: $row['buyer_name'] !== '' ? $row['buyer_name'] : null,
                 ),
                 soldAt: new DateTimeImmutable($row['sold_at']),
+                box: $box,
             );
         }, $data);
     }

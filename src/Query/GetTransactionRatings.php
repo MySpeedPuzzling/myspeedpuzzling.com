@@ -43,12 +43,13 @@ SELECT
     tr.stars,
     tr.review_text,
     tr.rated_at,
-    p.name AS puzzle_name,
-    p.pieces_count AS puzzle_pieces_count,
+    COALESCE(ssi.box_name, p.name) AS puzzle_name,
+    CASE WHEN ssi.box_name IS NULL THEN p.pieces_count END AS puzzle_pieces_count,
     ssi.listing_type AS transaction_type,
-    CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
-    CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
-    p.id AS puzzle_id
+    CASE WHEN ssi.box_name IS NOT NULL OR p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
+    CASE WHEN ssi.box_name IS NOT NULL OR p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
+    -- A whole box is named by its name only: its first puzzle can be one that is kept secret
+    CASE WHEN ssi.box_name IS NULL THEN p.id END AS puzzle_id
 FROM transaction_rating tr
 JOIN player reviewer ON tr.reviewer_id = reviewer.id
 JOIN sold_swapped_item ssi ON tr.sold_swapped_item_id = ssi.id
@@ -86,7 +87,7 @@ SQL;
              *     transaction_type: string,
              *     puzzle_image: null|string,
              *     puzzle_image_ratio: null|string,
-             *     puzzle_id: string,
+             *     puzzle_id: null|string,
              * } $row
              */
 
@@ -171,10 +172,10 @@ SQL;
         $query = <<<SQL
 SELECT
     ssi.id AS sold_swapped_item_id,
-    p.name AS puzzle_name,
-    CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
-    CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
-    p.pieces_count,
+    COALESCE(ssi.box_name, p.name) AS puzzle_name,
+    CASE WHEN ssi.box_name IS NOT NULL OR p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
+    CASE WHEN ssi.box_name IS NOT NULL OR p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
+    CASE WHEN ssi.box_name IS NULL THEN p.pieces_count END AS pieces_count,
     CASE
         WHEN ssi.seller_id = :playerId THEN buyer.name
         ELSE seller.name

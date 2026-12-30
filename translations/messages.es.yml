@@ -1218,6 +1218,8 @@ sending:
     "remove_question": "¿Eliminar la caja %box% de tu lista de venta/intercambio, con todos sus puzzles? Su precio, estado y fotos se eliminan también. Las solicitudes abiertas se cierran y quien preguntó o escribió recibe un aviso."
     "removed": "La caja fue eliminada de tu lista de venta/intercambio."
     "available_again": "La caja ya no está reservada y vuelve a estar disponible."
+    "whole_box": "la caja entera %box%"
+    "whole_box_for": "%price% por la caja entera %box%"
     "sold":
       "remove": "Quitar también sus puzzles de mi colección"
       "remove_help": "Los comentarios, tus propios campos y las fotos se guardan en Puzzles que tuve (Mis datos). Desactívalo si todavía tienes los puzzles."
@@ -4735,6 +4737,7 @@ badges:
   "ignored_notice": "Esta solicitud de conversación fue ignorada."
   "ignored_status": "Ignorado"
   "interested_in_puzzle": "%name% está interesado en tu puzzle"
+  "interested_in_box": "%name% está interesado en tu caja"
   "jump_to_latest": "Ir al mensaje más reciente"
   "max_characters": "Máximo 2000 caracteres."
   "message_empty": "El mensaje no puede estar vacío."
@@ -4786,6 +4789,20 @@ badges:
     "listing_sold_to_this_puzzler": "Vendiste/intercambiaste este puzzle con este puzzler."
     "listing_sold_to_you": "Este puzzle fue vendido/intercambiado para ti."
     "listing_removed": "Esta oferta ha sido eliminada por el vendedor."
+    "box":
+      "listing_reserved_for_you": "Esta caja fue reservada para ti."
+      "listing_reserved_for_this_puzzler": "Esta caja fue reservada para este puzzler."
+      "listing_reserved_for_someone_else": "Esta caja fue reservada para otra persona."
+      "listing_reserved": "Esta caja fue reservada."
+      "listing_reservation_removed": "Esta caja ya no está reservada y está disponible de nuevo."
+      "listing_sold_to_you": "Esta caja fue vendida/intercambiada para ti."
+      "listing_sold_to_this_puzzler": "Vendiste/intercambiaste esta caja con este puzzler."
+      "listing_sold_to_someone_else": "Esta caja fue vendida/intercambiada a otra persona."
+      "listing_sold": "Esta caja fue vendida/intercambiada a otra persona."
+      "preview":
+        "listing_reserved": "La caja fue reservada"
+        "listing_reservation_removed": "La caja está disponible de nuevo"
+        "listing_sold": "La caja fue vendida/intercambiada"
     "preview":
       "listing_reservation_removed": "El puzzle está disponible de nuevo"
       "listing_reserved": "El puzzle fue reservado"

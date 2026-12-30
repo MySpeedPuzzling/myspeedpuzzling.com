@@ -12,12 +12,12 @@ use DateTimeImmutable;
  */
 readonly final class ExportableSellSwapEvent
 {
-    public const array COLUMNS = ['sell_swap_item_id', 'puzzle_id', 'puzzle_name', 'event_id', 'event_name', 'event_series_name', 'event_date_from', 'event_date_to', 'added_at', 'currently_shown'];
+    public const array COLUMNS = ['sell_swap_item_id', 'puzzle_id', 'puzzle_name', 'event_id', 'event_name', 'event_series_name', 'event_date_from', 'event_date_to', 'added_at', 'currently_shown', 'box_name'];
 
     public function __construct(
         public string $sellSwapItemId,
-        public string $puzzleId,
-        public string $puzzleName,
+        public null|string $puzzleId,
+        public null|string $puzzleName,
         public string $eventId,
         public string $eventName,
         public null|string $eventSeriesName,
@@ -25,14 +25,15 @@ readonly final class ExportableSellSwapEvent
         public null|DateTimeImmutable $eventDateTo,
         public DateTimeImmutable $addedAt,
         public bool $currentlyShown,
+        public null|string $boxName,
     ) {
     }
 
     /**
      * @param array{
      *     sell_swap_item_id: string,
-     *     puzzle_id: string,
-     *     puzzle_name: string,
+     *     puzzle_id: null|string,
+     *     puzzle_name: null|string,
      *     event_id: string,
      *     event_name: string,
      *     event_series_name: null|string,
@@ -40,6 +41,7 @@ readonly final class ExportableSellSwapEvent
      *     event_date_to: null|string,
      *     added_at: string,
      *     currently_shown: bool,
+     *     box_name: null|string,
      * } $row
      */
     public static function fromDatabaseRow(array $row): self
@@ -55,6 +57,7 @@ readonly final class ExportableSellSwapEvent
             eventDateTo: $row['event_date_to'] !== null ? new DateTimeImmutable($row['event_date_to']) : null,
             addedAt: new DateTimeImmutable($row['added_at']),
             currentlyShown: $row['currently_shown'],
+            boxName: $row['box_name'],
         );
     }
 
@@ -74,6 +77,7 @@ readonly final class ExportableSellSwapEvent
             'event_date_to' => $this->eventDateTo?->format('Y-m-d H:i:s'),
             'added_at' => $this->addedAt->format('Y-m-d H:i:s'),
             'currently_shown' => $this->currentlyShown,
+            'box_name' => $this->boxName,
         ];
     }
 }

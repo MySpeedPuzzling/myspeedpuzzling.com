@@ -3,14 +3,20 @@
     be gone from the catalogue, then it has neither name nor link.
 
       item      puzzleId, puzzleName, piecesCount, manufacturerName, image, imageRatio
+      box       null|OfferedBox (of the item, optional): a whole box was sold, puzzleName is its name
       position  int: the first pictures of a page load at once
 #}
 <div class="history-puzzle">
-    {% if item.puzzleId is not null %}
+    {% if (item.box ?? null) is not null %}
+        {{ include('puzzle/_box_mini.html.twig', {box: item.box}, with_context = false) }}
+    {% elseif item.puzzleId is not null %}
         {{ lazy_puzzle_image(item.image, 'puzzle_small', 'puzzle_img_alt'|trans({'%puzzle%': (item.manufacturerName is not null ? item.manufacturerName ~ ' ') ~ item.puzzleName}), position, 40, 'rounded-1 flex-shrink-0', null, item.imageRatio) }}
     {% endif %}
     <div>
-        {% if item.puzzleId is not null %}
+        {% if (item.box ?? null) is not null %}
+            {{ include('puzzle/_box_lead.html.twig') }}{{ item.puzzleName }}
+            {{ include('marketplace/_offer_box_facts.html.twig', {box: item.box}, with_context = false) }}
+        {% elseif item.puzzleId is not null %}
             <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">{{ item.puzzleName }}</a>
             <div class="history-small">{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</div>
         {% else %}

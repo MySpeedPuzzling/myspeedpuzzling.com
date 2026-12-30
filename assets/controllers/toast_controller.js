@@ -30,6 +30,8 @@ const LAYERS = [
 const BOOTSTRAP_OPENS_OR_CLOSES = ['shown.bs.dropdown', 'hidden.bs.dropdown', 'show.bs.modal', 'hidden.bs.modal'];
 // A bar at the bottom is lower than this share of the screen; what is taller is a window, a sheet or a backdrop
 const BAR_MAX_SHARE = .4;
+// Where a window's buttons are: in its foot, at the end of its form, in the sheet of filters
+const FEET = '.modal-footer, .form-end, .filter-sheet-foot';
 
 const widthOf = (message) => [...message.querySelector('[data-floating-message-text]').textContent.trim()]
     .reduce((width, letter) => width + (letter >= '\u3000' ? 2 : 1), 0);
@@ -63,7 +65,7 @@ const drawn = (html) => {
  * - What opens after the message lies over it (LAYERS): the message waits underneath, its time stands still, and it stays at
  *   least STAYS_AFTER_MS once nothing lies over it any more. It never steps aside: an Undo that moves is missed by the
  *   finger. It looks for itself what is open, so a menu that went with its row or its page never holds it. A message that
- *   comes while something is open is the answer to what was done there and stands above it.
+ *   comes while something is open is the answer to what was done there: it lies over it, but above its buttons (FEET).
  * - The bar of ticked puzzles takes its place (`msp:bar-comes`): the message has been read when the next tick is set. One with
  *   Undo stays, above the bar.
  * - An Undo that is refused or gets no answer says so; the page stays as it is.
@@ -377,11 +379,43 @@ export default class extends Controller {
         const top = this.barTop(left + (width - wide) / 2, wide, bottom - this.current.offsetHeight, bottom);
         const viewport = window.visualViewport;
         const keyboard = viewport && viewport.scale === 1 ? window.innerHeight - viewport.height - viewport.offsetTop : 0;
-        const lifted = Math.max(this.lifted, keyboard, top === null ? 0 : bottom - top + GAP_PX);
+        const lifted = this.liftOverFeet(
+            { left: left + (width - wide) / 2, right: left + (width + wide) / 2, bottom, height: this.current.offsetHeight },
+            Math.max(this.lifted, keyboard, top === null ? 0 : bottom - top + GAP_PX),
+        );
 
         if (lifted !== this.lifted) {
             this.lifted = lifted;
             this.current.style.setProperty('--floating-message-lift', `${Math.round(lifted)}px`);
+        }
+    }
+
+    /**
+     * Over the buttons of an open window: "Send" is what somebody taps next when nothing was sent. Asked from where the keyboard and
+     * the bars leave the message, because the buttons stand above the keyboard too
+     */
+    liftOverFeet(message, lifted) {
+        // The pages of online events stay as they are until March 2027 (docs/TODO.md)
+        if (this.containerTarget.classList.contains('is-as-before')) {
+            return lifted;
+        }
+
+        const feet = [...document.querySelectorAll(FEET)]
+            .filter((foot) => foot.closest(LAYERS) !== null && (foot.checkVisibility?.() ?? true))
+            .map((foot) => foot.getBoundingClientRect());
+
+        for (;;) {
+            const bottom = message.bottom - lifted;
+            const covered = feet.filter((foot) => foot.left < message.right && foot.right > message.left
+                && foot.top < bottom + GAP_PX && foot.bottom > bottom - message.height);
+            const higher = message.bottom - Math.min(...covered.map((foot) => foot.top)) + GAP_PX;
+
+            // Nothing in the way, or no room above it (a phone on its side with the keyboard)
+            if (covered.length === 0 || higher <= lifted || message.bottom - higher - message.height < 0) {
+                return lifted;
+            }
+
+            lifted = higher;
         }
     }
 

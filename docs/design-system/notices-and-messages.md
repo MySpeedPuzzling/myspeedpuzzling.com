@@ -32,7 +32,8 @@ month's or Puzzled, never both).
 - *Floating*, when it left the screen or can be undone: short, `ink` ground, white words, a green tick or a light coral triangle,
   bottom centre. One at a time, one action at most (`on-dark`). It stays 6 s, 10 s with an action or more
   than 60 characters, and waits while touched. A menu, window or sheet opened after it lies over it: it waits underneath with
-  its time standing still and stays 4 s more at least.
+  its time standing still and stays 4 s more at least. One that comes while a window is open lies over the window, but always 8 px
+  above its buttons, with the keyboard open too. An answer that closes the window closes it first and says it then.
   `_toast_stream.html.twig`, or `say()` in a script; never a second one built by a page.
   - **How it goes:** always with the × at its end (white at 70 %, 44 × 44, 48 in the Android app; Tab reaches it after the action) and
     with a swipe. Without an action also with a tap anywhere on it. With an action a tap beside it does nothing: it may have

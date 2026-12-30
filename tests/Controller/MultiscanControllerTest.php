@@ -29,9 +29,9 @@ final class MultiscanControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/multiscan');
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('.multiscan-teaser'));
+        self::assertCount(1, $crawler->filter('[data-testid="multiscan-locked"][data-members-glass="multiscan"]'));
         self::assertCount(0, $crawler->filter('[data-controller="multiscan"]'));
-        self::assertCount(1, $crawler->filter('.multiscan-teaser button[data-bs-target="#membersExclusiveModal"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="multiscan-locked"] button[data-bs-target="#membersExclusiveModal"]'));
         self::assertStringContainsString('<meta name="robots" content="noindex, nofollow">', (string) $browser->getResponse()->getContent());
     }
 

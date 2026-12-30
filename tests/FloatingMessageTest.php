@@ -122,6 +122,21 @@ final class FloatingMessageTest extends KernelTestCase
             'afterSheet' => 9250,
             'intoWindow' => [false, true, false, ['done: Off wishlist']],
             'question' => ['page, fades in', true, 'page, fades in', false],
+            // 8 px above the upper edge of the buttons; where nothing is in the way it does not move
+            'overFeet' => [
+                'foot' => '110px',
+                'endOfTheForm' => '98px',
+                'filters' => '64px',
+                'dialog' => '64px',
+                'keyboard' => '446px',
+                'keyboardLater' => '110px, then 446px',
+                'higherUp' => 'at rest',
+                'beside' => 'at rest',
+                'page' => 'at rest',
+                'closed' => 'at rest',
+                'noRoom' => 'at rest',
+                'onlineEvent' => 'at rest',
+            ],
             'left' => [],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }
@@ -143,6 +158,26 @@ final class FloatingMessageTest extends KernelTestCase
         }
 
         self::assertSame([], $unknown);
+    }
+
+    /**
+     * A message lies above the buttons of an open window and never moves back down: one that comes before its window closes would
+     * stay in the middle of the page.
+     */
+    public function testAWindowClosesBeforeTheMessageComes(): void
+    {
+        $tooEarly = [];
+
+        foreach (Finder::create()->files()->in(__DIR__ . '/../templates')->name('*.twig')->contains('_modal_close_stream.html.twig') as $file) {
+            $source = (string) preg_replace('~\{#.*?#\}~s', '', $file->getContents());
+            $message = strpos($source, '_toast_stream.html.twig');
+
+            if ($message !== false && $message < (int) strpos($source, '_modal_close_stream.html.twig')) {
+                $tooEarly[] = $file->getRelativePathname();
+            }
+        }
+
+        self::assertSame([], $tooEarly);
     }
 
     /**

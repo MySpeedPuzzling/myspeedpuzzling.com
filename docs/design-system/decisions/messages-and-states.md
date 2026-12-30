@@ -35,6 +35,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours: what somebody just opened is what they want now, and the Undo is not lost.
 - **Turned down:** the message moves aside: a phone has no room for it, and an Undo that moves is missed by the finger.
 
+### A message over an open window (30 December)
+
+- **What:** a message that comes while a window is open stands above the window's buttons, as it stands above a bar.
+- **The problem:** "Couldn't send it" lay over "Send", the button that somebody needs next.
+- **Why this one:** ours: the same rule as for bars, for every window at once. The words of the form lie under it for a moment, they
+  can be scrolled and the × is there.
+- **Turned down:** ours: a line inside the window: every window would need a place for it, and the message says it already.
+
 ### A message on a page that loads twice (30 December, live)
 
 - **What:** the message waits for the load that is shown.

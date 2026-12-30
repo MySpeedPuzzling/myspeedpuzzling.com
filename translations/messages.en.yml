@@ -9898,10 +9898,7 @@ multiscan:
         scan_title: "Scan a pile of boxes, then choose what happens to them"
     teaser:
         title: "Scan a pile of puzzles in one go"
-        text: "Multiscan keeps the camera running: point it at box after box, then apply one action to all of them."
-        point_scan: "Continuous scanning with instant feedback - no page reloads between boxes"
-        point_actions: "Lend to a friend, mark returned, add to your library or wishlist - the whole pile at once"
-        point_fix: "Unknown barcode? Link it to the right puzzle or add the puzzle on the spot"
+        text: "Members point the camera at box after box, then add, lend or return the whole pile at once."
     scanner:
         camera: "Camera on / off"
         type_placeholder: "Type or scan an EAN and press Enter"

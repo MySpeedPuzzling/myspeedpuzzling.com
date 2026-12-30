@@ -73,21 +73,30 @@
     {{ form_row(form.name) }}
     {{ form_row(form.brand, {help: 'unlisted_puzzles.catalogue.form.brand_help'}) }}
     {{ form_row(form.piecesCount) }}
-    {{ form_row(form.photo) }}
-    {% if form.useOwnPicture is defined %}
-        {# Their private picture, offered and never ticked: public only by this tick #}
-        <div class="d-flex align-items-start gap-3" data-testid="catalogue-own-picture">
-            {% if picture_thumbnail is not null %}<img src="{{ picture_thumbnail }}" alt="" width="56" height="56" class="rounded flex-shrink-0" style="object-fit: cover;">{% endif %}
-            <div class="flex-grow-1" style="min-width: 0;">{{ form_row(form.useOwnPicture) }}</div>
+    {# A photo picked takes the tick away and the tick the photo. Sent with both (no scripts), the form asks which one #}
+    <div data-controller="photo-or-own" data-action="change->photo-or-own#changed" data-photo-or-own-drop-text-value="{{ (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}">
+        <div class="field">
+            {{ form_label(form.photo) }}
+            {{ include('photo_stash/_photo_drop_area.html.twig', {field: form.photo, stash_field: 'photo', kept_photo: kept_photo|default(null), hint: 'unlisted_puzzles.catalogue.form.photo_help'|trans, hint_id: form.photo.vars.id ~ '_hint'}, with_context = false) }}
         </div>
-    {% endif %}
+        {% if form.useOwnPicture is defined %}
+            {# Their private picture, offered and never ticked: public only by this tick #}
+            <div class="field d-flex align-items-start gap-3" data-testid="catalogue-own-picture">
+                {% if picture_thumbnail is not null %}<img src="{{ picture_thumbnail }}" alt="" width="56" height="56" class="rounded flex-shrink-0" style="width: 56px; height: 56px; object-fit: cover;">{% endif %}
+                <div class="flex-grow-1" style="min-width: 0;">{{ form_row(form.useOwnPicture, {row_attr: {class: 'mb-0'}, attr: {'data-photo-or-own-target': 'tick'}}) }}</div>
+            </div>
+        {% endif %}
+    </div>
     {{ form_row(form.ean) }}
     {{ form_row(form.brandCode) }}
 
-    <p class="fs-sm d-flex gap-2" data-testid="catalogue-what-happens">
-        <i class="bi bi-eye flex-shrink-0" aria-hidden="true"></i>
-        <span>{{ 'unlisted_puzzles.catalogue.what_happens'|trans }}</span>
-    </p>
+    {# One added by hand may have nothing that could move #}
+    {% if puzzle.results is not empty or puzzle.marks is not empty %}
+        <p class="fs-sm d-flex gap-2" data-testid="catalogue-what-happens">
+            <i class="bi bi-eye flex-shrink-0" aria-hidden="true"></i>
+            <span>{{ 'unlisted_puzzles.catalogue.what_happens'|trans }}</span>
+        </p>
+    {% endif %}
 
     {# Once more where the reader is: the button they just pressed. In the window the button is always in view and so is the first one #}
     {% if notice is not null and not is_modal %}

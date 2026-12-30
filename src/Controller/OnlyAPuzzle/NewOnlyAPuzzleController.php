@@ -130,11 +130,12 @@ final class NewOnlyAPuzzleController extends AbstractController
             }
         }
 
+        $keptPhoto = $this->formPhotoStash->keep($form, $restored, $signedInId)['photo'] ?? null;
         $response = $this->render('only_a_puzzle/new.html.twig', [
             'for_everybody' => $forEverybody,
             'own_form' => $ownForm->createView(),
-            'everybodys_form' => $everybodysForm->createView(),
-            'kept_photo' => $this->formPhotoStash->keep($form, $restored, $signedInId)['photo'] ?? null,
+            'everybodys_form' => UnlistedCatalogueProposalFormType::viewOf($everybodysForm, $forEverybody ? $keptPhoto : null),
+            'kept_photo' => $keptPhoto,
             'new_puzzle_id' => $newPuzzleId->toString(),
             'already_there' => $alreadyThere,
             // Seen once is enough, also when the form comes back for another reason

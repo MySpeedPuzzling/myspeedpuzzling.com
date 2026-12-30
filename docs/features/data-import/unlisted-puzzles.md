@@ -154,20 +154,22 @@ Jan's pick 2026-12-29 (lab `ponly` a): a puzzle without a time and without a col
   Undo brings it back. An import taken back never deletes a puzzle added by hand, or one that got a picture
   (`UnlistedPuzzle::staysWithoutItsImport()`).
 - **"Add to the puzzle database" offers the picture as the photo of the box**, shown beside a tick that is never set for the player
-  ("Use my picture as this photo - Everybody will see it then."). Only the tick makes it public, as a file of its own.
+  ("Use my picture as this photo - Everybody will see it then."). Only the tick makes it public, as a file of its own. Photo or
+  tick, never both: picking one takes the other away (`photo_or_own_controller.js`); sent with both (no scripts), the form
+  asks which one. The photo field is the shared drop area, a refused form gets its photo back (`FormPhotoStash`).
 - **Matched**: the picture waits with the 30 days of the Undo, then `ForgetPicturesOfMatchedPuzzles` (daily, in
   `myspeedpuzzling:prune-copy-photos`) deletes it, unless something unlisted keeps the puzzle on the list.
 - The data export holds neither the unlisted puzzles nor this picture, as it holds no photo of a copy (only their number).
 
 ## The pages
 
-Owner only, all 6 locales, mobile first, no JavaScript of their own.
+Owner only, all 6 locales, mobile first, and everything works without JavaScript.
 
 - **`/{_locale}/unlisted-puzzles`** (`unlisted_puzzles`): the list, 50 a page, the suggested ones first, then by
   name - name, brand as written, pieces, results, owned / wished; two sentences on top say what an unlisted puzzle
   is and what can be done with it; **each row that is not matched yet has the two actions** "Match" (its page, at
   `#match`) and "Add to the catalogue" (the form, in the site's modal) - and the plain line "Only you see these. They do
-  not count in statistics, charts or rankings until you pair them with a puzzle from the database." On the list: an unlisted
+  not count in statistics, charts or rankings until you match them with a puzzle from the database." On the list: an unlisted
   puzzle that is not paired, or a paired one something unlisted is still left on. **Two statements** whatever the
   size (tested with 1 and with 61 puzzles).
 - **`/{_locale}/unlisted-puzzles/{id}`** (`unlisted_puzzle`): what the file said, its results (time, day as the file

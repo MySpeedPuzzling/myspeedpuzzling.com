@@ -30,7 +30,7 @@
         <p class="text-muted" role="status">{{ 'data_import.puzzles.chooser.search_short'|trans }}</p>
     {% elseif searched %}
         {% if found is not empty %}
-            <h2 class="part-title mb-0">{{ 'only_a_puzzle.one_of_these'|trans }}</h2>
+            <h2 class="part-title mb-2">{{ 'only_a_puzzle.one_of_these'|trans }}</h2>
             <ul class="puzzle-rows-compact list-unstyled" data-testid="only-a-puzzle-found">
                 {% for puzzle in found %}
                     {% set count %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset %}

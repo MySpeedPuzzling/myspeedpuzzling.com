@@ -23,7 +23,7 @@
       beside        one more button, on a phone in the title's own line: the way to the reader's own things ("Manage my offers"). As
                     in `buttons`; its words stay and go on in a second line where the title needs the room
       menu          markup of <li>s with the lines of a list (action_list/_line.html.twig): everything else, behind ⋯
-      class         a class for the whole head
+      class         a class for the whole head. `page-head--dots-beside`: a short title and nothing but ⋯, on a phone in the title's own line
 #}
 {%- set shown_facts = facts|default([])|filter(fact => fact is not null and fact|trim is not empty) -%}
 {%- set shown_buttons = buttons|default([])|filter(button => button is not empty)|merge([]) -%}

@@ -34,7 +34,7 @@
         {%- if puzzle.brandCodes is not empty %}{% set facts = facts|merge(['unlisted_puzzles.detail.brand_codes'|trans({'%codes%': puzzle.brandCodes|join(', ')})]) %}{% endif -%}
         {%- for fact in facts %} <span>{% if not loop.first %}<span class="facts-dot">·</span> {% endif %}{{ fact }}</span>{% endfor -%}
     </p>
-    {{ include('_status_line.html.twig', {icon: 'hidden', text: 'unlisted_puzzles.only_you'|trans, testid: 'unlisted-only-you'}, with_context = false) }}
+    {{ include('_status_line.html.twig', {icon: 'hidden', text: 'unlisted_puzzles.only_you_one'|trans, testid: 'unlisted-only-you'}, with_context = false) }}
     {% if picture is not null %}
         {# The reader's own private picture of it (UnlistedPuzzlePictures) #}
         <p class="mb-3"><img src="{{ picture }}" alt="{{ puzzle.name }}" class="rounded d-block" style="max-width: 100%; max-height: 320px;" decoding="async" data-testid="unlisted-puzzle-picture"></p>

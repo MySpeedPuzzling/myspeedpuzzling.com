@@ -21,7 +21,7 @@
 {% macro photo(field, kept_photo, hint) %}
     <div class="field">
         {{ form_label(field) }}
-        {{ include('photo_stash/_photo_drop_area.html.twig', {field: field, stash_field: 'photo', kept_photo: kept_photo, hint: hint}, with_context = false) }}
+        {{ include('photo_stash/_photo_drop_area.html.twig', {field: field, stash_field: 'photo', kept_photo: kept_photo, hint: hint, hint_id: field.vars.id ~ '_hint'}, with_context = false) }}
     </div>
 {% endmacro %}
 
@@ -59,15 +59,15 @@
 
     <div data-only-a-puzzle-target="form" data-who="everybody"{{ for_everybody ? '' : ' hidden' }}>
         {% if already_there is not empty %}
-            <div class="grey-tile p-3 mb-3" role="status" tabindex="-1" autofocus data-testid="only-a-puzzle-already-there">
-                <h2 class="part-title mb-0">{{ 'only_a_puzzle.one_of_these'|trans }}</h2>
+            <div class="grey-tile p-3 mb-3" role="status" tabindex="-1" autofocus style="outline: 0;" data-testid="only-a-puzzle-already-there">
+                <h2 class="part-title mb-2">{{ 'only_a_puzzle.one_of_these'|trans }}</h2>
                 <ul class="puzzle-rows-compact list-unstyled mb-2">
                     {% for puzzle in already_there %}
                         {% set count %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset %}
                         <li>{{ include('puzzle/_row_compact.html.twig', {puzzle_id: puzzle.puzzleId, name: puzzle.name, names: puzzle.alternativeNames, image: puzzle.image, ratio: puzzle.imageRatio, brand: puzzle.brandName, meta: [count, puzzle.brandName]}, with_context = false) }}</li>
                     {% endfor %}
                 </ul>
-                <p class="fs-sm text-muted mb-0">{{ 'only_a_puzzle.another_one'|trans }}</p>
+                <p class="fs-sm text-muted mb-0">{{ 'only_a_puzzle.another_one'|trans({'%button%': 'unlisted_puzzles.catalogue.button'|trans}) }}</p>
             </div>
         {% endif %}
         {{ form_start(everybodys_form, {action: path('only_a_puzzle_new', {who: 'everybody'}), attr: {'data-testid': 'only-a-puzzle-everybodys-form'}}) }}
@@ -75,9 +75,10 @@
             {{ form_errors(everybodys_form) }}
             {{ include('form/_fill_in.html.twig', {form: everybodys_form}, with_context = false) }}
             {{ form_row(everybodys_form.name, {label: 'only_a_puzzle.form.name', attr: {'data-carry': 'name'}}) }}
-            <div class="row gx-3">
-                <div class="col-7">{{ form_row(everybodys_form.brand, {attr: {'data-carry': 'brand'}}) }}</div>
-                <div class="col-5">{{ form_row(everybodys_form.piecesCount, {attr: {'data-carry': 'pieces'}}) }}</div>
+            {# Side by side where both names fit on one line, else one below the other #}
+            <div class="d-flex flex-wrap" style="column-gap: .75rem;">
+                <div style="flex: 3 1 10rem; min-width: 0;">{{ form_row(everybodys_form.brand, {attr: {'data-carry': 'brand'}}) }}</div>
+                <div style="flex: 2 1 8.5rem; min-width: 0;">{{ form_row(everybodys_form.piecesCount, {attr: {'data-carry': 'pieces'}}) }}</div>
             </div>
             {{ _self.photo(everybodys_form.photo, for_everybody ? kept_photo : null, 'only_a_puzzle.form.photo_help'|trans) }}
             {{ form_row(everybodys_form.ean) }}

@@ -9,7 +9,7 @@
        data-testid="unlisted-puzzle" data-unlisted-puzzle-id="{{ puzzle.id }}" data-results="{{ puzzle.results }}">
         {% if picture|default(null) is not null %}
             {# The reader's own private picture of it (UnlistedPuzzlePictures) #}
-            <img src="{{ picture }}" alt="" width="56" height="56" loading="lazy" decoding="async" class="rounded flex-shrink-0" style="object-fit: cover;" data-testid="unlisted-puzzle-picture">
+            <img src="{{ picture }}" alt="" width="56" height="56" loading="lazy" decoding="async" class="rounded flex-shrink-0" style="width: 56px; height: 56px; object-fit: cover;" data-testid="unlisted-puzzle-picture">
         {% endif %}
         <span class="d-block flex-grow-1" style="min-width: 0;">
             <span class="d-block fw-semibold text-break" data-testid="unlisted-puzzle-name">{{ puzzle.name }}</span>

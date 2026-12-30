@@ -202,11 +202,21 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         self::assertStringContainsString('X-Amz-Signature=', (string) $crawler->filter('[data-testid="catalogue-own-picture"] img')->attr('src'));
         self::assertCount(1, $crawler->filter('input[name="catalogue[useOwnPicture]"]'));
         self::assertCount(0, $crawler->filter('input[name="catalogue[useOwnPicture]"][checked]'), 'Never ticked for them');
+        // Needed, but the browser must not stop a form that has the tick alone. No result of it that could move
+        self::assertCount(1, $crawler->filter('input[name="catalogue[photo]"][aria-required="true"]:not([required])'));
+        self::assertCount(0, $crawler->filter('[data-testid="catalogue-what-happens"]'));
         $fields = [...$this->fieldsOf($crawler, 'catalogue-form'), 'catalogue' => ['name' => 'Zq Offer Orchid', 'brand' => 'Zqoffer', 'piecesCount' => '500', 'ean' => '', 'brandCode' => '']];
 
         // Not ticked, no photo: refused, no puzzle, nothing public
-        $this->browser->request('POST', $address, $fields);
+        $crawler = $this->browser->request('POST', $address, $fields);
         self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Add a photo of the box or use your picture.', $crawler->filter('[data-testid="catalogue-form"]')->text());
+
+        // Both (a browser without scripts): it asks which one, and keeps the photo
+        $crawler = $this->browser->request('POST', $address, [...$fields, 'catalogue' => [...$fields['catalogue'], 'useOwnPicture' => '1']], ['catalogue' => ['photo' => self::photo()]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Only one of them can be the photo of the box.', $crawler->filter('[data-testid="catalogue-own-picture"]')->text());
+        self::assertNotSame('', (string) $crawler->filter('input[name="photo_stash[photo]"]')->attr('value'));
         self::assertFalse($this->puzzle($fields['new_puzzle_id']));
 
         // Ticked: the picture is the photo of the new puzzle, a file of its own
@@ -243,6 +253,9 @@ final class OnlyAPuzzlePagesTest extends WebTestCase
         $crawler = $this->browser->request('POST', self::FOR_EVERYBODY, $fields, ['catalogue' => ['photo' => self::photo()]]);
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString($known, $crawler->filter('[data-testid="only-a-puzzle-already-there"]')->html());
+        self::assertStringContainsString('None of them? Press “Add to the puzzle database” again.', $crawler->filter('[data-testid="only-a-puzzle-already-there"]')->text());
+        // The kept photo is sent as a token: the browser would stop the form over the empty input
+        self::assertCount(0, $crawler->filter('input[name="catalogue[photo]"][required]'));
         self::assertFalse($this->puzzle($id));
 
         $token = (string) $crawler->filter('[data-testid="only-a-puzzle-everybodys-form"] input[name="photo_stash[photo]"]')->attr('value');

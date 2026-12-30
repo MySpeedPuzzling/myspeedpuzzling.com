@@ -118,6 +118,9 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertGreaterThanOrEqual(4, $crawler->filter('[data-testid="catalogue-form"] .field > .invalid-feedback')->count());
         self::assertSame('Write the name of the puzzle.', $crawler->filter('#catalogue_name_error1')->text());
+        // … and the photo is still there
+        self::assertNotSame('', (string) $crawler->filter('input[name="photo_stash[photo]"]')->attr('value'));
+        self::assertCount(0, $crawler->filter('input[name="catalogue[photo]"][required]'));
 
         // Not a file that is no picture
         $this->browser->request('POST', $address, $fields, ['catalogue' => ['photo' => self::notAPhoto()]]);

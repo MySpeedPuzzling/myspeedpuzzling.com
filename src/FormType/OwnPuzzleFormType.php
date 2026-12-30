@@ -49,7 +49,8 @@ final class OwnPuzzleFormType extends AbstractType
             'required' => false,
             // Sent with the request, not in the background: the size of the short catalogue form
             'constraints' => [new Image(maxSize: UnlistedCatalogueProposalFormType::MAX_PHOTO_BYTES, mimeTypes: PhotoUploadLimits::MIME_TYPES, mimeTypesMessage: PuzzleBoxPhoto::constraint()->mimeTypesMessage)],
-            'attr' => ['accept' => 'image/*'],
+            // The line in the drop area (only_a_puzzle/new.html.twig)
+            'attr' => ['accept' => 'image/*', 'aria-describedby' => 'own_puzzle_photo_hint'],
         ]);
 
         $builder->add('piecesCount', IntegerType::class, [

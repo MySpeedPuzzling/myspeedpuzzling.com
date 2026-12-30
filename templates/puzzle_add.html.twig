@@ -12,6 +12,7 @@
         {{ include('_page_head.html.twig', {
             title: 'puzzle_add.title'|trans,
             menu: include('puzzle_add/_more_menu.html.twig', {is_member: has_active_membership ?? false}, with_context = false),
+            class: 'page-head--dots-beside',
         }, with_context = false) }}
 
         {% if secret_puzzle_notice|default(null) is not null %}

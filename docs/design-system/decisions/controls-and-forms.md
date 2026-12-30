@@ -788,6 +788,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The search comes first** (ours): most puzzles are there already, and their page has time, collection and wish list.
 - **"Only me" asks for a name, nothing else** (ours): a custom-made puzzle has no brand, and nobody has to count its pieces.
 - **A chosen photo does not go along to "Everybody"** (ours): it was picked for the player alone.
+- **On a phone the ⋯ stands in the title's own line**, not in a row of its own as other pages' buttons: alone there it only pushed the form down.
+- **"Use my picture as this photo" is never ticked for the player**, and photo and tick take each other away: what is seen is what is sent.
 - **One name for the place: "puzzle database"**, also on "Unlisted puzzles", which said "catalogue".
 - **Turned down:** a line under the open puzzle list (seen only by whoever searches there), the library's ⋯ (nobody looks for it there), a fourth
   choice "Other" in the switch (narrower for everybody, for a few).

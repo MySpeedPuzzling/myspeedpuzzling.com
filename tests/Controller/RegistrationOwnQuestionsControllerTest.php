@@ -240,6 +240,7 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
     {
         $this->settings();
         $partner = $this->ask(Kind::ShortText, new Draft('Who do you puzzle with?', isRequired: true));
+        $food = $this->ask(Kind::ShortText, new Draft('Anything you cannot eat?'));
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $this->post(self::JOIN, $this->browser->request('GET', self::JOIN)->filter(self::CONFIRM), ['self_join' => '1', 'own' => [$partner => ['asked' => '1', 'unknown' => '1']]]);
         self::assertResponseRedirects();
@@ -260,6 +261,13 @@ final class RegistrationOwnQuestionsControllerTest extends WebTestCase
                 self::assertCount(1, $page->filter('.rr-page button[type="submit"]'), $where);
             }
         }
+
+        // The tick taken off and nothing written: said at the question, and what was typed elsewhere stays
+        $page = $this->post($mailed[1], $this->browser->request('GET', $mailed[1])->filter('.rr-page form'), ['own' => [$partner => ['asked' => '1', 'text' => ''], $food => ['asked' => '1', 'text' => 'No nuts']], 'had_own' => [$partner => ['unknown' => '1'], $food => ['text' => '']]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $page->filter("[data-registration-mistakes=\"1\"] a[href=\"#own-$partner\"]"));
+        self::assertInputValueSame("own[$food][text]", 'No nuts');
+        self::assertSame(1, $this->rows('competition_registration_answer'), 'A refused form changes nothing');
 
         // The event's name is a link over the whole card: under it a tap on this one would open the event
         self::assertMatchesRegularExpression('~\n\.ev-your-partners \{[^}]*position: relative;\s+z-index: 1;~', (string) file_get_contents(__DIR__ . '/../../assets/styles/_events-page.scss'));

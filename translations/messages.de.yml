@@ -2140,6 +2140,14 @@ competition_referees:
       "puzzles_count": "%count% Puzzle darin|%count% Puzzles darin"
       "added": "%count% Puzzle hinzugefügt|%count% Puzzles hinzugefügt"
       "removed": "%count% Puzzle herausgenommen|%count% Puzzles herausgenommen"
+  "puzzle_box_suggestion":
+    "approved": "Dein Vorschlag „Gleiche Schachtel“ wurde genehmigt"
+    "approved_with_changes": "Dein Vorschlag „Gleiche Schachtel“ wurde mit Änderungen genehmigt"
+    "some_left_out": "In dieser Schachtel sind einige der Puzzles, nicht alle."
+    "separate": "Danke für deinen Vorschlag „Gleiche Schachtel“! Wir haben ihn geprüft: Diese Puzzles gibt es in getrennten Schachteln"
+    "same_puzzle": "Danke für deinen Vorschlag „Gleiche Schachtel“! Wir haben ihn geprüft: Es sieht nach demselben Puzzle aus, das mehrmals im Katalog steht"
+    "closed": "Dein Vorschlag „Gleiche Schachtel“ wurde geschlossen: Es gibt keine zwei Puzzles mehr, die in eine Schachtel gehören könnten. Danke!"
+    "and_more": "und %count% weiteres|und %count% weitere"
   "conversation_request":
     "general": "%player% hat dir eine Konversationsanfrage gesendet"
     "marketplace": "%player% hat dir eine Nachricht über %puzzle% gesendet"

@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxSuggestions;
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -61,13 +62,20 @@ readonly final class AnswerPuzzlesAreTheSameHandler
             throw new InvalidPuzzleBox('Pick the two or more pictures that are the same puzzle.');
         }
 
-        if (count($same) === count($puzzleIds)) {
+        $isAnswered = count($same) === count($puzzleIds);
+
+        if ($isAnswered) {
             $suggestion->decide(PuzzleBoxSuggestionStatus::SamePuzzle, $this->clock->now(), $moderator->id);
         }
 
         // Reported by somebody already (or tapped twice) - that request is the one to review
         foreach ($this->mergeRequestRepository->findPendingNamingAny($same) as $waiting) {
             if (array_diff($same, array_map(strtolower(...), $waiting->reportedDuplicatePuzzleIds)) === []) {
+                if ($isAnswered) {
+                    // Whoever reported it hears of the merge
+                    $this->suggestions->tellWhoSuggested($suggestion, NotificationType::PuzzleBoxSuggestionSamePuzzle, by: $moderator, toldAlready: $waiting->reporter);
+                }
+
                 return $waiting->id->toString();
             }
         }
@@ -78,6 +86,10 @@ readonly final class AnswerPuzzlesAreTheSameHandler
             reporterId: $message->moderatorId,
             duplicatePuzzleIds: array_slice($same, 1),
         ));
+
+        if ($isAnswered) {
+            $this->suggestions->tellWhoSuggested($suggestion, NotificationType::PuzzleBoxSuggestionSamePuzzle, by: $moderator);
+        }
 
         return $message->mergeRequestId;
     }

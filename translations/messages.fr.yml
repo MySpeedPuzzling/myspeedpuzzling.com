@@ -2194,6 +2194,14 @@ competition_referees:
       "puzzles_count": "%count% puzzle à l’intérieur|%count% puzzles à l’intérieur"
       "added": "%count% puzzle ajouté|%count% puzzles ajoutés"
       "removed": "%count% puzzle retiré|%count% puzzles retirés"
+  "puzzle_box_suggestion":
+    "approved": "Votre suggestion « Même boîte » a été approuvée"
+    "approved_with_changes": "Votre suggestion « Même boîte » a été approuvée avec des modifications"
+    "some_left_out": "Certains de ces puzzles sont dans cette boîte, pas tous."
+    "separate": "Merci pour votre suggestion « Même boîte » ! Nous l’avons vérifiée : ces puzzles sont vendus dans des boîtes séparées"
+    "same_puzzle": "Merci pour votre suggestion « Même boîte » ! Nous l’avons vérifiée : il semble s’agir du même puzzle, présent plusieurs fois dans le catalogue"
+    "closed": "Votre suggestion « Même boîte » a été fermée : il n’y a plus deux puzzles à réunir dans une boîte. Merci !"
+    "and_more": "et %count% autre|et %count% autres"
   "conversation_request":
     "general": "%player% vous a envoyé une demande de conversation"
     "marketplace": "%player% vous a envoyé un message à propos de %puzzle%"

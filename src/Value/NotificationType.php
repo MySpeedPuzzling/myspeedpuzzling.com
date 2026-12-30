@@ -39,6 +39,12 @@ enum NotificationType: string
     case PuzzleBoxChangeDeclined = 'PuzzleBoxChangeDeclined';
     // The box has all of it already, or was undone - in-app only, nobody judged it
     case PuzzleBoxChangeClosed = 'PuzzleBoxChangeClosed';
+    // "Same box" (docs/features/multi-box/README.md "What whoever suggested it hears"), target = the card
+    case PuzzleBoxSuggestionConfirmed = 'PuzzleBoxSuggestionConfirmed';
+    case PuzzleBoxSuggestionSeparate = 'PuzzleBoxSuggestionSeparate';
+    case PuzzleBoxSuggestionSamePuzzle = 'PuzzleBoxSuggestionSamePuzzle';
+    // Fewer than two puzzles left on the card - in-app only, nobody judged it
+    case PuzzleBoxSuggestionClosed = 'PuzzleBoxSuggestionClosed';
 
     // Transaction rating notifications
     case RateYourTransaction = 'RateYourTransaction';
@@ -204,6 +210,8 @@ enum NotificationType: string
             self::PuzzleChangeRequestRejected,
             self::PuzzleMergeRequestRejected,
             self::PuzzleBoxChangeDeclined,
+            self::PuzzleBoxSuggestionSeparate,
+            self::PuzzleBoxSuggestionSamePuzzle,
         ], true);
     }
 
@@ -214,6 +222,7 @@ enum NotificationType: string
             self::PuzzleChangeRequestPictureIsBox,
             self::PuzzleMergeRequestApproved,
             self::PuzzleBoxChangeApproved,
+            self::PuzzleBoxSuggestionConfirmed,
         ], true);
     }
 }

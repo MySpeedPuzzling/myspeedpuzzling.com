@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Results\PuzzleBoxCandidate;
 use SpeedPuzzling\Web\Results\PuzzleBoxDetectionSummary;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxSuggestions;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
+use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -38,8 +39,11 @@ readonly final class DetectPuzzleBoxSuggestionsHandler
         foreach ($this->repository->pending() as $card) {
             $puzzleIds = $this->suggestions->currentPuzzleIds($card);
 
-            if (count($puzzleIds) < 2 || $this->isAnswered($puzzleIds)) {
+            $answer = $this->answerMeanwhile($puzzleIds);
+
+            if ($answer !== null) {
                 $card->close($this->clock->now());
+                $this->suggestions->tellWhoSuggested($card, $answer);
                 $closed++;
             }
         }
@@ -62,6 +66,21 @@ readonly final class DetectPuzzleBoxSuggestionsHandler
         }
 
         return new PuzzleBoxDetectionSummary(count($groups), $new, $closed);
+    }
+
+    /**
+     * What came of a card nobody answered: the same words as from a moderator when its puzzles got their answer another way.
+     *
+     * @param list<string> $puzzleIds
+     */
+    private function answerMeanwhile(array $puzzleIds): null|NotificationType
+    {
+        return match (true) {
+            count($puzzleIds) < 2 => NotificationType::PuzzleBoxSuggestionClosed,
+            $this->getPuzzleBoxAnswers->boxOfAll($puzzleIds) !== null => NotificationType::PuzzleBoxSuggestionConfirmed,
+            $this->getPuzzleBoxAnswers->areSeparate($puzzleIds) => NotificationType::PuzzleBoxSuggestionSeparate,
+            default => null,
+        };
     }
 
     /**

@@ -111,12 +111,29 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   transaction). "The same puzzle twice" goes to a waiting request that names the puzzles before it makes a new one.
 - A moderator may ask again about what was answered - the way to correct a wrong "Separate boxes". A player may not, also after
   the box was undone; the catalogue's moderators decide that.
+- **What whoever suggested it hears** (`PuzzleBoxSuggestions::tellWhoSuggested()`, `BoxSuggestionNews`, 2026-12-30), bell and push:
+  everybody with a voice on the card, once, except the moderator who answers. For answers from then on only.
+  - One box: approved, with the box as it is when the line is read. When the box does not hold every puzzle of the card: "approved with
+    changes" and "Some of the puzzles come in this box, not all of them" - a voice does not say which puzzles it meant, and two cards
+    may have been joined, so the words are about the box, never about "your puzzles". Whoever suggested puzzles that were left out is
+    not a voice on the card of the left out ones, so its answer does not reach them.
+  - Separate boxes and the same puzzle twice: a thank you and what was found, never "declined" - it was a question, and a good one.
+    Nothing while a card with more puzzles still waits for the merge.
+  - Whoever also reported the puzzles as duplicates hears one answer: that of the report, closed by the same tap or decided with
+    the merge.
+  - A card the nightly job closes is answered too, when its puzzles are all in one box by now, or in separate ones: the same lines. Fewer
+    than two puzzles left: a quiet line, no push, as for a change that closed by itself. Two cards joined: nothing.
+  - **Secret puzzles**: the box has its name and link only while its page opens (`GetPuzzleBoxes`), else the line names the first
+    puzzle of the card that is not hidden (its picture alone counts too) and counts the others; none left to name: the sentence alone.
+    An undone box and a merged puzzle are read the same way, so nothing is stored but the card itself.
+  - Many answers in one evening: a line each in the bell and one push for all, as for suggested changes (mobile-apps/push-notifications.md
+    "Decisions come together").
 - "Not sure" holds in the box editor too: two puzzles of a card that is with the team never come into one box.
 - A box with a puzzle a competition keeps secret by now waits for the reveal, for moderators as well.
 - One day the catalogue has twice counts once (`PuzzleBoxPlace::countInside()`), and stands side by side on the card.
 - A new puzzle "4 of 4" next to "1 of 4" of the same brand reads "Different numbers - one box?" and offers "Same box", also
   without a shared barcode.
-- Tests: `PuzzleBoxSuggestionHandlersTest`, `PuzzleBoxDrafterTest`, `PuzzleBoxPagesTest`.
+- Tests: `PuzzleBoxSuggestionHandlersTest`, `PuzzleBoxSuggestionNewsTest`, `PuzzleBoxDrafterTest`, `PuzzleBoxPagesTest`.
 
 ## As built: part 3, scanning and adding (2026-12-23)
 

@@ -2150,6 +2150,14 @@ competition_referees:
       "puzzles_count": "%count% puzzle dentro|%count% puzzles dentro"
       "added": "%count% puzzle añadido|%count% puzzles añadidos"
       "removed": "%count% puzzle quitado|%count% puzzles quitados"
+  "puzzle_box_suggestion":
+    "approved": "Tu sugerencia «Misma caja» fue aprobada"
+    "approved_with_changes": "Tu sugerencia «Misma caja» fue aprobada con cambios"
+    "some_left_out": "Algunos de los puzzles vienen en esta caja, no todos."
+    "separate": "¡Gracias por tu sugerencia «Misma caja»! La revisamos: estos puzzles vienen en cajas separadas"
+    "same_puzzle": "¡Gracias por tu sugerencia «Misma caja»! La revisamos: parece ser el mismo puzzle, que está más de una vez en el catálogo"
+    "closed": "Tu sugerencia «Misma caja» se cerró: ya no hay dos puzzles que poner en una misma caja. ¡Gracias!"
+    "and_more": "y %count% más|y %count% más"
   "conversation_request":
     "general": "%player% te envió una solicitud de conversación"
     "marketplace": "%player% te envió un mensaje sobre %puzzle%"

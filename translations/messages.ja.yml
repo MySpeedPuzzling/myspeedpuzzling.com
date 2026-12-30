@@ -830,6 +830,14 @@ sending:
       "puzzles_count": "中のパズル%count%個"
       "added": "パズル%count%個を追加"
       "removed": "パズル%count%個を除外"
+  "puzzle_box_suggestion":
+    "approved": "「同じ箱」の提案が承認されました"
+    "approved_with_changes": "「同じ箱」の提案が一部変更のうえ承認されました"
+    "some_left_out": "この箱に入っているのは、提案されたパズルの一部です。"
+    "separate": "「同じ箱」のご提案ありがとうございます！確認したところ、これらのパズルは別々の箱に入っています"
+    "same_puzzle": "「同じ箱」のご提案ありがとうございます！確認したところ、同じパズルが複数登録されているようです"
+    "closed": "「同じ箱」の提案をクローズしました。1つの箱にまとめるパズルが2つ以上なくなったためです。ありがとうございます！"
+    "and_more": "ほか%count%個"
   "conversation_request":
     "general": "%player%さんから会話リクエストが届きました"
     "marketplace": "%player%さんから%puzzle%についてメッセージが届きました"

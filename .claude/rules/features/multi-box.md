@@ -50,7 +50,9 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
 - Tests make boxes with `PuzzleBoxSeeding`, never in the shared fixtures (their puzzles carry budgets and canaries).
 - **Suggestions** go through `SuggestPuzzleBox` (one card per connected group, `PuzzleBoxSuggestions`), answers through
   `ConfirmPuzzleBoxSuggestion`, `AnswerPuzzleBoxesSeparate`, `AnswerPuzzlesAreTheSame`. An answered group never comes back
-  for players and the nightly job; a moderator may ask again (`asModerator`).
+  for players and the nightly job; a moderator may ask again (`asModerator`). Whatever answers or closes a card calls
+  `PuzzleBoxSuggestions::tellWhoSuggested()` (bell + joined push; joining two cards does not). What the line names is read from
+  the card when it is shown (`BoxSuggestionNews`), never stored: a puzzle may be secret by then.
 - **A suggested change of a box** (`PuzzleBoxChangeRequest`, README "part 8") is compared with a box only through
   `PuzzleBoxProposal::leftFor()`. Whatever changes a box or its places calls `PuzzleBoxChangeRequests::afterBoxChange()`. Never show
   a player the stored number (`original.puzzlesCount`) or decide one while a puzzle is secret (`assertNothingSecret()`); every read of

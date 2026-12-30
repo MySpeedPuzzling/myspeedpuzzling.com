@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Services\PuzzleBoxes\MergeRequestAnsweredByBox;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxSuggestions;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionSource;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionStatus;
@@ -119,11 +120,14 @@ readonly final class ConfirmPuzzleBoxSuggestionHandler
             $this->suggestions->suggest($leftOut, PuzzleBoxSuggestionSource::LeftOut, $moderator);
         }
 
-        return $this->mergeRequestAnsweredByBox->close(
+        $closedRequest = $this->mergeRequestAnsweredByBox->close(
             $message->mergeRequestId,
             $inBox,
             $moderator,
             sprintf('These are different puzzles that come in one box, "%s". They are linked now - thank you for noticing!', $message->name),
         );
+        $this->suggestions->tellWhoSuggested($suggestion, NotificationType::PuzzleBoxSuggestionConfirmed, by: $moderator, toldAlready: $closedRequest?->reporter);
+
+        return $closedRequest !== null;
     }
 }

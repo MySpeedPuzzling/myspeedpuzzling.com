@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Push;
 
+use SpeedPuzzling\Web\Results\BoxSuggestionNews;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderUrls;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
@@ -54,7 +55,7 @@ final readonly class PushComposer
         // ... and one about a box that has it, or that is gone (multi-box/README.md "part 8")
         // Somebody who left the reader's pair or team: a line in the bell is enough (registration.md)
         // A recording to check too: a secret of the hosts stays off a lock screen (venue-parts.md §7)
-        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::PuzzleChangeRequestAlreadyApplied || $type === NotificationType::PuzzleBoxChangeClosed || $type === NotificationType::TeammateLeft) {
+        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::PuzzleChangeRequestAlreadyApplied || $type === NotificationType::PuzzleBoxChangeClosed || $type === NotificationType::PuzzleBoxSuggestionClosed || $type === NotificationType::TeammateLeft) {
             return null;
         }
 
@@ -159,6 +160,17 @@ final readonly class PushComposer
             NotificationType::PuzzleBoxChangeClosed => [
                 $this->trans('notifications.puzzle_box_change.' . ($n->boxChange?->outcome($type) ?? 'approved')) . ' - ' . ($n->boxChange->name ?? ''),
                 $n->boxChange?->boxId !== null ? $this->path('puzzle_box', ['boxId' => $n->boxChange->boxId]) : $notifications,
+            ],
+            NotificationType::PuzzleBoxSuggestionConfirmed,
+            NotificationType::PuzzleBoxSuggestionSeparate,
+            NotificationType::PuzzleBoxSuggestionSamePuzzle,
+            NotificationType::PuzzleBoxSuggestionClosed => [
+                $this->boxSuggestionText($n->boxSuggestion, $type),
+                match (true) {
+                    $n->boxSuggestion?->boxId !== null => $this->path('puzzle_box', ['boxId' => $n->boxSuggestion->boxId]),
+                    $n->boxSuggestion?->puzzleId !== null => $this->path('puzzle_detail', ['puzzleId' => $n->boxSuggestion->puzzleId]),
+                    default => $notifications,
+                },
             ],
             NotificationType::RateYourTransaction => [
                 $this->trans('native_app.push.rate_transaction', [
@@ -505,6 +517,17 @@ final readonly class PushComposer
     private function path(string $route, array $parameters = []): string
     {
         return $this->urlGenerator->generate($route, $parameters, UrlGeneratorInterface::ABSOLUTE_PATH);
+    }
+
+    private function boxSuggestionText(null|BoxSuggestionNews $news, NotificationType $type): string
+    {
+        $text = $this->trans('notifications.puzzle_box_suggestion.' . ($news?->outcome($type) ?? 'approved'));
+        $name = $news->boxName ?? $news->puzzleName ?? null;
+        $more = $news?->morePuzzles() ?? 0;
+
+        return $text
+            . ($name !== null ? ' - ' . $name : '')
+            . ($more > 0 ? ' ' . $this->trans('notifications.puzzle_box_suggestion.and_more', ['%count%' => $more]) : '');
     }
 
     /**

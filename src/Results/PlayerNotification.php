@@ -179,6 +179,8 @@ readonly final class PlayerNotification
         public null|string $id = null,
         // PuzzleBoxChangeApproved / Declined / Closed (docs/features/multi-box/README.md "part 8")
         public null|BoxChangeNews $boxChange = null,
+        // PuzzleBoxSuggestionConfirmed / Separate / SamePuzzle / Closed ("What whoever suggested it hears" there)
+        public null|BoxSuggestionNews $boxSuggestion = null,
     ) {
     }
 
@@ -358,6 +360,7 @@ readonly final class PlayerNotification
             qaQuestionId: is_string($row['qa_question_id'] ?? null) ? $row['qa_question_id'] : null,
             qaNeedsHelp: ($row['qa_needs_help'] ?? false) === true,
             boxChange: is_string($row['box_change'] ?? null) ? BoxChangeNews::fromJson($row['box_change']) : null,
+            boxSuggestion: is_string($row['box_suggestion'] ?? null) ? BoxSuggestionNews::fromJson($row['box_suggestion']) : null,
             reactionNamedPlayerCountry: CountryCode::fromCode(is_string($row['reaction_named_player_country'] ?? null) ? $row['reaction_named_player_country'] : null),
             commentNamedPlayerCountry: CountryCode::fromCode(is_string($row['comment_named_player_country'] ?? null) ? $row['comment_named_player_country'] : null),
             puzzleIsSecret: ($row['puzzle_is_secret'] ?? null) === true,

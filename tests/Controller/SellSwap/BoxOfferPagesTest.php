@@ -80,7 +80,16 @@ final class BoxOfferPagesTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::SELLER);
 
         $list = $this->browser->request('GET', '/en/sell-swap-list/' . self::SELLER);
+        $marketplace = $this->browser->request('GET', '/en/marketplace?search=wombat');
         $puzzle = $this->browser->request('GET', '/en/puzzle/' . $this->bilby);
+
+        // What stands over the list behind the dots, on the page and in the apps (native_action_list.js)
+        foreach (['list' => $list, 'marketplace' => $marketplace] as $where => $page) {
+            $actions = $page->filter('ul.action-list[data-list-title*="Bandicoot"]');
+            self::assertCount(1, $actions, $where);
+            self::assertSame(['Bandicoot "Days"', 'Bandicoot "Days"', '2 puzzles'], array_map($actions->attr(...), ['data-list-title', 'data-list-row', 'data-list-note']), $where);
+            self::assertStringContainsString('wombat', (string) $actions->attr('data-list-picture'), $where);
+        }
 
         foreach (['list' => [$list, $this->wombat], 'puzzle' => [$puzzle, $this->bilby]] as $where => [$page, $first]) {
             $form = $page->filter("form[action$='/{$first}/remove'][action*='/sell-swap/']")->first();

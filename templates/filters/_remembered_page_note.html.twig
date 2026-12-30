@@ -1,0 +1,13 @@
+{#
+    What "Remember my filters" (docs/design-system/filters.md) knows of a page whose address is its filters, and the line about last time.
+    Stands with the filters, before the sheet; around them and the board `data-controller="remembered-page"` (_remembered_page.html.twig).
+
+    The script shows and hides the line by `hidden` on its own target: the apps' refresh in place keeps it so (native_page_refresh.js).
+
+    Inputs:
+      - page (Value\RememberedPage)
+#}
+<span hidden data-remembered-page-target="state" data-state="{{ page.state|json_encode }}"></span>
+<div data-remembered-page-target="note"{{ page.isFromLastTime ? '' : ' hidden' }}>
+    {{ include('filters/_opened_as_last_time.html.twig', with_context = false) }}
+</div>

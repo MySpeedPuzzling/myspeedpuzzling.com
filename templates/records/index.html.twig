@@ -42,6 +42,7 @@
     {% endset %}
     {{ include('_page_head.html.twig', {title: heading}, with_context = false) }}
 
+    <div {{ include('filters/_remembered_page.html.twig', {page: remembered}, with_context = false) }}>
     <div class="records-filters" data-testid="records-filters">
         {# Solo · Pair · Team #}
         {% set type_options = [] %}
@@ -145,9 +146,18 @@
                 {{ include('filters/_part.html.twig', {key: 'first_try', icon: 'first', label: 'filters.first_tries'|trans, locked: true}, with_context = false) }}
                 {{ include('filters/_part.html.twig', {key: 'unboxed', icon: 'unboxed', label: 'filters.unboxed'|trans, locked: true}, with_context = false) }}
             {% endif %}
+            {% if remembered is not null %}
+                {{ include('filters/_remember.html.twig', {
+                    id: 'records-remember',
+                    remember: remembered.switch,
+                    hint: 'filters.remembered.hint_records'|trans,
+                    attributes: {'data-remembered-page-target': 'switch', 'data-action': 'change->remembered-page#remember'},
+                }, with_context = false) }}
+            {% endif %}
         {% endset %}
 
         {% set records_sheet %}
+            {% if remembered is not null %}{{ include('filters/_remembered_page_note.html.twig', {page: remembered}, with_context = false) }}{% endif %}
             {{ include('filters/_sheet.html.twig', {
                 id: 'records-filters',
                 parts: parts,
@@ -169,13 +179,15 @@
             sheet: records_sheet,
         }, with_context = false) }}
 
-        {% if f.lockedAsked is not empty %}
+        {% if locked_asked is not empty %}
             <p class="records-locked-note fs-sm mb-0" data-testid="records-locked-note">
                 {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'records.locked_note'|trans }}
                 {% if sells_membership() %}<a href="{{ path('membership') }}">{{ 'records.locked_note_link'|trans }}</a>{% endif %}
             </p>
         {% endif %}
     </div>
+
+    {{ include('filters/_remembered_rows.html.twig', {remember: remembered is null ? null : remembered.switch, shapes: include('times/_rows_waiting.html.twig', with_context = false), always_said: true}, with_context = false) }}
 
     {# The whole board, where am I included: top 25, "⋯ N more", the viewer's row with 2 above and 2 below, "Show more" #}
     <twig:LadderTable
@@ -192,4 +204,5 @@
 
     {# Explains the page: read once, so it stands under the list, also under an empty one #}
     <p class="text-muted fs-sm mt-4 mb-0" data-testid="records-about">{{ 'records.subtitle'|trans }}</p>
+    </div>
 {% endblock %}

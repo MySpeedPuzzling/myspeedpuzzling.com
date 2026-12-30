@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\ProgressBoard;
 use SpeedPuzzling\Web\Results\ProgressBoardRow;
 use SpeedPuzzling\Web\Services\CountryFilterOptions;
+use SpeedPuzzling\Web\Services\RememberedPages;
 use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
@@ -53,6 +54,7 @@ final class ProgressLeaderboardController extends AbstractController
         readonly private ClockInterface $clock,
         readonly private GetRarestAchievements $getRarestAchievements,
         readonly private RequestedKeptRows $requestedKeptRows,
+        readonly private RememberedPages $rememberedPages,
     ) {
     }
 
@@ -102,6 +104,11 @@ final class ProgressLeaderboardController extends AbstractController
 
         // The board is the route (its own URL), never a query parameter
         $tab = ProgressLeaderboardTab::from($request->attributes->getString('tab'));
+
+        // "Remember my filters", a switch per board: read from here on as if the address had said them
+        $list = $tab === ProgressLeaderboardTab::Xp ? 'level' : $tab->value;
+        $original = $request;
+        $request = $this->rememberedPages->asked($request, $list);
 
         $country = CountryCode::fromCode($request->query->getString('country'))?->name;
 
@@ -202,6 +209,7 @@ final class ProgressLeaderboardController extends AbstractController
             'login_required' => $loginRequired,
             'countries' => $countryOptions,
             'filter_pills' => $this->filterPills($tab === ProgressLeaderboardTab::Karma, $karmaGroup, CountryCode::fromCode($country), $request->getLocale(), $favoritesOnly, $profile !== null, $address),
+            'remembered' => $loginRequired ? null : $this->rememberedPages->page($original, $request, $list, $listParams, $address([]), [$this->generateUrl($tab->routeName())]),
             'filters_clear_url' => $address(['kind' => null, 'country' => null, 'favorites' => null]),
             'selected_country' => $country,
             'favorites_only' => $favoritesOnly,

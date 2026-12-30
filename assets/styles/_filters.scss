@@ -1196,8 +1196,9 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
         display: block;
     }
 
+    // Also what has a class like `d-block`
     .opens-later-shapes ~ * {
-        display: none;
+        display: none !important;
     }
 
     // The numbers of Solo, Pairs and Teams follow the filters too

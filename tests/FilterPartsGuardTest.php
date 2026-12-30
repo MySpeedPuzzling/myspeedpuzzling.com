@@ -36,22 +36,17 @@ final class FilterPartsGuardTest extends TestCase
         'records/index.html.twig' => [1, 'the one row with a field in it, any other number of pieces'],
     ];
 
-    private const string PLAIN_PAGE = 'a page of its own for every filter: comes next (docs/TODO.md)';
-
     /** @var array<string, string> a sheet without "Remember my filters" => why */
     private const array REMEMBERS_NOTHING = [
         'achievement_detail.html.twig' => 'the holders of one achievement',
         'comparison/_filters.html.twig' => 'what is compared is another thing each time',
         'components/Chart/PlayerAverageTimeChart.html.twig' => 'a chart on anybody\'s profile',
-        'components/Players/Directory.html.twig' => self::PLAIN_PAGE,
         'data_import/_list_filters.html.twig' => 'one import, a work list that opens whole',
         'my_data/_toolbar.html.twig' => 'a work list that opens whole',
         'partner_finder/_filters.html.twig' => 'the people of one event',
         'player_statistics/_filters.html.twig' => 'the statistics of any player',
         'puzzle_picker/_filters.html.twig' => 'Jan\'s decision: the plain address sets everything back (docs/features/puzzle-picker/README.md)',
         'puzzles_needing_improvement.html.twig' => 'a work list that opens whole',
-        'records/index.html.twig' => self::PLAIN_PAGE,
-        'xp_leaderboard.html.twig' => self::PLAIN_PAGE,
     ];
 
     /**

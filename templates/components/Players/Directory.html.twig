@@ -9,7 +9,7 @@
     (docs/features/home-feed/phase-1-community.md): a period switch and a Solo/All toggle above the cards, as server
     links (shareable, Back-friendly, no JavaScript). Every card counts the results of the list's period and kind.
 
-    Props: criteria (PlayersDirectoryCriteria), scopeFixed (bool - a country page: no country among the filters or on cards)
+    Props: remembered (null|RememberedPage: "Remember my filters"), criteria (PlayersDirectoryCriteria), scopeFixed (bool - a country page: no country among the filters or on cards)
 #}
 {%- set last_month_start = this.lastMonthStart -%}
 {#- A plain string (no capture): it is a trans parameter below, escaped once there -#}
@@ -32,7 +32,8 @@
     name: 'players.directory.sorts.name'|trans,
 } -%}
 <section {{ attributes.defaults({class: 'players-section players-directory', id: 'players-directory'}) }}
-    {%- if scopeFixed %} aria-labelledby="players-directory-title"{% else %} aria-label="{{ 'players.directory.title'|trans }}"{% endif %}>
+    {%- if scopeFixed %} aria-labelledby="players-directory-title"{% else %} aria-label="{{ 'players.directory.title'|trans }}"{% endif %}
+    {{ include('filters/_remembered_page.html.twig', {page: remembered}, with_context = false) }}>
     {% if scopeFixed %}
         {{ include('_part_head.html.twig', {title: 'players.directory.title'|trans, id: 'players-directory-title'}, with_context = false) }}
     {% endif %}
@@ -108,7 +109,15 @@
                         switch: {id: 'players-' ~ pill.key, name: pill.key, on: pill.isOn},
                     }, with_context = false) }}
                 {% endfor %}
+                {% if remembered is not null %}
+                    {{ include('filters/_remember.html.twig', {
+                        id: 'players-remember',
+                        remember: remembered.switch,
+                        attributes: {'data-remembered-page-target': 'switch', 'data-action': 'change->remembered-page#remember'},
+                    }, with_context = false) }}
+                {% endif %}
             {% endset %}
+            {% if remembered is not null %}{{ include('filters/_remembered_page_note.html.twig', {page: remembered}, with_context = false) }}{% endif %}
             {{ include('filters/_sheet.html.twig', {
                 id: 'players-filters',
                 parts: parts,
@@ -134,6 +143,8 @@
         end: row_end,
         sheet: sheet,
     }, with_context = false) }}
+
+    {{ include('filters/_remembered_rows.html.twig', {remember: remembered is null ? null : remembered.switch, shapes: include('times/_rows_waiting.html.twig', with_context = false), always_said: true}, with_context = false) }}
 
     {% if page.total > 0 %}
         {# "Show more" brings the longer list into this frame, so the page stays where it is, and writes its address over this

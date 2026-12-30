@@ -4,38 +4,41 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\SolvedPuzzles;
 
+use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Results\SolvedPuzzleOverview;
+use SpeedPuzzling\Web\Services\OpenLibraryList;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\LibraryList;
 use SpeedPuzzling\Web\Value\PuzzleSelection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * One's own solved puzzles on paper, as PrintCollectionController does a collection: POST = the puzzles the page's search and filters
- * leave, in its order; without them and by GET the whole list. Always the reader's own, never indexed, never cached.
+ * A player's solved puzzles on paper, as PrintCollectionController does a collection: POST = the puzzles the page's search and filters
+ * leave, in its order; without them and by GET the whole list. For whoever may see the list, never indexed, never cached.
  */
 final class PrintSolvedPuzzlesController extends AbstractController
 {
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private OpenLibraryList $openLibraryList,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private TranslatorInterface $translator,
     ) {
     }
 
-    #[Route(path: '/{_locale}/solved-puzzles-print', name: 'solved_puzzles_print', methods: ['GET', 'POST'])]
-    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
-    public function __invoke(Request $request): Response
+    #[Route(path: '/{_locale}/solved-puzzles-print/{playerId}', name: 'solved_puzzles_print', methods: ['GET', 'POST'])]
+    public function __invoke(Request $request, null|string $playerId = null): Response
     {
-        $player = $this->retrieveLoggedUserProfile->getProfile();
-        assert($player !== null);
+        // Without an address of its owner the reader's own
+        $playerId ??= $this->retrieveLoggedUserProfile->getProfile()->playerId ?? throw $this->createAccessDeniedException();
+        $opened = $this->openLibraryList->forAnswer(LibraryList::Solved, $playerId) ?? throw new PlayerNotFound();
 
-        $all = $this->getPlayerSolvedPuzzles->allByPlayerId($player->playerId);
+        $all = $this->getPlayerSolvedPuzzles->allByPlayerId($opened->owner->playerId);
         $items = $all;
 
         // Also when nothing fits the filters: that is an empty list then, not the whole one
@@ -51,7 +54,7 @@ final class PrintSolvedPuzzlesController extends AbstractController
             'title' => $this->translator->trans('solved_puzzles.name'),
             'items' => $items,
             'total' => count($all),
-            'back_url' => $this->generateUrl('solved_puzzles_detail', ['playerId' => $player->playerId]),
+            'back_url' => $this->generateUrl('solved_puzzles_detail', ['playerId' => $opened->owner->playerId]),
         ], new Response(headers: ['Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex, nofollow']));
     }
 }

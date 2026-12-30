@@ -88,16 +88,18 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
                 }
             }
 
-            // What the page of a big list fetches is its owner's alone (Services\UnsolvedWindow, WishlistWindow), and so is the list on paper
-            foreach (['/en/unsolved-puzzles/' => '/en/unsolved-puzzles-print', '/en/wish-list/' => '/en/wish-list-print'] as $list => $print) {
-                $fetched = CollectionListAnswers::everything($browser, $list . self::OWNER, array_keys(self::WORDS));
+            // What the page of a big list fetches, and the list on paper. The wishlist's are its owner's alone (Services\WishlistWindow)
+            $this->assertRows(CollectionListAnswers::everything($browser, '/en/unsolved-puzzles/' . self::OWNER, array_keys(self::WORDS)), $viewer === self::OWNER, true, "what the unsolved puzzles fetch for {$who}");
+            $wishes = CollectionListAnswers::everything($browser, '/en/wish-list/' . self::OWNER, array_keys(self::WORDS));
 
-                if ($viewer === self::OWNER) {
-                    $this->assertRows($fetched, true, true, "what {$list} fetches");
+            if ($viewer === self::OWNER) {
+                $this->assertRows($wishes, true, true, 'what the wishlist fetches');
+
+                foreach (['/en/unsolved-puzzles-print', '/en/wish-list-print'] as $print) {
                     $this->assertRows($this->page($browser, $print), true, false, $print);
-                } else {
-                    self::assertSame('', $fetched, "{$list} for {$who}");
                 }
+            } else {
+                self::assertSame('', $wishes, "the wishlist for {$who}");
             }
         }
 
@@ -115,16 +117,11 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
         foreach (['a guest' => null, 'another player' => self::VISITOR, 'the owner' => self::OWNER] as $who => $viewer) {
             $this->signIn($browser, $viewer);
             $this->assertRows($this->page($browser, self::SOLVED_PAGE), $viewer === self::OWNER, true, "solved puzzles for {$who}");
-            // What the page of a big list fetches is its owner's alone (Services\SolvedWindow), and so is the list on paper
-            $fetched = CollectionListAnswers::everything($browser, self::SOLVED_PAGE, array_keys(self::WORDS));
-
-            if ($viewer === self::OWNER) {
-                $this->assertRows($fetched, true, true, 'what the solved puzzles fetch');
-                $this->assertRows($this->page($browser, '/en/solved-puzzles-print'), true, false, 'solved puzzles on paper');
-            } else {
-                self::assertSame('', $fetched, $who);
-            }
+            // What the page of a big list fetches, and the list on paper
+            $this->assertRows(CollectionListAnswers::everything($browser, self::SOLVED_PAGE, array_keys(self::WORDS)), $viewer === self::OWNER, true, "what the solved puzzles fetch for {$who}");
         }
+
+        $this->assertRows($this->page($browser, '/en/solved-puzzles-print'), true, false, 'solved puzzles on paper');
     }
 
     public function testApiKeepsTheSameRuleInItemsAndNumbers(): void

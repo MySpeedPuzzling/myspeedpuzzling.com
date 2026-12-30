@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\SolvedPuzzles;
 
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
-use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Services\OpenLibraryList;
 use SpeedPuzzling\Web\Services\ResolveSolvedRows;
-use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SolvedWindow;
-use SpeedPuzzling\Web\Value\CollectionVisibility;
+use SpeedPuzzling\Web\Value\LibraryList;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,8 +18,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class SolvedPuzzlesDetailController extends AbstractController
 {
     public function __construct(
-        readonly private GetPlayerProfile $getPlayerProfile,
-        readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private OpenLibraryList $openLibraryList,
         readonly private TranslatorInterface $translator,
         readonly private SolvedWindow $solvedWindow,
         readonly private ResolveSolvedRows $resolveSolvedRows,
@@ -44,28 +42,23 @@ final class SolvedPuzzlesDetailController extends AbstractController
     public function __invoke(Request $request, string $playerId): Response
     {
         try {
-            $player = $this->getPlayerProfile->byId($playerId);
+            $opened = $this->openLibraryList->of(LibraryList::Solved, $playerId);
         } catch (PlayerNotFound) {
             $this->addFlash('warning', $this->translator->trans('flashes.player_not_found'));
             return $this->redirectToRoute('msp_rating_ladder');
         }
 
-        $loggedPlayerProfile = $this->retrieveLoggedUserProfile->getProfile();
-        $visibility = $player->solvedPuzzlesVisibility;
-        $collectionName = $this->translator->trans('solved_puzzles.name');
-
-        // Check visibility permissions
-        if ($visibility !== CollectionVisibility::Public && $playerId !== $loggedPlayerProfile?->playerId) {
+        if ($opened->mayBeSeen === false) {
             return $this->render('solved_puzzles/private.html.twig', [
-                'player' => $player,
-                'collectionName' => $collectionName,
+                'player' => $opened->owner,
+                'collectionName' => $this->translator->trans('solved_puzzles.name'),
             ]);
         }
 
-        $rows = $this->solvedWindow->rowsOf($player->playerId, $player->playerId === $loggedPlayerProfile?->playerId, $request);
+        $rows = $this->solvedWindow->rowsOf($opened, $request);
 
         return $this->render('solved_puzzles/detail.html.twig', [
-            ...$this->resolveSolvedRows->templateParameters($player, $loggedPlayerProfile, $rows->items),
+            ...$this->resolveSolvedRows->templateParameters($opened->owner, $opened->viewer, $rows->items),
             ...$rows->templateParameters(),
         ], $rows->answer());
     }

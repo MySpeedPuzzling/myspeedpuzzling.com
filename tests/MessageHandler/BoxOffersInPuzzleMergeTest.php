@@ -8,12 +8,20 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Conversation;
+use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\SellSwapListItem;
+use SpeedPuzzling\Web\Entity\SoldSwappedItem;
+use SpeedPuzzling\Web\Entity\TransactionRating;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\RevertPuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
 use SpeedPuzzling\Web\Tests\BoxOfferSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\ListingRequestSeeding;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\ConversationStatus;
+use SpeedPuzzling\Web\Value\TransactionRole;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -153,6 +161,85 @@ final class BoxOffersInPuzzleMergeTest extends KernelTestCase
     }
 
     /**
+     * Whatever points at the offer that goes lets go of it: the chat stays, without an offer, and so does a sale with its
+     * rating. A merge with such a chat failed before.
+     *
+     * @param list<string> $stays
+     */
+    #[DataProvider('offersWithAChat')]
+    public function testWhatHangsOnTheOfferThatGoes(string $goes, string $kept, array $stays): void
+    {
+        $this->seedOffers($this->seller, [$goes, $kept]);
+        $ids = [];
+
+        foreach ([$goes, $kept] as $offer) {
+            $ids[$offer] = $this->offerIdOf($this->puzzlesOf($offer)[0]);
+        }
+
+        $buyer = $this->seedPlayer('Buyer');
+        $chats = [];
+
+        foreach ($ids as $offer => $id) {
+            $chats[$offer] = $this->seedChat($buyer, $id);
+            $this->database()->executeStatement(
+                "INSERT INTO sell_swap_list_item_event (sell_swap_list_item_id, competition_id, added_at) SELECT :offer, id, '2026-01-01 12:00:00' FROM competition ORDER BY id LIMIT 1",
+                ['offer' => $id],
+            );
+            $this->database()->executeStatement(
+                "INSERT INTO feed_event (id, kind, dedupe_key, occurred_at, actor_id, participant_ids, listing_id, pieces_count, weight, facts, created_at) VALUES (:id, 'listing', :key, '2026-01-01 12:00:00', :seller, '[]', :offer, 500, 0, '{}', '2026-01-01 12:00:00')",
+                ['id' => Uuid::uuid7()->toString(), 'key' => 'listing:' . $id, 'seller' => $this->seller, 'offer' => $id],
+            );
+        }
+
+        // Asked for by the buyer, and offered by the seller in exchange for something else
+        $this->askFor($buyer, [$this->seller => [$ids[$goes]]]);
+        $asked = $this->itemIdFor($this->requestIdOf($buyer, $this->seller), $ids[$goes]);
+        $other = $this->seedPlayer('Other');
+        $swap = $this->seedListing($other, $this->puzzles['B']);
+        $this->seedListingType($swap, 'swap');
+        $this->seedListingType($ids[$goes], 'swap');
+        $this->askFor($this->seller, [$other => [$swap]], [$other => [$ids[$goes]]]);
+        self::assertSame(1, $this->database()->fetchOne('SELECT COUNT(*) FROM listing_request_offer WHERE listing_id = :id', ['id' => $ids[$goes]]));
+        $this->database()->executeStatement("UPDATE sell_swap_list_item SET reserved = true, reserved_for_name = 'Somebody' WHERE id = :id", ['id' => $ids[$goes]]);
+
+        $sale = $this->seedBoxSale($this->seller, $this->puzzlesOf('X+A'), $buyer);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist(new TransactionRating(Uuid::uuid7(), $this->found(SoldSwappedItem::class, $sale), $this->found(Player::class, $buyer), $this->found(Player::class, $this->seller), 5, null, TestClock::now(), TransactionRole::Buyer));
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $mergeRequestId = $this->merge(['X']);
+
+        self::assertSame($stays, $this->offersOf($this->seller));
+        self::assertSame([null, 'Y'], $this->chat($chats[$goes]), 'The chat stays, about the puzzle and no offer');
+        self::assertSame($ids[$kept], $this->chat($chats[$kept])[0], 'A chat about the other offer keeps it');
+        self::assertSame('unavailable', $this->itemStatus($asked));
+        self::assertSame([null], $this->database()->fetchFirstColumn('SELECT o.listing_id FROM listing_request_offer o INNER JOIN listing_request r ON r.id = o.request_id WHERE r.buyer_id = :seller', ['seller' => $this->seller]));
+
+        foreach (['sell_swap_list_item_event' => 'sell_swap_list_item_id', 'feed_event' => 'listing_id'] as $table => $column) {
+            self::assertSame([$ids[$kept]], $this->database()->fetchFirstColumn("SELECT {$column} FROM {$table} WHERE {$column} IN (:goes, :kept)", ['goes' => $ids[$goes], 'kept' => $ids[$kept]]), $table);
+        }
+
+        self::assertSame(1, $this->database()->fetchOne('SELECT COUNT(*) FROM transaction_rating WHERE sold_swapped_item_id = :sale', ['sale' => $sale]));
+
+        $this->revert($mergeRequestId);
+
+        // The offer does not come back, so the chat has none; the puzzle it was about does
+        self::assertSame([null, $goes], $this->chat($chats[$goes]));
+        self::assertSame($ids[$kept], $this->chat($chats[$kept])[0]);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, list<string>}>
+     */
+    public static function offersWithAChat(): iterable
+    {
+        yield 'both alone' => ['X', 'Y', ['Y']];
+        yield 'the merged one alone, the other in a box' => ['X', 'A+Y', ['A+Y']];
+        yield 'the merged one in a box, the other alone' => ['Y', 'X+A', ['Y+A']];
+    }
+
+    /**
      * A sold or removed offer has nowhere to give the place back to
      */
     public function testRevertAfterTheOfferIsGone(): void
@@ -165,6 +252,37 @@ final class BoxOffersInPuzzleMergeTest extends KernelTestCase
 
         self::assertSame([], $this->offersOf($this->seller));
         self::assertSame(1, $this->database()->fetchOne('SELECT COUNT(*) FROM puzzle WHERE id = :id', ['id' => $this->puzzles['X']]));
+    }
+
+    private function seedChat(string $buyer, string $offerId): string
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $offer = $this->found(SellSwapListItem::class, $offerId);
+        $chat = new Conversation(Uuid::uuid7(), $this->found(Player::class, $buyer), $offer->player, ConversationStatus::Accepted, TestClock::now(), $offer, $offer->puzzle);
+        $entityManager->persist($chat);
+        $entityManager->flush();
+        $entityManager->clear();
+
+        return $chat->id->toString();
+    }
+
+    /**
+     * @return array{null|string, string} the offer it points at, the puzzle it is about
+     */
+    private function chat(string $chatId): array
+    {
+        /** @var array{sell_swap_list_item_id: null|string, puzzle_id: string} $row */
+        $row = $this->database()->fetchAssociative('SELECT sell_swap_list_item_id, puzzle_id FROM conversation WHERE id = :id', ['id' => $chatId]);
+
+        return [$row['sell_swap_list_item_id'], $this->letterOf($row['puzzle_id'])];
+    }
+
+    private function offerIdOf(string $puzzleId): string
+    {
+        $id = $this->database()->fetchOne('SELECT id FROM sell_swap_list_item WHERE player_id = :seller AND puzzle_id = :puzzle', ['seller' => $this->seller, 'puzzle' => $puzzleId]);
+        self::assertIsString($id);
+
+        return $id;
     }
 
     /**

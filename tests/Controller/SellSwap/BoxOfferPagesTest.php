@@ -74,6 +74,36 @@ final class BoxOfferPagesTest extends WebTestCase
         self::assertSame([$this->bilby => 2], $this->copies());
     }
 
+    /**
+     * Somebody without an account, for the seller's eyes only, as with an offer of one puzzle (05-reserved-status.md)
+     */
+    public function testABoxIsReservedForANameWrittenByHand(): void
+    {
+        $offer = $this->seedBoxOffer(self::SELLER, [$this->wombat, $this->bilby], 'Bandicoot Days');
+        $pages = ['/en/sell-swap-list/' . self::SELLER, '/en/marketplace?search=wombat', '/en/puzzle/' . $this->bilby];
+        TestingLogin::asPlayer($this->browser, self::SELLER);
+
+        $form = $this->browser->request('GET', "/en/sell-swap/{$offer}/reserve", server: self::IN_WINDOW)->filter('form[name="mark_as_reserved_form"]')->form();
+        $this->browser->submit($form, ['mark_as_reserved_form[reservedForInput]' => 'Zdenka from the library'], self::IN_WINDOW);
+        self::assertResponseIsSuccessful();
+
+        foreach ($pages as $page) {
+            $shown = $this->browser->request('GET', $page);
+            self::assertStringContainsString('Zdenka from the library', $shown->filter("form[action='/en/sell-swap/{$offer}/unreserve']")->first()->text(), $page);
+            self::assertCount(str_contains($page, '/puzzle/') ? 0 : 1, $shown->filter('div[data-testid="listing-reserved-for"]:contains("Zdenka")'), $page);
+        }
+
+        $sold = $this->browser->request('GET', "/en/sell-swap/{$offer}/mark-sold", server: self::IN_WINDOW);
+        self::assertSame('Zdenka from the library', $sold->filter('[name="mark_as_sold_swapped_form[buyerInput]"]')->attr('value'));
+
+        TestingLogin::asPlayer($this->browser, self::BUYER);
+        foreach ($pages as $page) {
+            $this->browser->request('GET', $page);
+            self::assertResponseIsSuccessful($page);
+            self::assertStringNotContainsString('Zdenka', (string) $this->browser->getResponse()->getContent(), $page);
+        }
+    }
+
     public function testRemoveAsksAboutTheBoxAndTakesOnlyTheOfferThatWasSeen(): void
     {
         $offer = $this->seedBoxOffer(self::SELLER, [$this->wombat, $this->bilby], 'Bandicoot "Days"');

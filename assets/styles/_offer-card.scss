@@ -310,6 +310,11 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   }
 }
 
+// Somebody the seller wrote down by name: nobody to write to, so nothing to tap - the finger's room would lie over the card
+.offer-reserved-for--name::after {
+  content: none;
+}
+
 // ----- where the seller brings it: over the card's whole width. A phone gives the name all it needs, in a row of cards it
 // is one line - the name gives way, what stands around it does not
 

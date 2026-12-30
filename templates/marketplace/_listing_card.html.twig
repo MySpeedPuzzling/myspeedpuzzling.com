@@ -108,6 +108,8 @@
             <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.itemId}) }}" class="offer-reserved-for" data-testid="listing-reserved-for" data-turbo="true" data-turbo-frame="modal-frame">
                 {{- own_icon('chat') }}<span class="text-truncate">{{ item.reservedForPlayerName }}</span>
             </a>
+        {% elseif is_own_listing and item.reserved and item.reservedForName is not null %}
+            {{ include('sell-swap/_reserved_for_name.html.twig', {name: item.reservedForName}, with_context = false) }}
         {% endif %}
     </div>
 
@@ -160,7 +162,7 @@
                             puzzle_id: item.puzzleId,
                             box: box.name ?? null,
                             reserved: item.reserved,
-                            reserved_for: item.reservedForPlayerName,
+                            reserved_for: item.reservedForPlayerName ?? item.reservedForName,
                             context: 'marketplace',
                             edit_url: path('edit_sell_swap_list_item', {itemId: item.itemId}),
                             edit_label: 'edit'|trans,

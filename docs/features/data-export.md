@@ -200,8 +200,8 @@ it in one click; a separate sheet would only duplicate rows.
    `my_role` (`owner|from|to`, comma-joined when several), `is_active` (`lent_puzzle_id IS NOT NULL`) + shared puzzle
    columns (the puzzle may be gone: `LEFT JOIN`, columns empty).
 7. **`sell_swap`** - `sell_swap_list_item`: `sell_swap_item_id`, `added_at`, `listing_type`, `price`, `currency`,
-   `condition`, `comment`, `published_on_marketplace`, `reserved`, `reserved_at`, `reserved_for_name` + shared puzzle
-   columns. `currency` = the list's currency **at export time** (prices are stored without one): `custom_currency` when
+   `condition`, `comment`, `published_on_marketplace`, `reserved`, `reserved_at`, `reserved_for_name` (the
+   player's name, or the one the seller wrote by hand) + shared puzzle columns. `currency` = the list's currency **at export time** (prices are stored without one): `custom_currency` when
    `currency = 'custom'`, else `currency` - the same resolution as `GetMarketplaceListings`.
 8. **`sell_swap_events`** - every `sell_swap_list_item_event` of my items, **including rows the site no longer shows**
    (kept after the event ends or I stop going): `sell_swap_item_id`, `puzzle_id`, `puzzle_name`, `event_id`,

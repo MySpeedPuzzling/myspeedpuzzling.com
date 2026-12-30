@@ -1,0 +1,9 @@
+{#
+    Whom the seller wrote down when they reserved the offer: somebody without an account, so there is nobody to write to
+    and nothing to tap. Shown to the seller alone.
+
+    Input: name
+#}
+<div class="offer-reserved-for offer-reserved-for--name" title="{{ name }}" data-testid="listing-reserved-for">
+    {{- own_icon('saved') }}<span class="text-truncate">{{ name }}</span>
+</div>

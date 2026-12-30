@@ -85,11 +85,11 @@ readonly final class OfficialTimesSavedTogether
             return $times;
         }
 
-        return array_values(array_map(
-            static fn (OwnOfficialTime $time, int $index): OwnOfficialTime => isset($candidates[$index]) ? $time->savedTogether() : $time,
-            $times,
-            array_keys($times),
-        ));
+        foreach ($candidates as $index => $time) {
+            $times[$index] = $time->savedTogether();
+        }
+
+        return array_values($times);
     }
 
     /**

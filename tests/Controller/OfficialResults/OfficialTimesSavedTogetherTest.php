@@ -107,7 +107,7 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         $this->week(3, 3003);
         $list = $this->browser->request('GET', self::LIST_URL);
         $token = (string) $list->filter('[data-own-official-times-together] input[name="_token"]')->attr('value');
-        $mine = $list->filter('input[name="times[]"]')->extract(['value']);
+        $mine = self::choices($list);
         self::assertCount(3, $mine);
 
         // The organiser corrects the first one, Ben's own entry is sent as the second, the third is no choice at all
@@ -145,11 +145,7 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
 
         // 1 and 2 stay. 3: a result of another year. 4: with a partner who saved it. 5: waits to be shown, in no event.
         $this->typeATime(self::puzzle(3), '1:10:00', '-400 days');
-        $this->typeATime(self::puzzle(4), '1:10:00', '-400 days');
-        $this->database()->executeStatement(
-            "UPDATE puzzle_solving_time SET player_id = :partner, puzzling_type = 'duo', puzzlers_count = 2, puzzling_team_id = (SELECT team_id FROM puzzling_team_member WHERE player_id = :me ORDER BY team_id LIMIT 1) WHERE puzzle_id = :puzzle",
-            ['partner' => PlayerFixture::PLAYER_REGULAR, 'me' => self::ANNA, 'puzzle' => self::puzzle(4)],
-        );
+        $this->typeATime(self::puzzle(4), '1:10:00', '-400 days', PlayerFixture::PLAYER_REGULAR_USER_ID, ['#admin']);
         $this->database()->executeStatement(
             "INSERT INTO hidden_result (id, member_player_ids, kind, payload, release_at, status, created_at, player_id, puzzle_id) VALUES (:id, '[]', 'time', :payload, " . TestClock::SQL_NOW . " + INTERVAL '3 days', 'waiting', " . TestClock::SQL_NOW . ', :player, :puzzle)',
             ['id' => Uuid::uuid7()->toString(), 'payload' => json_encode(['time' => '01:10:00', 'competition_id' => Uuid::uuid7()->toString(), 'group_players' => []], JSON_THROW_ON_ERROR), 'player' => self::ANNA, 'puzzle' => self::puzzle(5)],
@@ -199,7 +195,7 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         self::assertCount(20, $list->filter('input[name="times[]"][checked]'));
         self::assertSelectorTextContains('[data-own-official-times-together]', 'Up to 20 at once');
 
-        $this->send((string) $list->filter('input[name="_token"]')->attr('value'), $list->filter('input[name="times[]"]')->extract(['value']));
+        $this->send((string) $list->filter('input[name="_token"]')->attr('value'), self::choices($list));
         self::assertSelectorTextContains('[data-own-official-times-saved]', '20 times were added to your profile.');
         self::assertCount(20, $this->saved());
         $list = $this->browser->request('GET', self::LIST_URL);
@@ -229,13 +225,18 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         $fields = $form[$name];
         self::assertIsArray($fields);
 
-        foreach ($fields as $field) {
-            self::assertInstanceOf(ChoiceFormField::class, $field);
+        // In the order of the rows
+        $field = $fields[$week - 1] ?? null;
+        self::assertInstanceOf(ChoiceFormField::class, $field);
+        $field->tick();
+    }
 
-            if (str_contains(implode(',', $field->availableOptionValues()), self::entry($week))) {
-                $field->tick();
-            }
-        }
+    /**
+     * @return list<string>
+     */
+    private static function choices(Crawler $list): array
+    {
+        return $list->filter('input[name="times[]"]')->each(static fn (Crawler $box): string => (string) $box->attr('value'));
     }
 
     /**
@@ -243,9 +244,9 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
      */
     private static function weeks(Crawler $page, string $list): array
     {
-        return array_values($page->filter($list . ' [data-own-official-time]')->each(
+        return $page->filter($list . ' [data-own-official-time]')->each(
             static fn (Crawler $row): int => (int) substr((string) $row->attr('data-own-official-time'), -2),
-        ));
+        );
     }
 
     /**
@@ -263,7 +264,9 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         $saved = [];
 
         foreach ($rows as $row) {
-            $saved[(int) substr($row['puzzle_id'], -2)] = array_diff_key($row, ['puzzle_id' => true]);
+            $week = (int) substr($row['puzzle_id'], -2);
+            unset($row['puzzle_id']);
+            $saved[$week] = $row;
         }
 
         return $saved;
@@ -321,17 +324,20 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         return sprintf('0190ccc0-0000-7000-8000-%06d%06d', $person, $week);
     }
 
-    private function typeATime(string $puzzleId, string $time, string $when = 'now'): void
+    /**
+     * @param list<string> $groupPlayers
+     */
+    private function typeATime(string $puzzleId, string $time, string $when = '+0 days', string $userId = 'auth0|admin003', array $groupPlayers = []): void
     {
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddPuzzleSolvingTime(
             timeId: Uuid::uuid7(),
-            userId: 'auth0|admin003',
+            userId: $userId,
             puzzleId: $puzzleId,
             competitionId: null,
             time: $time,
             comment: null,
             finishedPuzzlesPhoto: null,
-            groupPlayers: [],
+            groupPlayers: $groupPlayers,
             finishedAt: TestClock::now()->modify($when),
             firstAttempt: false,
             unboxed: false,

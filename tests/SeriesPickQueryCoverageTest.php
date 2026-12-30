@@ -42,6 +42,7 @@ final class SeriesPickQueryCoverageTest extends TestCase
         'Query/GetMyDataResults.php' => self::NOT_A_TIMES_EVENT . ' "My data" shows no linked event - only the one a waiting link names (waiting_event_link, creation-wizard.md "Backfill").',
         'Query/GetNotifications.php' => self::NOT_A_TIMES_EVENT,
         'Query/GetParticipantsSheetState.php' => self::ROUND_LEVEL,
+        'Query/GetOwnResultsOnPuzzles.php' => 'The player\'s results on some puzzles whatever their event, a series pick among them; the event is asked only of its imported results, which are linked to it explicitly.',
         'Query/OfficialEntryProfileStates.php' => self::ROUND_LEVEL,
         'Query/GetResultsImportStoredTabs.php' => 'Reads the imported results of a results source by their tab (event_imported_result), never by an event - the import makes one-time events, never series picks (docs/features/event-results-import/results-import-page.md).',
         'Query/GetSuggestedPlayers.php' => self::PARTICIPANTS,

@@ -240,7 +240,7 @@ final class OwnOfficialTimesTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
 
         $list = $this->browser->request('GET', self::LIST_URL);
-        self::assertSame(['Puzzle 17', self::PUBLIC_NAME], $list->filter('[data-own-official-time] .form-check-label:not([for$="first-try"])')->each(static fn (Crawler $name): string => $name->text()));
+        self::assertSame(['Puzzle 17', self::PUBLIC_NAME], $list->filter('.puzzle-row-name, .own-time-tick .form-check-label')->each(static fn (Crawler $name): string => $name->text()));
         self::assertStringNotContainsString(self::SECRET_NAME, (string) $this->browser->getResponse()->getContent());
 
         $page = $this->browser->request('GET', '/en/events/results-cup/results/group-b');

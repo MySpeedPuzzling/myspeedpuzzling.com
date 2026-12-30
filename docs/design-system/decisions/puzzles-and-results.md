@@ -835,6 +835,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the place in each row (it needs everybody's results for a handful of rows); a time that only carries your name
   (you judge that better on the round's page, where the whole table is).
 
+### Several official times with one button (30 December, coordinator and designer, being built)
+
+- **What:** on "Your official times" the times that raise no question have a tick, all ticked from the start, and one button says how
+  many it will add. It stands above the first row, and again below a list of more than five. The other times stand under "One by
+  one" with their own buttons.
+- **The problem:** a player of a weekly league had a dozen results to add and went through the add form for each.
+- **Ticked from the start:** every time the add form would ask about has no tick, so the ticks promise nothing wrong.
+- **"1st try" is off:** only the player knows it. From three times on one tick says it for all, and each can be taken back.
+- **After saving** the added times stay where they stood and say "On your profile", so you see what happened to each.
+- **Turned down:** a bar with the button that floats over the list (the button above the first row is seen without scrolling); a
+  reason beside a time without a tick (the heading says how to add it, that is enough); "Choose none" (it would cost a line).
+
 ### An online event's Overview, for its host (`onover`, 28 December, live)
 
 - **What:** two cards under the tabs. The control room, with the time of the next round big; and the join link with how many

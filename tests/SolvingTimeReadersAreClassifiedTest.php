@@ -164,6 +164,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetProfileNumbers.php' => 'history: how many results the results page lists (docs/features/player-profile.md) - an unfinished one is a row there, so it is counted; "usually" and "fastest" read timed rows only.',
         'Query/GetProfilePeople.php' => self::ACTIVITY . ' Whether a pair or team has any result, as on "Pairs & teams" (GetCoPuzzlers).',
         'Query/GetProfileCardFacts.php' => self::PERFORMANCE,
+        'Query/GetOwnResultsOnPuzzles.php' => 'existence: whether the player has any result on the puzzle already, an unfinished one too - then an official time is not saved without the add form ("Your official times"); nothing counted or summed.',
         'Query/OfficialEntryProfileStates.php' => 'existence: whether the viewer has a result of the round already - an unfinished one is their result of it too ("On your profile", never a second one beside it), told apart by its pieces placed where a finished one is by its time (ViewerTimeInRound::has()); nothing counted or summed.',
         'Query/GetTimesOnListedPuzzles.php' => self::PERFORMANCE,
         'Value/PuzzleCardLines.php' => self::PERFORMANCE,

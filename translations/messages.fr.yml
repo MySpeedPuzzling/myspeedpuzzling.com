@@ -10136,6 +10136,7 @@ participants_sheet_server:
     team_size_off: "%team% compte %count% personne - %round% en attend %expected% par duo/équipe.|%team% compte %count% personnes - %round% en attend %expected% par duo/équipe."
     waitlisted_member: "%name% est en liste d'attente - placé(e) dans %round% pour le moment où une place se libérera."
     waiting_gets_place: "%name% attendait une place et en a maintenant une dans %round%. Aucun e-mail n'est envoyé."
+    place_not_moved_back: "Le lien est annulé. Une place passée avec lui reste où elle est : déplacez-la à la main."
   invalid:
     not_a_list: "Ces modifications n'ont pas pu être lues - rechargez la page et refaites-les."
     too_many_groups: "Trop de modifications à la fois - faites-les en plusieurs petites étapes."

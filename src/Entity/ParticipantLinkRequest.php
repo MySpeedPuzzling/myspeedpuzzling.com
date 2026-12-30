@@ -110,6 +110,14 @@ class ParticipantLinkRequest
         $this->decide(LinkRequestStatus::Superseded, null, $now);
     }
 
+    /** The organiser takes back the yes that decided it (ApprovalUndo): it waits for them again */
+    public function waitAgain(): void
+    {
+        $this->status = LinkRequestStatus::Pending;
+        $this->decidedAt = null;
+        $this->decidedBy = null;
+    }
+
     private function decide(LinkRequestStatus $status, null|Player $by, DateTimeImmutable $now): void
     {
         $this->status = $status;

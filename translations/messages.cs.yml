@@ -10144,6 +10144,7 @@ participants_sheet_server:
         team_size_off: "{1}%team% má 1 člověka - kolo %round% počítá s %expected% členy na dvojici/tým.|[2,4]%team% má %count% lidi - kolo %round% počítá s %expected% členy na dvojici/tým.|[0,Inf[%team% má %count% lidí - kolo %round% počítá s %expected% členy na dvojici/tým."
         waitlisted_member: "%name% je na čekací listině - zařazení do kola %round% platí, až dostane místo."
         waiting_gets_place: "Z čekací listiny do kola: %name% má teď místo v %round%. Žádný e-mail neodejde."
+        place_not_moved_back: "Propojení je zrušené. Místo, které s ním přešlo, zůstává, kde je - přesuň ho ručně."
     invalid:
         not_a_list: "Tyto změny se nepodařilo přečíst - načti stránku znovu a proveď je ještě jednou."
         too_many_groups: "Příliš mnoho změn najednou - proveď je po menších krocích."

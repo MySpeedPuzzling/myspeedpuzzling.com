@@ -2,8 +2,9 @@
 // protocol (contract §3.2), retries and auth/forbidden/gone like the results desk, conflicts and refusals as problems.
 import assert from 'node:assert/strict';
 import { SheetModel } from '../../assets/participants_sheet/sheet_model.js';
-import { setField, setInRound, newTeamRow, linkProfile, resultsAction } from '../../assets/participants_sheet/sheet_changes.js';
+import { approveRequest, setField, setInRound, newTeamRow, linkProfile, resultsAction } from '../../assets/participants_sheet/sheet_changes.js';
 import { SheetSaveQueue, DEBOUNCE_MS, PREVIEW_TIMEOUT_MS } from '../../assets/participants_sheet/sheet_save_queue.js';
+import { SheetUndo } from '../../assets/participants_sheet/sheet_undo.js';
 import { ROUND_PAIRS, ROUND_SOLO, appliedAnswer, clock, fakeServer, ids, smallState } from './fixture.mjs';
 
 const URLS = {
@@ -14,10 +15,10 @@ const URLS = {
     tables: '/en/official-results/rounds/__ROUND__/table-numbers',
 };
 
-function setup() {
+function setup(state = smallState()) {
     const time = clock();
     const server = fakeServer();
-    const model = new SheetModel(smallState(), { now: time.now });
+    const model = new SheetModel(state, { now: time.now });
     const queue = new SheetSaveQueue({
         model,
         urls: URLS,
@@ -93,6 +94,43 @@ export default function (test) {
         assert.equal(queue.status().state, 'saved');
         await time.advance(5000);
         assert.equal(server.calls.length, 1, 'nothing else asked');
+    });
+
+    test('an approval and its undo go alone, the undo names the step it takes back, and the server says what became of the places', async () => {
+        const state = smallState();
+        state.requests = [{ id: 'r1', participantId: 'p-ana', playerId: 'pl-pat', playerName: 'Pat', playerCode: 'pat', kind: 'claim', status: 'pending', createdAt: '2026-10-01T10:00:00Z' }];
+        const { time, server, act, model } = setup(state);
+        const undo = new SheetUndo({ newId: ids('u') });
+        const player = (call) => call.body.groups[0].changes[0].to;
+        const step = (action, isNew = false) => {
+            act(action);
+            isNew ? undo.record(action) : undo.done(action);
+        };
+        act(setField(model, 'p-jo', 'name', 'Jo One'));
+        step(approveRequest(model, model.request('r1'), { newId: ids('a') }), true);
+        // At once, before anything was sent
+        step(undo.undo(model));
+        step(undo.redo(model));
+        act(setField(model, 'p-jo', 'name', 'Jo Two'));
+        await time.advance(DEBOUNCE_MS);
+
+        for (let version = 1; version <= 5; version++) {
+            const sent = server.calls.filter((call) => call.url === URLS.changes);
+            assert.equal(sent.length, version);
+            assert.equal(sent.at(-1).body.groups.length, 1);
+            await server.reply(appliedAnswer(sent.at(-1), { versionBefore: `v${version}`, versionAfter: `v${version + 1}` }));
+            await time.advance(0);
+        }
+
+        const [, approval, taken, again] = server.calls.filter((call) => call.url === URLS.changes);
+        assert.equal(player(approval), 'pl-pat');
+        assert.equal(approval.body.groups[0].undoes, undefined);
+        assert.equal(player(taken), null);
+        assert.deepEqual(taken.body.groups[0].undoes, { changeset: approval.body.changesetId, group: approval.body.groups[0].id });
+        assert.equal(player(again), 'pl-pat');
+        assert.equal(again.body.groups[0].undoes, undefined, 'a redo is an approval again');
+        await time.advance(5000);
+        assert.equal(server.calls.at(-1).url, URLS.state);
     });
 
     test('versionBefore differs (somebody else saved meanwhile): the state is fetched and merged', async () => {

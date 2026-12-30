@@ -10055,6 +10055,7 @@ participants_sheet_server:
     team_size_off: "%team% tiene 1 persona: %round% espera %expected% por pareja/equipo.|%team% tiene %count% personas: %round% espera %expected% por pareja/equipo."
     waitlisted_member: "%name% está en la lista de espera: queda en %round% para cuando consiga plaza."
     waiting_gets_place: "%name% esperaba una plaza y ahora la tiene en %round%. No se envía ningún correo."
+    place_not_moved_back: "El vínculo se ha deshecho. Una plaza que pasó con él se queda donde está: muévela a mano."
   invalid:
     not_a_list: "No se pudieron leer estos cambios: recarga la página y hazlos de nuevo."
     too_many_groups: "Demasiados cambios a la vez: hazlos en pasos más pequeños."

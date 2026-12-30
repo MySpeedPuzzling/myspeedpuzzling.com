@@ -317,6 +317,8 @@ and the handlers read it):
 - **An official result never moves by itself.** The old row stays with it, only the profile is taken off.
 - **The name has a place there too:** the old row stays while a time on it waits for the judge, so the judge can still decide.
 - All of it under the event's lock: a judge who confirms in that second confirms the entry that moved.
+- **The organiser takes their yes back** (undo in the sheet): everything is as it was, or "changed meanwhile" (`ApprovalUndo`,
+  participants-spreadsheet.md "Undo").
 - **Online events are as before** (until 28 February 2027, `docs/TODO.md`).
 
 **Said before they do it**, in the form of all four places (`Component\RoundsGivenBack`, inside the form, before its button). What

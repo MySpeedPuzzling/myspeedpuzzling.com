@@ -138,7 +138,13 @@ export class SheetUndo {
             const skipped = [];
             const groups = step.inverse
                 .filter((group) => this.wentThrough(group.inverseOf))
-                .map((group) => ({ id: this.newId(), inverseOf: group.inverseOf, changes: this.applicable(group.changes, model, skipped) }))
+                .map((group) => ({
+                    id: this.newId(),
+                    inverseOf: group.inverseOf,
+                    changes: this.applicable(group.changes, model, skipped),
+                    // An approval: the server takes it back from what it kept of that step (sheet_save_queue.js `undoes`)
+                    ...(group.alone ? { alone: true, isUndo: kind === 'undo' } : {}),
+                }))
                 .filter((group) => group.changes.length > 0);
             const results = (step.inverseResults ?? []).filter((change) => change.inverseOf === undefined || this.wentThrough(change.inverseOf));
 

@@ -125,6 +125,8 @@ export class SheetSaveQueue {
         this.urgentSeq = 0;
         // Sheet items queued so far - a results cell is stamped with it (it waits for every sheet item queued before it)
         this.sheetSeq = 0;
+        // group id of an approval or its undo → the id of its change set
+        this.sentAs = new Map();
         this.ownVersions = [];
         this.refetchTimer = null;
         this.resultPending = new Map();
@@ -205,11 +207,31 @@ export class SheetSaveQueue {
             last.groups.push(...groups);
         } else {
             for (const chunk of chunks(groups)) {
-                this.push({ kind: 'sheet', id: this.newId(), groups: chunk, sent: false, sheetSeq: ++this.sheetSeq });
+                const item = { kind: 'sheet', id: this.newId(), groups: chunk, sent: false, sheetSeq: ++this.sheetSeq };
+                this.push(item);
+                this.nameTheStep(item);
             }
         }
 
         this.hold();
+    }
+
+    /**
+     * An approval and its undo (`alone`) are the one group of their change set: the server keeps what the approval wrote
+     * under that id, and the undo names it.
+     */
+    nameTheStep(item) {
+        const [group] = item.groups;
+
+        if (!group.alone) {
+            return;
+        }
+
+        this.sentAs.set(group.id, item.id);
+
+        if (group.isUndo && this.sentAs.has(group.inverseOf)) {
+            group.undoes = { changeset: this.sentAs.get(group.inverseOf), group: group.inverseOf };
+        }
     }
 
     /** The official fields of a round waiting to be sent (results desk semantics: `set(ref, field, to, seen)`). */
@@ -656,7 +678,8 @@ export class SheetSaveQueue {
                             this.dropProblemsAt(target.key, false);
                         }
 
-                        if (outcome.status === 'applied' && group.changes.some(createsUnknown)) {
+                        // An approval moves and gives back places, and its undo brings them back: only the server knows which
+                        if (outcome.status === 'applied' && (group.alone || group.changes.some(createsUnknown))) {
                             structural = true;
                         }
                     } else {
@@ -1242,7 +1265,7 @@ function changeCount(groups) {
 }
 
 function canTake(current, added) {
-    return current.length + added.length <= MAX_GROUPS && changeCount(current) + changeCount(added) <= MAX_CHANGES;
+    return ![...current, ...added].some((group) => group.alone) && current.length + added.length <= MAX_GROUPS && changeCount(current) + changeCount(added) <= MAX_CHANGES;
 }
 
 /** Groups split into changesets within the endpoint's limits. */

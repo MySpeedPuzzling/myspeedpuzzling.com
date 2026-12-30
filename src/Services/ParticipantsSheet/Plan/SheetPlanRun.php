@@ -124,6 +124,11 @@ final class SheetPlanRun
     /** @var array<string, true> participants whose own paid registration goes only on their yes (GetOwnPaidRegistration) */
     private array $ownPaidRegistrations = [];
 
+    /** @var array<string, SheetApproval> group id => the link request it says yes to */
+    private array $approvals = [];
+
+    private string $groupId = '';
+
     /** @var array<string, array{from: string, to: string}> entry id => the name an approved claim takes the place along to */
     private array $movedEntries = [];
 
@@ -236,12 +241,13 @@ final class SheetPlanRun
             $outcomes[] = $this->group($group);
         }
 
-        return new SheetPlan($outcomes, $this->operations(), $this->teamSizes());
+        return new SheetPlan($outcomes, $this->operations(), $this->teamSizes(), $this->approvals);
     }
 
     private function group(SheetChangeGroup $group): SheetGroupOutcome
     {
         $before = $this->state();
+        $this->groupId = $group->id;
         $this->activeAtGroupStart = [];
         $this->goingAtGroupStart = [];
         $this->lostMember = [];
@@ -299,6 +305,7 @@ final class SheetPlanRun
 
         if (self::failed($outcomes)) {
             $this->restore($before);
+            unset($this->approvals[$group->id]);
 
             $status = SheetChangeStatus::Refused;
             foreach ($outcomes as $index => $outcome) {
@@ -699,10 +706,17 @@ final class SheetPlanRun
 
             // The import's rule: a player is linked to one active participant of the event at most
             $other = ParticipantRules::playerLinkedTo($to, $id, $this->people);
+            $request = $this->pendingRequestId($to, $id);
+
+            if ($request !== null) {
+                $this->approvals[$this->groupId] = new SheetApproval($id, $to, array_keys(array_filter(
+                    $this->people,
+                    static fn (array $row, string $rowId): bool => $rowId !== $id && $row['deleted'] === false && $row['playerId'] === $to,
+                    ARRAY_FILTER_USE_BOTH,
+                )));
+            }
 
             if ($other !== null) {
-                $request = $this->pendingRequestId($to, $id);
-
                 // Approving a claimant who is on the list already (they tapped "I'm going" before, or picked another
                 // name): their other rows are let go of first (R1) - anything else stays refused
                 if ($request === null) {

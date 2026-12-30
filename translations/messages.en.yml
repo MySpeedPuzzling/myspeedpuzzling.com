@@ -10663,6 +10663,7 @@ participants_sheet_server:
         team_size_off: "%team% has 1 person - %round% expects %expected% per pair/team.|%team% has %count% people - %round% expects %expected% per pair/team."
         waitlisted_member: "%name% is on the waitlist - placed in %round% for when they get a spot."
         waiting_gets_place: "%name% was waiting for a spot and has one in %round% now. No e-mail goes out."
+        place_not_moved_back: "The link is taken back. A place that had gone along with it stays where it is - move it by hand."
     invalid:
         not_a_list: "These changes could not be read - reload the page and make them again."
         too_many_groups: "Too many changes at once - make them in smaller steps."

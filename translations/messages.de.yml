@@ -10052,6 +10052,7 @@ participants_sheet_server:
     team_size_off: "%team% hat 1 Person – %round% sieht %expected% pro Paar/Team vor.|%team% hat %count% Personen – %round% sieht %expected% pro Paar/Team vor."
     waitlisted_member: "%name% steht auf der Warteliste – in %round% eingeteilt für den Fall, dass die Person einen Platz bekommt."
     waiting_gets_place: "%name% hat auf einen Platz gewartet und hat jetzt einen in %round%. Es geht keine E-Mail raus."
+    place_not_moved_back: "Die Verknüpfung ist aufgehoben. Ein Platz, der mitgegangen war, bleibt, wo er ist - verschiebe ihn von Hand."
   invalid:
     not_a_list: "Diese Änderungen konnten nicht gelesen werden – lade die Seite neu und nimm sie erneut vor."
     too_many_groups: "Zu viele Änderungen auf einmal – nimm sie in kleineren Schritten vor."

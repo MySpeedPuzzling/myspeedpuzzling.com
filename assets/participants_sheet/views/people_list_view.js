@@ -154,6 +154,7 @@ export class PeopleListView {
         this.listen(root.querySelector('.sheet-plist-top'), 'change', (event) => {
             if (event.target === this.answerSelect) {
                 this.setFilter(this.filter, this.query, this.roundFilter, this.answerSelect.value);
+                this.renderAnswerSelect(true);
             }
         });
         this.listen(root.querySelector('[data-plist-add]'), 'submit', (event) => {
@@ -344,7 +345,8 @@ export class PeopleListView {
         return `<select class="form-select sheet-plist-answer" data-plist-answer aria-label="${escapeHtml(this.say('answer_filter_label'))}"></select>`;
     }
 
-    renderAnswerSelect() {
+    /** @param {boolean} chosen somebody just chose in it: its list is closed, and only the chosen option names its question */
+    renderAnswerSelect(chosen = false) {
         if (questionsOf(this.competition).length === 0) {
             this.answerSelect?.remove();
             this.answerSelect = null;
@@ -359,7 +361,8 @@ export class PeopleListView {
 
         const html = answerOptionsHtml(this.model, this.filter, this.query, this.roundFilter, this.answerFilter, (key, params) => this.say(key, params));
 
-        if (this.answerSelect.dataset.html !== html && document.activeElement !== this.answerSelect) {
+        // An open list never changes under the finger
+        if (this.answerSelect.dataset.html !== html && (chosen || document.activeElement !== this.answerSelect)) {
             this.answerSelect.innerHTML = html;
             this.answerSelect.dataset.html = html;
         }

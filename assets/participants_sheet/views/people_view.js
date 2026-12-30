@@ -1045,6 +1045,7 @@ export class PeopleView {
         this.listen(this.toolbar, 'change', (event) => {
             if (event.target === this.answerSelect) {
                 this.setFilter(this.filter, { answerFilter: this.answerSelect.value });
+                this.renderAnswerSelect(true);
             }
         });
         this.listen(this.searchInput, 'keydown', (event) => {
@@ -1162,8 +1163,12 @@ export class PeopleView {
         }
     }
 
-    /** Where the organiser's own questions stand, with counts - only at an event with questions. */
-    renderAnswerSelect() {
+    /**
+     * Where the organiser's own questions stand, with counts - only at an event with questions.
+     *
+     * @param {boolean} chosen somebody just chose in it: its list is closed, and only the chosen option names its question
+     */
+    renderAnswerSelect(chosen = false) {
         if (questionsOf(this.competition).length === 0) {
             this.answerSelect?.remove();
             this.answerSelect = null;
@@ -1179,7 +1184,7 @@ export class PeopleView {
         const html = answerOptionsHtml(this.model, this.filter, this.query, this.roundFilter, this.answerFilter, (key, params) => this.say(key, params));
 
         // An open list never changes under the finger
-        if (this.answerSelect.dataset.html !== html && document.activeElement !== this.answerSelect) {
+        if (this.answerSelect.dataset.html !== html && (chosen || document.activeElement !== this.answerSelect)) {
             this.answerSelect.innerHTML = html;
             this.answerSelect.dataset.html = html;
         }

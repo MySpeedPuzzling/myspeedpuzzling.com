@@ -77,8 +77,11 @@ export default function (test) {
         assert.equal(options(select).length, 5);
         assert.deepEqual([...select.querySelectorAll('option')].map((option) => option.value), ['', 'q1:answered', 'q1:not_known_yet', 'q1:not_answered', 'q2:answered']);
 
+        // As people do it: the focus stays in the select
+        select.focus();
         select.value = 'q1:not_answered';
         fire(select, 'change');
+        assert.equal(document.activeElement, select);
         assert.deepEqual(shown(), ['p-jo']);
         assert.deepEqual(options(select).filter((option) => option.includes(' · ')), ['filter_option {"filter":"answer_not_answered","count":1} · T-shirt <size>'], 'closed, it says of which question');
         assert.ok(document.querySelector('[data-filter="all"] .sheet-filter-count').textContent === '1', 'the pills count within it');
@@ -87,8 +90,11 @@ export default function (test) {
         // Jo answered meanwhile: the row stays only while it is worked on
         const next = asked({ version: 'v2' });
         next.people = next.people.map((row) => (row.id === 'p-jo' ? { ...row, answers: { q1: { state: 'answered', text: 'S' } } } : row));
+        const before = select.innerHTML;
         model.replaceState(next);
         assert.deepEqual(shown(), []);
+        assert.equal(select.innerHTML, before, 'a list somebody may have open never changes from outside');
+        select.blur();
 
         // The question was deleted
         const without = smallState({ version: 'v3' });
@@ -115,8 +121,10 @@ export default function (test) {
         const { editor } = await setup({ state: asked(), phone: true });
         assert.equal(document.querySelector('.sheet-pcard-answer'), null);
         const select = document.querySelector('[data-plist-answer]');
+        select.focus();
         select.value = 'q1:answered';
         fire(select, 'change');
+        assert.equal(select.selectedOptions[0].textContent.endsWith(' · T-shirt <size>'), true, 'closed, it says of which question');
         assert.deepEqual([...document.querySelectorAll('.sheet-pcard-answer')].map((line) => line.textContent), ['M <b>']);
         assert.deepEqual([...document.querySelectorAll('.sheet-pcard-question')].map((line) => line.textContent), ['T-shirt <size>']);
 

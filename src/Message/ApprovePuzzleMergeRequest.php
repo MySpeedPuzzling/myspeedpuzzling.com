@@ -66,6 +66,27 @@ readonly final class ApprovePuzzleMergeRequest implements SerializedByLocks
     ) {
     }
 
+    /**
+     * "Yes, the same" of the player who has just added the merged puzzle: no moderator looks at it, so the handler checks once
+     * more that nobody can lose anything (JustAddedPuzzle), and the older puzzle stays exactly as it is - its record is not
+     * looked at here.
+     */
+    public static function ofJustAddedPuzzle(string $mergeRequestId, string $playerId, string $olderPuzzleId): self
+    {
+        return new self(
+            mergeRequestId: $mergeRequestId,
+            reviewerId: $playerId,
+            survivorPuzzleId: $olderPuzzleId,
+            mergedName: '',
+            mergedEans: null,
+            mergedBrandCodes: null,
+            mergedPiecesCount: 0,
+            mergedManufacturerId: null,
+            selectedImagePuzzleId: null,
+            decisionSource: MergeDecisionSource::JustAdded,
+        );
+    }
+
     public function lockKey(): string
     {
         return PuzzleRecordVersion::lockKey($this->survivorPuzzleId);

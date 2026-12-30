@@ -153,6 +153,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** Details saying "barcode missing" from outside; asking only people who have the box, and once more after a saved
   result; both together.
 
+### "Yes, the same": two puzzles and Send (30 December, decided by Jan, the coordinator and the designer)
+
+- **What:** after a scanned barcode that another puzzle has, "Yes, the same" opens a short window: both puzzles beside each other, one sentence,
+  "Send". The player who has just added the puzzle sees no window: the two are one at once, and a message says so.
+- **The problem:** the long form "Report duplicate" opened there, with a picker, languages and tabs, though both puzzles were known already.
+- **Why this one:** Jan (merged at once only where nobody can lose anything, else a moderator); ours: the pictures side by side tell at once
+  whether it was the wrong box, the last check before a moderator spends time on it. "On this page" and "Has this barcode" are true also when
+  one stands under the other, and for somebody who listens. An × without Cancel: nothing is written there that could be lost. "It is one
+  puzzle now" also explains why the name and the picture changed; "Joined" alone sounds as if the player had joined something. No question
+  before joining: the card has just asked it.
+- **Turned down:** a tick for each difference (the moderator does that), names cut to two lines (the end often says which edition it is), the
+  colourful placeholder for a missing picture (beside a real one it looks like another puzzle).
+
 ### A puzzle with one to four times (`few`, 26 December, live)
 
 - **What:** only the times. No median, average, filters or chart until there are five.

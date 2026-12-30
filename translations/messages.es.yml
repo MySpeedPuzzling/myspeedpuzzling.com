@@ -4617,6 +4617,18 @@ badges:
     "change_request": "Solicitud de Cambio"
     "merge_request": "Solicitud de Fusión"
 "puzzle_report":
+  "same_puzzle":
+    "title": "El mismo puzzle dos veces"
+    "on_this_page": "En esta página"
+    "has_barcode": "Tiene este código de barras"
+    "moderator": "Un moderador los compara primero. Hasta entonces no cambia nada."
+    "send": "Enviar"
+    "no_picture": "Aún sin imagen"
+    "sent": "Enviado. Un moderador los comparará. ¡Gracias!"
+    "joined_result": "[0,1]Ahora es un solo puzzle, con tu resultado.|]1,Inf[Ahora es un solo puzzle, con tus resultados."
+    "joined_collection": "Ahora es un solo puzzle, en tu colección."
+    "joined": "Ahora es un solo puzzle. ¡Gracias!"
+    "failed": "No ha funcionado. Inténtalo de nuevo, por favor."
   "dropdown":
     "suggest_change": "Sugerir un cambio"
     "suggest_change_description": "¿Datos faltantes/incorrectos o duplicado?"

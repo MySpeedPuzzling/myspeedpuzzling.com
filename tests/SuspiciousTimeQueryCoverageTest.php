@@ -107,6 +107,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Query/GetTimesOnListedPuzzles.php' => self::OWN . ' PuzzleCardLines::sqlKindOfTime() tells which ones wait: they are only a line on the puzzle\'s card, never "My time".',
         'Query/GetPuzzleCardTimes.php' => self::OWN . ' PuzzleCardLines::sqlKindOfTime() tells which ones wait: they are said so and never lead before one that counts.',
         'Query/GetUserSolvedPuzzles.php' => self::OWN,
+        'Query/GetJoinedPuzzleOwnThings.php' => self::OWN,
         'Query/IsPuzzleInUse.php' => self::WRITE,
         'Query/SearchPuzzle.php' => self::OWN,
         'Repository/DataImportRowRepository.php' => 'The data import: whether the result a row of an import made - or was settled as "already yours" with - still exists, whatever its state; no figure.',

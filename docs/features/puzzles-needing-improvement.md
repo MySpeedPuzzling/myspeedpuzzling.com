@@ -177,19 +177,55 @@ The scanned barcode is on another puzzle: most often the database has the puzzle
 message alone left people there, so the line turns into a card (`puzzle-report/_same_puzzle_card.html.twig`; `?card=1` on
 `link_scanned_barcode`, the list above keeps its red message): that puzzle in the compact row, the question and two answers.
 
-- **"Yes, the same"** opens "Report duplicate" with that puzzle picked (`puzzle_suggest_change?tab=report&ean=…&other=…`); the
-  player still sends it. Closing the window leaves the card; the sent report takes it away, as something waits for review then.
-  Not "Yes, report it": it sounds like an accusation, and the words stay true if "yes" does something else one day.
+- **"Yes, the same"** opens a short window, "The same puzzle twice" (`SamePuzzleWindowController`, `_same_puzzle_window`): the two
+  puzzles beside each other (`puzzle/_two_puzzles`), "A moderator compares them first. Nothing changes until then." and "Send"
+  (`ReportSamePuzzleController`: a report of a duplicate that keeps the barcode, `puzzle_merge_request.scanned_ean`). Nothing to choose
+  or fill in: both are known. It stands in the card as a `<template>` and opens with the tap. Closing it leaves the card; the sent report
+  takes it away. On a page of its own, and when the barcode is not on that puzzle any more, it is "Report duplicate".
+- **Of the player who has just added the puzzle, "Yes, the same" joins the two at once** - next section.
+- Not "Yes, report it": it sounds like an accusation, and the words are true for both.
 - **"No, a different one"** stores nothing: the card goes, the sentence stays with "Scan again" (a phone or a tablet; a
   computer has no scanner here, and "Add it" would read as this barcode).
 - Every answer goes through `same_puzzle_controller.js`. Once the scanner's window has really gone (`modal-open` off the body:
   while it fades out it has no `.show` any more), the card comes into sight whole, above the apps' tab bar, and takes the focus.
 - An answer that comes while that window still slides in closes it once it stands: Bootstrap ignores `hide()` before
   (`improvement_scan_controller.js` `close()`, for every way it closes; `tests/same-puzzle-harness.mjs`).
-- **Several puzzles** have the barcode: each row (six at most) is an answer and opens the report with it, "No, none of these" under
+- **Several puzzles** have the barcode: each row (six at most) is an answer and opens the window with it, "No, none of these" under
   them.
 - **Only what everybody may see** (`OtherPuzzlesWithBarcode`): a puzzle that is hidden, or whose picture is, gets no card and is not
   picked in the window - the answer stays the short message (`SecretPuzzleRoutesTest`).
+
+### Joined at once: a puzzle added a moment ago
+
+Somebody does not find their puzzle by name, adds it, scans the box afterwards, and the puzzle was here all the time. Jan,
+2026-12-30: *"Merged right away only when the same person has just added the new one and nobody else has used it, so nobody can lose
+anything. In every other case a moderator decides."*
+
+**All of it must be true** (`JustAddedPuzzle`, read for the card's answer and once more by the merge, when everything is locked):
+
+- They added it themselves at most **48 hours** ago (`JUST_ADDED`). It has no barcode of its own.
+- The barcode is on **exactly one** other puzzle, hidden ones counted. That one is older, approved, and in no box with several puzzles.
+- Same brand, same pieces, and the new one has no picture, brand code or artist that the older one lacks. Nothing of the two is hidden.
+- Everything on the new one is **their own**: results alone or with people without an account, results not shown yet, collections only they add to,
+  wishlist, previously owned, stopwatch.
+- They have no result on the older one, nor both in one collection or on the wishlist: a merge would drop one of two, or leave two first
+  tries.
+
+**It is a list of what is allowed.** Every column of the database that names a puzzle is in `JustAddedPuzzle::ATTACHED` with the rows that
+call for a moderator; `JustAddedPuzzleCoverageTest` fails for a new one. When in doubt: `ANYTHING`.
+
+**What happens** (`SamePuzzleAnswer::join()`): a report is stored first, then the merge every moderator uses
+(`ApprovePuzzleMergeRequest::ofJustAddedPuzzle()`, source `just_added`). A refused merge leaves the report for a moderator.
+
+- **The older puzzle stays exactly as it is**, its name too. Another name on the new one is suggested to the moderators as one of its other names.
+- The page comes again with the older puzzle: a result's page itself (`return`), else the puzzle's. It takes the place of the old one, so Back
+  never leads to a puzzle that is gone; its old addresses lead to the older one. "It is one puzzle now, with your result."
+- Two taps, two windows, a moderator who was faster: one merge, the same good answer.
+- **Somebody has used it between the scan and the tap:** nothing is stored, the card comes back and opens the short window.
+- No bell, no line in the feed, no e-mail. No karma and nothing for the Librarian badge: a mistake taken back is no work for others.
+- The puzzle's history says who joined them. An admin can take it back like every merge of two (`puzzle-approvals.md` "Reverting a
+  merge"); after that "Yes, the same" is a moderator's to answer.
+- `scanned_ean` is for the moderators and our numbers only: no API and no page of a player shows it.
 
 ### After a saved result
 

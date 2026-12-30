@@ -16,6 +16,8 @@ paths:
   - "templates/puzzle/_barcode_ask.html.twig"
   - "templates/puzzle-report/_same_puzzle_card.html.twig"
   - "assets/controllers/same_puzzle_controller.js"
+  - "src/Query/JustAddedPuzzle.php"
+  - "src/Services/SamePuzzle/**"
   - "templates/puzzle/_card*.html.twig"
   - "templates/puzzle/card.html.twig"
   - "assets/styles/_puzzle-card.scss"
@@ -64,7 +66,9 @@ Design of record: `docs/features/puzzle-page.md` - read it first, update both.
   Their switch is there only where a pair or a team has a result (`hasSwitch()`), and only-pairs puzzles open on Pair (first render only).
 - **One line says what the puzzle misses** (`_improvement_hint`; `puzzles-needing-improvement.md` "Puzzle page hint"): one thing at a
   time, signed-in only, nothing while a suggestion waits; a scan is written at once, a typed number is a suggestion; a barcode another puzzle has asks
-  "Is it the same puzzle?" (`_same_puzzle_card`, never a hidden puzzle). "Pending proposal": players in the Details, moderators in the head.
+  "Is it the same puzzle?" (`_same_puzzle_card`, never a hidden puzzle). "Yes" = a short window to a moderator (`_same_puzzle_window`), or, for a puzzle
+  the player added at most 48 h ago with only their own things on it, both joined at once: `JustAddedPuzzle`, a list of what is allowed. **A new column that
+  names a puzzle goes into its `ATTACHED`** (`JustAddedPuzzleCoverageTest`), `ANYTHING` when in doubt. "Pending proposal": players in the Details, moderators in the head.
 - **One to four times: only the list** (`hasFewTimes()`, `hasNumbers()` for what a filter leaves); a test that needs a chart, numbers or filters seeds a fifth.
 - **"Used at" in the Details**: `GetPuzzleSummary`'s lines, then the names of tags with no public event (`tag.competition is
   null`). Never "every tag without a line": an event that keeps the puzzle secret has none on purpose.

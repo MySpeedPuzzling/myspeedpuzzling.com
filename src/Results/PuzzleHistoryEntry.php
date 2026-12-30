@@ -18,6 +18,7 @@ readonly final class PuzzleHistoryEntry
      *                                           it was rejected, or when the approval did not record what it changed
      * @param null|list<string> $appliedFields Older approvals recorded only which proposed fields were applied
      * @param list<PuzzleHistoryPuzzle> $puzzles The other puzzles of a merge
+     * @param bool $joinedByAdder The player who had just added the merged puzzle joined the two, no moderator (MergeDecisionSource::JustAdded)
      * @param array<string, int> $movedRecords What a merge moved onto this puzzle - label => count
      */
     public function __construct(
@@ -53,6 +54,7 @@ readonly final class PuzzleHistoryEntry
         public null|string $previousBoxImage = null,
         // Who had added that one - null when nobody is known (an account deleted by then, a line older than this)
         public null|string $previousBoxAddedById = null,
+        public bool $joinedByAdder = false,
     ) {
     }
 

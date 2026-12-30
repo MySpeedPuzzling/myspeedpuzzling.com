@@ -115,6 +115,23 @@ final class KarmaDerivationTest extends KernelTestCase
         $this->mergeRequest($puzzle, $reporter, 'outdated');
 
         self::assertSame(1, $this->karmaOf($reporter));
+
+        // "Yes, the same" of the player who had just added the copy (JustAddedPuzzle): their own mistake, taken back
+        $joined = $this->mergeRequest($puzzle, $reporter, 'approved', $reporter);
+        $this->entityManager->persist(new PuzzleMergeAudit(
+            id: Uuid::uuid7(),
+            mergeRequestId: $joined->id,
+            survivorPuzzleId: $puzzle->id,
+            performedAt: new DateTimeImmutable('2026-09-20 10:00'),
+            performedBy: $reporter,
+            decisionSource: MergeDecisionSource::JustAdded,
+            snapshotBefore: [],
+            snapshotAfter: [],
+        ));
+        $this->decision($reporter, PuzzleModerationAction::MergeRequestApproved, mergeRequest: $joined, source: MergeDecisionSource::JustAdded);
+        $this->entityManager->flush();
+
+        self::assertSame(1, $this->karmaOf($reporter));
     }
 
     public function testANewPuzzleCountsOnlyWithAnEanAndOnceApproved(): void

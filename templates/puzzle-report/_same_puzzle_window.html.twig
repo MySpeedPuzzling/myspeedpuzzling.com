@@ -1,0 +1,47 @@
+{#
+    "The same puzzle twice": the two puzzles and "Send" (SamePuzzleWindowController). The card knows both, so the window stands
+    in its page as a <template> and opens with the tap; `waiting` is that one, its boxes are the same as the real one's
+    (docs/design-system/windows.md "A window that stands still").
+
+    Inputs: puzzle (PuzzleOverview, the page's), other (PuzzleOverview, has the barcode), code (as scanned), waiting (bool),
+    problem (null|string: why it was not sent)
+#}
+{% set waiting = waiting|default(false) %}
+{% set inside %}
+    <div class="modal-header">
+        <h5 class="modal-title">{{ 'puzzle_report.same_puzzle.title'|trans }}</h5>
+        <button type="button" class="btn-close" {{ waiting ? 'data-action="dynamic-modal#dismiss"' : 'data-bs-dismiss="modal"' }} aria-label="{{ 'forms.close'|trans }}"></button>
+    </div>
+    <div class="modal-body">
+        {% if problem|default(null) is not null %}
+            <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: problem}, with_context = false) }}</div>
+        {% endif %}
+        {{ include('puzzle/_two_puzzles.html.twig', {puzzles: [
+            {which: 'puzzle_report.same_puzzle.on_this_page'|trans, name: puzzle.puzzleName, pieces: puzzle.piecesCount, brand: puzzle.manufacturerName, image: puzzle.puzzleImage},
+            {which: 'puzzle_report.same_puzzle.has_barcode'|trans, name: other.puzzleName, pieces: other.piecesCount, brand: other.manufacturerName, image: other.puzzleImage},
+        ]}, with_context = false) }}
+        <p class="mb-0">{{ 'puzzle_report.same_puzzle.moderator'|trans }}</p>
+    </div>
+    <div class="modal-footer">
+        {% if waiting %}
+            <div class="form-end">
+                <span class="btn btn-primary form-end-main" aria-hidden="true" data-window-soon>{{ 'puzzle_report.same_puzzle.send'|trans }}</span>
+                <button type="button" class="btn btn-primary form-end-main" data-action="dynamic-modal#retry" data-window-slow hidden>{{ 'loading_place.again'|trans }}</button>
+            </div>
+        {% else %}
+            {{ include('form/_end.html.twig', {main: 'puzzle_report.same_puzzle.send'|trans}, with_context = false) }}
+        {% endif %}
+    </div>
+{% endset %}
+<div data-modal-size="" data-modal-scrollable>
+    {% if waiting %}
+        {{ inside }}
+    {% else %}
+        <form method="post" action="{{ path('same_puzzle_report', {puzzleId: puzzle.puzzleId}) }}" data-turbo-frame="modal-frame">
+            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PuzzleReport\\ReportSamePuzzleController::CSRF_TOKEN_ID')) }}">
+            <input type="hidden" name="ean" value="{{ code }}">
+            <input type="hidden" name="other" value="{{ other.puzzleId }}">
+            {{ inside }}
+        </form>
+    {% endif %}
+</div>

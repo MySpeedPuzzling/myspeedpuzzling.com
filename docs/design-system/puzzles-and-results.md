@@ -62,6 +62,15 @@ solo time at that piece count) get the big picture in its own light ([glow](card
   else that is tapped, and only for these names and the quiet "Team page" right under them: not for buttons, switches, choices or
   rows that are tapped as a whole.
 
+## Two puzzles to compare
+
+`puzzle/_two_puzzles.html.twig`, in "The same puzzle twice" after a scanned barcode: which one it is ("On this page", "Has this barcode"), the whole
+picture, the whole name, "500 pieces · Brand". Pictures (144 to 200 px high), names and facts stand at the same height, so a difference is easy to see.
+
+- Two columns while each has room for 8 rem of text, else one under the other: the words over the pictures stay true.
+- No picture, or one still kept secret: our puzzle icon and "No picture yet", never the colourful placeholder.
+- Nothing is cut or turned: a long name wraps, a picture on its side is shown as it is.
+
 ## The player card
 
 "The Player Card Rule". What a tap on a player shows: what you share ("23 puzzles you've both solved") and shortcuts, never best times side by

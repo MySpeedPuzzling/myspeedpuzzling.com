@@ -4696,6 +4696,18 @@ recap_progress:
     "change_request": "Žádost o změnu"
     "merge_request": "Žádost o sloučení"
 "puzzle_report":
+  "same_puzzle":
+    "title": "Stejné puzzle dvakrát"
+    "on_this_page": "Na této stránce"
+    "has_barcode": "Má tento čárový kód"
+    "moderator": "Moderátor je nejdřív porovná. Do té doby se nic nezmění."
+    "send": "Odeslat"
+    "no_picture": "Zatím bez obrázku"
+    "sent": "Odesláno. Moderátor je porovná. Děkujeme!"
+    "joined_result": "[0,1]Teď je to jedno puzzle, i s tvým výsledkem.|]1,Inf[Teď je to jedno puzzle, i s tvými výsledky."
+    "joined_collection": "Teď je to jedno puzzle a máš ho ve sbírce."
+    "joined": "Teď je to jedno puzzle. Děkujeme!"
+    "failed": "Nepovedlo se to. Zkus to prosím znovu."
   "dropdown":
     "suggest_change": "Navrhnout změnu"
     "suggest_change_description": "Chybějící/nesprávné údaje nebo duplikát?"

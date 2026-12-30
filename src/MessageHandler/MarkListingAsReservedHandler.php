@@ -12,12 +12,14 @@ use SpeedPuzzling\Web\Message\MarkListingAsReserved;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Services\ListingReservation;
+use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
 readonly final class MarkListingAsReservedHandler
 {
     public function __construct(
+        private SellerOffersLock $sellerOffersLock,
         private SellSwapListItemRepository $sellSwapListItemRepository,
         private PlayerRepository $playerRepository,
         private ListingReservation $listingReservation,
@@ -29,7 +31,9 @@ readonly final class MarkListingAsReservedHandler
      */
     public function __invoke(MarkListingAsReserved $message): void
     {
-        $item = $this->sellSwapListItemRepository->get($message->sellSwapListItemId);
+        $this->sellerOffersLock->lock([$message->playerId]);
+
+        $item = $this->sellSwapListItemRepository->getAsStoredNow($message->sellSwapListItemId);
 
         if ($item->player->id->toString() !== $message->playerId) {
             throw new SellSwapListItemNotFound();

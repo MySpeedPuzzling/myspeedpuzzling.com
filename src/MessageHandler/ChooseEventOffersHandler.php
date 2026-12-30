@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemEventRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
+use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -30,6 +31,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 readonly final class ChooseEventOffersHandler
 {
     public function __construct(
+        private SellerOffersLock $sellerOffersLock,
         private PlayerRepository $playerRepository,
         private CompetitionRepository $competitionRepository,
         private SellSwapListItemRepository $sellSwapListItemRepository,
@@ -49,6 +51,8 @@ readonly final class ChooseEventOffersHandler
      */
     public function __invoke(ChooseEventOffers $message): void
     {
+        $this->sellerOffersLock->lock([$message->playerId]);
+
         $player = $this->playerRepository->get($message->playerId);
 
         if ($player->marketplaceBanned) {

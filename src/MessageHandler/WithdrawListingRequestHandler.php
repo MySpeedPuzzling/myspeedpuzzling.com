@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\RequestAnsweredMeanwhile;
 use SpeedPuzzling\Web\Message\RemoveListingReservation;
 use SpeedPuzzling\Web\Message\WithdrawListingRequest;
 use SpeedPuzzling\Web\Repository\ListingRequestRepository;
+use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use SpeedPuzzling\Web\Value\ListingRequestItemStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -25,6 +26,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 readonly final class WithdrawListingRequestHandler
 {
     public function __construct(
+        private SellerOffersLock $sellerOffersLock,
         private ListingRequestRepository $listingRequestRepository,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
@@ -44,6 +46,9 @@ readonly final class WithdrawListingRequestHandler
         if ($request->buyer->id->toString() !== strtolower($message->buyerId)) {
             throw new ListingRequestNotFound();
         }
+
+        // The seller's offers become free again: read who they are reserved for once nobody else writes them
+        $this->sellerOffersLock->lock([$request->seller->id->toString()]);
 
         $now = $this->clock->now();
         $items = array_filter(

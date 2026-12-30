@@ -165,7 +165,7 @@ function takesFocus(field) {
     return document.activeElement === field;
 }
 
-function scrollBelowHeader(element, room, block = 'start') {
+export function scrollBelowHeader(element, room, block = 'start') {
     const before = element.style.scrollMarginTop;
     const root = document.documentElement;
     const glide = root.style.scrollBehavior;

@@ -777,6 +777,23 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** a field at every event (most need none); one free question of the organiser's own (nobody could then say who sees the answer
   and when it goes).
 
+### "Who can see this puzzle?" on the add form (`pnewc`, 30 December)
+
+- **What:** under the name of a new puzzle in "Puzzle to Collection" one small line: the question, "Everybody" chosen, "Only me" beside it.
+- **The problem:** "Add as a new puzzle" to one's own collection looked private, and the puzzle with its picture was public at once.
+- **Why this one:** Jan's pick (a), then made quieter by Jan: "Only me" is rare, so nobody else pays for it with a tap or a longer form.
+- **All fields are there right away and none moves** (Jan): the answer turns two stars into "optional" and
+  changes words in their places.
+- **What guards a private picture is that line**, where the picture is picked: "Everybody will see this photo."
+- **"Only me" never turns public by itself** (ours): with a result it is refused, not saved for everybody.
+- **The refusal is said once,** in the notice with its two ways out, and the page opens there. In a red box on top too, the buttons stood
+  700 px below what the player read first.
+- **The photo is called "Picture" with "Only me",** as in "Only a puzzle": with "optional" after it the long name took one more line in German,
+  and everything below moved.
+- **A pale field says why:** under Artist stands "Only for puzzles in the puzzle database."
+- **Turned down:** nothing chosen, with a star (a tap more for everybody), two big boxes with explanations (louder than the fields), the photo only
+  after the answer (the form would grow under the finger), a second line in Speed and Relax (the one under the photo says it).
+
 ### A puzzle on its own (`ponly`, 29 December)
 
 - **What:** a ⋯ beside "Add..." lists the other ways of adding: only a puzzle, stopwatch, scan several, many results from a spreadsheet, an

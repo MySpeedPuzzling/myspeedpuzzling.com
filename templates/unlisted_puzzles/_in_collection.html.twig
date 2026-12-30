@@ -33,6 +33,10 @@
 <section class="card card-body px-3 pt-3 pb-2 mb-3 d-print-none" data-testid="collection-unlisted" data-total="{{ unlisted.total }}">
     {{ include('_part_head.html.twig', {title: 'unlisted_puzzles.in_collection.title'|trans({'%number%': unlisted.total|plain_number})}, with_context = false) }}
     {{ include('_status_line.html.twig', {icon: 'hidden', text: 'unlisted_puzzles.in_collection.only_you'|trans, testid: 'collection-unlisted-only-you'}, with_context = false) }}
+    {# The add form sent again with another name (Services\AddFormWhoSees): the first one, mostly with the typing mistake #}
+    {% for still in app.flashes(constant('SpeedPuzzling\\Web\\Services\\AddFormWhoSees::STILL_THERE_FLASH')) %}
+        <div class="my-2" role="status">{{ include('_notice.html.twig', {inside: true, text: 'add_form_who.still_there'|trans({'%puzzle%': still.name}), link: {url: path('unlisted_puzzle', {unlistedPuzzleId: still.id}), label: 'add_form_who.open_it'|trans}, testid: 'collection-unlisted-still-there'}, with_context = false) }}</div>
+    {% endfor %}
     <ul class="list-unstyled mb-0" data-testid="collection-unlisted-first">
         {% for puzzle in unlisted.puzzles|slice(0, first) %}{{ _self.row(puzzle, not loop.first) }}{% endfor %}
     </ul>

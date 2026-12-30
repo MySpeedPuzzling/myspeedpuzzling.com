@@ -215,6 +215,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(BOXES_IN_ADD_FORM)', '1');
     $parameters->set('boxesInAddForm', '%env(bool:BOXES_IN_ADD_FORM)%');
 
+    // "Who can see this puzzle?" of a new puzzle in the add form (docs/features/data-import/unlisted-puzzles.md "On the add
+    // form") - 0 = not asked, every new puzzle is for everybody as before
+    $parameters->set('env(ONLY_ME_IN_ADD_FORM)', '1');
+    $parameters->set('onlyMeInAddForm', '%env(bool:ONLY_ME_IN_ADD_FORM)%');
+
     // Kill switch of "Back to the add form finds what was typed" (assets/form_set_aside.js,
     // .claude/rules/features/add-form.md): 0 = Back shows a fresh form, as before
     $parameters->set('env(ADD_FORM_KEEPS_TYPED)', '1');

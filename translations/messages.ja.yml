@@ -16982,6 +16982,24 @@ import_guide:
         title: "知っておきたいこと"
 
 # Puzzles of a spreadsheet that are not in the catalogue (docs/features/data-import/unlisted-puzzles.md)
+add_form_who:
+    question: "このパズルを誰が見られますか？"
+    everybody_help: "パズルデータベースに登録されます。"
+    only_me_help: "ほかの人には表示されません。共有しているコレクションでも同じです。"
+    ean_help: "後でパズルデータベースからこのパズルを見つけるのに役立ちます。"
+    artists_help: "パズルデータベースにあるパズルだけの項目です。"
+    photo_help: "写真があるとパズルを見分けやすくなります。"
+    saved: "「%puzzle%」を「%collection%」に入れました。そこではあなただけに表示されます。"
+    moved: "「%puzzle%」は「%from%」にありました。今は「%collection%」にあり、あなただけに表示されます。"
+    still_there: "「%puzzle%」もまだこのコレクションにあります。"
+    open_it: "開く"
+    no_result: "あなただけに表示されるパズルには、まだ結果を付けられません。"
+    show_it: "全員に表示する"
+    back: "「%mode%」に戻る"
+    error:
+        switched_off: "今はパズルを自分だけのものとして保存できません。もう一度保存すると、全員に表示されます。"
+        public_already: "このパズルはすでにパズルデータベースにあるため、全員が見られます。"
+
 only_a_puzzle:
     title: "パズルだけ"
     intro: "タイムもコレクションもなし。まず、登録済みかどうか調べましょう。"

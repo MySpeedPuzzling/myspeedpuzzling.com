@@ -17236,6 +17236,24 @@ import_guide:
         title: "Good to know"
 
 # Puzzles of a spreadsheet that are not in the catalogue (docs/features/data-import/unlisted-puzzles.md)
+add_form_who:
+    question: "Who can see this puzzle?"
+    everybody_help: "It goes into the puzzle database."
+    only_me_help: "Nobody else sees it, also not in a collection you share."
+    ean_help: "With it we can find the puzzle in the puzzle database later."
+    artists_help: "Only for puzzles in the puzzle database."
+    photo_help: "A picture helps you to recognise the puzzle."
+    saved: "“%puzzle%” is in “%collection%”. Only you see it there."
+    moved: "“%puzzle%” was in “%from%”. Now it is in “%collection%”, and only you see it."
+    still_there: "“%puzzle%” is still in this collection too."
+    open_it: "Open it"
+    no_result: "A puzzle only you can see cannot have a result yet."
+    show_it: "Show it to everybody"
+    back: "Back to “%mode%”"
+    error:
+        switched_off: "Keeping a puzzle just for yourself does not work right now. If you save again, everybody will see it."
+        public_already: "This puzzle is in the puzzle database already, so everybody can see it."
+
 only_a_puzzle:
     title: "Only a puzzle"
     intro: "No time, no collection. First let's see if we have it."

@@ -27,6 +27,7 @@ final class CollectionOrderIsSaidOnceTest extends TestCase
         'Controller/Collections/RemoveSelectedPuzzlesController.php' => 'checks that a collection is the player\'s own',
         'Controller/Collections/SetFieldOnSelectedPuzzlesController.php' => 'checks that a collection is the player\'s own',
         'Controller/SellSwap/MarkAsSoldSwappedController.php' => 'offers the lists of sold puzzles - the main one is none',
+        'Services/AddFormWhoSees.php' => 'names one collection by its id',
     ];
 
     public function testWhoeverListsTheCollectionsPlacesTheMainOne(): void

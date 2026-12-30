@@ -598,6 +598,17 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   a deploy) and the form is what it was before. Multiscan, the box page and the moderators' pages do not ask it.
 - **Remove when:** it has been live a few weeks without trouble.
 
+## "Who can see this puzzle?" in the add form (`ONLY_ME_IN_ADD_FORM`)
+
+- **Feature:** a new puzzle in "Puzzle to Collection" can be kept for the player alone
+  (`docs/features/data-import/unlisted-puzzles.md` "On the add form").
+- **Flag:** env var `ONLY_ME_IN_ADD_FORM` → parameter `onlyMeInAddForm` (`config/services.php`, default `1` as an `env(...)`
+  parameter), read by `AddFormWhoSees`.
+- **Default:** **ON** everywhere - a **kill switch**, because this form must never break: set `ONLY_ME_IN_ADD_FORM=0` (Infisical,
+  then a deploy) and the form is what it was before. A page opened before that still asks for "Only me": it is refused once
+  and says so, never saved for everybody instead. Private puzzles that are there already stay in their collections.
+- **Remove when:** it has been live a few weeks without trouble.
+
 ## Back keeps what was typed into the add form (`ADD_FORM_KEEPS_TYPED`)
 
 - **Feature:** a filled add form that was left for another page is there again on Back (`assets/form_set_aside.js`,

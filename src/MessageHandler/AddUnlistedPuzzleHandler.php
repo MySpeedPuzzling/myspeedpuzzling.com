@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Value\DataImport\ImportPuzzleKey;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedCollectionPlace;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedOwnershipKind;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedPuzzleAdded;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedPuzzleStillThere;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -72,16 +73,15 @@ readonly final class AddUnlistedPuzzleHandler
         $this->lock->lockUntilCommit($message->playerId);
         $player = $this->playerRepository->get($message->playerId);
 
-        // The form sent again after it went through: the same answer
-        if ($this->unlistedRepository->find($message->unlistedPuzzleId->toString()) !== null) {
-            $sentBefore = $this->unlistedRepository->getOwnedBy($message->unlistedPuzzleId->toString(), $message->playerId);
-
-            return new UnlistedPuzzleAdded($sentBefore->id->toString(), alreadyThere: false);
-        }
+        // The form sent again after it went through (Back, a lost answer)
+        $sentBefore = $this->unlistedRepository->find($message->unlistedPuzzleId->toString()) === null
+            ? null
+            : $this->unlistedRepository->getOwnedBy($message->unlistedPuzzleId->toString(), $message->playerId);
 
         $known = $this->unlistedRepository->ofPlayerByKey($player, $puzzleKey);
         $unlistedPuzzle = $known ?? new UnlistedPuzzle(
-            id: $message->unlistedPuzzleId,
+            // Sent again with another puzzle in it: that one is new, and neither of them is lost
+            id: $sentBefore === null ? $message->unlistedPuzzleId : Uuid::uuid7(),
             player: $player,
             puzzleKey: $puzzleKey,
             name: $name,
@@ -95,17 +95,34 @@ readonly final class AddUnlistedPuzzleHandler
 
         $unlistedPuzzle->learnedFromRow(null, null, $message->eans, $message->brandCodes, null);
 
-        // Before the picture is stored: a refused collection leaves no file behind
-        $movedFrom = $message->place === null ? null : $this->putInto($message->place, $unlistedPuzzle, $player);
+        $matchedBefore = $known?->pairedPuzzleId !== null;
 
-        if ($message->picture !== null && $unlistedPuzzle->picturePath === null) {
+        // Before the picture is stored: a refused collection leaves no file behind
+        $movedFrom = $message->place === null || $matchedBefore ? null : $this->putInto($message->place, $unlistedPuzzle, $player);
+
+        if ($message->picture !== null && $matchedBefore === false && $unlistedPuzzle->picturePath === null) {
             $stored = $this->photoStorage->store($player->id->toString(), $message->picture, $message->browserMetadata);
             $unlistedPuzzle->picturedAs($stored->path, $stored->thumbnailPath);
         }
 
         $this->unlistedRepository->save($unlistedPuzzle);
 
-        return new UnlistedPuzzleAdded($unlistedPuzzle->id->toString(), alreadyThere: $known !== null, movedFrom: $movedFrom);
+        return new UnlistedPuzzleAdded(
+            $unlistedPuzzle->id->toString(),
+            alreadyThere: $known !== null && $known !== $sentBefore,
+            movedFrom: $movedFrom,
+            matchedBefore: $matchedBefore,
+            stillThere: $message->place === null || $matchedBefore || $sentBefore === $unlistedPuzzle ? null : $this->stillThere($sentBefore, $message->place),
+        );
+    }
+
+    private function stillThere(null|UnlistedPuzzle $sentBefore, UnlistedCollectionPlace $place): null|UnlistedPuzzleStillThere
+    {
+        $mark = $sentBefore === null ? null : $this->unlistedRepository->ownershipOf($sentBefore, UnlistedOwnershipKind::InCollection);
+
+        return $sentBefore !== null && $mark?->isUnlisted() === true && $mark->collection?->id->toString() === $place->collectionId
+            ? new UnlistedPuzzleStillThere($sentBefore->id->toString(), $sentBefore->name)
+            : null;
     }
 
     /**

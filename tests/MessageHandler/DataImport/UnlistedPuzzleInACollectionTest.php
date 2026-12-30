@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler\DataImport;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\DataImport;
@@ -17,6 +18,7 @@ use SpeedPuzzling\Web\Entity\WishListItem;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Message\AddUnlistedPuzzle;
 use SpeedPuzzling\Web\Message\DeleteCollection;
+use SpeedPuzzling\Web\Message\SuggestUnlistedPuzzlePairings;
 use SpeedPuzzling\Web\Query\GetImportPhotos;
 use SpeedPuzzling\Web\Query\GetUnlistedPuzzles;
 use SpeedPuzzling\Web\Repository\DataImportRowRepository;
@@ -27,6 +29,7 @@ use SpeedPuzzling\Web\Value\DataImportUndoScope;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedCollectionPlace;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedKeptReason;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedPuzzleAdded;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedPuzzleStillThere;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -73,6 +76,98 @@ final class UnlistedPuzzleInACollectionTest extends KernelTestCase
         self::assertSame($before, $this->publicCounts());
         // Asked for with somebody else's id: nothing
         self::assertSame([], $this->namesIn($this->seedPairingPlayer('in-collection-other'), $shelf));
+    }
+
+    /**
+     * Back after saving, then another collection or another puzzle in the same form: what the player is told is what is there
+     */
+    public function testTheFormSentAgainPutsThePuzzleWhereItSaysNow(): void
+    {
+        $player = $this->seedPairingPlayer('sent-again');
+        $shelf = $this->collection($player, 'Zq Second Thought');
+        $formId = Uuid::uuid7();
+        $id = $this->put($player, 'Zq Sent Again', new UnlistedCollectionPlace(null), formId: $formId);
+        self::assertSame($formId->toString(), $id);
+
+        $this->put($player, 'Zq Sent Again', new UnlistedCollectionPlace(null), formId: $formId);
+        self::assertEquals(new UnlistedPuzzleAdded($id, alreadyThere: false), $this->added);
+
+        $this->put($player, 'Zq Sent Again', new UnlistedCollectionPlace($shelf), formId: $formId);
+        self::assertEquals(new UnlistedPuzzleAdded($id, alreadyThere: false, movedFrom: new UnlistedCollectionPlace(null)), $this->added);
+        self::assertSame(['Zq Sent Again'], $this->namesIn($player, $shelf));
+
+        // Another name is another puzzle, nothing is overwritten - and the first one is named: it may be the typing mistake
+        self::assertNotSame($id, $this->put($player, 'Zq Another One', new UnlistedCollectionPlace($shelf), formId: $formId));
+        self::assertEquals(new UnlistedPuzzleStillThere($id, 'Zq Sent Again'), $this->added?->stillThere);
+        self::assertEqualsCanonicalizing(['Zq Sent Again', 'Zq Another One'], $this->namesIn($player, $shelf));
+
+        // Not beside it: nothing to say
+        $this->put($player, 'Zq Elsewhere', new UnlistedCollectionPlace(null), formId: $formId);
+        self::assertNull($this->added?->stillThere);
+    }
+
+    public function testOneThatIsMatchedAlreadyIsPutNowhere(): void
+    {
+        $player = $this->seedPairingPlayer('matched-before');
+        $catalogueId = $this->seedCataloguePuzzle('Zq Matched Before', 500, $this->seedBrand('Zqbefore'));
+        $id = $this->put($player, 'Zq Matched Before', null);
+        $this->pairUnlisted($player, $id, $catalogueId);
+
+        $this->put($player, 'Zq Matched Before', new UnlistedCollectionPlace(null));
+        self::assertEquals(new UnlistedPuzzleAdded($id, alreadyThere: true, matchedBefore: true), $this->added);
+        self::assertSame([], $this->marks($id));
+        self::assertSame([], $this->items($player));
+    }
+
+    /**
+     * "I own it" of a file, matched before the player types the same puzzle into the add form: a new mark would stand in the
+     * collection's box as "unlisted" for ever, as no matching comes any more to make an item of it
+     */
+    public function testAMatchedOneOfAFileGetsNoSecondMarkUntilThePlayerTakesTheMatchingBack(): void
+    {
+        $player = $this->seedPairingPlayer('matched-file');
+        [$import, $sheet] = $this->importOf($player);
+        $rowId = $this->ownedRow($import, $sheet, 'Zq File Fjord', 500, 'Zqfjord');
+        $this->pair($import);
+        $this->keepUnlisted($import, $player, 'Zq File Fjord');
+        $this->addAndWork($import, $player);
+        $id = $this->database->fetchOne('SELECT id FROM unlisted_puzzle WHERE player_id = :id', ['id' => $player->id->toString()]);
+        self::assertIsString($id);
+        $pairingId = (string) $this->pairUnlisted($player, $id, $this->seedCataloguePuzzle('Zq File Fjord', 500, $this->seedBrand('Zqfjord')))->pairingId;
+        $shelf = $this->collection($player, 'Zq File Shelf');
+
+        foreach ([$shelf, null] as $collectionId) {
+            self::assertSame($id, $this->put($player, 'Zq File Fjord', new UnlistedCollectionPlace($collectionId), brand: 'Zqfjord'));
+            self::assertEquals(new UnlistedPuzzleAdded($id, alreadyThere: true, matchedBefore: true), $this->added);
+            self::assertSame([['owned', $rowId, null]], $this->marksWithTheirRows($id));
+            self::assertSame([], $this->namesIn($player, $collectionId));
+        }
+
+        self::assertSame([[null, null]], $this->items($player));
+
+        // Taken back: it lies nowhere it was not put, and now it can be put there
+        $this->undoPairing($player, $pairingId);
+        self::assertSame([['owned', $rowId, null]], $this->marksWithTheirRows($id));
+        self::assertSame([], $this->items($player));
+        self::assertSame([], $this->namesIn($player, $shelf));
+
+        $this->put($player, 'Zq File Fjord', new UnlistedCollectionPlace($shelf), brand: 'Zqfjord');
+        self::assertFalse($this->added?->matchedBefore);
+        self::assertSame(['Zq File Fjord'], $this->namesIn($player, $shelf));
+    }
+
+    /**
+     * What the add form promises under the field ("With it we can find the puzzle in the puzzle database later.")
+     */
+    public function testItsBarcodeFindsItInTheDatabaseLaterUnderAnyName(): void
+    {
+        $player = $this->seedPairingPlayer('barcode-later');
+        $id = $this->put($player, 'Zq Boats of Grandmother', new UnlistedCollectionPlace(null), ['4005556000019']);
+        $catalogue = $this->seedCataloguePuzzle('Zq Regatta at Noon', 500, eans: ['4005556000019']);
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new SuggestUnlistedPuzzlePairings());
+
+        self::assertSame([$catalogue, null], $this->database->fetchNumeric('SELECT suggested_puzzle_id, paired_puzzle_id FROM unlisted_puzzle WHERE id = :id', ['id' => $id]));
     }
 
     public function testACollectionOfSomebodyElseOrOfAnOrganizationIsRefusedAndNothingIsWritten(): void
@@ -277,10 +372,10 @@ final class UnlistedPuzzleInACollectionTest extends KernelTestCase
      * @param list<string> $eans
      * @param list<string> $brandCodes
      */
-    private function put(Player $player, string $name, null|UnlistedCollectionPlace $place, array $eans = [], array $brandCodes = [], null|string $brand = null): string
+    private function put(Player $player, string $name, null|UnlistedCollectionPlace $place, array $eans = [], array $brandCodes = [], null|string $brand = null, null|UuidInterface $formId = null): string
     {
         $added = self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddUnlistedPuzzle(
-            Uuid::uuid7(),
+            $formId ?? Uuid::uuid7(),
             $player->id->toString(),
             $name,
             500,

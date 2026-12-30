@@ -168,8 +168,8 @@ Jan's pick 2026-12-29 (lab `ponly` a): a puzzle without a time and without a col
 
 ### In a collection
 
-A puzzle only its player sees can be put into one of their own collections by hand (`AddUnlistedPuzzle::$place`; the form that
-asks for it is "Add as a new puzzle" of "Puzzle to Collection", a step of its own). It is **a mark, never a `collection_item`**:
+A puzzle only its player sees can be put into one of their own collections by hand (`AddUnlistedPuzzle::$place`, asked for by the
+add form, below). It is **a mark, never a `collection_item`**:
 `unlisted_ownership` of the kind `in_collection`, `collection_id` (null = the main collection), no `import_row_id`.
 
 - **One private puzzle is in one collection.** Saved again for another one it moves; `UnlistedPuzzleAdded::$movedFrom` names the
@@ -186,6 +186,32 @@ asks for it is "Add as a new puzzle" of "Puzzle to Collection", a step of its ow
 - **Matched**, it becomes an item of that collection with its comment; an Undo takes it out again unless the player moved it. A
   collection of puzzles that are not at home (a wish list, To do ...) takes no wish away and finishes no waiting item
   (`OwnedCollectionItem`). A collection that belongs to an organization by then gets nothing: the player's main one does.
+
+### On the add form
+
+"Add as a new puzzle" of "Puzzle to Collection" looks like putting one's own puzzle into one's own collection, while it goes into
+the public puzzle database. So one quiet line under its name asks **"Who can see this puzzle?"**, "Everybody" chosen, "Only me"
+beside it (`puzzle_add/_who_sees.html.twig`, `Services\AddFormWhoSees`, `who_sees_puzzle_controller.js`).
+
+- **Everybody pays nothing for the rare case** (Jan): no star, no refusal without an answer, and no field appears, disappears or
+  moves with the answer. The words of both answers share one place. The line under the photo says who will see it, in every mode.
+- **Only the exact value `puzzle_for=me` is "Only me".** No answer, another one or a page from before = Everybody, as always. An
+  existing puzzle has nothing to answer: the value sent along with it means nothing.
+- **"Only me" never becomes public by itself.** It leaves `PuzzleAddController` before `AddPuzzle`, saved or refused (422,
+  everything typed and the photo kept): with a result (Speed, Relax),
+  with the switch off, and when the same form was saved for everybody before (Back).
+- **What it needs:** a name and a brand (the picker asks for the brand first). At pieces and photo "optional" stands for the star
+  (`PuzzleAddFormType` option `only_for_me`). A brand from the list is kept as its name, none is ever made.
+- **With a result** a notice stands in the question's place, with both ways out. A refused save says it there and nowhere else; the
+  page opens at it (`AddFormWhoSeesState::$refused`, `autofocus`: without JavaScript too).
+- **Under the barcode** it says that the puzzle can be found with it later: the daily look suggests the puzzle of the database that
+  has the same barcode and pieces, its own page also offers one when the pieces are not known.
+- **Artists, other names and the name's language** have no place on an unlisted puzzle: `inert` and pale, what was typed stays and
+  is there again with "Everybody".
+- Saved, the player is told its name and where it is, and where it was when it moved. The form sent again with another name (Back) adds
+  a second puzzle, nothing is overwritten; the box then says once that the first one is still there, with a link: mostly it is the
+  one with the typing mistake. One they matched before is put nowhere: its own page opens.
+- Switch `ONLY_ME_IN_ADD_FORM` (`docs/features/feature_flags.md`). `AddFormWhoSeesTest`, `AddFormWhoSeesScriptTest`.
 
 ## The pages
 

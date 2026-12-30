@@ -12,7 +12,9 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PuzzleHistoryChange;
 use SpeedPuzzling\Web\Results\PuzzleHistoryEntry;
 use SpeedPuzzling\Web\Results\PuzzleHistoryPuzzle;
+use SpeedPuzzling\Web\Value\ProposedPicturePlace;
 use SpeedPuzzling\Web\Value\PuzzleHistoryEntryKind;
+use SpeedPuzzling\Web\Value\PuzzleReportOutdatedReason;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 /**
@@ -31,14 +33,17 @@ readonly final class GetPuzzleHistory
         'collectionItems' => 'collection items',
         'wishListItems' => 'wish-list items',
         'sellSwapListItems' => 'sell/swap offers',
+        'sellSwapListItemBoxPuzzles' => 'places in offers of a whole box',
         'lentPuzzles' => 'lendings',
         'lentPuzzleTransfers' => 'lending transfers',
         'soldSwappedItems' => 'sold/swapped records',
+        'soldSwappedItemBoxPuzzles' => 'places in sales of a whole box',
         'previouslyOwnedPuzzles' => 'previously owned records',
         'competitionRoundPuzzles' => 'event round puzzles',
         'conversations' => 'conversations',
         'stopwatches' => 'stopwatches',
         'changeRequests' => 'change requests',
+        'puzzlePictures' => 'box and further pictures',
         'borrowRequestItems' => 'borrow requests',
         'listingRequestItems' => 'sell/swap requests',
         'listingRequestOffers' => 'puzzles offered in sell/swap requests',
@@ -158,6 +163,8 @@ SELECT
     cr.proposed_ean,
     cr.proposed_identification_number,
     cr.proposed_image,
+    cr.proposed_image_place,
+    cr.wrong_box_picture IS NOT NULL AS says_box_picture_wrong,
     cr.proposed_alternative_names,
     cr.proposed_name_language,
     cr.proposed_ean_absent,
@@ -192,7 +199,7 @@ LEFT JOIN LATERAL (
 ) audit ON TRUE
 WHERE d.puzzle_id = :puzzleId
    OR (d.action IN ('merge_request_approved', 'merge_request_reverted') AND (d.details::jsonb -> 'mergedPuzzleIds') @> :puzzleIdJson::jsonb)
-   OR (d.action IN ('box_confirmed', 'box_edited', 'box_split', 'box_deleted', 'boxes_separate') AND (d.details::jsonb -> 'puzzleIds') @> :puzzleIdJson::jsonb)
+   OR (d.action IN ('box_confirmed', 'box_edited', 'box_split', 'box_deleted', 'boxes_separate', 'box_change_declined') AND (d.details::jsonb -> 'puzzleIds') @> :puzzleIdJson::jsonb)
 -- Whole seconds only: decisions of one second keep their order by the time-ordered id
 ORDER BY d.decided_at DESC, d.id DESC
 SQL;
@@ -275,6 +282,7 @@ SQL;
             ? PuzzleHistoryChange::between($details['before'], $details['after'])
             : null;
         $decisionId = self::string($row['decision_id'] ?? null);
+        $boxAddedById = is_array($details['before'] ?? null) ? self::string($details['before']['boxImageAddedById'] ?? null) : null;
         // An approved image pipeline picture kept the one it replaced in the originals archive
         $archivePath = self::string($details['originalArchivePath'] ?? null) ?? self::string($row['original_archive_path'] ?? null);
 
@@ -291,7 +299,9 @@ SQL;
                     note: $note,
                     changes: $changes ?? [],
                     decisionId: $decisionId,
-                    previousImage: self::previousImage($changes ?? []),
+                    previousImage: self::replacedPicture('image', $changes ?? []),
+                    previousBoxImage: self::replacedPicture('boxImage', $changes ?? []),
+                    previousBoxAddedById: $boxAddedById,
                 );
 
             case 'change_request_approved':
@@ -321,13 +331,16 @@ SQL;
                     proposedByName: self::string($row['change_reporter_name']),
                     proposedByCode: self::string($row['change_reporter_code']),
                     decisionId: $decisionId,
-                    previousImage: $approved ? self::previousImage($changes ?? []) : null,
+                    previousImage: $approved ? self::replacedPicture('image', $changes ?? []) : null,
+                    previousBoxImage: $approved ? self::replacedPicture('boxImage', $changes ?? []) : null,
+                    previousBoxAddedById: $boxAddedById,
                     previousImageArchivePath: $approved ? $archivePath : null,
                 );
 
             case 'merge_request_approved':
                 $mergedAway = self::string($row['puzzle_id']) !== $puzzleId;
-                $survivorChanges = $mergedAway ? [] : self::mergeChanges($row);
+                // The decision holds the box picture when the reviewer kept another main picture as it, the audit the rest
+                $survivorChanges = $mergedAway ? [] : [...self::mergeChanges($row), ...$changes ?? []];
 
                 return new PuzzleHistoryEntry(
                     kind: $mergedAway ? PuzzleHistoryEntryKind::MergedAway : PuzzleHistoryEntryKind::MergeApproved,
@@ -347,7 +360,9 @@ SQL;
                         : self::mergedPuzzles($row, $details, $names),
                     movedRecords: $mergedAway ? [] : self::movedRecords($row),
                     decisionId: $decisionId,
-                    previousImage: self::previousImage($survivorChanges),
+                    previousImage: self::replacedPicture('image', $survivorChanges),
+                    previousBoxImage: self::replacedPicture('boxImage', $survivorChanges),
+                    previousBoxAddedById: $mergedAway ? null : $boxAddedById,
                 );
 
             case 'merge_request_rejected':
@@ -402,6 +417,7 @@ SQL;
             case 'box_split':
             case 'box_deleted':
             case 'boxes_separate':
+            case 'box_change_declined':
                 return new PuzzleHistoryEntry(
                     kind: PuzzleHistoryEntryKind::from((string) self::string($row['action'])),
                     at: $at,
@@ -419,7 +435,9 @@ SQL;
 
             case 'change_request_outdated':
                 return new PuzzleHistoryEntry(
-                    kind: PuzzleHistoryEntryKind::ChangeRequestOutdated,
+                    kind: ($details['reason'] ?? null) === PuzzleReportOutdatedReason::Withdrawn->value
+                        ? PuzzleHistoryEntryKind::ChangeRequestWithdrawn
+                        : PuzzleHistoryEntryKind::ChangeRequestOutdated,
                     at: $at,
                     byId: null,
                     byName: null,
@@ -466,7 +484,9 @@ SQL;
                     changes: $changes ?? [],
                     brandChoice: self::string($details['brandChoice'] ?? null),
                     decisionId: $decisionId,
-                    previousImage: self::previousImage($changes ?? []),
+                    previousImage: self::replacedPicture('image', $changes ?? []),
+                    previousBoxImage: self::replacedPicture('boxImage', $changes ?? []),
+                    previousBoxAddedById: $boxAddedById,
                 );
 
             case 'picture_confirmed':
@@ -514,15 +534,16 @@ SQL;
     }
 
     /**
-     * The picture a decision replaced - what "Restore this picture" puts back. Null when it changed no picture or the
-     * puzzle had none before.
+     * The picture a decision replaced - what "Restore this picture" and "Use as the box picture" put back. Null when it
+     * changed no picture or the puzzle had none before.
      *
+     * @param 'image'|'boxImage' $field
      * @param list<PuzzleHistoryChange> $changes
      */
-    private static function previousImage(array $changes): null|string
+    private static function replacedPicture(string $field, array $changes): null|string
     {
         foreach ($changes as $change) {
-            if ($change->image && $change->before !== null) {
+            if ($change->label === PuzzleHistoryChange::label($field) && $change->before !== null) {
                 return $change->before;
             }
         }
@@ -558,6 +579,8 @@ SELECT
     cr.proposed_ean,
     cr.proposed_identification_number,
     cr.proposed_image,
+    cr.proposed_image_place,
+    cr.wrong_box_picture IS NOT NULL AS says_box_picture_wrong,
     cr.proposed_alternative_names,
     cr.proposed_name_language,
     cr.proposed_ean_absent,
@@ -685,7 +708,13 @@ SQL;
 
         // The proposed file is moved away when used - shown as words, not as a picture that may be gone
         if (self::string($row['proposed_image']) !== null) {
-            $proposal[] = new PuzzleHistoryChange(PuzzleHistoryChange::label('image'), null, 'A new image');
+            $proposal[] = ProposedPicturePlace::fromStored(self::string($row['proposed_image_place'] ?? null)) === ProposedPicturePlace::Box
+                ? new PuzzleHistoryChange(PuzzleHistoryChange::label('boxImage'), null, 'A picture of the box')
+                : new PuzzleHistoryChange(PuzzleHistoryChange::label('image'), null, 'A new image');
+        }
+
+        if (($row['says_box_picture_wrong'] ?? null) === true) {
+            $proposal[] = new PuzzleHistoryChange(PuzzleHistoryChange::label('boxImage'), null, 'The box picture is wrong');
         }
 
         return $proposal;

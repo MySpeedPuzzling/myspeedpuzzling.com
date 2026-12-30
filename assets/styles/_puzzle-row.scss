@@ -10,7 +10,7 @@
     column-gap: .875rem;
     align-items: center;
     padding: .75rem 0;
-    border-bottom: 1px solid $gray-300;
+    border-bottom: 1px solid $line;
 
     --diff-average: #{$difficulty-average-icon};
 
@@ -19,6 +19,11 @@
         bottom: -6px;
         box-shadow: $shadow-disc;
     }
+}
+
+// The list says how wide a row is: a row cannot ask for its own width (two storeys, at the end of this file)
+@mixin puzzle-list {
+    @include large-letters-container(puzzle-list);
 }
 
 // A row that is one link goes from edge to edge of its list
@@ -85,7 +90,7 @@ $puzzle-rows-compact-narrow: 312px;
 
     > * {
         min-width: 0;
-        container: puzzle-rows-compact / inline-size;
+        container: puzzle-rows-compact puzzle-list / inline-size;
     }
 }
 
@@ -98,7 +103,7 @@ $puzzle-rows-compact-narrow: 312px;
     border-radius: 6px;
 
     &:has(a.puzzle-row-name):hover {
-        background: $gray-200;
+        background: $fill;
     }
 
     > .puzzle-row-body:first-child {
@@ -152,7 +157,7 @@ $puzzle-rows-compact-narrow: 312px;
         grid-column: 2;
         gap: .75rem;
         align-items: center;
-        color: $gray-900;
+        color: $ink;
         font-size: .875rem;
         font-variant-numeric: tabular-nums;
         font-weight: 600;
@@ -228,7 +233,7 @@ $puzzle-rows-compact-narrow: 312px;
 .puzzle-row-secret {
     height: 48px;
     border-radius: 6px;
-    background: $gray-200;
+    background: $fill;
     color: $text-soft;
     font-size: 1.125rem;
 }
@@ -240,7 +245,7 @@ $puzzle-rows-compact-narrow: 312px;
     height: 8px;
     overflow: hidden;
     border-radius: 4px;
-    background: $gray-300;
+    background: $track;
 
     > span {
         display: block;
@@ -306,7 +311,7 @@ $puzzle-rows-compact-narrow: 312px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: $white;
+    background: $card;
 }
 
 .puzzle-row-disc {
@@ -326,7 +331,7 @@ $puzzle-rows-compact-narrow: 312px;
     padding: 0 .3125rem;
     border-radius: 50rem;
     box-shadow: $shadow-disc;
-    color: $gray-900;
+    color: $ink;
     font-size: .75rem;
     font-variant-numeric: tabular-nums;
     font-weight: $font-weight-medium;
@@ -414,7 +419,7 @@ $puzzle-rows-compact-narrow: 312px;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    color: $gray-900;
+    color: $ink;
     font-size: 1rem;
     font-weight: $font-weight-medium;
     line-height: 1.25;
@@ -424,7 +429,7 @@ $puzzle-rows-compact-narrow: 312px;
     // A name without a link stands still under a mouse, and one that a script gave the focus after a tap (assets/taken_off.js)
     &:not(span):hover,
     &:focus-visible {
-        color: $gray-900;
+        color: $ink;
         text-decoration: underline;
     }
 }
@@ -450,14 +455,14 @@ $puzzle-rows-compact-narrow: 312px;
         text-decoration: none;
 
         &:hover {
-            color: $gray-900;
+            color: $ink;
             text-decoration: underline;
         }
     }
 }
 
 .puzzle-row-pieces {
-    color: $gray-900;
+    color: $ink;
     font-weight: $font-weight-medium;
 }
 
@@ -468,12 +473,36 @@ $puzzle-rows-compact-narrow: 312px;
     align-items: center;
     gap: .1rem .75rem;
     margin-top: .3rem;
-    color: $gray-700;
+    color: $text;
     font-size: .8125rem;
     line-height: 1.5;
 
     &:empty {
         display: none;
+    }
+}
+
+// The box a search found the puzzle by: quiet like the brand, a way on to the box
+.puzzle-row-box {
+    display: flex;
+    align-items: baseline;
+    gap: .3rem;
+    width: fit-content;
+    max-width: 100%;
+    padding-block: .125rem;
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+
+    > span {
+        min-width: 0;
+    }
+
+    &:hover {
+        color: $ink;
+        text-decoration: underline;
     }
 }
 
@@ -557,12 +586,15 @@ $puzzle-rows-compact-narrow: 312px;
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: $gray-600;
+    color: $quiet;
     font-size: 1rem;
+    text-decoration: none;
+    // In a long list it is a link for whoever has no JavaScript: a long press shows no preview of a page
+    -webkit-touch-callout: none;
 
     &:hover,
     &[aria-expanded="true"] {
-        color: $gray-900;
+        color: $ink;
     }
 
     &:focus-visible {
@@ -582,6 +614,7 @@ $puzzle-rows-compact-narrow: 312px;
 .puzzle-rows {
     --#{$prefix}gutter-x: .5rem;
     --#{$prefix}gutter-y: 0;
+    @include puzzle-list;
 
     // A whole box among the rows (collections/_box_card.html.twig) keeps the same room beside its card
     @include list-edge-to-edge('> * > .puzzle-row, > .collection-box');
@@ -629,6 +662,8 @@ $puzzle-rows-compact-narrow: 312px;
 // A few results in the rows of the puzzle lists at every width (the day of a calendar, "Hidden for now"): one white card, the
 // picture 56 px, the time at the end of the name's line, a button beside or buttons under the row
 .result-rows-small {
+    @include puzzle-list;
+
     > li {
         display: flex;
         flex-wrap: wrap;
@@ -637,7 +672,7 @@ $puzzle-rows-compact-narrow: 312px;
         padding-inline: 1rem;
 
         + li {
-            border-top: 1px solid $gray-300;
+            border-top: 1px solid $line;
         }
     }
 
@@ -663,7 +698,7 @@ $puzzle-rows-compact-narrow: 312px;
         grid-row: 1;
         grid-column: 2;
         padding-left: .75rem;
-        color: $gray-900;
+        color: $ink;
         font-weight: $font-weight-medium;
         font-variant-numeric: tabular-nums;
         line-height: 1.25;
@@ -717,4 +752,92 @@ $puzzle-rows-compact-narrow: 312px;
 
 .result-rows-buttons-android {
     --row-button-height: 48px;
+}
+
+// Large letters: a row stands on two storeys. On top the picture and whatever ends the row (heart, ⋯, time, day), under them the
+// name and all other words over the full width, none of them cut.
+$puzzle-row-two-storeys: 15.5rem;
+
+// Twice the class: above the rules of each kind of row
+.puzzle-row.puzzle-row {
+    @include large-letters($puzzle-row-two-storeys, puzzle-list) {
+        grid-template-columns: auto minmax(0, 1fr);
+
+        > .puzzle-row-picture,
+        > .puzzle-row-cover {
+            grid-row: 1;
+            grid-column: 1;
+            min-height: 0;
+            margin-bottom: .5rem;
+        }
+
+        // Its parts are the row's own now
+        > .puzzle-row-body {
+            display: contents;
+
+            > *,
+            &.puzzle-row-noted > .puzzle-row-time + * {
+                grid-row: auto;
+                grid-column: 1 / -1;
+            }
+
+            > .puzzle-row-menu,
+            > .puzzle-row-side,
+            > .puzzle-row-time,
+            > .history-day {
+                grid-row: 1;
+                grid-column: 2;
+                align-self: center;
+                justify-self: end;
+            }
+
+            > .puzzle-row-side {
+                flex-direction: row;
+            }
+
+            // Without a picture the time begins the row
+            &:first-child > .puzzle-row-time,
+            &:first-child > .history-day {
+                grid-column: 1 / -1;
+                justify-self: start;
+                padding-left: 0;
+            }
+        }
+
+        .puzzle-row-name {
+            -webkit-line-clamp: none;
+        }
+
+        .text-truncate {
+            overflow: visible;
+            white-space: normal;
+        }
+    }
+}
+
+// Inside a card the next row follows closely: a line says where it begins
+.puzzle-rows-compact > :not(:first-child) .puzzle-row.puzzle-row-compact {
+    @include large-letters($puzzle-row-two-storeys, puzzle-list) {
+        margin-top: .375rem;
+        padding-top: .75rem;
+        border-top: 1px solid $line;
+        border-radius: 0;
+    }
+}
+
+// A result's pencil ends the upper storey too, after the time
+.result-rows-small > li:has(> .btn) {
+    @include large-letters($puzzle-row-two-storeys, puzzle-list) {
+        position: relative;
+
+        > .btn {
+            position: absolute;
+            top: .875rem;
+            right: 1rem;
+        }
+
+        .puzzle-row-time {
+            margin-right: 2.75rem;
+        }
+    }
 }

@@ -8,8 +8,10 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\ModerationEscalation;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\SuspiciousTimeCase;
 use SpeedPuzzling\Web\Exceptions\ModerationItemNotEscalatable;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzleBoxChangeRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangeRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
@@ -18,11 +20,15 @@ use SpeedPuzzling\Web\Message\EscalateModerationItem;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Repository\ModerationEscalationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\PuzzleBoxChangeRequestRepository;
+use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxSuggestionRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
+use SpeedPuzzling\Web\Repository\SuspiciousTimeNoticeRepository;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxChangeRequests;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use SpeedPuzzling\Web\Value\TimeVerificationPrivacy;
@@ -43,7 +49,11 @@ readonly final class EscalateModerationItemHandler
         private PuzzleMergeRequestRepository $puzzleMergeRequestRepository,
         private PuzzleRepository $puzzleRepository,
         private PuzzleBoxSuggestionRepository $puzzleBoxSuggestionRepository,
+        private PuzzleBoxChangeRequestRepository $puzzleBoxChangeRequestRepository,
+        private PuzzleBoxRepository $puzzleBoxRepository,
+        private PuzzleBoxChangeRequests $puzzleBoxChangeRequests,
         private SuspiciousTimeCaseRepository $suspiciousTimeCaseRepository,
+        private SuspiciousTimeNoticeRepository $suspiciousTimeNoticeRepository,
         private IsPuzzleKeptSecret $isPuzzleKeptSecret,
         private ClockInterface $clock,
     ) {
@@ -52,6 +62,7 @@ readonly final class EscalateModerationItemHandler
     /**
      * @throws ModerationItemNotEscalatable
      * @throws PlayerNotFound
+     * @throws PuzzleBoxChangeRequestNotFound
      * @throws PuzzleChangeRequestNotFound
      * @throws PuzzleMergeRequestNotFound
      * @throws PuzzleNotFound
@@ -138,16 +149,50 @@ readonly final class EscalateModerationItemHandler
 
                 return null;
 
+            case EscalationSubject::PuzzleBoxChange:
+                $boxChange = $this->puzzleBoxChangeRequestRepository->get($subjectId);
+
+                if ($boxChange->isPending() === false) {
+                    throw new ModerationItemNotEscalatable('It was decided meanwhile.');
+                }
+
+                $this->puzzleBoxChangeRequests->assertNothingSecret($boxChange, $this->puzzleBoxRepository->get($boxChange->puzzleBoxId->toString()));
+
+                return null;
+
             case EscalationSubject::TimeCase:
                 $case = $this->suspiciousTimeCaseRepository->get($subjectId);
                 // A private player's time is for admins only - answered like an unknown case (TimeVerificationPrivacy)
                 TimeVerificationPrivacy::assertShownTo($moderator, $case->time);
 
-                if ($case->isPending() === false) {
+                // A pending case, or a marked one whose player waits for an answer (the "Player replied" tab)
+                if ($case->isPending() === false && $this->hasPlayerReply($case) === false) {
                     throw new ModerationItemNotEscalatable('It was decided meanwhile.');
                 }
 
                 return $case->time->puzzle->id->toString();
         }
+    }
+
+    /**
+     * A marked case on the "Player replied" tab: "The time is correct" without an answer, or an entry that changed.
+     */
+    private function hasPlayerReply(SuspiciousTimeCase $case): bool
+    {
+        if ($case->isMarked() === false) {
+            return false;
+        }
+
+        if ($case->playerEditedAt !== null) {
+            return true;
+        }
+
+        foreach ($this->suspiciousTimeNoticeRepository->findOfCase($case) as $notice) {
+            if ($notice->isAbout($case) && $notice->isOpenReply()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

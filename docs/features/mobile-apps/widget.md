@@ -275,7 +275,8 @@ not placed. Not walked: a real iPhone, StandBy, VoiceOver read aloud, a real mid
 
 The same rows as Android's `FollowingWidget`: `following[]` of `me_v1.json` (≤ 5, newest first; the server already leaves
 out private players the viewer may not see, blocks, imported results, relay legs, secret puzzles and hidden results).
-Kind `FollowingWidget` (permanent), `MySpeedPuzzlingWidget/FollowingWidget.swift`, gallery name "Puzzlers you follow".
+Kind `FollowingWidget` (permanent), `MySpeedPuzzlingWidget/FollowingWidget.swift`, gallery name "People you follow" (the
+website's words, on Android too, since 1.5.0; "Puzzlers I follow" stays its name in the code and in these notes).
 
 | Size | Shows |
 |---|---|
@@ -345,6 +346,8 @@ as from the quick action. The widget only names one of three actions; neither sh
 | iOS small | the Add time disc top left, the logo mark top right, "Add time" bottom left | the whole widget (`widgetURL`) |
 | iOS medium | a quiet "Quick add" header and three cards: Add time · Stopwatch · Scan | each card its own `Link` |
 | iOS lock screen (circular) | a plus and "Add" | Add time (`widgetURL`) |
+
+Since 1.5.0 the button says "Add a time", as on the website (de "Zeit hinzufügen", es "Añadir un tiempo").
 
 **Look**: the community widget's ground (the Prism pastel gradient of the app icon in light mode, deep navy in dark mode)
 and its logo mark; Add time is a filled coral → indigo disc with a white plus, Stopwatch and Scan a soft coral disc with a

@@ -29,6 +29,8 @@ enum PuzzleHistoryEntryKind: string
     case MergeReverted = 'merge_reverted';
     // Closed by the application, nothing left to do (OutdatedPuzzleRequests) - nobody decided
     case ChangeRequestOutdated = 'change_request_outdated';
+    // Taken back by the player who suggested it
+    case ChangeRequestWithdrawn = 'change_request_withdrawn';
     case MergeOutdated = 'merge_outdated';
     case Approved = 'approved';
     case BrandApproved = 'brand_approved';
@@ -39,4 +41,5 @@ enum PuzzleHistoryEntryKind: string
     case BoxSplit = 'box_split';
     case BoxDeleted = 'box_deleted';
     case BoxesSeparate = 'boxes_separate';
+    case BoxChangeDeclined = 'box_change_declined';
 }

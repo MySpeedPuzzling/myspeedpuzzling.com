@@ -1,27 +1,40 @@
 {#
     A puzzle to tick (the whole tile is the checkbox) - the "Same box" tab, its search, the moderators' box pages.
     Parameters: puzzle (PuzzleOverview), checked, labels (the moderators' number + "all as one" fields), label, whole,
-    may_be_whole, input_name.
+    may_be_whole, input_name, suggested (it waits for a moderator: a picture with a label, nothing to tick; it is sent as `shown[]`).
+    With labels it is also a field of puzzle_record_controller.js, on the page that has it (admin/puzzle_box_change.html.twig):
+    current ({label, whole} as the box has it, null = not in it) and change: 'added' or 'removed' when a player suggested it, with
+    added_label, the number they gave it.
+    suggest: in the players' "Suggest a change" of a box - 'inside' (unticked it says "Does not belong"; sent as `shown[]`, so what is
+    missing among the ticked ones was taken out), 'new' (ticked it says "Belongs in" and asks for its number) or 'waiting' (somebody
+    suggested it already). brand: instead of the puzzle's own; folded: there, but not seen until "Show all".
 #}
 {% set labels = labels|default(false) %}
-<li class="same-box-tile" data-same-box-target="tile" data-puzzle-id="{{ puzzle.puzzleId }}" data-pieces="{{ puzzle.piecesCount }}">
-    <label>
-        <input type="checkbox" class="visually-hidden" name="{{ input_name|default('puzzles[]') }}" value="{{ puzzle.puzzleId }}" {{ checked|default(false) ? 'checked' }} data-action="same-box#ticked">
+{% set suggested = suggested|default(false) %}
+{% set change = change|default(null) %}
+{% set suggest = suggest|default(null) %}
+{% set brand = brand is defined ? brand : puzzle.manufacturerName %}
+<li class="same-box-tile"{% if suggest == 'waiting' %} id="suggested-{{ puzzle.puzzleId }}"{% endif %}{% if folded|default(false) %} hidden{% endif %} data-same-box-target="tile" data-puzzle-id="{{ puzzle.puzzleId }}" data-pieces="{{ puzzle.piecesCount }}"
+    {%- if labels %} data-puzzle-record-target="field" data-tile data-label="{{ puzzle.puzzleName }}" data-current="{{ current|default(null)|json_encode }}"
+        {%- if change is not null %} data-proposed="{{ (change == 'added' ? {label: added_label|default(''), whole: false} : null)|json_encode }}" data-proposed-words="{{ change == 'added' ? 'Added' : 'Removed' }}" data-proposed-class="{{ change == 'added' ? 'bg-success' : 'bg-danger' }}" data-kept-words="{{ change == 'added' ? 'Stays out' : 'Stays in' }}"{% endif -%}
+    {% endif %}>
+    <{{ suggested ? 'div' : 'label' }}>
+        {% if not suggested %}<input type="checkbox" class="visually-hidden" name="{{ input_name|default('puzzles[]') }}" value="{{ puzzle.puzzleId }}" {{ checked|default(false) ? 'checked' }} data-action="same-box#ticked">{% endif %}
         <span class="same-box-picture"{% if puzzle.puzzleImage is not null %} style="background-image: url('{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}')"{% endif %}>
             {% if puzzle.puzzleImage is null %}{{ include('_puzzle_icon.html.twig', {class: 'bi'}, with_context = false) }}{% endif %}
-            <i class="bi bi-check-lg same-box-tick" aria-hidden="true"></i>
+            {% if not suggested %}<i class="bi bi-check-lg same-box-tick" aria-hidden="true"></i>{% endif %}
         </span>
         <span class="same-box-name">{{ puzzle.puzzleName }}</span>
-        <span class="same-box-facts">{{ puzzle.manufacturerName }} · {{ puzzle.piecesCount }}</span>
-    </label>
-    {% if labels %}
-        <div class="same-box-fields">
-            <input type="text" class="form-control form-control-sm" name="label[{{ puzzle.puzzleId }}]" value="{{ label|default('') }}" maxlength="40" placeholder="1, Day 7…" aria-label="Number or label of {{ puzzle.puzzleName }}">
-            <label class="form-check mb-0 {{ may_be_whole|default(false) or whole|default(false) ? '' : 'd-none' }}" data-role="whole">
-                <input type="checkbox" class="form-check-input" name="whole[{{ puzzle.puzzleId }}]" value="1" {{ whole|default(false) ? 'checked' }}>
-                <span class="form-check-label small">All as one picture</span>
-            </label>
-            <a class="small" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" target="_blank">Open</a>
+        <span class="same-box-facts">{{ brand is not null ? brand ~ ' · ' }}{{ puzzle.piecesCount }}</span>
+        {% if suggest == 'inside' %}<input type="hidden" name="shown[]" value="{{ puzzle.puzzleId }}">{{ include('_label.html.twig', {icon: 'bi-x-lg', label: 'puzzle_box.suggest.not_in'|trans, class: 'mt-1 when-unticked'}, with_context = false) }}{% endif %}
+        {% if suggest == 'new' %}{{ include('_label.html.twig', {icon: 'plus', label: 'puzzle_box.suggest.belongs_in'|trans, class: 'mt-1 when-ticked'}, with_context = false) }}{% endif %}
+        {% if suggested %}{% if suggest is null %}<input type="hidden" name="shown[]" value="{{ puzzle.puzzleId }}">{% endif %}{{ include('_label.html.twig', {kind: 'waiting', label: 'puzzle_box.same_box.suggested'|trans, class: 'mt-1'}, with_context = false) }}{% endif %}
+    </{{ suggested ? 'div' : 'label' }}>
+    {% if suggest == 'new' %}
+        <div class="same-box-number">
+            {{ include('form/_label.html.twig', {words: 'puzzle_box.suggest.number'|trans, for: 'same-box-number-' ~ puzzle.puzzleId, mark: 'optional'}, with_context = false) }}
+            <input type="text" class="form-control" id="same-box-number-{{ puzzle.puzzleId }}" name="label[{{ puzzle.puzzleId }}]" value="{{ label|default('') }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\PuzzleBoxItem::LABEL_MAX_LENGTH') }}" placeholder="{{ 'puzzle_box.suggest.number_example'|trans }}">
         </div>
     {% endif %}
+    {% if labels %}{{ include('admin/_same_box_tile_fields.html.twig') }}{% endif %}
 </li>

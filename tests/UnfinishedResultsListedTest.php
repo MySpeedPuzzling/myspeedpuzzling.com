@@ -124,7 +124,7 @@ final class UnfinishedResultsListedTest extends WebTestCase
         );
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
 
-        $this->browser->request('GET', '/en/notifications');
+        $this->browser->request('GET', '/en/notifications/times');
 
         self::assertResponseIsSuccessful();
         $content = (string) $this->browser->getResponse()->getContent();

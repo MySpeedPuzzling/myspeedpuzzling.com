@@ -12,11 +12,13 @@ use SpeedPuzzling\Web\Exceptions\OrganizationCollectionNotPossible;
 use SpeedPuzzling\Web\Message\AttachCollectionToOrganization;
 use SpeedPuzzling\Web\Message\DetachCollectionFromOrganization;
 use SpeedPuzzling\Web\Message\HandOverOrganizationCollection;
+use SpeedPuzzling\Web\Message\ShowCollectionToFollowers;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
 use SpeedPuzzling\Web\Query\GetOrganizations;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\SettingsAutosave;
 use SpeedPuzzling\Web\Entity\CollectionLibrarian;
 use SpeedPuzzling\Web\FormData\ShareCollectionFormData;
 use SpeedPuzzling\Web\FormType\ShareCollectionFormType;
@@ -138,6 +140,10 @@ final class OrganizationCollectionController extends AbstractController
         // Read before the handler changes the entity: a detached collection has no organization any more
         $organizationSlug = $collection->organization?->slug;
 
+        if ($action === 'followers') {
+            return $this->showToFollowers($request, $collectionId, $playerId);
+        }
+
         if (in_array($action, ['attach', 'detach', 'hand_over'], true) === false) {
             return $this->redirectToRoute('organization_collection', ['collectionId' => $collectionId]);
         }
@@ -169,6 +175,34 @@ final class OrganizationCollectionController extends AbstractController
         }
 
         return $this->redirectToRoute('collection_detail', ['collectionId' => $collectionId]);
+    }
+
+    /**
+     * The switch saves as it is flipped (settings_autosave_controller.js), without the script with its button
+     */
+    private function showToFollowers(Request $request, string $collectionId, string $playerId): Response
+    {
+        $autosave = SettingsAutosave::isAskedBy($request);
+
+        try {
+            $this->messageBus->dispatch(new ShowCollectionToFollowers($playerId, $collectionId, $request->request->getBoolean('shownToFollowers')));
+        } catch (OrganizationCollectionNotPossible $refusal) {
+            if ($autosave) {
+                return SettingsAutosave::answer(false);
+            }
+
+            $this->addFlash('warning', $this->translator->trans('organization_collection.refused.' . $refusal->reason));
+
+            return $this->redirectToRoute('organization_collection', ['collectionId' => $collectionId]);
+        }
+
+        if ($autosave) {
+            return SettingsAutosave::answer(true);
+        }
+
+        $this->addFlash('success', $this->translator->trans('settings.saved_flash'));
+
+        return $this->redirectToRoute('organization_collection', ['collectionId' => $collectionId]);
     }
 
     /**

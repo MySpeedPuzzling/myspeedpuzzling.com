@@ -245,7 +245,7 @@ final class AddPuzzleToCollectionController extends AbstractController
                 if ($context === 'collection-detail' && $addedIds !== [] && $request->request->getString('collection_id') === ($collectionId ?? Collection::SYSTEM_ID)) {
                     $this->addFlash('success', $message);
 
-                    return $this->render('collections/_refresh_stream.html.twig');
+                    return $this->render('_refresh_in_place_stream.html.twig');
                 }
 
                 $puzzleStatuses = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);

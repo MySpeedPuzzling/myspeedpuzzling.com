@@ -12,17 +12,19 @@ One centred column on every width, `templates/puzzle_detail.html.twig` + `assets
    known (`puzzle_image_ratio`) its place is kept before the picture comes. Behind it its own blurred copy, a CSS
    background of the small preset (the compact bar loads it anyway): the box stays the page's one `<img>` for search
    engines. No picture, no light.
+   On its corner the photo of the real box, small, with the word "Box" ([puzzle-pictures.md](puzzle-pictures.md)).
 2. **Share** in the corner, beside the name from 992 px. Nothing for a secret puzzle (`sharing.md`).
 3. **The name**, whole however long it is: smaller letters over 32 and over 60 characters. Then "500 pieces · Brand" and
    the artists.
-4. **One line of facts**: the difficulty (members only), what a solve earns ("3 XP", the whole sentence is the link's
-   title), the offers.
+4. **One line of facts**: the difficulty (members only), what a solve earns ("50 XP", for a repeat "3 XP, repeat"; the whole sentence is the
+   link's title), the offers.
 5. **The pills** the switches do not say (`puzzle/_status_pills`: Ordered, own lists by name, borrowed, lent), for moderators
    "Pending proposal". Turbo streams put the whole content of `.puzzle-pills-<id>` anew: nothing else may stand in it.
 6. **The four switches**, see below.
 7. **The buttons in one row**: Add time, the stopwatch (its icon alone on a phone, always with its name for screen readers;
    its word from 576 px, in the 340 px column only beside a short label), the menu. The plus goes for labels over 20
-   letters and below 360 px. 44 px high, 48 px in the Android app.
+   letters and below 360 px. 44 px high, 48 px in the Android app. Large letters: the main button takes two lines, its plus right
+   before the first word; the stopwatch stays the circle it is. The three times of everybody then stand under each other.
 8. **The chips**: Insights, "9 photos", the tips and questions, Details. A chip opens its panel right below or leads to a
    page. One line that scrolls sideways on a phone (the edge that hides more fades), wrapping from 768 px. The words of the Q&A chip:
    `home-feed/phase-5-puzzle-qa.md` "The chip".
@@ -69,7 +71,7 @@ best and my times stand left, the prediction right (`--two`).
 - **My place is counted among everybody** (`$myPlace` of `$everybodyCount`), over the same people as the list and before its
   filters: a filter never moves it. While one is on, the line above the list says the place in what is shown.
 - One time is "My time" and stands once; two or more are "All my times (3) · latest 01:08:25, 12 Dec" and open; when the latest is the best, only its day ("latest 12 Dec"). The way to the
-  next goal ("2:42 from the top 50") is the first line inside.
+  next goal ("2:42 from the top 50") stands on that closed line, in sight without a tap (the fold's block `under`).
 - The prediction has no title: the bar says "Likely for you" (beside the green box "Our prediction"). What it rests on, and the
   sentence about the collection, are in the window a tap opens - the one of the lists. The small info sign in the corner says that
   it opens. It is drawn inside the one button over the prediction, and only there: not on the lock, not where there is nothing to
@@ -108,13 +110,16 @@ median, average, filters or chart. A filter that leaves so few does the same (`h
 always a way out.
 
 **Everybody's times** start with "126 times", one "Filters" that opens them all, the ones that are on, and "2× relax mode". A
-guest gets no filters. Without a membership the chart is a low locked card.
+guest gets no filters. Without a membership the chart is a low locked card. The filters are in the address (`first_try`, `unboxed`,
+`favorites`, `mine`, `country`; docs/design-system/filters.md), so Back brings them again. "Favorites" there names nobody: somebody
+who gets the address sees their own favorites, and without a membership everybody.
 
 ## The four switches
 
 `PuzzleStatusToggles` (component + template): solved, wishlist, collection, sell or lend. A circle over its word, off grey, on
 white with a coral edge. Signed-in people only (a guest's page is shared), not on a secret puzzle (every tap would be
-refused).
+refused). As soon as a word would break ("Wunschliste": at 165 % on a phone of 390 px, 130 % at 360 px, 115 % at 320 px) the four
+stand under each other, the word beside its circle, as on the puzzle's card.
 
 - **Solved** is a link: "Solved 3×" jumps to the own times (`#my-times`, else the times), "Not solved" opens the add form.
   The number is the XP one (`countPlayerSolvesOfPuzzle()`), read once for both; a result that waits for its check says

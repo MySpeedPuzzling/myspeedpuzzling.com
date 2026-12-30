@@ -17,6 +17,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\ProposedPicturePlace;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleProposalChanges;
@@ -130,7 +131,8 @@ class PuzzleChangeRequest
         #[Immutable]
         #[Column(nullable: true)]
         public null|string $proposedIdentificationNumber = null,
-        #[Immutable]
+        // Changed only when the same picture gets another name (puzzleImageMoved())
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(nullable: true)]
         public null|string $proposedImage = null,
         #[Immutable]
@@ -166,7 +168,8 @@ class PuzzleChangeRequest
         #[Immutable]
         #[Column(nullable: true)]
         public null|string $originalIdentificationNumber = null,
-        #[Immutable]
+        // Changed only when the same picture gets another name (puzzleImageMoved())
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(nullable: true)]
         public null|string $originalImage = null,
         /**
@@ -224,10 +227,27 @@ class PuzzleChangeRequest
         null|ChangeRequestArtists $proposedArtists = null,
         // The puzzle's artists when filed
         null|ChangeRequestArtists $originalArtists = null,
+        // Which picture $proposedImage is meant to be - null = the main one (proposesBoxPicture())
+        #[Immutable]
+        #[Column(length: 16, nullable: true, enumType: ProposedPicturePlace::class)]
+        public null|ProposedPicturePlace $proposedImagePlace = null,
+        // The path of the box picture it says is wrong, without a new one: another picture by now means there is nothing left
+        // to take away (OutdatedPuzzleRequests). Compared on the server only, no page, address or API answer ever holds it
+        #[Immutable]
+        #[Column(nullable: true)]
+        public null|string $wrongBoxPicture = null,
     ) {
         $this->proposedImageUploadMetadata = $proposedImage !== null ? $proposedImageUploadMetadata?->toArray() : null;
         $this->proposedArtists = $proposedArtists?->toArray();
         $this->originalArtists = $originalArtists?->toArray();
+    }
+
+    /**
+     * A picture of the box, to stand beside the main one - what the player meant, the moderator may answer otherwise.
+     */
+    public function proposesBoxPicture(): bool
+    {
+        return $this->proposedImage !== null && $this->proposedImagePlace === ProposedPicturePlace::Box;
     }
 
     /**
@@ -320,6 +340,42 @@ class PuzzleChangeRequest
     }
 
     /**
+     * The player who suggested it took it back - nobody judged it. Its proposed picture is deleted with it
+     * (WithdrawPuzzleChangeRequestHandler).
+     */
+    public function withdraw(DateTimeImmutable $at): void
+    {
+        $this->markOutdated(PuzzleReportOutdatedReason::Withdrawn, $at);
+        $this->proposedImageUploadMetadata = null;
+    }
+
+    /**
+     * A person suggested it - not the internal API or the image pipeline in somebody's name. A row of the release before
+     * the column was a player's.
+     */
+    public function isFromPlayer(): bool
+    {
+        return $this->source === null || $this->source === PuzzleChangeRequestSource::Player;
+    }
+
+    /**
+     * The puzzle's picture got another name because the puzzle became secret (SecretPuzzleHides) - the same picture, so
+     * the request keeps showing it under the new name and the file under the old, guessable one can go. The picture as
+     * filed, and the proposed one where it is the puzzle's by now: until February 2026 an approved picture kept the name
+     * it was proposed under.
+     */
+    public function puzzleImageMoved(string $from, string $to): void
+    {
+        if ($this->originalImage === $from) {
+            $this->originalImage = $to;
+        }
+
+        if ($this->proposedImage === $from) {
+            $this->proposedImage = $to;
+        }
+    }
+
+    /**
      * Its puzzle was merged into another one - the same puzzle, so the proposal is about that one now (a pending one
      * stays reviewable, a decided one stays in its history). The original values stay as filed - the review shows
      * where they differ from the puzzle now - and so does the puzzle it was filed on.
@@ -343,6 +399,22 @@ class PuzzleChangeRequest
     }
 
     /**
+     * The puzzle's EANs with what it proposes: codes add up like the names - a code the puzzle got since stays.
+     */
+    public function eansOnApproval(): EanList
+    {
+        return $this->puzzle->eans()->withChangeOf(EanList::fromStored($this->originalEan), EanList::fromStored($this->proposedEan));
+    }
+
+    public function brandCodesOnApproval(): BrandCodeList
+    {
+        return $this->puzzle->brandCodes()->withChangeOf(
+            BrandCodeList::fromStored($this->originalIdentificationNumber),
+            BrandCodeList::fromStored($this->proposedIdentificationNumber),
+        );
+    }
+
+    /**
      * Which fields it really changes - its proposed value differs from its own original (PuzzleProposalChanges).
      */
     public function proposedChanges(): PuzzleProposalChanges
@@ -359,6 +431,8 @@ class PuzzleChangeRequest
             proposedIdentificationNumber: $this->proposedIdentificationNumber,
             originalIdentificationNumber: $this->originalIdentificationNumber,
             proposedImage: $this->proposedImage,
+            proposedImagePlace: $this->proposedImagePlace ?? ProposedPicturePlace::Main,
+            saysBoxPictureWrong: $this->wrongBoxPicture !== null,
             proposedAlternativeNames: $this->proposedAlternativeNames !== null ? PuzzleNames::fromArray($this->proposedAlternativeNames) : null,
             originalAlternativeNames: $this->originalAlternativeNames !== null ? PuzzleNames::fromArray($this->originalAlternativeNames) : null,
             proposedNameLanguage: $this->proposedNameLanguage,
@@ -379,7 +453,8 @@ class PuzzleChangeRequest
      */
     public function nothingLeftToApply(): bool
     {
-        if ($this->hasProposedChanges() === false || $this->proposedImage !== null) {
+        // A box picture said to be wrong: the puzzle does not know its other pictures (OutdatedPuzzleRequests does)
+        if ($this->hasProposedChanges() === false || $this->proposedImage !== null || $this->wrongBoxPicture !== null) {
             return false;
         }
 
@@ -403,7 +478,7 @@ class PuzzleChangeRequest
             return false;
         }
 
-        if ($changes->changes(PuzzleProposalField::Ean) && EanList::fromStored($this->proposedEan)->equals($puzzle->eans()) === false) {
+        if ($changes->changes(PuzzleProposalField::Ean) && $this->eansOnApproval()->equals($puzzle->eans()) === false) {
             return false;
         }
 
@@ -411,7 +486,7 @@ class PuzzleChangeRequest
             return false;
         }
 
-        if ($changes->changes(PuzzleProposalField::IdentificationNumber) && BrandCodeList::fromStored($this->proposedIdentificationNumber)->equals($puzzle->brandCodes()) === false) {
+        if ($changes->changes(PuzzleProposalField::IdentificationNumber) && $this->brandCodesOnApproval()->equals($puzzle->brandCodes()) === false) {
             return false;
         }
 
@@ -444,6 +519,7 @@ class PuzzleChangeRequest
             || $this->proposedEan !== null
             || $this->proposedIdentificationNumber !== null
             || $this->proposedImage !== null
+            || $this->wrongBoxPicture !== null
             || $this->proposedAlternativeNames !== null
             || $this->proposedEanAbsent === true
             || $this->proposedArtists !== null;

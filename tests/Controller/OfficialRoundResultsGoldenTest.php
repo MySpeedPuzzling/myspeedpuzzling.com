@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\GoldenFile;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -23,6 +24,21 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class OfficialRoundResultsGoldenTest extends WebTestCase
 {
     use GoldenFile;
+    use OverridesFeatureFlagEnv;
+
+    protected function setUp(): void
+    {
+        // The entrant is an admin, whose pages carry the dark look and the bar of a phone: the files guard the round's content, not
+        // the look
+        $this->overrideFeatureFlagEnvValue('DARK_MODE', 'nobody');
+        $this->overrideFeatureFlagEnvValue('PHONE_BAR_WEB', 'nobody');
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+        parent::tearDown();
+    }
 
     /**
      * @return iterable<string, array{string, null|string, bool}>
@@ -56,7 +72,7 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertMatchesGoldenFile(
             __DIR__ . '/golden/round-results-' . $round . '-' . ($viewer === null ? 'guest' : 'entrant') . '.html',
-            self::withoutTheAnalyticsStudioLink((string) $browser->getResponse()->getContent(), $round),
+            self::withTheEmptyPlaceAsItWas(self::withoutTheAnalyticsStudioLink((string) $browser->getResponse()->getContent(), $round), $round),
             'The round page (' . $round . ')',
         );
     }
@@ -75,6 +91,22 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
         self::assertSame('/en/events/results-cup/analytics-studio/' . $round, $match[1]);
 
         return self::stable((string) preg_replace($element, '', $html, 1));
+    }
+
+    /**
+     * A round without a time says so with an icon since 29 December 2026, never with drawn rows: that place is checked here and the old
+     * block put back, so the rest of the page must still be its golden file byte for byte (the files are not regenerated for it).
+     */
+    private static function withTheEmptyPlaceAsItWas(string $html, string $round): string
+    {
+        $row = '<div><i></i><span><b></b><b></b></span><em></em></div>';
+        $before = '<div class="nothing-here nothing-here--results nothing-here--short" data-testid="nothing-here">' . "\n"
+            . '    <div class="nothing-here-rows" aria-hidden="true">' . $row . $row . '</div>';
+        $now = '~<div class="nothing-here" data-testid="nothing-here">\n    <div class="nothing-here-icon"><i class="[^"]*\bown-icon\b[^"]*"[^>]*><svg [^>]*>(?:(?!</svg>).)+</svg></i></div>~s';
+        $html = (string) preg_replace($now, $before, $html, -1, $places);
+        self::assertSame($round === 'group-b' ? 1 : 0, $places, 'Only a round without a time has an empty place');
+
+        return $html;
     }
 
     /**

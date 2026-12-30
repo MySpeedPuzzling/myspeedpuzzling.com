@@ -4,16 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
-use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Exceptions\CurrentPasswordDoesNotMatch;
 use SpeedPuzzling\Web\Exceptions\EmailAlreadyRegistered;
 use SpeedPuzzling\Web\Exceptions\UserAccountNotFound;
 use SpeedPuzzling\Web\Message\ChangeAccountEmail;
-use SpeedPuzzling\Web\Message\RecordAuthAuditEvent;
-use SpeedPuzzling\Web\Repository\ResetPasswordRequestRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
-use SpeedPuzzling\Web\Services\AuthAuditRecorder;
-use SpeedPuzzling\Web\Value\AuthAuditEventType;
+use SpeedPuzzling\Web\Services\ReplaceAccountEmail;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -21,7 +17,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * Change the account's email address (issue #147). The address is the login
  * identifier and the destination of every rescue link, so changing it needs the
  * current password - a hijacked session must not be able to take the account
- * away from its owner.
+ * away from its owner. An account that signs in with Google, Apple… only has no
+ * password to ask for: there the session is enough, as it is for adding one.
  *
  * The new address starts unverified (UserAccount::changeEmail resets
  * email_verified_at) and any outstanding verification link dies with the old
@@ -33,9 +30,8 @@ final readonly class ChangeAccountEmailHandler
 {
     public function __construct(
         private UserAccountRepository $userAccountRepository,
-        private ResetPasswordRequestRepository $resetPasswordRequestRepository,
         private UserPasswordHasherInterface $passwordHasher,
-        private AuthAuditRecorder $authAuditRecorder,
+        private ReplaceAccountEmail $replaceAccountEmail,
     ) {
     }
 
@@ -52,38 +48,14 @@ final readonly class ChangeAccountEmailHandler
             throw new UserAccountNotFound();
         }
 
-        if ($userAccount->password === null) {
+        // Without a password being signed in is the proof, as for adding one (SetAccountPassword)
+        if (
+            $userAccount->password !== null
+            && ($message->currentPassword === null || !$this->passwordHasher->isPasswordValid($userAccount, $message->currentPassword))
+        ) {
             throw new CurrentPasswordDoesNotMatch();
         }
 
-        if (!$this->passwordHasher->isPasswordValid($userAccount, $message->currentPassword)) {
-            throw new CurrentPasswordDoesNotMatch();
-        }
-
-        $newEmail = UserAccount::canonicalizeEmail($message->newEmail);
-
-        if ($newEmail === $userAccount->email) {
-            return;
-        }
-
-        if ($this->userAccountRepository->findByEmail($newEmail) !== null) {
-            throw new EmailAlreadyRegistered();
-        }
-
-        $previousEmail = $userAccount->email;
-        $userAccount->changeEmail($newEmail);
-
-        $this->authAuditRecorder->record(new RecordAuthAuditEvent(
-            eventType: AuthAuditEventType::EmailChangeRequested,
-            userId: $userAccount->userId,
-            email: $newEmail,
-            metadata: ['previous_email' => $previousEmail],
-        ));
-
-        // A reset link already on its way to the OLD address must die with it. Losing
-        // control of that mailbox is one of the reasons people change their address,
-        // and reset tokens are bound to the account rather than to the address - so
-        // without this, whoever holds the old inbox keeps an hour-long way back in.
-        $this->resetPasswordRequestRepository->removeAllForUserAccount($userAccount);
+        ($this->replaceAccountEmail)($userAccount, $message->newEmail);
     }
 }

@@ -51,6 +51,7 @@ One row and the tabs right under it, the same on every page of a player and at e
 | The row | 52 px high: picture 44 (52 with its ring), 14 px, name over the code, ⋯ 44 (Android 48). Name 18 px, code 13 px; from 992 px 22 and 14 |
 | The tabs | 4 px under the row, from 992 px 8 px. They stand at the same height for everybody and on every page, so nothing moves when one goes from tab to tab |
 | A long name | on a phone two smaller lines, as high as the one (`PlayerHeader::$nameLength` counts the letters: from 768 px there is always room). It breaks at the same place on every page: where the round button is missing, its room stays free. What is longer still ends with "…" and is whole in the `title` |
+| Large letters | the name keeps its size and takes up to three lines, the code its whole height. Below 360 px the code grows to 21 px at most: six wide letters (`#MWXKWM`) are whole beside two buttons |
 | Member | below 380 px the gem alone, the word for a screen reader |
 | Stays | the level ring (a link to the level, its number for a screen reader: `XpRing` `variant="slim"`), the flag, Member, the H1 where the page has none |
 | Only on the profile | the owner's Share, Follow on a phone, the line under the tabs. Own organizations and "Private profile" are in "About you" (`player_profile/_about_you.html.twig`) |
@@ -69,6 +70,8 @@ own ("Add a time", "Reveal it"), and a followed player's star is the filled one.
   `<main>` - never a second one (the lesson of Home's chips, `HomeFeedOneClipTest`).
 - **In a window lower than 26em it does not stay** (`min-height: 26em`, in the styles and the script): it would take half of a phone
   held sideways (about 200 of 390 px), or of one whose browser has letters of 200 %. No other bar comes then, and the height it tells is 0.
+  Not while a window is open: the keyboard of the Android app makes the page that low too, and the row behind the window went and
+  came back. It keeps what it did when the window opened (`is-kept`).
 - **"Member" is there whole or not at all**: what does not fit beside the code wraps with its dot out of the one line. It stays in the
   page for a screen reader.
 - **A hidden private profile has no tabs** and so no line under it: it gets the thin line while the page runs under it.
@@ -82,7 +85,7 @@ own ("Add a time", "Reveal it"), and a followed player's star is the filled one.
 `compact_bar_controller.js` and `_compact-bar.scss` are the puzzle page's alone.
 
 - Tabs are the shared `_tabs.html.twig` (`DESIGN.md` "The Tabs Rule"). They fill the row when they fit and scroll sideways otherwise, the hidden side fading; the current tab is scrolled
-  into view (`scroll_tabs_controller.js`). On a phone the words stand closer and the label "New" is left out, so that
+  into view (`scroll_tabs_controller.js`), again when a turned phone or a resized window hides it. On a phone the words stand closer and the label "New" is left out, so that
   five fit at 390 px. Statistics carries `rel="nofollow"` (SEO plan 2026-10).
 
 ### Who sees what
@@ -114,7 +117,9 @@ page with the header.
 **Level ring** around the picture (`<twig:XpRing variant="slim">`): an arc toward the next level and "Lv 12" on its lower edge, on every
 page of the player; it takes no room, and the flag of a photo stands above it. A screen reader hears the level once, as the link's name.
 The thin bar of a computer has the arc alone. The picture links to the owner's XP history (`xp_history`) or, for anybody else, to
-`xp_explainer`. Not shown while `XpFeatureGate` hides XP from the viewer, for a player who opted out of the experience system, or on a
+`xp_explainer`. **A photo opens large** in the viewer of the results' photos (`photo_viewer_controller.js`), on every page with the row;
+"Lv 12" is then that link, beside the photo's and never inside it (`XpRing::$pictureOpens`). Its area to tap is 44 x 24 px on a
+phone, 44 x 28 on a computer: below it the tabs begin, and the middle of the picture always opens the photo. Not shown while `XpFeatureGate` hides XP from the viewer, for a player who opted out of the experience system, or on a
 hidden private profile.
 
 ### The line under the tabs (`<twig:PlayerStanding>`, profile only)
@@ -123,26 +128,48 @@ Skill tier, place on the MSP Rating ladder, karma, and under them the signs hard
 What there is nothing of is not shown, and with nothing at all there is no line.
 
 ```
-[◆]  Expert                    #13 ▲1       86
-     Among the top 15%         MSP Rating   Karma
++-------------------------------------------------+
+| [◆]  Expert ›            | #13 ▲1 ›   | 86 ›    |
+|      Top 12.4%           | MSP Rating | Karma   |
+|      ▬▬▬▬▬───────── ◈    |            |         |
++-------------------------------------------------+
 ```
 
-The first part is the big one, with its sign on a pale square of its colour: the tier, "No tier yet" or the lock; where there is none of
-them, the place or karma. The others stand at the right edge on a phone, right after it from 768 px. 44 px high (Android 48), one row at
-every width in all six languages. "Among the top 15%" is the tier's limit (`SkillTier::minimumPercentile()`), from Proficient up; the
-player's own share is on Statistics (`PlayerSkillProfile`).
+One white card, a thin line between its parts and a small arrow in each: every part opens something. The first part is the big one, with
+its sign on a pale square of its colour: the tier, "No tier yet" or the lock; where there is none of them, the place or karma. At least
+56 px high; one row where the three fit, otherwise place and karma go under the tier together: nothing is cut or left out. In letters of
+200 % on a phone the big part drops its sign, its name says the same. From 768 px the parts are
+equally wide. The template builds each part of the same pieces (sign, words, way); `_player-standing.scss` alone says where they stand.
+On one's own profile the big part has the way to the next tier (`SkillTierStanding::wayToNextTier()`: from the start of this tier to the
+start of the next, never drawn empty or full) with that tier's sign at its end, and without a tier "6 of 10 puzzles", how many count.
+Somebody else's has no bar, and neither has the highest tier, a private profile or the lock. "Top 12.4%" is the player's own share, in every tier: the same
+number in the same words as on the card on Statistics (one macro, `own_share`; `player_skill.skill_percentile` rides on the profile row).
+It runs from "Top 0.1%", never 0.0, to "Top 100.0%".
 Why it looks like this: `docs/design-system/decisions/puzzles-and-results.md` (`phead`, `pline`).
 
 | Part | Shown | Leads to |
 |---|---|---|
-| Skill tier (500 pieces) | to a member; "not yet" without one, except for a private profile, which has no tiers | `methodology#skill-tier` |
+| Skill tier (500 pieces) | to a member; "not yet" without one, except for a private profile. A private player's stored tier shows its name to those who may see the profile, without the share | the skill tier card (below); for a new tab, without JavaScript and for a private profile `player_statistics#how-fast`. Without any result `methodology#skill-tier` |
 | The lock in its place | to a signed-in viewer without a membership, **only beside a place or karma**: a page never opens with nothing but what one cannot see. Never to a guest | `#membersExclusiveModal` |
-| Place, with ▲ ▼ since a week ago | while on the ladder; 1 to 3 wear the ladder's medal (`.lb-rank-podium`) | `msp_rating_ladder` |
+| Place, with ▲ ▼ since a week ago | while on the ladder; 1 to 3 wear the ladder's medal (`.lb-rank-podium`) | the MSP Rating card (`msp_rating_card`), which is a page as well |
 | Karma | above 0, not hidden by its player, after the launch switch (`XpFeatureGate`); "∞" in gold for a player with kudos | own: `karma_history`, somebody else's: `karma_leaderboard` |
 
 Out of the rankings (`ranking_opted_out`) = no tier, no lock, no place. A private profile hidden from the viewer has no line at all.
 
-**Zero queries**: `xp_total`, `level`, `karma` ride on the profile row; `GetPlayerProfile::byId()` also carries the 500-piece skill tier and
+**The two cards** open in the window of the shared player card (`players_card_controller.js`, attribute `data-standing-card`, which only the
+Twig functions `tier_card()` and `place_card()` write): under the tapped part on a computer, a sheet from the bottom on a phone.
+
+- *Skill tier* (`skill_tier_card`, `SkillTierCardController`): "Faster than 87.6% of players", the share, what it was a week ago (▲ = the
+  share got smaller, counted from the two numbers as they are written), the way to the next tier or how many puzzles count; links to
+  Statistics, for oneself without a rating to the way to one (`#way-to-msp-rating` there), and to how it works. It answers only inside the frame; the address by itself redirects to Statistics. Whether there is
+  anything to show decides `Value\SkillTierStanding`, the same object as on the line. Everybody else gets one and the same 404: guest, no
+  membership, private, blocked, out of the rankings.
+- *MSP Rating* (`msp_rating_card?standing=1`): the card of the ladder without the person, the shortcuts and the buttons, all of which are on
+  the page behind it; instead the leaderboard and how it works.
+
+**What it costs**: the line has no query, with one exception: one's own profile without a tier yet counts its puzzles
+(`GetSkillTierProgress::countingPuzzles()`, which stops as soon as there are enough). The share a week ago is read when the card opens.
+`xp_total`, `level`, `karma` ride on the profile row; `GetPlayerProfile::byId()` also carries the 500-piece skill tier and
 the MSP Rating place (`GetPlayerRatingRanking::sqlRankOf()`; it counts the ladder's players by id against the few off it - partial index
 `custom_player_off_ladder`, docs/database-indexes.md - instead of joining every counted row to `player`).
 

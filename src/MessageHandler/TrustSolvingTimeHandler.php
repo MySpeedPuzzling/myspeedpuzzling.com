@@ -68,11 +68,9 @@ readonly final class TrustSolvingTimeHandler
             throw new SuspiciousTimeCaseChanged();
         }
 
-        // A pending case passed to the team by a moderator ("Not sure") - only an admin decides it now. "Not sure" exists
-        // on pending cards only; a marked case the player replied to is new work for everybody
-        if ($case->isPending()) {
-            $this->moderationEscalationGuard->assertDecidable(EscalationSubject::TimeCase, $message->caseId, $moderator);
-        }
+        // Passed to the team by a moderator ("Not sure") - only an admin decides it now. On a marked case that is an
+        // escalation of the player's open reply; an earlier one, from before the mark, holds nobody back
+        $this->moderationEscalationGuard->assertDecidable(EscalationSubject::TimeCase, $message->caseId, $moderator);
 
         $this->suspiciousTimeTrust->trust(
             $case,

@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{# The computer of the call's measuring page: made-up pictures for the phone. English only, linked nowhere. #}
+{% block title %}Call measurement: pictures{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+    <div {{ stimulus_controller('call-measurement-pictures', {url: path('admin_call_measurement_run'), csrfToken: csrf_token('official_results'), pictures: pictures}) }} data-turbo="false">
+        <h1 class="h4">Pictures for the phone</h1>
+        <p>Keep this page open and in front. It joins as soon as a phone starts at <strong>/admin/call</strong> and leaves by itself.</p>
+        <p class="fw-bold" data-call-measurement-pictures-target="line"></p>
+        <p data-call-measurement-pictures-target="judge"></p>
+        <pre class="fs-xs" data-call-measurement-pictures-target="result"></pre>
+    </div>
+{% endblock %}

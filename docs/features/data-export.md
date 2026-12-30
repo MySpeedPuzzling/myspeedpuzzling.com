@@ -164,8 +164,9 @@ So each sheet is readable on its own (the results export is denormalised the sam
 | `community_solved_count` | `puzzle_statistics.solved_times_count` (what the list pages show as "Completed N×") |
 | `difficulty_tier` | **members only**, `DifficultyTier::toApiValue()` (stable token, same as the API); empty for others - the header stays the same so files compare across a membership change; same rule as `ResolvePuzzleListInsights` |
 
-Hidden puzzles (`hide_until`) keep their name and codes, exactly as on the list pages (the player put the
-placeholder on their own list); only the image follows `hide_image_until`.
+Hidden puzzles (`hide_until`) keep their name and codes (the player put the placeholder on their own list, and only the
+player gets this file); only the image follows `hide_image_until`. The list pages keep the name for the owner too, but show
+no codes of a hidden puzzle to anybody (`PuzzleSecrecy::sqlCodes()`).
 
 "Unsolved" is **not a section**: it is derived (collection + borrowed minus solved) and `my_solved_count = 0` filters
 it in one click; a separate sheet would only duplicate rows.

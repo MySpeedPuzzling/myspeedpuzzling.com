@@ -19,19 +19,26 @@ class TopBarLiftTest {
 
     @Test
     fun whiteAtRestTheSitesLightGreyWhenLifted() {
-        assertEquals(0xFFFFFFFF.toInt(), TopBarLift.colorFor(false))
-        assertEquals(0xFFF3F5F9.toInt(), TopBarLift.colorFor(true))
+        assertEquals(R.attr.mspPage, TopBarLift.colorNameFor(false))
+        assertEquals("FFFFFF", PaletteTest.light()["mspPage"])
+        assertEquals(R.attr.mspBarLift, TopBarLift.colorNameFor(true))
+        assertEquals("F3F5F9", PaletteTest.light()["mspBarLift"])
     }
 
-    /** A docked strip takes the bar's grey (the web's `html.native-top-bar-lift`): both are the site's $gray-200 */
+    /** A docked strip takes the bar's grey (the web's `html.native-top-bar-lift`): both are the site's $gray-200, there by its job `$fill`, in the strip by `$bar-lifted` */
     @Test
     fun theDockedStripIsTheSameGreyAsTheLiftedBar() {
-        val grey = "#%06X".format(TopBarLift.LIFTED_COLOR and 0xFFFFFF)
+        val grey = "#" + PaletteTest.light().getValue("mspBarLift")
         val variables = File("../../assets/styles/_variables.scss").readText()
         assertTrue(Regex("""\${'$'}gray-200:\s+$grey""", RegexOption.IGNORE_CASE).containsMatchIn(variables))
         val native = File("../../assets/styles/_native-app.scss").readText()
         assertTrue("the strip CSS keys off the shell's capability", native.contains("html.native-top-bar-lift"))
-        assertTrue(native.contains("\$gray-200"))
+        val strip = native.substringAfter("html.native-top-bar-lift {").substringBefore("}")
+        assertTrue(strip.contains("background: \$bar-lifted;"))
+        // Its own name, so the dark look can give it another grey; in the light it is the site's $fill
+        assertTrue(Regex("""\${'$'}bar-lifted:\s+\${'$'}fill\b""").containsMatchIn(native))
+        val jobs = File("../../assets/styles/_colours.scss").readText()
+        assertTrue(Regex("""\${'$'}fill:\s+\${'$'}gray-200\b""").containsMatchIn(jobs))
     }
 
     @Test

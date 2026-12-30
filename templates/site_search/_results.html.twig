@@ -8,7 +8,7 @@
     tree: a listbox holds options and groups only) - arrow keys move through them, a tap stores the text as a recent
     search. "No matches" holds no option: the panel then drops the listbox role (site_search_controller.js).
 #}
-{% set q = results.query %}
+{% set q = results.searchedQuery %}
 {% if results.isEmpty %}
     <div class="ss-none">
         <div class="ss-none-icon" aria-hidden="true"><i class="ci-search"></i></div>
@@ -21,6 +21,28 @@
         {% if group == 'puzzles' and results.puzzles|length > 0 %}
             <section class="ss-section" role="group" aria-labelledby="ss-g-puzzles" data-site-search-group="puzzles">
                 <h2 class="ss-label" id="ss-g-puzzles" aria-hidden="true">{{ 'site_search.groups.puzzles'|trans }}{% if results.puzzlesCount > results.puzzles|length %} <span class="ss-label-count">{{ results.puzzlesCount|format_number }}</span>{% endif %}</h2>
+                {# A box named like the text, before its puzzles (docs/features/multi-box/README.md) #}
+                {% for box in results.boxes %}
+                    <a class="ss-row" role="option" data-site-search-option data-site-search-hit data-testid="site-search-box" href="{{ path('puzzle_box', {boxId: box.boxId}) }}">
+                        <span class="ss-thumb">
+                            {% if box.image is not null %}
+                                {{ lazy_puzzle_image(box.image, 'puzzle_small', '', loop.index, 56, 'ss-thumb-img', 56) }}
+                            {% else %}
+                                {{ own_icon('several', 'line', 'bi') }}
+                            {% endif %}
+                        </span>
+                        <span class="ss-row-text">
+                            <span class="ss-row-title"{% if box.nameLanguage is not null %} lang="{{ box.nameLanguage }}"{% endif %}>{{ highlight(box.name, q) }}</span>
+                            {{ include('puzzle/_name.html.twig', {name: box.name, alternative_names: box.alternativeNames, query: q, class: 'ss-row-meta'}, with_context = false) }}
+                            <span class="ss-row-meta">
+                                {{- 'puzzle_box.count'|trans({'%count%': box.count}) -}}
+                                {%- if box.piecesEach is not null %} · {{ 'puzzle_box.page.pieces_each'|trans({'%count%': box.piecesEach}) }}{% endif -%}
+                                {#- Two brands can have a box of one name -#}
+                                {%- if box.brandName is not null %} · {{ box.brandName }}{% endif -%}
+                            </span>
+                        </span>
+                    </a>
+                {% endfor %}
                 {% for puzzle in results.puzzles %}
                     <a class="ss-row" role="option" data-site-search-option data-site-search-hit href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
                         <span class="ss-thumb">

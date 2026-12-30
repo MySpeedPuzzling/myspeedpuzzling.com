@@ -45,6 +45,8 @@ final class NativeNoDeadTapsTest extends WebTestCase
         'result_picture_source' => 'the photo the picture editor draws on, loaded by its script - nothing links to it',
         'month_recap_picture' => 'a puzzle the month recap draws on its canvas, loaded by its script - nothing links to it',
         'event_photos_card' => 'an event Photos page\'s preview card: its og:image, fetched by chat apps and crawlers - no page links it (galleries E1)',
+        'collection_print' => 'a collection\'s list on paper: collections/detail.html.twig offers it outside the apps only (CollectionWindowTest)',
+        'solved_puzzles_print' => 'the solved puzzles on paper: solved_puzzles/detail.html.twig offers it outside the apps only (SolvedWindowTest)',
     ];
 
     public function testEveryFileAndTurbolessPageOpensInTheSystemBrowser(): void

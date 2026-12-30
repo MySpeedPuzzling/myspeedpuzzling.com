@@ -11,6 +11,7 @@
 
     {{ include('_page_head.html.twig', {title: 'activity_calendar.page_title'|trans}, with_context = false) }}
 
-    <twig:ActivityCalendar playerId="{{ player.playerId }}" year="{{ year }}" month="{{ month }}" :streakOptedOut="player.streakOptedOut" />
+    <twig:ActivityCalendar playerId="{{ player.playerId }}" :year="year" :month="month" :streakOptedOut="player.streakOptedOut" />
+    {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
 
 {% endblock %}

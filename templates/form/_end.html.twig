@@ -2,7 +2,7 @@
     The end of a form, the same on a page and in a window (docs/design-system/forms.md): the main button, the way out and,
     where there is one, deleting. Phone: the main button over the whole width, Cancel as plain words below, Delete after a
     line. Computer: one row on the right, Delete alone on the left. It stands inside the <form> and knows nothing about the
-    page or the window around it.
+    page or the window around it. On a page the row starts at 576 px, in a window at 768.
 
     The place of "Cancel" only ever leads away and changes nothing. A button there that sends or saves something is a `second`.
 
@@ -29,7 +29,7 @@
 <div {{ html_attr({class: ['form-end', class ?? '']|filter(name => name)}, attributes ?? {}) }}>
     {% if end_wrong %}
         <p class="form-end-wrong invalid-feedback d-block">
-            {{- (end_wrong.all_empty ? 'forms.end.missing' : 'forms.end.check')|trans({'%count%': end_wrong.count}) }} <a href="#{{ end_wrong.first }}" data-turbo="false">{{ 'forms.end.go_to_first'|trans({'%count%': end_wrong.count}) }}</a>
+            {{- (end_wrong.all_empty ? 'forms.end.missing' : 'forms.end.check')|trans({'%count%': end_wrong.count}) }} <a href="#{{ end_wrong.first }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#field">{{ 'forms.end.go_to_first'|trans({'%count%': end_wrong.count}) }}</a>
         </p>
     {% endif %}
     {% if main_href is defined %}

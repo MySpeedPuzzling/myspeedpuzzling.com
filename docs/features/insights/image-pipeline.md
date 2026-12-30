@@ -161,15 +161,16 @@ uv run --extra ml puzzle-vision run --profile m3-max --daily         # one pass 
   nothing is claimable for it (stale, `requires` met, not given up, not held by another worker) **and** no required
   upstream analyzer is being worked on (no claim on its stale pictures) - so it never waits forever for pictures
   nobody can analyse.
-- Exit codes: 0 = done / the daily pass completed; 143 = stopped (SIGTERM / Ctrl-C); 124 = `--hours` ran out. After an
-  early end, `--daily` runs no derive and no crop proposals. The run writes its own pid (the python process, not
+- Exit codes: 0 = done / the daily pass completed; 143 = stopped (SIGTERM / Ctrl-C); 124 = `--hours` ran out with
+  pictures left (the next run takes them); 1 = a step after the pictures crashed. A stopped `--daily` run does nothing
+  after the pictures; one that ran out of time still derives ("The night" below). The run writes its own pid (the python process, not
   `uv`) to `~/Library/Application Support/puzzle-vision/run-<profile>.pid` (`run-<profile>-<phase>.pid` with
   `--phase`) - `kill $(cat …)` stops it cleanly.
 - Progress lines go to the terminal and `~/Library/Logs/puzzle-vision/<profile>.log`.
 
 ### Daily mode and launchd
 
-After the backfill each machine keeps the catalogue current (~60 new images a day, p90 100):
+After the backfill each machine keeps the catalogue current (200-350 new images a night in December 2026):
 
 ```sh
 uv run puzzle-vision launchd-plist --profile m1-air --install     # writes ~/Library/LaunchAgents/com.myspeedpuzzling.puzzle-vision.m1-air.plist
@@ -178,8 +179,17 @@ launchctl bootout   gui/$(id -u) ~/Library/LaunchAgents/com.myspeedpuzzling.puzz
 ```
 
 - **M1:** `KeepAlive` + `run --follow` - claims whatever appears, nonstop.
-- **M3:** a nightly window (01:30, `run --daily --hours 6`): `artwork` + `describe` on new / stale images (~15-20 min),
-  then `derive` and up to 50 crop proposals.
+- **M3:** a nightly window (01:30, `run --daily --hours 6`): every analyzer on new / stale images, then finished photos and
+  `derive` (crop proposals are off, `propose_crops = 0`).
+- **The night** (`nightly.py`): 1. the pictures, until `derive_reserve_hours` (m3-solo: 3) before the end of the window
+  = 04:30 at the latest; 2. finished photos and the derive, always - also when `describe` ran out of time; a step that
+  crashes does not take the next one with it; 3. until 07:30 the pictures again, when the memory watchdog stopped a
+  stage (< 25 % free) or the time ran out - each go waits for 55 % free memory (`describe` itself takes ~30 %), at most
+  6 goes. Their tags follow the next night. A watchdog stop logs the biggest processes.
+- **After a daily run**, however it ended, the summary is in `last-run-<profile>.json` in
+  `~/Library/Application Support/puzzle-vision/` (exit code, stored per analyzer, memory stops, crashed stages, steps,
+  coverage). An executable `after-run` in the same directory is called with its path - the machine's own hook, e.g. to
+  send a report; it lives outside the repo and never changes how the run ended.
 - Logs: `~/Library/Logs/puzzle-vision/<profile>.out.log` / `.err.log` (launchd) and `<profile>.log` (the pipeline).
 - The plist holds no token - the job reads the Keychain. Template: `tools/puzzle-vision/launchd/`.
 
@@ -635,7 +645,9 @@ pushed. Specifics beyond image-taxonomy.md §11:
 | `400` with `errors.requires` | A profile names an unknown analyzer or one requiring itself - a bug in `profiles/*.toml`. |
 | `401` | Token missing or wrong: re-add it to the Keychain (§2). |
 | `artwork` failures "no usable kind / box" | The VLM's answer could not be parsed; the picture is retried (3 attempts for the version) instead of being stored as a guessed flat picture. |
-| Exit 143 / 124 | The run was stopped / its `--hours` ran out; a `--daily` run then skips derive and crop proposals. |
+| Exit 143 / 124 | The run was stopped / its `--hours` ran out with pictures left. A stopped `--daily` run skips the derive, one out of time does not (§3 "The night"). |
+| `HTTP 404 … waiting` | The proxy's plain-text 404 while the site restarts: retried for ~4 minutes like a 502. The app's own 404 is JSON and final. |
+| `memory critical` | Other programs took the memory; the log names the biggest. The stage goes on later the same night once 55 % is free. |
 | `invalid` outcomes | The server refused a payload (bad `bbox`, too big, NUL). A pipeline bug: read the error in the log / `status` failures. |
 | A stage waits forever "for the model lock" | Another process holds `/tmp/msp-model-lock` (ComfyUI, a lab, another stage) or memory is below 40 %. Check `ls -la /tmp/msp-model-lock`, `memory_pressure`. Never delete someone else's lock. |
 | `describe` claims nothing | It needs `artwork` and `ocr` of the current picture - the other Mac is still behind (`status` shows `waiting`). Backfill mode sleeps and retries. |

@@ -32,11 +32,13 @@ import {
     NAME_MAX_LENGTH,
     EMAIL_MAX_LENGTH,
     NOTE_MAX_LENGTH,
+    PHONE_MAX_LENGTH,
     TEAM_NAME_MAX_LENGTH,
     TEAM_SIZE_MAX,
     TEAM_SIZE_MIN,
     cleanName,
     cleanOptionalText,
+    cleanPhone,
     cleanTeamName,
     hasOfficialData,
     parsePlace,
@@ -47,7 +49,7 @@ import {
 import { NO_DIVISION, divisionMarkerKey, divisionValue, roundDivisions } from './sheet_divisions.js';
 
 export const OPS = ['newParticipant', 'field', 'player', 'place', 'newTeam', 'renameTeam', 'deleteTeam', 'remove', 'restore', 'teamSize', 'division'];
-export const FIELDS = ['name', 'country', 'externalId', 'note', 'email'];
+export const FIELDS = ['name', 'country', 'externalId', 'note', 'email', 'phone'];
 // Request limits of the endpoint (contract §3.1)
 export const MAX_GROUPS = 1000;
 export const MAX_CHANGES = 5000;
@@ -109,6 +111,10 @@ export function cleanFieldValue(field, value) {
         return email === null ? null : email.toLowerCase();
     }
 
+    if (field === 'phone') {
+        return cleanPhone(value);
+    }
+
     return cleanOptionalText(value);
 }
 
@@ -120,6 +126,13 @@ export function looksLikeEmail(value) {
     const email = String(value ?? '');
 
     return textLength(email) <= EMAIL_MAX_LENGTH && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+/** A cleaned phone number as the server takes it (RegistrationPhone::read()): 6 to 18 digits and what people write between them. */
+export function looksLikePhone(phone) {
+    const digits = phone.replace(/\D/g, '').length;
+
+    return phone.length <= PHONE_MAX_LENGTH && /^[0-9+ ()./-]+$/.test(phone) && digits >= 6 && digits <= 18;
 }
 
 /**
@@ -245,6 +258,8 @@ export function checkChange(change, state, { countries = null } = {}) {
                 case 'email':
                     // Families may share an address - only its shape is checked (participant-linking.md §7.1)
                     return value === null || looksLikeEmail(value) ? null : 'invalid_email';
+                case 'phone':
+                    return value === null || looksLikePhone(value) ? null : 'invalid_phone';
                 default:
                     return 'invalid_change';
             }
@@ -511,6 +526,8 @@ export function refusalDetails(error, state) {
             return { key: reason, params: { max: NOTE_MAX_LENGTH } };
         case 'invalid_email':
             return { key: reason, params: { email: String(change.to ?? '') } };
+        case 'invalid_phone':
+            return { key: reason, params: { phone: String(change.to ?? '') } };
         case 'team_name_too_long':
             return { key: reason, params: { max: TEAM_NAME_MAX_LENGTH } };
         case 'invalid_country':

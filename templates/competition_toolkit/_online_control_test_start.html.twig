@@ -9,7 +9,7 @@
 -#}
 <div data-online-control-when="waiting" data-online-control-test-start {{ status != 'waiting' ? 'hidden' }}>
                     <button type="button" class="btn btn-outline-secondary" data-action="online-control#testStart" data-online-control-target="actionButton" data-confirm="{{ 'competition_toolkit.reveal_stopwatch.control.test_confirm'|trans({'%count%': count}) }}">
-                        <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'competition_toolkit.reveal_stopwatch.control.test_start'|trans({'%count%': count}) }}
+                        <i class="bi bi-eye-slash me-1" aria-hidden="true"></i><span data-online-control-reveal-part="test-start">{{ 'competition_toolkit.reveal_stopwatch.control.test_start'|trans({'%count%': count}) }}</span>
                     </button>
                 </div>
 {#- -#}

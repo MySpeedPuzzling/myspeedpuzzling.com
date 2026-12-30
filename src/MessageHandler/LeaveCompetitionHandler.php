@@ -43,6 +43,8 @@ readonly final class LeaveCompetitionHandler
     }
 
     /**
+     * What began stays (RoundRegistrations::keepWhatBegan()): then the registration does too, only the rounds ahead are given back
+     *
      * @return bool false = "Not me" refused (not a participant of this event linked to the player by the organiser),
      *     nothing changed; true otherwise
      */
@@ -64,8 +66,16 @@ readonly final class LeaveCompetitionHandler
             }
         }
 
+        $staysRegistered = false;
+
         foreach ($participants as $participant) {
             $participantId = $participant->id->toString();
+
+            if ($participant->source === ParticipantSource::SelfJoined && $this->roundRegistrations->keepWhatBegan($participant)) {
+                $staysRegistered = true;
+
+                continue;
+            }
 
             // A row holding official results is the organiser's record - the player only lets go of it
             if ($participant->source === ParticipantSource::SelfJoined && $this->officialResultsGuard->participantHasOfficialData($participantId) === false) {
@@ -88,6 +98,11 @@ readonly final class LeaveCompetitionHandler
         if ($participantIds !== []) {
             // Out of the rounds they were in, or a name without a player: the open online pages of the event read it again
             $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($message->competitionId, boardToo: true), [new DispatchAfterCurrentBusStamp()]);
+        }
+
+        if ($staysRegistered) {
+            // A round of theirs began: still going, and still looking for a partner if they did
+            return true;
         }
 
         // Not going any more = not looking for a partner there either (docs/features/partner-finder.md D7)

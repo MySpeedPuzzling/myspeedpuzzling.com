@@ -141,6 +141,11 @@ class Notification implements EntityWithEvents
         #[JoinColumn(onDelete: 'CASCADE')]
         #[Immutable]
         public null|HiddenResult $targetHiddenResult = null,
+        // The suggested change of a box it is about (docs/features/multi-box/README.md "part 8")
+        #[ManyToOne]
+        #[JoinColumn(onDelete: 'CASCADE')]
+        #[Immutable]
+        public null|PuzzleBoxChangeRequest $targetBoxChangeRequest = null,
     ) {
         // The phone's push (docs/features/mobile-apps/push-notifications.md) - after the flush, asynchronously
         $this->recordThat(new NotificationCreated($this->id, $this->player->id, $this->type));

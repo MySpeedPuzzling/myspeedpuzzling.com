@@ -93,7 +93,7 @@
         {% endif %}
 
         {% if rows|length == 0 %}
-            {{ include('_nothing_here.html.twig', {rows: 'puzzles', short: true, title: 'multiscan.tray.empty'|trans, text: 'multiscan.tray.empty_hint'|trans, test_id: 'multiscan-empty'}, with_context = false) }}
+            {{ include('_nothing_here.html.twig', {icon: 'puzzle', small: true, title: 'multiscan.tray.empty'|trans, text: 'multiscan.tray.empty_hint'|trans, test_id: 'multiscan-empty'}, with_context = false) }}
         {% else %}
             <div class="list-group list-group-flush multiscan-rows">
                 {# newest scan first: on a phone it must be the row right under the camera #}
@@ -292,11 +292,10 @@
                 {# "When?" of Mark as solved: a year, then optionally its month and day - plain selects (the platform's own
                    picker on phones), re-rendered like Remove's "from"; all empty = no date. Never disables Apply #}
                 {% if action and action.needsSolveDate %}
-                    {% set this_year = now()|date('Y') %}
                     <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-solved-year">{{ 'multiscan.bar.when'|trans }}</label>
                     <select id="multiscan-solved-year" class="form-select flex-grow-1 flex-shrink-0 w-auto" data-model="on(change)|solvedYear" aria-label="{{ 'mark_solved.when.year'|trans }}" data-testid="multiscan-solved-year">
                         <option value="">{{ 'mark_solved.when.no_date'|trans }}</option>
-                        {% for y in this_year..constant('SpeedPuzzling\\Web\\Value\\SolveDate::EARLIEST_YEAR') %}
+                        {% for y in this.latestSolveYear..constant('SpeedPuzzling\\Web\\Value\\SolveDate::EARLIEST_YEAR') %}
                             <option value="{{ y }}" {% if this.solvedYear == y ~ '' %}selected{% endif %}>{{ y }}</option>
                         {% endfor %}
                     </select>
@@ -491,35 +490,37 @@
                 </div>
                 <button type="button" class="btn-close" data-action="live#action" data-live-action-param="closeResolve" aria-label="{{ 'forms.close'|trans }}"></button>
             </div>
-            <div class="card-body px-3 py-2 multiscan-sheet-body">
+            <div class="card-body px-3 py-2 multiscan-sheet-body" data-multiscan-resolve>
                 {% if this.likelyWrongBarcode %}
                     <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, icon: 'tip', text: 'multiscan.resolve.wrong_barcode_hint'|trans}, with_context = false) }}</div>
                 {% endif %}
 
+                {# How it goes on - done with once the form for a new puzzle is open. The names of a wrong match stay there #}
                 {% if rejected_puzzles is empty %}
-                    <p class="small mb-2">{{ 'multiscan.resolve.intro'|trans }}</p>
+                    {% if not this.quickAddOpen %}<p class="small mb-2">{{ 'multiscan.resolve.intro'|trans }}</p>{% endif %}
                 {% else %}
                     <p class="small mb-2">{{ 'multiscan.resolve.wrong.intro'|trans({'%names%': this.rejectedBoxName ?? rejected_puzzles|map(p => p.puzzleName ~ ' (' ~ p.manufacturerName ~ ')')|join(', ')}) }}</p>
                 {% endif %}
 
                 {% if this.resolveError %}
-                    <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: this.resolveError|trans}, with_context = false) }}</div>
+                    <div class="mb-3" role="alert" data-multiscan-refusal>{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: this.resolveError|trans}, with_context = false) }}</div>
                 {% endif %}
 
                 {% if not this.quickAddOpen %}
-                    {# "Is it this one?" - the brand code in the barcode (docs/features/barcode-scanner/missed-scan-suggestions.md) #}
+                    {# "Is it this one?" - another player's pick, or the brand code in the barcode (docs/features/barcode-scanner/missed-scan-suggestions.md) #}
                     {% set suggestions = computed.resolveSuggestions %}
                     {% if suggestions|length > 0 %}
                         {{ include('_part_head.html.twig', {title: 'scan.suggestions.title'|trans, level: 3, class: 'mb-2'}, with_context = false) }}
                         <div class="d-flex flex-column gap-1 mb-3" data-testid="multiscan-scan-suggestions">
-                            {% for candidate in suggestions %}
+                            {% for suggestion in suggestions %}
+                                {% set candidate = suggestion.puzzle %}
                                 <button type="button" class="btn btn-outline-secondary btn-sm multiscan-choice"
                                         data-action="live#action" data-live-action-param="link" data-live-puzzle-id-param="{{ candidate.puzzleId }}">
                                     {{ lazy_puzzle_image(candidate.puzzleImage, 'puzzle_small', candidate.puzzleName, 999, 40, 'rounded-1', 40, candidate.puzzleImageRatio) }}
                                     <span class="flex-grow-1 min-w-0">
                                         <span class="multiscan-two-lines">{{ candidate.puzzleName }}</span>
                                         <span class="facts-line small text-muted"><span>{{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span><span><span class="facts-dot">·</span>{{ candidate.manufacturerName }}</span></span>
-                                        {{ include('_label.html.twig', {kind: 'done', label: 'scan.suggestions.brand_code_matches'|trans ~ (candidate.puzzleIdentificationNumber ? ' · ' ~ puzzle_brand_codes(candidate.puzzleIdentificationNumber)|join(', ') : '')}, with_context = false) }}
+                                        {{ include('_label.html.twig', {kind: 'done', label: suggestion.pickedByAnotherPlayer ? 'scan.suggestions.picked_by_player'|trans : 'scan.suggestions.brand_code_matches'|trans ~ (candidate.puzzleIdentificationNumber ? ' · ' ~ puzzle_brand_codes(candidate.puzzleIdentificationNumber)|join(', ') : '')}, with_context = false) }}
                                     </span>
                                     <span class="small multiscan-choice-word">{{ 'scan.suggestions.this_one'|trans }}</span>
                                 </button>
@@ -528,7 +529,7 @@
                     {% endif %}
 
                     {{ include('form/_label.html.twig', {words: 'multiscan.resolve.search_label'|trans, for: 'multiscan-resolve-query'}, with_context: false) }}
-                    <input type="search" id="multiscan-resolve-query" class="form-control mb-2" data-model="debounce(300)|resolveQuery" value="{{ this.resolveQuery }}" placeholder="{{ 'multiscan.resolve.search_placeholder'|trans }}" autocomplete="off" autofocus>
+                    <input type="search" id="multiscan-resolve-query" class="form-control mb-2" data-model="debounce(300)|resolveQuery" value="{{ this.resolveQuery }}" placeholder="{{ 'multiscan.resolve.search_placeholder'|trans }}" autocomplete="off">
 
                     {% if results|length > 0 %}
                         <div class="d-flex flex-column gap-1 mb-2">
@@ -556,7 +557,7 @@
                 {% else %}
                     <div class="multiscan-quick-add">
                         {% set back_to_search %}<button type="button" class="link-button link-button--quiet small" data-action="live#action" data-live-action-param="toggleQuickAdd">{{ 'multiscan.resolve.back_to_search'|trans }}</button>{% endset %}
-                        {{ include('_part_head.html.twig', {title: 'multiscan.resolve.add_new'|trans, level: 3, aside: back_to_search, class: 'mt-3'}, with_context = false) }}
+                        {{ include('_part_head.html.twig', {title: 'multiscan.resolve.add_new'|trans, level: 3, aside: back_to_search, class: rejected_puzzles is empty ? '' : 'mt-3'}, with_context = false) }}
                         <div class="field">
                             {{ include('form/_label.html.twig', {words: 'multiscan.resolve.field.name'|trans, for: 'multiscan-new-name'}, with_context: false) }}
                             <input type="text" id="multiscan-new-name" class="form-control" data-model="on(change)|newName" value="{{ this.newName }}" maxlength="255" autocomplete="off">

@@ -13,7 +13,9 @@ exists in all six before the PR / feature request is done (skill `missing-transl
 letters ("du", "dein"), the imperative as people say it ("suche", never "such"). Two people and more (a pair, a team, a
 league's players) are "ihr" / "vy". Czech avoids forms that depend on the reader's gender ("puzzle, která máš složená", not
 "jsi složil"); another player's action has both ("půjčil(a)"). **Organisers are spoken to the same way** (Jan, 2026-12-26):
-they are puzzlers too, and most of their pages said "ty" already. **Formal stay** ("Sie" / "vy") only e-mails and legal texts.
+they are puzzlers too, and most of their pages said "ty" already. **E-mails too** (Jan, 2026-12-28), to one reader and without
+gendered forms ("díky za vyzkoušení", never "že jsi to vyzkoušel/a"; `OrganisersInformalTest`). **Formal stay** ("Sie" / "vy")
+only legal texts.
 "Sie" and "Ihr" often mean "they" and "their": read the sentence, never search and replace. "Odhlásilo tě to", never "Byli jste
 odhlášeni" (no gender).
 **French says "vous"**, to players too, also in what one player sends another in their own name (`*.chat.*`); a
@@ -48,6 +50,8 @@ Words and texts the features fixed on purpose (the reason is in the feature's en
 - **The skill tier has one name** (docs/design-system/decisions/puzzles-and-results.md, `pline`): fr "niveau de compétence", es "nivel de habilidad", cs "úroveň
   dovedností"; where it must be short "Compétence", "Habilidad", "Dovednost". Never "niveau", "nivel", "úroveň" alone: that is the XP level.
 - **Leagues** (`league*` blocks, leagues.md): people read team, player, week (or **round** - a league's own word for one date, its texts in `league_round.*`, league-divisions.md; event rounds stay "nights"), night, league, division, **side** (a team-of-teams group - never "group" except the wizard's "Do teams play in different groups?") - never "edition", "leg", "entrant", "standing" or "rival" (the one exemption: the wizard card's "… add up to a final standing"). "The ticketing export", never a vendor's name.
+- German: the join link of an online event is **"Beitrittslink"**, never "Anmeldelink" - that word is the sign-in link of our
+  e-mails and an event's link to an outside registration.
 - The puzzle code field is called **Brand code** in every locale (catalogue.md, puzzle names and codes).
 - E-mail preheaders: key `<email>.preheader`, all 6 locales, under 90 characters (email.md, transactional e-mails).
 - Every plural text under `compete` / `online_rounds` renders for every count in every locale - `OnlinePluralMessagesTest` (events.md, online competitions).

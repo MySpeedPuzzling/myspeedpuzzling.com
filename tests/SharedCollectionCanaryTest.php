@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -287,6 +288,33 @@ final class SharedCollectionCanaryTest extends WebTestCase
      * markup or the API, an ended account is a former player, and once the collection is public nobody but its owner learns
      * that anybody else added anything.
      */
+    /**
+     * An organization's collection shared with chosen people, shown on its followers' wishlists (organization-collections.md
+     * O29): a follower who is not chosen gets no line, no filter and no number there
+     */
+    public function testAFollowersWishlistNamesItOnlyForTheChosenPlayer(): void
+    {
+        $browser = self::createClient();
+        $this->share();
+        $database = $this->database();
+        $organization = OrganizationFixture::ORGANIZATION_RIVERBEND;
+        // On its team they could not ask for it
+        $database->delete('organization_maintainer', ['organization_id' => $organization]);
+        $database->update('collection', ['organization_id' => $organization, 'shown_to_followers' => 'true'], ['id' => self::SHARED_COLLECTION]);
+
+        foreach ([self::CHOSEN => 1, self::STRANGER => 0] as $follower => $lines) {
+            $database->delete('wish_list_item', ['player_id' => $follower]);
+            $database->delete('collection_item', ['player_id' => $follower, 'puzzle_id' => self::CUSTOM_SENTINEL]);
+            $database->insert('wish_list_item', ['id' => Uuid::uuid7()->toString(), 'player_id' => $follower, 'puzzle_id' => self::CUSTOM_SENTINEL, 'added_at' => TestClock::sqlParameter()]);
+            $database->insert('followed_competition', ['id' => Uuid::uuid7()->toString(), 'player_id' => $follower, 'organization_id' => $organization, 'created_at' => TestClock::sqlParameter()]);
+            $this->signIn($browser, $follower);
+            $content = $this->page($browser, '/en/wish-list/' . $follower);
+            self::assertSame($lines, substr_count($content, 'data-testid="wishlist-organization"'));
+            self::assertStringContainsString('data-organizations="' . $lines . '"', $content);
+            self::assertSame($lines === 1, str_contains($content, OrganizationFixture::ORGANIZATION_RIVERBEND_NAME));
+        }
+    }
+
     public function testWhoAddedAPuzzleIsKnownOnlyToThoseOnTheListAndNeverNamesAHiddenPerson(): void
     {
         $browser = self::createClient();
@@ -422,6 +450,9 @@ final class SharedCollectionCanaryTest extends WebTestCase
 
         self::assertStringContainsString(self::MAIN_SENTINEL, $this->page($browser, self::MAIN_URL), 'No canary: the chosen player does not see the shared main collection.');
         $this->assertNeverShared($browser);
+        // What the pages fetch
+        self::assertStringContainsString(self::CUSTOM_SENTINEL, CollectionListAnswers::everything($browser, self::CUSTOM_URL, [self::CUSTOM_SENTINEL]));
+        self::assertStringContainsString(self::MAIN_SENTINEL, CollectionListAnswers::everything($browser, self::MAIN_URL, [self::MAIN_SENTINEL]));
 
         $library = $this->page($browser, self::LIBRARY_URL);
         self::assertStringContainsString(self::SHARED_COLLECTION_NAME, $library);
@@ -455,6 +486,8 @@ final class SharedCollectionCanaryTest extends WebTestCase
         $browser->request('GET', self::MAIN_URL);
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::MAIN_SENTINEL, $content, 'A shared main collection was shown to somebody not chosen.');
+        self::assertSame('', CollectionListAnswers::everything($browser, self::CUSTOM_URL, [self::CUSTOM_SENTINEL]));
+        self::assertSame('', CollectionListAnswers::everything($browser, self::MAIN_URL, [self::MAIN_SENTINEL]));
 
         $browser->request('GET', self::LIBRARY_URL);
         $content = (string) $browser->getResponse()->getContent();

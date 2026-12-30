@@ -11,7 +11,7 @@
         : (solving.name ?? 'insights.line_up.estimates_for.you_and'|trans({'%names%': solving.membersLabel})) -%}
     <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mb-3" data-testid="picker-solving">
         {% set menu %}
-            <ul class="dropdown-menu action-list lu-list" {{ include('action_list/_attributes.html.twig', {title: 'puzzle_picker.solving.label'|trans({'%who%': ''})|trim}, with_context = false) }}>
+            <ul class="dropdown-menu action-list lu-list" data-native-list="page" {{ include('action_list/_attributes.html.twig', {title: 'puzzle_picker.solving.label'|trans({'%who%': ''})|trim}, with_context = false) }}>
                 {%- for line_up in [null]|merge(line_up_choices.lineUps) -%}
                     {%- set chosen = line_up is null ? solving is null : (solving is not null and solving.teamId == line_up.teamId) -%}
                     <li>

@@ -1,0 +1,13 @@
+{#
+    The head of a card opened from the line under the profile's tabs (components/PlayerStanding.html.twig): what it is about, not
+    who - the person is on the page behind it. Somebody else's name stands small beside the pieces.
+
+    Inputs: title (string), player (PlayerProfile), own (bool), pieces (int)
+#}
+<div class="standing-card-head">
+    <div>
+        <h2 class="standing-card-title" id="players-card-name">{{ title }}</h2>
+        <p class="standing-card-note">{% if not own %}{{ player_display_name(player.playerName, player.code) }} · {% endif %}{{ 'pieces_count'|trans({'%count%': pieces})|raw }}</p>
+    </div>
+    {{ include('players/_card_close.html.twig', with_context = false) }}
+</div>

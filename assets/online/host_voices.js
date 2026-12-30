@@ -4,8 +4,8 @@
  *
  * - **call** (`h:{random}call`): push-to-talk from the control room. Always heard, by everybody, whatever the stage does.
  * - **stage** (`h:{random}`): everything else. Heard only while the server's last answer lists it in the stage's `voices`
- *   (a host standing on the Stage) - and while somebody solves, the page asks for that answer only with "Hear the stage"
- *   on (lounge_talk_panel.js). No answer yet = not heard, not even received.
+ *   (a host standing on the Stage) - while somebody solves the page asks for that answer too (lounge_talk_panel.js); the
+ *   simple timer only after "Hear the hosts". "Sound off" (hosts_voice.js) silences both kinds. No answer yet = not heard, not even received.
  *
  * The id is our server's, made with the key (LiveVideoIdentity::call()): nobody but a host gets a key with either, and
  * nothing a page says in the room changes it. The control room asks for its key as a call; a page that does not say is the

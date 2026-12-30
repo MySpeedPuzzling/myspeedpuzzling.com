@@ -4,8 +4,7 @@ import { HostPublisher } from '../online/host_publisher.js';
 import { endInvite, RoomLink, StudioInvites, studioRefusal } from '../online/console_room.js';
 import { PeopleDirectory, readPeople } from '../online/people.js';
 import { formatRemaining } from '../online/console_invites.js';
-import { audienceOf, guestLine, inviteOfGuest, stageOf, studioSections } from '../online/console_studio.js';
-import { formatOnAir } from '../online/console_talk.js';
+import { audienceOf, formatOnAir, guestLine, inviteOfGuest, stageOf, studioSections } from '../online/console_studio.js';
 import { chooseTranslation } from '../translation_choice.js';
 import { officialResultsRequest } from '../official_results_api.js';
 

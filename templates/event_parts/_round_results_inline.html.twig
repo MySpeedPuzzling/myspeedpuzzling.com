@@ -15,6 +15,8 @@
 {#- The round results page's own rules for its two notes (round_results.html.twig) -#}
 {%- set organizer_results = page.officialResults is null and page.hasOrganizerResults() -%}
 {%- set unofficial_label = page.saysUnofficial -%}
+{#- The block does not say the round's day; the head of the page does when the event lasts that one day -#}
+{%- set round_day_above = round.isOnTheOnlyDayOf(event.dateFrom, event.dateTo) -%}
 <section class="ev-detail-section ev-rounds-section ev-results-section" id="event-results" aria-labelledby="event-rounds-title" data-event-rounds data-event-results-inline>
     <h2 class="ev-detail-section-title" id="event-rounds-title">{{ 'event_results.title'|trans }}</h2>{% if timeline.standings is not empty or timeline.bracketUrl is not null or timeline.competitorsUrl is not null %}{{ include('event_parts/_standings_links.html.twig', {standings: timeline.standings, bracket_url: timeline.bracketUrl, competitors_url: timeline.competitorsUrl, own_competitor_url: timeline.competitorsUrl is not null and (attendance.ownParticipantId ?? null) is not null ? path('competitor_page', {competitionId: event.id|lower, kind: 'p', id: attendance.ownParticipantId}) : null}) }}{% endif %}
 
@@ -74,7 +76,7 @@
                 {% endif %}
             </p>
         {% endif %}
-        {{ include('official_results/_organiser_round_links.html.twig', {competition_id: event.id, round_id: round.id, online: online, round_over: true}) }}
+        {{ include('official_results/_organiser_round_links.html.twig', {competition_id: event.id, round_id: round.id, online: online, round_over: item.isPast}) }}
     </div>
 
     <div class="ev-results-body" data-round-results-inline="{{ item.resultsUrl }}">

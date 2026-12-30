@@ -89,7 +89,8 @@ narrowed computer window gets 18 px, because half of its scrollbar lies over eac
 - **`_puzzle_item.html.twig`** (the list around it is `.row.puzzle-rows`): below `lg` a plain row with a line under it,
   from `lg` two columns of white cards, two side by side equally tall (`.puzzle-rows`, the library too). The picture and the name link the puzzle; in the apps the whole row does. The
   picture's link holds the discs (the apps lift a row's links above the stretched name link - the picture alone would cover them). Under the
-  name the second name and "Matched: …", behind the brand the code the search found it by, under the facts "Used at N
+  name the second name and "Matched: …", behind the brand the code the search found it by, under it the box whose name was found
+  ([multi-box](multi-box/README.md) "part 6"), under the facts "Used at N
   competitions". The loading placeholder has the same boxes.
 
 - **`_puzzle_library_item.html.twig`** (the same `.row.puzzle-rows`): the select checkbox over the picture's top left corner, under
@@ -98,14 +99,20 @@ narrowed computer window gets 18 px, because half of its scrollbar lies over eac
   stand in a column on the right; beside their heart button the picture has only the tick. The heart on the picture
   replaces the Wishlist pill; solved **and** wished for keeps the pill beside the tick. The own best time is on a row
   once: where "My times", Practice or an estimate led by it has it, the facts line shows the usual time.
-  Data: `ResolvePuzzleListInsights::forRows()` once per page; a card a stream puts on the page again asks for its one puzzle
-  (`puzzle_row_insights()`), so it keeps difficulty, times, solves and mark. A tick on somebody else's list is always the viewer's:
+  Data: `ResolvePuzzleListInsights::forRows()` once per page; a card a stream puts on the page again (lent, wished for,
+  removed elsewhere …) is the row a reload would draw: `Services\ResolveReplacedRow` asks the pages' own services for its one puzzle -
+  times, estimate, Practice, offers of a Wishlist list, the box to tick, the numbers the sorting reads (`ReplacedRowTest`). A tick on somebody else's list is always the viewer's:
   whether the owner solved it is said only by "Solved by …" to those who may know. Test: `LibraryRowsTest`.
   The filter hides and orders the rows by style: never lean on `:last-child` there.
 
 - **Picture**: at most 84 px wide and high, its own shape, centred in a box 84 px wide so all names start on one line.
   Small white discs hang over the corners of that box: top left the place in a chart, top right the viewer's own mark,
   bottom right the difficulty (`_difficulty_corner.html.twig`, members only, "not rated yet" included).
+- **Large letters: two storeys** (2026-12-28), every kind of row on this page: on top the picture and what ends the row (heart, ⋯, time,
+  day), under them the name and all other words over the full width, nothing cut. It changes where the list has less than 15 rem
+  (`large-letters`, in the apps by the same measure), never at normal letters. The list is what is measured: a new list of such rows
+  needs the mixin `puzzle-list`, else its rows stay on one storey. The list is a container only while letters are large
+  (`large-letters-container`): in older browsers a container holds the fixed menus inside it.
 - **Small rows** (`.puzzle-row-small`, `small` of `_row_picture`): a list of one's own data to look through (My data on a phone). The
   picture 56 px, at most two lines of the name, no marks (`statuses: null`).
 - **Compact rows** (`puzzle/_row_compact.html.twig` in a `.puzzle-rows-compact`): a list inside a card (Insights, an event's
@@ -126,7 +133,8 @@ narrowed computer window gets 18 px, because half of its scrollbar lies over eac
   (`puzzle/_row_mark_stream.html.twig`, class `puzzle-mark-<id>` - every list of the page at once).
 - **Text**: the name (500, at most 3 lines, the whole one in `title`), then "**500 pieces** · Brand", then one line of facts with
   our own icons (`own_icon`): the viewer's best solo time in coral ("You 48:20"), else the **usual solo time**
-  (`PuzzleOverview::$usualTimeSolo`, rounded: "55 min", "1 h 13"; nothing when there is only one solo time - that would
+  (`PuzzleOverview::$usualTimeSolo`, rounded: "55 min", "1 h 13", to the second only in the lists of the hardest and
+  easiest puzzles, which say above the rows what the two numbers are; nothing when there is only one solo time - that would
   be somebody's own), then how many times it was solved ("2,127×", nothing for 0). The words behind an icon are in
   `title` and for screen readers. A list that counts people says so in words, never with ×.
 

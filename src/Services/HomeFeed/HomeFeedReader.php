@@ -135,9 +135,10 @@ readonly final class HomeFeedReader
 
         if ($chip !== FeedChip::All) {
             $read = $this->getHomeFeedRows->pageRead($this->newerQuery($viewer, $chip, $preferences, $after, self::SLICE_ROWS), shareable: false);
-            $cards = $this->assembler->plain($read['rows'], $viewer?->playerId, $followedIds, $chip, $preferences, $this->chipSets($viewer, $chip));
+            $sets = $this->chipSets($viewer, $chip);
+            $cards = $this->assembler->plain($read['rows'], $viewer?->playerId, $followedIds, $chip, $preferences, $sets);
 
-            return new FeedPage(cards: $cards, nextCursor: null, topCursor: self::topCursor($read['rows'][0] ?? null, $now, $read['readMark']));
+            return new FeedPage(cards: $cards, nextCursor: null, topCursor: self::topCursor($read['rows'][0] ?? null, $now, $read['readMark']), cardLines: $sets->cardLines);
         }
 
         $mark = Uuid::uuid7()->toString();
@@ -145,11 +146,11 @@ readonly final class HomeFeedReader
         $candidates = $this->getHomeFeedRows->candidates($query, firstPage: false)['rows'];
         $context = $this->planContext($viewer, $preferences, $followedIds);
         $planned = $this->planner->plan($candidates, $context)->cards;
-        $merged = $this->mergeGrownSessions($planned, $candidates, $viewer, $preferences, $after, $mark);
+        $merged = $this->mergeGrownSessions($planned, $candidates, $viewer, $preferences, $after, $mark, $context);
         $cards = [...$merged['cards'], ...$this->hydrate($merged['planned'], $query, null, $context)];
 
         // Ids the merged cards replace, so the controller can take the old ones off the list
-        return new FeedPage(cards: $cards, nextCursor: null, topCursor: self::topCursor($candidates[0] ?? null, $now, $mark), replaces: $merged['replaces']);
+        return new FeedPage(cards: $cards, nextCursor: null, topCursor: self::topCursor($candidates[0] ?? null, $now, $mark), replaces: $merged['replaces'], cardLines: $context->sets->cardLines);
     }
 
     /**
@@ -206,7 +207,7 @@ readonly final class HomeFeedReader
      * @param list<FeedCandidate> $newRows
      * @return array{planned: list<FeedPlannedCard>, cards: list<FeedCard>, replaces: list<string>}
      */
-    private function mergeGrownSessions(array $planned, array $newRows, null|PlayerProfile $viewer, FeedPreferences $preferences, FeedCursor $after, string $mark): array
+    private function mergeGrownSessions(array $planned, array $newRows, null|PlayerProfile $viewer, FeedPreferences $preferences, FeedCursor $after, string $mark, FeedPlanContext $context): array
     {
         $personal = array_filter($planned, static fn (FeedPlannedCard $card): bool => in_array($card->type, [FeedCard::FINISH, FeedCard::BUSY], true) && $card->actorId !== null);
 
@@ -311,6 +312,7 @@ readonly final class HomeFeedReader
                 at: $sessionRows[0]->occurredAt,
                 rows: $sessionRows,
                 reason: $session['reason'],
+                extra: FeedAssembler::viewerSecondsOfSession($sessionRows, $context->viewerId, $context->sets),
             );
         }
 
@@ -387,6 +389,7 @@ readonly final class HomeFeedReader
             topCursor: $cursor === null ? self::topCursor($candidates[0] ?? null, $now, $mark) : null,
             markerSettled: $markerSettled,
             nothingNew: $nothingNew,
+            cardLines: $context->sets->cardLines,
         );
     }
 
@@ -566,6 +569,7 @@ readonly final class HomeFeedReader
                 at: $first->occurredAt,
                 rows: $cardRows,
                 reason: $type === FeedCard::MORE ? '' : $card->reason,
+                extra: $type === FeedCard::BUSY ? FeedAssembler::viewerSecondsOfSession($cardRows, $context->viewerId, $context->sets) : [],
             );
         }
 
@@ -675,7 +679,7 @@ readonly final class HomeFeedReader
                 $cards[] = new FeedCard(type: FeedCard::END, domId: 'feed-end', at: $logStart, extra: ['following' => false]);
             }
 
-            return new FeedPage(cards: $cards, nextCursor: $next, topCursor: null, showMore: self::waitsForTap($next, $windowEdge));
+            return new FeedPage(cards: $cards, nextCursor: $next, topCursor: null, showMore: self::waitsForTap($next, $windowEdge), cardLines: $context->sets->cardLines ?? []);
         }
 
         if ($upper > $logStart) {
@@ -711,7 +715,8 @@ readonly final class HomeFeedReader
         $rows = $read['rows'];
         $more = count($rows) > self::CHIP_PAGE_ROWS;
         $rows = array_slice($rows, 0, self::CHIP_PAGE_ROWS);
-        $cards = $this->assembler->plain($rows, $viewer?->playerId, $followedIds, $chip, $preferences, $this->chipSets($viewer, $chip));
+        $sets = $this->chipSets($viewer, $chip);
+        $cards = $this->assembler->plain($rows, $viewer?->playerId, $followedIds, $chip, $preferences, $sets);
 
         // The questions routed to the viewer: the two people chips only - a content chip stays pure (D-card-chips)
         if ($chip === FeedChip::Following && $cursor === null && $viewer !== null) {
@@ -726,11 +731,12 @@ readonly final class HomeFeedReader
             cards: $cards,
             nextCursor: $more ? self::cursorOf(end($rows) ?: null) : null,
             topCursor: $cursor === null ? self::topCursor($rows[0] ?? null, $now, $read['readMark']) : null,
+            cardLines: $sets->cardLines,
         );
     }
 
     /**
-     * The viewer's own best times for a chip's finishes, one statement - none for a guest, and Market has no finishes
+     * The viewer's own times for a chip's finishes, one statement - none for a guest, and Market has no finishes
      */
     private function chipSets(null|PlayerProfile $viewer, FeedChip $chip): FeedViewerSets
     {

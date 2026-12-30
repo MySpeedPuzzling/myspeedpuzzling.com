@@ -8,6 +8,8 @@ The record of progress. Decisions and phases: [README.md](README.md).
 would cost players). **Android: Google Play 2026-12-17** (1.2.0, build 1577, Santa hat icon, 177 countries + rest of world;
 [production-access.md](store/production-access.md)). Done with it: website links for iPhones (`APP_PUBLIC_SINCE_IOS`), Apple's Production test notification,
 Streamlined Purchasing off, `store:reconcile` for both stores, the Google Play store page uploaded.
+**1.4.0 is live in both stores since 2026-12-29** (App Store build 1842 at 06:45, Google Play build 2158 at about 07:29 Prague time), with the dark look and
+the menu under the page, both on for everybody since about 07:00 that day; every version since is in [CHANGELOG.md](CHANGELOG.md). Before that:
 **1.2.1 is in review in both stores since 2026-12-18 ~00:17 Prague** (iOS build 1493 - the iPhone skipped 1.2.0, Jan 2026-12-17; Android build 1595 in production + closed test; both with the Santa hat; each released automatically once approved, not necessarily on the same day - Jan). **1.1.0 is live since 2026-12-16** (build 1386, with the fixes of the evening before; 1.0.1 never went out), **1.1.1 was approved and released the same evening** (build 1425: fixes, Me always opens the menu, the Santa hat icon; with it the 8 discount products 5/10/15/20 %, approved too, sold to voucher holders in the iOS app since the same evening (`STORE_BILLING_DISCOUNTS_IOS`), in the Android app since 2026-12-17) - the widgets Quick add and My puzzling, the clearer tab bar, the name "MySpeedPuzzling Puzzle Tracker" in every language but Japanese and the store's rating window
 ([review-prompt.md](review-prompt.md)).
 
@@ -1202,7 +1204,7 @@ autofill with the Play-signed app, the full-screen scanner reading a real barcod
 first catch - `ChunkLoadError` (WEB-HJ/HK/HM) was Google Play's pre-launch robot leaving pages mid-load, not a deploy: the
 beacon is quiet while a page is left or hidden and logs chunk loads at info (native-chrome.md "JS error beacon");
 R2-9 system photo picker (touches the add form), R2-7 page transitions, R3-5 end-to-end shell tests, R3-7 TestFlight
-job's silent Xcode fallback, R3-10 path configuration refresh on foreground, R4-2 brand focus on a slow connection,
+job's silent Xcode fallback, R3-10 path configuration refresh on foreground, R4-2 brand focus on a slow connection (done 2026-12-28),
 R4-18/R4-23, R1-10 stopwatch wake lock on iOS, R1-11 app-icon badge.
 
 ## Stream: native-you-page (2026-12-05, branch `native-you-page`)

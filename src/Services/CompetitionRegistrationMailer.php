@@ -6,14 +6,18 @@ namespace SpeedPuzzling\Web\Services;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Query\EventIsOnline;
+use SpeedPuzzling\Web\Query\RegistrationPageIsLinked;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Results\RoundChoicePlacement;
+use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationEmailRound;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -38,6 +42,7 @@ readonly final class CompetitionRegistrationMailer
         private ClockInterface $clock,
         private GuestRegistrationRepository $guestRegistrationRepository,
         private GuestRegistrationLinks $guestRegistrationLinks,
+        private UrlGeneratorInterface $urlGenerator,
     ) {
     }
 
@@ -51,10 +56,9 @@ readonly final class CompetitionRegistrationMailer
     /**
      * People choose their rounds (registration.md "Per round"): what they got in each round they just added - one e-mail
      *
-     * @param list<RoundChoicePlacement> $placements
      * @param null|GuestRegistration $guest confirmed in this very transaction - later it is looked up
      */
-    public function sendRounds(CompetitionParticipant $participant, array $placements, bool $owes, null|GuestRegistration $guest = null): void
+    public function sendRounds(CompetitionParticipant $participant, RoundChoicePlan $plan, bool $owes, null|GuestRegistration $guest = null): void
     {
         $rounds = array_map(static fn (RoundChoicePlacement $placement): RegistrationEmailRound => new RegistrationEmailRound(
             name: $placement->round->name,
@@ -63,13 +67,15 @@ readonly final class CompetitionRegistrationMailer
             startTimeKnown: $placement->round->startTimeKnown,
             dayKnown: $placement->round->dayKnown,
             waitlistPosition: $placement->waitlistPosition,
-        ), $placements);
+        ), $plan->added);
 
         $onlyWaiting = array_all($rounds, static fn (RegistrationEmailRound $round): bool => $round->waitlistPosition !== null);
 
         $this->deliver($participant, $guest, 'competition_registration_rounds', 'competition_registration.' . ($onlyWaiting ? 'waitlisted' : 'reserved') . '.subject', [
             'rounds' => $rounds,
             'onlyWaiting' => $onlyWaiting,
+            // The list is only what they added: said as such, or it reads as if the rounds they had were gone
+            'keepsOthers' => $plan->keepsOthers,
             // Nothing to pay for a wait, nor for a place a payment of theirs pays for (RoundPayments)
             'withPayment' => $onlyWaiting === false && $owes,
         ]);
@@ -136,8 +142,14 @@ readonly final class CompetitionRegistrationMailer
                     ? $this->competitionDetailUrl->absoluteOf($competition->id->toString(), $locale)
                     : $this->guestRegistrationLinks->of($guest, $locale),
                 'guest' => $guest !== null,
+                // Only the way to them, never an answer. A guest's own link leads there already
+                'registrationUrl' => $guest === null && RegistrationPageIsLinked::at($competition->asksOwnRegistrationQuestions(), EventIsOnline::of($competition))
+                    ? $this->urlGenerator->generate('my_registration', ['competitionId' => $competition->id->toString(), '_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL)
+                    : null,
                 'entryFeeText' => $paymentDetails ? $competition->entryFeeText : null,
                 'paymentInstructions' => $paymentDetails ? $competition->paymentInstructions : null,
+                // The organiser's own privacy text - for the e-mails that say somebody is registered
+                'privacyQuestions' => $competition->registrationManaged && $competition->registrationQuestions()->privacyText !== null ? $competition->registrationQuestions() : null,
                 ...$context,
             ]);
         $email->getHeaders()->addTextHeader('X-Transport', 'transactional');

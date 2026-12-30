@@ -43,6 +43,7 @@ final class LabelGuardTest extends TestCase
     /** @var array<string, string> class => what it is */
     private const array OWN_CLASSES = [
         'achievement-cell-new' => 'a new achievement among the medals',
+        'add-as-new' => 'the last row of a search, a link to the form for a new puzzle',
         'activity-calendar-pill' => 'a day of the calendar',
         'barcode-scanner-pill' => 'a message over the camera',
         'beta-pill' => 'the organisers\' guide',
@@ -61,6 +62,7 @@ final class LabelGuardTest extends TestCase
         'live-event-pill' => 'the floating link to an event that runs',
         'members-tag' => 'the mark of what members have (members_only/_tag.html.twig)',
         'mng-pill' => 'the pages of an online event keep it until they follow',
+        'native-menu-tile-pill' => 'its words are labels, the class only places them',
         'offer-badge' => 'its words are labels, the class only places them',
         'online-stage-badge' => 'a commentator seat\'s on-air state, changed by the live page (as on the Stage and the Broadcast)',
         'page-head-badge' => 'its words are labels, the class only places them',

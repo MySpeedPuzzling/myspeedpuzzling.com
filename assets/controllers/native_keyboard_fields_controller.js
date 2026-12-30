@@ -1,5 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
-import { keepDelta, keptFieldOf, keyboardOverlap, OWN_SCROLLER, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
+import { boxWithRoom, isTextField, keepDelta, keptFieldOf, keyboardOverlap, listEnd, OWN_SCROLLER, roomInUse, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
+import { scrollBehavior } from '../reduced_motion.js';
+
+// The page's glide back once its room is no longer needed, at most
+const ROOM_GLIDE_MS = 600;
 
 /**
  * The apps only (base.html.twig renders it for an app's user agent): a Tom Select picker - the add form's brand and
@@ -21,12 +25,15 @@ import { keepDelta, keptFieldOf, keyboardOverlap, OWN_SCROLLER, sheetDelta, shee
  * the caret's line; on a short pushed page Post sat under the floating accessory bar and the page could not be
  * scrolled there (keyboard.md "Composers under the accessory bar"). When the page is too short for that scroll, a
  * spacer of the keyboard's height goes after the page while the keyboard is up. Android's shell already moves a
- * hidden field (KeyboardFocus), and the device walk found its composers fine.
+ * hidden field (KeyboardFocus), and the device walk found its composers fine. A picker near the end of a short page (the add
+ * form's Collection) gets the same spacer, or its list stays under the keyboard (keyboard.md "A picker at the end of a short
+ * page").
  *
  * Also the iOS app only: while the keyboard is up, <html> carries `native-keyboard-up` and the open web modal is as high
  * as what is left above the keyboard (_native-app.scss). iOS never shrinks the layout viewport, so a bottom sheet stayed
  * under the keyboard - field, list and button - with nothing to scroll (keyboard.md "Sheets above the keyboard"). Sized
- * so, the sheet scrolls its focused field into view itself.
+ * so, the sheet scrolls its focused field into view itself. iOS still moves the page behind the sheet up for the keyboard
+ * and leaves it there: once the keyboard is gone, the page goes back to where it stood (keyboard.md "The page behind").
  */
 export default class extends Controller {
     static values = { keep: Boolean };
@@ -37,12 +44,22 @@ export default class extends Controller {
         this.keepTimers = [];
         this.revealTimers = [];
         this.room = null;
+        // Nobody needs the room any more: it goes as soon as the page can do without it
+        this.roomLeaves = false;
+        this.roomTimer = null;
+        // The next page is on its way: nothing glides any more
+        this.pageLeaves = false;
+        this.roomObserver = new MutationObserver(() => this.onPickerChange());
+        // The page behind a sheet whose field has the focus: {y: where it stood, seen: where iOS put it}
+        this.behind = null;
         // A list that is filled later than the last look (`schedule`): a slow answer left it under the keyboard until the
         // first letter, which then moved the field
         this.listObserver = new MutationObserver(() => this.fit());
         this.tallest = Math.max(window.innerHeight || 0, this.viewport ? this.viewport.height : 0);
 
         this.onFocusIn = (event) => {
+            this.pageLeaves = false;
+            if (this.keepValue) this.rememberPageBehind(event.target);
             if (this.pickerOf(event.target)) this.schedule();
             if (this.keeps(event.target)) this.scheduleKeep();
             // From one field to the next with the keyboard up: no resize tells about it
@@ -60,9 +77,13 @@ export default class extends Controller {
         };
         // Also moves the sheet along when iOS pans the page behind it. Never scroll the page back here: it fights iOS's own
         // animated scroll, and the sheet swung by 140 px instead of 17 (measured, iOS 27.2)
-        this.onScroll = () => this.publishViewport();
+        this.onScroll = () => {
+            this.publishViewport();
+            this.followPageBehind();
+        };
         // Never in a copy kept for Back: the spacer belongs to a keyboard that is gone by then
         this.onBeforeCache = () => {
+            this.behind = null;
             this.releaseRoom();
             this.markKeyboard(false);
         };
@@ -90,10 +111,20 @@ export default class extends Controller {
             if (this.isOpenPickersField(event.target)) event.stopPropagation();
         };
 
+        this.onPageScroll = () => this.trimRoom();
+        // Leaving closes the keyboard. The page's glide back would still run when the next page is put in place, and
+        // that one slid up to its top (measured, iOS 27.2)
+        this.onVisit = () => {
+            this.pageLeaves = true;
+            if (this.roomTimer !== null) window.scrollTo({ top: window.scrollY, left: 0, behavior: 'instant' });
+        };
+
         document.addEventListener('click', this.onClick, true);
+        window.addEventListener('scroll', this.onPageScroll, { passive: true });
         document.addEventListener('focusin', this.onFocusIn);
         document.addEventListener('input', this.onInput);
         document.addEventListener('turbo:before-cache', this.onBeforeCache);
+        document.addEventListener('turbo:visit', this.onVisit);
         document.addEventListener('turbo:submit-end', this.onSubmitEnd);
         document.addEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
         this.viewport?.addEventListener('resize', this.onResize);
@@ -103,9 +134,11 @@ export default class extends Controller {
 
     disconnect() {
         document.removeEventListener('click', this.onClick, true);
+        window.removeEventListener('scroll', this.onPageScroll);
         document.removeEventListener('focusin', this.onFocusIn);
         document.removeEventListener('input', this.onInput);
         document.removeEventListener('turbo:before-cache', this.onBeforeCache);
+        document.removeEventListener('turbo:visit', this.onVisit);
         document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
         document.removeEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
         this.viewport?.removeEventListener('resize', this.onResize);
@@ -120,6 +153,7 @@ export default class extends Controller {
         this.keepTimers = [];
         this.revealTimers.forEach((timer) => clearTimeout(timer));
         this.revealTimers = [];
+        this.behind = null;
         this.releaseRoom();
         this.markKeyboard(false);
     }
@@ -147,13 +181,45 @@ export default class extends Controller {
         this.markKeyboard(keyboardUp);
 
         if (!keyboardUp) {
-            this.releaseRoom();
+            this.closeRoom();
+            this.putPageBehindBack();
 
             return;
         }
 
         if (keptFieldOf(document.activeElement)) this.scheduleKeep();
         this.scheduleReveal();
+    }
+
+    // A picker too, which sheetOfField() leaves to fit()
+    inSheet(element) {
+        return element instanceof Element && element.closest(OWN_SCROLLER) !== null;
+    }
+
+    // The first field of a sheet: from one to the next with the keyboard up, the page has been moved already
+    rememberPageBehind(field) {
+        if (!this.inSheet(field)) {
+            // A closing window gives the focus back to its opener, often with the keyboard still up: only a field forgets
+            if (isTextField(field)) this.behind = null;
+        } else if (this.behind === null || !this.keyboardUp()) {
+            this.behind = { y: window.scrollY, seen: window.scrollY };
+        }
+    }
+
+    followPageBehind() {
+        if (this.behind !== null && this.keyboardUp() && this.inSheet(document.activeElement)) {
+            this.behind.seen = window.scrollY;
+        }
+    }
+
+    // Only a page that still is where iOS put it: the scanner brings the row of a new puzzle into view by itself
+    putPageBehindBack() {
+        const { behind } = this;
+        this.behind = null;
+
+        if (behind !== null && Math.abs(window.scrollY - behind.seen) < 1 && Math.abs(window.scrollY - behind.y) >= 1) {
+            window.scrollTo({ top: behind.y, left: 0, behavior: 'instant' });
+        }
     }
 
     keyboardUp() {
@@ -168,6 +234,8 @@ export default class extends Controller {
     }
 
     reveal() {
+        this.followPageBehind();
+
         try {
             const field = document.activeElement;
             const sheet = this.keyboardUp() ? sheetOfField(field) : null;
@@ -181,11 +249,8 @@ export default class extends Controller {
 
             const box = scroller.getBoundingClientRect();
             const sheetBox = sheet.getBoundingClientRect();
-            const { top, bottom } = field.getBoundingClientRect();
-            // A search whose results open under it asks for their room with `scroll-margin-bottom`
-            const roomBelow = parseFloat(getComputedStyle(field).scrollMarginBottom) || 0;
             const delta = sheetDelta(
-                { top, bottom: bottom + roomBelow },
+                boxWithRoom(field),
                 { top: Math.max(box.top, sheetBox.top), bottom: Math.min(box.bottom, sheetBox.bottom) },
             );
             // Never scrollBy() here: iOS 26 moves an element by it twice (keyboard.md "Fields above the keyboard")
@@ -238,6 +303,10 @@ export default class extends Controller {
     // Room to scroll into: the page ends with a block of the keyboard's height while the keyboard is up (under the
     // keyboard - nobody sees it)
     ensureRoom(height) {
+        this.roomLeaves = false;
+        clearTimeout(this.roomTimer);
+        this.roomTimer = null;
+
         if (this.room && this.room.isConnected) {
             if (parseInt(this.room.style.height, 10) < height) this.room.style.height = `${height}px`;
 
@@ -254,8 +323,75 @@ export default class extends Controller {
     }
 
     releaseRoom() {
+        clearTimeout(this.roomTimer);
+        this.roomTimer = null;
+        this.roomObserver.disconnect();
+        this.roomLeaves = false;
         this.room?.remove();
         this.room = null;
+    }
+
+    // The room goes, the page stays where it is: what holds it there goes with the next scroll up, or with the keyboard
+    leaveRoom() {
+        this.roomLeaves = true;
+        this.trimRoom();
+    }
+
+    trimRoom() {
+        if (!this.room || !this.roomLeaves) return;
+
+        try {
+            const height = parseInt(this.room.style.height, 10);
+            const inUse = roomInUse(window.scrollY, window.innerHeight, document.scrollingElement.scrollHeight, height);
+
+            if (inUse === 0) {
+                this.releaseRoom();
+            } else if (inUse < height) {
+                this.room.style.height = `${inUse}px`;
+            }
+        } catch {
+            this.releaseRoom();
+        }
+    }
+
+    // The keyboard has gone and the room would be seen: the page glides to its own end, never a jump
+    closeRoom() {
+        if (this.roomTimer !== null) return;
+
+        this.leaveRoom();
+        if (!this.room || this.pageLeaves) return;
+
+        this.roomTimer = setTimeout(() => this.releaseRoom(), ROOM_GLIDE_MS);
+        window.scrollTo({ top: window.scrollY - parseInt(this.room.style.height, 10), left: 0, behavior: scrollBehavior() });
+        this.trimRoom();
+    }
+
+    // The iOS app: a page that ends before the picker is where it has to be gets room at its end, for as long as the list
+    // is open. Not in a sheet, that one scrolls itself
+    roomForPicker(wrapper, delta) {
+        try {
+            const overlap = this.overlap();
+            if (!this.keepValue || overlap === 0) return;
+
+            const end = document.scrollingElement.scrollHeight - window.innerHeight;
+            const missing = Math.ceil(window.scrollY + delta - Math.max(0, end));
+            if (missing <= 0) return;
+
+            this.ensureRoom(Math.max(overlap, (this.room ? parseInt(this.room.style.height, 10) : 0) + missing));
+            this.roomPicker = wrapper;
+            this.roomObserver.disconnect();
+            this.roomObserver.observe(wrapper, { attributes: true, attributeFilter: ['class'] });
+        } catch {
+            // The page scrolls as far as it goes, as without the room
+        }
+    }
+
+    onPickerChange() {
+        if (!this.roomPicker.classList.contains('dropdown-active')) {
+            this.leaveRoom();
+        } else if (this.roomLeaves) {
+            this.schedule();
+        }
     }
 
     publishViewport() {
@@ -306,6 +442,20 @@ export default class extends Controller {
         return height > 0 && height <= 80 && room - height - (field.bottom - field.top) >= 160 ? height : 0;
     }
 
+    // Where a list's rows are, from its own top - none where "Add as a new …" sticks to its end
+    rowsOf(content) {
+        const start = content.getBoundingClientRect().top - content.scrollTop;
+        const rows = [...content.querySelectorAll('[data-selectable]')];
+
+        if (rows.some((row) => row.classList.contains('create') && getComputedStyle(row).position === 'sticky')) return [];
+
+        return rows.map((row) => {
+            const { top, bottom } = row.getBoundingClientRect();
+
+            return { top: top - start, bottom: bottom - start, last: row.classList.contains('create') };
+        });
+    }
+
     fit() {
         try {
             const wrapper = this.pickerOf(document.activeElement);
@@ -319,8 +469,16 @@ export default class extends Controller {
             // iOS has panned the page, its client coordinates no longer start at the layout viewport
             const sheet = this.keyboardUp() ? wrapper.closest(OWN_SCROLLER) : null;
             const sheetRect = sheet ? sheet.getBoundingClientRect() : null;
-            const visibleTop = sheetRect ? sheetRect.top : (this.viewport ? visibleClientTop(this.viewport, window.scrollY) : 0);
-            const visibleBottom = sheetRect ? sheetRect.bottom : visibleTop + (this.viewport ? this.viewport.height : window.innerHeight);
+            let visibleTop = sheetRect ? sheetRect.top : (this.viewport ? visibleClientTop(this.viewport, window.scrollY) : 0);
+            let visibleBottom = sheetRect ? sheetRect.bottom : visibleTop + (this.viewport ? this.viewport.height : window.innerHeight);
+            // A window whose title and buttons stay while its fields scroll: the list ends where the fields end, never behind
+            // the buttons
+            const fields = wrapper.closest('.modal-dialog-scrollable .modal-body');
+            if (fields && getComputedStyle(fields).overflowY !== 'visible') {
+                const fieldsRect = fields.getBoundingClientRect();
+                visibleTop = Math.max(visibleTop, fieldsRect.top);
+                visibleBottom = Math.min(visibleBottom, fieldsRect.bottom);
+            }
             const margin = 8;
 
             // A bar docked on the keyboard (_native-app.scss `[data-native-keyboard-dock]`): nothing to scroll, the list
@@ -336,23 +494,30 @@ export default class extends Controller {
             }
 
             const wrapperRect = wrapper.getBoundingClientRect();
-            // The line under the rows (tom_select_list_help.js) stays above the keyboard with them
-            const help = dropdown.querySelector('.ts-list-help')?.offsetHeight ?? 0;
+            // The lines under and over the rows (tom_select_list_help.js, tom_select_list_failed.js) stay above the keyboard
+            // with them
+            const help = [...dropdown.querySelectorAll('.ts-list-help, .ts-list-failed')].reduce((sum, line) => sum + line.offsetHeight, 0);
             const wanted = Math.min(content.scrollHeight, 320) + help;
-            const above = margin + this.labelAbove(wrapperRect, visibleBottom - visibleTop - 3 * margin);
+            // Under a window's title a little less, or the lowest strokes of the words above the field show there
+            const above = (fields ? margin / 2 : margin) + this.labelAbove(wrapperRect, visibleBottom - visibleTop - 3 * margin);
 
             if (wrapperRect.bottom + wanted + margin > visibleBottom && wrapperRect.top > visibleTop + above) {
                 // The field to the top of what is left: room for the list below it. The page's own scroller (or a
                 // modal's) moves, never the page behind a modal. Older shells still show the sticky web header
-                // (--header-height, 0 with native bar buttons): the field stops below it
-                wrapper.style.scrollMarginTop = `calc(var(--header-height, 0px) + ${above}px)`;
+                // (--header-height, 0 with native bar buttons): the field stops below it. In a window there is none
+                if (!sheet) this.roomForPicker(wrapper, wrapperRect.top - visibleTop - above);
+                wrapper.style.scrollMarginTop = wrapper.closest(OWN_SCROLLER) ? `${above}px` : `calc(var(--header-height, 0px) + ${above}px)`;
                 wrapper.scrollIntoView({ block: 'start', behavior: 'instant' });
                 wrapper.style.scrollMarginTop = '';
             }
 
             // The list down to the keyboard: more than Tom Select's two or three rows, never under the keyboard
-            const room = Math.floor(visibleBottom - dropdown.getBoundingClientRect().top - margin - help);
-            content.style.maxHeight = room >= 120 ? `${Math.min(room, 480)}px` : '';
+            let room = Math.floor(visibleBottom - dropdown.getBoundingClientRect().top - margin - help);
+            // A low window: what follows looks out from below. Not where "Add as a new …" stays in view there itself
+            if (fields) room = listEnd(room, this.rowsOf(content));
+            // Two rows are enough to scroll in: an iPhone SE leaves the brands 111 px beside their help line, a phone on its
+            // side a window hardly more
+            content.style.maxHeight = room >= (this.keepValue || fields ? 64 : 120) ? `${Math.min(room, 480)}px` : '';
         } catch {
             // Only comfort: a picker that cannot be measured keeps working as before
         }

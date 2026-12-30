@@ -1,0 +1,15 @@
+{# Where somebody registered for the whole event stands, drawn like a round, and how to pay - on "Your registration" (the event's card:
+   _registration_status.html.twig). Variables: competition, registration (EventRegistration), first_round (null|RegistrationRound),
+   is_past #}
+{% set has_time = first_round and first_round.dayKnown and first_round.startTimeKnown and competition.dateFrom and first_round.localStart|date('Y-m-d') == competition.dateFrom|date('Y-m-d') %}
+<ul class="list-unstyled mb-2 rr-card-list small">
+    <li>
+        <span class="rr-main"><span class="rr-name">{{ competition.name }}</span>
+            {%- if competition.dateFrom %}<span class="rr-facts">{{ [event_dates(competition.dateFrom, competition.dateTo), has_time ? first_round.startsAt|format_datetime(pattern: 'HH:mm', timezone: first_round.timezone)]|filter(fact => fact)|join(' · ') }}</span>{% endif -%}
+        </span>
+        {{ include('_registration_spot.html.twig', {is_waiting: registration.isWaitlisted, position: registration.playerWaitlistPosition ?? 1, is_paid: registration.isPaid, is_past: is_past}, with_context: false) }}
+    </li>
+</ul>
+{% if not registration.isWaitlisted and not registration.isPaid %}
+    {{ include('_registration_to_pay.html.twig', {registration: registration}, with_context: false) }}
+{% endif %}

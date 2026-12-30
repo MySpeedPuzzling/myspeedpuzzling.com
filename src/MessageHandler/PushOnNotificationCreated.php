@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Events\NotificationCreated;
+use SpeedPuzzling\Web\Message\PushCatalogueDecisions;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\SentPushRepository;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
 use SpeedPuzzling\Web\Services\Push\PushFanOut;
@@ -16,6 +19,8 @@ use SpeedPuzzling\Web\Value\PushCategory;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
@@ -34,6 +39,7 @@ readonly final class PushOnNotificationCreated
         private PlayerRepository $playerRepository,
         private PushComposer $pushComposer,
         private PushFanOut $pushFanOut,
+        private SentPushRepository $sentPushRepository,
         private RateLimiterFactoryInterface $pushReactionsPerResultLimiter,
         private RateLimiterFactoryInterface $pushReactionsPerPlayerLimiter,
         private RateLimiterFactoryInterface $pushCommentsPerResultLimiter,
@@ -41,6 +47,7 @@ readonly final class PushOnNotificationCreated
         private RateLimiterFactoryInterface $pushQaPerQuestionLimiter,
         private RateLimiterFactoryInterface $pushQaPerPlayerLimiter,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -53,41 +60,75 @@ readonly final class PushOnNotificationCreated
             return;
         }
 
-        $notification = $this->getNotifications->oneForPlayer($playerId, $event->notificationId->toString());
+        $notificationIds = array_map(static fn (UuidInterface $id): string => $id->toString(), $event->notificationIds());
+
+        // A moderator goes through many suggestions in a row: their push waits until it is quiet, one for all of them
+        if ($event->type->isCatalogueDecision()) {
+            $this->messageBus->dispatch(
+                new PushCatalogueDecisions($playerId, max($notificationIds)),
+                [new DelayStamp(PushCatalogueDecisions::DELAY_SECONDS * 1000)],
+            );
+
+            return;
+        }
+
+        // Everything of one job is written in one transaction. Rows pushed already = a worker died after that and before it said
+        // so, and the job came again: nobody gets the same twenty twice (nor the next twenty)
+        if (count($notificationIds) > 1 && $this->sentPushRepository->isAnyPushed($playerId, $notificationIds)) {
+            return;
+        }
+
+        foreach ($notificationIds as $notificationId) {
+            // The burst limit is used up: the rest of the same save would only be dropped too - the bell has them all
+            if ($this->push($playerId, $deviceIds, $event->type, $notificationId) === false) {
+                return;
+            }
+        }
+    }
+
+    /**
+     * @param list<string> $deviceIds
+     * @return bool false = the player gets no more pushes for now
+     */
+    private function push(string $playerId, array $deviceIds, NotificationType $type, string $notificationId): bool
+    {
+        $notification = $this->getNotifications->oneForPlayer($playerId, $notificationId);
 
         // Its target is gone already (a withdrawn request, a deleted time), or it was read in the meantime
         if ($notification === null || $notification->readAt !== null) {
-            return;
+            return true;
         }
 
         // The worker has no viewer, so the read model hid nobody: a push never names a player the reader blocks
         $blocked = $this->getUserBlocks->blockedEitherWay($playerId, self::namedPlayerIds($notification));
 
         if ($blocked !== []) {
-            return;
+            return true;
         }
 
-        if ($event->type === NotificationType::ResultReactions && $this->reactionPushAllowed($playerId, $notification) === false) {
-            return;
+        if ($type === NotificationType::ResultReactions && $this->reactionPushAllowed($playerId, $notification) === false) {
+            return true;
         }
 
-        if (in_array($event->type, [NotificationType::ResultComments, NotificationType::ResultCommentReplies], true) && $this->commentPushAllowed($playerId, $notification) === false) {
-            return;
+        if (in_array($type, [NotificationType::ResultComments, NotificationType::ResultCommentReplies], true) && $this->commentPushAllowed($playerId, $notification) === false) {
+            return true;
         }
 
-        if (in_array($event->type, [NotificationType::PuzzleQuestionAsked, NotificationType::PuzzleQuestionAnswered], true) && $this->puzzleQaPushAllowed($playerId, $event->type, $notification) === false) {
-            return;
+        if (in_array($type, [NotificationType::PuzzleQuestionAsked, NotificationType::PuzzleQuestionAnswered], true) && $this->puzzleQaPushAllowed($playerId, $type, $notification) === false) {
+            return true;
         }
 
         $message = $this->pushComposer->forNotification(
             $notification,
-            $event->notificationId->toString(),
+            $notificationId,
             $this->playerRepository->get($playerId)->locale,
         );
 
         if ($message !== null) {
-            $this->pushFanOut->send($playerId, $deviceIds, $message, $event->type, $event->notificationId->toString());
+            return $this->pushFanOut->send($playerId, $deviceIds, $message, $type, $notificationId);
         }
+
+        return true;
     }
 
     /**

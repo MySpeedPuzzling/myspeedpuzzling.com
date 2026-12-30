@@ -1,11 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal, Offcanvas } from 'bootstrap';
 import { getComponent } from '@symfony/ux-live-component';
+import { CLOSE_DISTANCE, FLICK_MIN, SheetDim, isFlick, slideOf } from '../sheet_pull.js';
 
-// A pull this far (px), or a flick this fast (px/ms) after at least FLICK_MIN px, closes the sheet
-const CLOSE_DISTANCE = 96;
-const FLICK_VELOCITY = 0.6;
-const FLICK_MIN = 24;
 // Where `.offcanvas-lg` is no sheet any more
 const WIDE = '(min-width: 992px)';
 const PANEL_GAP = 8;
@@ -87,6 +84,7 @@ export default class extends Controller {
         this.wide = window.matchMedia(WIDE);
         this.closeWatcher = null;
         this.drag = null;
+        this.dim = new SheetDim(() => document.querySelector('.offcanvas-backdrop'));
         this.component = null;
         this.lastInput = 'pointer';
         // The pill that opened it: its key, '' for "Filters", null while closed. Never the element - a render replaces it
@@ -137,6 +135,7 @@ export default class extends Controller {
         document.removeEventListener('click', this.freePlaces);
         this.quietFocusOff();
         this.endDrag();
+        this.dim.clear();
         this.unwatchClose();
         this.component?.off('render:finished', this.onRendered);
         this.component = null;
@@ -812,8 +811,9 @@ export default class extends Controller {
             return;
         }
 
-        this.drag = { pointerId: event.pointerId, startY: event.clientY, lastY: event.clientY, lastTime: event.timeStamp, velocity: 0 };
+        this.drag = { pointerId: event.pointerId, startY: event.clientY, way: [[event.clientY, event.timeStamp]] };
         this.sheet.classList.add('is-dragging');
+        this.dim.starts(this.sheet);
 
         try {
             this.handleTarget.setPointerCapture(event.pointerId);
@@ -831,16 +831,11 @@ export default class extends Controller {
             return;
         }
 
-        const elapsed = event.timeStamp - this.drag.lastTime;
-        if (elapsed > 0) {
-            this.drag.velocity = (event.clientY - this.drag.lastY) / elapsed;
-        }
-
-        this.drag.lastY = event.clientY;
-        this.drag.lastTime = event.timeStamp;
+        this.drag.way.push([event.clientY, event.timeStamp]);
 
         const offset = Math.max(0, event.clientY - this.drag.startY);
         this.sheet.style.transform = `translateY(${offset}px)`;
+        this.dim.pulled(offset);
     };
 
     onUp = (event) => {
@@ -849,18 +844,23 @@ export default class extends Controller {
         }
 
         const offset = Math.max(0, event.clientY - this.drag.startY);
-        const flicked = this.drag.velocity > FLICK_VELOCITY && offset > FLICK_MIN;
+        const flicked = offset > FLICK_MIN && isFlick(this.drag.way, event.timeStamp);
 
         this.endDrag();
 
         if (offset > CLOSE_DISTANCE || flicked) {
+            // First: Bootstrap reads at once how long the dark takes
+            this.dim.leaves(slideOf(this.sheet), { holds: true });
             this.offcanvas?.hide();
+        } else {
+            this.dim.back(slideOf(this.sheet));
         }
     };
 
     onCancel = (event) => {
         if (this.drag !== null && event.pointerId === this.drag.pointerId) {
             this.endDrag();
+            this.dim.back(slideOf(this.sheet));
         }
     };
 

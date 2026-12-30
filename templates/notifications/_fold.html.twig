@@ -1,14 +1,14 @@
 {#
     One puzzler's finishes of one day folded into one row (docs/features/notifications.md "Folding"): how many, the names,
     two pictures. Opened (notification_fold_controller.js) each has its own line with time, applause and comments.
-      - group (NotificationGroup: all of one puzzler the reader may see, no secret puzzle), position, is_new, social, surface
+      - group (NotificationGroup: all of one puzzler the reader may see, no secret puzzle), position, is_new, social
 #}
 {%- set first = group.first -%}
 {%- set name = player_display_name(first.targetPlayerName, null) -%}
 {%- set count = group.notifications|length -%}
 {%- set pictures = group.notifications|filter(n => n.puzzleImage is not null)|slice(0, 2) -%}
-{%- set list_id = 'ntf-fold-' ~ surface ~ '-' ~ first.resultTimeId -%}
-<li class="ntf-row ntf-fold{{ is_new ? ' is-new' }}" data-notification-kind="fold"{% if is_new %} data-new{% endif %} data-controller="notification-fold" data-action="click->notification-fold#tapped">
+{%- set list_id = 'ntf-fold-' ~ first.resultTimeId -%}
+<li class="ntf-row ntf-fold{{ is_new ? ' is-new' }}" data-ntf="{{ first.id }}" data-notification-kind="fold"{% if is_new %} data-new{% endif %} data-controller="notification-fold" data-action="click->notification-fold#tapped">
     <div class="ntf-who">
         {{ include('notifications/_who.html.twig', {player_id: first.targetPlayerId, name: name, avatar: first.targetPlayerAvatar, country: first.targetPlayerCountry}) }}
     </div>
@@ -35,7 +35,7 @@
 
     <ul class="ntf-fold-list" id="{{ list_id }}" data-notification-fold-target="list" hidden>
         {%- for finish in group.notifications -%}
-            <li class="ntf-fold-row" data-controller="row-link" data-action="click->row-link#open">
+            <li class="ntf-fold-row" data-ntf="{{ finish.id }}" data-controller="row-link" data-action="click->row-link#open">
                 <span class="ntf-fold-picture">{% if finish.puzzleImage is not null %}{{ include('notifications/_picture.html.twig', {image: finish.puzzleImage, ratio: finish.puzzleImageRatio, position: 99, size: 40}) }}{% endif %}</span>
                 <div class="ntf-main">
                     {{ include('notifications/_finish_lines.html.twig', {

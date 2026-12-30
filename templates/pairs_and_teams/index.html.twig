@@ -43,7 +43,7 @@
 {% if rows is empty %}
     <div class="mb-4">
         {{ include('_nothing_here.html.twig', {
-            rows: 'people',
+            icon: show == 'teams' ? 'team' : 'pair',
             title: (show == 'teams' ? 'nothing_here.teams.title' : 'nothing_here.pairs.title')|trans,
             text: (show == 'teams' ? 'nothing_here.teams.text' : 'nothing_here.pairs.text')|trans,
             button: {url: path('puzzle_add'), label: 'pairs_and_teams.add_time'|trans},

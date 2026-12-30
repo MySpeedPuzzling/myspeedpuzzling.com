@@ -59,7 +59,7 @@ What the person sees when it went on without something:
   that tapped "I'm ready", whose tap lacks a measure stays as it was. Known gap: the puzzler's page and the board say
   "saved" / "just now" for it until a host decides (`OnlineWaitsForHost` reads only finish events - the same gap as
   for `clock_ahead`, docs/TODO.md); publishing by itself still waits for it (a "just now" row holds it, up to 30 min).
-- Camera not on (camera round): the existing red bar "The camera is off - tap here to turn it back on"
+- Camera not on (camera round): the existing red bar "The camera is off - tap here"
   (`cameraAlert`, `compete#restartCamera` - one tap). Finished works. The result **waits for a host**: the review's
   `no_camera` flag (`OnlineReviewAssessment::filmedByNobody()` counts any ready with `camera.ok` false as one that does
   not film - `readyWithoutCamera()`: the automatic one, the same page telling its roles again later without the camera
@@ -73,8 +73,8 @@ What the person sees when it went on without something:
   (`touched = false`), as after a reload.
 
 The lobby without the step shows the useful part of the Get ready screen as information
-(`templates/compete/_lobby_setup.html.twig`, the rows from `_check_row.html.twig` shared with `_screen_checklist`): camera,
-clock, connection, uploads, empty-mat photo - a row that is fine hides (`compete.scss`), the part goes with the last one;
+(`templates/compete/_lobby_setup.html.twig`, the rows from `_check_row.html.twig` and `_todo_row.html.twig` shared with
+`_screen_checklist`): the short things (venue-parts.md §2 "As built: four short things"), clock, connection, uploads - a row that is fine hides (`compete.scss`), the part goes with the last one;
 the camera's preview with its frame is the page's own. Not a panel (venue-parts.md §0) on purpose: the rows are the
 controller's `paintChecklist()` rows (`this.checks` = name → every copy), a panel would need a second checklist.
 

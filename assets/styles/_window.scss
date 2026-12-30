@@ -31,12 +31,22 @@
     margin: -11.5px -1rem -11.5px auto; // no further than the window's edge on a phone
 }
 
-// Behind the iPhone app's menu: every sheet from the bottom says here what "open" means for it, and the strip under the glass
-// menu goes on in the sheet's white (`.bottom-edge` below). A new one has to (BottomSheetEdgeTest)
+// Behind the iPhone app's menu and Safari's bar: every sheet from the bottom says here what "open" means for it, and the strip
+// under the glass goes on in the sheet's white (`.bottom-edge` below). A new one has to (BottomSheetEdgeTest)
 @mixin sheet-behind-the-menu($open) {
     @at-root body:where(:has(#{$open})) > .bottom-edge {
         display: block;
         background: $modal-content-bg;
+    }
+}
+
+// In the apps: a sheet at most this share of what is to be seen, of the part above the keyboard too
+// (native_keyboard_fields_controller.js says how much that is). In the iPhone app `vh` counts the part behind its glass bars as
+// well, a fifth of the screen: a tall sheet stood with its handle or its × behind the top bar. Where nothing says it, the
+// box of the page, which ends there too
+@mixin app-sheet-height($share) {
+    .native-app & {
+        max-height: calc(var(--native-viewport-height, 100%) * #{$share});
     }
 }
 
@@ -79,7 +89,7 @@
     min-width: 0;
     font-size: 1.25rem;
     font-weight: $font-weight-medium;
-    color: $gray-900;
+    color: $ink;
     overflow-wrap: break-word;
 }
 
@@ -127,50 +137,107 @@
 .modal-dialog-scrollable {
     .modal-body {
         background:
-            linear-gradient($white, $white) top / 100% 3px no-repeat local,
-            linear-gradient($gray-300, $gray-300) 0 1px / 100% 1px no-repeat scroll;
+            linear-gradient($raised, $raised) top / 100% 3px no-repeat local,
+            linear-gradient($line, $line) 0 1px / 100% 1px no-repeat scroll;
     }
 
     .modal-footer {
         padding-top: .75rem;
-        border-top: 1px solid $gray-300;
+        border-top: 1px solid $line;
     }
 }
 
 // A phone on its side: title and buttons would leave two lines between them. The title stays, the buttons come after the last
 // line like on a page, so nobody presses one before everything above it went by. A question keeps its buttons in view: it has no ×
+@mixin window-scrolls-whole {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: 4rem; // a field reached with Tab does not stop under the title
+
+    .modal-header {
+        position: sticky;
+        z-index: $zindex-sticky; // over a picker's open list
+        top: 0;
+        background: $modal-content-bg;
+        // The line under it as soon as something lies under it; browsers without it show none
+        animation: window-title-line linear both;
+        animation-timeline: scroll();
+        animation-range: 0 1px;
+    }
+
+    .modal-body {
+        overflow: visible;
+        background: none;
+    }
+
+    .modal-footer {
+        padding-top: 0;
+        border-top: 0;
+    }
+}
+
 @media #{$window-low-screen} {
-    .modal-dialog:is(.modal-dialog-scrollable, [class*='modal-fullscreen']):not(.modal-question) > .modal-content:has(.modal-footer) {
-        display: block;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scroll-padding-top: 4rem; // a field reached with Tab does not stop under the title
+    .modal-dialog:is(.modal-dialog-scrollable, [class*='modal-fullscreen']):not(.modal-question) > .modal-content:has(.modal-footer):not(:has(.window-list-room)) {
+        @include window-scrolls-whole;
+    }
+}
 
-        .modal-header {
-            position: sticky;
-            z-index: $zindex-sticky; // over a picker's open list
-            top: 0;
-            background: $modal-content-bg;
-            // The line under it as soon as something lies under it; browsers without it show none
-            animation: window-title-line linear both;
-            animation-timeline: scroll();
-            animation-range: 0 1px;
-        }
+// One list to choose from and nothing to fill in: the buttons stay, the list gets lower. Only with the keyboard is there no room
+@media #{$window-low-screen} and (max-height: 299.98px) {
+    .modal-dialog-scrollable > .modal-content:has(.window-list-room) {
+        @include window-scrolls-whole;
+    }
+}
 
-        .modal-body {
-            overflow: visible;
-            background: none;
-        }
+// Somebody types into a list to choose from and the keyboard leaves little: the buttons step aside until something is chosen, so
+// what exists is seen above "Add as new" (docs/design-system/windows.md "A list over the keyboard")
+$window-list-typed-in: '.modal-body .ts-wrapper.focus.dropdown-active';
 
-        .modal-footer {
-            padding-top: 0;
-            border-top: 0;
+// A phone on its side has a low window without the keyboard too: there only while the keyboard is up (under 300px)
+@media (pointer: coarse) and (max-width: 575.98px), (pointer: coarse) and (min-height: 430.02px), (pointer: coarse) and (max-height: 299.98px) {
+    @container low-window (max-height: 26rem) {
+        .modal-content:has(#{$window-list-typed-in}) .modal-footer {
+            display: none;
         }
     }
 }
 
+@media (pointer: coarse) {
+    // The smallest phones: the window takes most of the strip above it too
+    @media (max-width: 575.98px) {
+        @container low-window (max-height: 18.75rem) {
+            .modal-dialog-scrollable > .modal-content:has(#{$window-list-typed-in}) {
+                max-height: calc(100% + 2.75rem);
+            }
+        }
+    }
+
+    // On its side: from edge to edge, and the title goes up with the page
+    @media #{$window-low-screen} and (max-height: 299.98px) {
+        .modal-dialog-scrollable:has(#{$window-list-typed-in}) {
+            height: calc(100% - 1rem);
+            margin-block: .5rem;
+
+            > .modal-content {
+                scroll-padding-top: 0;
+            }
+
+            .modal-header {
+                position: static;
+            }
+        }
+    }
+}
+
+// Brought into sight above the keyboard, a field that is wrong has the sentence under it with it, up to two lines: it went under the
+// buttons, which get higher in that moment ("One field needs another look")
+.modal-body .is-invalid:is(.form-control, .form-select) {
+    scroll-margin-bottom: 2.875rem;
+}
+
 @keyframes window-title-line {
-    to { box-shadow: 0 1px 0 $gray-300; }
+    to { box-shadow: 0 1px 0 $line; }
 }
 
 // Phones, in a browser as in the apps: a window comes from the bottom over the whole width, as high as its content. A tall
@@ -254,18 +321,18 @@ dialog.modal {
     }
 
     &::backdrop {
-        background: var(--question-dim, #{rgba($gray-900, $window-dim)});
+        background: var(--question-dim, #{rgba($dim, $window-dim)});
     }
 }
 
-// The iPhone app's page ends above its glass menu; WebKit fills the strip behind the menu with the colour of the fixed box it
-// finds in the middle of the page's bottom edge. A dimmed page or a box as big as the screen (.modal, a tall sheet) keeps the
-// colour that was there before, mostly the grey. So a box of its own says it (base.html.twig, iPhone app only). It has to stay
+// On the iPhone the page ends above the app's glass menu and above Safari's bar; WebKit fills the strip behind them with the
+// colour of the fixed box it finds in the middle of the page's bottom edge. A dimmed page or a box as big as the screen (.modal, a tall sheet) keeps the
+// colour that was there before, mostly the grey. So a box of its own says it (base.html.twig, not in the Android app). It has to stay
 // a real element (a ::before counts as its parent), over 10px high, 5px or more inside the page, as wide as the page and
 // switched by `display`: WebKit looks only when a fixed box comes or goes - native-chrome.md "Glass tab bar".
 // Something dark over the whole screen says its own colour too, or a white window under it shines through: the photo viewer
 // (components/_gallery.scss), the full-size photo (_home-collection.scss)
-$edge-dimmed: mix($black, $modal-content-bg, 50%); // the page as the app dims it (_native-app.scss)
+$edge-dimmed: mix($dim, $page, $window-dim * 100%); // the page behind a window
 
 .bottom-edge {
     position: fixed;
@@ -277,11 +344,67 @@ $edge-dimmed: mix($black, $modal-content-bg, 50%); // the page as the app dims i
     height: 14px;
     background: $edge-dimmed;
     pointer-events: none;
+
+    // In a browser only WebKit on the iPhone and the iPad has such a strip, and only it knows this property
+    @supports not (-webkit-touch-callout: none) {
+        display: none !important;
+    }
+}
+
+// `:where`: a window's white still comes after it
+html:where(.dim-as-before) .bottom-edge {
+    background: mix($black, $page, 50%);
+}
+
+// The boxes that carry the dim into the strips, frame by frame (native_window_strips.js, iOS 26 and later). A popover, or WebKit
+// does not see them under a window or behind a list; the mask hides them from people only
+.window-strips {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    border: 0;
+    pointer-events: none;
+}
+
+.window-strips::part(strip) {
+    position: fixed;
+    right: 0;
+    left: 0;
+    height: 14px;
+    pointer-events: none;
+    -webkit-mask: linear-gradient(transparent, transparent);
+    mask: linear-gradient(transparent, transparent);
+}
+
+// While they are there they say the colour, and the page's own edge would only be seen: a line in full white over a window that
+// still fades, or over a card that is dimmed. Hidden from people the same way; without the boxes it stays as it is
+body:has(> .window-strips) .bottom-edge {
+    -webkit-mask: linear-gradient(transparent, transparent);
+    mask: linear-gradient(transparent, transparent);
+}
+
+.window-strips::part(top) {
+    top: -8px;
+}
+
+.window-strips::part(bottom) {
+    bottom: -8px;
 }
 
 @media (max-width: 575.98px) {
     // A question alone
     body:where(:has(.modal.show)) > .bottom-edge {
+        display: block;
+    }
+
+    // Bootstrap dims the page first and shows the window 0.15 s later: until then Safari's bar would flash in the full colour of
+    // the dim. In the app native_window_strips.js says it
+    html:where(:not(.native-app)) body:where(:has(> .modal-backdrop.show):not(:has(.modal[style*='display: block']))) > .bottom-edge {
         display: block;
     }
 
@@ -295,6 +418,6 @@ $edge-dimmed: mix($black, $modal-content-bg, 50%); // the page as the app dims i
 
     // A question inside a window dims that window too (_question.scss)
     body:where(:has(.modal .modal.show > .modal-question)) > .bottom-edge {
-        background: $edge-dimmed;
+        background: mix($dim, $modal-content-bg, $window-dim * 100%);
     }
 }

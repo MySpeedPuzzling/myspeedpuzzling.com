@@ -1,0 +1,30 @@
+{#
+    Answer to "Take it back" on "Suggest a change" of a puzzle and of a box: the line that was tapped says what happened, at its
+    place and in its size, and has the focus - its button is gone. The same suggestion's lines at other parts just go. Nothing
+    else is touched, what was typed stays.
+
+    Required: change_request_id, place (null|string: a window from before the button said it - then the site's message),
+    places (all of the form), message, type (success|info)
+    Optional: no_longer_suggested (puzzle ids whose picture goes from the box)
+#}
+{% for part in places %}
+    {% if part == place %}
+        <turbo-stream action="replace" target="own-waiting-{{ part }}-{{ change_request_id }}">
+            <template>
+                <div class="form-text waiting-value" role="status" tabindex="-1" autofocus data-testid="taken-back">
+                    <span class="flex-shrink-0" aria-hidden="true">{% if type == 'success' %}<i class="bi bi-check-lg text-success"></i>{% else %}{{ own_icon('info', 'line') }}{% endif %}</span>
+                    <span class="min-w-0 text-break">{{ message }}</span>
+                </div>
+            </template>
+        </turbo-stream>
+    {% else %}
+        <turbo-stream action="remove" target="own-waiting-{{ part }}-{{ change_request_id }}"></turbo-stream>
+    {% endif %}
+{% endfor %}
+{% for puzzle_id in no_longer_suggested|default([]) %}
+    <turbo-stream action="remove" target="suggested-{{ puzzle_id }}"></turbo-stream>
+{% endfor %}
+<turbo-stream action="remove" target="take-back-{{ change_request_id }}"></turbo-stream>
+{% if place is null %}
+    {{ include('_toast_stream.html.twig', {message: message, type: type}, with_context = false) }}
+{% endif %}

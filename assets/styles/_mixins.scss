@@ -61,13 +61,25 @@ $list-edge-gap: .5rem;
 
       @if $gap {
         border-radius: 0;
-        box-shadow: 0 #{$list-edge-gap} 0 $gray-200, 0 (-$list-edge-gap) 0 $gray-200;
+        box-shadow: 0 #{$list-edge-gap} 0 $back, 0 (-$list-edge-gap) 0 $back;
       }
     }
 
     @if $gap {
       --#{$prefix}gutter-y: #{$list-edge-gap};
     }
+  }
+}
+
+// The ground of such rows, or of the list they lie in: on a phone the page itself, wider a card. In the light both are white.
+// Only what has round corners and room at its sides is a card - so not for cards with a `$gap`
+$row-ground-on-a-phone: $page !default;
+
+@mixin row-ground {
+  background: $card;
+
+  @media (max-width: 575.98px) {
+    background: $row-ground-on-a-phone;
   }
 }
 
@@ -90,6 +102,122 @@ $list-edge-gap: .5rem;
 }
 
 
+// Large letters, known by how much room is left for them: `$limit` in rem is the width of the nearest container (or of the one
+// called `$of`) under which the words no longer fit. The same rules for both worlds, written once:
+//
+// - a browser: rem grows with the letters, so the container query alone says it
+// - the two apps: only the words grow there, rem and the query stay. <html> says how large they are (_letter_size.html.twig), and
+//   the limit is that much wider
+//
+//   .players-card-shortcuts { @include large-letters(15.5rem) { display: block; } }
+//
+// Keep the limit under what the narrowest phone (320 px) has at normal letters: normal letters never change. The pages of online
+// events stay as they are until March 2027 (docs/TODO.md).
+$letter-steps: 115, 130, 165, 200;
+
+// `$in-apps`: a wider limit there, where normal letters have to fit into less than large ones need.
+@mixin large-letters($limit, $of: null, $in-apps: $limit) {
+  @container #{$of} (max-width: #{$limit}) {
+    :where(body:not(.links-as-before)) & {
+      @content;
+    }
+  }
+
+  // Safari 15 has no container queries: the screen, less the room beside the container
+  @supports not (container-type: inline-size) {
+    @media (max-width: #{$limit + 2rem}) {
+      :where(body:not(.links-as-before)) & {
+        @content;
+      }
+    }
+  }
+
+  @each $step in $letter-steps {
+    @container #{$of} (max-width: #{$in-apps * $step * .01}) {
+      :where([data-letters="#{$step}"] body:not(.links-as-before)) & {
+        @content;
+      }
+    }
+  }
+}
+
+// For what `large-letters` asks and what is no container for another reason, a list above all. Only where letters are large: older
+// browsers make a container the frame of everything fixed inside it and a layer of its own, and a list holds menus. A browser says it
+// by the screen: 320 px are 20rem at normal letters, fewer at larger ones on every phone.
+@mixin large-letters-container($name) {
+  @include any-large-letters {
+    @include container-with-menus($name);
+  }
+}
+
+// One of our own icons in a circle, which stays as it is while the letters grow: at most 60 % of it. 26 px in 44, else `--drawing`
+@mixin drawing-in-a-circle {
+  @include any-large-letters {
+    .own-icon {
+      display: flex;
+
+      > svg {
+        max-width: var(--drawing, 26px);
+        max-height: var(--drawing, 26px);
+        margin: 0;
+      }
+    }
+  }
+}
+
+// A button whose words take two lines: the icon stands in the first of them, right before its words, not at the button's edge
+@mixin button-of-two-lines {
+  display: block;
+  align-content: center;
+  text-align: center;
+  white-space: normal;
+}
+
+// Numbers side by side (_numbers.scss) under each other: the word on the left, the number on the right
+@mixin numbers-as-lines {
+  grid-template-columns: minmax(0, 1fr);
+
+  > div {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: .75rem;
+  }
+
+  dt {
+    margin-bottom: 0;
+  }
+
+  // Under its word, where both do not fit in one line, it stays on the right
+  .numbers__value {
+    margin-left: auto;
+  }
+}
+
+// Every step, whatever room there is
+@mixin any-large-letters {
+  @media (max-width: 19.98rem) {
+    :where(body:not(.links-as-before)) & {
+      @content;
+    }
+  }
+
+  :where([data-letters] body:not(.links-as-before)) & {
+    @content;
+  }
+}
+
+// An open menu that is no popover (Android's WebView before 114) lies over what follows its list
+@mixin container-with-menus($name) {
+  container: #{$name} / inline-size;
+
+  &:has(.dropdown-menu.show:not([popover])) {
+    position: relative;
+    z-index: $zindex-dropdown;
+  }
+}
+
 // The white card (DESIGN.md "The One Box Rule") for a box that cannot carry Bootstrap's .card (components/_card.scss):
 // the same corner, ground and lift from the same variables, no line around it
 
@@ -106,7 +234,7 @@ $list-edge-gap: .5rem;
 @mixin white-card {
   border: 0;
   border-radius: $card-border-radius;
-  background: $white;
+  background: $card;
   box-shadow: $shadow-card;
 }
 
@@ -130,7 +258,7 @@ $list-edge-gap: .5rem;
 // A quiet part inside a card or a form: light grey, flat, no card in a card
 @mixin grey-tile {
   border-radius: 10px;
-  background: $gray-200;
+  background: $fill;
   box-shadow: none;
 }
 
@@ -167,7 +295,7 @@ $list-edge-gap: .5rem;
 }
 
 @mixin picture-light-shadow {
-  box-shadow: 0 2px 10px rgba($gray-900, .2);
+  box-shadow: 0 2px 10px rgba($shadow-tone, .2);
 }
 
 // Something chosen that has a 1 px edge of its own: with the line inside it the 2 px of $line-chosen
@@ -194,7 +322,7 @@ $list-edge-gap: .5rem;
 // Where the keyboard is (DESIGN.md "The Focus Rule"): one ring for everything that is pressed, only in :focus-visible. Inside
 // where it would be cut off or lie over a neighbour. A real outline, so it stays in the high contrast colours of Windows
 
-$focus-ring-color: var(--focus-ring, $gray-900) !default;
+$focus-ring-color: var(--focus-ring, $ink) !default;
 
 @mixin focus-ring($inside: false) {
   outline: 2px solid $focus-ring-color;
@@ -204,15 +332,15 @@ $focus-ring-color: var(--focus-ring, $gray-900) !default;
 // A button that can stand on coral, on dark or on a photo: a white line between it and the ring, seen there by itself
 @mixin focus-ring-white {
   @include focus-ring;
-  box-shadow: 0 0 0 2px $white;
+  box-shadow: 0 0 0 2px $behind;
 }
 
 // The green button that says yes or starts something (your own stopwatch, the moderators' pages): dark enough for its white words
 @mixin green-button {
   --#{$prefix}btn-bg: #{$success-button};
   --#{$prefix}btn-border-color: #{$success-button};
-  --#{$prefix}btn-hover-bg: #{$success-ink};
-  --#{$prefix}btn-hover-border-color: #{$success-ink};
-  --#{$prefix}btn-active-bg: #{shade-color($success-ink, 15%)};
-  --#{$prefix}btn-active-border-color: #{shade-color($success-ink, 15%)};
+  --#{$prefix}btn-hover-bg: #{$success-ground};
+  --#{$prefix}btn-hover-border-color: #{$success-ground};
+  --#{$prefix}btn-active-bg: #{shade-color($success-ground, 15%)};
+  --#{$prefix}btn-active-border-color: #{shade-color($success-ground, 15%)};
 }

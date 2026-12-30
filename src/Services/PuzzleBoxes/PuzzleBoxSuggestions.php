@@ -87,6 +87,32 @@ readonly final class PuzzleBoxSuggestions
     }
 
     /**
+     * Which of these puzzles somebody said come in one box with one of the others - a card waits for that already.
+     *
+     * @param list<string> $puzzleIds Lower case
+     * @param list<string> $others Lower case
+     * @return list<string>
+     */
+    public function waitingTogether(array $puzzleIds, array $others): array
+    {
+        if ($puzzleIds === []) {
+            return [];
+        }
+
+        $waiting = [];
+
+        foreach ($this->sharingAPuzzle($puzzleIds, $this->repository->pending()) as $card) {
+            $onCard = $this->currentPuzzleIds($card);
+
+            if (array_intersect($onCard, $others) !== []) {
+                $waiting = [...$waiting, ...array_intersect($puzzleIds, $onCard)];
+            }
+        }
+
+        return array_values(array_unique($waiting));
+    }
+
+    /**
      * Two puzzles of a card that waits for the team do not come into one box behind its back.
      *
      * @param list<string> $inBox The puzzles of the box as it will be

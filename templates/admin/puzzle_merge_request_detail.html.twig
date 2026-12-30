@@ -274,6 +274,21 @@
                     {% endfor %}
                 </div>
 
+                {% if waiting_changes|default([]) is not empty %}
+                    <div class="alert alert-info small text-break" data-role="waiting-changes">
+                        <strong>Suggestions waiting for these puzzles ({{ waiting_changes|length }})</strong>
+                        <ul class="mb-1">
+                            {% for change in waiting_changes %}
+                                <li class="mb-1">
+                                    <a href="{{ path('admin_puzzle_change_request_detail', {id: change.id, return: app.request.requestUri, return_title: 'Merge request'}) }}">{{ change.proposedInShort()|join(', ') ?: 'Change request' }}</a>
+                                    <span class="text-muted">for {{ change.puzzleName }} &bull; {{ change.submittedAt|ago }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        Merging keeps them: they move to the puzzle that stays and wait there. Rejecting leaves them where they are.
+                    </div>
+                {% endif %}
+
                 {% if overlap|default(null) is not null %}
                     {% include 'admin/_puzzle_merge_overlap.html.twig' with {overlap: overlap, puzzles: puzzles} only %}
                 {% endif %}
@@ -434,6 +449,17 @@
                         {% if form.selectedImagePuzzleId is defined %}
                             {{ form_errors(form.selectedImagePuzzleId) }}
                         {% endif %}
+                        {% if form.keptAsBoxPuzzleId is defined %}
+                            {{ include('admin/_merge_box_picture.html.twig', {
+                                form: form,
+                                puzzles: puzzles,
+                                images: merged_data.images,
+                                box_pictures: box_pictures,
+                                kept_photo: (kept_photos|default({})).puzzlePhoto ?? null,
+                            }, with_context = false) }}
+                        {% elseif picture_hidden|default(false) %}
+                            <p class="small text-muted mb-0 mt-3" data-role="box-picture-hidden">A box picture can be added once this puzzle is shown to everybody.</p>
+                        {% endif %}
                     </div>
 
                     {# Kept in the puzzle's history next to the merge #}
@@ -508,7 +534,7 @@
                 {% if app.request.query.get('return_title') %}<input type="hidden" name="return_title" value="{{ app.request.query.get('return_title') }}">{% endif %}
                 <div class="modal-header">
                     <h5 class="modal-title">Reject Merge Request</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
@@ -538,7 +564,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\RevertPuzzleMergeRequestController::CSRF_TOKEN_ID')) }}">
                 <div class="modal-header">
                     <h5 class="modal-title">Revert this merge?</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body small">
                     <ul class="ps-3 mb-3">

@@ -7,6 +7,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 use SpeedPuzzling\Web\Message\FetchImportPhotos;
 use SpeedPuzzling\Web\Message\DeleteObsoletePuzzleImage;
 use SpeedPuzzling\Web\Message\DeliverPush;
+use SpeedPuzzling\Web\Message\PushCatalogueDecisions;
 use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
 use SpeedPuzzling\Web\Message\PublishNotificationCounts;
 use SpeedPuzzling\Web\Message\DeleteOnlineReferenceImage;
@@ -66,6 +67,7 @@ use SpeedPuzzling\Web\Message\SendImportAddedEmail;
 use SpeedPuzzling\Web\Message\SendListingRequestEmail;
 use SpeedPuzzling\Web\Message\SendPartnerRequestEmail;
 use SpeedPuzzling\Web\Message\SendPartnerTeamedUpEmail;
+use SpeedPuzzling\Web\Message\SendEmailChangeNotice;
 use SpeedPuzzling\Web\Message\SendParticipantClaimInvitation;
 use SpeedPuzzling\Web\Message\SendPlayerContentDigest;
 use SpeedPuzzling\Web\Message\SettleToDoItems;
@@ -190,6 +192,8 @@ return App::config([
                 // "<name> says you teamed up" beside the PartnerTeamedUp notification
                 SendPartnerTeamedUpEmail::class => 'async',
                 // One claim invitation e-mail per person, queued by SendParticipantClaimInvitations (participant-linking.md §5.5)
+                // Never breaks the change of the address itself
+                SendEmailChangeNotice::class => 'async',
                 SendParticipantClaimInvitation::class => 'async',
                 // The join link's e-mails, after the commit (docs/features/online-competitions/join-link.md D5, D7)
                 SendOnlineJoinLinkEmail::class => 'async',
@@ -273,6 +277,8 @@ return App::config([
                 // transaction (HandledOutsideTransaction); a busy provider is tried again by the transport's backoff, a push
                 // older than an hour is dropped instead. NotificationCreated rides the Events\* rule below
                 PushFollowedPlayerTime::class => 'async',
+                // Decided suggestions of a player, 10 minutes after the last one - delayed
+                PushCatalogueDecisions::class => 'async',
                 // The live bell of a time's followers (more than PublishNotificationCountsMiddleware::INLINE_LIMIT
                 // players) - never hundreds of counts in the request that saved the time
                 PublishNotificationCounts::class => 'async',
@@ -336,9 +342,9 @@ return App::config([
                 // "Your import is done" - never in the worker's turn
                 SendImportAddedEmail::class => 'async',
                 // Events that must run synchronously for immediate UI updates (Turbo Streams)
-                'SpeedPuzzling\Web\Events\PuzzleBorrowed' => 'sync',
-                'SpeedPuzzling\Web\Events\PuzzleAddedToCollection' => 'sync',
-                'SpeedPuzzling\Web\Events\LendingTransferCompleted' => 'sync',
+                'SpeedPuzzling\Web\Events\PuzzlesBorrowed' => 'sync',
+                'SpeedPuzzling\Web\Events\PuzzlesAddedToCollection' => 'sync',
+                'SpeedPuzzling\Web\Events\LendingTransfersCompleted' => 'sync',
                 // Events that must run synchronously for statistics recalculation
                 'SpeedPuzzling\Web\Events\PuzzleSolved' => 'sync',
                 'SpeedPuzzling\Web\Events\PuzzleSolvingTimeModified' => 'sync',

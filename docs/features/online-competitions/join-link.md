@@ -16,7 +16,7 @@ migration only, defaults reproduce today, characterisation tests pin today first
 | D3 | **Default mode for a newly enabled round = simple timer** (`camera_mode = none`). Camera mode stays one tap away, marked **beta** with one line on what it needs (a phone stand, light). Rounds enabled before this ship keep `required`. |
 | D4 | **Times recorded automatically:** on by default when the camera is not used, off by default with the camera. A Finished tap becomes the official result once its 10 s undo window has passed. The organiser can correct any time. |
 | D5 | **Teammates - both ways:** typed names (each guest member gets a claim link to share), and a signed-in joiner may pick partners from their co-puzzlers - the pick only **sends a request**; the member stays a plain name until the picked player accepts. Nobody is linked without saying yes (the consent rule of `GuestLinkRequest`). |
-| D6 | **Joining closes when the round's stopwatch starts**; the organiser can switch it to "until the round ends". |
+| D6 | **Joining closes when the round's stopwatch starts**; the organiser can switch it to "until the round ends". Opens again after the round only for solving it offline (venue-parts.md §7 "Also after the round"). |
 | D7 | **E-mail optional** on the join form; stored in the organiser-private `CompetitionParticipant.email`; if given, the personal link is mailed. |
 | D8 | **Camera mode with a pair/team:** the person holding the phone consents for everyone at the table; the text says so. The simple timer needs no photo consent. |
 
@@ -80,7 +80,7 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
   everywhere else (`PrivateProfileAccess`, `HiddenPlayers`) on every new surface.
 
 ### 3.4 The join link
-- **Organiser:** "Join link" card on the Online timing page (and the wizard row): switch "Anyone with the link can
+- **Organiser:** "Join link" card on the Online timing page and the Overview (and the wizard row): switch "Anyone with the link can
   join" (creates the token on first use), copy, QR, regenerate (old link dead at once), per round `join_open` and
   `join_closes`. Joiners appear live on the participants sheet as normal rows (source `join_link`).
 - **Routes:** `GET /join/{token}` (locale-free, 302 like `compete_link`) → `online_join_page`
@@ -136,7 +136,8 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
   messages. Already enabled → "added - Manage". In an organisation with an online venue the
   camera, automatic results and live video are proposed once the switch is on, and "Results" (automatic or by a host), "Live
   video" and "Participants see each other" are asked too (venue-parts.md "As built: season").
-- Get ready: "Join link - share it" row (copy, x joined) when the join link is on; "Do a test run" tip.
+- Get ready: "Do a test run" tip. The "Join link - share it" row moved to the host's cards on the Overview (2026-12-29,
+  organizer-pages.md "The host's two cards").
 
 ## 4. Streams (orchestrated, one worktree + agent each, `bin/worktree` gates, a read-only review per stream)
 
@@ -467,6 +468,36 @@ only** - a host may share the page's screen, so the card never shows more than a
   e.g. the reveal list, so only the card's answers are checked), `OnlineWatchTextsTest` (the hosts' words = the watch
   page's in all six locales), two scenarios in `tests/online-watch-harness.mjs`.
 
+## As built: the secret puzzles in the control room (2026-12-29, branch `control-room-secret`)
+
+A row per secret puzzle above the start: what is out of it, what lets out the rest, and "Reveal now". Jan: "even at the
+moment until fully revealed it should even in the control room stay hidden" - a host shares or films this page.
+
+- **What a row says** (`online_rounds/_secret_puzzles.html.twig`): "Secret puzzle", or "Secret puzzle 2" where the round
+  has more - its place among the round's secret puzzles, revealed ones counted, so a number never moves to another puzzle -
+  then "Secret until GO · 500 pieces" / "until you reveal it" / "until 19:30". After the reveal its picture, its name and
+  "Revealed at 19:02". Hidden by its picture only: the name (it is public) and "Picture secret until …". Unboxed: the name
+  comes out, the picture waits for the results.
+- **Where it comes from:** `RoundSecretPuzzles` - name, picture and pieces from the public rule alone
+  (`RoundPuzzlesVisibleNow` slots), the round's own rows only say what lets out the rest. `RoundSecretPuzzle` has no puzzle
+  id and nothing hidden, so no template can print it. The words follow the round as it stands, like the puzzlers' card
+  (`OnlineRoundPuzzleWire::reveal()`): after a start without the tick a puzzle meant for GO waits for the host.
+- **"Reveal now"** asks once in the site's question, then posts to `reveal_round_puzzle_now` (same message, right and push)
+  and takes a JSON answer: a redirect would load the page again and drop the host's live video and microphone. No flash is
+  left behind. Pressed by two hosts, the second one gets the rows as they are.
+- **Another round keeps the puzzle secret too:** revealed here nobody sees it, on this event neither, until that round
+  reveals it - the public rule follows the puzzle's own hide. The question says so before; after the yes the row says
+  "Revealed here. Another round still keeps it secret.", never "Revealed at". The round's puzzles page says the same.
+  A puzzle hidden by hand after it joined the round (`isKeptBySite`) blames no round: "Still secret on all of MySpeedPuzzling".
+- **Read again** (`control_room_secret_puzzles`, `assets/online/secret_puzzles.js` over `paced_reader.js`): on
+  `online.puzzle`, a clock change, a stream opened again, right after the next reveal's moment, every 20 s without a stream.
+  An answer older than the rows shown is dropped, one that comes while a question is open waits for it.
+- **The tick "Reveal … at GO"** takes its words, its question and the list's hash from the same answer, always together, and
+  is never ticked or unticked by it: a box ticked again would turn a test start into a reveal nobody can take back.
+  Nothing left for GO: the tick and "Test start" go.
+- **Tests:** `ControlRoomSecretPuzzleCanaryTest` (name, picture address and puzzle id nowhere in the page, its reads, the
+  Round Stopwatch page; each found after its reveal), `OnlineControlRoomScriptTest`, `OnlineRevealTickTextsTest`.
+
 ## As built: the puzzler's page in the background (2026-12-22, branch `online-puzzler-away`)
 
 What the compete page does when the phone switches apps, is locked or the tab is hidden - the puzzler's half of the iOS
@@ -523,10 +554,24 @@ timers and navigator injected); the controller only calls it.
   the beeps' own (practice too) - then the default (`auto`, what the site had) right after. Each window ends by itself
   (a cancelled countdown ends its own at once, never a sounding alarm's); hiding the page ends any window whose end has
   passed while its timer stood still. A countdown meeting a context stopped without a hiding (a call, Siri) asks it to
-  run again and is planned by the render after. `play-and-record` only if a microphone is open during such a window (`AudioSessionHold`, told by
-  the video page's tick). The rest of the time the page follows the switch and mixes with the puzzler's own music: the
+  run again and is planned by the render after. `play-and-record` only if a microphone is open during such a window
+  (`AudioSessionHold`). The rest of the time the page follows the switch and mixes with the puzzler's own music: the
   hosts' voices, the lounge, the talk. Nothing where the browser has none (Chrome, Firefox, iOS before 16.4; the effect
   on the switch from iOS 17), nothing while the beeps are not unlocked. The Beeps switch stays.
+- **After a microphone (2026-12-28).** An open microphone puts the iPhone on `play-and-record`: silent mode is ignored and
+  the sound has the volume of a call. WebKit stays there after the microphone closed, as long as anything sounds
+  (WebKit bugs 236219, 295889). So `AudioSessionHold.microphoneOpen(open, holder)` knows **every** microphone of the page -
+  the video's (Lounge, studio, Stage), "Test my microphone" and the practice's (`mic_level.js`) - and after the last one
+  the session is `playback` for `AFTER_MICROPHONE_MS` (1 s), then the default. Closed by hiding the page: on return.
+  **Said before `getUserMedia()`:** WebKit refuses a microphone while the session is `playback` (`InvalidStateError`), so
+  a microphone opened around GO or the alarm was refused before. From WebKit's source, not yet tried on a phone.
+- **A finger starts sound where it is lifted (2026-12-28).** The HTML standard counts `pointerup` for a finger, `pointerdown`
+  only for a mouse: `unlockSound()` runs at both ends of a tap, never for a scroll (`pointercancel`).
+- **"Tap here to hear the host" before the first word (2026-12-28).** In the hall also while nobody speaks, once the voice
+  context stood still for `AUDIO_STOPPED_MS` (1.5 s). Silent mode cannot be seen by a page: nothing is shown for it.
+- <a id="host-voice-rules"></a>**The host's voice: one open rule** (`assets/online/host_sound.js`, one word, both answers tested, **off until
+  decided**): `HOST_VOICE_COUNTS_AS_ALARM` - a talking host plays through silent mode, the person's own music stops meanwhile.
+  That whoever puzzles hears the Stage's hosts was decided 2026-12-29: venue-parts.md §2 "As built: hearing the hosts".
 - **Voice context helpers** moved to `assets/online/page_voice.js` (`createVoiceContext`, `unlockVoiceContext`,
   `resumeContext`) - `compete_controller.js` did not grow.
 - **Only a real phone can tell:** whether iOS suspends at once or keeps the page awake, whether a muted camera counts as
@@ -554,6 +599,8 @@ timers and navigator injected); the controller only calls it.
   again makes a **new** link - the confirm says so), `RegenerateOnlineJoinLink`, `ChangeOnlineRoundJoining` (this round's
   `join_open` + `join_closes`). The card shows the link, QR (`NameTagQrCode`), Copy, Share on phones and "N joined"
   (`CountOnlineJoiners`: live rows with `source = join_link` or `connected_via = join_link`).
+  Since 2026-12-29 the event's Overview has the link too (`templates/online_rounds/_join_link.html.twig`, the same POSTs with a
+  `return`): address, Copy, Share, QR code, New link, Turn on / off. Which rounds it offers stays on the Online timing page.
 - **Routes:** `online_join_link` `/join/{token}` (locale-free, 302 to the visitor's language) and `online_join_page`
   (`/pripojit/{token}`, `/{en,es,ja,fr,de}/join/{token}`, GET + POST), `competition_join_invite`
   (`/pozvanka-do-tymu/{participantId}`, `/{xx}/team-invite/{participantId}`, signed in). All `no-store`, `noindex`;
@@ -567,7 +614,7 @@ timers and navigator injected); the controller only calls it.
   checks: CSRF, name, e-mail shape, Turnstile (guests only, action `online_join`), then the limiters (`online_join_ip`
   30/10 min, `online_join_event` 1000/10 min, `online_join_email` 5/h) - a mistake never spends the Turnstile token.
   Success = 303 to `?joined=<round>`; a refusal of the form = 422 with the mistake by its field; a refusal of the state
-  (link off, round closed, registration closed) = 422 state page. Native: an ordinary page, in
+  (link off, round closed, round over, registration closed) = 422 state page. Native: an ordinary page, in
   `NO_PULL_TO_REFRESH_EXACT_ROUTES`, no `#[NotInNativeApp]`.
 - **The cookie:** `msp_join` (`OnlineJoinCookie`) = a **guest** joiner's personal-link token (never a signed-in player's:
   a shared computer must not hand their link to the next person), set only for the join page's path
@@ -636,23 +683,20 @@ timers and navigator injected); the controller only calls it.
   `OnlineCameraModeLocked`, `OnlineRoundNotFound`, `CompetitionRoundNotFound`) = `EventWizardExtraRefused('onlineTiming')`
   → 422 with `event_wizard.extras.online_timing_refused` on the row, nothing written.
 - **Review:** `data-event-wizard-review-extra="online_timing"` with the same line.
-- **Get ready** (edit page): `JoinLinkItem` (order 45, `join_link`): the join link is on (a token exists only for an
-  online event, an edition by its series - so `is_online` is not asked) and a round uses online timing
-  → "Join link - share it", the link (`GetReadyRow::$copyRoute` → `url()` in `_get_ready.html.twig`, Copy + Share on
-  phones through `online-join-copy`), note "N joined" (`online_rounds.join_link.joined`), to do until somebody joined
-  (`done` once one did), "Manage" → the Join link card. `OnlineTestRunTip` (order 82, `online_test_run`): same
-  condition, until the first online round's planned start → "Do a test run" + note (open your own join link on a
-  phone, start "in 10 s", tap Finished, Reset), linking that round's stopwatch page (it has "Start in 10 s" and Reset).
-  Facts stay **2 statements**: the event statement gained `online_join_token` + `online_joiners` (`CountOnlineJoiners`'
-  rule, 0 while the link is off), the rounds statement `uses_online_timing` (`EXISTS online_round`).
-  Since 2026-12-12 the online event's list drops the hall things (judges suggestion, name tags, stopwatch display), shows
+- **Get ready** (the event's Overview): `OnlineTestRunTip` (order 82, `online_test_run`): the join link is on (a token exists only
+  for an online event, an edition by its series - so `is_online` is not asked) and a round uses online timing, until the first online
+  round's planned start → "Do a test run" + note (open your own join link on a phone, start "in 10 s", tap Finished, Reset),
+  linking that round's stopwatch page (it has "Start in 10 s" and Reset).
+  Facts stay **2 statements**: the event statement has `online_join_token`, the rounds statement `uses_online_timing`
+  (`EXISTS online_round`).
+  Since 2026-12-12 the online event's list drops the hall things (judges suggestion, name tags, stopwatch display) and shows
   one test run only (`StopwatchTestRunTip` yields to `OnlineTestRunTip::applies()`, whose note names "Reveal" for a
-  secret puzzle) and adds `StartTimerTip` ("On the day: start the round in the Control room", linking the control room
-  since 2026-12-21) - creation-wizard.md
-  "Get ready".
+  secret puzzle) - creation-wizard.md "Get ready".
+  The rows "Join link - share it" and "On the day: start the round in the Control room" are gone since 2026-12-29: the Overview's
+  two cards say both (organizer-pages.md "The host's two cards"), "N joined" with them (`GetEventSetupFacts`).
 - **Keys (English only, stream T translates):** `event_wizard.extras.online_timing`, `.online_timing_help`,
   `.online_join_help`, `.online_results`, `.online_timing_refused`, `.online_timing_added`, `.online_join_on`;
-  `event_wizard.get_ready.join_link`, `.online_test_run`, `.online_test_run_note`.
+  `event_wizard.get_ready.online_test_run`, `.online_test_run_note`.
 - **Tests:** `EventWizardOnlineTimingTest` (in person no row; off by default writes nothing; one round simple timer +
   join link + Review + "Manage" line; several rounds with the camera and no link, a pick round skipped; several rounds
   simple timer all offered; a refusal writes nothing - camera on a round whose clock runs; checklist rows, copy link,
@@ -728,12 +772,16 @@ joined, then could not find how to start the clock: the stopwatch page was five 
 - **Online timing page** (`online_links`, the ⋯ menu's "Online timing"): each round with online timing has
   **"Start timer"** next to Settings.
 - **The participant's page** (`compete_page`), waiting screen: a signed-in visitor who manages the event
-  (`COMPETITION_EDIT`, `CompetePageController::organiserStopwatchUrl()`; guests cost no statement) gets
+  (`COMPETITION_EDIT`, `CompetePageController::organiserStartUrl()`; guests cost no statement) gets
   "You manage this event…" + **"Start timer"** - for an organiser who competes too, or tries their own link.
 
 Same day, not online-specific: the web header's account menu (`.navbar-avatar-toggle + .dropdown-menu`) now scrolls inside itself when it is
 taller than the screen - it hangs from the sticky header, so its last item, Log out, could not be reached on phones and
 small laptops.
+
+**Since 2026-12-29 "Start timer" opens the control room** (`OnlineRoundStartPage`) in all three places: two
+pages could start the same round and only one has the cameras, and hosts could not find it. Opening it starts nothing. Still
+the Round Stopwatch: a round that is over ("Round Stopwatch" on the event page) and the test run's tip (Reset). A round in a hall never had this button.
 
 ## As built: round ends, keep puzzling, simple-timer review (2026-12-12)
 

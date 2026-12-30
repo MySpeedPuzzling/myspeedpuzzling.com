@@ -235,8 +235,7 @@
             {% set ps_wider = ps_popular.window.wider() %}
             <div class="mt-2 mb-4" id="puzzle-search-popular-empty">
                 {{ include('_nothing_here.html.twig', {
-                    rows: 'puzzles',
-                    short: true,
+                    icon: 'puzzle',
                     title: ('popular_puzzles.empty.' ~ ps_popular.window.value)|trans,
                     button: ps_wider is null ? null : {
                         url: path('puzzles', {period: ps_wider.value}),
@@ -294,7 +293,7 @@
             attributes: {'data-controller': 'press', 'data-press-for-value': '.puzzle-search [data-barcode-scanner-target="toggleButton"]', 'data-action': 'press#press'},
         } %}
         {{ include('_nothing_found.html.twig', {
-            rows: 'puzzles',
+            icon: 'puzzle',
             filters: this.activeFilters|length,
             query: ps_typed,
             hint: ps_member and not ps_code ? 'nothing_here.found.hint_scan'|trans : null,
@@ -303,12 +302,39 @@
             more: ps_member and not ps_code ? ps_add : null,
         }, with_context = false) }}
     {% else %}
+        {% if this.correctedQuery is not null %}
+            <div class="puzzle-search-repair" id="puzzle-search-repair">{{ include('_search_repair_line.html.twig', {typed: this.search, corrected: this.correctedQuery}, with_context = false) }}</div>
+        {% endif %}
+        {# The boxes named like the typed words, each once above its puzzles; "Total found" counts puzzles #}
+        {% if this.boxes is not empty %}
+            {% set ps_boxes = this.boxes|length %}
+            {% set ps_solved = logged_user.profile is not null ? this.puzzleStatuses : null %}
+            <section class="puzzle-search-boxes" aria-labelledby="puzzle-search-boxes-title" data-skip-morph>
+                <h2 class="visually-hidden" id="puzzle-search-boxes-title">{{ 'puzzle_box.search.boxes'|trans }}</h2>
+                <div data-controller="show-rest">
+                    <div class="row puzzle-rows">
+                        {% for box in this.boxes %}
+                            <div class="col-12 {{ ps_boxes > 2 ? 'col-lg-4' : 'col-lg-6' }} collection-box"{% if not loop.first %} data-show-rest-target="row"{% endif %}>
+                                {{- include('puzzle/_box_card.html.twig', {box: box, solved_statuses: ps_solved, query: this.searchedText}, with_context = false) -}}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% if ps_boxes > 1 %}
+                        <div class="puzzle-search-boxes-rest{{ ps_boxes <= constant('SpeedPuzzling\\Web\\Component\\PuzzleSearch::BOXES_IN_A_ROW') ? ' d-lg-none' }}">
+                            {{ include('_show_rest.html.twig', {count: ps_boxes, words: 'puzzle_box.search.show_all'|trans({'%count%': ps_boxes}), button: {'data-action': 'show-rest#open'}}, with_context = false) }}
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+        {% endif %}
+
         <div id="puzzle-search-results" data-controller="puzzle-load-more">
             {# All time on the starting view: the same chart rows (no movement); a search or a filter: the cards #}
             <div class="row {{ ps_popular is not null ? 'popular-rows popular-rows-' ~ ps_platform : 'puzzle-rows' }}" data-skip-morph data-puzzle-load-more-target="grid">
                 {{ include('puzzle/_search_result_items.html.twig', {
                     'puzzles': this.puzzles,
-                    'search': this.search,
+                    'search': this.searchedText,
+                    'found_in_box': this.foundInBox,
                     'puzzle_statuses': this.puzzleStatuses,
                     'my_times': this.myTimes,
                     'tags': this.tags,
@@ -332,7 +358,7 @@
                     }, with_context = false) }}
                 </div>
                 {# Not in the footer: that one is emptied when the last puzzles are here, and then the way up is the longest #}
-                <p class="text-center mt-n3"><a class="btn btn-quiet" href="#top" data-turbo="false"><i class="bi bi-arrow-up" aria-hidden="true"></i> {{ 'back_to_top'|trans }}</a></p>
+                <p class="text-center mt-n3"><a class="btn btn-quiet" href="#top" data-turbo="false" data-controller="jump-link" data-action="jump-link#{{ is_web() ? 'glide' : 'jump' }}"><i class="bi bi-arrow-up" aria-hidden="true"></i> {{ 'back_to_top'|trans }}</a></p>
             {% endif %}
         </div>
     {% endif %}
@@ -355,20 +381,7 @@
             </div>
         </div>
 
-        <div class="row puzzle-rows">
-            {% for widths in [[62, 48, 38], [48, 34, 38], [70, 56, 30], [55, 41, 38], [66, 48, 34], [44, 38, 38], [58, 52, 30], [50, 36, 38]] %}
-                <div class="col-12 col-lg-6">
-                    <div class="puzzle-row puzzle-list-item">
-                        <span class="puzzle-row-picture"><i class="ls-block" style="width: 84px; height: 62px;"></i></span>
-                        <div class="puzzle-row-body">
-                            <span class="puzzle-row-name"><i class="ls-bar" style="width: {{ widths[0] }}%;"></i></span>
-                            <span class="puzzle-row-meta"><i class="ls-bar" style="width: {{ widths[1] }}%;"></i></span>
-                            <span class="puzzle-row-facts"><i class="ls-bar" style="width: {{ widths[2] }}%;"></i></span>
-                        </div>
-                    </div>
-                </div>
-            {% endfor %}
-        </div>
+        {{ include('puzzle/_rows_waiting.html.twig', with_context = false) }}
     </div>
     {% endset %}
     <div class="ls-on ls-long" data-controller="loading-place" data-loading-place-live-value="true" aria-busy="true">

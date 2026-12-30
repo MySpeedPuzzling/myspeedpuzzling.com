@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Services\Native\NativeWidgetToken;
 use SpeedPuzzling\Web\Query\GetPlayerCard;
+use SpeedPuzzling\Web\Tests\CollectionListAnswers;
 use SpeedPuzzling\Web\Tests\ComparisonSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -184,6 +185,7 @@ final class HiddenResultCanaryTest extends WebTestCase
         self::assertSame(substr_count($puzzlePage, $id), substr_count((string) $mine->outerHtml(), $id), 'The owner\'s puzzle page names the hidden result in its "My attempts" row only.');
 
         self::assertSame($ownStats, $this->widgetStats($ownerToken), 'the owner\'s own widget while waiting');
+        self::assertSame([false, false, false], $this->isAmongTheirSolvedPuzzles(), 'the owner\'s solved puzzles, what their page fetches and the list on paper while waiting');
 
         self::assertSame($bothSolvedBefore, $bothSolved(), 'player card while waiting');
 
@@ -207,6 +209,20 @@ final class HiddenResultCanaryTest extends WebTestCase
 
         $this->viewAs(self::OWNER);
         self::assertStringNotContainsString('data-hidden-result-id="' . $id . '"', $this->page('/en/player-profile/' . self::OWNER));
+        self::assertSame([true, true, true], $this->isAmongTheirSolvedPuzzles(), 'the owner\'s solved puzzles after the release');
+    }
+
+    /**
+     * @return list<bool>
+     */
+    private function isAmongTheirSolvedPuzzles(): array
+    {
+        $url = '/en/solved-puzzles/' . self::OWNER;
+
+        return array_map(
+            static fn (string $content): bool => str_contains($content, self::PUZZLE),
+            [$this->page($url), CollectionListAnswers::everything($this->browser, $url, [self::PUZZLE]), $this->page('/en/solved-puzzles-print')],
+        );
     }
 
     private function viewAs(null|string $playerId): void

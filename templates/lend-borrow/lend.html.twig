@@ -8,12 +8,12 @@
     <div class="mx-auto" style="max-width: 500px;">
         {% set locked = not logged_user.profile.activeMembership %}
         {% set puzzle_link %}<a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>{% endset %}
-        {{ include('_page_head.html.twig', {title: 'lend_borrow.lend.title'|trans, facts: [locked ? puzzle_link : null]}, with_context = false) }}
+        {{ include('_page_head.html.twig', {title: (context == 'box' ? 'puzzle_box.page.lend' : 'lend_borrow.lend.title')|trans, facts: [locked ? puzzle_link : null]}, with_context = false) }}
 
         <div class="card">
             {# The glass has its own space at the sides #}
             <div class="card-body{{ locked ? ' px-0 pt-2' }}">
-                {% if not locked %}
+                {% if not locked and context != 'box' %}
                     {{ include('puzzle/_row_alone.html.twig', {
                         puzzle_id: puzzle.puzzleId,
                         link: false,
@@ -31,7 +31,12 @@
                     <div class="text-center">
                         <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-quiet">{{ 'forms.cancel'|trans }}</a>
                     </div>
-                {% elseif is_already_lent %}
+                {% elseif context == 'box' and (chosen_loan is null or not chosen_loan.isPossible) %}
+                    <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'lend_borrow.box.nothing'|trans}, with_context = false) }}</div>
+                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-outline-secondary">
+                        {{ 'forms.cancel'|trans }}
+                    </a>
+                {% elseif is_already_lent and context != 'box' %}
                     <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'lend_borrow.already_lent'|trans}, with_context = false) }}</div>
                     <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-outline-secondary">
                         {{ 'forms.cancel'|trans }}

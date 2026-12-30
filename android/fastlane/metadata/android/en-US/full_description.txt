@@ -1,4 +1,4 @@
-MySpeedPuzzling is a jigsaw puzzle tracker for everyone who loves puzzles, from relaxed evenings to speed puzzling against the clock. Track every puzzle you solve, see how much faster you get, beat your personal best and compare your times with more than 13,000 puzzlers around the world. It also keeps your puzzle library in order: every puzzle you own, your wishlist and the puzzles you lend, sell or swap. You will find more than 610,000 recorded solve times on more than 49,000 puzzles here.
+MySpeedPuzzling is a jigsaw puzzle tracker for everyone who loves puzzles, from relaxed evenings to speed puzzling against the clock. Track every puzzle you solve, see how much faster you get, beat your personal best and compare your times with more than 13000 puzzlers around the world. It also keeps your puzzle library in order: every puzzle you own, your wishlist and the puzzles you lend, sell or swap. You will find more than 610 000 recorded solve times on more than 49000 puzzles here.
 
 Track and time every puzzle
 • Built-in stopwatch, or add a time you measured yourself
@@ -25,12 +25,12 @@ Your puzzle library
 Leaderboards on every puzzle
 • The fastest and the median time on every puzzle, and where your time lands
 • Leaderboards by piece count for solo, pairs and teams
-• The MSP Rating ladder measures your overall speed
+• The MSP Rating leaderboard measures your overall speed
 • Earn XP and level up as you puzzle
 • Collect achievements from Bronze to Diamond and show them on your profile
 
 A puzzle database with real solve times
-• More than 49,000 jigsaw puzzles from more than 1,900 brands
+• More than 49000 jigsaw puzzles from more than 1900 brands
 • Real community times on each puzzle, so you know how long it takes before you open the box
 • Search by name, brand, piece count or barcode number
 • Missing a puzzle? Add it for everyone

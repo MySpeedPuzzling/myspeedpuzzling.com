@@ -6,9 +6,15 @@ paths:
   - "assets/styles/_puzzle-box.scss"
   - "assets/controllers/same_box_controller.js"
   - "src/Controller/PuzzleReport/SameBox*"
+  - "src/Controller/PuzzleReport/*BoxChange*"
+  - "src/Services/PuzzleBoxes/WaitingBoxChanges.php"
+  - "templates/puzzle-report/*box_change*"
   - "templates/puzzle-report/*same_box*"
   - "templates/admin/puzzle_box*"
+  - "src/**/*BoxPuzzle*"
   - "tests/**/*PuzzleBox*"
+  - "tests/**/BoxOffer*"
+  - "src/Value/OfferedPuzzle.php"
   - "docs/features/multi-box/**"
   - "templates/puzzle_box*"
   - "templates/puzzle_box/**"
@@ -20,6 +26,8 @@ paths:
   - "tests/**/MultiscanBoxTest.php"
   - "src/**/*WholeBox*"
   - "templates/collections/_box_card.html.twig"
+  - "templates/puzzle/_box_card.html.twig"
+  - "tests/Component/PuzzleSearchBoxesTest.php"
   - "tests/**/WholeBoxTest.php"
 ---
 
@@ -30,7 +38,8 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
 - A box is **confirmed by a moderator, never inferred from a shared barcode**; "separate boxes" is an answer about a group of
   puzzles (`puzzle_box_separation`), not about the code. A box confirmed later wins over it.
 - Change boxes only through the messages (`CreatePuzzleBox`, `EditPuzzleBox`, `SplitPuzzleBox`, `DeletePuzzleBox`,
-  `ConfirmSeparatePuzzleBoxes`) - they lock and log. Rules in `PuzzleBoxContents`.
+  `ConfirmSeparatePuzzleBoxes`) - they lock and log. Rules in `PuzzleBoxContents`. **The log is what karma counts**
+  (`docs/features/karma.md` "Boxes"): a new answer writes its row through `PuzzleBoxDecisionLog`, one row a press.
 - **Anything that shows a box shows only puzzles that are not secret and are approved, and counts only those** - a total that
   includes a hidden one tells that it exists. A puzzle with a hidden picture shows no box and is in no box shown. `GetPuzzleBoxes` is the pattern.
   One exception: an unapproved puzzle is not shown, but counts as known in "We know 3 of the 4" (else people add it again).
@@ -42,6 +51,12 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
 - **Suggestions** go through `SuggestPuzzleBox` (one card per connected group, `PuzzleBoxSuggestions`), answers through
   `ConfirmPuzzleBoxSuggestion`, `AnswerPuzzleBoxesSeparate`, `AnswerPuzzlesAreTheSame`. An answered group never comes back
   for players and the nightly job; a moderator may ask again (`asModerator`).
+- **A suggested change of a box** (`PuzzleBoxChangeRequest`, README "part 8") is compared with a box only through
+  `PuzzleBoxProposal::leftFor()`. Whatever changes a box or its places calls `PuzzleBoxChangeRequests::afterBoxChange()`. Never show
+  a player the stored number (`original.puzzlesCount`) or decide one while a puzzle is secret (`assertNothingSecret()`); every read of
+  the waiting ones goes through `GetPuzzleBoxChanges`. Its review is `puzzle_box_change.html.twig`; which part "goes in" is decided
+  twice, in `PuzzleBoxProposal::wentIn()` and in `puzzle_record_controller.js` `goesIn()` - change both. The player's window is
+  `SuggestBoxChangeController`; what waits is worded only by `WaitingBoxChanges`, which hides what became secret.
 - **An answer is only about what was on the page**: the forms send `shown[]`, a puzzle or box that came meanwhile =
   `PuzzleBoxChangedMeanwhile`. A merge request is closed only when the answer covers all of its puzzles
   (`MergeRequestAnsweredByBox`). A box is never filled with two puzzles of a card that is with the team.
@@ -50,6 +65,8 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
 - **A new check for duplicates asks `GetPuzzleBoxAnswers`** (`sqlToldApart()`) and
   `PuzzleBoxDrafter::numberedApart()` first - puzzles told apart are never offered for merging.
 - Tiles to tick are `puzzle-report/_same_box_tile.html.twig` + `same_box_controller.js`, for players and moderators alike.
+- **A waiting card is said, not asked again** (`GetPuzzleBoxSuggestions::waitingWith()`, "Same box" tab only): its puzzles come
+  first with "Suggested" and no checkbox, never who said it, and none that is hidden until later - its picture alone too.
 - **What a scanned barcode means is asked in one place**, `GetScannedBarcodeMeaning` (table in the README "part 3"): one box = all
   of it; separate, mixed or undecided = ask, never pick silently. "All as one picture" never comes in with a box.
 - **Multiscan**: a box = one row per puzzle with one `boxId`; an unticked one stays as `left_out`. Whoever removes, replaces or counts
@@ -59,6 +76,25 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
 - **Collections**: a box is never an item - `WholeBox` adds its missing puzzles through the batch messages. A full box is one extra
   card (`collections/_box_card.html.twig`) and **every puzzle keeps its own card** behind it (class `collection-in-box`, never
   `style.display`, which the filters own): whatever counts, filters or selects on a collection page asks the puzzles' cards.
+  Each box decides for itself (`syncBoxes()`, `is-apart`): one card only while all of its puzzles pass the filters.
+- **Lending, borrowing, returning** (README "part 9"): a loan is always of one puzzle, the box is remembered nowhere. `WholeBoxLending`
+  says which puzzles go and names the others (`BoxLoan::$leftOut`); a box that cannot go is refused, never one puzzle instead.
+  Of the person it is borrowed from nothing is told that one puzzle does not tell: `BoxLoan::UNAVAILABLE`, never a reason or a name.
+  "Return all 3 from the box" = `UserPuzzleStatuses::$loansTogether`, the same two people only, all or none;
+  it names the person only while other puzzles of the box are with somebody else (`LoansTogether::$person`).
+- **Offering a whole box** (README "Offering a whole box"; tables, readers, writers, cards, windows and requests so far, nothing that makes one): one `sell_swap_list_item`
+  with `box_name` set (`isOfWholeBox()`), its other puzzles in `sell_swap_list_item_box_puzzle`; a sale alike. The unique key
+  (player, puzzle) holds for single offers only. **"Is this puzzle offered" is `Value\OfferedPuzzle`**, never `puzzle_id` alone; one
+  puzzle passes all filters together; one hidden puzzle makes the whole offer its seller's alone
+  (`OfferReadersAreClassifiedTest`, `BoxOffersAreFoundTest`, `SecretPuzzleInBoxOfferTest`).
+  **Whoever writes offers takes `SellerOffersLock` first** (seller, then puzzles, then offers; `OfferWritersTakeTheLockTest`), reads with
+  `getAsStoredNow()` after it and takes offers off through `OffersLeaveList`. A secret puzzle is like an unknown one: `OfferBox` looks at
+  nothing but `GetPuzzleBoxes::byId()`. **A page shows a box only through `GetOfferedBoxes`** (`OfferedBox`, README "What an offer of a box
+  shows"): `saidCount()`, never `box_puzzles_count`, and no id or value of a hidden puzzle in the source (`BoxOfferPagesTest`).
+- **The puzzle search**: `GetPuzzleBoxes::named()` = the boxes the search finds puzzles by - keep it and
+  `PuzzleTextSearch::boxTest()` alike. The line of a row, the cards above the first page (README "part 6").
+- **Names in other languages** use the puzzle's parts (`PuzzleNames`, `_names_editor`, `_other_names`; README "part 7"). The name
+  changes only through `PuzzleBox::changeNames()`, which writes `name_key` too; `alternativeNames: null` in a message = leave them.
 - **The picture of a box** (`puzzle_box.image`) is its own file and changes only through `ChangePuzzleBoxPicture`; a puzzle's
   picture is never touched by it. It shows every puzzle inside, so with one of them hidden the box has no picture and no
   "We know 3 of the 4" - both come from `GetPuzzleBoxes`, never from the row. Say `inside` only together with `missing`.

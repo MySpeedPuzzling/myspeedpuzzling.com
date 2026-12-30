@@ -10,13 +10,13 @@
     <string name="push_channel_together">Puzzler ensemble</string>
     <string name="push_channel_events">Événements et résultats</string>
     <string name="push_channel_catalogue">Catalogue de puzzles</string>
-    <string name="push_channel_followed">Puzzleurs que vous suivez</string>
+    <string name="push_channel_followed">Personnes que vous suivez</string>
     <string name="push_channel_messages_description">Nouveaux messages et demandes de conversation</string>
     <string name="push_channel_marketplace_description">Demandes pour vos puzzles, réponses aux vôtres, puzzles prêtés et rendus, évaluations</string>
     <string name="push_channel_together_description">Recherche de partenaires, paires et équipes, résultats que d\'autres ajoutent avec vous</string>
     <string name="push_channel_events_description">Résultats officiels, listes de participants des événements et vos imports de tableurs</string>
     <string name="push_channel_catalogue_description">Vos modifications proposées, signalements de doublons et nouvelles pour les modérateurs</string>
-    <string name="push_channel_followed_description">Chaque résultat ajouté par un puzzleur que vous suivez - cela peut faire beaucoup</string>
+    <string name="push_channel_followed_description">Chaque résultat ajouté par une personne que vous suivez - cela peut faire beaucoup</string>
     <string name="push_channel_reactions">Applaudissements</string>
     <string name="push_channel_reactions_description">Applaudissements sur vos résultats</string>
     <string name="push_channel_comments">Commentaires</string>
@@ -69,4 +69,5 @@
     <string name="msp_loading_slow">Cela prend plus de temps que d’habitude</string>
     <string name="msp_reason_mail_subject">Une page de l’application MySpeedPuzzling ne se charge pas</string>
     <string name="msp_reason_mail_intro">Bonjour, une page de l’application MySpeedPuzzling ne se charge pas. Les détails sont ci-dessous.</string>
+    <string name="side_menu_close">Fermer le menu</string>
 </resources>

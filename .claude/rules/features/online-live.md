@@ -203,6 +203,11 @@ changing behaviour; update both when behaviour changes.
   trying - `assets/online/video_reach.js`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:
   CV worker `tools/online-cv/`, compose profile `cv`, `ONLINE_CV_URL` empty = off, `CheckOnlineFinishPhoto` →
   `online_media_check`, `myspeedpuzzling:online-cv:check-round <roundId> [--force]`; nothing decides by it).
+- **Get ready: four short things, one open at a time** (`ready_todos.js` `todoPlan()`, `_todo_row`; venue-parts.md §2 "As built:
+  four short things"): camera, "Can you hear us?", mat photo, time-lapse - none holds "I'm ready". The test sound plays on the
+  **voice** context, never the beeps' one (those play through an iPhone's silent mode); `progress.heard` = true / false / null
+  (not asked). "Can't hear?" (`hear_help.js`) beside "… is speaking": while puzzling its help never covers Finished. The hosts'
+  pages keep the screen on (`hosts_awake.js`).
 - **Time-lapse + the venue's own bucket** (venue.md §5/§6 "As built", 2026-12-18; **behind
   `ONLINE_TIMELAPSE`, off** - `OnlineTimelapseSettings`, the one reader, on only with the own bucket configured in
   full: off = no panel/texts, state `participant.timelapseOffered`/`timelapse` false, the phone drops its chunks
@@ -211,7 +216,7 @@ changing behaviour; update both when behaviour changes.
   = `competition_participant.online_timelapse_consent_at` (off by default, `wantsOnlineTimelapse()` = on and the media
   consent not withdrawn; `ChangeOnlineTimelapseConsent` over `POST /api/compete/{token}/timelapse`, state
   `participant.timelapse`, off again = its chunks deleted - `DeleteOnlineMediaOfParticipant(timelapseOnly)`), switch =
-  panel `timelapse_panel.js` (Get ready + lobby, camera rounds). `timelapse.js` takes 1280×720 every 3 s on the filming
+  panel `timelapse_panel.js` (lobby), asked on Get ready (`ready_todos.js`), one owner of the answer `timelapse_consent.js`. `timelapse.js` takes 1280×720 every 3 s on the filming
   device while `running`, 20 = one chunk (`timelapse_chunk`, concatenated JPEGs `.mjpeg` + manifest, its run =
   `run_started_at_ms`; a Reset drops the frames). Server: camera round, the run on the clock, until 30 min after the
   end, also after confirmation; own limits in `OnlineEntryQuota`; out of the review; pruned after 7 days; account
@@ -240,7 +245,8 @@ changing behaviour; update both when behaviour changes.
   element, `CompeteTextsTest`) - never an edit of `compete_controller.js` or `_texts.html.twig`; every panel call is
   caught (`OnlinePanelsScriptTest`); heavy parts load by `import()` in `mount()`. A panel that reads goes through
   `paced_reader.js` (spread, ≥ 3 s apart, 20 s without a stream, a failed read again 3/6/12… ≤ 20 s) and reads again in
-  `resumed()` (page shown / online again). Hidden page, silent switch (GO/time's up only): `puzzler_away.js`.
+  `resumed()` (page shown / online again). Hidden page, silent switch (GO/time's up only), every microphone told before `getUserMedia()`:
+  `puzzler_away.js`; the host's voice: `host_sound.js` (two rules, off until decided; join-link.md).
 - **Live results and publishing by itself** (venue-parts.md §2 "As built: live results and publishing"): `GET
   /api/compete/{token}/board` = `OnlineBoard` (ids only, never a name or puzzle; one answer per round, Redis 2 s - every
   answer shared by an event's pages goes through `SharedAnswers`, read its rule first; states official / just_now / waiting / unfinished; `OnlineWaitsForHost` is the one waits-for-host rule).
@@ -255,17 +261,25 @@ changing behaviour; update both when behaviour changes.
   lock; sheet, notice and OK: the doc; sound only where `devicePlan().sound`). Hosts: the control-room partial `_messages.html.twig` (topic
   `/online-round/messages/{round}` + 20 s poll), "Use this time" = review `?moment=` or desk `?time=`, nothing saved.
 - **Lounge F1: voices, chat, moderation** (venue-parts.md §4 "As built: F1" - read it first): one per event day
-  (`LoungeDays`, hall scope, `LoungeLock`); who gets in = `LoungeAccess` only (closed / taken_out / still_solving).
+  (`LoungeDays`, hall scope, `LoungeLock`); who gets in = `LoungeAccess` only (closed / taken_out / still_solving). **When it opens** = the event's choice
+  (`LoungeOpens`: finished / first_start / nobody; null = first_start, new events finished), always from a round's real
+  start, never its plan (`LoungeDay::hasStartedAt()`; the Stage's hours: `isUnderWayAt()`) - §4 "As built: when it opens".
   **The server decides voices** (`AskToSpeak`, ≤ 12 then hands; `…/venue` `heard`: `LoungeAccess::countingAmong()`, off for good at a round's GO →
   `setVoices()`; own Microphone and Let speak = one rule `LiveVideoKeys::hallIdentityOf()`). Chat =
   `online_message` channel `lounge` (≤ 500, paced), blocked writers left out by `GetLoungeMessages::forViewer()`, names
   only from `people`; Reports → `content_report`; Block = `compete_lounge_block`. Panel `lounge_panel.js` (textContent,
-  non-modal `<dialog>`), `lounge_talk_panel.js` ("Hear the stage" while solving, key `hearTalk`: the stage's voices only).
+  non-modal `<dialog>`), `lounge_talk_panel.js` (while solving: the stage's voices only).
   Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; redraw: `formControlKeyOf()`), take out / ban. Hosts hear it by `heard` ≤ 15 s old: `lounge_sound.js`.
 - **Lounge F2 cameras, F3 tables** (venue-parts.md §4 "As built: F2"/"F3"; tables: one read rule `LoungeTables`): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`), shown only while its person may be in the lounge NOW (`stillSolvingAmong()`, scheduled ≤ 60 s counts);
   the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, by its heartbeat's connection (unknown = hidden), Off kept on the server; page-enforced.
+- **Hearing the hosts** (venue-parts.md §2 "As built: hearing the hosts"): camera rounds play the Stage's voices by themselves, also while
+  puzzling; the simple timer after "Hear the hosts" (its page is in no hall before). One row, one height, one state
+  (`_hosts_row.html.twig`, `hosts_voice.js`); "Sound off" per round and device, beeps and alarm stay; received and how loud are
+  two decisions (`receivesHosts()` / `syncVolume()`). A draft: voices + `live` for every link, picture for the team. **Finished stays
+  whole and still on 320x460, 360x560, 667x331**: `CompetePageLayoutTest` + `node tests/compete-layout.mjs` before a push that touches
+  the running screen.
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
-  `msp:compete:<name>`, Live results = the board's key; Hear the talk wired by F1 (`hearTheTalk()`); Beeps gate the
+  `msp:compete:<name>`, Live results = the board's key; `hearTalk` = the Lounge's toggle alone; Beeps gate the
   countdown via `startBeepsHere()`), panels `settings` (in the `options` sheet, never on a camera-only device -
   `device()` = `deviceLook()`), `lobby` (board answer's count, 20 s, +1 right after this page's "I'm ready"; lends line, card, stage), `practice` (browser only:
   `practiceStep/Board/Undone()`, closes by `practiceEndsNow()`), `result` (the window after Done: status only from
@@ -297,15 +311,22 @@ changing behaviour; update both when behaviour changes.
   refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab; guests: `studio_invite.place`;
   the control room brings people only to the stage (its `ask_guest` / `thank_guest`; the studio invite = 409
   `studio_retired`, the studio page stays for "Watch live" - §3 "As built: Bring to the stage");
-  live `wall` = `LoungeWall` per viewer. Host's mic = the stage's or a call (`h:…call`, always heard): `host_voices.js`.
+  live `wall` = `LoungeWall` per viewer. **A round without the box picture shows nobody's table but to the hosts before it is
+  over** (`LoungeAccess::tablesKeptBackAmong()`, venue-parts.md §7): every new way to a camera asks it. The photos of its results
+  wait for the same moment (`UnboxedRoundPhotosHold` in `ResultPhotosVisibility`, result-photos.md). Host's mic = the stage's (a call `h:…call` only from a control room of the release before): `host_voices.js`.
   Never style `.compete-stage` - the card is `.compete-live-stage`; back with a new peer id = rejoin. A host on air is
   asked before leaving (`on_air_guard.js`); gone unasked = away 25 s. A guest goes on air by a tap only (reload = "Go
   back to the studio", `LeaveStudio`/`LeftStudios`, also without video); a host's change of the own result reaches the
   page by the board (`boardDiffers()`), never the player's Done. Two hosts (§3): `pair` by video id; speaking =
   `voice_activity.js`.
   Call bar ▾ (§3 "As built: choose camera…"): device names stay on the page (the SDK: a nameless clone); exact ids
-  per kind in `msp:call:devices`, each falls back alone; 1.5 s of talk = "You're muted" for the host's own mute or a
-  control-room ⌘D shut; push-to-talk's rest only "Hold Space to talk", once a page, another host spoke ≤ 10 s.
+  per kind in `msp:call:devices`, each falls back alone; 1.5 s of talk = "You're muted" for the host's own mute.
+  **One live sign** (§3 "As built: one live sign" - read first): the host talks on the Stage alone, the control room has no
+  microphone. The Stage says what this page sends (`live_sign.js stageSign()`), never the server's list; the control room
+  `me.sign`. Numbers on the Stage (it is shared on a screen), names of who may not hear only in the control room. Never load
+  the Stage's tab again (`stage_tab.js`). Words: Live / Not live, never "off air" (studio and Broadcast keep theirs).
+- **The start on the Stage** (venue-parts.md §3 "As built: the start on the Stage"): `online_stage/_clock.html.twig` = the
+  control room's controller without its `grid` target - one start logic, a new target it reads needs a `has…Target`.
 - **Stage (A) vs Broadcast (B)** (venue-parts.md §3 "As built: A0" - read first): `online_stage.kind`, one row per day
   and kind, `ofDay()` = the Stage; which act a kind takes = `StageActPolicy` only (the Stage: no scenes, no Go live -
   joining is on air, `StageOnAir::forStage()`; `scene` stays in the old words, new `layout` call / presentation). Switches
@@ -316,7 +337,7 @@ changing behaviour; update both when behaviour changes.
     never the voice: their own Mute keeps them on, muted (`muted` / `me.muted`), a host's mute ends it (`RemovedGuestsLeave`); the answer's `voices` = the only
     stage voices a page plays (`host_voices.js` list), `standing` publishes camera + mic by a read after the join
     (`standsNow()`); `audience` = `StageAudience` (45 s); prompt = own `<dialog>` above the result's; call layout =
-    `stage_call.js` (panel + hosts' preview); "Hear the stage" reads `…/stage?hear=1`, never the Lounge; hosts'
+    `stage_call.js` (panel + hosts' preview); solvers read `…/stage?hear=1`, never the Lounge; hosts'
     "Listen to the Lounge" off (`msp:stage:listen-lounge`), stage voices always heard; "Watch the stage here" =
     `watchStage()`. A draft's Stage = its team's rehearsal only (`StageDraftTeam`: the link's proven player with
     `COMPETITION_EDIT`; anybody else `stage: null` and refused `draft_team_only`; `forPublic()` never); hosts are not
@@ -357,10 +378,13 @@ changing behaviour; update both when behaviour changes.
   rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
   before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every
   page stays the same with and without one (`AdvanceRunSecrecyTest`). Official only through `AdvanceRunRelease`; retention counts
-  from the round's end. What a host must look at is the server's list (`AdvanceRunEvidence`), never the phone's. Phone writes lock
+  from the round's end. **"Also after the round"** (`advance_after_days`, 0 = no): when it is open = `AdvanceWindow` only (never
+  `RoundClock` by hand), who stays out = `AdvanceSolving::problem()`; texts `…_after`, days of the pictures from the sending. What a host must look at is the server's list (`AdvanceRunEvidence`), never the phone's. Phone writes lock
   the run only, everything else the event first, then the run (`OnlineAdvanceRunLock`). A new live reader asks for runs only where
   `advanceEverAllowed`. Lounge: filming one = solving, in every event; solved = not solving (`LoungeAccess`). **Their camera is
   off in the venue until that round has ended, whoever looks; others see somebody whose camera is off** - a new place that lists
   cameras asks `AdvanceCamera` (RealtimeKit refuses no viewer: our answers and pages are the rule), a new way into a line-up sends
   `SignalOnlineEventPeopleChanged` (`AdvanceCameraOff`); after the end only their own tap turns it on. Nobody is taken out of a
-  running solve (`AdvanceRunGoing`); another try counts from its code on.
+  running solve (`AdvanceRunGoing`); another try counts from its code on. A released result carries `result_solved_offline_at`
+  (label "Solved offline", never ranked by, set only by the release); giveaways leave people who only solved offline out
+  unless ticked (§6).

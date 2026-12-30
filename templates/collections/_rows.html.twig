@@ -1,0 +1,49 @@
+{#
+    The rows of a collection, without what is around them: on its page all of them, in an answer the ones asked for
+    (Controller\CollectionListRowsController). Everything that decides what a row says comes from Services\ResolveCollectionRows,
+    so both draw the same row.
+
+    Input, beside its parameters:
+    - menus: puzzle_row_menus() - whoever includes this prints puzzle/_row_menus.html.twig after it
+    - asked_boxes: optional list of PuzzleBoxView - only these boxes, before the rows. Without it a complete box stands in front of
+      its first puzzle
+#}
+{% set box_of = {} %}
+{% for box in full_boxes %}
+    {% for id in box.puzzleIds %}{% set box_of = box_of|merge({(id): box}) %}{% endfor %}
+{% endfor %}
+{% set boxes_wait = asked_boxes is not defined %}
+{% set boxes_shown = [] %}
+{% for box in asked_boxes|default([]) %}
+    {{ include('collections/_box_card.html.twig', {box: box, solved_statuses: row_facts.solvedStatuses, lent: row_facts.lentInBox(box), selectable: can_tick}, with_context = false) }}
+{% endfor %}
+{% for item in items %}
+    {% set box = box_of[item.puzzleId] ?? null %}
+    {% if boxes_wait and box is not null and box.boxId not in boxes_shown %}
+        {% set boxes_shown = boxes_shown|merge([box.boxId]) %}
+        {{ include('collections/_box_card.html.twig', {box: box, solved_statuses: row_facts.solvedStatuses, lent: row_facts.lentInBox(box), selectable: can_tick}, with_context = false) }}
+    {% endif %}
+    {{ include('_puzzle_library_item.html.twig', {
+        item: item,
+        in_box: box is not null,
+        page_context: 'collection',
+        selectable: can_tick,
+        collection: collection,
+        puzzle_statuses: puzzle_statuses,
+        logged_user: logged_user,
+        isOwnProfile: own_collection_page,
+        team_lends: looks_after ? organization : null,
+        asks_club: asks_club ? organization : null,
+        viewer_puzzle_statuses: viewer_puzzle_statuses,
+        borrowable: borrowable,
+        owner_solved: owner_solved,
+        practice_times: practice_times,
+        owner_name: organization is null ? player_display_name(player.playerName, player.code) : null,
+        who_added: who_added,
+        adds_here: adds_here,
+        removes_any: removes_any,
+        source_collection_id: collection.collectionId ?? '__system_collection__',
+        currentCollectionId: collection.collectionId ?? '__system_collection__',
+        menus: menus,
+    }) }}
+{% endfor %}

@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
-const turboStub = 'data:text/javascript,export const session = { restorationIdentifier: "visit-1" };';
+const turboStub = 'data:text/javascript,export const session = { restorationIdentifier: "visit-1", navigator: { currentVisit: { action: "advance" } } };';
 const tomSelectStub = 'data:text/javascript,export default class TomSelect { constructor() { throw new Error("not in these scenarios"); } }';
 
 registerHooks({
@@ -51,6 +51,8 @@ const { default: FilterController } = await import('../assets/controllers/collec
 const { default: LoanController } = await import('../assets/controllers/organization_loan_controller.js');
 const { default: AddFormController } = await import('../assets/controllers/puzzle_collection_form_controller.js');
 const { putBack, takeOff } = await import('../assets/taken_off.js');
+const { installHeldRow } = await import('../assets/held_row.js');
+const { setData } = await import('../assets/row_data.js');
 const { default: SelectionController } = await import('../assets/controllers/collection_selection_controller.js');
 
 let updates = 0;
@@ -88,10 +90,12 @@ function card(c, selectable) {
         'data-difficulty-score': c.score,
         'data-difficulty-tier': c.tier,
         'data-offers': c.offers,
+        'data-comment': c.comment,
+        'data-people': c.people,
     };
     const rendered = Object.entries(attributes).filter(([, value]) => value !== null && value !== undefined).map(([key, value]) => `${key}="${escape(value)}"`).join(' ');
 
-    return `<div class="col-12" data-collection-filter-target="item" ${rendered}>${selectable ? `<input type="checkbox" value="${c.id}" data-collection-selection-target="checkbox">` : ''}<span>${escape(c.name)}</span></div>`;
+    return `<div class="col-12" data-collection-filter-target="item" ${rendered}>${selectable ? `<input type="checkbox" value="${c.id}" data-collection-selection-target="checkbox" data-action="click->collection-selection#toggle">` : ''}<span>${escape(c.name)}</span></div>`;
 }
 
 // `urlParam`: the name in the address (collections/_filters.html.twig: param)
@@ -117,26 +121,36 @@ const PLACE = `<div class="filter-place" data-collection-filter-target="place">
         <div data-filter-part="difficulty">${['1', '0'].map((value) => `<input type="checkbox" value="${value}" data-collection-filter-target="difficultyTier" data-action="change->collection-filter#filter">`).join('')}</div>
         <div data-filter-part="solved">${chips('solvedChip', 'solved')}</div><div data-filter-part="lent">${chips('lentChip', 'lent')}</div>
         <div data-filter-part="offers"><label class="filter-line"><i class="own-icon"></i><input type="checkbox" value="offers" data-filter-of="offers" data-collection-filter-target="availability" data-action="change->collection-filter#filter"></label></div>
+        <!-- remember -->
         <div class="filter-sheet-foot"><button type="button" class="filter-clear" data-action="collection-filter#clearFilters">Clear all</button><button type="button" id="show"${words('{0}No puzzles to show|{1}Show 1 puzzle|]1,Inf[Show %count% puzzles')}></button></div></div>
 </div>`;
 
 // `page`: 'visitor' = "Solved by me" + "Solved by the owner" (marked for ?owner_solved), 'owner' = the owner's own
 // "Solved" marked for it, 'stranger' = "Solved by me" only (may not know the owner's solves)
-async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, page = null, place = false, query = '', steps = false, sortOptions = ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'] } = {}) {
+// What the bar's form sends: every ticked puzzle in one field (Value\PuzzleSelection)
+const posted = () => [...document.querySelectorAll('[data-collection-selection-target="inputs"] input[name="puzzles"]')].flatMap((input) => input.value.split(','));
+
+// filters/_remember.html.twig, the line under the count and what is said when nothing is left
+const rememberSwitch = (remember) => `<p hidden data-collection-filter-target="rememberedNote">Opened with your filters from last time.</p>
+    <input type="checkbox" id="remember" data-remembers='${JSON.stringify(remember)}' data-collection-filter-target="remember" data-action="change->collection-filter#remember">`;
+const NOTHING = Object.entries({ filters: ['One filter', 'Two filters'], search: ['Only typed'], both: ['One and typed', 'Two and typed'], remembered: ['Hidden by one', 'Hidden by two'] })
+    .map(([why, sentences]) => `<div data-nothing-because="${why}" hidden><p data-nothing-found='${JSON.stringify(sentences)}'></p>${why === 'remembered' ? `<p data-nothing-found='${JSON.stringify([', it is on', ', they are on'])}'></p>` : ''}</div>`).join('');
+
+async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, page = null, place = false, query = '', steps = false, sortOptions = ['', 'oldest', 'latest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'], remember = null, opensLater = false } = {}) {
     window.history.replaceState(null, '', `/en/collection/1${query}`);
     document.body.innerHTML = '';
     await settle();
     document.body.innerHTML = `
-        <div data-controller="collection-filter${selection ? ' collection-selection' : ''}" data-collection-filter-sort-key-value="${sortKey}"${selection ? ' data-action="click->collection-selection#cardClick keydown.esc@document->collection-selection#escape"' : ''}>
-            ${place ? PLACE : `${chips('solvedChip', 'solved', page === 'owner' ? 'owner_solved' : 'solved')}
+        <div${opensLater ? ' class="opens-later"' : ''} data-controller="collection-filter${selection ? ' collection-selection' : ''}" data-collection-filter-sort-key-value="${sortKey}"${selection ? ' data-action="click->collection-selection#cardClick keydown.esc@document->collection-selection#escape"' : ''}>
+            ${place ? PLACE.replace('<!-- remember -->', remember === null ? '' : rememberSwitch(remember)) : `${chips('solvedChip', 'solved', page === 'owner' ? 'owner_solved' : 'solved')}
             ${page === 'visitor' ? chips('ownerSolvedChip', 'ownerSolved', 'owner_solved') : ''}
             ${chips('lentChip', 'lent')}`}
             ${sorts(sortOptions)}
-            <span data-collection-filter-target="visibleCount"></span>
+            <span data-collection-filter-target="visibleCount"${remember === null ? '' : ' data-filter-words-of="%found% of %count%[ puzzles]"'}></span>
             <div class="row${steps ? ' rows-in-steps' : ''}" id="list"${flex ? ' style="display: flex"' : ''}>${cards.map((c) => card(c, selection)).join('')}</div>
             ${steps ? end() : ''}
             ${selection ? '<form data-collection-selection-target="bar" hidden><span data-collection-selection-target="count"></span><div data-collection-selection-target="inputs"></div></form>' : ''}
-            <div class="hidden" data-collection-filter-target="noResults"></div>
+            <div class="hidden" data-collection-filter-target="noResults">${remember === null ? '' : NOTHING}</div>
         </div>`;
     await settle();
 }
@@ -188,16 +202,16 @@ const OWNER_CARDS = CARDS.map((c, index) => ({ ...c, ownerSolved: c.id === 'p5' 
 const checkedChips = () => [...document.querySelectorAll('input[type="radio"]:checked')].map((chip) => `${chip.name}=${chip.value}`);
 
 // A full box in front of its first puzzle's card (collections/_box_card.html.twig)
-function putBox(name, ids) {
+function putBox(name, ids, id = 'b1') {
     ids.forEach((id) => document.querySelector(`[data-puzzle-id="${id}"]`).classList.add('collection-in-box'));
-    document.querySelector('.collection-in-box').insertAdjacentHTML('beforebegin', `<div class="col-12 collection-box" data-collection-filter-target="box" data-name="${name}" data-box-puzzles='${JSON.stringify(ids)}'>
+    document.querySelector('.collection-in-box').insertAdjacentHTML('beforebegin', `<div class="col-12 collection-box" data-collection-filter-target="box" data-box-id="${id}" data-name="${name}" data-search="\n${name}\n" data-box-puzzles='${JSON.stringify(ids)}'>
         <input type="checkbox" data-collection-selection-target="boxCheckbox" data-action="click->collection-selection#toggleBox">
         <a href="#box">${name}</a>
-        <button type="button" aria-expanded="false" data-action="collection-filter#toggleBox">One by one</button><span data-box-lent hidden><span data-box-lent-count>0</span></span></div>`);
+        <button type="button" class="collection-box-toggle" aria-expanded="false" data-action="collection-filter#toggleBox">One by one</button><span data-box-lent hidden><span data-box-lent-count>0</span></span></div>`);
 }
 
 const root = () => document.querySelector('[data-controller~="collection-filter"]');
-const isHidden = (item) => item.style.display === 'none' || item.classList.contains('row-waits') || (root().classList.contains('collection-boxes-apart') ? item.classList.contains('collection-box') : item.matches('.collection-in-box:not(.is-open)'));
+const isHidden = (item) => item.style.display === 'none' || item.classList.contains('row-waits') || item.matches('.collection-in-box:not(.is-open), .collection-box.is-apart');
 // What a person sees, in the order they see it: a box by its name, a puzzle by its id
 const seen = () => [...document.querySelectorAll('#list > *')]
     .map((item, index) => ({ item, order: item.style.order === '' ? index : Number(item.style.order) }))
@@ -206,6 +220,99 @@ const seen = () => [...document.querySelectorAll('#list > *')]
     .map(({ item }) => item.dataset.puzzleId ?? item.dataset.name);
 
 const scenarios = {
+    // The page that loads itself again after a loan: what it came with is a closed box, its puzzles where they were added
+    boxStaysOpen: async () => {
+        const facts = () => ({ seen: seen(), dom: domOrder(), said: document.querySelector('.collection-box-toggle').getAttribute('aria-expanded'), kept: root().dataset.openBoxes ?? '' });
+        const comesAgain = async (openBoxes) => {
+            await mount(CARDS);
+            putBox('happy days', ['p4', 'p2']);
+            const page = document.body.innerHTML;
+            document.body.innerHTML = '';
+            await settle();
+            document.body.innerHTML = page;
+            if (openBoxes !== '') root().dataset.openBoxes = openBoxes;
+            await settle();
+
+            return facts();
+        };
+
+        const closed = await comesAgain('');
+        document.querySelector('.collection-box-toggle').click();
+        await settle();
+        const opened = facts();
+        const again = await comesAgain(opened.kept);
+        document.querySelector('.collection-box-toggle').click();
+        await settle();
+        const closedAgain = facts();
+
+        return { closed, opened, again, closedAgain, gone: await comesAgain('another-box') };
+    },
+    // "1 lent" makes the card of an open box a line higher: the row under it stays where it was
+    boxGrowsAboveARow: async () => {
+        await mount(CARDS.map((c) => ({ ...c, lent: '0' })));
+        document.querySelectorAll('[data-puzzle-id]').forEach((row) => { row.id = `library-collection-${row.dataset.puzzleId}`; });
+        putBox('happy days', ['p4', 'p2']);
+        await settle();
+        document.querySelector('.collection-box-toggle').click();
+        await settle();
+        const { prototype } = window.HTMLElement;
+        const { scrollBy } = window;
+        const moved = [];
+        // 100 px a card, the box 21 more with its number; the list begins on the screen
+        const topOf = (element) => {
+            const place = [...document.querySelectorAll('#list > *')].indexOf(element);
+            const box = document.querySelector('[data-box-id]');
+
+            return place * 100 + (element !== box && !document.querySelector('[data-box-lent]').hidden && box.compareDocumentPosition(element) & 4 ? 21 : 0);
+        };
+        prototype.getClientRects = () => [{}];
+        prototype.getBoundingClientRect = function () { const top = topOf(this); return { top, bottom: top + 100 }; };
+        window.scrollBy = ({ top }) => moved.push(top);
+        const lentIs = async (lent) => {
+            const card = document.querySelector('[data-puzzle-id="p2"]');
+            const next = card.cloneNode(true);
+            next.dataset.lent = lent;
+            card.replaceWith(next);
+            await settle();
+
+            return moved.splice(0);
+        };
+        installHeldRow(document);
+        document.querySelector('[data-puzzle-id="p2"] span').click();
+        const facts = { lent: await lentIs('1'), again: await lentIs('1'), returned: await lentIs('0') };
+        // Those of Element are back
+        delete prototype.getClientRects;
+        delete prototype.getBoundingClientRect;
+        window.scrollBy = scrollBy;
+
+        return facts;
+    },
+    // Where the focus goes after "Remove from" and Undo, and whether its frame is seen: only for who uses the keyboard
+    async undoRing() {
+        const rings = [];
+        const plain = window.HTMLElement.prototype.focus;
+        window.HTMLElement.prototype.focus = function (options) { rings.push([this.closest('[data-puzzle-id]')?.dataset.puzzleId ?? null, options?.focusVisible ?? 'the browser decides', options?.preventScroll === true]); plain.call(this, options); };
+        const walk = async (hand) => {
+            await mount(CARDS);
+            document.querySelectorAll('#list > *').forEach((item) => { item.id = `card-${item.dataset.puzzleId}`; item.insertAdjacentHTML('beforeend', '<a href="#" class="puzzle-row-name">name</a>'); });
+            document.activeElement.blur();
+            rings.length = 0;
+            hand();
+            takeOff('card-p2');
+            await settle();
+            document.activeElement.blur();
+            putBack('card-p2');
+            await settle();
+
+            return [...rings];
+        };
+        const finger = await walk(() => document.body.dispatchEvent(new window.Event('pointerdown', { bubbles: true })));
+        const keys = await walk(() => document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+        window.HTMLElement.prototype.focus = plain;
+
+        return { finger, keys };
+    },
+
     // A card taken off at one tap and put back with Undo (assets/taken_off.js, docs/features/undo.md)
     async undo() {
         window.localStorage.clear();
@@ -236,7 +343,7 @@ const scenarios = {
         facts.off = { seen: seen(), count: count(), focus: focus() };
         document.activeElement.blur();
         facts.answer = await back('p2');
-        facts.back = { seen: seen(), dom: inTheDom(), count: count(), focus: focus(), same: document.getElementById('card-p2') === card, ticked: card.querySelector('input').checked };
+        facts.back = { seen: seen(), dom: inTheDom(), count: count(), focus: focus(), same: document.getElementById('card-p2') === card, ticked: card.querySelector('input').checked, look: card.classList.contains('collection-item-selected') };
         facts.again = [await back('p2'), seen()];
         facts.unknown = await back('p9');
 
@@ -293,6 +400,21 @@ const scenarios = {
         await back('p4');
         facts.boxAgain = [seen(), inTheDom()];
 
+        // The same with ticks: the whole box, one of it goes, and comes back
+        await start(CARDS, { selection: true });
+        putBox('happy days', ['p4', 'p2']);
+        await settle();
+        const boxTick = () => document.querySelector('[data-collection-selection-target="boxCheckbox"]');
+        const boxState = () => [posted().sort(), boxTick() === null ? 'no box' : boxTick().indeterminate ? 'half' : boxTick().checked];
+        boxTick().click();
+        facts.boxTicks = [boxState()];
+        await off('p4');
+        facts.boxTicks.push(boxState());
+        await back('p4');
+        facts.boxTicks.push(boxState());
+        boxTick().click();
+        facts.boxTicks.push(boxState());
+
         // Long: what was opened stays open
         const many = Array.from({ length: 120 }, (_, index) => ({ id: `n${index + 1}`, name: `puzzle ${index}`, brand: '', pieces: 500, solved: '1', lent: '0', added: null, ean: '', score: '' }));
         await start(many, { steps: true });
@@ -302,9 +424,18 @@ const scenarios = {
         await back('n70');
         facts.steps = { without, back: [seen().length, seen().at(-1), seen()[69]] };
 
-        // Another page in between
+        // Turbo corrects the address and the page stays (after a redirect); then another page in between
+        const turboRenders = () => {
+            const detail = { render() {} };
+            document.dispatchEvent(new CustomEvent('turbo:before-render', { detail }));
+
+            return detail.render;
+        };
         await off('n70');
-        document.dispatchEvent(new Event('turbo:before-render'));
+        turboRenders();
+        facts.samePage = await back('n70');
+        await off('n70');
+        turboRenders()(document.body, document.createElement('body'));
         facts.otherPage = await back('n70');
 
         return facts;
@@ -346,7 +477,7 @@ const scenarios = {
         facts.unfiltered = seen();
         facts.countAfter = count();
 
-        const picked = () => [...document.querySelectorAll('[data-collection-selection-target="inputs"] input')].map((input) => input.value).sort();
+        const picked = () => posted().sort();
         const boxCheckbox = () => document.querySelector('.collection-box input');
         boxCheckbox().click();
         facts.ticked = picked();
@@ -378,6 +509,93 @@ const scenarios = {
         document.querySelector('[data-puzzle-id="p4"]').remove();
         await settle();
         facts.takenApart = seen();
+
+        return facts;
+    },
+
+    // Under a filter: one card while all of its puzzles pass, one by one when only some do, gone with none
+    async boxFilters() {
+        window.localStorage.clear();
+        const cards = CARDS.map((c) => ({ ...c, tier: c.id === 'p2' ? '1' : '0', offers: c.id === 'p2' || c.id === 'p4' ? '2' : '0', pieces: c.id === 'p4' ? 500 : c.pieces, brand: c.id === 'p4' ? 'trefl' : c.brand }));
+        await mount(cards, { selection: true, place: true });
+        putBox('happy days', ['p4', 'p2']);
+        // Beside the pills: Tom Select is not part of this page
+        document.getElementById('list').insertAdjacentHTML('beforebegin', '<select data-collection-filter-target="manufacturer"><option value=""></option><option>trefl</option><option>ravensburger</option></select>');
+        await settle();
+        controller().tomSelect = { clear: () => { document.querySelector('select').value = ''; }, destroy() {} };
+
+        const selection = application.getControllerForElementAndIdentifier(root(), 'collection-selection');
+        // jsdom has no layout: what is hidden has no boxes
+        const rects = window.Element.prototype.getClientRects;
+        window.Element.prototype.getClientRects = function () {
+            const hidden = this.closest('#list > *');
+            return hidden !== null && isHidden(hidden) ? [] : [{}];
+        };
+        const facts = {};
+        const look = (name) => {
+            selection.selectAll();
+            facts[name] = {
+                seen: seen(),
+                count: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent,
+                all: posted().sort(),
+                nothing: !document.querySelector('[data-collection-filter-target="noResults"]').classList.contains('hidden'),
+            };
+            selection.clear();
+        };
+        const type = (words) => {
+            document.getElementById('list-search').value = words;
+            controller().typed();
+        };
+        const brand = (name) => {
+            document.querySelector('select').value = name;
+            controller().filter();
+        };
+        const tick = (selector, on) => {
+            document.querySelector(selector).checked = on;
+            controller().filter();
+        };
+
+        look('page');
+        brand('trefl');
+        look('brandOfAll');
+        brand('ravensburger');
+        look('brandOfNone');
+        brand('');
+        pick('lent', '1');
+        look('lentAll');
+        pick('solved', '1');
+        look('lentAndSolvedSome');
+        pick('lent', '');
+        look('solvedSome');
+        pick('solved', '');
+        tick('[value="offers"]', true);
+        look('offersAll');
+        tick('[value="offers"]', false);
+        tick('[data-collection-filter-target="difficultyTier"][value="1"]', true);
+        look('difficultySome');
+        tick('[data-collection-filter-target="difficultyTier"][value="1"]', false);
+        document.querySelector('[data-collection-filter-target="piecesMax"]').value = '600';
+        controller().customPieces();
+        look('piecesAll');
+        controller().clearFilters();
+        type('alpine');
+        look('typedOne');
+        type('Happy');
+        look('typedBox');
+        document.querySelector('.collection-box button').click();
+        look('typedBoxOpened');
+        document.querySelector('.collection-box button').click();
+        pick('solved', '0');
+        look('typedBoxSolvedSome');
+        pick('solved', '');
+        sortBy('hardest');
+        look('typedBoxByDifficulty');
+        sortBy('');
+        type('nothing at all');
+        look('typedNothing');
+        type('');
+        look('again');
+        window.Element.prototype.getClientRects = rects;
 
         return facts;
     },
@@ -446,6 +664,17 @@ const scenarios = {
         document.querySelector('[data-puzzle-id="p1"]').remove();
         await settle();
         result.count = count.textContent;
+
+        // One that has just come back keeps its row for its Undo and is not counted
+        const row = document.querySelector('[data-puzzle-id="p2"]');
+        const back = row.cloneNode(true);
+        back.dataset.cameBack = '';
+        row.replaceWith(back);
+        await settle();
+        result.cameBack = [count.textContent, back.style.display];
+        back.replaceWith(row);
+        await settle();
+        result.undone = count.textContent;
 
         return result;
     },
@@ -574,12 +803,11 @@ const scenarios = {
             const hidden = this.closest('#list > *');
             return hidden !== null && isHidden(hidden) ? [] : [{}];
         };
-        document.querySelectorAll('[data-collection-selection-target="checkbox"]').forEach((box) => { box.dataset.action = 'click->collection-selection#toggle'; });
         putBox('happy days', ['p2', 'p4']);
         await settle();
 
         const click = (id, shiftKey = false) => document.querySelector(`[data-puzzle-id="${id}"] input`).dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, shiftKey }));
-        const picked = () => [...document.querySelectorAll('[data-collection-selection-target="inputs"] input')].map((input) => input.value).sort();
+        const picked = () => posted().sort();
         const selection = application.getControllerForElementAndIdentifier(root(), 'collection-selection');
         click('p3');
         click('p5', true);
@@ -592,8 +820,35 @@ const scenarios = {
         selection.selectAll();
         const all = picked();
         window.Element.prototype.getClientRects = rects;
+        selection.clear();
 
-        return { besideTheBox, overTheBox, all };
+        // Lent and borrowed: one puzzle, a row on each tab
+        const other = document.querySelector('[data-puzzle-id="p5"]').cloneNode(true);
+        document.getElementById('list').append(other);
+        await settle();
+        const twoRows = [];
+        for (const row of [other, document.querySelector('[data-puzzle-id="p5"]')]) {
+            row.querySelector('input').click();
+            twoRows.push([posted(), document.querySelectorAll('#list input:checked').length]);
+        }
+
+        // "Select all" on one tab: the puzzle is meant once, its row on the hidden tab shows the tick as well
+        other.style.display = 'none';
+        window.Element.prototype.getClientRects = function () { return this.style.display === 'none' ? [] : [{}]; };
+        selection.selectAll();
+        const ids = posted();
+        const allOnOneTab = [ids.length === new Set(ids).size, ids.includes('p5'), other.querySelector('input').checked, document.querySelector('[data-collection-selection-target="count"]')?.textContent === String(ids.length)];
+        selection.clear();
+        window.Element.prototype.getClientRects = rects;
+        other.style.display = '';
+
+        // One of the two rows leaves: the other is there and ticked
+        other.querySelector('input').click();
+        other.remove();
+        await settle();
+        const oneRowLeft = [posted(), document.querySelectorAll('#list input:checked').length];
+
+        return { besideTheBox, overTheBox, all, twoRows, allOnOneTab, oneRowLeft };
     },
 
     // The add dialog: "The whole box" follows the picked collection until the player chooses
@@ -656,7 +911,7 @@ const scenarios = {
         await mount(CARDS);
         const result = {};
 
-        for (const value of ['oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest', '']) {
+        for (const value of ['oldest', 'latest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest', '']) {
             sortBy(value);
             result[value === '' ? 'recent' : value] = order();
         }
@@ -744,9 +999,7 @@ const scenarios = {
         await mount(cards, { selection: true });
 
         const box = document.querySelector('[data-collection-selection-target="checkbox"]');
-        box.checked = true;
-        box.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        box.checked = true;
+        box.click();
         await settle();
 
         let moves = 0;
@@ -800,7 +1053,7 @@ const scenarios = {
         await settle();
         const afterRemoval = {
             recounts: updates,
-            selected: document.querySelectorAll('[data-collection-selection-target="inputs"] input').length,
+            selected: posted().length,
             barHidden: document.querySelector('[data-collection-selection-target="bar"]').hidden,
             visibleCount: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent,
         };
@@ -831,7 +1084,7 @@ const scenarios = {
             };
         };
         const focus = () => document.activeElement?.dataset?.puzzleId ?? document.activeElement?.dataset?.name ?? null;
-        const picked = () => document.querySelectorAll('[data-collection-selection-target="inputs"] input').length;
+        const picked = () => posted().length;
         const result = {};
 
         await mount(names, { selection: true, steps: true });
@@ -920,6 +1173,239 @@ const scenarios = {
         result.backToTheFilteredRows = facts();
 
         return result;
+    },
+
+    // Rows of a very long list leave the page while they are out of sight (`data-let-go`) - they are still in the list
+    async letGo() {
+        window.localStorage.clear();
+        const cards = Array.from({ length: 60 }, (_, index) => ({ id: `n${index + 1}`, name: `puzzle ${String(index + 1).padStart(2, '0')}`, brand: 'trefl', pieces: 500, solved: index % 2 === 0 ? '1' : '0', lent: '0' }));
+        await mount(cards, { selection: true, steps: true });
+        putBox('happy days', ['n1', 'n2', 'n3', 'n4']);
+        await settle();
+        const cardOf = (id) => document.querySelector(`[data-puzzle-id="${id}"]`);
+        const letGo = (ids) => ids.forEach((id) => { cardOf(id).dataset.letGo = ''; cardOf(id).remove(); });
+        const selection = () => application.getControllerForElementAndIdentifier(root(), 'collection-selection');
+        const box = () => document.querySelector('.collection-box');
+        const facts = () => ({
+            posted: posted().sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))).join(' '),
+            count: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent,
+            box: box() === null ? 'gone' : (box().classList.contains('is-apart') ? 'apart' : (box().querySelector('input').checked ? 'ticked' : 'there')),
+        });
+        const result = {};
+        // jsdom has no layout: what is hidden has no place, the rest has one
+        const { getClientRects } = window.Element.prototype;
+        window.Element.prototype.getClientRects = function () { return isHidden(this) ? [] : [{}]; };
+
+        box().querySelector('input').click();
+        ['n5', 'n10', 'n11'].forEach((id) => cardOf(id).querySelector('input').click());
+        letGo(['n3', 'n5', 'n40']);
+        await settle();
+        result.away = facts();
+
+        // Back in the page as the server wrote it, without a tick
+        const back = cardOf('n6').cloneNode(true);
+        back.dataset.puzzleId = 'n5';
+        back.dataset.solved = '1';
+        back.dataset.letGo = '';
+        back.querySelector('input').value = 'n5';
+        cardOf('n6').before(back);
+        await settle();
+        delete back.dataset.letGo;
+        result.back = { ...facts(), ticked: back.querySelector('input').checked, look: back.classList.contains('collection-item-selected') };
+
+        // Taken off the list for good
+        cardOf('n10').remove();
+        await settle();
+        result.removed = facts();
+
+        // The filters and "Select all" mean the whole list: n3 is away and solved, n40 away and not
+        pick('solved', '1');
+        result.solved = facts();
+        selection().clear();
+        result.cleared = facts();
+        selection().selectAll();
+        result.allSolved = facts();
+        pick('solved', '');
+        selection().selectAll();
+        result.all = { ...facts(), posted: posted().length, away: ['n3', 'n40'].every((id) => posted().includes(id)) };
+        window.Element.prototype.getClientRects = getClientRects;
+
+        return result;
+    },
+
+    // A brand and a name typed together: only when no row holds what was typed as it is
+    async brandAndName() {
+        window.localStorage.clear();
+        await mount([
+            { id: 'lake', name: 'lake in the hills', brand: 'trefl' },
+            { id: 'cats', name: 'cats', brand: 'trefl' },
+            { id: 'sea', name: 'lake and sea', brand: 'castor land' },
+            { id: 'land', name: 'land cats', brand: 'schmidt' },
+        ].map((c, index) => ({ pieces: 500, solved: 0, lent: 0, added: index, ...c })), { place: true });
+        const found = {};
+
+        for (const words of ['trefl lake', 'Lake tref', 'hills trefl', 'land lake', 'land cats', 'refl lake', 'schmidt lake', 'lake sea']) {
+            document.getElementById('list-search').value = words;
+            controller().typed();
+            found[words] = shown().join(' ');
+        }
+
+        return found;
+    },
+
+    // On the owner's page the search finds the comments and the people a row names; what a saved comment changes, too
+    async ownWords() {
+        window.localStorage.clear();
+        await mount([
+            { id: 'lake', name: 'lake', brand: 'trefl', comment: 'top shelf\n', people: '' },
+            { id: 'cats', name: 'cats', brand: 'trefl', comment: '', people: 'eva novak\n' },
+            { id: 'sea', name: 'sea', brand: 'castor' },
+        ].map((c, index) => ({ pieces: 500, solved: 0, lent: 0, added: index, ...c })), { place: true });
+        const found = (words) => {
+            document.getElementById('list-search').value = words;
+            controller().typed();
+
+            return shown().join(' ');
+        };
+        const before = Object.fromEntries(['Top shelf', 'Nová', 'trefl shelf', 'cellar', 'laketop'].map((words) => [words, found(words)]));
+        ['lake', 'sea'].forEach((id) => setData(document.querySelector(`[data-puzzle-id="${id}"]`), { comment: 'cellar\n' }));
+        setData(null, { comment: 'nobody' });
+
+        return { before, after: Object.fromEntries(['shelf', 'cellar'].map((words) => [words, found(words)])) };
+    },
+
+    // What is about the rows alone steps back while something is typed and nothing is found: never for the filters, never in between
+    async aboveRows() {
+        window.localStorage.clear();
+        await mount(['lake', 'lagoon', 'cats'].map((id, index) => ({ id, name: id, brand: 'trefl', pieces: 500, solved: 0, lent: 0, added: index })), { place: true });
+        const list = document.getElementById('list');
+        const rows = [1, 2].map(() => {
+            const row = document.createElement('div');
+            row.className = 'd-flex';
+            row.dataset.collectionFilterTarget = 'aboveRows';
+            list.before(row);
+
+            return row;
+        });
+        const field = document.getElementById('list-search');
+        field.focus();
+        await settle();
+        const changes = [];
+        new window.MutationObserver((seen) => changes.push(...seen.map(({ target }) => target.className))).observe(rows[0], { attributes: true, attributeFilter: ['class'] });
+        const type = async (words) => {
+            field.value = words;
+            controller().typed();
+            await Promise.resolve();
+
+            return `${words}: ${shown().length} found, ${rows.every((row) => row.classList.contains('d-none')) ? 'back' : rows.some((row) => row.classList.contains('d-none')) ? 'one of two' : 'there'}`;
+        };
+        const typed = [];
+
+        for (const words of ['la', 'lag', 'lagx', 'lagxy', 'lag', 'x', '']) typed.push(await type(words));
+
+        const pieces = document.querySelector('[data-collection-filter-target="piecesMin"]');
+        pieces.value = '900';
+        controller().filter();
+        const byFilter = await type('');
+        const both = await type('la');
+
+        return { typed, byFilter, both, changes, focus: document.activeElement === field };
+    },
+
+    // "Remember my filters": the entry itself is remembered-filters-harness.mjs's, here is what the list does with it
+    async rememberMine() {
+        const key = 'msp-filters:ada:collection:1';
+        const mine = { player: 'ada', list: 'collection:1', seen: { newest: '2026-12-05T10:00:00', rows: 5 } };
+        const open = (given = {}) => mount(CARDS, { place: true, remember: mine, ...given });
+        const facts = () => ({
+            shown: shown(),
+            count: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent,
+            pills: [...document.querySelectorAll('[data-filter-drawn]')].map((pill) => pill.id),
+            note: !document.querySelector('[data-collection-filter-target="rememberedNote"]').hidden,
+            nothing: document.querySelector('[data-nothing-because]:not([hidden])')?.textContent ?? null,
+            isOn: document.querySelector('#remember').checked,
+            address: window.location.search,
+            waits: document.querySelector('.opens-later') !== null,
+        });
+        const kept = () => JSON.parse(window.localStorage.getItem(key))?.chosen;
+        const turn = (on) => {
+            const box = document.querySelector('#remember');
+            box.checked = on;
+            box.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        const type = (text) => {
+            const field = document.querySelector('#list-search');
+            field.value = text;
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        window.localStorage.clear();
+        await open();
+        pick('solved', '1');
+        const offAtFirst = { ...facts(), entries: window.localStorage.length };
+        turn(true);
+        pick('lent', '1');
+        type('beach');
+        const written = kept();
+
+        await open({ opensLater: true });
+        const next = facts();
+        document.querySelector('#filter-lent-1 [data-collection-filter-filter-param="lent"]:last-child').click();
+        const touched = { note: facts().note, kept: kept() };
+        document.querySelector('.filter-sheet-foot .filter-clear').click();
+        const cleared = { ...facts(), kept: kept() };
+        await open();
+        const afterClear = facts();
+
+        // Everything is hidden by them, then by a search as well
+        window.localStorage.setItem(key, JSON.stringify({ v: 1, at: 1, seen: mine.seen, chosen: 'pieces=4000&solved=1&difficulty=77' }));
+        await open();
+        const allHidden = facts();
+        type('beach');
+        const allHiddenAndTyped = facts().nothing;
+
+        // What this list has no use for goes, alone it leaves the whole list without a word
+        window.localStorage.setItem(key, JSON.stringify({ v: 1, at: 1, seen: mine.seen, chosen: 'solved=9&difficulty=77' }));
+        await open();
+        const gone = facts();
+
+        window.localStorage.setItem(key, JSON.stringify({ v: 1, at: 1, seen: mine.seen, chosen: 'pieces=1000' }));
+        await open({ query: '?solved=0' });
+        const byLink = facts();
+        // After a redirect Turbo puts the address of the page back
+        await open();
+        window.history.replaceState(null, '', '/en/collection/1');
+        document.dispatchEvent(new Event('turbo:load'));
+        const afterRedirect = window.location.search;
+        turn(false);
+        const off = { note: facts().note, entries: window.localStorage.length };
+        await open({ remember: null });
+        const somebodyElses = { shown: shown(), address: window.location.search, count: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent };
+
+        // Back: as the page was left, with the line - or without it, once something was changed there
+        const { session } = await import(turboStub);
+        const goes = async (visit, given) => {
+            session.navigator.currentVisit = visit;
+            await open(given);
+            session.navigator.currentVisit = null;
+            session.restorationIdentifier = visit.restorationIdentifier;
+
+            return facts().note;
+        };
+        const link = (restorationIdentifier) => ({ action: 'advance', restorationIdentifier });
+        const back = (restorationIdentifier) => [{ action: 'restore', restorationIdentifier }, { query: '?pieces=1000' }];
+        window.localStorage.setItem(key, JSON.stringify({ v: 1, at: 1, seen: mine.seen, chosen: 'pieces=1000' }));
+        const line = { opened: await goes(link('first')) };
+        line.byLink = await goes(link('second'), { query: '?pieces=500' });
+        line.back = await goes(...back('first'));
+        line.backAgain = await goes(...back('first'));
+        line.backToTheLink = await goes({ action: 'restore', restorationIdentifier: 'second' }, { query: '?pieces=500' });
+        await goes(...back('first'));
+        line.refreshed = await goes({ action: 'replace', restorationIdentifier: 'third', refresh: { scroll: 'preserve' } }, { query: '?pieces=1000' });
+        pick('solved', '1');
+        line.changed = facts().note;
+        line.backToTheChanged = await goes({ action: 'restore', restorationIdentifier: 'third' }, { query: '?pieces=1000&solved=1' });
+
+        return { line, offAtFirst, written, next, touched, cleared, afterClear, allHidden, allHiddenAndTyped, gone, byLink, afterRedirect, off, somebodyElses };
     },
 
     // A list that is not a flex row (CSS order would do nothing): the cards move at once

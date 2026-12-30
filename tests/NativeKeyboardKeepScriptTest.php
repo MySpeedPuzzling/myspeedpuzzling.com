@@ -111,6 +111,21 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame([], $facts['pageScrolls'], 'never the page behind the sheet');
     }
 
+    public function testThePageBehindASheetIsBackInItsPlaceOnceTheKeyboardIsGone(): void
+    {
+        $facts = $this->scenario('page-behind');
+
+        self::assertSame([], $facts['withKeyboard'], 'never while the keyboard is up: it would fight iOS\'s own scroll');
+        self::assertSame([40], $facts['keyboardAway'], 'where it stood before the cursor was in the field');
+        self::assertSame([40], $facts['windowClosed'], 'two fields: the place before the first one');
+        self::assertSame([], $facts['newRowInView'], 'somebody else moved the page meanwhile: that place stays');
+        self::assertSame([], $facts['fieldOfThePage']);
+
+        $android = $this->scenario('page-behind', keep: false);
+
+        self::assertSame([[], [], []], [$android['keyboardAway'], $android['windowClosed'], $android['newRowInView']], 'iOS only');
+    }
+
     public function testAndroidSheetsAreLeftAlone(): void
     {
         $facts = $this->scenario('sheet', keep: false);
@@ -168,6 +183,12 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame(['calc(var(--header-height, 0px) + 8px)'], $facts['marginsOfAHighField'], 'a high field: the room goes to the list');
     }
 
+    public function testTheBrandListOfASmallIPhoneIsShorterInsteadOfUnderTheKeyboard(): void
+    {
+        self::assertSame('111px', $this->scenario('page-picker', size: [510, 265], help: 58)['listHeight'], 'three rows over their help line');
+        self::assertSame('', $this->scenario('page-picker', size: [510, 265], help: 120)['listHeight'], 'not even two rows: its own height');
+    }
+
     public function testAListAnsweredLateComesAboveTheKeyboardAtOnceAndNotWithTheFirstLetter(): void
     {
         $facts = $this->scenario('late-list');
@@ -177,6 +198,55 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame('292px', $facts['listHeight']);
         self::assertSame(1, $facts['typed'], 'the first letter moves nothing');
         self::assertSame(1, $facts['left'], 'a list of a field that was left moves nothing');
+    }
+
+    /**
+     * The add form's Collection (a player, 2026-12-23): the page ended soon after the field, and the list stayed under the keyboard.
+     *
+     * @param array{int, int} $size
+     */
+    #[TestWith([[700, 362], 323])]
+    #[TestWith([[603, 290], 420])]
+    public function testAPickerAtTheEndOfAShortPageGetsRoomForItsList(array $size, int $end): void
+    {
+        [, $seen] = $size;
+        /** @var array{before: int, opened: array{field: int, listEnds: int, room: ?int, scrollY: int}, newName: array{field: int, listEnds: int, room: ?int, scrollY: int}, chosen: array{field: int, listEnds: int, room: ?int, scrollY: int}, scrolledBack: array{field: int, listEnds: int, room: ?int, scrollY: int}, again: array{field: int, listEnds: int, room: ?int, scrollY: int}, keyboardGone: array{room: ?int, scrollY: int, jumps: list<array{int, string}>}, left: array{jumps: list<array{int, string}>, room: ?int, scrollY: int}, leftWhileGliding: array{jumps: list<array{int, string}>, scrollY: int}, roomBeforeTheCopy: bool, roomInTheCopy: ?int, notMeasured: array{field: int, listEnds: int, room: ?int, scrollY: int}, enoughPage: ?int} $facts */
+        $facts = $this->scenario('end-of-page', size: $size);
+
+        self::assertSame($end, $facts['before'], 'the page is at its end');
+        foreach (['opened', 'newName', 'again'] as $moment) {
+            self::assertLessThanOrEqual($seen - 8, $facts[$moment]['listEnds'], $moment . ': the whole list ends above the keyboard');
+            self::assertGreaterThanOrEqual(8, $facts[$moment]['field'], $moment);
+        }
+
+        self::assertSame($facts['newName']['scrollY'], $facts['chosen']['scrollY'], 'a choice moves nothing');
+        self::assertLessThan($facts['newName']['room'], $facts['chosen']['room'], 'only what holds the page there is left');
+        self::assertNull($facts['scrolledBack']['room']);
+
+        self::assertSame([[$end, 'smooth']], $facts['keyboardGone']['jumps'], 'one glide to the end of the page');
+        self::assertSame([null, $end], [$facts['keyboardGone']['room'], $facts['keyboardGone']['scrollY']]);
+
+        self::assertSame([], $facts['left']['jumps'], 'a page that is left does not glide, the next one would go on with it');
+        self::assertNotNull($facts['left']['room'], 'and does not jump either');
+        self::assertSame(
+            [[$end, 'smooth'], [$facts['leftWhileGliding']['scrollY'], 'instant']],
+            $facts['leftWhileGliding']['jumps'],
+            'a glide that runs already is stopped',
+        );
+
+        self::assertTrue($facts['roomBeforeTheCopy']);
+        self::assertNull($facts['roomInTheCopy']);
+        self::assertNull($facts['notMeasured']['room']);
+        self::assertSame($end, $facts['notMeasured']['scrollY'], 'as far as the page goes');
+        self::assertNull($facts['enoughPage']);
+    }
+
+    public function testAndroidGetsNoRoomForAPicker(): void
+    {
+        /** @var array{opened: array{room: ?int}} $facts */
+        $facts = $this->scenario('end-of-page', keep: false, size: [700, 362]);
+
+        self::assertNull($facts['opened']['room']);
     }
 
     public function testATextOfSeveralLinesOnAPageIsSeenWhole(): void
@@ -259,16 +329,38 @@ final class NativeKeyboardKeepScriptTest extends TestCase
     }
 
     /**
+     * Rows of 44px under 5px of room: a low window's list ends in the middle of one, so that it is seen to go on
+     */
+    public function testAListInALowWindowEndsInsideARow(): void
+    {
+        $lists = [
+            'three whole rows' => [['room' => 137, 'rows' => 9, 'card' => true], 115],
+            'nearly three' => [['room' => 134, 'rows' => 9, 'card' => true], 115],
+            'two whole rows on its side' => [['room' => 93, 'rows' => 9, 'card' => true], 71],
+            'half a row looks out already' => [['room' => 118, 'rows' => 9, 'card' => false], 118],
+            'one row and a little' => [['room' => 52, 'rows' => 9, 'card' => false], 52],
+            'one match and most of the card' => [['room' => 93, 'rows' => 1, 'card' => true], 93],
+            'all of it fits' => [['room' => 200, 'rows' => 2, 'card' => true], 200],
+        ];
+
+        $facts = $this->scenario('list-end', lists: array_column($lists, 0));
+
+        self::assertSame(array_column($lists, 1), $facts['ends']);
+    }
+
+    /**
+     * @param null|array{int, int} $size the window's height, and what is seen of it above the keyboard
+     * @param list<array{room: int, rows: int, card: bool}> $lists
      * @return array<string, mixed>
      */
-    private function scenario(string $scenario, bool $keep = true): array
+    private function scenario(string $scenario, bool $keep = true, null|array $size = null, int $help = 0, array $lists = []): array
     {
         $node = new ExecutableFinder()->find('node');
 
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/native-keyboard-keep-harness.mjs']);
-        $process->setInput(json_encode(['scenario' => $scenario, 'keep' => $keep], JSON_THROW_ON_ERROR));
+        $process->setInput(json_encode(['scenario' => $scenario, 'keep' => $keep, 'size' => $size, 'help' => $help, 'lists' => $lists], JSON_THROW_ON_ERROR));
         $process->setTimeout(90);
         $process->mustRun();
 

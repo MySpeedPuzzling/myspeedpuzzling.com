@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\AllowLoungeCamera;
 use SpeedPuzzling\Web\Message\AnswerTableKnock;
 use SpeedPuzzling\Web\Message\AskToSpeak;
 use SpeedPuzzling\Web\Message\CallTablesBack;
+use SpeedPuzzling\Web\Message\CopyRoundPuzzlesToNights;
 use SpeedPuzzling\Web\Message\JoinOnlineTable;
 use SpeedPuzzling\Web\Message\LeaveOnlineTable;
 use SpeedPuzzling\Web\Message\OpenOnlineTable;
@@ -112,6 +113,16 @@ use SpeedPuzzling\Web\Message\ChangeTimeProposalPuzzles;
 use SpeedPuzzling\Web\Message\ChangeWhoSolvedResults;
 use SpeedPuzzling\Web\Message\CheckInParticipant;
 use SpeedPuzzling\Web\Message\CheckOnlineRoundFinishPhotos;
+use SpeedPuzzling\Web\Message\ChangeRegistrationPhone;
+use SpeedPuzzling\Web\Message\AddRegistrationQuestion;
+use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
+use SpeedPuzzling\Web\Message\DeleteRegistrationQuestion;
+use SpeedPuzzling\Web\Message\EditRegistrationQuestion;
+use SpeedPuzzling\Web\Message\MoveRegistrationQuestion;
+use SpeedPuzzling\Web\Message\PutRegistrationQuestionAside;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
+use SpeedPuzzling\Web\Value\RegistrationQuestionDraft;
+use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\ChooseSolvingTimeRound;
 use SpeedPuzzling\Web\Message\ClaimEventResultSlot;
@@ -260,6 +271,7 @@ use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\EntryDivisionInput;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
+use SpeedPuzzling\Web\Value\NightForPuzzles;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingPairAnswer;
@@ -425,6 +437,14 @@ final class SerializedByLockMessagesTest extends TestCase
         self::assertSame($key, (new LeaveCompetition($competitionId, 'player'))->lockKey());
         // People choose their rounds: the last place of a round is given once
         self::assertSame($key, (new ChooseRegistrationRounds($competitionId, 'player', ['round']))->lockKey());
+        self::assertSame($key, (new ChangeRegistrationPhone($competitionId, 'player', '012 345 678', ''))->lockKey());
+        // The organiser's own questions: ten at most are counted, and an answer never lands on a question being deleted
+        self::assertSame($key, (new ChangeRegistrationAnswers($competitionId, 'player', new RegistrationOwnAnswers(), new RegistrationOwnAnswers()))->lockKey());
+        self::assertSame($key, (new AddRegistrationQuestion($competitionId, Uuid::uuid7(), RegistrationQuestionKind::YesNo, new RegistrationQuestionDraft('Parking?')))->lockKey());
+        self::assertSame($key, (new EditRegistrationQuestion($competitionId, 'question', new RegistrationQuestionDraft('Parking?')))->lockKey());
+        self::assertSame($key, (new MoveRegistrationQuestion($competitionId, 'question', up: true))->lockKey());
+        self::assertSame($key, (new PutRegistrationQuestionAside($competitionId, 'question'))->lockKey());
+        self::assertSame($key, (new DeleteRegistrationQuestion($competitionId, 'question'))->lockKey());
         self::assertSame($key, (new ManageRoundRegistration($competitionId, $participantId, RoundRegistrationAction::MarkPaid))->lockKey());
         self::assertSame($key, (new MarkParticipantPaid($competitionId, $participantId))->lockKey());
         self::assertSame($key, (new UnmarkParticipantPaid($competitionId, $participantId))->lockKey());
@@ -726,6 +746,21 @@ final class SerializedByLockMessagesTest extends TestCase
     }
 
     /**
+     * "Copy these puzzles to other nights" from Monday to Tuesday while somebody copies from Tuesday to Monday
+     */
+    public function testCopiesCrossingEachOtherTakeTheEventsInOneOrder(): void
+    {
+        $monday = '018d0060-0000-0000-0000-000000000001';
+        $tuesday = '018d0060-0000-0000-0000-000000000002';
+
+        foreach ([[$monday, $tuesday], [$tuesday, $monday]] as [$from, $to]) {
+            $message = new CopyRoundPuzzlesToNights('round', $from, 'seen', [new NightForPuzzles('other', $to, 'seen')], 'player');
+            self::assertSame(CompetitionParticipantsLock::key($monday), $message->lockKey());
+            self::assertEqualsCanonicalizing([CompetitionParticipantsLock::key($monday), CompetitionParticipantsLock::key($tuesday)], $message->moreLockKeys());
+        }
+    }
+
+    /**
      * One lock order everywhere (LeagueLock): league → events. ImportLeagueRoster takes the league's key, then the
      * venues' participants locks; so no handler holding an event's participants lock may dispatch a league message
      * (event → league would wait crosswise with a parallel roster confirm). A step that writes both dispatches the
@@ -849,6 +884,7 @@ final class SerializedByLockMessagesTest extends TestCase
         DropVoicesOfBeforeTheRound::class => 'the lounge microphones a round\'s start had switched off (venue-parts.md §4): reads the event\'s rounds and people only to find them, deletes live_video_voice rows nobody else writes - never a participant, entry, team or official result; without a lock, so a clock never waits for the lounge',
         AskToSpeak::class => 'the lounge\'s "Microphone" / "Raise hand" (venue-parts.md §4): reads the participant and the round only to check they may be in, writes live_video_voice / online_raised_hand under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         LowerRaisedHand::class => 'a host lowers a hand in the lounge: reads the participant only to log it, deletes one online_raised_hand under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\ChangeLoungeOpens::class => 'when the event\'s lounge opens (venue-parts.md §4 "As built: when it opens"): reads the people only to find whom it does not let in any more, writes competition.online_lounge_opens and deletes their live_video_voice under the event\'s StageLock - never a participant, entry, team or official result; without the lounge\'s own lock, as DropVoicesOfBeforeTheRound',
         ChangeOnlineLounge::class => 'a host\'s switch of the lounge (chat pace, Hands only, mute everyone, close): reads the event\'s rounds only to find the day, writes online_lounge / live_video_voice / the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         SendLoungeMessage::class => 'a line in the lounge chat: reads the participant and the round only to check they may write, writes one online_message under the lounge\'s LoungeLock (its scope_seq) - never a participant, entry, team or official result',
         ShowLoungeCamera::class => 'the lounge\'s "Camera" (venue-parts.md §4 "As built: F2"): reads the participant and the round only to check they may be in, writes one online_lounge_camera under the lounge\'s LoungeLock - never a participant, entry, team or official result',
@@ -948,6 +984,7 @@ final class SerializedByLockMessagesTest extends TestCase
         // Leagues (docs/features/leagues/README.md "Write model"): the league side only, under LeagueLock
         PlanLeaguePuzzles::class => 'a league\'s puzzle plan: reads the nights and their results, writes only league_planned_puzzle under the league\'s lock - never an entry, team or result (docs/features/leagues/puzzle-plan.md)',
         SetLeaguePlannedPuzzles::class => 'places of a league\'s puzzle plan picked by hand: reads the nights and their results, writes only league_planned_puzzle under the league\'s lock - never an entry, team or result',
+        CopyRoundPuzzlesToNights::class => 'one night\'s puzzles copied to other nights of its league, in several events at once: it takes every one of those events\' CompetitionParticipantsLock, the first in lockKey(), the rest in moreLockKeys() (testCopiesCrossingEachOtherTakeTheEventsInOneOrder), row-locks the rounds up front (SecretPuzzleHides) and changes each night only through SetCompetitionRoundPuzzles / EditCompetitionRound / ArrangeRoundPuzzles',
         AddLeaguePlanPuzzlesToNights::class => 'the puzzle plan adds its puzzles to a league\'s nights in several events at once: it takes every one of those events\' CompetitionParticipantsLock in moreLockKeys() besides the league\'s key, row-locks the rounds up front (SecretPuzzleHides) and changes each night only through SetCompetitionRoundPuzzles / EditCompetitionRound / ArrangeRoundPuzzles',
         SetLeagueDivisions::class => 'a league\'s divisions: reads the nights to see whose events they are, writes only the league\'s own tables under the league\'s lock - never an entry, team or result',
         SetLeagueWeeks::class => 'a league\'s weeks: reads rounds to check them (category, home, rights) and writes only league_week / league_week_round under the league\'s lock - never an entry, team or result',

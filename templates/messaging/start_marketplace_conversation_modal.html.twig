@@ -7,6 +7,7 @@
     </div>
 
     <div class="modal-body">
+        {{ include('messaging/_first_message_refused.html.twig', {in_window: true}) }}
         {# Seller info with avatar #}
         <div class="d-flex align-items-center mb-3">
             {{ include('messaging/_avatar.html.twig', recipient.isHidden ? {hidden: true, size: 40, class: 'me-2'} : {player_id: recipient.playerId, name: recipient.name, avatar: recipient.avatar, country: recipient.country, size: 40, class: 'me-2'}, with_context = false) }}
@@ -24,10 +25,7 @@
               data-turbo="true"
               data-turbo-frame="modal-frame">
             <div class="field">
-                {{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
-                <textarea name="message" id="message" class="form-control" aria-describedby="message_help" rows="3" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}">{{ prefill_message|default('') }}</textarea>
-                {{ include('form/_help.html.twig', {words: 'messaging.max_characters'|trans, id: 'message_help'}, with_context: false) }}
-                <div class="form-text d-none d-md-block">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
+                {{ include('messaging/_first_message_field.html.twig') }}
             </div>
             {{ include('form/_end.html.twig', {main: 'messaging.send_message'|trans, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
         </form>

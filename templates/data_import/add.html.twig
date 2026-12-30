@@ -116,7 +116,7 @@
             {% if add.equalRows > 0 %}
                 <p class="fs-sm text-muted mt-2 mb-0" data-testid="import-add-line-equal-rows">
                     {{ 'data_import.add_review.line.equal_rows'|trans({'%count%': add.equalRows, '%number%': add.equalRows|plain_number}) }}
-                    <a href="#equal-rows">{{ 'data_import.add_review.line.show'|trans }}</a>
+                    <a href="#equal-rows" data-turbo="false" data-controller="jump-link" data-action="jump-link#{{ is_web() ? 'glide' : 'jump' }}">{{ 'data_import.add_review.line.show'|trans }}</a>
                 </p>
                 {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.repeat'|trans, fold: true, summary: 'data_import.explain.repeat_summary'|trans, testid: 'import-explain-repeat'}, with_context = false) }}
             {% endif %}
@@ -381,7 +381,7 @@
                it stays in the list, and makes room for another one #}
             <form action="{{ path('data_import_done', {importId: import.importId}) }}" method="post" class="mb-0" data-testid="import-add-finish">
                 <input type="hidden" name="_token" value="{{ csrf }}">
-                <button type="submit" class="btn btn-primary btn-lg w-100 text-wrap" style="min-height: 52px;" data-testid="import-add-finish-button">
+                <button type="submit" class="btn btn-primary btn-lg w-100 lone-button text-wrap" style="min-height: 52px;" data-testid="import-add-finish-button">
                     <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{{ 'data_import.finish.button'|trans }}
                 </button>
                 <p class="fs-sm text-muted mb-0 mt-2">{{ (add.hasAdded ? (add.onlyKept ? 'data_import.explain.finish_kept' : 'data_import.explain.finish') : 'data_import.explain.finish_nothing')|trans }}</p>
@@ -392,7 +392,7 @@
         <form action="{{ path('data_import_add_start', {importId: import.importId}) }}" method="post" class="mb-3" data-testid="import-add-form">
             <input type="hidden" name="_token" value="{{ csrf }}">
             <input type="hidden" name="request_id" value="{{ request_id }}">
-            <button type="submit" class="btn btn-primary btn-lg w-100 text-wrap" style="min-height: 52px;" data-testid="import-add-button">
+            <button type="submit" class="btn btn-primary btn-lg w-100 lone-button text-wrap" style="min-height: 52px;" data-testid="import-add-button">
                 {{ own_icon('plus', 'line', 'bi me-2') }}
                 {%- if add.toAdd > 0 and add.later > 0 -%}
                     {# The daily guard: the button says what this tap adds #}

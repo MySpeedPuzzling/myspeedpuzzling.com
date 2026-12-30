@@ -1,6 +1,8 @@
 {% form_theme form 'form/fields.html.twig' %}
+{% import '_leave_question.html.twig' as leave_question %}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="modal-lg" data-modal-scrollable>
+    <div data-modal-size="modal-lg" data-modal-scrollable {{ leave_question.guard() }}>
+        {{ leave_question.window() }}
         <div class="modal-header">
             <h5 class="modal-title">{{ 'sell_swap_list.settings.title'|trans }}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>

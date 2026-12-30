@@ -90,6 +90,16 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertCount(0, $crawler->filter('meta[name="robots"][content^="noindex"]'), 'a week counts - the page is indexable');
     }
 
+    public function testTheTitleSaysOneNameOnceWhenTheLeagueAndItsHomeShareIt(): void
+    {
+        $browser = self::createClient();
+        $both = LeagueFixture::LEAGUE_PAIRS_NAME . ' - ' . LeagueFixture::SERIES_BROOKFIELD_NAME . ' – MySpeedPuzzling';
+        self::assertSame($both, $browser->request('GET', self::PAGE)->filter('title')->text());
+
+        self::getContainer()->get(Connection::class)->update('competition_series', ['name' => LeagueFixture::LEAGUE_PAIRS_NAME], ['id' => LeagueFixture::SERIES_BROOKFIELD]);
+        self::assertSame(LeagueFixture::LEAGUE_PAIRS_NAME . ' – MySpeedPuzzling', $browser->request('GET', self::PAGE)->filter('title')->text());
+    }
+
     public function testAnEnglishNameThatSaysPairsGetsNoPillInAnotherLanguage(): void
     {
         $crawler = self::createClient()->request('GET', '/de/ligen/' . LeagueFixture::LEAGUE_PAIRS_SLUG);
@@ -737,6 +747,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         $browser = self::createClient();
         $guest = $browser->request('GET', self::PAGE);
         self::assertCount(0, $guest->filter('[data-league-mine]'));
+        self::assertCount(0, $guest->filter('[data-league-you]'));
 
         $linked = $guest->filter('[data-league-row][data-league-players]')->first()->attr('data-league-players');
         self::assertIsString($linked);
@@ -750,6 +761,13 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertCount(0, $page->filter('turbo-frame#standing-table style'));
         self::assertCount(1, $page->filter('[data-testid="times-my-place"]'));
         self::assertGreaterThan(0, $page->filter(sprintf('[data-league-row][data-league-players~="%s"]', $playerId))->count());
+
+        // The colour alone says nothing to somebody who cannot see it: the row has the word, in the grid and on a phone
+        foreach (['[data-league-row]', '[data-league-phone-row]'] as $row) {
+            $own = $page->filter(sprintf('%s[data-league-players~="%s"]', $row, $playerId));
+            self::assertSame('You', $own->filter('[data-league-you]')->text());
+            self::assertCount($own->count(), $page->filter($row . ' [data-league-you]'), 'nobody else is "You"');
+        }
     }
 
     /**

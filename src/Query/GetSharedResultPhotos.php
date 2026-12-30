@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\GalleryResolvedBy;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
 use SpeedPuzzling\Web\Value\ResultPhotoPaths;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
@@ -100,15 +101,17 @@ readonly final class GetSharedResultPhotos
     }
 
     /**
+     * @param null|string $viewerId who looks, for the cards of the puzzles
+     *
      * @return list<SharedResultPhoto>
      */
-    public function ofPlayer(string $playerId, int $limit, int $offset = 0): array
+    public function ofPlayer(string $playerId, int $limit, int $offset = 0, null|string $viewerId = null): array
     {
         if (Uuid::isValid($playerId) === false) {
             return [];
         }
 
-        return $this->photos($this->playerListing(), self::playerParameters($playerId), $limit, $offset, select: self::HIDDEN_FROM_PROFILE)[0];
+        return $this->photos($this->playerListing(), self::playerParameters($playerId), $limit, $offset, select: self::HIDDEN_FROM_PROFILE, viewerId: $viewerId)[0];
     }
 
     /**
@@ -154,11 +157,13 @@ readonly final class GetSharedResultPhotos
     /**
      * A page of a gallery's photos and how many the viewer is shown in all - one statement (the gallery page, its pager).
      * The same list as ofGallery().
+     *
+     * @param null|string $viewerId who looks, for the cards of the puzzles - what is listed never depends on it
      */
-    public function pageOfGallery(GalleryView $gallery, GalleryResolvedBy $resolvedBy, int $limit, int $offset = 0): SharedResultPhotosStrip
+    public function pageOfGallery(GalleryView $gallery, GalleryResolvedBy $resolvedBy, int $limit, int $offset = 0, null|string $viewerId = null): SharedResultPhotosStrip
     {
         [$listed, $parameters, $order] = $this->galleryListing($gallery, $resolvedBy);
-        [$photos, $count] = $this->photos($listed, $parameters, $limit, $offset, $order);
+        [$photos, $count] = $this->photos($listed, $parameters, $limit, $offset, $order, viewerId: $viewerId);
 
         return new SharedResultPhotosStrip($photos, $count);
     }
@@ -382,6 +387,9 @@ SQL;
          *     puzzle_name: string,
          *     hidden_from_event?: bool,
          *     hidden_from_profile?: bool,
+         *     pieces_count?: int|string,
+         *     brand_name?: null|string,
+         *     card_lines?: null|string,
          * } $row
          */
 
@@ -401,6 +409,9 @@ SQL;
             solvedAtPrecision: DatePrecision::ofStored($row['solved_at_precision']),
             hiddenFromEvent: ($row['hidden_from_event'] ?? false) === true,
             hiddenFromProfile: ($row['hidden_from_profile'] ?? false) === true,
+            piecesCount: isset($row['pieces_count']) ? (int) $row['pieces_count'] : null,
+            brandName: $row['brand_name'] ?? null,
+            cardLines: PuzzleCardLines::ofListed($row['card_lines'] ?? null),
         );
     }
 
@@ -521,10 +532,16 @@ SQL;
      * A page of the list and how many photos the whole list has (0 when the page is empty: past the end of the list)
      *
      * @param array<string, string> $parameters
+     * @param null|string $viewerId whose times on the puzzles come along, in the same statement and only for the page's photos
      * @return array{list<SharedResultPhoto>, int}
      */
-    private function photos(string $listed, array $parameters, int $limit, int $offset, string $order = self::NEWEST_FIRST, string $select = ''): array
+    private function photos(string $listed, array $parameters, int $limit, int $offset, string $order = self::NEWEST_FIRST, string $select = '', null|string $viewerId = null): array
     {
+        if ($viewerId !== null) {
+            $select .= ",\n    " . PuzzleCardLines::sqlListed('puzzle.id', ':cardViewerId') . ' AS card_lines';
+            $parameters['cardViewerId'] = $viewerId;
+        }
+
         $query = $listed . <<<SQL
 SELECT
     photo.id AS time_id,
@@ -541,10 +558,13 @@ SELECT
     tracker.country AS player_country,
     puzzle.id AS puzzle_id,
     puzzle.name AS puzzle_name,
+    puzzle.pieces_count,
+    manufacturer.name AS brand_name,
     COUNT(*) OVER () AS total{$select}
 FROM photo
 JOIN player tracker ON tracker.id = photo.player_id
 JOIN puzzle ON puzzle.id = photo.puzzle_id
+LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
 ORDER BY {$order}
 LIMIT :limit OFFSET :offset
 SQL;

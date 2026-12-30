@@ -1,0 +1,4 @@
+{# In place of the form of a new offer: this player may not sell on the marketplace (Player::$marketplaceBanned) #}
+<div data-testid="selling-paused"{{ app.request.isMethod('POST') ? ' role="alert"' }}>
+    {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'sell_swap_list.selling_paused'|trans}, with_context = false) }}
+</div>

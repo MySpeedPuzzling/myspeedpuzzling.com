@@ -48,6 +48,7 @@ Disallow: /clenstvi
 Disallow: /koupit-clenstvi
 Disallow: /feedback
 Disallow: /puzzle/*/navrhnout-zmenu
+Disallow: /krabice/*/navrhnout-zmenu
 Disallow: /puzzle/*/navrhnout-nazev
 Disallow: /puzzle/*/cekajici-navrhy
 Disallow: /kolekce/*/pridat
@@ -74,6 +75,7 @@ Disallow: /en/membership
 Disallow: /en/buy-membership
 Disallow: /en/feedback
 Disallow: /en/puzzle/*/suggest-change
+Disallow: /en/box/*/suggest-change
 Disallow: /en/puzzle/*/pending-proposals
 Disallow: /en/collections/
 Disallow: /en/create-collection
@@ -94,6 +96,7 @@ Disallow: /es/membresia
 Disallow: /es/comprar-membresia
 Disallow: /es/comentarios
 Disallow: /es/puzzle/*/sugerir-cambio
+Disallow: /es/caja/*/sugerir-cambio
 Disallow: /es/puzzle/*/sugerir-nombre
 Disallow: /es/puzzle/*/propuestas-pendientes
 Disallow: /es/colecciones/
@@ -114,6 +117,7 @@ Disallow: /fr/adhesion
 Disallow: /fr/acheter-adhesion
 Disallow: /fr/commentaires
 Disallow: /fr/puzzle/*/suggerer-modification
+Disallow: /fr/boite/*/suggerer-modification
 Disallow: /fr/puzzle/*/suggerer-nom
 Disallow: /fr/puzzle/*/propositions-en-attente
 Disallow: /fr/puzzle-chronometre
@@ -136,6 +140,7 @@ Disallow: /de/mitgliedschaft
 Disallow: /de/mitgliedschaft-kaufen
 Disallow: /de/feedback
 Disallow: /de/puzzle/*/aenderung-vorschlagen
+Disallow: /de/schachtel/*/aenderung-vorschlagen
 Disallow: /de/puzzle/*/namen-vorschlagen
 Disallow: /de/puzzle/*/ausstehende-vorschlaege
 Disallow: /de/puzzle-stoppuhr
@@ -158,6 +163,7 @@ Disallow: /ja/メンバーシップ
 Disallow: /ja/メンバーシップ購入
 Disallow: /ja/フィードバック
 Disallow: /ja/puzzle/*/suggest-change
+Disallow: /ja/box/*/suggest-change
 Disallow: /ja/puzzle/*/pending-proposals
 Disallow: /ja/collections/
 Disallow: /ja/コレクションを作成
@@ -205,6 +211,15 @@ Disallow: /ja/プレイヤーカード/
 Disallow: /fr/carte-joueur/
 Disallow: /de/puzzler-karte/
 
+# The puzzle's card: the same kind of fragment, noindex page with the puzzle's
+# page as canonical.
+Disallow: /karta-puzzle/
+Disallow: /en/puzzle-card/
+Disallow: /es/tarjeta-puzzle/
+Disallow: /ja/パズルカード/
+Disallow: /fr/carte-puzzle/
+Disallow: /de/puzzle-karte/
+
 # MSP Rating card on the ladder: the same kind of fragment, noindex page with the
 # profile as canonical.
 Disallow: /msp-rating/karta/
@@ -213,6 +228,14 @@ Disallow: /es/msp-rating/tarjeta/
 Disallow: /ja/msp-rating/card/
 Disallow: /fr/msp-rating/carte/
 Disallow: /de/msp-rating/karte/
+
+# What is behind a player's skill tier: a fragment, elsewhere a redirect to their statistics.
+Disallow: /uroven-dovednosti/karta/
+Disallow: /en/skill-tier/card/
+Disallow: /es/nivel-de-habilidad/tarjeta/
+Disallow: /ja/skill-tier/card/
+Disallow: /fr/niveau-de-competence/carte/
+Disallow: /de/skill-stufe/karte/
 
 # Player statistics: every ?month=&year= period is its own noindex URL.
 Disallow: /statistiky-hrace

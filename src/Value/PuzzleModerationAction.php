@@ -37,10 +37,13 @@ enum PuzzleModerationAction: string
     case ArtistMerged = 'artist_merged';
     case ArtistDeleted = 'artist_deleted';
     // Boxes with several puzzles (docs/features/multi-box/README.md) - about a group, so no puzzle: `details.puzzleIds`
-    // names them all. No karma (KarmaDerivation lists its actions)
+    // names them all. Undoing one earns no karma, the others do (KarmaDerivation)
     case BoxConfirmed = 'box_confirmed';
     case BoxEdited = 'box_edited';
     case BoxSplit = 'box_split';
     case BoxDeleted = 'box_deleted';
     case BoxesSeparate = 'boxes_separate';
+    // A suggested change of a box (PuzzleBoxChangeRequest) turned down - an approved one is the BoxEdited it led to, with
+    // `details.changeRequestId`
+    case BoxChangeDeclined = 'box_change_declined';
 }

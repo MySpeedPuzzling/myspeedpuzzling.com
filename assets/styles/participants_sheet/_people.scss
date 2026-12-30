@@ -56,6 +56,20 @@ $people-panel-width: 24rem;
     margin-left: auto;
 }
 
+// The organiser's own registration questions (registration_answers.js): the question as its column's head, two lines at most
+.sheet-question-head {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+}
+
+// "Not answered yet" is quieter than what people wrote
+.sheet-answer-open {
+    color: $text-soft;
+}
+
 // A sortable header: the whole label is the button (aria-sort on its cell says the order)
 .sheet-sort {
     display: inline-flex;
@@ -71,13 +85,13 @@ $people-panel-width: 24rem;
 
     .bi {
         flex: none;
-        color: $gray-700;
+        color: $text;
         font-size: .8125em;
     }
 
     &:hover .bi,
     th[aria-sort] & .bi {
-        color: $gray-900;
+        color: $ink;
     }
 
     &:focus-visible {
@@ -89,17 +103,17 @@ $people-panel-width: 24rem;
 // A green action button that is readable: dark green on white, white on a darker green when pressed (E-3 - the theme's
 // light green with white text is not)
 .sheet-btn-success {
-    --#{$prefix}btn-color: #{shade-color($success, 60%)};
-    --#{$prefix}btn-border-color: #{shade-color($success, 35%)};
+    --#{$prefix}btn-color: #{word-shade($success, 60%)};
+    --#{$prefix}btn-border-color: #{word-shade($success, 35%)};
     --#{$prefix}btn-hover-color: #{$white};
     --#{$prefix}btn-hover-bg: #{shade-color($success, 45%)};
     --#{$prefix}btn-hover-border-color: #{shade-color($success, 45%)};
     --#{$prefix}btn-active-color: #{$white};
     --#{$prefix}btn-active-bg: #{shade-color($success, 55%)};
     --#{$prefix}btn-active-border-color: #{shade-color($success, 55%)};
-    --#{$prefix}btn-disabled-color: #{shade-color($success, 40%)};
-    --#{$prefix}btn-disabled-border-color: #{shade-color($success, 20%)};
-    --#{$prefix}btn-bg: #{$white};
+    --#{$prefix}btn-disabled-color: #{word-shade($success, 40%)};
+    --#{$prefix}btn-disabled-border-color: #{word-shade($success, 20%)};
+    --#{$prefix}btn-bg: #{$button};
 }
 
 .sheet-columns-item {
@@ -134,7 +148,7 @@ $people-panel-width: 24rem;
     align-items: center;
     gap: .25rem;
     margin: 0;
-    color: $gray-800;
+    color: $ink-old;
     font-size: $font-size-sm;
     font-variant-numeric: tabular-nums;
 }
@@ -154,7 +168,7 @@ $people-panel-width: 24rem;
     border: 1px solid rgba($success, .4);
     border-radius: $border-radius;
     background-color: rgba($success, .08);
-    color: shade-color($success, 50%);
+    color: word-shade($success, 50%);
     font-size: $font-size-sm;
 
     > span {
@@ -167,7 +181,7 @@ $people-panel-width: 24rem;
 }
 
 .sheet-first-in-line-mail {
-    color: shade-color($success, 60%);
+    color: word-shade($success, 60%);
 }
 
 .sheet-counters:focus {
@@ -203,7 +217,7 @@ $people-panel-width: 24rem;
         }
 
         tbody tr > :nth-child(2) {
-            background-color: $gray-100;
+            background-color: $fill-old;
             font-weight: $font-weight-medium;
         }
 
@@ -246,7 +260,7 @@ $people-panel-width: 24rem;
 
     .sheet-row-removed > td,
     .sheet-row-removed > th {
-        color: $gray-700;
+        color: $text;
     }
 }
 
@@ -257,13 +271,13 @@ $people-panel-width: 24rem;
     line-height: 1.5;
 
     &[data-row-action="menu"] {
-        color: $gray-800;
+        color: $ink-old;
     }
 }
 
 .sheet-badge-removed {
-    background-color: $gray-200;
-    color: $gray-800;
+    background-color: $fill;
+    color: $ink-old;
 }
 
 .sheet-badge-duplicate {
@@ -272,7 +286,7 @@ $people-panel-width: 24rem;
 }
 
 .sheet-marker-info {
-    color: $gray-700;
+    color: $text;
     font-weight: $font-weight-normal;
 
     .sheet-marker-text {
@@ -305,13 +319,13 @@ $people-panel-width: 24rem;
 .sheet-reg-reserved {
     border-color: rgba($sheet-focus, .35);
     background-color: rgba($sheet-focus, .08);
-    color: shade-color($sheet-focus, 35%);
+    color: word-shade($sheet-focus, 35%);
 }
 
 .sheet-reg-paid {
     border-color: rgba($success, .45);
     background-color: rgba($success, .12);
-    color: shade-color($success, 50%);
+    color: word-shade($success, 50%);
 }
 
 .sheet-reg-waitlisted {
@@ -335,7 +349,7 @@ $people-panel-width: 24rem;
     max-width: calc(100vw - 2rem);
     padding: .5rem .75rem;
     border-radius: $border-radius-lg;
-    background-color: $gray-900;
+    background-color: $toast;
     color: $white;
     font-size: $font-size-sm;
     box-shadow: 0 .5rem 1.5rem rgba($black, .3);
@@ -350,7 +364,7 @@ $people-panel-width: 24rem;
     }
 
     .sheet-bulk-hidden {
-        color: $gray-400;
+        color: $pale-old;
     }
 
     .btn:focus-visible {
@@ -386,7 +400,7 @@ $people-panel-width: 24rem;
     max-width: min(320px, calc(100vw - 1rem));
     padding: .4rem 0;
     border-radius: $action-list-radius;
-    background-color: $white;
+    background-color: $raised;
     box-shadow: $shadow-action-list;
 
     .dropdown-item {
@@ -398,7 +412,7 @@ $people-panel-width: 24rem;
         padding: .375rem .9rem;
         border: 0;
         background-color: transparent;
-        color: $gray-900;
+        color: $ink;
         font-size: .9375rem;
         line-height: 1.25;
         text-align: left;
@@ -411,7 +425,7 @@ $people-panel-width: 24rem;
 
         &:hover,
         &:focus {
-            background-color: $gray-200;
+            background-color: $fill;
         }
 
         &:focus-visible {
@@ -420,7 +434,7 @@ $people-panel-width: 24rem;
 
         // Its reason stays readable
         &.disabled {
-            color: $gray-500;
+            color: $pale;
 
             .action-list-icon {
                 color: inherit;
@@ -448,7 +462,7 @@ $people-panel-width: 24rem;
 
     .dropdown-divider {
         margin: .3rem .9rem;
-        border-top: 1px solid $gray-300;
+        border-top: 1px solid $line;
         opacity: 1;
     }
 }
@@ -464,7 +478,7 @@ dialog.sheet-cell-menu {
     margin: 0;
     overflow: hidden auto;
     border: 0;
-    color: $gray-900;
+    color: $ink;
 
     &::backdrop {
         background: transparent;
@@ -500,7 +514,7 @@ dialog.sheet-cell-menu {
         animation: action-list-up .25s cubic-bezier(.2, .8, .3, 1);
 
         &::backdrop {
-            background: rgba($gray-900, $window-dim);
+            background: rgba($dim, $window-dim);
         }
 
         .dropdown-item {
@@ -552,8 +566,8 @@ dialog.sheet-cell-menu {
     overflow-y: auto;
     border: 0;
     border-left: 1px solid $sheet-line;
-    background-color: $white;
-    color: $gray-900;
+    background-color: $raised;
+    color: $ink;
     box-shadow: -.5rem 0 1.5rem rgba($black, .08);
     overscroll-behavior: contain;
 
@@ -596,7 +610,7 @@ dialog.sheet-cell-menu {
     gap: .5rem;
     padding: .5rem .75rem;
     border-bottom: 1px solid $sheet-line;
-    background-color: $white;
+    background-color: $raised;
 
     .btn-close {
         flex: none;
@@ -695,7 +709,7 @@ dialog.sheet-cell-menu {
 
 .sheet-person-position {
     flex: none;
-    color: $gray-700;
+    color: $text;
     font-size: $font-size-sm;
     font-variant-numeric: tabular-nums;
 }
@@ -734,6 +748,23 @@ dialog.sheet-cell-menu {
 
 .sheet-person-field {
     margin-bottom: .875rem;
+}
+
+.sheet-person-answers {
+    margin-bottom: .875rem;
+    font-size: $font-size-sm;
+
+    dt {
+        font-weight: $font-weight-normal;
+        color: $text;
+    }
+
+    dd {
+        margin-bottom: .5rem;
+        color: $headings-color;
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+    }
 }
 
 .sheet-person-error {
@@ -775,7 +806,7 @@ dialog.sheet-cell-menu {
 
 .sheet-person-mark-saving,
 .sheet-person-mark-waiting {
-    color: $gray-700;
+    color: $text;
 }
 
 .sheet-person-mark-conflict,
@@ -862,7 +893,7 @@ dialog.sheet-cell-menu {
 
 .sheet-person-round {
     padding: .5rem 0;
-    border-top: 1px solid $gray-200;
+    border-top: 1px solid $line-pale;
 
     .form-check {
         display: flex;
@@ -961,6 +992,11 @@ dialog.sheet-cell-menu {
     display: none;
 }
 
+// On a line of its own: its words are longer than half a phone
+.sheet-plist-answer {
+    grid-column: 1 / -1;
+}
+
 // ---------------------------------------------------------------- previews and dialogs of the People tab
 
 // "And put them into ▾ Group A" in the names preview (BR3)
@@ -1030,7 +1066,7 @@ dialog.sheet-cell-menu {
 
 .sheet-plist-empty {
     padding: 1rem .25rem;
-    color: $gray-700;
+    color: $text;
 }
 
 .sheet-pcard {
@@ -1041,7 +1077,7 @@ dialog.sheet-cell-menu {
     padding: .625rem 2rem .625rem .25rem;
     border: 0;
     background: transparent;
-    color: $gray-900;
+    color: $ink;
     text-align: left;
 
     &:focus-visible {
@@ -1050,7 +1086,7 @@ dialog.sheet-cell-menu {
     }
 
     &.is-removed {
-        color: $gray-700;
+        color: $text;
     }
 }
 
@@ -1066,7 +1102,24 @@ dialog.sheet-cell-menu {
 
 .sheet-pcard-summary {
     display: block;
-    color: $gray-700;
+    color: $text;
+    font-size: $font-size-sm;
+    overflow-wrap: anywhere;
+}
+
+// The filter above says the question already: one quiet line of it is enough
+.sheet-pcard-question {
+    display: block;
+    overflow: hidden;
+    color: $text-soft;
+    font-size: $font-size-sm;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sheet-pcard-answer {
+    display: block;
+    color: $headings-color;
     font-size: $font-size-sm;
     overflow-wrap: anywhere;
 }
@@ -1093,7 +1146,7 @@ dialog.sheet-cell-menu {
     position: absolute;
     top: 50%;
     right: .5rem;
-    color: $gray-500;
+    color: $pale;
     transform: translateY(-50%);
 }
 
@@ -1215,7 +1268,7 @@ button.sheet-request-chip {
 // sheet's "Show claim QR" and the check-in desk's "Show QR", held up to the person's phone: the code stays large, on white
 .claim-link-dialog__qr {
     width: min(16rem, 100%);
-    background-color: $white;
+    background-color: $stays-white;
 
     svg {
         display: block;

@@ -1,7 +1,7 @@
 {#
     A personal time estimate on a list row (option C, docs/features/insights/estimates.md): one line under the name -
-    the likely range in its white box ("53–58 min") or the player's own best, the puzzle's tier chip - that never wraps; when
-    space runs out the chip's label goes first, the range never does. A tap opens the sheet (#estimate-sheet in
+    the likely range in its white box ("53–58 min") or the player's own best, the puzzle's tier chip; where both do
+    not fit the chip goes to a second line, neither is ever cut or left out. A tap opens the sheet (#estimate-sheet in
     base.html.twig) with both ranges and what they rest on. Renders nothing without an estimate for the puzzle - a locked or opted-out viewer keeps
     the row as it was (ResolvePersonalEstimates).
     Inputs: estimates (null|PersonalEstimates), puzzle_id, name (the puzzle's name, for the sheet), class (optional),

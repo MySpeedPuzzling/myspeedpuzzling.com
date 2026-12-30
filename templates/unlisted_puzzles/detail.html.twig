@@ -20,10 +20,9 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-{{ include('_page_crumbs.html.twig', {levels: [
-    {name: 'data_import.home.title'|trans, url: path('data_imports')},
+{{ include('_page_crumbs.html.twig', {levels: (puzzle.hasImports ? [{name: 'data_import.home.title'|trans, url: path('data_imports')}] : [])|merge([
     {name: 'unlisted_puzzles.title'|trans, url: path('unlisted_puzzles')},
-]}) }}
+])}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="unlisted-puzzle-page" data-unlisted-left="{{ puzzle.unlistedLeft }}" data-working="{{ working is not null ? working.state : '' }}">
     <h1 class="page-title mb-1" data-testid="unlisted-puzzle-name">{{ puzzle.name }}</h1>
@@ -35,7 +34,11 @@
         {%- if puzzle.brandCodes is not empty %}{% set facts = facts|merge(['unlisted_puzzles.detail.brand_codes'|trans({'%codes%': puzzle.brandCodes|join(', ')})]) %}{% endif -%}
         {%- for fact in facts %} <span>{% if not loop.first %}<span class="facts-dot">·</span> {% endif %}{{ fact }}</span>{% endfor -%}
     </p>
-    {{ include('_status_line.html.twig', {icon: 'hidden', text: 'unlisted_puzzles.only_you'|trans, testid: 'unlisted-only-you'}, with_context = false) }}
+    {{ include('_status_line.html.twig', {icon: 'hidden', text: 'unlisted_puzzles.only_you_one'|trans, testid: 'unlisted-only-you'}, with_context = false) }}
+    {% if picture is not null %}
+        {# The reader's own private picture of it (UnlistedPuzzlePictures) #}
+        <p class="mb-3"><img src="{{ picture }}" alt="{{ puzzle.name }}" class="rounded d-block" style="max-width: 100%; max-height: 320px;" decoding="async" data-testid="unlisted-puzzle-picture"></p>
+    {% endif %}
 
     {# --- A pairing or an Undo at work --- #}
     {% if working is not null %}
@@ -69,7 +72,7 @@
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <input type="hidden" name="request_id" value="{{ request_id }}">
                         <input type="hidden" name="puzzle_id" value="{{ paired.puzzleId }}">
-                        <button type="submit" class="btn btn-outline-primary w-100 text-wrap" style="min-height: 44px;" data-testid="unlisted-pair-rest">
+                        <button type="submit" class="btn btn-outline-primary w-100 lone-button text-wrap" style="min-height: 44px;" data-testid="unlisted-pair-rest">
                             <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.paired.try_again'|trans }}
                         </button>
                     </form>
@@ -110,7 +113,7 @@
                           data-turbo-confirm="{{ added ? 'unlisted_puzzles.pairing.undo_confirm'|trans({'%added%': added}) : 'unlisted_puzzles.pairing.undo_confirm_nothing'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'unlisted_puzzles.pairing.undo_yes'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <p class="text-muted mb-2">{{ 'unlisted_puzzles.pairing.undo_hint'|trans }}</p>
-                        <button type="submit" class="btn btn-delete w-100 text-wrap" style="min-height: 44px;" data-testid="unlisted-pairing-undo">
+                        <button type="submit" class="btn btn-delete w-100 lone-button text-wrap" style="min-height: 44px;" data-testid="unlisted-pairing-undo">
                             <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.undo'|trans }}
                         </button>
                     </form>
@@ -123,7 +126,7 @@
     <div class="card card-body mb-3" data-testid="unlisted-results">
         <h2 class="part-title mb-2">{{ 'unlisted_puzzles.detail.results'|trans }}</h2>
         {% if puzzle.results is empty %}
-            <p class="fs-sm text-muted mb-0">{{ 'unlisted_puzzles.detail.no_results'|trans }}</p>
+            <p class="fs-sm text-muted mb-0">{{ (puzzle.marks is empty ? 'unlisted_puzzles.detail.nothing_yet' : 'unlisted_puzzles.detail.no_results')|trans }}</p>
         {% else %}
             <ul class="list-unstyled mb-0">
                 {% for result in puzzle.results %}
@@ -158,7 +161,7 @@
             <ul class="list-unstyled mb-0">
                 {% for mark in puzzle.marks %}
                     <li class="py-1" data-testid="unlisted-mark" data-kind="{{ mark.kind }}" data-unlisted="{{ mark.unlisted ? 'true' : 'false' }}">
-                        {% if mark.kind == 'owned' %}{{ own_icon('box', 'line', 'bi me-2') }}{% else %}{{ own_icon('wish', 'line', 'bi me-2') }}{% endif %}{{ ('unlisted_puzzles.mark.' ~ mark.kind)|trans }}
+                        {% if mark.kind != 'wish_list' %}{{ own_icon('box', 'line', 'bi me-2') }}{% else %}{{ own_icon('wish', 'line', 'bi me-2') }}{% endif %}{{ ('unlisted_puzzles.mark.' ~ mark.kind)|trans }}
                         {% if mark.collectionLabel is not null %}<span class="fs-sm text-muted text-break">· {{ mark.collectionLabel }}</span>{% endif %}
                         {% if mark.comment is not null %}<span class="d-block fs-sm text-break ps-4">{{ mark.comment }}</span>{% endif %}
                         {% if not mark.unlisted %}<span class="d-block fs-sm text-success ps-4"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>{{ ('unlisted_puzzles.detail.real_' ~ mark.kind)|trans }}</span>{% endif %}
@@ -173,6 +176,8 @@
         {% if puzzle.fileName is not null and puzzle.importId is not null %}
             {{ 'unlisted_puzzles.detail.from_file'|trans }} <a href="{{ path('data_import_detail', {importId: puzzle.importId}) }}" class="text-break d-inline-block py-1">{{ puzzle.fileName != '' ? puzzle.fileName : 'data_import.google.unnamed'|trans }}</a>
             · {{ puzzle.createdAt|format_date('long') }}
+        {% elseif puzzle.addedByHand %}
+            {{ 'unlisted_puzzles.detail.added_by_you'|trans({'%date%': puzzle.createdAt|format_date('long')}) }}
         {% else %}
             {{ 'unlisted_puzzles.detail.from_import'|trans({'%date%': puzzle.createdAt|format_date('long')}) }}
         {% endif %}
@@ -187,10 +192,10 @@
             {% if suggested is not null %}
                 <div class="grey-tile p-2 mb-3" data-testid="unlisted-suggestion">
                     <p class="fw-medium mb-2">{{ own_icon('puzzle', 'line', 'bi text-primary me-1') }}{{ 'unlisted_puzzles.suggested.title'|trans }}</p>
-                    {{ include('unlisted_puzzles/_it_is_this_one.html.twig', {url: pair_url, csrf: csrf, request_id: request_id, catalogue: suggested, file_pieces: puzzle.piecesCount, testid: 'unlisted-suggestion-yes', class: 'mb-2'}, with_context = false) }}
-                    <form action="{{ path('unlisted_puzzle_refuse_suggestion', {unlistedPuzzleId: puzzle.id}) }}" method="post">
+                    {{ include('unlisted_puzzles/_it_is_this_one.html.twig', {url: pair_url, csrf: csrf, request_id: request_id, catalogue: suggested, file_pieces: puzzle.piecesCount, testid: 'unlisted-suggestion-yes', other: {form: 'unlisted-suggestion-refuse', words: 'unlisted_puzzles.suggested.not_this_one'|trans, testid: 'unlisted-suggestion-no'}}, with_context = false) }}
+                    {# Its button stands beside "It is this one" #}
+                    <form action="{{ path('unlisted_puzzle_refuse_suggestion', {unlistedPuzzleId: puzzle.id}) }}" method="post" id="unlisted-suggestion-refuse">
                         <input type="hidden" name="_token" value="{{ csrf }}">
-                        <button type="submit" class="btn btn-outline-secondary w-100 text-wrap" style="min-height: 44px;" data-testid="unlisted-suggestion-no">{{ 'unlisted_puzzles.suggested.not_this_one'|trans }}</button>
                     </form>
                 </div>
             {% endif %}
@@ -236,7 +241,7 @@
         <div class="card card-body mb-3" data-testid="unlisted-add-to-catalogue">
             <h2 class="part-title mb-1">{{ 'unlisted_puzzles.catalogue.card_title'|trans }}</h2>
             <p class="fs-sm text-muted mb-3">{{ 'unlisted_puzzles.catalogue.card_hint'|trans }}</p>
-            <a href="{{ path('unlisted_puzzle_add_to_catalogue', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-outline-primary w-100 text-wrap d-inline-flex align-items-center justify-content-center" style="min-height: 44px;" rel="nofollow" data-testid="unlisted-add-to-catalogue-link">
+            <a href="{{ path('unlisted_puzzle_add_to_catalogue', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-outline-primary w-100 lone-button text-wrap d-inline-flex align-items-center justify-content-center" style="min-height: 44px;" rel="nofollow" data-testid="unlisted-add-to-catalogue-link">
                 {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'unlisted_puzzles.catalogue.button'|trans }}
             </a>
         </div>

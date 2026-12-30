@@ -41,6 +41,12 @@ readonly final class EventRegistration
         public bool $withoutAccount = false,
         /** @var list<OwnGuestRegistration> registered without the viewer's account, by its verified address */
         public array $ownGuestRegistrations = [],
+        // The organiser's own questions with what the viewer answered - null: the event has none, or the viewer is not registered
+        public null|PersonsRegistrationQuestions $ownQuestions = null,
+        // The last day for changes of those answers is not over
+        public bool $answersCanChange = false,
+        // The event's card leads to "Your registration" (RegistrationPageIsLinked)
+        public bool $isPageLinked = false,
     ) {
     }
 
@@ -56,6 +62,27 @@ readonly final class EventRegistration
     }
 
     /**
+     * The answers have something to say: they can be changed, or there are some. Not when the last day is over and nothing is
+     * there - sixty days after the event they are deleted, and "Not answered" would be wrong.
+     */
+    public static function hasOwnAnswersToShow(null|PersonsRegistrationQuestions $questions, bool $canChange): bool
+    {
+        return $questions !== null && ($canChange ? $questions->theirs() !== [] : $questions->saidSomething());
+    }
+
+    /** The card leads to "Your registration" - once they have something there */
+    public function hasPageOfItsOwn(): bool
+    {
+        return $this->isPageLinked && $this->isRegistered() && $this->isFirstTime() === false;
+    }
+
+    /** What the organisers still wait for, while it can be answered */
+    public function openAnswers(): int
+    {
+        return $this->answersCanChange ? count($this->ownQuestions?->open() ?? []) : 0;
+    }
+
+    /**
      * "Not on the list?" - the card of somebody with nothing at the event yet: the name of the organiser's list the viewer
      * is connected to is not them
      */
@@ -65,6 +92,7 @@ readonly final class EventRegistration
             'playerStatus' => null,
             'playerWaitlistPosition' => null,
             'choice' => $this->choice !== null ? new RoundChoice($this->choice->rounds, letGoOf: $this->choice->ownChoices()) : null,
+            'ownQuestions' => $this->ownQuestions?->ofSomebodyNew(),
         ]);
     }
 
@@ -82,6 +110,12 @@ readonly final class EventRegistration
     public function isRegistered(): bool
     {
         return $this->playerStatus !== null;
+    }
+
+    /** Nothing of theirs at the event yet, where people choose their rounds no round: only then RegistrationQuestions are asked */
+    public function isFirstTime(): bool
+    {
+        return $this->isRegistered() === false || $this->choice?->mine === [];
     }
 
     public function isWaitlisted(): bool

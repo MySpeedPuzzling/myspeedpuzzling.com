@@ -7,6 +7,9 @@ namespace SpeedPuzzling\Web\FormData;
 use SpeedPuzzling\Web\Results\PuzzleChangeRequestOverview;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
 use SpeedPuzzling\Web\Value\ArtistChoices;
+use SpeedPuzzling\Web\Value\BoxPictureChange;
+use SpeedPuzzling\Web\Value\BoxPictureChoice;
+use SpeedPuzzling\Web\Value\PictureAnswer;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -39,10 +42,19 @@ final class PuzzleRecordFormData
     #[Positive]
     public null|int $piecesCount = null;
 
-    // Keep or Proposed - an uploaded photo is used instead of either (the name FormPhotoStash knows)
-    public PuzzleImageChoice $image = PuzzleImageChoice::Keep;
+    // What a change request's picture becomes - an uploaded photo is the main picture instead (the name FormPhotoStash knows)
+    public PictureAnswer $image = PictureAnswer::Keep;
 
     public null|UploadedFile $puzzlePhoto = null;
+
+    // The picture of the box beside the main one (docs/features/puzzle-pictures.md): Keep or Remove - an uploaded photo is
+    // used instead of either
+    public BoxPictureChoice $boxPicture = BoxPictureChoice::Keep;
+
+    public null|UploadedFile $boxPhoto = null;
+
+    // The box picture the page showed, '' for none (BoxPictureChange::$shown) - a hidden field, of both forms
+    public null|string $boxPictureShown = null;
 
     // Why - kept in the puzzle's history
     #[Length(max: 2000)]
@@ -80,7 +92,8 @@ final class PuzzleRecordFormData
 
     /**
      * What the player proposed where they proposed something, the puzzle as it is now everywhere else - the other
-     * names are the puzzle's now with the proposal applied as a diff (PuzzleChangeRequestOverview::reviewAlternativeNames()).
+     * names, the EANs and the brand codes are the puzzle's now with the proposal applied as a diff (reviewAlternativeNames(),
+     * reviewEans() and reviewBrandCodes() of PuzzleChangeRequestOverview).
      */
     public static function fromChangeRequest(PuzzleChangeRequestOverview $request): self
     {
@@ -96,11 +109,11 @@ final class PuzzleRecordFormData
         $data->manufacturerId = $request->hasManufacturerChange() ? $request->proposedManufacturerId : $request->puzzleManufacturerId;
         $data->piecesCount = $request->hasPiecesCountChange() ? $request->proposedPiecesCount : $request->puzzlePiecesCount;
         $data->loadCodes(
-            $request->hasEanChange() ? $request->proposedEan : $request->puzzleEan,
-            $request->hasIdentificationNumberChange() ? $request->proposedIdentificationNumber : $request->puzzleIdentificationNumber,
+            $request->hasEanChange() ? $request->reviewEans()->toStored() : $request->puzzleEan,
+            $request->hasIdentificationNumberChange() ? $request->reviewBrandCodes()->toStored() : $request->puzzleIdentificationNumber,
             currentEan: $request->puzzleEan,
         );
-        $data->image = $request->hasImageChange() ? PuzzleImageChoice::Proposed : PuzzleImageChoice::Keep;
+        $data->image = $request->hasImageChange() ? $request->suggestedPictureAnswer() ?? PictureAnswer::Keep : PictureAnswer::Keep;
         $data->eanAbsent = $request->hasEanAbsentChange() || $request->puzzleEanAbsent;
         // The proposed artists (one deleted since by its name, approving creates it again), else the puzzle's now
         $data->artists = $request->reviewArtists();
@@ -123,12 +136,25 @@ final class PuzzleRecordFormData
             piecesCount: $this->piecesCount,
             eans: $this->eanList(),
             brandCodes: $this->brandCodeList(),
-            image: $this->puzzlePhoto !== null ? PuzzleImageChoice::Upload : $this->image,
+            image: $this->puzzlePhoto !== null ? PuzzleImageChoice::Upload : $this->image->image(),
             uploadedImage: $this->puzzlePhoto,
             recordVersion: $this->recordVersion,
             eanAbsent: $this->eanAbsent,
             artists: $this->artists !== null ? ArtistChoices::fromSubmitted($this->artists) : null,
+            boxPicture: $this->boxPictureChange(),
         );
+    }
+
+    private function boxPictureChange(): null|BoxPictureChange
+    {
+        $shown = $this->boxPictureShown ?? '';
+
+        return match (true) {
+            $this->boxPhoto !== null => BoxPictureChange::upload($this->boxPhoto, $shown),
+            $this->boxPicture === BoxPictureChoice::Remove => BoxPictureChange::remove($shown),
+            // The answer to a change request's picture - a photo of the moderator's own takes the place of all of them
+            default => $this->puzzlePhoto === null ? $this->image->boxPicture($shown) : null,
+        };
     }
 
     public function validate(ExecutionContextInterface $context): void

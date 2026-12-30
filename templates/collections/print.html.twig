@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+{#
+    The owner's collection on paper (PrintCollectionController, docs/design-system/long-lists.md "Printing"). Standalone like the
+    shelf labels: no site chrome, two rows beside each other, some 50 puzzles on an A4 or Letter page. Black on white.
+
+    Also for the solved puzzles (PrintSolvedPuzzlesController): their rows have no copies and no comment.
+
+    Variables: title, items (in the order to print), total (puzzles of the list), back_url
+#}
+<html lang="{{ app.request.locale }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="turbo-cache-control" content="no-cache">
+    <title>{{ title }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { max-width: 1000px; margin: 0 auto; padding: 16px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #111; background: #fff; }
+        .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 12px; }
+        .controls a { min-height: 44px; display: inline-flex; align-items: center; color: #333; }
+        .print { min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: #fe696a; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .print:active { background: #fe4042; }
+        @media (hover: hover) { .print:hover { background: #fe4042; } }
+        .print:focus-visible { outline: 3px solid #4a90d9; outline-offset: 2px; }
+        .print[aria-busy] { opacity: .6; cursor: progress; }
+        h1 { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
+        .count { margin: 2px 0 12px; color: #555; }
+        ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); column-gap: 24px; list-style: none; }
+        li { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid #ccc; break-inside: avoid; }
+        li img { flex: none; width: 32px; height: 32px; object-fit: cover; border-radius: 3px; }
+        li div { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+        li b, li span, li em { display: block; }
+        li span, li em { color: #444; font-size: 13px; }
+        .empty { color: #555; }
+
+        @page { margin: 12mm; }
+        @media print {
+            body { max-width: none; padding: 0; }
+            .controls { display: none; }
+            h1 { font-size: 13pt; }
+            .count { font-size: 8.5pt; margin-bottom: 3mm; }
+            /* Columns, not a grid: every browser breaks them between two sheets */
+            ul { display: block; columns: 2; column-gap: 6mm; }
+            li { gap: 2mm; padding: .8mm 0; font-size: 8.5pt; }
+            li img { width: 8mm; height: 8mm; border-radius: .8mm; }
+            li span, li em { font-size: 7.5pt; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <a href="{{ back_url }}">&larr; {{ title }}</a>
+        {% if items is not empty %}
+            <button type="button" class="print" id="print-list" data-testid="collection-print">{{ 'collection_tools.labels.print'|trans }}</button>
+        {% endif %}
+    </div>
+
+    <h1>{{ title }}</h1>
+    <p class="count" data-testid="collection-print-count">
+        {%- if items|length < total -%}
+            {{ 'multiscan.box.some'|trans({'%ticked%': items|length, '%count%': total}) }}
+        {%- else -%}
+            {{ 'collections.items_count'|trans({'%count%': total}) }}
+        {%- endif -%}
+    </p>
+
+    {% if items is empty %}
+        <p class="empty">{{ 'collections.print_list.empty'|trans }}</p>
+    {% else %}
+        <ul>
+            {% for item in items %}
+                <li data-puzzle-id="{{ item.puzzleId }}">
+                    <img src="{{ item.image|puzzle_image('puzzle_small') }}" alt="" width="32" height="32" decoding="async">
+                    <div>
+                        <b>{{ item.puzzleName }}</b>
+                        <span>{{ item.manufacturerName ? item.manufacturerName ~ ' · ' }}{{ 'collection_tools.labels.pieces'|trans({'%count%': item.piecesCount}) }}{{ item.copies|default(1) > 1 ? ' · ' ~ 'your_copy.copies_count'|trans({'%count%': item.copies}) }}</span>
+                        {% if item.comment|default %}<em>{{ item.comment }}</em>{% endif %}
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <script>
+        // A picture that has not come yet would be a hole on the paper; one that does not come at all does not hold it up
+        document.getElementById('print-list')?.addEventListener('click', async ({ currentTarget }) => {
+            if (currentTarget.hasAttribute('aria-busy')) return;
+
+            currentTarget.setAttribute('aria-busy', 'true');
+            await Promise.race([
+                Promise.all([...document.images].filter((image) => !image.complete).map((image) => new Promise((done) => { image.onload = image.onerror = done; }))),
+                new Promise((done) => { setTimeout(done, 15000); }),
+            ]);
+            currentTarget.removeAttribute('aria-busy');
+            window.print();
+        });
+    </script>
+</body>
+</html>

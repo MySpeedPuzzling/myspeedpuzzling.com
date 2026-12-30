@@ -52,8 +52,8 @@
     padding: 0 .75rem 0 .65rem;
     border: 1px solid $edge;
     border-radius: 50rem;
-    background: $white;
-    color: $gray-900;
+    background: $button;
+    color: $ink;
     font-size: .875rem;
     font-weight: $font-weight-medium;
     line-height: 1.2;
@@ -63,7 +63,7 @@
 
     // Where the filters are the page's address a pill is a link
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 
     // 44 px to the finger
@@ -100,7 +100,7 @@
     }
 
     &:hover {
-        border-color: $gray-500;
+        border-color: $pale;
     }
 
     // The sheet gives the focus back here: no ring after a tap (filter_sheet_controller.js)
@@ -126,7 +126,7 @@
     }
 
     &[aria-expanded="true"] {
-        border-color: $gray-900;
+        border-color: $ink;
     }
 }
 
@@ -238,7 +238,7 @@
     padding: 0 .35rem;
     border: 0;
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-size: .875rem;
     font-weight: $font-weight-medium;
     text-decoration: none;
@@ -254,7 +254,7 @@
     }
 
     &:disabled {
-        color: $gray-500;
+        color: $pale;
     }
 }
 
@@ -374,12 +374,31 @@
     --#{$prefix}gutter-x: 2rem;
 }
 
+// A few pills only: on a computer the count and the order stand at the end of the search's line, the pills under both
+.filter-place--short {
+    @include media-breakpoint-up(lg) {
+        flex-flow: row wrap;
+        align-items: center;
+
+        > .filter-row {
+            display: contents;
+
+            > .filter-bar {
+                flex: 1 0 100%;
+                order: 1;
+            }
+        }
+    }
+}
+
 // The count, "Clear all" on a phone, and at the end the order
 .filter-row-end {
     display: flex;
     flex: none;
+    // No room for the order's name beside the count and "Clear all": the order has a line of its own, its name is never cut
+    flex-wrap: wrap;
     align-items: center;
-    gap: .35rem;
+    gap: 0 .35rem;
     min-width: 0;
     min-height: 36px;
 
@@ -410,7 +429,8 @@
     flex-wrap: wrap;
     align-items: flex-start;
     gap: .35rem .75rem;
-    min-width: 0;
+    // With less than a count needs, the order goes to its own line
+    min-width: min(7rem, 100%);
 
     > .filter-count,
     > .filter-clear {
@@ -423,6 +443,7 @@
 
     @include media-breakpoint-up(lg) {
         flex: 0 1 auto;
+        min-width: 0;
 
         // A long name of a team goes on inside its pill and leaves the filters their room
         > .filter-pills {
@@ -474,7 +495,7 @@
     padding: 0 0 0 .5rem;
     border: 0;
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-size: .875rem;
     font-weight: $font-weight-medium;
 
@@ -503,27 +524,8 @@
 
 .filter-sort-words {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-// The narrowest phones: no room for the order's name beside the count and "Clear all", so the icon stands alone (a screen reader
-// says the name)
-@media (max-width: 359.98px) {
-    .filter-row-end > .dropdown {
-        min-width: 44px;
-    }
-
-    .filter-sort-button {
-        justify-content: flex-end;
-        width: 100%;
-        padding: 0;
-    }
-
-    .filter-sort-words {
-        @include visually-hidden;
-    }
+    overflow-wrap: anywhere;
+    text-align: right;
 }
 
 // ---- The period of a page's numbers: a select before the pills, its own days under the row ----
@@ -536,7 +538,7 @@
     border-color: $edge;
     border-radius: 999px;
     background-position: right .625rem center;
-    color: $gray-900;
+    color: $ink;
     font-size: .875rem;
     font-weight: $font-weight-medium;
 }
@@ -610,6 +612,9 @@
     // Above the on-screen keyboard while a picker is typed into (filter_sheet_controller.js fitAboveKeyboard())
     bottom: var(--filter-sheet-keyboard, 0px);
     left: 0;
+    // On a tablet and a phone on its side in the middle, not from edge to edge
+    max-width: 640px;
+    margin-inline: auto;
     z-index: $zindex-offcanvas;
     display: flex;
     max-height: calc(100vh - 36px);
@@ -709,7 +714,7 @@
             height: 1.25rem;
             margin: -.25rem -1rem 0;
             border-radius: 0 0 $window-radius $window-radius; // the panel's own corners
-            background: linear-gradient(rgba($white, 0), $white);
+            background: linear-gradient(rgba($raised, 0), $raised);
             pointer-events: none;
         }
     }
@@ -726,7 +731,7 @@
 
 .filter-sheet {
     flex-direction: column;
-    background: $white;
+    background: $raised;
     outline: 0;
 
     &.offcanvas {
@@ -744,6 +749,12 @@
             @include filter-sheet-as-a-panel;
         }
     }
+}
+
+// The filters lie higher than any window, so the strip has to as well, or Safari does not see it and takes the page's colour.
+// The apps say it another way (native_window_strips.js)
+html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:not(.hiding)))) > .bottom-edge {
+    z-index: $zindex-offcanvas + 1;
 }
 
 .filter-sheet-head {
@@ -771,7 +782,7 @@
     width: 36px;
     height: 5px;
     border-radius: 1rem;
-    background: $gray-300;
+    background: $track;
 }
 
 .filter-sheet-form {
@@ -801,7 +812,7 @@
     flex: none;
     gap: .75rem;
     padding: .75rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid $gray-300;
+    border-top: 1px solid $line;
 
     .filter-clear {
         min-height: 44px;
@@ -876,7 +887,7 @@
 }
 
 .filter-part--line {
-    border-bottom: 1px solid $gray-300;
+    border-bottom: 1px solid $line;
 
     &:last-child,
     &.is-only {
@@ -898,7 +909,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-size: .9375rem;
     text-align: left;
 
@@ -1003,7 +1014,7 @@
         padding: 0 .8rem;
         border: 1px solid $edge;
         border-radius: 50rem;
-        color: $gray-900;
+        color: $ink;
         font-size: .875rem;
         font-weight: $font-weight-medium;
         line-height: 1.2;
@@ -1020,11 +1031,7 @@
         @include filter-pill-on-alone;
     }
 
-    // The circle is not seen, its pill shows where the keys are
-    .form-check-input:focus-visible {
-        outline: 0;
-    }
-
+    // The input is not seen (components/_forms.scss), its pill shows where the keys are
     .form-check-input:focus-visible ~ .form-option-label {
         @include focus-ring;
     }
@@ -1137,6 +1144,75 @@
     flex: none;
     float: none;
     margin: 0;
+}
+
+// "Remember my filters": the last line, no filter itself
+.filter-remember {
+    margin-top: .5rem;
+    border-top: 1px solid $line;
+
+    .filter-line {
+        padding-block: .5rem;
+    }
+
+    small {
+        display: block;
+        color: $text-soft;
+        font-size: .875rem;
+        line-height: 1.35;
+    }
+}
+
+.filter-part--line + .filter-remember {
+    margin-top: 0;
+    border-top: 0;
+}
+
+// "14 of 48 puzzles": on a computer the last word is only heard (writeCountOf())
+.filter-count-unit {
+    @include media-breakpoint-up(lg) {
+        @include visually-hidden;
+    }
+}
+
+// "Opened with your filters from last time.", under the count
+.filter-note {
+    display: flex;
+    gap: .55rem;
+    margin: -.25rem 0 0;
+    color: $ink;
+    font-size: .9375rem;
+    line-height: 1.4;
+}
+
+// The rows of a list that opens with filters or an order from last time: grey shapes until they are the right ones
+// (templates/filters/_remembered_rows.html.twig)
+.opens-later-shapes {
+    display: none;
+}
+
+.opens-later {
+    .opens-later-shapes {
+        display: block;
+    }
+
+    .opens-later-shapes ~ * {
+        display: none;
+    }
+
+    // The numbers of Solo, Pairs and Teams follow the filters too
+    .filter-row,
+    .puzzle-category-types {
+        visibility: hidden;
+    }
+
+    // The room of .filter-note, which comes together with the rows
+    &.opens-told .filter-place::after {
+        height: 1.4em;
+        margin-top: -.25rem;
+        font-size: .9375rem;
+        content: '';
+    }
 }
 
 // The fields of a filter that has no choices of its own (a price from-to, faster than 25 PPM)

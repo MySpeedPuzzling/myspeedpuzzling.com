@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
@@ -38,6 +39,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\FeatureRequestFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
@@ -58,6 +60,9 @@ use SpeedPuzzling\Web\Tests\OnlineBroadcast\BroadcastWatchScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
+use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
+use SpeedPuzzling\Web\Message\GrantModeratorRole;
 
 /**
  * A private player is shown to the players on their allow list and to NOBODY else
@@ -86,6 +91,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     use InsightsLadderSeeding;
     use HomeFeedSeeding;
     use LiveVideoTesting;
+    use ClonesSolvingTimes;
 
     private const string OWNER = PlayerFixture::PLAYER_PRIVATE;
     private const string OWNER_NAME = 'Jane Smith';
@@ -97,6 +103,31 @@ final class PrivateProfileCanaryTest extends WebTestCase
         'member' => PlayerFixture::PLAYER_WITH_STRIPE,
         'admin' => PlayerFixture::PLAYER_ADMIN,
     ];
+
+    /**
+     * The other people's times beside a time raised as too slow: hers are for admins only, like her own cases
+     * (TimeVerificationPrivacy) - a moderator gets neither her line nor a count she is in, not even a friend of hers.
+     */
+    public function testTheTimeVerificationPageShowsHerTimesToAdminsOnly(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new GrantModeratorRole(self::FRIEND));
+        $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_STEADY_TYPO, ['player_id' => self::OWNER, 'seconds_to_solve' => 7200]);
+        $others = static function (string $viewer) use ($browser): Crawler {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            return $browser->request('GET', '/admin/time-verification?tab=slow')->filter('#case-' . SuspiciousTimesFixture::CASE_PENDING_SLOW . ' [data-testid="slow-comparison"]');
+        };
+
+        $moderator = $others(self::FRIEND);
+        self::assertSame("Nobody else's time here to compare with yet.", $moderator->text());
+        self::assertStringNotContainsString(self::OWNER, (string) $browser->getResponse()->getContent());
+
+        $admin = $others(PlayerFixture::PLAYER_ADMIN);
+        self::assertStringContainsString(self::OWNER_NAME, $admin->text());
+        self::assertStringContainsString('(private profile)', $admin->text());
+        self::assertStringContainsString('0 of 1 other person', $admin->text());
+    }
 
     /**
      * Messages of an online round (venue-parts.md §2): the hosts' list names a private player who wrote to them by the
@@ -147,7 +178,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $database->executeStatement('UPDATE competition_participant SET player_id = :owner WHERE id = :id', ['owner' => self::OWNER, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
         $database->executeStatement('DELETE FROM user_block WHERE (blocker_id = :owner AND blocked_id = :viewer) OR (blocker_id = :viewer AND blocked_id = :owner)', ['owner' => self::OWNER, 'viewer' => PlayerFixture::PLAYER_REGULAR]);
         // The lounge is open: the round began half an hour ago, its clock not running - nobody is still solving
-        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
         $database->executeStatement(
@@ -222,7 +253,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $database->executeStatement('UPDATE competition_participant SET player_id = :owner WHERE id = :id', ['owner' => self::OWNER, 'id' => $nora]);
         $database->executeStatement('DELETE FROM user_block WHERE (blocker_id = :owner AND blocked_id = :viewer) OR (blocker_id = :viewer AND blocked_id = :owner)', ['owner' => self::OWNER, 'viewer' => PlayerFixture::PLAYER_REGULAR]);
         $database->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
-        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
         $database->executeStatement(
@@ -674,6 +705,40 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringContainsString($profileUrl, $html, "The {$surface} does not link her profile for {$who}.");
                 self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $html, "Her name on the {$surface} opens no card for {$who}.");
             }
+        }
+    }
+
+    /**
+     * "Your registration" names a partner as the event's list does, for the friend too - nothing of her profile
+     */
+    public function testYourRegistrationCarriesNothingOfAPrivatePartner(): void
+    {
+        $browser = self::createClient();
+        $stranger = array_values(self::STRANGERS)[0];
+        $event = CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024;
+        $round = CompetitionRoundFixture::ROUND_CZECH_FINAL;
+        $team = '018d0005-0000-0000-0000-0000000000d3';
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE competition SET registration_managed = true, date_from = '2026-12-13', date_to = NULL WHERE id = ?", [$event]);
+        $database->executeStatement('INSERT INTO competition_team (id, round_id, name) VALUES (?, ?, ?)', [$team, $round, null]);
+
+        foreach ([$stranger => 'Stranger', self::FRIEND => 'Friend', self::OWNER => 'Name on the list'] as $playerId => $name) {
+            $participant = Uuid::uuid7()->toString();
+            $database->executeStatement(
+                "INSERT INTO competition_participant (id, competition_id, player_id, name, source, registration_status, connected_at) VALUES (?, ?, ?, ?, 'self_joined', 'reserved', " . TestClock::SQL_NOW . ')',
+                [$participant, $event, $playerId, $name],
+            );
+            $database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id, team_id) VALUES (?, ?, ?, ?)', [Uuid::uuid7()->toString(), $participant, $round, $team]);
+        }
+
+        foreach ([$stranger, self::FRIEND] as $viewer) {
+            $browser->getCookieJar()->clear();
+            TestingLogin::asPlayer($browser, $viewer);
+            $html = $this->get($browser, '/en/my-registration/' . $event);
+            self::assertStringContainsString('Name on the list', $html, 'No canary: the page does not name her.');
+            self::assertStringNotContainsString(self::OWNER_NAME, $html);
+            self::assertStringNotContainsString(self::OWNER, $html);
+            self::assertStringNotContainsStringIgnoringCase('player2', $html);
         }
     }
 
@@ -1139,6 +1204,44 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringContainsString(PuzzleSolvingTimeFixture::TIME_12, $list, 'No canary: the pair\'s solve is not listed.');
             self::assertStringNotContainsString(self::OWNER_NAME, $list);
             self::assertStringNotContainsString(self::OWNER, $list);
+        }
+    }
+
+    /**
+     * The puzzle's card (docs/features/puzzle-card.md) names whom the viewer's best time together was with: her pair partner
+     * is no friend of hers, so neither the card nor its own page has her name, id or code; once she allows him both name her
+     */
+    public function testThePuzzlesCardNamesHerToHerPartnerOnlyOnceSheAllowsHim(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $code = $connection->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $surfaces = ['card' => ['HTTP_TURBO_FRAME' => 'puzzle-card'], 'page' => []];
+        $box = function (array $server) use ($browser): string {
+            $this->get($browser, '/en/puzzle-card/' . PuzzleFixture::PUZZLE_1000_01, $server);
+
+            return $browser->getCrawler()->filter('.puzzle-card-box[data-lead="pair_best"]')->text();
+        };
+
+        foreach ($surfaces as $surface => $server) {
+            self::assertStringContainsString('01:00:00', $box($server), "No canary: the {$surface} does not lead with the pair's time.");
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, $surface);
+            self::assertStringNotContainsString(self::OWNER, $content, $surface);
+            self::assertDoesNotMatchRegularExpression('/\b' . preg_quote($code, '/') . '\b/i', $content, $surface);
+        }
+
+        // A block between the two outranks her choice
+        $connection->executeStatement('DELETE FROM user_block WHERE (blocker_id = :owner AND blocked_id = :viewer) OR (blocker_id = :viewer AND blocked_id = :owner)', ['owner' => self::OWNER, 'viewer' => PlayerFixture::PLAYER_REGULAR]);
+        $connection->executeStatement(
+            'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (:id, :owner, :viewer, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'viewer' => PlayerFixture::PLAYER_REGULAR],
+        );
+
+        foreach ($surfaces as $surface => $server) {
+            self::assertStringContainsString(self::OWNER_NAME, $box($server), $surface);
         }
     }
 
@@ -1670,6 +1773,10 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringContainsString(self::OWNER, $content);
         self::assertStringNotContainsString(self::OWNER_NAME, $content);
         self::assertStringNotContainsString('Jane', $content);
+        // Nor the town the list shows beside a name - the friend reads it
+        self::assertStringNotContainsString('New York', $content);
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString('New York', $this->get($browser, '/en/player-search-autocomplete/?query=player2'));
     }
 
     /**
@@ -1760,6 +1867,29 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringContainsString(self::OWNER_NAME, $friends);
         self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $friends);
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+    }
+
+    /**
+     * The photo in the head opens large: for the friend and herself, for anybody else it is not in the page at all
+     */
+    public function testHerPhotoOpensLargeForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE player SET avatar = 'players/portrait-of-jane-canary.jpg' WHERE id = :owner", ['owner' => self::OWNER]);
+
+        foreach (['a guest' => null, ...self::STRANGERS, 'friend' => self::FRIEND, 'herself' => self::OWNER] as $who => $viewerId) {
+            $browser->getCookieJar()->clear();
+
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+
+            $crawler = $browser->request('GET', '/en/player-profile/' . self::OWNER);
+            self::assertResponseIsSuccessful();
+            $sees = in_array($who, ['friend', 'herself'], true);
+            self::assertCount($sees ? 1 : 0, $crawler->filter('.player-head-avatar a[data-action="photo-viewer#open"]'), $who);
+            self::assertSame($sees, str_contains((string) $browser->getResponse()->getContent(), 'portrait-of-jane-canary'), $who);
+        }
     }
 
     /**
@@ -2025,12 +2155,14 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::STRANGERS['member']);
         self::assertStringNotContainsString(PuzzleFixture::PUZZLE_3000, $this->get($browser, $collectionUrl));
+        self::assertSame('', CollectionListAnswers::everything($browser, $collectionUrl, [PuzzleFixture::PUZZLE_3000]));
         $ownLibrary = $this->get($browser, '/en/puzzle-library/' . self::STRANGERS['member']);
         self::assertStringNotContainsString('library-shared-with-you-section', $ownLibrary);
         self::assertStringNotContainsString(self::OWNER_NAME, $ownLibrary);
 
         TestingLogin::asPlayer($browser, self::FRIEND);
         self::assertStringContainsString(PuzzleFixture::PUZZLE_3000, $this->get($browser, $collectionUrl), 'No canary: the chosen friend does not see her shared collection.');
+        self::assertStringContainsString(PuzzleFixture::PUZZLE_3000, CollectionListAnswers::everything($browser, $collectionUrl, [PuzzleFixture::PUZZLE_3000]));
         $ownLibrary = $this->get($browser, '/en/puzzle-library/' . self::FRIEND);
         self::assertStringContainsString('library-shared-with-you-section', $ownLibrary);
         self::assertStringContainsString(self::OWNER_NAME, $ownLibrary);
@@ -2058,17 +2190,19 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 TestingLogin::asPlayer($browser, $viewer);
             }
 
-            $content = $this->get($browser, $url);
+            $content = $this->get($browser, $url) . CollectionListAnswers::everything($browser, $url, [PuzzleFixture::PUZZLE_1000_03]);
             // The collection itself is public - only her solves are not
             self::assertStringContainsString(PuzzleFixture::PUZZLE_1000_03, $content, 'No canary: her collection is not shown.');
             self::assertStringNotContainsString('data-owner-solved', $content, $viewer ?? 'guest');
             self::assertStringNotContainsString('collection-owner-solved', $content, $viewer ?? 'guest');
             self::assertStringNotContainsString('ownerSolvedChip', $content, $viewer ?? 'guest');
+            self::assertStringNotContainsString('"ownerSolved"', $content, $viewer ?? 'guest');
         }
 
         $browser->restart();
         TestingLogin::asPlayer($browser, self::FRIEND);
         $content = $this->get($browser, $url);
+        self::assertStringContainsString('"ownerSolved":"', CollectionListAnswers::everything($browser, $url, [PuzzleFixture::PUZZLE_1000_03]), 'No canary: nor in the data of the list.');
         self::assertMatchesRegularExpression('/data-puzzle-id="' . PuzzleFixture::PUZZLE_1000_03 . '"[^>]*data-owner-solved="1"/s', $content, 'No canary: the friend does not get her solves.');
         self::assertStringContainsString('collection-owner-solved', $content);
     }
@@ -3837,6 +3971,26 @@ final class PrivateProfileCanaryTest extends WebTestCase
             ['stranger' => $stranger, 'her' => self::OWNER],
         );
         self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $url));
+
+        // The stranger asked about something she sells and she has not answered: the reason in the place of the form, and
+        // above the words, says no more than the form did (FirstMessageRefusalTest)
+        $connection->executeStatement(
+            'UPDATE chat_message SET sender_id = :stranger WHERE conversation_id IN (SELECT id FROM conversation WHERE initiator_id = :her AND recipient_id = :stranger)',
+            ['stranger' => $stranger, 'her' => self::OWNER],
+        );
+        $connection->executeStatement(
+            'UPDATE conversation SET initiator_id = :stranger, recipient_id = :her, sell_swap_list_item_id = :offer WHERE initiator_id = :her AND recipient_id = :stranger',
+            ['stranger' => $stranger, 'her' => self::OWNER, 'offer' => SellSwapListItemFixture::SELLSWAP_02],
+        );
+
+        foreach (['page' => [], 'window' => $window] as $where => $server) {
+            foreach (['GET', 'POST'] as $method) {
+                $browser->request($method, $url, $method === 'POST' ? ['message' => 'Hello again'] : [], server: $server);
+                $html = (string) $browser->getResponse()->getContent();
+                self::assertStringContainsString('Your first message to Hidden Puzzler #PLAYER2 is still waiting for an answer.', $html);
+                $assertMasked($html, "The $where that waits for her answer, $method");
+            }
+        }
     }
 
     /**
@@ -4316,6 +4470,48 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertResponseRedirects(null, null, 'A guest opens her question.');
         } finally {
             $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * The bell's two lists (docs/features/notifications.md): neither the row of a time added with the reader, the line's
+     * faces nor the list behind it gives her away to anybody but her friend.
+     */
+    public function testTheBellAndTheListOfTimesGiveHerAwayToNobody(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $time = self::insertFeedTime(self::getContainer(), self::OWNER, PuzzleFixture::PUZZLE_1500_01, 2500, 30);
+        $readers = [self::FRIEND, ...array_values(self::STRANGERS)];
+
+        foreach ($readers as $reader) {
+            $connection->executeStatement('DELETE FROM notification WHERE player_id = :id', ['id' => $reader]);
+
+            foreach (['TimeAddedWithYou', 'SubscribedPlayerAddedTime'] as $type) {
+                $connection->executeStatement(
+                    'INSERT INTO notification (id, type, notified_at, player_id, target_solving_time_id) VALUES (:id, :type, ' . TestClock::SQL_NOW . ', :player, :time)',
+                    ['id' => Uuid::uuid7()->toString(), 'type' => $type, 'player' => $reader, 'time' => $time],
+                );
+            }
+        }
+
+        foreach ($readers as $reader) {
+            TestingLogin::asPlayer($browser, $reader);
+            $bell = $browser->request('GET', '/en/notifications');
+            self::assertCount(1, $bell->filter('.ntf-row[data-type="TimeAddedWithYou"]'), 'No row - it is no canary.');
+            self::assertStringContainsString('1 new time', $bell->filter('.ntf-times-line')->text(), 'No line - it is no canary.');
+            $lists = $bell->filter('.ntf-page')->outerHtml() . $browser->request('GET', '/en/notifications/times')->filter('.ntf-list')->outerHtml();
+
+            if ($reader === self::FRIEND) {
+                self::assertStringContainsString(self::OWNER_NAME, $lists, 'Her friend does not see her - it is no canary.');
+
+                continue;
+            }
+
+            self::assertCount(0, $bell->filter('.ntf-times-line .lb-avatar'), 'The line shows her face.');
+            self::assertStringNotContainsString(self::OWNER_NAME, $lists);
+            self::assertStringNotContainsString(self::OWNER, $lists);
+            self::assertStringNotContainsStringIgnoringCase('player2', $lists);
         }
     }
 
@@ -5066,6 +5262,83 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringNotContainsString(self::OWNER_NAME, $content, $surface);
             self::assertStringNotContainsString(self::OWNER, $content, $surface);
             self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, $surface);
+        }
+    }
+
+    /**
+     * The tier of a private player has a name for those who may see the profile, never a number: no card, for the friend and
+     * for herself neither
+     */
+    public function testAPrivatePlayersSkillTierHasNoCard(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            "INSERT INTO player_skill (id, player_id, pieces_count, skill_score, skill_tier, skill_percentile, confidence, qualifying_puzzles_count, computed_at)
+             VALUES (gen_random_uuid(), :id, 500, 0.8, 5, 87.64, 'high', 12, " . TestClock::SQL_NOW . ')',
+            ['id' => self::OWNER],
+        );
+        $url = '/en/skill-tier/card/' . self::OWNER;
+
+        foreach ([PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE, self::FRIEND, self::OWNER] as $viewer) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'player-card']);
+            $card = (string) $browser->getResponse()->getContent();
+            self::assertResponseStatusCodeSame(404, $viewer);
+            self::assertDoesNotMatchRegularExpression('/12\.4|87\.6|Expert|' . self::OWNER_NAME . '/', $card);
+
+            $profile = $this->get($browser, '/en/player-profile/' . self::OWNER);
+            self::assertStringNotContainsString($url, $profile);
+            self::assertStringNotContainsString('Top 12.4%', $profile);
+        }
+
+        $database->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertStringContainsString('Top 12.4%', $this->get($browser, $url, ['HTTP_TURBO_FRAME' => 'player-card']), 'No canary: a public player has no card.');
+    }
+
+    /**
+     * What waits for a moderator on a puzzle: its page and its window; the form of "Suggest a change" says that
+     * something waits, never whose it is. Who suggested it follows their profile's setting - only moderators see everybody.
+     */
+    public function testTheWaitingListNamesHerToTheFriendHerselfAndModeratorsOnly(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        foreach (['puzzle_change_request' => PuzzleReportFixture::CHANGE_REQUEST_PENDING, 'puzzle_merge_request' => PuzzleReportFixture::MERGE_REQUEST_PENDING] as $table => $id) {
+            $database->executeStatement("UPDATE {$table} SET reporter_id = :owner WHERE id = :id", ['owner' => self::OWNER, 'id' => $id]);
+        }
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+
+        $list = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/pending-proposals';
+        $window = ['HTTP_TURBO_FRAME' => 'modal-frame'];
+        $surfaces = [
+            'page' => [$list, []],
+            'window' => [$list, $window],
+        ];
+
+        foreach ($surfaces as $surface => [$url, $server]) {
+            TestingLogin::asPlayer($browser, self::STRANGERS['member']);
+            $content = $this->get($browser, $url, $server);
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, "The {$surface} names a private player to a stranger.");
+            self::assertStringNotContainsString(self::OWNER, $content, "The {$surface} carries the private player's id.");
+            self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, "The {$surface} carries the private player's code.");
+            self::assertSame(2, substr_count($content, 'Hidden Puzzler'), "The {$surface} does not list both suggestions - no canary.");
+
+            foreach (['friend' => self::FRIEND, 'herself' => self::OWNER, 'moderator' => PlayerFixture::PLAYER_ADMIN] as $who => $viewer) {
+                TestingLogin::asPlayer($browser, $viewer);
+                $content = (string) preg_replace('/\s+/', ' ', $this->get($browser, $url, $server));
+                self::assertSame(2, substr_count($content, 'Reported by: ' . self::OWNER_NAME), "The {$surface} does not name her to: {$who}.");
+            }
+        }
+
+        foreach ([self::STRANGERS['member'], self::FRIEND, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $form = $this->get($browser, '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/suggest-change', $window);
+            self::assertStringContainsString('We are checking whether this is the same puzzle', $form, 'The form does not say that a report waits - no canary.');
+            self::assertStringNotContainsString(self::OWNER_NAME, $form);
+            self::assertStringNotContainsString(self::OWNER, $form);
         }
     }
 }

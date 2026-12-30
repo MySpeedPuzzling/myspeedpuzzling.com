@@ -109,6 +109,8 @@ SELECT
     pst.finished_at_precision,
     pst.puzzling_type,
     pst.seconds_to_solve,
+    p.pieces_count,
+    m.name AS brand_name,
     (
         SELECT COUNT(*)
         FROM puzzle_solving_time earlier
@@ -135,10 +137,11 @@ FROM (
 ) blocks
 LEFT JOIN puzzle_solving_time pst ON pst.id = blocks.solving_time_id
 LEFT JOIN puzzle p ON p.id = pst.puzzle_id
+LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
 ORDER BY blocks.last_earned_at DESC, blocks.last_created_at DESC, blocks.solving_time_id DESC NULLS LAST, blocks.entry_id DESC
 SQL;
 
-        /** @var list<array{solving_time_id: null|string, entry_id: null|string, puzzle_id: null|string, puzzle_name: null|string, solved_at: null|string, finished_at_precision: null|string, puzzling_type: null|string, seconds_to_solve: null|int, earlier_solves: null|int|string}> $blockRows */
+        /** @var list<array{solving_time_id: null|string, entry_id: null|string, puzzle_id: null|string, puzzle_name: null|string, solved_at: null|string, finished_at_precision: null|string, puzzling_type: null|string, seconds_to_solve: null|int, pieces_count: null|int, brand_name: null|string, earlier_solves: null|int|string}> $blockRows */
         $blockRows = $this->database
             ->executeQuery($blocksSql, ['playerId' => $playerId, 'limit' => $limit, 'offset' => $offset])
             ->fetchAllAssociative();
@@ -224,6 +227,8 @@ SQL;
                 isTimed: $blockRow['seconds_to_solve'] !== null,
                 occurrenceIndex: $blockRow['puzzle_id'] !== null && is_numeric($blockRow['earlier_solves']) ? (int) $blockRow['earlier_solves'] + 1 : null,
                 lines: $lines,
+                piecesCount: $blockRow['pieces_count'],
+                brandName: $blockRow['brand_name'],
             );
         }
 

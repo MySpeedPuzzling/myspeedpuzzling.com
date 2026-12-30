@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\PuzzleBoxSuggestionVoice;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleBox;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzleBoxChangedMeanwhile;
@@ -13,6 +15,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleBoxSuggestionNotFound;
 use SpeedPuzzling\Web\Message\ConfirmPuzzleBoxSuggestion;
 use SpeedPuzzling\Web\Message\CreatePuzzleBox;
 use SpeedPuzzling\Web\Message\EditPuzzleBox;
+use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxAnswers;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
@@ -25,6 +28,7 @@ use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionSource;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionStatus;
+use SpeedPuzzling\Web\Value\PuzzleNames;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -86,6 +90,8 @@ readonly final class ConfirmPuzzleBoxSuggestionHandler
                 name: $message->name,
                 places: $message->places,
                 puzzlesCount: $message->puzzlesCount,
+                alternativeNames: $message->alternativeNames ?? new PuzzleNames(),
+                nameLanguage: $message->nameLanguage,
             ));
         } else {
             $box = $this->puzzleBoxRepository->get($message->existingBoxId);
@@ -97,11 +103,17 @@ readonly final class ConfirmPuzzleBoxSuggestionHandler
                 puzzlesCount: $message->puzzlesCount ?? max($box->puzzlesCount, PuzzleBoxPlace::countInside($message->places)),
                 eans: EanList::fromStored($box->ean)->codes(),
                 shownPuzzleIds: $message->shownPuzzleIds,
+                alternativeNames: $message->alternativeNames,
+                nameLanguage: $message->nameLanguage,
             ));
         }
 
         // Only now: a refused box leaves the card as it was
         $suggestion->decide(PuzzleBoxSuggestionStatus::OneBox, $this->clock->now(), $moderator->id);
+        $this->messageBus->dispatch(RecalculateKarma::forPlayers($moderator, ...array_map(
+            static fn (PuzzleBoxSuggestionVoice $voice): null|Player => $voice->player,
+            $this->repository->voicesOf($suggestion),
+        )));
 
         if (count($leftOut) >= 2 && $this->getPuzzleBoxAnswers->boxOfAll($leftOut) === null && $this->getPuzzleBoxAnswers->areSeparate($leftOut) === false) {
             $this->suggestions->suggest($leftOut, PuzzleBoxSuggestionSource::LeftOut, $moderator);

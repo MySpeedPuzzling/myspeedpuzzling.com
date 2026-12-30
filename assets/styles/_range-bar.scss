@@ -3,8 +3,15 @@
 // Greens on the fast side, quiet greys after the box - never red. The site is light only.
 
 $rb-ring: $success-ink; // 6:1 on white
-$rb-ink: $gray-900;
+$rb-ink: $ink;
 $rb-mint-text: $success-ink;
+// The zones, from the fastest: their grounds and the words on the two green ones
+$rb-wow: $success !default;
+$rb-great: #9fe9c8 !default;
+$rb-within: $edge !default;
+$rb-long: $shape-bar !default;
+$rb-word: #0b3b28 !default;
+$rb-wow-word: $rb-word !default;
 
 .range-bar {
     --box: 50px;
@@ -16,13 +23,23 @@ $rb-mint-text: $success-ink;
     position: relative;
     // Its layers stay inside: the puzzle page's button over the whole prediction (.est-card__more) would lie under the box
     isolation: isolate;
-    height: calc(var(--box) + 21px);
     margin: .75rem 0 .5rem;
     font-variant-numeric: tabular-nums;
 
+    // The bar says how wide it is, this is what goes by it (large letters, below)
+    &__inside {
+        position: relative;
+        height: calc(var(--box) + 21px);
+    }
+
     // No limits to show
-    &--plain {
+    &--plain &__inside {
         height: var(--box);
+    }
+
+    // Large letters only
+    &__words {
+        display: none;
     }
 
     &--timed {
@@ -42,27 +59,28 @@ $rb-mint-text: $success-ink;
         width: calc(var(--share) * 1%);
         height: var(--track);
         place-items: center;
-        border-right: 2px solid $white;
-        color: #0b3b28;
+        border-right: 2px solid $behind;
+        color: $rb-word;
         font-size: .78125rem;
         font-weight: 500;
         line-height: 1;
         white-space: nowrap;
 
         &--wow {
-            background: $success;
+            background: $rb-wow;
+            color: $rb-wow-word;
         }
 
         &--great {
-            background: #9fe9c8;
+            background: $rb-great;
         }
 
         &--within {
-            background: $edge;
+            background: $rb-within;
         }
 
         &--long {
-            background: $shape-bar;
+            background: $rb-long;
         }
 
         &--before {
@@ -98,7 +116,7 @@ $rb-mint-text: $success-ink;
         height: var(--box);
         border: 2px solid $rb-ring;
         border-radius: 25px;
-        background: $white;
+        background: $card;
         // The white gap, all around the box
         box-shadow: $ring-white;
         color: $rb-ink;
@@ -173,7 +191,7 @@ $rb-mint-text: $success-ink;
         transform: translateX(calc(-14px - var(--x) * (100% - 28px) / 100));
         border-radius: 10px;
         background: var(--flag);
-        color: $white;
+        color: $card;
         font-size: .75rem;
         line-height: 16px;
         white-space: nowrap;
@@ -228,25 +246,187 @@ $rb-mint-text: $success-ink;
     }
 }
 
+// Large letters: the parts stand under each other. The player's time in words, "Our prediction", the range in its box, then the
+// bar without words - the prediction's own place white with the green edge - and what stood on it as a list with the colours
+$rb-large-letters: 15rem;
+// The bar of a 320 px phone at normal letters is hardly wider and makes its words smaller (above); large ones need their place
+$rb-large-letters-apps: 16.5rem;
+
+.range-bar:not(.range-bar--rough) > .range-bar__inside {
+    @include large-letters($rb-large-letters, $in-apps: $rb-large-letters-apps) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+
+        .range-bar__flag,
+        .range-bar__label,
+        .range-bar__range,
+        .range-bar__words {
+            position: static;
+            grid-column: 1;
+        }
+
+        .range-bar__flag {
+            flex-wrap: wrap;
+            justify-self: start;
+            margin-bottom: .5rem;
+            transform: none;
+            line-height: 1.35;
+            white-space: normal;
+        }
+
+        // Its two parts are the grid's own now, its place on the bar is drawn after them
+        .range-bar__box {
+            display: contents;
+
+            &::after {
+                position: relative;
+                z-index: 2;
+                grid-row: 4;
+                grid-column: 1;
+                left: calc(var(--from) * 1%);
+                width: calc(var(--share) * 1%);
+                height: var(--track);
+                border: 2px solid $rb-ring;
+                border-radius: 16px;
+                background: $card;
+                box-shadow: $ring-white;
+                content: '';
+            }
+        }
+
+        .range-bar__label {
+            grid-row: 2;
+            font-size: .8125rem;
+            letter-spacing: normal;
+            line-height: 1.4;
+        }
+
+        .range-bar__range {
+            grid-row: 3;
+            justify-self: start;
+            margin: .125rem 0 .75rem;
+            padding: 0 .75rem;
+            border: 2px solid $rb-ring;
+            border-radius: 1.25rem;
+            background: $card;
+            color: $rb-ink;
+            font-size: 1.125rem;
+            letter-spacing: normal;
+            line-height: 1.5;
+        }
+
+        .range-bar__zone {
+            position: relative;
+            top: 0;
+            grid-row: 4;
+            grid-column: 1;
+            font-size: 0;
+        }
+
+        .range-bar__limit {
+            display: none;
+        }
+
+        // On the bar, in the zone of the player's time
+        .range-bar__stem {
+            position: relative;
+            z-index: 3;
+            top: -6px;
+            grid-row: 4;
+            grid-column: 1;
+            width: 4px;
+            height: calc(var(--track) + 12px);
+            margin: 0 0 -12px -2px;
+            border-radius: 2px;
+        }
+
+        .range-bar__words {
+            display: flex;
+            flex-wrap: wrap;
+            grid-row: 5;
+            gap: .125rem 1rem;
+            margin-top: .5rem;
+            color: $rb-ink;
+            font-size: .8125rem;
+            line-height: 1.4;
+        }
+
+        .range-bar__word {
+            display: flex;
+            align-items: baseline;
+            gap: .375rem;
+
+            &::before {
+                flex: none;
+                width: 12px;
+                height: 12px;
+                border-radius: 3px;
+                background: $rb-within;
+                content: '';
+            }
+
+            &--wow::before {
+                background: $rb-wow;
+            }
+
+            &--great::before {
+                background: $rb-great;
+            }
+
+            &--long::before {
+                background: $rb-long;
+            }
+        }
+    }
+}
+
+.range-bar--timed > .range-bar__inside {
+    // The room over the bar was for the flag
+    @include large-letters($rb-large-letters, $in-apps: $rb-large-letters-apps) {
+        margin-top: -2.25rem;
+    }
+}
+
+.range-bar--rough > .range-bar__inside {
+    @include large-letters($rb-large-letters, $in-apps: $rb-large-letters-apps) {
+        height: auto;
+
+        .range-bar__box {
+            width: fit-content;
+            max-width: 100%;
+            height: auto;
+            padding-block: .375rem;
+            white-space: normal;
+        }
+
+        .range-bar__label,
+        .range-bar__range {
+            line-height: 1.35;
+        }
+    }
+}
+
 // The small box: list rows and the next try
 .range-chip {
     display: inline-block;
     padding: 0 8px;
     border: 1.5px solid $rb-ring;
     border-radius: 99px;
-    background: $white;
+    background: $card;
     color: $rb-ink;
     font-size: .8125rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    line-height: 19px;
+    // 19px (1.4615 is a hair less and moves a long list); no unit, so it grows with the letters also in the apps, where only the words do and rem stays
+    line-height: 1.4616;
     white-space: nowrap;
 
     &--large {
         padding: 3px 10px;
         border-width: 2px;
         font-size: 1.0625rem;
-        line-height: 24px;
+        line-height: 1.4118;
     }
 
     &--rough {

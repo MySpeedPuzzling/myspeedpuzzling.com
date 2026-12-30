@@ -20,7 +20,9 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *    stopwatch start: nothing is ever visible with the automatic moment in between (W1's rule);
  * 4. $onlineTiming - SaveEventWizardExtras with every round's EnableOnlineRound, the venue's proposed settings and the join
  *    link (EnableOnlineJoin) - the Extras step's own write path and refusals;
- * 5. at most one of $publish (PublishCompetition), $publishIntoSeries (PublishEventIntoSeries) or $moveToSeries
+ * 5. $likeCompetitionId - the online settings of that event of the organisation, its latest (OnlineSettingsLikeEvent): the
+ *    venue's proposals of 4 are what a first evening has;
+ * 6. at most one of $publish (PublishCompetition), $publishIntoSeries (PublishEventIntoSeries) or $moveToSeries
  *    (MoveEventToSeries, kept as a draft there) - Review's two buttons.
  *
  * Whatever any of them refuses rolls back everything: no half-made evening. The page's own event id makes a resend
@@ -44,6 +46,7 @@ readonly final class SetUpOnlineEvening implements SerializedByLocks
         public null|PublishCompetition $publish = null,
         public null|PublishEventIntoSeries $publishIntoSeries = null,
         public null|MoveEventToSeries $moveToSeries = null,
+        public null|string $likeCompetitionId = null,
     ) {
         $competitionId = strtolower($competitionId);
 

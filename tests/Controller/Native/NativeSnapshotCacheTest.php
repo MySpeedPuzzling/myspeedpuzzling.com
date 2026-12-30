@@ -50,6 +50,7 @@ final class NativeSnapshotCacheTest extends WebTestCase
         'live_results/name_tags.html.twig' => 'print sheet without Turbo; opens in the system browser',
         'live_results/competition_tags.html.twig' => 'print sheet without Turbo; opens in the system browser',
         'seating/print.html.twig' => 'print sheet without Turbo; opens in the system browser',
+        'collections/print.html.twig' => 'print sheet without Turbo; only the web has the line that opens it',
         'online_rounds/links_qr_sheet.html.twig' => 'print sheet without Turbo; opens in the system browser',
         'analytics_studio/layout.html.twig' => 'a venue screen without Turbo; opens in the system browser',
         'competition_display/display.html.twig' => 'a venue screen without Turbo; opens in the system browser',
@@ -175,6 +176,7 @@ final class NativeSnapshotCacheTest extends WebTestCase
     public static function freshPages(): iterable
     {
         yield 'notifications' => ['/en/notifications'];
+        yield 'times of followed puzzlers' => ['/en/notifications/times'];
         yield 'add form' => ['/en/puzzle-add'];
         yield 'stopwatch' => ['/en/stopwatch'];
         yield 'more' => ['/native/en/more'];

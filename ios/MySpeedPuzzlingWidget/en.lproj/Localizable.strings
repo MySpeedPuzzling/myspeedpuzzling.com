@@ -6,18 +6,18 @@
 "widget.puzzlers" = "puzzlers";
 "widget.pieces" = "pieces";
 "widget.fastest" = "Fastest today";
-"widget.fastest_pieces %lld" = "%lld pieces";
+"widget.fastest_pieces %@" = "%@ pieces";
 "widget.latest" = "Just solved";
 "widget.quiet" = "Quiet so far – add the first solve of the day!";
 "widget.unavailable" = "No connection – the numbers come back on their own.";
 "widget.all_time %@" = "%@ puzzles solved on MySpeedPuzzling";
 "widget.most_solved" = "Most solved today";
-"widget.solved_times %lld" = "%lld× solved";
+"widget.solved_times %@" = "%@× solved";
 
 /* The quick-add widget (widget.md "Quick-add widget"); the actions' words as the app's quick actions */
 "quickadd.name" = "Quick add";
 "quickadd.description" = "Add a time in one tap – the medium size also starts the stopwatch or scans a puzzle.";
-"quickadd.add" = "Add time";
+"quickadd.add" = "Add a time";
 "quickadd.stopwatch" = "Stopwatch";
 "quickadd.scan" = "Scan";
 "quickadd.add_short" = "Add";
@@ -36,9 +36,9 @@
 "stats.waiting" = "Your numbers are on their way.";
 
 /* The Puzzlers I follow widget (widget.md "Puzzlers I follow on iOS"); the pieces count is widget.fastest_pieces */
-"following.name" = "Puzzlers you follow";
-"following.description" = "The newest times of the puzzlers you follow.";
+"following.name" = "People you follow";
+"following.description" = "The newest times of the people you follow.";
 "following.short" = "Following";
-"following.empty" = "No new results from the puzzlers you follow yet.";
-"following.signed_out" = "Open the app and sign in to see the puzzlers you follow here.";
+"following.empty" = "No new results from the people you follow yet.";
+"following.signed_out" = "Open the app and sign in to see the people you follow here.";
 "following.waiting" = "The newest times are on their way.";

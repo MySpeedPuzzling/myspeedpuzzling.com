@@ -1,0 +1,67 @@
+{#
+    "Who gets my data?" of a registration to an event (docs/features/competitions-management/registration.md): a fold, closed
+    until tapped, with the organiser's own words at its end - and, when the organiser asks for it, the tick that they were
+    read, with the way to them right below it. Every sentence of ours is `registration_privacy.who.*`.
+
+    - questions: SpeedPuzzling\Web\Value\RegistrationQuestions
+    - guest (bool): without an account. With one, include it only when `questions.saysSomething`
+    - ticked (bool), error (null|string): the tick as sent, and what is wrong with it (translated)
+    - names (null|ParticipantNamesShown): how the event's public pages show names
+    - own_questions (null|RegistrationQuestionForm): the organiser's own questions the form may ask
+#}
+{# The one address in the organiser's words: the tick leads straight to it. With none or several it leads to the words #}
+{% set own_url = questions.privacyUrl ?? questions.privacyText|only_link %}
+{% set own_link = own_url ? {href: own_url, target: '_blank', rel: 'noopener nofollow ugc', 'data-turbo': 'false'} : null %}
+{% set account = guest ? '' : '_account' %}
+{% set phone = questions.asksForPhone ? '_phone' : '' %}
+{% set short_names = names is null ? '' : '_' ~ names.value ~ (names.value == 'always' ? account : '') %}
+<div class="fold-list rp-who">
+    {% embed '_fold.html.twig' with {fold: {title: 'registration_privacy.who.title'|trans, test_id: 'registration-privacy'}} %}
+        {% block body %}
+            <p>{{ ('registration_privacy.who.organisers' ~ account ~ (guest ? '' : phone))|trans|raw }}</p>
+            {% if own_questions|default(null) %}
+                <div data-own-questions-privacy>
+                    <p class="mb-1">{{ 'registration_privacy.who.own_questions'|trans }}</p>
+                    <ul class="mb-1">
+                        {% for words in registration_question_labels(own_questions) %}<li>{{ words }}</li>{% endfor %}
+                    </ul>
+                    <p>{{ 'registration_privacy.who.own_questions_seen'|trans }}{% if own_questions.asksForPeople %} {{ 'registration_privacy.who.own_questions_people'|trans }}{% endif %}</p>
+                </div>
+            {% endif %}
+            <p>{{ ('registration_privacy.who.everybody' ~ short_names)|trans|raw }} {{ ('registration_privacy.who.never' ~ phone)|trans }}</p>
+            <p>{{ ('registration_privacy.who.site' ~ account ~ phone)|trans|raw }}</p>
+            <p>{{ 'registration_privacy.who.contact'|trans({'%email%': constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL')}) }} <a href="{{ path('privacy_policy') }}#competitions" target="_blank" rel="noopener" data-turbo="false">{{ 'registration_privacy.who.policy'|trans }}</a></p>
+            {% if questions.privacyText %}
+                <p id="registration-privacy-text" class="rp-own text-break" tabindex="-1">
+                    <strong>{{ 'registration_privacy.who.own_text'|trans }}</strong><br>
+                    {% if questions.privacyUrl %}<a {{ html_attr(own_link) }}>{{ questions.privacyUrlWords }}</a>{% else %}{{ questions.privacyText|chat_links(new_tab: true)|nl2br }}{% endif %}
+                </p>
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+</div>
+{% if questions.asksForPrivacyTick %}
+    {% embed 'form/_choice.html.twig' with {
+        id: 'registration-privacy-read',
+        name: 'privacy_read',
+        words: 'registration_privacy.tick'|trans,
+        checked: ticked ?? false,
+        error: error ?? null,
+        mark: 'needed',
+        required: true,
+        class: 'rp-tick',
+        own_link: own_link,
+        own_words: questions.privacyUrlWords(own_url),
+    } only %}
+        {% block more %}
+            <div class="form-text text-break">
+                {%- if own_link -%}
+                    {{ 'registration_privacy.read_it'|trans }} <a {{ html_attr(own_link) }}>{{ own_words }}</a>
+                {%- else -%}
+                    {# The words stand in the fold above: it opens, and nothing typed is lost #}
+                    <a href="#registration-privacy-text" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump">{{ 'registration_privacy.read_it_above'|trans }}</a>
+                {%- endif -%}
+            </div>
+        {% endblock %}
+    {% endembed %}
+{% endif %}

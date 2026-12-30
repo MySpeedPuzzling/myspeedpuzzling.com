@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Admin;
 
 use SpeedPuzzling\Web\Query\GetPuzzleBoxAnswers;
+use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
+use SpeedPuzzling\Web\Exceptions\BoxPictureChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
@@ -22,9 +24,11 @@ use SpeedPuzzling\Web\Query\GetModerationPresence;
 use SpeedPuzzling\Web\Query\GetPuzzleHistory;
 use SpeedPuzzling\Web\Query\GetPuzzleMergeRequests;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
+use SpeedPuzzling\Web\Query\GetPuzzlePictures;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
 use SpeedPuzzling\Web\Query\IsHintDismissed;
 use SpeedPuzzling\Web\Results\PuzzleMergeRequestOverview;
+use SpeedPuzzling\Web\Results\MergeBoxPictures;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\PuzzleRecord;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
@@ -93,6 +97,8 @@ final class PuzzleMergeRequestDetailController extends AbstractController
         private readonly PuzzleMergeOverlap $puzzleMergeOverlap,
         private readonly IsHintDismissed $isHintDismissed,
         private readonly GetPuzzleBoxAnswers $getPuzzleBoxAnswers,
+        private readonly GetPuzzleChangeRequests $getPuzzleChangeRequests,
+        private readonly GetPuzzlePictures $getPuzzlePictures,
     ) {
     }
 
@@ -148,6 +154,8 @@ final class PuzzleMergeRequestDetailController extends AbstractController
             'merged_meanwhile' => $pending ? $this->mergedMeanwhile($reportedPuzzles) : [],
             // Known as different puzzles that come in one box - merging them stays possible, with a warning
             'shared_box' => $pending && count($puzzles) > 1 ? $this->getPuzzleBoxAnswers->boxOfAll(array_keys($records)) : null,
+            // They move along with a merge, so the moderator knows about them before deciding
+            'waiting_changes' => $pending ? $this->getPuzzleChangeRequests->pendingOfPuzzles(array_keys($records), includeSecret: $isAdmin) : [],
             'gone_count' => $pending ? count($reportedPuzzles->gone()) : 0,
             'form' => null,
             'escalation' => $escalation,
@@ -193,9 +201,19 @@ final class PuzzleMergeRequestDetailController extends AbstractController
         $survivorId = $mergedData['survivor_puzzle_id'];
         assert($survivorId !== null);
 
-        $form = $this->createForm(PuzzleMergeReviewFormType::class, $this->prefilledReview($mergeRequest, $records, $survivorId, $mergedData), [
+        // Not while a picture is hidden: the overview has none then, the record does
+        $pictureHidden = array_any($puzzles, static fn (PuzzleOverview $puzzle): bool => $puzzle->puzzleImage === null && $records[$puzzle->puzzleId]->image !== null);
+        $offersBoxPicture = $mergedData['images'] !== [] && $pictureHidden === false;
+        $boxPictures = $offersBoxPicture
+            ? new MergeBoxPictures(array_keys($records), $this->getPuzzlePictures->boxPicturePathsForModerators(array_keys($records)))
+            : null;
+        $review = $this->prefilledReview($mergeRequest, $records, $survivorId, $mergedData);
+        $review->boxPicturesShown = $boxPictures?->shown() ?? [];
+
+        $form = $this->createForm(PuzzleMergeReviewFormType::class, $review, [
             'puzzle_ids' => array_keys($records),
             'image_puzzle_ids' => array_keys($mergedData['images']),
+            'offers_box_picture' => $offersBoxPicture,
         ]);
 
         $restoredPhotos = $this->formPhotoStash->restore($request, $form, $player->playerId);
@@ -224,6 +242,8 @@ final class PuzzleMergeRequestDetailController extends AbstractController
                     recordVersions: $data->recordVersions,
                     uploadedImage: $data->puzzlePhoto,
                     mergedArtists: $data->artists !== null ? ArtistChoices::fromSubmitted($data->artists) : null,
+                    keptAsBoxPuzzleId: $data->keptAsBoxPuzzleId,
+                    boxPicturesShown: array_map(static fn (null|string $path): string => $path ?? '', $data->boxPicturesShown),
                 ));
 
                 $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
@@ -245,13 +265,15 @@ final class PuzzleMergeRequestDetailController extends AbstractController
             } catch (ModerationItemWithTheTeam $exception) {
                 // Passed to the team while this page was open - or a new puzzle of it was, in the approval queue
                 $form->addError(new FormError($exception->getMessage()));
-            } catch (InvalidPuzzleValues $exception) {
+            } catch (BoxPictureChangedMeanwhile | InvalidPuzzleValues $exception) {
                 $form->addError(new FormError($exception->getMessage()));
             }
         }
 
         return $this->render('admin/puzzle_merge_request_detail.html.twig', [
             'form' => $form,
+            'box_pictures' => $boxPictures,
+            'picture_hidden' => $pictureHidden,
             'kept_photos' => $this->formPhotoStash->keep($form, $restoredPhotos, $player->playerId),
         ] + $parameters);
     }

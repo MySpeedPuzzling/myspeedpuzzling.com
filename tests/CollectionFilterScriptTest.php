@@ -57,6 +57,7 @@ final class CollectionFilterScriptTest extends TestCase
 
         self::assertSame([
             'oldest' => ['p5', 'p4', 'p3', 'p2', 'p1'],
+            'latest' => ['p5', 'p4', 'p3', 'p2', 'p1'],
             'name' => ['p2', 'p4', 'p3', 'p1', 'p5'],
             // Equal piece counts by name
             'pieces_asc' => ['p4', 'p2', 'p5', 'p3', 'p1'],
@@ -166,6 +167,67 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['p1', 'p2', 'p3', 'p5'], $facts['takenApart']);
     }
 
+    /**
+     * After a loan the page loads itself again: a box somebody opened stays open (assets/stay_in_place.js hands it over).
+     */
+    public function testAnOpenedBoxIsOpenAgainOnThePageThatLoadsItselfAgain(): void
+    {
+        ['boxStaysOpen' => $facts] = $this->scenarios(['boxStaysOpen']);
+
+        $closed = ['seen' => ['p1', 'happy days', 'p3', 'p5'], 'dom' => ['p1', 'p2', 'p3', 'p4', 'p5'], 'said' => 'false', 'kept' => ''];
+        $opened = ['seen' => ['p1', 'happy days', 'p4', 'p2', 'p3', 'p5'], 'dom' => ['p1', 'p4', 'p2', 'p3', 'p5'], 'said' => 'true', 'kept' => 'b1'];
+        self::assertSame([
+            'closed' => $closed,
+            'opened' => $opened,
+            // Same rows in the same order, also in the DOM
+            'again' => $opened,
+            'closedAgain' => array_replace($closed, ['dom' => $opened['dom']]),
+            // The box somebody opened is not on this list any more
+            'gone' => array_replace($closed, ['kept' => 'another-box']),
+        ], $facts);
+    }
+
+    /**
+     * Lent from a row of an open box: its card says "1 lent" and can be a line higher, the row stays (assets/held_row.js).
+     */
+    public function testTheRowStaysWhenTheCardOfItsBoxGrows(): void
+    {
+        ['boxGrowsAboveARow' => $facts] = $this->scenarios(['boxGrowsAboveARow']);
+
+        self::assertSame(['lent' => [21], 'again' => [], 'returned' => [-21]], $facts);
+    }
+
+    public function testAFilteredBoxStaysOneCardWhileAllOfItsPuzzlesPass(): void
+    {
+        ['boxFilters' => $facts] = $this->scenarios(['boxFilters']);
+        // "Total found" counts puzzles, "Select all" takes the ones that pass: both ask the puzzles' cards
+        $list = static fn (array $seen, array $puzzles): array => ['seen' => $seen, 'count' => (string) count($puzzles), 'all' => $puzzles, 'nothing' => $puzzles === []];
+
+        $page = $list(['p1', 'happy days', 'p3', 'p5'], ['p1', 'p2', 'p3', 'p4', 'p5']);
+        $box = $list(['happy days'], ['p2', 'p4']);
+        // A card drawn again by a stream carries no lent and no solved state, no filter hides it
+        $boxAndRedrawn = $list(['happy days', 'p5'], ['p2', 'p4', 'p5']);
+        self::assertSame([
+            'page' => $page,
+            'brandOfAll' => $box,
+            'brandOfNone' => $list(['p1'], ['p1']),
+            'lentAll' => $boxAndRedrawn,
+            'lentAndSolvedSome' => $list(['p4', 'p5'], ['p4', 'p5']),
+            'solvedSome' => $list(['p1', 'p4', 'p5'], ['p1', 'p4', 'p5']),
+            'offersAll' => $box,
+            'difficultySome' => $list(['p2'], ['p2']),
+            'piecesAll' => $box,
+            'typedOne' => $list(['p2'], ['p2']),
+            // The name of a box finds its puzzles, and the other filters still ask each of them
+            'typedBox' => $box,
+            'typedBoxOpened' => $list(['happy days', 'p4', 'p2'], ['p2', 'p4']),
+            'typedBoxSolvedSome' => $list(['p2'], ['p2']),
+            'typedBoxByDifficulty' => $list(['p4', 'p2'], ['p2', 'p4']),
+            'typedNothing' => $list([], []),
+            'again' => $page,
+        ], $facts);
+    }
+
     public function testARangeAndAllTakeTheBoxesOneSeesAndTheDialogFollowsTheCollection(): void
     {
         ['boxRange' => $range, 'boxChoice' => $choice] = $this->scenarios(['boxRange', 'boxChoice']);
@@ -173,6 +235,11 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['p3', 'p5'], $range['besideTheBox']);
         self::assertSame(['p1', 'p2', 'p3', 'p4'], $range['overTheBox']);
         self::assertSame(['p1', 'p2', 'p3', 'p4', 'p5'], $range['all']);
+        // A puzzle on both tabs of lend/borrow: ticked once, both rows show it, and either one unticks it
+        self::assertSame([[['p5'], 2], [[], 0]], $range['twoRows']);
+        // "Select all" on one tab: counted and sent once, ticked on both
+        self::assertSame([true, true, true, true], $range['allOnOneTab']);
+        self::assertSame([['p5'], 1], $range['oneRowLeft']);
 
         // Where this puzzle is already the rest of the box is meant, elsewhere this puzzle alone
         self::assertSame(['box-1', '', 'box-1', ''], $choice['answers']);
@@ -225,7 +292,7 @@ final class CollectionFilterScriptTest extends TestCase
     public function testTheTickedPuzzlesAndTheFiltersKeepOutOfEachOthersWay(): void
     {
         // Escape closes the open filters first, the next one unticks
-        self::assertSame(['escape' => ['ticked' => 1, 'is-panel-open' => 1, 'show' => 1, 'closed' => 0, 'count' => '4 puzzles']], $this->scenarios(['escape']));
+        self::assertSame(['escape' => ['ticked' => 1, 'is-panel-open' => 1, 'show' => 1, 'closed' => 0, 'count' => '4 puzzles', 'cameBack' => ['3 puzzles', ''], 'undone' => '4 puzzles']], $this->scenarios(['escape']));
     }
 
     public function testThePillsShowWhatTheFieldsHoldAndTheAddressKeepsIt(): void
@@ -278,6 +345,48 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['Filters00 active', 'Pieces', 'Difficulty', 'At home or lent out', 'On the marketplace'], $facts['oneLent']);
     }
 
+    /** docs/design-system/filters.md "Remember my filters" */
+    public function testTheListOpensWithTheFiltersFromLastTime(): void
+    {
+        $facts = $this->scenarios(['rememberMine'])['rememberMine'];
+        $of = static function (string $moment, string ...$names) use ($facts): array {
+            self::assertIsArray($facts[$moment]);
+
+            return array_map(static fn (string $name): mixed => $facts[$moment][$name] ?? null, $names);
+        };
+
+        // Nothing is kept before the switch is on, and what was typed never is
+        self::assertSame([false, 0, '3 of 5 puzzles'], $of('offAtFirst', 'isOn', 'entries', 'count'));
+        self::assertSame('solved=1&lent=1', $facts['written']);
+
+        // The next visit, and the rows are let in
+        self::assertSame([['p4', 'p5'], '2 of 5 puzzles', ['filter-solved-1', 'filter-lent-1'], true, true, '?solved=1&lent=1', false], $of('next', 'shown', 'count', 'pills', 'note', 'isOn', 'address', 'waits'));
+        self::assertSame(['note' => false, 'kept' => 'solved=1'], $facts['touched'], 'Changed = not from last time any more');
+        self::assertSame(['', true, '5', false], $of('cleared', 'kept', 'isOn', 'count', 'note'));
+        self::assertSame([
+            'opened' => true,
+            'byLink' => false,
+            'back' => true,
+            'backAgain' => true,
+            'backToTheLink' => false,
+            'refreshed' => true,
+            'changed' => false,
+            'backToTheChanged' => false,
+        ], $facts['line'], 'Back brings the page as it was left, or its rows would move up by the height of the line');
+        self::assertSame([['p1', 'p2', 'p3', 'p4', 'p5'], [], true, false], $of('afterClear', 'shown', 'pills', 'isOn', 'note'));
+
+        // They hide everything: that is said instead of the line
+        self::assertSame(['Hidden by two, they are on', false, '0 of 5 puzzles'], $of('allHidden', 'nothing', 'note', 'count'));
+        self::assertSame('Two and typed', $facts['allHiddenAndTyped']);
+
+        // Nothing here has them any more
+        self::assertSame([['p1', 'p2', 'p3', 'p4', 'p5'], [], false, ''], $of('gone', 'shown', 'pills', 'note', 'address'));
+        self::assertSame([['p2', 'p3', 'p5'], false, '?solved=0'], $of('byLink', 'shown', 'note', 'address'), 'A link with a filter wins');
+        self::assertSame('?pieces=1000', $facts['afterRedirect']);
+        self::assertSame([0], $of('off', 'entries'));
+        self::assertSame(['shown' => ['p1', 'p2', 'p3', 'p4', 'p5'], 'address' => '', 'count' => '5'], $facts['somebodyElses']);
+    }
+
     public function testAListThatIsNoFlexRowMovesTheCardsAtOnce(): void
     {
         ['block' => $facts] = $this->scenarios(['block']);
@@ -304,6 +413,14 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['shown' => [], 'count' => '0', 'focus' => 'Lent out', 'said' => 'All back.', 'grey' => 0, 'inTheBox' => null], $facts['noneLeft']);
     }
 
+    public function testTheFrameOfTheFocusAfterUndoIsForTheKeyboard(): void
+    {
+        ['undoRing' => $facts] = $this->scenarios(['undoRing']);
+
+        self::assertSame([['p3', false, true], ['p2', false, true]], $facts['finger'], 'No black frame on the next name for a finger.');
+        self::assertSame([['p3', 'the browser decides', true], ['p2', 'the browser decides', true]], $facts['keys']);
+    }
+
     /**
      * assets/taken_off.js (docs/features/undo.md): the card that left at one tap comes back as it was, where it belongs
      * under the filter and the sort of the moment, and nothing else on the list moves.
@@ -316,7 +433,10 @@ final class CollectionFilterScriptTest extends TestCase
         // The focus never falls to the top of the page: on the next card's menu, then on the card that is back
         self::assertSame(['seen' => ['p1', 'p3', 'p4', 'p5'], 'count' => '4', 'focus' => 'p3'], $facts['off']);
         self::assertTrue($facts['answer']);
-        self::assertSame(['seen' => $all, 'dom' => $all, 'count' => '5', 'focus' => 'p2', 'same' => true, 'ticked' => false], $facts['back']);
+        self::assertSame(['seen' => $all, 'dom' => $all, 'count' => '5', 'focus' => 'p2', 'same' => true, 'ticked' => false, 'look' => false], $facts['back']);
+
+        // A ticked box whose puzzle goes is off the page, the rest stays ticked; back, it is half ticked and can be ticked whole
+        self::assertSame([[['p2', 'p4'], true], [['p2'], 'no box'], [['p2'], 'half'], [['p2', 'p4'], true]], $facts['boxTicks']);
 
         // Twice, or never taken off: nothing
         self::assertSame([true, $all], $facts['again']);
@@ -341,7 +461,72 @@ final class CollectionFilterScriptTest extends TestCase
 
         // "Show 50 more" was tapped once: it stays so
         self::assertSame(['without' => [100, 'n101'], 'back' => [100, 'n100', 'n70']], $facts['steps']);
+        self::assertTrue($facts['samePage'], 'Only the address was corrected: the page is still there, and so is its Undo.');
         self::assertFalse($facts['otherPage'], 'Nothing is kept for another page.');
+    }
+
+    /**
+     * A very long list lets rows go while they are out of sight: ticks, boxes, counts and "Select all" still know them.
+     */
+    public function testARowThatIsNotInThePageIsStillInTheList(): void
+    {
+        ['letGo' => $facts] = $this->scenarios(['letGo']);
+
+        self::assertSame(['posted' => 'n1 n2 n3 n4 n5 n10 n11', 'count' => '60', 'box' => 'ticked'], $facts['away']);
+        self::assertSame(['posted' => 'n1 n2 n3 n4 n5 n10 n11', 'count' => '60', 'box' => 'ticked', 'ticked' => true, 'look' => true], $facts['back']);
+        self::assertSame(['posted' => 'n1 n2 n3 n4 n5 n11', 'count' => '59', 'box' => 'ticked'], $facts['removed']);
+
+        // n2 and n4 of the box are not solved: it comes apart, what is ticked stays ticked
+        self::assertSame(['posted' => 'n1 n2 n3 n4 n5 n11', 'count' => '30', 'box' => 'apart'], $facts['solved']);
+        self::assertSame(['posted' => '', 'count' => '30', 'box' => 'apart'], $facts['cleared']);
+        self::assertSame(implode(' ', array_map(static fn (int $n): string => 'n' . $n, range(1, 59, 2))), is_array($facts['allSolved']) ? $facts['allSolved']['posted'] ?? null : null);
+        self::assertSame(['posted' => 59, 'count' => '59', 'box' => 'ticked', 'away' => true], $facts['all']);
+    }
+
+    /**
+     * "trefl lake" finds the lake of Trefl; whatever a row holds as it was typed ("land cats") finds that and nothing more
+     */
+    public function testABrandAndANameTypedTogetherFindThePuzzle(): void
+    {
+        self::assertSame([
+            'trefl lake' => 'lake',
+            'Lake tref' => 'lake',
+            'hills trefl' => 'lake',
+            'land lake' => 'sea',
+            'land cats' => 'land',
+            'refl lake' => '',
+            'schmidt lake' => '',
+            'lake sea' => '',
+        ], $this->scenarios(['brandAndName'])['brandAndName']);
+    }
+
+    public function testTheOwnersSearchFindsTheCommentsAndThePeopleOfTheRows(): void
+    {
+        ['ownWords' => $facts] = $this->scenarios(['ownWords']);
+
+        self::assertSame(['Top shelf' => 'lake', 'Nová' => 'cats', 'trefl shelf' => 'lake', 'cellar' => '', 'laketop' => ''], $facts['before']);
+        // A saved comment is found at once - on a row that says none to this person it does not begin to be
+        self::assertSame(['shelf' => '', 'cellar' => 'lake'], $facts['after']);
+    }
+
+    /** On a phone the sentence lay under the keyboard. The keyboard has no say: nothing moves when it comes or goes */
+    public function testWhatIsAboutTheRowsStepsBackWhileASearchFindsNothing(): void
+    {
+        ['aboveRows' => $facts] = $this->scenarios(['aboveRows']);
+
+        self::assertSame([
+            'la: 2 found, there',
+            'lag: 1 found, there',
+            'lagx: 0 found, back',
+            'lagxy: 0 found, back',
+            'lag: 1 found, there',
+            'x: 0 found, back',
+            ': 3 found, there',
+        ], $facts['typed']);
+        self::assertSame(': 0 found, there', $facts['byFilter'], 'Filters alone: no keyboard is open');
+        self::assertSame('la: 0 found, back', $facts['both']);
+        self::assertSame(['d-flex d-none', 'd-flex', 'd-flex d-none', 'd-flex', 'd-flex d-none'], $facts['changes'], 'Letter by letter, never something in between');
+        self::assertTrue($facts['focus']);
     }
 
     /**

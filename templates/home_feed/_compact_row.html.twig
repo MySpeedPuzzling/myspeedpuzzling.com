@@ -1,7 +1,7 @@
 {#
     One finish inside an expanded group - compact (≈ 52 px) but complete: the puzzle's picture, its name on one line, a
     muted line under it (who, unless the block already says so, and the pieces), the time on the right. The time links to
-    the result, the picture and the name to the puzzle.
+    the result, the picture and the name open the puzzle's card.
     `rows` (optional): the same puzzle finished several times by one player (FeedCard::byPuzzle(), best first) - one row,
     "×4" beside the name and every time on the second line, the best a little stronger, each linking to its result.
     `show_puzzle` false: a group of one puzzle (its picture heads the card) - the row is the person instead.
@@ -30,13 +30,13 @@
 {% endset %}
 <li class="hf-compact{{ show_puzzle ? ' hf-compact-with-thumb' }}">
     {% if show_puzzle %}
-        <a class="hf-compact-thumb" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}" tabindex="-1" aria-hidden="true">
+        <a class="hf-compact-thumb" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: row}) }} tabindex="-1" aria-hidden="true">
             {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 999, 40, 'rounded-2', 40, row.puzzleImageRatio) -}}
             {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId, size: 'sm'}) -}}
         </a>
         <span class="hf-compact-main">
             <span class="hf-compact-title">
-                <a class="hf-compact-puzzle" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}">{{ row.puzzleName }}</a>
+                <a class="hf-compact-puzzle" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: row}) }}>{{ row.puzzleName }}</a>
                 {%- if same is not empty %} <span class="hf-compact-times-count">×{{ same|length }}</span>{% endif -%}
             </span>
             <span class="hf-compact-sub">

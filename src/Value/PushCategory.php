@@ -124,14 +124,21 @@ enum PushCategory: string
             NotificationType::EventCommunityPhotosAdded => self::Events,
 
             NotificationType::PuzzleChangeRequestApproved,
+            NotificationType::PuzzleChangeRequestPictureIsBox,
             NotificationType::PuzzleChangeRequestRejected,
+            NotificationType::PuzzleChangeRequestAlreadyApplied,
             NotificationType::PuzzleMergeRequestApproved,
             NotificationType::PuzzleMergeRequestRejected,
+            NotificationType::PuzzleBoxChangeApproved,
+            NotificationType::PuzzleBoxChangeDeclined,
+            // In-app only - PushComposer composes no push for it
+            NotificationType::PuzzleBoxChangeClosed,
             NotificationType::ModeratorRoleGranted,
             NotificationType::ModeratorRoleRevoked,
             NotificationType::ModeratorInvitationReceived => self::Catalogue,
 
-            NotificationType::SubscribedPlayerAddedTime => self::Followed,
+            NotificationType::SubscribedPlayerAddedTime,
+            NotificationType::TimeAddedWithYou => self::Followed,
 
             NotificationType::ResultReactions => self::Reactions,
             NotificationType::FasterThanYou => self::Faster,

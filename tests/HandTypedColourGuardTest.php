@@ -27,6 +27,8 @@ final class HandTypedColourGuardTest extends TestCase
      */
     private const array STAYS_TYPED = [
         self::SHARED => 'the place of the shared colours',
+        'assets/styles/dark.scss' => 'their values in the dark',
+        'assets/styles/_chart-colours.scss' => 'the place of the charts\' colours',
         // Other companies' colours
         'assets/styles/components/_social-signin.scss' => 'other companies\' colours',
         'templates/_social_provider_logo.html.twig' => 'other companies\' logos',
@@ -50,6 +52,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/components/_code.scss' => 'the colours of code',
         // Drawn on a canvas, where our styles do not reach
         'assets/photo_position.js' => 'a picture drawn on a canvas',
+        'assets/online/call_measurement_pictures.js' => 'a picture drawn on a canvas',
         'assets/result_picture/' => 'a picture drawn on a canvas',
         'assets/controllers/result_picture_controller.js' => 'a picture drawn on a canvas',
         'assets/controllers/result_hero_controller.js' => 'a picture drawn on a canvas',
@@ -63,12 +66,16 @@ final class HandTypedColourGuardTest extends TestCase
         // Outside our styles
         'templates/emails/' => 'an e-mail, its styles are inline',
         'templates/base.html.twig' => 'critical CSS and the browser\'s own bar',
+        'templates/_dark_look.html.twig' => 'the same two, for the dark look',
+        'templates/phone_bar/_critical.html.twig' => 'critical CSS, in both looks',
+        'templates/league/_viewer_rows_style.html.twig' => 'the viewer\'s rows in a page\'s own style, in both looks',
         'templates/native/' => 'works without our styles',
         'templates/asset-recovery.html.twig' => 'works without our styles',
         'templates/sandbox/gate.html.twig' => 'works without our styles',
         'assets/controllers/pwa_lifecycle_controller.js' => 'works without our styles',
         'templates/league_manage/puzzle_plan_print.html.twig' => 'paper',
         'templates/collections/labels.html.twig' => 'paper',
+        'templates/collections/print.html.twig' => 'paper',
         'templates/seating/print.html.twig' => 'paper',
         'templates/print_round_tables.html.twig' => 'paper',
         'templates/organizer/_print_bar_style.html.twig' => 'paper',
@@ -86,7 +93,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_app-page.scss' => 1,
         'assets/styles/_auth.scss' => 8, // its own: other companies' buttons
         'assets/styles/_collection-types.scss' => 3,
-        'assets/styles/_comparison-charts.scss' => 6,
+        'assets/styles/_comparison-charts.scss' => 1,
         'assets/styles/_duplicate-results.scss' => 4, // its own: the bars of its comparison
         'assets/styles/_estimates.scss' => 7,
         'assets/styles/_event-parts.scss' => 4,
@@ -95,7 +102,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_gift-voucher.scss' => 6, // its own: a drawn card
         'assets/styles/_guides.scss' => 4, // its own: coral that runs into other colours
         'assets/styles/_homepage.scss' => 3,
-        'assets/styles/_insights.scss' => 4, // its own: tell the lines of a chart apart
+        'assets/styles/_insights.scss' => 3, // its own: tell the lines of a chart apart
         'assets/styles/_leaderboard-window.scss' => 3,
         'assets/styles/_leaderboard.scss' => 23,
         'assets/styles/_league-puzzle-plan.scss' => 25,
@@ -113,9 +120,10 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_progression-pages.scss' => 6,
         'assets/styles/_progression-profile.scss' => 7,
         'assets/styles/_puzzle-result.scss' => 5,
-        'assets/styles/_puzzled-entry.scss' => 3, // its own: the story's own card
+        'assets/styles/_puzzled-entry.scss' => 5, // its own: the story's own card
         'assets/styles/_range-bar.scss' => 2, // its own: the zones of a prediction
         'assets/styles/_recap-prediction.scss' => 1, // its own: the zones of a prediction
+        'assets/styles/_result-form.scss' => 4, // its own: the stars of an own field
         'assets/styles/_result-picture.scss' => 1, // its own: the hint over the picture
         'assets/styles/_records.scss' => 1,
         'assets/styles/_registration-rounds.scss' => 1,
@@ -123,7 +131,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_settings.scss' => 1, // its own: the switch of Android
         'assets/styles/_tom-select.scss' => 2, // its own: the library's own list
         'assets/styles/_user.scss' => 23, // its own: the skill and difficulty tiers
-        'assets/styles/_xp-recap.scss' => 3, // its own: the levels
+        'assets/styles/_xp-recap.scss' => 2, // its own: the levels
         'assets/styles/app.scss' => 13,
         'assets/styles/components/_forms.scss' => 3, // its own: the switches of iOS and Android
         'assets/styles/components/_karma.scss' => 12, // its own: the karma ranks
@@ -137,10 +145,8 @@ final class HandTypedColourGuardTest extends TestCase
         'templates/admin/store_subscriptions/_store_icon.html.twig' => 2,
         'templates/admin/store_subscriptions/list.html.twig' => 1,
         'templates/collections/_form_fields.html.twig' => 1,
-        'templates/league/detail.html.twig' => 1,
         'templates/messaging/_system_message_bubble.html.twig' => 2,
         'templates/my_fields/_add_form_area.html.twig' => 5,
-        'templates/my_fields/_inputs.html.twig' => 13,
         // Live screens, the stage, the results desk, displays and embeds
         'assets/displays/editor_panel.js' => 1,
         'assets/displays/editor_state.js' => 1,

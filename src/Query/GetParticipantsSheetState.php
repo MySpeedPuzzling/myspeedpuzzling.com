@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetRound;
 use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetState;
 use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetTeam;
 use SpeedPuzzling\Web\Results\PersonsRounds;
+use SpeedPuzzling\Web\Results\RegistrationAnswersOfEvent;
 use SpeedPuzzling\Web\Results\RoundDivision;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\RoundPuzzleFormats;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\PlannedRoundPuzzles;
@@ -28,6 +29,7 @@ use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\RegistrationAnswersForOrganisers;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
@@ -56,7 +58,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * times of their own (the results guard the sheet shows), and the pending link requests (GetParticipantLinkRequests,
  * participant-linking.md §7.1 - the claimant's snapshot, never the profile). An event with a `pick` round (competition toolkit A4) pays
  * RoundPuzzleFormats' two statements more for those rounds' `puzzleFormat`; its entries carry their `puzzles` - and one more
- * when it is "pick 1" (PlannedRoundPuzzles: a league night's puzzle plan, `plannedPuzzles`).
+ * when it is "pick 1" (PlannedRoundPuzzles: a league night's puzzle plan, `plannedPuzzles`). An event with questions of its
+ * organiser pays three more for them and the answers (RegistrationAnswersForOrganisers).
  */
 readonly final class GetParticipantsSheetState
 {
@@ -73,6 +76,7 @@ readonly final class GetParticipantsSheetState
         private RoundPuzzleFormats $roundPuzzleFormats,
         private GetParticipantLinkRequests $getParticipantLinkRequests,
         private PlannedRoundPuzzles $plannedRoundPuzzles,
+        private RegistrationAnswersForOrganisers $registrationAnswers,
     ) {
     }
 
@@ -112,7 +116,8 @@ readonly final class GetParticipantsSheetState
             }
         }
 
-        $people = $this->people($competitionId, null, $event['registration_managed'], $viewerPlayerId);
+        $answers = $event['registration_has_own_questions'] ? $this->registrationAnswers->atEvent($competitionId) : null;
+        $people = $this->people($competitionId, null, $event['registration_managed'], $viewerPlayerId, $answers);
         $claimPolicy = GetParticipantClaimPolicy::fromRow($event['participant_claims'], $event['competitor_pages'], $event['time_proposals'], $event['is_online_by_series']);
 
         return new ParticipantsSheetState(
@@ -134,6 +139,7 @@ readonly final class GetParticipantsSheetState
                 claimPolicy: $claimPolicy['policy']->value,
                 claimPolicyChosen: $claimPolicy['stored']?->value,
                 registrationByRound: $event['registration_managed'] && $event['registration_by_round'],
+                questions: $answers->questions ?? [],
             ),
             rounds: $rounds,
             people: $people,
@@ -164,7 +170,7 @@ readonly final class GetParticipantsSheetState
     }
 
     /**
-     * @return array{name: string, slug: null|string, is_online: bool, registration_managed: bool, registration_by_round: bool, capacity: null|int, location_country_code: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, participant_claims: null|string, competitor_pages: bool, time_proposals: bool, is_online_by_series: bool}
+     * @return array{name: string, slug: null|string, is_online: bool, registration_managed: bool, registration_by_round: bool, registration_has_own_questions: bool, capacity: null|int, location_country_code: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, participant_claims: null|string, competitor_pages: bool, time_proposals: bool, is_online_by_series: bool}
      * @throws CompetitionNotFound
      */
     private function competitionRow(string $competitionId): array
@@ -178,6 +184,7 @@ SELECT
     c.is_online,
     c.registration_managed,
     c.registration_by_round,
+    c.registration_has_own_questions,
     c.capacity,
     c.location_country_code,
     cs.name AS series_name,
@@ -198,7 +205,7 @@ SQL,
             throw new CompetitionNotFound();
         }
 
-        /** @var array{name: string, slug: null|string, is_online: bool, registration_managed: bool, registration_by_round: bool, capacity: null|int, location_country_code: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, participant_claims: null|string, competitor_pages: bool, time_proposals: bool, is_online_by_series: bool} $row */
+        /** @var array{name: string, slug: null|string, is_online: bool, registration_managed: bool, registration_by_round: bool, registration_has_own_questions: bool, capacity: null|int, location_country_code: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, participant_claims: null|string, competitor_pages: bool, time_proposals: bool, is_online_by_series: bool} $row */
         return $row;
     }
 
@@ -327,9 +334,12 @@ SQL,
      * column, docs/features/online-competitions/README.md §5.4) - a removed person none; the event's online timing is
      * read once in the same statement, every other event's state stays as it was.
      *
+     * Phone numbers are there where the event asks for one, or somebody has one (registration.md "Phone number") - read
+     * the same way, once.
+     *
      * @return list<ParticipantsSheetPerson>
      */
-    private function people(string $competitionId, null|string $participantId, null|bool $registrationManaged, null|string $viewerPlayerId): array
+    private function people(string $competitionId, null|string $participantId, null|bool $registrationManaged, null|string $viewerPlayerId, null|RegistrationAnswersOfEvent $answers = null): array
     {
         $onlyOne = $participantId !== null ? 'WHERE sheet_person.id = :participantId' : '';
         $parameters = ['competitionId' => $competitionId];
@@ -339,6 +349,7 @@ SQL,
         }
 
         $waitlisted = RegistrationStatus::Waitlisted->value;
+        $asksForPhone = GetRegistrationPhones::sqlAsked('asking');
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -371,6 +382,7 @@ FROM (
         ) END AS waitlist_position,
         c.registration_managed,
         c.registration_by_round,
+        c.registration_has_own_questions,
         p.id AS player_id,
         p.name AS player_name,
         p.code AS player_code,
@@ -386,7 +398,12 @@ FROM (
                 INNER JOIN competition_round online_timing_round ON online_timing_round.id = online_round.round_id
                 WHERE online_timing_round.competition_id = :competitionId
             )
-        ) AS uses_online_timing
+        ) AS uses_online_timing,
+        cp.phone,
+        (
+            SELECT EXISTS (SELECT 1 FROM competition asking WHERE asking.id = :competitionId AND {$asksForPhone})
+                OR EXISTS (SELECT 1 FROM competition_participant with_phone WHERE with_phone.competition_id = :competitionId AND with_phone.phone IS NOT NULL)
+        ) AS has_phones
     FROM competition_participant cp
     INNER JOIN competition c ON c.id = cp.competition_id
     LEFT JOIN player p ON p.id = cp.player_id
@@ -407,7 +424,7 @@ SQL,
         }
 
         // One statement more, only where people choose their rounds (registration.md "Per round")
-        /** @var array{registration_managed: bool, registration_by_round: bool}|null $first */
+        /** @var array{registration_managed: bool, registration_by_round: bool, registration_has_own_questions: bool}|null $first */
         $first = $rows[0] ?? null;
         $places = match (true) {
             $first === null || $first['registration_managed'] === false || $first['registration_by_round'] === false => null,
@@ -415,12 +432,15 @@ SQL,
             default => $this->getRoundRegistrations->ofCompetition($competitionId),
         };
 
+        // The answers of the one asked for - of everybody they come along
+        $answers ??= $participantId !== null && $first !== null && $first['registration_has_own_questions'] ? $this->registrationAnswers->atEvent($competitionId, $participantId) : null;
+
         $resultRounds = $this->playerResultRounds($competitionId, $playerIds, $participantId !== null);
         $viewerPlayerId = $viewerPlayerId !== null ? strtolower($viewerPlayerId) : null;
 
         $people = [];
         foreach ($rows as $row) {
-            /** @var array{id: string, name: string, country: null|string, external_id: null|string, organizer_note: null|string, email: null|string, claim_invited_at: null|string, claim_invitations_refused_at: null|string, source: string, deleted_at: null|string, connected_at: null|string, connected_via: null|string, registration_status: null|string, registered_at: null|string, paid_at: null|string, checked_in_at: null|string, waitlist_position: null|int|string, registration_managed: bool, registration_by_round: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, online_token: null|string, guest_email: null|string, uses_online_timing: bool} $row */
+            /** @var array{id: string, name: string, country: null|string, external_id: null|string, organizer_note: null|string, email: null|string, claim_invited_at: null|string, claim_invitations_refused_at: null|string, source: string, deleted_at: null|string, connected_at: null|string, connected_via: null|string, registration_status: null|string, registered_at: null|string, paid_at: null|string, checked_in_at: null|string, waitlist_position: null|int|string, registration_managed: bool, registration_by_round: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, online_token: null|string, guest_email: null|string, uses_online_timing: bool, phone: null|string, has_phones: bool} $row */
             $playerId = $row['player_id'] !== null ? strtolower($row['player_id']) : null;
             $managed = $registrationManaged ?? $row['registration_managed'];
             // A removed participant's link opens nothing any more (OnlineAccess) - not shown
@@ -467,6 +487,9 @@ SQL,
                     link: $onlineToken !== null ? OnlineLinkUrl::generate($this->urlGenerator, $onlineToken) : null,
                 ) : null,
                 guestEmail: $row['guest_email'],
+                phone: $row['phone'],
+                hasPhones: $row['has_phones'],
+                answers: $answers?->of(strtolower($row['id']), array_keys($places[strtolower($row['id'])]->rounds ?? [])),
             );
         }
 

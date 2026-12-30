@@ -9,6 +9,7 @@ use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
@@ -17,7 +18,7 @@ use SpeedPuzzling\Web\Entity\UnlistedOwnership;
 use SpeedPuzzling\Web\Entity\UnlistedPairing;
 use SpeedPuzzling\Web\Entity\UnlistedResult;
 use SpeedPuzzling\Web\Entity\WishListItem;
-use SpeedPuzzling\Web\Events\PuzzleAddedToCollection;
+use SpeedPuzzling\Web\Events\PuzzlesAddedToCollection;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Message\CompensateXpForDeletedSolve;
 use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
@@ -426,12 +427,13 @@ readonly final class UnlistedPairer
             return;
         }
 
+        $collection = self::collectionFor($ownership);
         // The system collection has no uniqueness in the database - the check holds under the player's lock
-        $existing = $this->collectionItemRepository->findByCollectionPlayerAndPuzzle(null, $player, $puzzle);
+        $existing = $this->collectionItemRepository->findByCollectionPlayerAndPuzzle($collection, $player, $puzzle);
 
         if ($existing !== null) {
             $ownership->converted($existing->id, false, null, $now);
-            $this->rowRepository->find($ownership->importRowId->toString())?->unlistedOwnershipIsInCollection();
+            $this->tellImportRow($ownership);
 
             return;
         }
@@ -444,7 +446,7 @@ readonly final class UnlistedPairer
 
         $item = new CollectionItem(
             id: Uuid::uuid7(),
-            collection: null,
+            collection: $collection,
             player: $player,
             puzzle: $puzzle,
             comment: $ownership->comment,
@@ -459,15 +461,23 @@ readonly final class UnlistedPairer
         // As ImportRowAdder: the event's first reaction removes a wish list item behind Undo's back, so it is taken off
         // and the player's setting is honoured here, where it is written down
         foreach ($item->popEvents() as $event) {
-            if ($event instanceof PuzzleAddedToCollection === false) {
+            if ($event instanceof PuzzlesAddedToCollection === false) {
                 $item->recordThat($event);
             }
         }
 
         $this->collectionItemRepository->save($item);
-        $arrived = $this->awaitedPuzzles->gotten($playerId, $puzzle->id->toString());
-        $made = $arrived === [] ? null : ['awaitedItemsGotten' => $arrived];
-        $wish = $this->wishListItemRepository->findByPlayerIdAndPuzzleIdWithRemoveFlag($playerId, $puzzle->id->toString());
+        // Which collection it went to: an Undo leaves an item the player moved since
+        $made = $collection === null ? null : ['collectionId' => $collection->id->toString()];
+        // A collection of puzzles the player does not (necessarily) have finishes nothing and takes no wish away
+        $isAtHome = $item->countsAsOwned();
+        $arrived = $isAtHome ? $this->awaitedPuzzles->gotten($playerId, [$puzzle->id->toString()]) : [];
+
+        if ($arrived !== []) {
+            $made['awaitedItemsGotten'] = $arrived;
+        }
+
+        $wish = $isAtHome ? $this->wishListItemRepository->findByPlayerIdAndPuzzleIdWithRemoveFlag($playerId, $puzzle->id->toString()) : null;
 
         if ($wish !== null) {
             $made['removedWishListItems'] = [self::removedWish($wish->id->toString(), $puzzle->id->toString(), $wish->addedAt)];
@@ -476,7 +486,27 @@ readonly final class UnlistedPairer
 
         $ownership->converted($item->id, true, $made, $now);
         // The photo of the player's file, once asked for, has a place now (docs/features/data-import/photos.md)
-        $this->rowRepository->find($ownership->importRowId->toString())?->unlistedOwnershipIsInCollection();
+        $this->tellImportRow($ownership);
+    }
+
+    /**
+     * The collection the player put it into by hand - an imported mark names none, its puzzle goes to the main one. So
+     * does the puzzle of a collection that was given to an organization since: nothing of the player's goes there.
+     */
+    private static function collectionFor(UnlistedOwnership $ownership): null|Collection
+    {
+        $collection = $ownership->collection;
+
+        return $collection === null || $collection->organization !== null || $collection->player->id->equals($ownership->player->id) === false
+            ? null
+            : $collection;
+    }
+
+    private function tellImportRow(UnlistedOwnership $ownership): void
+    {
+        if ($ownership->importRowId !== null) {
+            $this->rowRepository->find($ownership->importRowId->toString())?->unlistedOwnershipIsInCollection();
+        }
     }
 
     private function takeBackOwnership(UnlistedPairing $pairing, UnlistedOwnership $ownership): void
@@ -494,7 +524,7 @@ readonly final class UnlistedPairer
                 $item = $this->entityManager->find(CollectionItem::class, $ownership->convertedItemId);
 
                 if ($item !== null && $item->player->id->equals($player->id)) {
-                    if ($item->collection !== null) {
+                    if ($item->collection?->id->toString() !== ($ownership->made['collectionId'] ?? null)) {
                         // Moved to another collection since: the player placed it - kept
                         $ownership->kept(UnlistedKeptReason::MovedSince->value);
 

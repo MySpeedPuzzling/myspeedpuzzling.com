@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Value\PartnerKind;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\TransferType;
+use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
 
 readonly final class PlayerNotification
 {
@@ -111,6 +112,8 @@ readonly final class PlayerNotification
         public int $borrowItemsTotal = 0,
         public null|string $borrowOrganizationName = null,
         public int $borrowItemsYes = 0,
+        // An organization's ask nobody on its team has to answer any more
+        public bool $borrowIsSettled = false,
         // ListingRequested / ListingRequestAnswered / ListingRequestExpired / ListingRequestUnavailable: the request (who =
         // targetPlayer*), how many listings it holds and how many the seller agreed to (for Unavailable: how many went)
         public null|string $listingRequestId = null,
@@ -172,6 +175,10 @@ readonly final class PlayerNotification
         public null|CountryCode $commentNamedPlayerCountry = null,
         // SubscribedPlayerAddedTime: the puzzle is kept secret now (PuzzleSecrecy) - the row says so instead of its name
         public bool $puzzleIsSecret = false,
+        // The row itself: where the reader was in the list (notifications_place_controller.js)
+        public null|string $id = null,
+        // PuzzleBoxChangeApproved / Declined / Closed (docs/features/multi-box/README.md "part 8")
+        public null|BoxChangeNews $boxChange = null,
     ) {
     }
 
@@ -312,6 +319,7 @@ readonly final class PlayerNotification
             borrowItemsTotal: is_int($row['borrow_items_total'] ?? null) ? $row['borrow_items_total'] : 0,
             borrowOrganizationName: is_string($row['borrow_organization_name'] ?? null) ? $row['borrow_organization_name'] : null,
             borrowItemsYes: is_int($row['borrow_items_yes'] ?? null) ? $row['borrow_items_yes'] : 0,
+            borrowIsSettled: ($row['borrow_is_settled'] ?? null) === true,
             listingRequestId: is_string($row['listing_request_id'] ?? null) ? $row['listing_request_id'] : null,
             listingItemsTotal: is_int($row['listing_items_total'] ?? null) ? $row['listing_items_total'] : 0,
             listingItemsYes: is_int($row['listing_items_yes'] ?? null) ? $row['listing_items_yes'] : 0,
@@ -349,9 +357,11 @@ readonly final class PlayerNotification
             qaEntryId: is_string($row['qa_entry_id'] ?? null) ? $row['qa_entry_id'] : null,
             qaQuestionId: is_string($row['qa_question_id'] ?? null) ? $row['qa_question_id'] : null,
             qaNeedsHelp: ($row['qa_needs_help'] ?? false) === true,
+            boxChange: is_string($row['box_change'] ?? null) ? BoxChangeNews::fromJson($row['box_change']) : null,
             reactionNamedPlayerCountry: CountryCode::fromCode(is_string($row['reaction_named_player_country'] ?? null) ? $row['reaction_named_player_country'] : null),
             commentNamedPlayerCountry: CountryCode::fromCode(is_string($row['comment_named_player_country'] ?? null) ? $row['comment_named_player_country'] : null),
             puzzleIsSecret: ($row['puzzle_is_secret'] ?? null) === true,
+            id: is_string($row['notification_id'] ?? null) ? $row['notification_id'] : null,
         );
     }
 
@@ -366,6 +376,14 @@ readonly final class PlayerNotification
     public function isFollowedFinish(): bool
     {
         return $this->notificationType === NotificationType::SubscribedPlayerAddedTime;
+    }
+
+    /**
+     * A pair/team time the reader is part of, saved by another member
+     */
+    public function isTimeAddedWithYou(): bool
+    {
+        return $this->notificationType === NotificationType::TimeAddedWithYou;
     }
 
     /**
@@ -431,6 +449,16 @@ readonly final class PlayerNotification
     public function isChangeRequestNotification(): bool
     {
         return $this->changeRequestId !== null;
+    }
+
+    /**
+     * Rejected with the ready reason that another suggestion went in: nobody was wrong, so it is not called "rejected". A
+     * reason the moderator changed is theirs, and stays a rejection with that reason.
+     */
+    public function lostToAnotherSuggestion(): bool
+    {
+        return $this->notificationType === NotificationType::PuzzleChangeRequestRejected
+            && trim($this->changeRequestRejectionReason ?? '') === RejectPuzzleChangeRequest::ANOTHER_WENT_IN;
     }
 
     public function isMergeRequestNotification(): bool

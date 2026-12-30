@@ -251,12 +251,13 @@ export class LoungeSound {
         this.loudAt = new Map();
         this.speaking = [];
         this.onPlayback = () => this.onChange();
-        this.turn = new SoundTurn({ locks, name: `msp-lounge-sound:${day}`, onChange: ({ taken }) => this.turned(taken) });
-        this.hostsTurn = playsHosts ? new SoundTurn({ locks, name: `msp-hosts-sound:${day}`, onChange: () => this.sync() }) : null;
-        this.hostsTurn?.ask();
         // The Stage's voices (its answer's `voices`, the host page's state): played with the other hosts, whatever the
         // Lounge's switch - people on the stage are always heard
         this.stageVoices = [];
+        // Last: a browser without locks (Safari before 15.4) gives the turn inside the ask, and it plays at once
+        this.turn = new SoundTurn({ locks, name: `msp-lounge-sound:${day}`, onChange: ({ taken }) => this.turned(taken) });
+        this.hostsTurn = playsHosts ? new SoundTurn({ locks, name: `msp-hosts-sound:${day}`, onChange: () => this.sync() }) : null;
+        this.hostsTurn?.ask();
     }
 
     /** The Stage's voices now (OnlineStageController's state `voices`) - a guest standing there is heard by this */

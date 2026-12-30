@@ -52,8 +52,7 @@ final class ProposePuzzleChangesFormType extends AbstractType
                     'options' => $this->brandChoicesBuilder->build(),
                     'closeAfterSelect' => true,
                     'createOnBlur' => true,
-                    // Never `text`: that one is markup, so typing "img" or a puzzle count matched brands
-                    'searchField' => ['name', 'eanPrefix'],
+                    'searchField' => BrandChoicesBuilder::SEARCH_FIELDS,
                 ],
                 // brand_picker_controller.js on the field's wrapper (templates/puzzle-report/_propose_changes_form.html.twig)
                 'attr' => [
@@ -65,6 +64,7 @@ final class ProposePuzzleChangesFormType extends AbstractType
                 'attr' => [
                     'min' => 10,
                     'max' => 99999,
+                    'inputmode' => 'numeric',
                 ],
             ])
             // Labels and help in templates/puzzle-report/_propose_changes_form.html.twig (puzzle/_code_inputs.html.twig)
@@ -91,6 +91,7 @@ final class ProposePuzzleChangesFormType extends AbstractType
                 'label' => 'puzzle_report.form.photo',
                 'required' => false,
                 'attr' => [
+                    'aria-describedby' => 'suggest-photo-help',
                     'accept' => 'image/jpeg,image/png,image/webp',
                 ],
             ])
@@ -98,6 +99,22 @@ final class ProposePuzzleChangesFormType extends AbstractType
             ->add('pictureTurn', HiddenType::class, [
                 'required' => false,
             ]);
+
+        if ($options['with_box_photo'] === true) {
+            $builder->add('boxPhoto', FileType::class, [
+                'label' => 'puzzle_report.form.box_photo',
+                'required' => false,
+                'attr' => [
+                    'aria-describedby' => 'suggest-box-photo-help',
+                    'accept' => 'image/jpeg,image/png,image/webp',
+                ],
+            ]);
+            // A box to tick whose value is the picture it stands under - drawn by the template
+            $builder->add('wrongBoxPicture', TextType::class, [
+                'label' => 'puzzle_report.form.box_wrong',
+                'required' => false,
+            ]);
+        }
 
         // A form rendered without the field (before the release that added it) proposes no artists
         ArtistPickerType::addShownMarker($builder, static function (mixed $data): void {
@@ -111,6 +128,10 @@ final class ProposePuzzleChangesFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => ProposePuzzleChangesFormData::class,
+            // "Picture of the box" - not while the puzzle is hidden (BoxPictureToSuggest)
+            'with_box_photo' => false,
         ]);
+
+        $resolver->setAllowedTypes('with_box_photo', 'bool');
     }
 }

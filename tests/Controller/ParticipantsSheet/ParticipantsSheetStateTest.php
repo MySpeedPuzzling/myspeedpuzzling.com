@@ -90,6 +90,39 @@ final class ParticipantsSheetStateTest extends WebTestCase
         self::assertNotSame($version, $this->json()['version']);
     }
 
+    /** registration.md "Phone number": in the state only where it is asked for or somebody has one */
+    public function testPhoneNumbersAreInTheStateOnlyWhereThereIsAReason(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $question = fn (string $question): int|string => $this->database()->executeStatement('UPDATE competition SET registration_phone_question = :question WHERE id = :id', ['question' => $question, 'id' => OfficialResultsFixture::COMPETITION_RESULTS_CUP]);
+        $phones = function (): string {
+            $state = $this->state();
+            self::assertIsArray($state['people']);
+            $phones = [];
+
+            foreach ($state['people'] as $person) {
+                self::assertIsArray($person);
+                $phone = array_key_exists('phone', $person) ? $person['phone'] ?? 'none' : 'no key';
+                self::assertIsString($phone);
+                $phones[] = $phone;
+            }
+
+            sort($phones);
+
+            return implode(', ', array_keys(array_count_values($phones)));
+        };
+
+        self::assertSame('no key', $phones(), 'Every other event: the state it always had');
+        $question('optional');
+        self::assertSame('none', $phones());
+        $this->database()->executeStatement("UPDATE competition_participant SET phone = '012 345 678' WHERE id = :id", ['id' => OfficialResultsFixture::PARTICIPANT_IVAN]);
+        $question('off');
+        self::assertSame('012 345 678, none', $phones(), 'Switched off later: the numbers are not lost from sight');
+        $this->database()->executeStatement('UPDATE competition_participant SET phone = NULL');
+        $this->database()->executeStatement("UPDATE competition SET registration_phone_question = 'required', date_from = NULL, date_to = NULL WHERE id = :id", ['id' => OfficialResultsFixture::COMPETITION_RESULTS_CUP]);
+        self::assertSame('no key', $phones(), 'Without a date nobody is asked');
+    }
+
     public function testTheStateHasTheContractsShape(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);

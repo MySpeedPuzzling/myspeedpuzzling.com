@@ -204,6 +204,50 @@ src/Controller/Messaging/ReportConversationController.php     # POST /en/message
 When the two already have a conversation (about that offer), both start controllers redirect to it, from the page and from
 the window: there is one page for a conversation, never a second copy of it in a window.
 
+### A first message that cannot be sent (2026-12-29)
+
+Until then the window closed without a word, the text was gone, or the reason was a flash that came up on some later page.
+Now nobody types in vain, and what was typed stays (`FirstMessageRefusals` = the reasons, `FirstMessageAnswer` = the answer,
+the window's and the page's alike; `FirstMessageRefusalTest`):
+
+- **Opened:** a notice stands in the place of the form.
+- **Sent** (it came meanwhile, or in a second tab): the notice comes first, the words stand below - the page with 422, the
+  window with 200. Never a flash: a window draws none.
+
+"Send message" stays only where sending again can work (`FirstMessageRefusal::canBeSentAgain()`). Everywhere else there is no
+form, and the words are a text to take along: a read-only field as tall as they are
+(`_first_message_refused_body.html.twig`). Where the two have a conversation they go there by themselves and "Open the
+conversation" is the one coral button; else "Copy" stands under them, and a window ends with "Close" (the page has Back).
+
+| Reason | Opened | Sent |
+|---|---|---|
+| They wrote first, not answered yet | sentence + "Open the conversation" | sentence, where the text will be + "Open the conversation", the words |
+| The writer's request waits for an answer | sentence + "Open the conversation" | the same as above |
+| The writer's messaging is paused | sentence | sentence, the words + "Copy" |
+| Direct messages off (never about an offer) | sentence | sentence, the words + "Copy" |
+| Offer sold, taken back, or its puzzle hidden; player gone | 404 | sentence, the words + "Copy" |
+| The seller's own offer, not reserved for anybody (any more) | window: sentence, page: the list of messages | sentence, the words + "Copy" |
+| Only spaces | - | form, said at the field |
+| It failed, nobody knows why (logged), also when the database refuses it at the very end | - | sentence, form with the words |
+
+A conversation about the same thing (the same offer; no offer at all) opens instead of the form, as above.
+
+**A puzzle a round hides later**: the head of the conversation, its row in the list and the request cards read "Secret puzzle",
+without picture, facts and link, for whoever may not see it (`SecretPuzzleAccess`, one call per list); the offer's seller still
+reads which one it is, as on the marketplace. The e-mail about unread messages then leaves the puzzle out, and the lines the
+site writes show none to anybody. What the two wrote themselves stays.
+
+**Ignored and blocked look exactly like "not answered yet"**, down to the last letter of the answer. So for these two forms a
+request that was ignored counts as open to the one who sent it, whichever offer it was about: `StartConversationHandler` would
+let a new one through there, and a form instead of "still waiting" would tell them. Who ignored a request knows it and
+gets the form. An offer that is hidden, sold or never was gets one answer too.
+
+"Open the conversation" takes the words along: the read-only field too has the `kept-words` controller and keeps them on
+the device under the conversation's place (`chat-<id>`, `refusedAt`), so they stand in its composer. Whoever waits for
+an answer has one at once; who got a request has none before "Accept", and the notice says that the text comes then.
+Without a conversation they stay under the person and offer they were written for: a paused writer finds them in the
+form again.
+
 ## Real-Time Updates (Mercure)
 
 ### Topics

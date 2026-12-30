@@ -19,22 +19,36 @@ readonly final class GuestRegistrationForm
         /** @var list<string> */
         public array $roundIds = [],
         public string $divisionId = '',
+        public bool $privacyTicked = false,
+        public string $phone = '',
+        // To the organiser's own questions
+        public RegistrationOwnAnswers $ownAnswers = new RegistrationOwnAnswers(),
     ) {
     }
 
     public static function fromRequest(Request $request): self
     {
+        $answers = RegistrationAnswers::fromRequest($request);
+
         return new self(
             name: $request->request->getString('name'),
             email: trim($request->request->getString('email')),
             country: $request->request->getString('country'),
             roundIds: array_values(array_map(strtolower(...), array_filter($request->request->all('rounds'), is_string(...)))),
             divisionId: $request->request->getString('division'),
+            privacyTicked: $answers->privacyTicked,
+            phone: $answers->phone,
+            ownAnswers: $answers->ownAnswers,
         );
     }
 
     public function withoutEmail(): self
     {
-        return new self($this->name, '', $this->country, $this->roundIds, $this->divisionId);
+        return new self($this->name, '', $this->country, $this->roundIds, $this->divisionId, $this->privacyTicked, $this->phone, $this->ownAnswers);
+    }
+
+    public function answers(): RegistrationAnswers
+    {
+        return new RegistrationAnswers($this->privacyTicked, $this->phone, $this->ownAnswers);
     }
 }

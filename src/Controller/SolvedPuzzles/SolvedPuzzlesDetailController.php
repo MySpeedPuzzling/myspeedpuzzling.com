@@ -6,28 +6,24 @@ namespace SpeedPuzzling\Web\Controller\SolvedPuzzles;
 
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
-use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
-use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
-use SpeedPuzzling\Web\Results\CollectionOverview;
-use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
+use SpeedPuzzling\Web\Services\ResolveSolvedRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\SolvedWindow;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\User\UserInterface;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class SolvedPuzzlesDetailController extends AbstractController
 {
     public function __construct(
         readonly private GetPlayerProfile $getPlayerProfile,
-        readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private TranslatorInterface $translator,
-        readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
-        readonly private ResolvePuzzleListInsights $resolvePuzzleListInsights,
+        readonly private SolvedWindow $solvedWindow,
+        readonly private ResolveSolvedRows $resolveSolvedRows,
     ) {
     }
 
@@ -45,7 +41,7 @@ final class SolvedPuzzlesDetailController extends AbstractController
         ],
         name: 'solved_puzzles_detail',
     )]
-    public function __invoke(string $playerId, #[CurrentUser] null|UserInterface $user): Response
+    public function __invoke(Request $request, string $playerId): Response
     {
         try {
             $player = $this->getPlayerProfile->byId($playerId);
@@ -66,26 +62,11 @@ final class SolvedPuzzlesDetailController extends AbstractController
             ]);
         }
 
-        $items = $this->getPlayerSolvedPuzzles->allByPlayerId($player->playerId);
-
-        $collectionOverview = new CollectionOverview(
-            playerId: $playerId,
-            collectionId: null,
-            name: $collectionName,
-            // It says "you": the owner's page only
-            description: $playerId === $loggedPlayerProfile?->playerId ? $this->translator->trans('solved_puzzles.description') : null,
-            visibility: $visibility,
-        );
-
-        $isOwnProfile = $loggedPlayerProfile !== null && $loggedPlayerProfile->playerId === $player->playerId;
+        $rows = $this->solvedWindow->rowsOf($player->playerId, $player->playerId === $loggedPlayerProfile?->playerId, $request);
 
         return $this->render('solved_puzzles/detail.html.twig', [
-            'collection' => $collectionOverview,
-            'items' => $items,
-            'player' => $player,
-            'isOwnProfile' => $isOwnProfile,
-            'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($player->playerId),
-            ...$this->resolvePuzzleListInsights->forRows($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),
-        ]);
+            ...$this->resolveSolvedRows->templateParameters($player, $loggedPlayerProfile, $rows->items),
+            ...$rows->templateParameters(),
+        ], $rows->answer());
     }
 }

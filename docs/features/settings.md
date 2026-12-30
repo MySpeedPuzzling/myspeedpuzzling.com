@@ -13,6 +13,7 @@ developer tokens and the deletion of the account - about nine phone screens with
 | Features | `settings_features` | streak, rating and skill, XP, achievements, karma, predictions · applause, comments | at once |
 | Notifications | `push_notification_settings` | `docs/features/notifications.md` "Settings" | at once |
 | Sign-in and security | `settings_security` | e-mail, password, two-factor sign-in (`settings_two_factor`), Google / Apple / …, connected apps (`settings_connected_apps`), recent activity | own pages |
+| Appearance | `settings_appearance` | automatic, light or dark, for this phone or browser ([dark-mode.md](dark-mode.md)); the one page also for people without an account. Only while `DARK_MODE` is open for the person | at once |
 | My fields | `my_fields` | `docs/features/custom-fields.md` | per field |
 | For developers | `settings_developers` | API policy, tokens, applications, usage | own forms |
 | Delete account | `settings_delete_account` | export, the e-mailed link | e-mail |
@@ -37,7 +38,8 @@ the apps have their own Back (`web-back`).
   ended, when there is no way back (`settings_ask_controller.js`). Private needs a membership: the server refuses to turn it
   on without one, turning it off is always allowed.
 - **Edit profile never loses typed text in silence**: Save sticks to the bottom with "Not saved yet" and Discard, a link and
-  the browser's Back ask "Leave without saving?", a reload asks the browser's own question (`profile_form_controller.js`).
+  the browser's Back ask "Leave without saving?", a reload asks the browser's own question (`profile_form_controller.js`;
+  other forms: `docs/design-system/windows.md` "Leaving with something not saved").
   Back changes the address before anybody is asked: the script listens before Turbo does (browsers call the window's
   listeners in the order they were added, capture or not), puts the address back and then asks. The apps' own Back asks
   from 1.2.1 (`leave-guard`, `docs/features/mobile-apps/native-chrome.md` "Back over unsaved text").

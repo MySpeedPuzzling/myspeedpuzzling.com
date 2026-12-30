@@ -57,15 +57,40 @@ class OnlineLounge
     ) {
     }
 
+    /**
+     * The switches for the same day of a duplicated event (DuplicateCompetition) - null = nothing was switched away from what a
+     * lounge without a row has. "Keep it open" is about the one evening and stays behind; whether the closed lounge comes
+     * along says LoungeDay::wasClosedBeforehand().
+     */
+    public function copyTo(UuidInterface $id, Competition $competition, string $scope, bool $closed, DateTimeImmutable $now): null|self
+    {
+        if ($closed === false && $this->chat === OnlineLoungeChat::Open && $this->handsForced === false) {
+            return null;
+        }
+
+        $copy = new self($id, $competition, $scope);
+        $copy->chat = $this->chat;
+        $copy->handsForced = $this->handsForced;
+
+        if ($closed) {
+            $copy->close($now);
+        }
+
+        return $copy;
+    }
+
     public function close(DateTimeImmutable $now): void
     {
         $this->closedAt = $now;
         $this->keptOpen = false;
     }
 
-    public function reopen(): void
+    /**
+     * `$keepOpen` false: it never opened yet (closed ahead of the day's first start), so its hours stay the usual ones
+     */
+    public function reopen(bool $keepOpen = true): void
     {
         $this->closedAt = null;
-        $this->keptOpen = true;
+        $this->keptOpen = $keepOpen;
     }
 }

@@ -22,6 +22,7 @@
     merge_rejected: {title: 'Merge request rejected', verb: 'Rejected by', icon: 'bi-x-circle', color: 'text-danger'},
     merge_reverted: {title: 'Merge reverted', verb: 'Reverted by', icon: 'bi-arrow-counterclockwise', color: 'text-warning'},
     change_request_outdated: {title: 'Change request closed - the puzzle already had it', verb: 'Closed automatically', icon: 'bi-check2-all', color: 'text-muted'},
+    change_request_withdrawn: {title: 'Change request taken back', verb: 'Taken back by the player', icon: 'bi-arrow-counterclockwise', color: 'text-muted'},
     merge_outdated: {title: 'Merge request closed - already merged', verb: 'Closed automatically', icon: 'bi-check2-all', color: 'text-muted'},
     approved: {title: 'Approved', verb: 'Approved by', icon: 'bi-patch-check', color: 'text-success'},
     brand_approved: {title: 'Brand approved', verb: 'Approved by', icon: 'bi-tag', color: 'text-success'},
@@ -31,6 +32,7 @@
     box_split: {title: 'Box split into two', verb: 'Split by', icon: 'several', color: 'text-accent'},
     box_deleted: {title: 'Box undone', verb: 'Undone by', icon: 'several', color: 'text-danger'},
     boxes_separate: {title: 'Separate boxes with the same barcode', verb: 'Answered by', icon: 'bi-boxes', color: 'text-success'},
+    box_change_declined: {title: 'Change of a box declined', verb: 'Declined by', icon: 'several', color: 'text-danger'},
 } %}
 {% set brand_choices = {
     keep: 'Brand kept as it was',
@@ -106,7 +108,7 @@
 
                     <p class="small mb-2">
                         {# Nobody decides what closes by itself (MergeDecisionSource::Automatic) #}
-                        {% if entry.kind.value in ['change_request_outdated', 'merge_outdated'] %}
+                        {% if entry.kind.value in ['change_request_outdated', 'change_request_withdrawn', 'merge_outdated'] %}
                             {{ kind.verb }}
                         {% else %}
                             {{ kind.verb }} {{ macros.player(entry.byId, entry.byName, entry.byCode) }}
@@ -192,6 +194,15 @@
                                                             </form>
                                                         </details>
                                                     {% endif %}
+                                                    {# An earlier main picture, or a box picture that was replaced or removed: a photo of the box comes back here #}
+                                                    {% set was = change.before is null ? null : (change.before == entry.previousImage ? 'main' : (change.before == entry.previousBoxImage ? 'box' : null)) %}
+                                                    {% if can_restore_images and entry.decisionId is not null and was is not null and change.before != puzzle.image and change.before != (box_picture.path ?? null) %}
+                                                        <form method="post" action="{{ path('admin_use_as_box_picture', {puzzleId: puzzle_id, decisionId: entry.decisionId}) }}" class="mt-1" data-role="use-as-box-picture">
+                                                            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\UseEarlierPictureAsBoxPictureController::CSRF_TOKEN_ID')) }}">
+                                                            <input type="hidden" name="was" value="{{ was }}">
+                                                            <button type="submit" class="link-button small text-start">Use as the box picture</button>
+                                                        </form>
+                                                    {% endif %}
                                                 </td>
                                                 <td style="width: 40%;">{{ macros.thumbnail(change.after, 'After', 80) }}</td>
                                             {% else %}
@@ -203,6 +214,15 @@
                                 </tbody>
                             </table>
                         </div>
+                        {% if can_restore_images and puzzle is not null and entry.leftBothPictures(puzzle.image, box_picture.path ?? null) %}
+                            {# It changed the main picture and the box picture at once - undone at once too #}
+                            <form method="post" action="{{ path('admin_put_both_pictures_back', {puzzleId: puzzle_id, decisionId: entry.decisionId}) }}" class="mt-2" data-role="put-both-pictures-back">
+                                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\PutBothPicturesBackController::CSRF_TOKEN_ID')) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary btn-hit">
+                                    <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Put both pictures back
+                                </button>
+                            </form>
+                        {% endif %}
                     {% elseif entry.kind.value in ['edited', 'image_restored', 'merge_approved', 'change_request_approved'] and entry.proposal is empty %}
                         <p class="small text-muted mb-0">No field of this puzzle changed.</p>
                     {% endif %}

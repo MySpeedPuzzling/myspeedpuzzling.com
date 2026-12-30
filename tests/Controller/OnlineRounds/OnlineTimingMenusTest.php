@@ -98,6 +98,96 @@ final class OnlineTimingMenusTest extends WebTestCase
 
         self::assertCount(1, $crawler->filter('a[href^="/en/online-competitions/' . self::COMPETITION . '/links"]'));
         self::assertSame($notOffered, $this->queryCount($browser), implode("\n", $this->executedSql($browser)));
+        // The control room's round costs statements: it is in the menu opened for one event, not in these rows
+        self::assertCount(0, $crawler->filter('[data-online-control-link]'));
+    }
+
+    /**
+     * "Control room" and "Join link" for whoever may open those pages, and nobody else: the team of the event - not its
+     * referee, a player or a guest. Opening the control room starts nothing, also while the round runs
+     */
+    public function testWhoIsLedToTheControlRoomAndTheJoinLink(): void
+    {
+        $browser = self::createClient();
+        $database = $this->connection($browser);
+        $database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::COMPETITION]);
+        $database->insert('competition_maintainer', ['competition_id' => self::COMPETITION, 'player_id' => self::ORGANISER]);
+        $database->insert('competition_referee', ['id' => '018d0050-0000-0000-0000-000000000c01', 'competition_id' => self::COMPETITION, 'player_id' => PlayerFixture::PLAYER_WITH_FAVORITES, 'added_at' => '2026-01-01 00:00:00']);
+        $control = '/en/online-rounds/' . self::ROUND . '/control';
+        $menu = '/en/event-actions/competition/' . self::COMPETITION;
+        $more = '/en/manage-event/' . self::COMPETITION . '/more';
+        $public = '/en/events/online-test-cup';
+
+        TestingLogin::asPlayer($browser, self::ORGANISER);
+        $crawler = $browser->request('GET', $menu . '?return=' . rawurlencode($public), server: ['HTTP_TURBO_FRAME' => 'event-manage-menu']);
+        self::assertSame($control, parse_url((string) $this->menuLink($crawler, 'Control room'), PHP_URL_PATH));
+        // The control room is a page of its own: its answer's headers count (the video's referrer)
+        self::assertCount(1, $crawler->filter('a[data-online-control-link][data-turbo="false"][data-turbo-frame="_top"]'));
+        $crawler = $browser->request('GET', $more);
+        self::assertSame('Control room', $this->labelOf($crawler, $control, 'a[data-online-control-link]'));
+        $join = $crawler->filter('a[data-online-join-link-line]');
+        self::assertSame('Join link', $join->text());
+        self::assertSame('/en/online-competitions/' . self::COMPETITION . '/links', parse_url((string) $join->attr('href'), PHP_URL_PATH));
+        self::assertSame('online-join-link', parse_url((string) $join->attr('href'), PHP_URL_FRAGMENT));
+        $line = '.mng-setting:has([data-online-join-link-line]) .mng-setting-value';
+        self::assertSame('Off', $crawler->filter($line)->text());
+        $database->executeStatement("UPDATE competition SET online_join_token = 'TheJoinLinkOfThisTest2' WHERE id = :id", ['id' => self::COMPETITION]);
+        self::assertSame('On · nobody joined yet', $browser->request('GET', $more)->filter($line)->text());
+        self::assertCount(1, $browser->request('GET', $public)->filter('a[data-round-tool="start-timer"][href="' . $control . '"]'));
+
+        // Idle, then running: the page is only opened
+        $clock = static fn (): array => (array) $database->fetchAssociative('SELECT stopwatch_status, stopwatch_started_at FROM competition_round WHERE id = :id', ['id' => self::ROUND]);
+        $idle = $clock();
+        $browser->request('GET', $control);
+        self::assertResponseIsSuccessful();
+        self::assertSame($idle, $clock());
+        $database->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = " . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => self::ROUND]);
+        $running = $clock();
+        self::assertCount(1, $browser->request('GET', '/en/online-competitions/' . self::COMPETITION . '/links')->filter('a[data-online-round-control]'));
+        $browser->request('GET', $control);
+        self::assertResponseIsSuccessful();
+        self::assertSame($running, $clock());
+
+        foreach (['referee' => PlayerFixture::PLAYER_WITH_FAVORITES, 'player' => PlayerFixture::PLAYER_REGULAR, 'guest' => null] as $who => $playerId) {
+            $browser->getCookieJar()->clear();
+
+            if ($playerId !== null) {
+                TestingLogin::asPlayer($browser, $playerId);
+            }
+
+            self::assertCount(0, $browser->request('GET', $public)->filter('a[href*="/control"], [data-round-tool]'), $who);
+            self::assertResponseIsSuccessful();
+
+            foreach ([$menu, $more, $control] as $page) {
+                $browser->request('GET', $page);
+                self::assertSame($playerId === null ? 302 : 403, $browser->getResponse()->getStatusCode(), $who . ' ' . $page);
+            }
+        }
+    }
+
+    /**
+     * A round in a hall keeps its Round stopwatch: no way to a control room or a join link anywhere around it
+     */
+    public function testAnEventInAHallAndARoundWithoutOnlineTimingHaveNone(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $none = function (string $competition) use ($browser): void {
+            $menu = $browser->request('GET', '/en/event-actions/competition/' . $competition, server: ['HTTP_TURBO_FRAME' => 'event-manage-menu']);
+            self::assertResponseIsSuccessful();
+            $more = $browser->request('GET', '/en/manage-event/' . $competition . '/more');
+            self::assertResponseIsSuccessful();
+            self::assertNull($this->menuLink($menu, 'Control room'));
+            self::assertCount(0, $more->filter('[data-online-control-link], [data-online-join-link-line]'));
+        };
+
+        $none(OfficialResultsFixture::COMPETITION_RESULTS_CUP);
+        $rounds = $browser->request('GET', '/en/manage-event-rounds/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP);
+        self::assertStringStartsWith('/en/manage-round-stopwatch/', (string) $rounds->filter('[data-round-tool="stopwatch"]')->first()->attr('href'));
+        self::assertCount(0, $rounds->filter('a[href*="/control"]'));
+
+        $this->connection($browser)->executeStatement('DELETE FROM online_round WHERE round_id = :round', ['round' => self::ROUND]);
+        $none(self::COMPETITION);
     }
 
     /**
@@ -120,7 +210,7 @@ final class OnlineTimingMenusTest extends WebTestCase
         self::assertSelectorTextSame('#online-rounds-title', 'Online timing');
         self::assertSelectorTextSame('#online-links-title', 'Personal links');
         // The start button stays the action
-        self::assertSame('Start timer', $this->labelOf($crawler, $stopwatch, 'a[data-online-round-start-timer]'));
+        self::assertSame('Start timer', $this->labelOf($crawler, '/en/online-rounds/' . self::ROUND . '/control', 'a[data-online-round-start-timer]'));
 
         $crawler = $browser->request('GET', $settings);
         self::assertResponseIsSuccessful();
@@ -249,7 +339,8 @@ final class OnlineTimingMenusTest extends WebTestCase
         self::assertNotNull($stopwatch);
         self::assertSame('btn btn-primary', $control->attr('class'));
         self::assertSame('btn btn-primary', $stopwatch->attr('class'));
-        self::assertSame(trim($control->text()), trim($stopwatch->text()));
+        // "10 s" never breaks apart where the button gets its "+ reveal 1 puzzle"
+        self::assertSame(trim($control->text()), trim(str_replace("\u{a0}", ' ', $stopwatch->text())));
     }
 
     /**

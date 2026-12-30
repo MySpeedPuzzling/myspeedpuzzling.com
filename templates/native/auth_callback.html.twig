@@ -1,7 +1,7 @@
 {#
     The claimed https callback of the apps' social sign-in when a browser did NOT hand it to the app
     (NativeAuthCallbackController, docs/features/mobile-apps/social-sign-in.md "Verified https callback"). Standalone like
-    the confirmation page: no app.js, no Turbo, no header, footer or analytics; nothing from the URL is shown.
+    the confirmation page: no script at all, no Turbo, no header, footer or analytics; nothing from the URL is shown.
 #}
 <!DOCTYPE html>
 <html lang="{{ app.request.locale }}" data-turbo="false">
@@ -11,14 +11,14 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="robots" content="noindex, nofollow">
         <meta name="referrer" content="no-referrer">
-        <meta name="theme-color" content="#fe696a">
-        {{ encore_entry_link_tags('app') }}
+        {{ include('_dark_look.html.twig', {part: 'bars'}) }}<meta name="theme-color" content="#fe696a">
+        {{ include('_dark_look.html.twig', {part: 'first_paint', with_script: false}) }}{{ encore_entry_link_tags('app') }}{{ include('_dark_look.html.twig', {part: 'sheet'}) }}
     </head>
     <body>
         <main class="container py-4 py-sm-5" data-testid="native-auth-callback">
             <div class="auth-page mx-auto">
                 <div class="text-center mb-4">
-                    <img width="72" height="72" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling">
+                    {% set site_logo %}<img width="72" height="72" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling">{% endset %}{{ include('_logo_by_look.html.twig', {img: site_logo}, with_context = false) }}
                 </div>
 
                 <div class="card border-0">

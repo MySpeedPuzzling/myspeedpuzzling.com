@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{# The window "Lent 5 times" opened by its address. Variables: organization, puzzle (PuzzleOverview), history #}
+
+{% block title %}{{ puzzle.puzzleName }} – {{ organization.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_back_button.html.twig', {url: path('organization_loan_history', {slug: organization.slug}), title: 'organization_lending.history.title'|trans}, with_context = false) }}
+    {{ include('_page_head.html.twig', {title: puzzle.puzzleName, facts: ['organization_lending.history.times'|trans({'%count%': history.total})]}, with_context = false) }}
+    {{ include('organization_lending/_puzzle_history.html.twig', {history: history}, with_context = false) }}
+{% endblock %}

@@ -45,7 +45,7 @@ final class ApiLoungeControllerTest extends WebTestCase
         $this->connection = self::getContainer()->get(Connection::class);
         // The round began half an hour ago (TestClock 12:00 UTC), its clock not running: the lounge is open
         $this->connection->executeStatement(
-            "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id",
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
         $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
@@ -277,6 +277,19 @@ final class ApiLoungeControllerTest extends WebTestCase
 
         $this->connection->executeStatement('UPDATE online_round SET participants_see_each_other = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]], $this->wall());
+
+        // Without the box picture: the tables would show it, so there is no wall - and nobody shows a camera meanwhile
+        $unboxed = fn (string $value) => $this->connection->executeStatement("UPDATE competition_round SET unboxed = {$value} WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $unboxed('true');
+        self::assertSame([], $this->wall());
+        $me = $this->venue()['me'] ?? null;
+        self::assertIsArray($me);
+        self::assertTrue($me['cameraWaits'] ?? null);
+        self::assertFalse($me['cameraAsItWas']);
+        $unboxed('false');
+        $me = $this->venue()['me'] ?? null;
+        self::assertIsArray($me);
+        self::assertArrayNotHasKey('cameraWaits', $me);
 
         $this->connection->executeStatement(
             "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:55:00' WHERE id = :id",
@@ -530,6 +543,7 @@ final class ApiLoungeControllerTest extends WebTestCase
             "UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id",
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
+        $this->waitingAfterAWarmUp();
         // Arthur already has his result: in the lounge once the round runs
         $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 1900 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
         // A board another test of the class left in the cache (the cache outlives the database's rollback)
@@ -725,21 +739,53 @@ final class ApiLoungeControllerTest extends WebTestCase
     }
 
     /**
-     * The lounge not open yet (the walk of #1053: it opened late on the pages): the answer names the moment it opens
-     * (`changesAtMs` = the day's first start), and the page reads then (lounge_panel.js changeReadDelayMs()) - nothing
-     * else signals an opening
+     * The planned start is no start (hosts begin late): the lounge waits for the clock, and nobody is told to read at the
+     * planned moment. A countdown names its GO (`changesAtMs`, the walk of #1053: it opened late on the pages), and the page
+     * reads then (lounge_panel.js changeReadDelayMs()) - nothing else signals that opening
      */
     public function testALoungeNotOpenYetSaysWhenItOpens(): void
     {
         $this->connection->executeStatement(
-            "UPDATE competition_round SET starts_at = '2026-10-14 12:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
+            'UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id',
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
         $this->forgetBoard();
+        $answer = $this->venue();
+        $lounge = $answer['lounge'] ?? null;
+        self::assertIsArray($lounge);
+        self::assertFalse($lounge['open'] ?? null, 'planned for 11:30, it is 12:00 and nobody started it');
+        self::assertSame('closed', $this->venueMe()['refused'] ?? null);
+
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'scheduled', stopwatch_started_at = '2026-10-14 12:00:30' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates::class)->stopwatchChanged(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $lounge = $this->venue()['lounge'] ?? null;
         self::assertIsArray($lounge);
-        self::assertFalse($lounge['open'] ?? null, 'closed until then - no test otherwise');
-        self::assertSame((new \DateTimeImmutable('2026-10-14 12:30:00 UTC'))->getTimestamp() * 1000, $lounge['changesAtMs'] ?? null);
+        self::assertFalse($lounge['open'] ?? null, 'the countdown');
+        self::assertSame((new \DateTimeImmutable('2026-10-14 12:00:30 UTC'))->getTimestamp() * 1000, $lounge['changesAtMs'] ?? null);
+    }
+
+    /**
+     * A round earlier that day has run, the class's own round has not started: the lounge is open while its people wait
+     */
+    private function waitingAfterAWarmUp(): void
+    {
+        $warmUp = '018d0050-0000-0000-0000-0000000009c1';
+        $this->connection->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category, stopwatch_status, stopwatch_started_at) SELECT :id, competition_id, 'Warm-up', 20, '2026-10-14 11:00:00', 'warm-up', category, 'running', '2026-10-14 11:00:00' FROM competition_round WHERE id = :round",
+            ['id' => $warmUp, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection->executeStatement(
+            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
+             VALUES (gen_uuid_v7(), :round, '2026-10-14 10:00:00', 'off', true, false, false, false, 'left', 'complete_required')",
+            ['round' => $warmUp],
+        );
+        $this->connection->executeStatement(
+            'UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id',
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
     }
 
     /**
@@ -756,16 +802,7 @@ final class ApiLoungeControllerTest extends WebTestCase
         );
         $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 1900 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
         // A round earlier that day keeps the lounge open while this one waits for its start (the day's first start opens it)
-        $warmUp = '018d0050-0000-0000-0000-0000000009c1';
-        $this->connection->executeStatement(
-            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category) SELECT :id, competition_id, 'Warm-up', 20, '2026-10-14 11:00:00', 'warm-up', category FROM competition_round WHERE id = :round",
-            ['id' => $warmUp, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
-        );
-        $this->connection->executeStatement(
-            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
-             VALUES (gen_uuid_v7(), :round, '2026-10-14 10:00:00', 'off', true, false, false, false, 'left', 'complete_required')",
-            ['round' => $warmUp],
-        );
+        $this->waitingAfterAWarmUp();
         $this->forgetBoard();
         self::assertTrue($this->camera('on')['done'] ?? null);
         self::assertStringContainsString($olivia, $this->camerasSeenBy(OnlineRoundsFixture::TOKEN_ANONYMOUS), 'shown while she waits - no test otherwise');

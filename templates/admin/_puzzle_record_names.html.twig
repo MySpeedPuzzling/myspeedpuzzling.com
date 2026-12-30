@@ -7,7 +7,9 @@
     alternativeNames: [{name, language}]})
     Optional variables: proposed (the review of a change request: the names the editor starts with - the puzzle's now
     with the proposal applied, same shape as current) and proposed_changes (what the player proposed, one line each:
-    {kind: main_title | main_title_language | added | changed | removed, before, after})
+    {kind: main_title | main_title_language | added | changed | removed, before, after}); others (list of OtherProposal: what
+    other waiting requests propose for the names); name_parts (a suggested change of a box: which of `main` and `others` it
+    changes - puzzle_record_controller.js tells by it whether any of them goes in)
 #}
 {% set proposed = proposed|default(null) %}
 {% set proposed_changes = proposed_changes|default([]) %}
@@ -22,17 +24,18 @@
 <div class="border rounded-3 p-3 mb-3 shadow-sm {{ proposed is not null ? 'border-2 border-warning' : '' }}"
      data-puzzle-record-target="field"
      data-names
+     {% if name_parts is defined %}data-proposes="{{ name_parts|join(' ') }}"{% endif %}
      data-label="Names"
      data-current="{{ current|json_encode }}"
      {% if proposed is not null %}data-proposed="{{ proposed|json_encode }}"{% endif %}>
-    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
         <span class="form-label fw-semibold mb-0">Names</span>
         <span class="badge {{ proposed is not null ? 'bg-warning text-dark' : 'd-none' }}" data-role="badge">{{ proposed is not null ? 'Proposed' }}</span>
     </div>
 
     {% if proposed_changes is not empty %}
         <div class="small mb-3">
-            <div class="text-muted mb-1">Proposed by the player - already in the names below:</div>
+            <div class="text-muted mb-1">Proposed by the player</div>
             <ul class="list-unstyled mb-0 d-grid gap-1" data-role="proposed-value">
                 {% for change in proposed_changes %}
                     <li class="d-flex flex-wrap align-items-baseline gap-1 text-break">
@@ -51,6 +54,12 @@
                     </li>
                 {% endfor %}
             </ul>
+        </div>
+    {% endif %}
+
+    {% if others|default([]) is not empty %}
+        <div class="small mb-3 d-grid gap-2">
+            {% for other in others %}{{ include('admin/_other_proposal.html.twig', {other: other}, with_context = false) }}{% endfor %}
         </div>
     {% endif %}
 

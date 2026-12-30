@@ -7,7 +7,8 @@ namespace SpeedPuzzling\Web\Results;
 /**
  * What the wishlist page shows next to each puzzle (ResolveWishlistAvailability, docs/features/wishlist-availability.md):
  * marketplace offers for everybody; for the list's owner also the favorites who could lend it, their own open asks,
- * and the suggested "fewest people for the most puzzles".
+ * the organizations they follow that show it to their followers (organization-collections.md O29), and the suggested
+ * "fewest people for the most puzzles".
  */
 final readonly class WishlistAvailability
 {
@@ -16,6 +17,7 @@ final readonly class WishlistAvailability
      * @param array<string, list<BorrowCandidate>> $owners by puzzle id - empty unless it is the viewer's own list
      * @param array<string, list<AskedBorrow>> $asked by puzzle id - the viewer's open asks
      * @param list<string> $suggestedPuzzleIds the puzzles the suggested plan asks for
+     * @param array<string, list<OrganizationBorrowCandidate>> $organizations by puzzle id - empty unless it is the viewer's own list
      */
     public function __construct(
         public bool $isOwnList,
@@ -25,6 +27,7 @@ final readonly class WishlistAvailability
         public array $asked = [],
         public array $suggestedPuzzleIds = [],
         public int $suggestedPeople = 0,
+        public array $organizations = [],
     ) {
     }
 
@@ -47,6 +50,27 @@ final readonly class WishlistAvailability
     public function lendableOwnersCount(string $puzzleId): int
     {
         return count(array_filter($this->ownersFor($puzzleId), static fn (BorrowCandidate $owner): bool => $owner->lentOut === false));
+    }
+
+    /**
+     * Those that have it at home before those that lent it out
+     *
+     * @return list<OrganizationBorrowCandidate>
+     */
+    public function organizationsFor(string $puzzleId): array
+    {
+        $organizations = $this->organizations[$puzzleId] ?? [];
+        usort($organizations, static fn (OrganizationBorrowCandidate $a, OrganizationBorrowCandidate $b): int => $a->lentOut <=> $b->lentOut);
+
+        return $organizations;
+    }
+
+    /**
+     * Organizations that could lend it right now (not lent out)
+     */
+    public function lendableOrganizationsCount(string $puzzleId): int
+    {
+        return count(array_filter($this->organizations[$puzzleId] ?? [], static fn (OrganizationBorrowCandidate $organization): bool => $organization->lentOut === false));
     }
 
     /**

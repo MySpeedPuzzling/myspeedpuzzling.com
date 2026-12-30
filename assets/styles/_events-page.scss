@@ -34,7 +34,7 @@
     z-index: $zindex-sticky - 10;
     margin: 0 -1rem;
     padding: .5rem 1rem .625rem;
-    background: rgba($white, .94);
+    background: rgba($page, .94);
     backdrop-filter: blur(6px);
     border-bottom: 1px solid transparent;
     transition: transform .2s ease, opacity .2s ease, border-color .2s ease;
@@ -319,16 +319,46 @@
     color: $ev-muted;
 }
 
-// "6 looking for a partner" under one of the viewer's events - the way into its partner finder
+// "Your registration" and "6 looking for a partner" under one of the viewer's events. Two of them under each other stand as far
+// apart as a finger needs; a mouse needs no more than the lines
+.ev-your-links {
+    --ev-link-line: 1.125rem;
+    --ev-link-hit: 44px;
+    --ev-link-above: .5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--ev-link-hit) - var(--ev-link-line)) .75rem;
+    margin-top: .25rem;
+
+    :where(html.platform-android) & {
+        --ev-link-hit: 48px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        --ev-link-hit: 24px;
+        --ev-link-above: .1875rem;
+    }
+}
+
+// Above the name's stretched link, else a tap opens the event. The words stand where they are, the room for the finger grows
+// down, over the card's edge, and only as far up as the line above, never to the name
 .ev-your-partners {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: .3125rem;
-    margin-top: .25rem;
     color: $primary-ink;
     font-size: .75rem;
     font-weight: 500;
+    line-height: var(--ev-link-line);
     text-decoration: none;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: calc(-1 * var(--ev-link-above)) 0 calc(var(--ev-link-line) + var(--ev-link-above) - var(--ev-link-hit));
+    }
 
     &:hover {
         text-decoration: underline;
@@ -544,7 +574,7 @@
 // Before the page's script runs the "All countries" link opens it through :target
 .ev-sheet:target:not(.is-scripted) {
     display: block;
-    background: rgba($gray-900, $window-dim);
+    background: rgba($dim, $window-dim);
     opacity: 1;
 
     .modal-dialog {

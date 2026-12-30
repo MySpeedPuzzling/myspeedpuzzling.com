@@ -1,0 +1,10 @@
+{#
+    The answer (404) inside the puzzle-card frame: a puzzle that is gone and one a competition keeps secret read the same, so
+    it never tells which.
+#}
+<turbo-frame id="puzzle-card">
+    <article class="players-card players-card-unavailable{{ is_ios() ? ' is-ios' }}">
+        <p class="mb-0">{{ 'puzzle_card.unavailable'|trans }}</p>
+        {{ include('players/_card_close.html.twig') }}
+    </article>
+</turbo-frame>

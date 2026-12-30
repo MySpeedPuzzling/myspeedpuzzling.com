@@ -48,7 +48,32 @@ final class ResultRowTest extends WebTestCase
         self::assertSame('3', $camera->filter('.result-pill [aria-hidden="true"]:not(.bi)')->text());
 
         self::assertSame($row->filter('.result-row-day.result-row-wide time')->attr('datetime'), $row->filter('.result-row-date.result-row-phone time')->attr('datetime'));
-        self::assertMatchesRegularExpression('/^[\d.,]+ PPM$/', $row->filter('.result-row-spare.result-row-phone')->text());
+        self::assertMatchesRegularExpression('/^[\d.,]+ PPM$/', $row->filter('.result-row-paced .result-row-pace')->text());
+    }
+
+    /**
+     * "now" counts up in the page. On phones it has the room of its longest words from the start: "1 second ago" went to the
+     * next line, and every row below moved
+     */
+    public function testAFreshDayOnPhonesHasTheRoomItWillNeed(): void
+    {
+        $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);
+
+        foreach (
+            [
+            'now' => ['0 seconds', 'en', "59 seconds ago\n59 minutes ago"],
+            'in German' => ['0 seconds', 'de', "vor 59 Sekunden\nvor 59 Minuten"],
+            'the last minute' => ['59 minutes', 'en', "59 seconds ago\n59 minutes ago"],
+            'after an hour' => ['60 minutes', 'en', null],
+            ] as $case => [$age, $locale, $room]
+        ) {
+            self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET tracked_at = :at WHERE id = :id', ['at' => TestClock::now()->modify('-' . $age)->format('Y-m-d H:i:s'), 'id' => self::TIME]);
+            $feed = $this->createLiveComponent('RecentActivity', ['limit' => 20, 'playerId' => PlayerFixture::PLAYER_REGULAR], $browser)->setRouteLocale($locale)->render()->crawler();
+            $row = $feed->filter('tr.result-row')->reduce(static fn (Crawler $row): bool => str_ends_with((string) $row->attr('id'), self::TIME));
+
+            self::assertCount(1, $row, $case);
+            self::assertSame($room, $row->filter('.result-row-date')->attr('data-longest'), $case);
+        }
     }
 
     public function testEveryCellStandsUnderTheNameOfItsColumn(): void
@@ -116,7 +141,7 @@ final class ResultRowTest extends WebTestCase
         $names = $people->filter('.lb-player')->count();
         self::assertGreaterThanOrEqual(3, $names);
         self::assertSame('+' . ($names - 2), $people->filter('.result-row-more.result-row-phone')->text());
-        self::assertStringContainsString('(4×', $this->rowOf($crawler, $timeId)->filter('.result-row-spare')->text());
+        self::assertStringContainsString('(4×', $this->rowOf($crawler, $timeId)->filter('.result-row-quiet.result-row-phone')->text());
 
         $trio = $this->rowOf($crawler, $trioId)->filter('.ps-members');
         self::assertCount($trio->filter('.lb-player')->count() > 2 ? 1 : 0, $trio->filter('.result-row-more'), 'Two people fit on one line');

@@ -10,6 +10,7 @@ use League\Flysystem\Filesystem;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Services\ResultImageCache;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\ImagesWithMetadata;
@@ -300,6 +301,47 @@ final class ResultImageControllerTest extends WebTestCase
         $database->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')', ['id' => self::TIME]);
         $client->request('GET', '/result-image/' . self::TIME);
         self::assertSame(md5($owners), md5((string) $client->getResponse()->getContent()));
+    }
+
+    /**
+     * A result of an online round without the box picture (UnboxedRoundPhotosHold): while the round runs others get the box,
+     * once it is over the photo - and each time the card of that moment, never the one kept from before
+     */
+    public function testAnUnboxedOnlineRoundKeepsThePhotoOffOthersCardUntilItIsOver(): void
+    {
+        $client = self::createClient();
+        $client->disableReboot();
+        $this->givePhotoToTheTime();
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+        $boxPath = 'puzzles/box-for-card.jpg';
+        self::getContainer()->get(Filesystem::class)->write($boxPath, (string) file_get_contents(__DIR__ . '/../../public/img/example-image-ok.jpg'));
+        $database->executeStatement(
+            'UPDATE puzzle SET image = :image, hide_until = NULL, hide_image_until = NULL WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id)',
+            ['image' => $boxPath, 'id' => self::TIME],
+        );
+        $database->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')', ['id' => self::TIME]);
+        $client->request('GET', '/result-image/' . self::TIME);
+        $withPhoto = md5((string) $client->getResponse()->getContent());
+
+        $database->executeStatement('UPDATE puzzle_solving_time SET competition_round_id = :round WHERE id = :id', ['round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'id' => self::TIME]);
+        $startedAgo = static fn (int $seconds): int|string => $database->executeStatement(
+            "UPDATE competition_round SET unboxed = true, minutes_limit = 60, stopwatch_status = 'running', stopwatch_started_at = :started WHERE id = :id",
+            ['started' => TestClock::now()->modify("-{$seconds} seconds")->format('Y-m-d H:i:s'), 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+
+        $startedAgo(3599);
+        $client->request('GET', '/result-image/' . self::TIME);
+        self::assertResponseIsSuccessful();
+        $duringTheRound = md5((string) $client->getResponse()->getContent());
+        self::assertNotSame($withPhoto, $duringTheRound, 'Not the photo\'s card kept from before');
+        $client->request('GET', $this->ownersCard());
+        self::assertSame($withPhoto, md5((string) $client->getResponse()->getContent()), 'Their own people\'s card has it all along');
+
+        $startedAgo(3600);
+        $client->request('GET', '/result-image/' . self::TIME);
+        self::assertSame($withPhoto, md5((string) $client->getResponse()->getContent()), 'Over: not the box\'s card kept from the round');
+        self::assertCount(2, $this->keptCards(), 'one card with the photo, one with the box');
     }
 
     private function ownersCard(): string

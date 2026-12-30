@@ -5,19 +5,25 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Entity;
 
 use DateTimeImmutable;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
+use Doctrine\ORM\Mapping\OneToMany;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
+use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\ClaimInvitationSkip;
 use SpeedPuzzling\Web\Value\ParticipantEmail;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\ParticipantSource;
+use SpeedPuzzling\Web\Value\RegistrationAnswers;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 
 #[Entity]
@@ -122,6 +128,31 @@ class CompetitionParticipant
     #[Column(length: ParticipantEmail::MAX_LENGTH, nullable: true)]
     public null|string $email = null;
 
+    /**
+     * When the person ticked at the registration that they have read the organiser's privacy text (registration.md "Who
+     * gets my data?") - null = they were not asked
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $privacyTickedAt = null;
+
+    /**
+     * The number the person gave when they registered (registration.md "Phone number") - personal data only the event's
+     * organisers see, in the participants sheet and its export
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 32, nullable: true)]
+    public null|string $phone = null;
+
+    /**
+     * Their answers to the organiser's own questions (registration.md "Own questions"). Reading it is a statement: only at an
+     * event that has questions (Competition::$registrationHasOwnQuestions).
+     *
+     * @var Collection<int, CompetitionRegistrationAnswer>
+     */
+    #[OneToMany(targetEntity: CompetitionRegistrationAnswer::class, mappedBy: 'participant', cascade: ['persist'], orphanRemoval: true)]
+    public Collection $ownRegistrationAnswers;
+
     /** The last claim invitation sent to the person (SendParticipantClaimInvitations) */
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
@@ -178,6 +209,7 @@ class CompetitionParticipant
         #[Column(type: Types::STRING, enumType: ParticipantSource::class, options: ['default' => 'imported'])]
         public ParticipantSource $source = ParticipantSource::Imported,
     ) {
+        $this->ownRegistrationAnswers = new ArrayCollection();
     }
 
     /**
@@ -228,6 +260,98 @@ class CompetitionParticipant
         $this->connectedAt = null;
         $this->connectedVia = null;
         $this->onlineLinkConfirmedAt = null;
+        // Answered by the person who is let go of, not by the name on the organiser's list
+        $this->forgetRegistrationAnswers();
+    }
+
+    /** What the person answered when they registered (RegistrationQuestions) */
+    public function answerRegistration(RegistrationAnswers $answers, DateTimeImmutable $at): void
+    {
+        $this->privacyTickedAt = $answers->privacyTicked ? $at : null;
+        // Asked and left empty: a number the organiser wrote down for them stays
+        $this->phone = $answers->phoneNumber() ?? $this->phone;
+    }
+
+    public function updatePhone(null|string $phone): void
+    {
+        $this->phone = $phone;
+    }
+
+    /** The same person at the same event goes on with this row (CompetitionSelfJoin): what they answered goes along */
+    public function takeRegistrationAnswersOf(self $before): void
+    {
+        $this->privacyTickedAt ??= $before->privacyTickedAt;
+        $this->phone ??= $before->phone;
+        $this->takeOwnAnswersOf($before);
+    }
+
+    /** To the organiser's own questions: the ones given on this row win, the others fill the gaps - what was not known yet, too */
+    public function takeOwnAnswersOf(self $before): void
+    {
+        $this->takeOwnAnswers($before->competition->registrationHasOwnQuestions ? $before->ownRegistrationAnswers->toArray() : []);
+    }
+
+    /**
+     * @param array<CompetitionRegistrationAnswer> $answers
+     * @param array<CompetitionRegistrationAnswer> $forgotten what stood on this row until now, of a person let go of just before:
+     *        written over, for Doctrine inserts before it deletes and a question has one answer of a row
+     */
+    public function takeOwnAnswers(array $answers, array $forgotten = []): void
+    {
+        foreach ($answers as $answer) {
+            $given = $this->findOwnAnswerTo($answer->question);
+
+            if ($given !== null) {
+                if ($given->answer()->isOpen()) {
+                    $given->becomeSameAs($answer);
+                }
+
+                continue;
+            }
+
+            $row = array_find($forgotten, static fn (CompetitionRegistrationAnswer $old): bool => $old->question->id->equals($answer->question->id));
+            $row?->becomeSameAs($answer);
+            $this->ownRegistrationAnswers->add($row ?? $answer->copyTo($this));
+        }
+    }
+
+    /** An empty answer takes the one they gave back: no answer is no row */
+    public function answerOwnQuestion(CompetitionRegistrationQuestion $question, RegistrationOwnAnswer $answer, DateTimeImmutable $at): void
+    {
+        $given = $this->findOwnAnswerTo($question);
+
+        // Changed in place: Doctrine inserts before it deletes, and a question has one answer of a person
+        match (true) {
+            $given !== null && $answer->isEmpty() => $this->ownRegistrationAnswers->removeElement($given),
+            $given !== null => $given->change($answer, $at),
+            $answer->isEmpty() => null,
+            default => $this->ownRegistrationAnswers->add(new CompetitionRegistrationAnswer(Uuid::uuid7(), $question, $this, $answer, $at)),
+        };
+    }
+
+    /** Empty = they gave none */
+    public function ownAnswerTo(CompetitionRegistrationQuestion $question): RegistrationOwnAnswer
+    {
+        return $this->findOwnAnswerTo($question)?->answer() ?? new RegistrationOwnAnswer();
+    }
+
+    private function findOwnAnswerTo(CompetitionRegistrationQuestion $question): null|CompetitionRegistrationAnswer
+    {
+        return $this->ownRegistrationAnswers->findFirst(static fn (int $key, CompetitionRegistrationAnswer $answer): bool => $answer->question->id->equals($question->id));
+    }
+
+    public function forgetRegistrationAnswers(): void
+    {
+        $this->privacyTickedAt = null;
+        $this->phone = null;
+        $this->forgetOwnAnswers();
+    }
+
+    public function forgetOwnAnswers(): void
+    {
+        if ($this->competition->registrationHasOwnQuestions) {
+            $this->ownRegistrationAnswers->clear();
+        }
     }
 
     public function updateRemoteId(string $remoteId): void

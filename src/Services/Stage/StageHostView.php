@@ -39,6 +39,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class StageHostView
 {
+    public const string SIGN_OFF = 'off';
+    public const string SIGN_LIVE = 'live';
+    public const string SIGN_MUTED = 'muted';
+    public const string SIGN_AWAY = 'away';
+
     public function __construct(
         private OnlineStageView $onlineStageView,
         private OnlineStageRepository $onlineStageRepository,
@@ -59,6 +64,8 @@ final readonly class StageHostView
         private OnlineStageSettingsRepository $stageSettingsRepository,
         private StageAudience $stageAudience,
         private StageMutedGuests $stageMutedGuests,
+        private StagePresence $stagePresence,
+        private StageHearing $stageHearing,
     ) {
     }
 
@@ -104,7 +111,11 @@ final readonly class StageHostView
                 'video' => $host === null ? null : LiveVideoIdentity::host($host->publicId),
                 'onAir' => array_filter($onAir, static fn (StageSource $source): bool => $source->equals($me)) !== [],
                 'sharing' => $stage?->screen()?->equals($me) === true,
+                ...$this->signOf($day, $playerId, $onAir, $me),
             ],
+            // Whose page waits for a tap before it plays the hosts ("6 may not hear you") - a number, never who
+            // (this page is shared on a screen; the names are in the control room)
+            'mayNotHear' => $this->stageHearing->waiting($day->roundNow($this->clock->now())->id->toString()),
             'screenTaken' => $stage?->screen() !== null && $stage->screen()->equals($me) === false,
             // "Screen share on the stage" (the event's switch, venue-parts.md §3 "As built: A0"): off = no Share button
             'screenShare' => $this->stageSettingsRepository->switchesOf($competitionId)->stageScreenShare,
@@ -135,6 +146,35 @@ final readonly class StageHostView
             // scheduled reveal is a moment of the clock an answer kept a few seconds would outlive
             'puzzle' => $this->liveVideoSettings->isAvailable() ? $this->puzzle($day) : null,
             'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->firstRound()->id->toString()]),
+        ];
+    }
+
+    /**
+     * What the control room's sign says about this host (venue-parts.md §3 "As built: one live sign"): `live`, `muted` = live
+     * with their own microphone off, `away` = their page is loading again, `off`. From what their Stage page last said -
+     * the Stage page itself knows sooner and never asks. A page of the release before says nothing of its mute: `live`
+     *
+     * `camera`: whether anybody gets their picture (a tablet's camera stops while its host looks at the control room)
+     *
+     * @param list<StageSource> $onAir
+     * @return array{sign: string, camera: bool}
+     */
+    private function signOf(LoungeDay $day, string $playerId, array $onAir, StageSource $me): array
+    {
+        $present = $this->stagePresence->presentOn($day->competitionId, StageDays::dateOf($day)->format('Y-m-d'), RoundClock::milliseconds($this->clock->now()))[strtolower($playerId)] ?? null;
+
+        if ($present === null || ($present['camera'] === false && $present['microphone'] === false) || array_filter($onAir, static fn (StageSource $source): bool => $source->equals($me)) === []) {
+            return ['sign' => self::SIGN_OFF, 'camera' => false];
+        }
+
+        if ($present['away']) {
+            return ['sign' => self::SIGN_AWAY, 'camera' => false];
+        }
+
+        // The camera alone: seen, and nobody hears them
+        return [
+            'sign' => $present['microphone'] === false || $present['muted'] === true ? self::SIGN_MUTED : self::SIGN_LIVE,
+            'camera' => $present['camera'],
         ];
     }
 
@@ -270,7 +310,7 @@ final readonly class StageHostView
     {
         $round = $day->roundNow($this->clock->now());
 
-        return $this->loungeWall->forHosts($round, $this->onlineRoundRepository->ofRound($round->id->toString()));
+        return $this->loungeWall->forStagePreview($day, $round, $this->onlineRoundRepository->ofRound($round->id->toString()));
     }
 
     private function suggested(LoungeDay $day): StageScene

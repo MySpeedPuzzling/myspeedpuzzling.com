@@ -113,7 +113,9 @@ final class LabelTemplateTest extends KernelTestCase
         }
 
         foreach (BorrowRequestItemStatus::cases() as $status) {
-            $labels['borrow ' . $status->value] = $this->root($this->twig->render('borrow_requests/_status_badge.html.twig', ['status' => $status]));
+            foreach (['asker' => false, 'lender' => true] as $side => $lender) {
+                $labels['borrow ' . $status->value . ' ' . $side] = $this->root($this->twig->render('borrow_requests/_status_badge.html.twig', ['status' => $status, 'lender' => $lender]));
+            }
         }
 
         foreach (ListingRequestItemStatus::cases() as $status) {
@@ -156,6 +158,17 @@ final class LabelTemplateTest extends KernelTestCase
         self::assertSame('Extra time', $label->text());
         self::assertSame('label-pill', $label->attr('class'));
         self::assertCount(1, $label->filter('i.own-icon'));
+    }
+
+    /**
+     * A recorded solve a host accepted (docs/features/online-competitions/venue-parts.md §7) - the desk's row prints the same
+     */
+    public function testSolvedOfflineIsAFactInWordsAlone(): void
+    {
+        $label = $this->label(['kind' => 'offline']);
+
+        self::assertSame(['Solved offline', 'label-pill'], [$label->text(), $label->attr('class')]);
+        self::assertCount(0, $label->filter('i'));
     }
 
     public function testAListOfThePlayersOwnKeepsItsIconInItsColour(): void

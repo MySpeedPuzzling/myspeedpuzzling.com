@@ -60,6 +60,15 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
             white-space: normal;
         }
 
+        // Large letters: what does not fit goes on the next line, as large as the first
+        @include any-large-letters {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+
         @media (max-width: 379.98px) {
             &.is-long {
                 @include two-lines;
@@ -123,6 +132,18 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
             overflow: hidden;
             text-overflow: ellipsis;
         }
+
+        // `em` stays in the Android app while the letters grow, --letters says how large they are
+        // Somebody without a name is known by the code alone, so its six letters are whole beside two buttons at 320 px too: there it
+        // grows less than the name
+        @include any-large-letters {
+            @media (max-width: 359.98px) {
+                --slim-words: min(.8125rem, 21px / var(--letters, 1));
+                font-size: var(--slim-words);
+            }
+
+            height: calc(var(--slim-words, .8125rem) * 1.4 * var(--letters, 1) + #{$slim-line-above + $slim-line-below});
+        }
     }
 
     // Below 768 px its own button is on the profile only, round and without its word; on the other pages it is in the list of ⋯
@@ -147,6 +168,8 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
                 margin-right: 0 !important;
             }
 
+            @include drawing-in-a-circle;
+
             > span {
                 @include visually-hidden;
             }
@@ -164,6 +187,7 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
         }
 
         .player-head-meta {
+            --slim-words: .875rem;
             font-size: .875rem;
         }
 
@@ -187,7 +211,7 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
     left: 50%;
     transform: translateX(-50%);
     padding: 0 5px;
-    border: 2px solid $white;
+    border: 2px solid $page;
     border-radius: 999px;
     // The band's ink (white text >= 5.1:1 on every band; Level 50 = the gold with dark text)
     background: var(--xp-level-ink, #{$progress-indigo});
@@ -202,6 +226,48 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
         @media (min-width: 992px) {
             display: none;
         }
+    }
+}
+
+// A photo opens large; "Lv 12" is then a link of its own, with more room to tap than it takes
+.player-head-picture {
+    display: block;
+
+    > a {
+        display: block;
+        border-radius: 50%;
+        cursor: zoom-in;
+
+        &:focus-visible {
+            @include focus-ring;
+            outline-offset: 8px;
+        }
+    }
+
+    .lb-avatar {
+        display: block;
+        margin-right: 0;
+    }
+}
+
+a.xp-level-tab {
+    text-decoration: none;
+
+    &:hover {
+        color: var(--xp-level-ink-text, #{$white});
+    }
+
+    &:focus-visible {
+        @include focus-ring;
+    }
+
+    &::before {
+        content: '';
+        position: absolute;
+        // 44 x 24 on a phone, 44 x 28 on a computer: down it ends where the tabs begin, and the middle of the picture always opens the photo
+        inset: -9px auto -1px 50%;
+        width: max(100% + 4px, 44px);
+        transform: translateX(-50%);
     }
 }
 
@@ -229,7 +295,7 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
         z-index: $zindex-sticky - 10;
         margin-bottom: 1rem;
         padding-top: $slim-air + $slim-tuck;
-        background: $white;
+        background: $page;
 
         // A hidden private profile has no tabs, whose line would end the row
         &:not(:has(.player-head-tabs)) {
@@ -239,12 +305,21 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
 
     // It would take half of a phone held sideways, or of one with letters twice as large (`em` here follows the browser's
     // letters): there it scrolls away like the rest. slim_header_controller.js asks the same question
+    @mixin slim-row-stays {
+        position: sticky;
+        // 0 in the newer apps, where no site's header is
+        top: max(0px, calc(var(--header-height, 97px) - #{$slim-tuck}));
+    }
+
     @media (min-height: 26em) {
         .player-slim {
-            position: sticky;
-            // 0 in the newer apps, where no site's header is
-            top: max(0px, calc(var(--header-height, 97px) - #{$slim-tuck}));
+            @include slim-row-stays;
         }
+    }
+
+    // Behind an open window, however low the keyboard makes the page (slim_header_controller.js)
+    .player-header--slim.is-kept .player-slim {
+        @include slim-row-stays;
     }
 
     // Without tabs there is no line under it: it gets one while the page runs under it
@@ -254,7 +329,7 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
         bottom: 0;
         left: 0;
         height: 1px;
-        background: $gray-300;
+        background: $track;
         content: "";
     }
 }
@@ -274,7 +349,7 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
         z-index: -1;
         inset: 0;
         background: inherit;
-        box-shadow: 0 0 0 100vmax $white;
+        box-shadow: 0 0 0 100vmax $page;
         clip-path: inset(0 -100vmax);
         content: "";
     }
@@ -301,8 +376,8 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
             top: var(--header-height, 97px);
             right: 0;
             left: 0;
-            border-bottom: 1px solid $gray-300;
-            background: $white;
+            border-bottom: 1px solid $line;
+            background: $page;
             box-shadow: 0 4px 12px rgba(0, 0, 0, .05);
         }
 

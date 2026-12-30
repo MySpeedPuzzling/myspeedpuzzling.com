@@ -11,15 +11,18 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
+use SpeedPuzzling\Web\Results\CollectionListEntry;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Results\SolvedPuzzleOverview;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\ResultPhotoPaths;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 use SpeedPuzzling\Web\Value\EventResultsImport\EventTeamName;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -38,6 +41,7 @@ final class GetPlayerSolvedPuzzles implements ResetInterface
         private PrivateProfileAccess $privateProfileAccess,
         readonly private GetTeamPlayers $getTeamPlayers,
         readonly private ClockInterface $clock,
+        readonly private SecretPuzzlesOnLists $secretPuzzlesOnLists,
         readonly private HiddenPlayers $hiddenPlayers,
         readonly private ResultPhotosVisibility $resultPhotosVisibility,
     ) {
@@ -883,6 +887,7 @@ SQL;
         }
 
         $countsAsSolve = CountsAsSolve::condition('puzzle_solving_time');
+        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'puzzle_solving_time.puzzle_id');
 
         $query = <<<SQL
 SELECT COUNT(DISTINCT puzzle_id)
@@ -892,7 +897,7 @@ WHERE
         player_id = :playerId
         OR (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID)))
     )
-    AND {$countsAsSolve}
+    AND {$countsAsSolve}{$shown}
 SQL;
 
         /** @var int|false $result */
@@ -918,6 +923,7 @@ SQL;
 
         // The "Solved puzzles" card - an unfinished result is not a solve (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('puzzle_solving_time');
+        $codes = PuzzleSecrecy::sqlCodes('puzzle', 'search_codes');
 
         $query = <<<SQL
 SELECT
@@ -925,7 +931,7 @@ SELECT
     puzzle.name AS puzzle_name,
     puzzle.alternative_names AS puzzle_alternative_names,
     puzzle.search_names,
-    puzzle.search_codes,
+    {$codes},
     puzzle.pieces_count,
     manufacturer.name AS manufacturer_name,
     CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS image,
@@ -992,43 +998,31 @@ SQL;
     /**
      * Get all solved puzzles for list display, ordered alphabetically by puzzle name
      *
+     * @param null|list<string> $puzzleIds Only these of them, null = the whole list
      * @return array<SolvedPuzzleOverview>
      * @throws PlayerNotFound
      */
-    public function allByPlayerId(string $playerId): array
+    public function allByPlayerId(string $playerId, null|array $puzzleIds = null): array
     {
-        if (Uuid::isValid($playerId) === false) {
-            throw new PlayerNotFound();
+        if ($puzzleIds === []) {
+            return [];
         }
 
-        $solvedBy = $this->sqlSolvedListCondition();
+        $codes = PuzzleSecrecy::sqlCodes('puzzle', 'search_codes');
 
-        $query = <<<SQL
-SELECT DISTINCT ON (puzzle.name, puzzle.id)
+        $data = $this->solvedList($playerId, <<<SQL
     puzzle.id AS puzzle_id,
     puzzle.name AS puzzle_name,
     puzzle.alternative_names AS puzzle_alternative_names,
     puzzle.search_names,
-    puzzle.search_codes,
+    {$codes},
     puzzle.pieces_count,
     manufacturer.name AS manufacturer_name,
     CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS image,
     CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image_ratio END AS image_ratio,
     puzzle_solving_time.finished_at,
     puzzle_solving_time.finished_at_precision
-FROM puzzle_solving_time
-    INNER JOIN puzzle ON puzzle.id = puzzle_solving_time.puzzle_id
-    INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
-WHERE {$solvedBy}
-ORDER BY puzzle.name ASC, puzzle.id, COALESCE(puzzle_solving_time.finished_at, puzzle_solving_time.tracked_at) DESC, puzzle_solving_time.id DESC
-SQL;
-
-        $data = $this->database
-            ->executeQuery($query, [
-                'playerId' => $playerId,
-                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            ])
-            ->fetchAllAssociative();
+SQL, ['now' => $this->clock->now()->format('Y-m-d H:i:s')], $puzzleIds);
 
         return array_map(static function (array $row): SolvedPuzzleOverview {
             /**
@@ -1061,6 +1055,91 @@ SQL;
                 datePrecision: DatePrecision::ofStored($row['finished_at_precision']),
             );
         }, $data);
+    }
+
+    /**
+     * The puzzles of allByPlayerId(), in the same order
+     *
+     * @return list<string>
+     * @throws PlayerNotFound
+     */
+    public function puzzleIdsOf(string $playerId): array
+    {
+        return array_map(
+            static fn (array $row): string => is_string($row['puzzle_id']) ? $row['puzzle_id'] : '',
+            $this->solvedList($playerId, 'puzzle.id AS puzzle_id'),
+        );
+    }
+
+    /**
+     * What the search and the filters read of every puzzle of allByPlayerId(), in the same order (Services\CollectionListData)
+     *
+     * @return list<CollectionListEntry>
+     * @throws PlayerNotFound
+     */
+    public function entriesOf(string $playerId): array
+    {
+        $codes = PuzzleSecrecy::sqlCodes('puzzle', 'search_codes');
+
+        /** @var list<array{puzzle_id: string, puzzle_name: string, search_names: null|string, search_codes: null|string, pieces_count: int, manufacturer_name: null|string}> $rows */
+        $rows = $this->solvedList($playerId, <<<SQL
+    puzzle.id AS puzzle_id,
+    puzzle.name AS puzzle_name,
+    puzzle.search_names,
+    {$codes},
+    puzzle.pieces_count,
+    manufacturer.name AS manufacturer_name
+SQL, ['now' => $this->clock->now()->format('Y-m-d H:i:s')]);
+
+        return array_map(static fn (array $row): CollectionListEntry => new CollectionListEntry(
+            puzzleId: $row['puzzle_id'],
+            name: $row['puzzle_name'],
+            searchNames: $row['search_names'] ?? '',
+            searchCodes: $row['search_codes'] ?? '',
+            piecesCount: $row['pieces_count'],
+            brandName: $row['manufacturer_name'],
+            // The page says no barcode of a solved puzzle
+            ean: null,
+        ), $rows);
+    }
+
+    /**
+     * The one statement of the "Solved puzzles" list: which puzzles, in which order, and of each the latest solve
+     *
+     * @param array<string, string> $params What the columns need
+     * @param null|non-empty-list<string> $puzzleIds
+     * @return list<array<string, mixed>>
+     * @throws PlayerNotFound
+     */
+    private function solvedList(string $playerId, string $columns, array $params = [], null|array $puzzleIds = null): array
+    {
+        if (Uuid::isValid($playerId) === false) {
+            throw new PlayerNotFound();
+        }
+
+        $solvedBy = $this->sqlSolvedListCondition();
+        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'puzzle_solving_time.puzzle_id');
+        $only = $puzzleIds === null ? '' : ' AND puzzle_solving_time.puzzle_id IN (:puzzleIds)';
+
+        return $this->database
+            ->executeQuery(
+                <<<SQL
+SELECT DISTINCT ON (puzzle.name, puzzle.id)
+{$columns}
+FROM puzzle_solving_time
+    INNER JOIN puzzle ON puzzle.id = puzzle_solving_time.puzzle_id
+    INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+WHERE {$solvedBy}{$shown}{$only}
+ORDER BY puzzle.name ASC, puzzle.id, COALESCE(puzzle_solving_time.finished_at, puzzle_solving_time.tracked_at) DESC, puzzle_solving_time.id DESC
+SQL,
+                [
+                    ...$params,
+                    'playerId' => $playerId,
+                    ...($puzzleIds === null ? [] : ['puzzleIds' => $puzzleIds]),
+                ],
+                $puzzleIds === null ? [] : ['puzzleIds' => ArrayParameterType::STRING],
+            )
+            ->fetchAllAssociative();
     }
 
     /**

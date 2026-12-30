@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleBoxContent;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
+use SpeedPuzzling\Web\Value\PuzzleNames;
 
 /**
  * The rules of a box, the same for a new and a changed one (docs/features/multi-box/README.md "Rules"). Nothing is
@@ -34,28 +35,22 @@ readonly final class PuzzleBoxContents
      * @param list<PuzzleBoxPlace> $places
      * @param null|int $puzzlesCount Null = as many as are given
      * @param null|list<null|string> $eans Null = the codes at least two of the puzzles share
+     * @param null|PuzzleNames $alternativeNames Null = not asked, they stay as they are with the language
      *
      * @throws InvalidPuzzleBox
      * @throws PuzzleNotFound
      * @throws PuzzleIsStillSecret
      */
-    public function check(string $name, array $places, null|int $puzzlesCount, null|array $eans): PuzzleBoxContent
+    public function check(string $name, array $places, null|int $puzzlesCount, null|array $eans, null|PuzzleNames $alternativeNames = null, null|string $nameLanguage = null): PuzzleBoxContent
     {
         $name = $this->checkedName($name);
+        self::checkOtherNames($alternativeNames);
         $puzzles = $this->lockedPuzzles(array_map(static fn (PuzzleBoxPlace $place): string => $place->puzzleId, $places));
         $inside = PuzzleBoxPlace::countInside($places);
 
-        foreach ($places as $place) {
-            if (mb_strlen($place->label ?? '') > PuzzleBoxItem::LABEL_MAX_LENGTH) {
-                throw new InvalidPuzzleBox(sprintf('The label "%s" is too long, %d characters at most.', $place->label, PuzzleBoxItem::LABEL_MAX_LENGTH));
-            }
-        }
-
+        self::checkLabels($places);
         $puzzlesCount ??= max(2, $inside);
-
-        if ($puzzlesCount < 2 || $puzzlesCount > PuzzleBox::MAX_PUZZLES) {
-            throw new InvalidPuzzleBox(sprintf('A box holds 2 to %d puzzles.', PuzzleBox::MAX_PUZZLES));
-        }
+        self::checkNumber($puzzlesCount);
 
         if ($puzzlesCount < $inside) {
             throw new InvalidPuzzleBox(sprintf('%d puzzles are listed but the box should hold only %d.', $inside, $puzzlesCount));
@@ -71,7 +66,7 @@ readonly final class PuzzleBoxContents
             throw new InvalidPuzzleBox('That is too many barcodes for one box.');
         }
 
-        return new PuzzleBoxContent($name, $places, $puzzles, $puzzlesCount, $eans);
+        return new PuzzleBoxContent($name, $places, $puzzles, $puzzlesCount, $eans, $alternativeNames, $nameLanguage);
     }
 
     /**
@@ -79,7 +74,7 @@ readonly final class PuzzleBoxContents
      */
     public function checkedName(string $name): string
     {
-        $name = trim($name);
+        $name = PuzzleNames::cleanName($name);
 
         if ($name === '') {
             throw new InvalidPuzzleBox('The box needs a name.');
@@ -90,6 +85,50 @@ readonly final class PuzzleBoxContents
         }
 
         return $name;
+    }
+
+    /**
+     * @throws InvalidPuzzleBox
+     */
+    public static function checkOtherNames(null|PuzzleNames $names): void
+    {
+        if ($names === null) {
+            return;
+        }
+
+        if (count($names) > PuzzleNames::FORM_MAX_NAMES) {
+            throw new InvalidPuzzleBox(sprintf('A box can have at most %d other names.', PuzzleNames::FORM_MAX_NAMES));
+        }
+
+        foreach ($names->all() as $name) {
+            if (mb_strlen($name->name) > PuzzleBox::NAME_MAX_LENGTH) {
+                throw new InvalidPuzzleBox(sprintf('A name of the box is too long, %d characters at most.', PuzzleBox::NAME_MAX_LENGTH));
+            }
+        }
+    }
+
+    /**
+     * @param list<PuzzleBoxPlace> $places
+     *
+     * @throws InvalidPuzzleBox
+     */
+    public static function checkLabels(array $places): void
+    {
+        foreach ($places as $place) {
+            if (mb_strlen($place->label ?? '') > PuzzleBoxItem::LABEL_MAX_LENGTH) {
+                throw new InvalidPuzzleBox(sprintf('The label "%s" is too long, %d characters at most.', $place->label, PuzzleBoxItem::LABEL_MAX_LENGTH));
+            }
+        }
+    }
+
+    /**
+     * @throws InvalidPuzzleBox
+     */
+    public static function checkNumber(int $puzzlesCount): void
+    {
+        if ($puzzlesCount < 2 || $puzzlesCount > PuzzleBox::MAX_PUZZLES) {
+            throw new InvalidPuzzleBox(sprintf('A box holds 2 to %d puzzles.', PuzzleBox::MAX_PUZZLES));
+        }
     }
 
     /**

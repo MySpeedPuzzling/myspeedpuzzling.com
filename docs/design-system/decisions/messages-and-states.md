@@ -17,6 +17,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **On a small phone** the button stays beside the words, which wrap; it goes under them only where they would get narrower than
   about 150 px.
 
+### Closing a message (28 December)
+
+- **What:** a × at the end of every message; one without an action also goes when it is tapped. The swipe stays.
+- **The problem:** Jan could not get rid of one and asked for a tap or a × that closes it. There was only the swipe,
+  which nobody is told about, and nothing at all for a mouse.
+- **Why this one:** ours: the × is seen, the tap is what Jan asked for too, the swipe is what Android does. Google's own message has the ×
+  as a choice, for people who cannot swipe.
+- **Turned down:** ours: a tap that also closes one with an action. A tap that just misses Undo would throw the Undo away.
+- **Before:** without a × (23 December), reason not recorded.
+
 ### A message and what opens after it (26 December, live)
 
 - **What:** a menu or a window opened while a message shows lies over it. The message waits underneath and its time stands
@@ -33,6 +43,32 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   the right: the least height, always the same place.
 - **Turned down:** a soft colour behind it (seen first, but four colours are back); a line without a box (something important
   is easy to miss).
+
+### A message that cannot be sent (29 December)
+
+- **What:** the notice first. The words below it, read-only, grey, as tall as they are, with "Copy" - or without it where they go
+  along to the conversation by themselves; its button is the one coral one. "Send message" only where sending again can work.
+- **The problem:** the window closed without a word and the text was gone.
+- **Why this one:** ours: a button that is refused every time is no way on, and words nobody can send are still worth keeping.
+- **Turned down:** the form with the notice above it and "Send message" still there (two buttons, one of them in vain).
+
+### The first e-mail came back (29 December, waits for Jan's look)
+
+- **What:** a new account whose address does not exist gets a page of its own in the look of "Check your email": the reason in
+  one sentence, the address ready to correct, "This address is right, try again" under it. Every other reason is a notice.
+- **The problem:** the sign-up looked fine, and the player never got a sign-in link or a notification.
+- **Why this one:** Jan's: accounts there today are never locked, so they get a strip; a new one is minutes old and the typing
+  mistake is still in sight. Ours: the reason names the provider ("Gmail says …"), so nobody feels blamed.
+- **Turned down:** the same page for everybody (locks out people who have used the site for years); a page also for a full inbox
+  or a provider that blocks us (nothing the player did); a window over the page (closed without reading).
+
+### The code to confirm the address (29 December, waits for Jan's look)
+
+- **What:** six digits, the field of the sign-in code, on the welcome page above the question and on a page of its own. Its button
+  is outlined on the welcome page: the coral one is still the first puzzle.
+- **The problem:** 31 % of new accounts never opened the link: it means leaving the page for the mail app.
+- **Why this one:** ours: the code can be read in the phone's notification. The link stays for a computer.
+- **Turned down:** the code instead of the welcome question (asks for work before the first look at the site).
 
 ### The site's line in a conversation (`smc`, 25 December, live)
 
@@ -52,15 +88,39 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 ## When there is nothing, or not yet
 
-### Nothing here yet (`none`, 23 December, live)
+### Nothing here yet (`none`, 23 December, taken back on 29 December; now `empty`, being built)
 
-- **What:** a faint drawing of the rows that will be here, one sentence, one button. "The Nothing Here Rule".
+- **What:** a small icon in two colours, one sentence, one button, in the middle, no card. "The Nothing Here Rule".
 - **The problem:** some 35 ways to say it, mostly with nothing to tap, and a yellow warning after a search.
-- **Why this one:** reason not recorded. The lab said for it: nice for somebody new, it shows how the list will look. Against
-  it: it can look like loading, and after a filter it promises what isn't there. So the frames are dashed and stand still,
-  and after a filter there is one row only.
-- **Turned down:** a short white card (ours); in the middle with a big icon (the most room, and the button can end up under
-  the keyboard).
+- **Before:** a faint, dashed drawing of the rows that will be here, the words over its end (`none`, reason not recorded). The lab had warned
+  that it can look like loading; dashed frames that stand still were to prevent that.
+- **Why it was taken back:** a faint list looks as if the page had not finished loading. Drawn shapes may stand only for something that is
+  still on its way, and an empty list never has drawn rows or frames, anywhere.
+- **Why this one:** ours: it looks least like loading (grey rows start at the left, this stands in the middle), it says what will be here, and
+  people know it from other apps. The button stays in view above the keyboard: in the iPhone app the icon steps aside for it.
+- **Turned down:** on 29 December only the words and the button (bare for somebody new, and somebody else's list is one lonely
+  sentence), and from the left with the icon beside the words (closer to the shape of a row). On 23 December a short white card
+  (ours), and a big icon in the middle (the most room, the button could end up under the keyboard).
+
+### A search in an own list that finds nothing (29 December, being built)
+
+- **What:** the rows "Show others which ones you solved" and "Filter by my fields / Display" step back while something is typed and nothing is
+  found. The count and the order stay.
+- **The problem:** on a phone the sentence and its button lay under the keyboard: one saw an empty list and no reason.
+- **Why this one:** the sentence is what must be seen. The button does the same as the × in the field, which is always in sight. "0 puzzles" and the
+  order stay as in the puzzle database: one look for one state.
+- **Turned down:** the count and the order step back too (ours: the whole button in sight on the iPhone, but only just, and gone again with
+  larger letters); stepping back when the keyboard comes (things would move with it).
+
+### A picker's search without a hit (28 December, being built)
+
+- **What:** the open list says "Nothing found for “…”" in one plain line: brand, puzzle and event when editing a result, event when adding one.
+- **The problem:** the list shut without a word, and Enter on a puzzle that was not found saved the result with its old puzzle. After two
+  letters the event picker said the library's own "No results found", also when the search itself had failed. With the line there the list
+  is open, and Enter stays in it.
+- **Why this one:** the words the other searches have, in the line the other pickers have. Only when it is true: not while the list is on its
+  way, not after it failed.
+- **Not on the add form's brand and puzzle:** "Add as a new …" is the answer there.
 
 ### A page that says one thing (`one`, `done`, 23 December, live)
 
@@ -88,6 +148,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   number is counted at once, the tier only every 15 minutes, so the number is not the reason any more. The card then says "The
   skill tier shows up within 15 minutes", without a bar.
   In the MSP Rating card a condition that is reached has its tick and the number alone, "63" and not "63 / 50".
+
+### A search that repaired a typing mistake (29 December, being built)
+
+- **What:** one quiet line above the results: "No matches for “harry poter”. Showing results for “harry potter”." and "Add a
+  puzzle that is missing" (`_search_repair_line.html.twig`, a status line). The site search on the web and in the apps, and
+  the puzzle database.
+- **The problem:** one wrong letter answered "No matches", and the puzzle was there.
+- **Why this one:** the results are there at once, without a tap, and the line says why they do not match the text. The way
+  to add a puzzle stays, because the typed name may be right.
+- **Turned down:** "Did you mean …?" with a link (a tap more for the same results); repairing without a word (marks in the
+  names would not match what was typed); a coloured box (nothing is wrong); saying it when only the order of the words
+  differs (the person's own words are in the names); repairing names of people.
 
 ## What is locked, and who is hidden
 
@@ -121,3 +193,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 ### Difficulty for people without a membership (23 December, live)
 
 - **What:** not shown in lists. **Why this one:** reason not recorded; we had suggested it.
+
+### What waits for review, under its field (29 December, being built)
+
+- **What:** every field of "Suggest a change" stays open; under it a small line "Waiting for review: 1500" (`.waiting-value`),
+  one's own with "Take it back" behind the sentence. A long value stops after two lines with "Show more" (`.cut-text`, the
+  same as a comment on a collection's puzzle).
+- **The problem:** the field was locked, so a player who knew better could not say so and had to wait for weeks.
+- **Why this one:** a player asked for it and Jan wants it: the moderator decides between two values, not the first one who came.
+- **After "Take it back"** the tapped line says "Your suggestion is taken back." The site's message lay over the window's buttons,
+  a notice at its top is out of sight for somebody further down.
+- **Turned down:** the name of who suggested it (nobody should feel corrected by a person); the photo itself (nobody
+  approved it yet); a link to a list of what waits (the value stands there already).

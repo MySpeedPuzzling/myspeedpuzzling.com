@@ -14,6 +14,10 @@ const LEAVES_MS = 200;
 const LOOKS_AGAIN_MS = 250;
 const SWIPED_PX = 40;
 const GAP_PX = 8;
+// Words beside an action keep this much room on a phone, else the action stands under them
+const WORDS_KEEP_REM = 9.5;
+const ACTION = '[data-floating-message-action]';
+const CAN_HAVE_FOCUS = ':is(main, dialog[open]) :is(a[href], button, input, select, textarea)';
 // Back from under a menu or a window: long enough to see it again and to tap Undo
 const STAYS_AFTER_MS = 4000;
 // What opens over the page: menus, pickers' lists, windows, sheets, the picture viewer
@@ -50,6 +54,8 @@ const drawn = (html) => {
  *
  * - One at a time: a newer message takes the place of the older one. One that offers Undo never waits for its turn: by then
  *   the Undo on the screen would be of the change before.
+ * - It goes with its ×, with a swipe, and one without an action also with a tap. One with an action does not: a tap that misses
+ *   Undo would throw the Undo away.
  * - It waits while it is touched, hovered or focused, and while the page is in the background. Nothing here waits for an
  *   animation, so it also leaves with reduced motion.
  * - It stands above whatever bar lies at the bottom (comparison launcher, live event pill, selection and save bars, the
@@ -58,6 +64,8 @@ const drawn = (html) => {
  *   least STAYS_AFTER_MS once nothing lies over it any more. It never steps aside: an Undo that moves is missed by the
  *   finger. It looks for itself what is open, so a menu that went with its row or its page never holds it. A message that
  *   comes while something is open is the answer to what was done there and stands above it.
+ * - The bar of ticked puzzles takes its place (`msp:bar-comes`): the message has been read when the next tick is set. One with
+ *   Undo stays, above the bar.
  * - An Undo that is refused or gets no answer says so; the page stays as it is.
  * - An open <dialog> makes everything outside it untouchable, so the message moves into it for that time - and out again as
  *   soon as it closes, or it would be gone with the dialog until the next look.
@@ -67,6 +75,7 @@ export default class extends Controller {
 
     initialize() {
         this.current = null;
+        this.cameFrom = null;
         this.waiting = [];
         this.broughtByPage = [];
         this.onShow = ({ detail }) => this.containerTarget.append(detail.html ? drawn(detail.html) : buildMessage(detail.message, detail.type));
@@ -77,6 +86,7 @@ export default class extends Controller {
         this.onDialogClosed = () => this.current !== null && this.place();
         // At once, not at the next look
         this.onLayer = () => window.queueMicrotask(() => this.current !== null && this.look());
+        this.onBar = () => this.current !== null && this.current.querySelector('form') === null && this.current.remove();
         this.openThen = new Set();
         // An error page as the answer to an Undo: Turbo would put it in place of the whole page
         this.onAnswer = (event) => isUndo(event.target) && event.detail.fetchResponse.succeeded === false && event.preventDefault();
@@ -86,6 +96,7 @@ export default class extends Controller {
         // One bound function for both calls: a listener left behind held the <body> of every page ever shown
         // (left_page_release.js) and showed each message once per page
         document.addEventListener('toast:show', this.onShow);
+        document.addEventListener('msp:bar-comes', this.onBar);
         window.addEventListener('pagehide', this.onLeave);
         document.addEventListener('turbo:before-fetch-response', this.onAnswer);
         // `close` does not bubble: caught on its way down
@@ -95,6 +106,7 @@ export default class extends Controller {
 
     disconnect() {
         document.removeEventListener('toast:show', this.onShow);
+        document.removeEventListener('msp:bar-comes', this.onBar);
         window.removeEventListener('pagehide', this.onLeave);
         document.removeEventListener('turbo:before-fetch-response', this.onAnswer);
         document.removeEventListener('close', this.onDialogClosed, true);
@@ -152,6 +164,51 @@ export default class extends Controller {
         }
     }
 
+    /** The × */
+    close({ detail }) {
+        this.leave();
+
+        // Pressed with the keys: the focus would be lost with the button, and Tab start at the top of the page
+        if (detail === 0) {
+            this.placeBefore()?.focus({ preventScroll: true });
+        }
+    }
+
+    tapped({ target }) {
+        const isTap = this.current !== null && this.current.contains(target) && target.closest('button') === null;
+
+        // The pages of online events stay as they are until March 2027 (docs/TODO.md)
+        if (!isTap || this.current.querySelector(ACTION) !== null || this.containerTarget.classList.contains('is-as-before')) {
+            return;
+        }
+
+        const marked = window.getSelection();
+
+        // Marking its words with a mouse ends with a click too
+        if (marked === null || marked.isCollapsed || !this.current.contains(marked.anchorNode)) {
+            this.leave();
+        }
+    }
+
+    focused({ relatedTarget }) {
+        if (relatedTarget !== null && relatedTarget.closest('.floating-message') === null) {
+            this.cameFrom = relatedTarget;
+        }
+    }
+
+    /** Where the focus was before the message, or the first thing on the screen when that is gone */
+    placeBefore() {
+        const isDrawn = (element) => element.isConnected && (element.checkVisibility?.() ?? true);
+
+        return this.cameFrom !== null && isDrawn(this.cameFrom)
+            ? this.cameFrom
+            : [...document.querySelectorAll(CAN_HAVE_FOCUS)].find((element) => {
+                const { top, bottom } = element.getBoundingClientRect();
+
+                return top >= 0 && bottom <= window.innerHeight && element.disabled !== true && element.closest('.floating-message') === null && isDrawn(element);
+            });
+    }
+
     swipeStart(event) {
         this.touched = true;
         this.swipeFrom = { x: event.clientX, y: event.clientY };
@@ -181,14 +238,16 @@ export default class extends Controller {
 
         this.current = message;
         this.shownAt = performance.now();
-        this.stays = message.querySelector('[data-floating-message-action]') || widthOf(message) > SHORT_TEXT ? STAYS_LONGER_MS : STAYS_MS;
+        this.stays = message.querySelector(ACTION) || widthOf(message) > SHORT_TEXT ? STAYS_LONGER_MS : STAYS_MS;
         this.until = this.shownAt + this.stays;
         this.touched = false;
         this.lifted = 0;
         this.arrived = false;
         this.openThen = new Set(openLayers());
         before?.remove();
+        this.cameFrom = null;
         this.place();
+        this.stack();
         this.goUnder(false);
         this.lift();
         this.arrived = true;
@@ -246,6 +305,7 @@ export default class extends Controller {
     next() {
         window.clearInterval(this.timer);
         this.current = null;
+        this.cameFrom = null;
         this.openThen = new Set();
         const message = this.waiting.shift();
 
@@ -262,6 +322,7 @@ export default class extends Controller {
         this.waiting = [];
         this.broughtByPage = [];
         this.current = null;
+        this.cameFrom = null;
         this.openThen = new Set();
         message?.remove();
     }
@@ -291,6 +352,16 @@ export default class extends Controller {
 
             host.append(this.current);
         }
+    }
+
+    /** On a phone the action goes under the words where they would wrap in too little room (_floating-message.scss) */
+    stack() {
+        const text = this.current.querySelector('[data-floating-message-text]');
+        const { fontSize } = getComputedStyle(document.documentElement);
+        const { lineHeight } = getComputedStyle(text);
+
+        this.current.classList.toggle('is-stacked', this.current.querySelector(ACTION) !== null
+            && text.offsetWidth < WORDS_KEEP_REM * parseFloat(fontSize) && text.offsetHeight > parseFloat(lineHeight) * 1.5);
     }
 
     lift() {

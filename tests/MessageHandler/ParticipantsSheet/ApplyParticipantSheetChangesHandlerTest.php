@@ -88,6 +88,38 @@ final class ApplyParticipantSheetChangesHandlerTest extends KernelTestCase
         self::assertNull($ivan['organizer_note']);
     }
 
+    /** registration.md "Phone number": the organiser corrects it, and the change trail of 90 days never holds it */
+    public function testAPhoneNumberIsCorrectedAndNotKeptInTheReceipt(): void
+    {
+        $changesetId = Uuid::uuid7()->toString();
+        $groups = [
+            self::sheetGroup(self::fieldChange(Cup::PARTICIPANT_IVAN, 'phone', null, ' 012  345 678 ')),
+            self::sheetGroup(self::fieldChange(Cup::PARTICIPANT_EVA, 'phone', null, '999 call me')),
+            self::sheetGroup(self::fieldChange(Cup::PARTICIPANT_IVAN, 'phone', '012 345 679', '999 888 777')),
+        ];
+        $applied = $this->applySheetChanges($groups, changesetId: $changesetId);
+
+        self::assertSame(['applied', 'refused', 'conflict'], self::groupStatuses($applied));
+        self::assertSame(['refused:invalid_phone'], self::changeStatuses($applied, 1));
+        self::assertSame(['phone' => '999 call me'], $applied->groups[1]->changes[0]->parameters);
+        self::assertSame('012 345 678', $applied->groups[2]->changes[0]->current);
+        self::assertSame('012 345 678', self::participantRow($this->database, Cup::PARTICIPANT_IVAN)['phone']);
+
+        $receipt = json_encode($this->database->fetchAssociative('SELECT outcomes, changes FROM participant_sheet_change_receipt WHERE id = :id', ['id' => $changesetId]), JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('invalid_phone', $receipt);
+        self::assertStringContainsString(Cup::PARTICIPANT_IVAN, $receipt);
+
+        foreach (['012', '345', '999', 'call me'] as $typed) {
+            self::assertDoesNotMatchRegularExpression('~\\"[^"\\\\]*' . $typed . ' ?[^"\\\\]*\\"~', (string) preg_replace('~[0-9a-f]{8}-[0-9a-f-]{27}~', 'id', $receipt), $typed);
+        }
+
+        // Sent again: answered from the receipt, nothing written
+        $again = $this->applySheetChanges($groups, changesetId: $changesetId);
+        self::assertTrue($again->replayed);
+        self::assertSame(['applied', 'refused', 'conflict'], self::groupStatuses($again));
+        self::assertNull($again->groups[0]->changes[0]->current);
+    }
+
     public function testValuesBreakingTheRulesAreRefused(): void
     {
         $applied = $this->applySheetChanges([

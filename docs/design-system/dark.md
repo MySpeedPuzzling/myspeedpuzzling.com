@@ -1,0 +1,67 @@
+# How the dark look is made
+
+Which page may turn, the choice and the colours of the first paint: [dark-mode.md](../features/dark-mode.md).
+
+- **One sheet over the light one.** `assets/styles/dark.scss` is the whole site compiled once more with other values for the
+  [names by job](colours-by-job.md). The page links `dark` after `app`, or it does not: the light page has not one byte more.
+- **Values only.** A rule that looks wrong in the dark has the wrong name: change it in its own file (`$card` → `$raised`), do not
+  write a rule into `dark.scss`. Only Bootstrap's classes with two jobs (`.bg-white`, `.text-dark`) have a line there, and the level's
+  colours: the edge of the black tab, and the white medal.
+- **A library's own sheet comes later** and wins (flatpickr, Quill, Coloris; a controller loads it), so its dark colours are the one
+  exception: a block at the end of `dark.scss` behind `:not(#dark)`. A new library with a window of its own needs one too.
+- **Coral stays**, and the white words on it. Pictures get no filter. Whatever lies higher is lighter: page, card, window. A
+  shadow lifts nothing on a dark page, so a card has a thin light upper edge.
+- **`$line` and `$fill` are see-through**: the same step on the page, on a card and in a window. So neither may be the ground of something
+  that sticks or floats over what scrolls: that is `$page` or `$raised`.
+- **Never dark:** pages of online events, displays, tables on other sites, the Puzzled story, print, e-mails.
+
+## Why only a third of it is sent
+
+`assets/build/only-what-turns.js` compares the dark compile with the light one and keeps, for every property that turns anywhere,
+**all** its lines in their order. Only the changed lines would be smaller and wrong: `.btn` turns, `.btn-primary` after it does not, and
+the dark `.btn` would now come last and win.
+
+| | raw | gzip |
+|---|---|---|
+| `app.css` | 1.48 MB | 257 KB |
+| the dark compile, whole | 1.48 MB | 258 KB |
+| **`dark.css`** | **0.47 MB** | **81 KB** |
+
+The step stops the build when it cannot keep that promise: a rule that is only in one of the two, or a new property that turns
+(it says which list to add it to). It never lets an empty sheet through: the page's self-heal takes one for a broken file.
+
+A development build (`encore dev`, the watcher) leaves the sheet whole. It looks the same and saves a third compile.
+
+## Charts
+
+A chart is drawn on a canvas, and a canvas knows no CSS. So a colour that turns is a name there too:
+
+- **The one place** is `assets/styles/_chart-colours.scss`: `$chart-grid` with its light value, `--chart-grid` for the page. Its dark value
+  stands in `dark.scss` like every other.
+- **PHP says the name**: `ChartColour::Grid->value` (`src/Value/ChartColour.php`), never a typed grey. Coral, green and orange lines are the
+  same in both looks and stay in the chart's own class.
+- **`assets/chart_colours.js` puts the colour in** before Chart.js gets the chart, also for what a chart does not say (Chart.js's own words
+  and grid). When the phone turns light or dark, every chart on the page is drawn again.
+- A controller that builds its own chart asks `chartColour('grid')` and draws again in `onLookTurned()` (`statistics_activity_controller.js`).
+
+## The proof
+
+`assets/build/check-dark.js` runs on CI when styles change (`.github/workflows/styles.yml`). It takes every property of the whole sheet,
+not only what some page shows, and asks: do its lines come out in the same order as in the whole dark compile? Then the same line wins
+on every element of every page.
+
+    node assets/build/check-dark.js .
+
+It also asks whether the words can still be read (`assets/build/dark-words.js`): a rule whose word on its ground has 3 : 1 in the light
+and less in the dark turns the run red, in every state, also one no test page shows. What stays on purpose is listed there with its
+reason (`KNOWN`), and a line that is found no longer must go from the list. It does not see a ground that comes from a parent, a
+picture or a custom property, nor a library's own sheet: those need a look at the page.
+
+And it asks whether a box in a box leaves its ground behind (`assets/build/box-grounds.js`): a rule that takes the shadow and the edge or
+the round corners off says `background: none` as well. A ground in the card's colour that never had an edge (`.lb-relax`, a list in a
+window) it cannot see: white on white in the light, a square in the dark. The rule for those: **what has no edge and no shadow has no
+ground**, only what covers something that scrolls has the ground it lies on.
+
+The colours of a level (`.xp-level-band-*`) are custom properties, so they have a check of their own (`assets/build/level-colours.js`): on
+page and card the ring has 3 : 1, the tab or its edge 3 : 1, the tab's words 4.5 : 1, and the rest of the circle is seen but quieter than the
+arc. The round medal of a level is white in every look, so there the ring keeps the colours for white.

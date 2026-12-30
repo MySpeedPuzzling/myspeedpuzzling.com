@@ -73,7 +73,7 @@ display as D §3.1 planned.
 - **Hub card** "Screens & stream" (until 2026-12 "Displays & overlays") on `competition_toolkit` (`_card_displays.html.twig`): the table partial
   (`_displays_table.html.twig`: name, kind, followed round(s), copy link, open, edit design, settings, duplicate, new
   link, delete) + the "New display" form (`_display_add_form.html.twig`: kind, preset (must fit the kind), name,
-  language), and a link to the full page. At 20 displays the form hides.
+  language), "Use a display from another event" (below), and a link to the full page. At 20 displays both hide.
 - **List page** `competition_displays` (`displays.html.twig`, `CompetitionDisplaysPage` builds both views).
 - **Settings** `competition_display_settings`: name, language, follow mode, round subset or pinned round. It
   dispatches rename + locale + follow, then a `design` signal. 303 back (`?return=` via `ReturnUrl`), 422 on a refused
@@ -90,6 +90,8 @@ display as D §3.1 planned.
 |---|---|---|
 | `competition_displays` | GET `/en/manage-displays/{competitionId}` | list page |
 | `add_competition_display` | POST `…/{competitionId}/add` | 303 → the editor; limit/invalid → back / 422 |
+| `use_display_from_another_event` | POST `…/{competitionId}/from-another-event` (cs `/z-jine-udalosti`) | 303 → the editor; limit / storage → back |
+| `competition_display_to_event` | GET `/display-editor/{displayId}/another-event` (cs `/editor-obrazovky/…/jina-udalost`) | the organiser's coming events, each with "Copy there" |
 | `edit_competition_display` | GET `/en/display-editor/{displayId}` | the editor |
 | `save_competition_display` | POST/PUT `…/{displayId}/save` | JSON, below |
 | `upload_competition_display_image` | POST `…/{displayId}/image` | multipart, below |
@@ -358,12 +360,49 @@ time's end, then "Time's up".
   pictures that dropped out), by display delete, and by event/series delete (`GetCompetitionDisplayImagePaths`).
   Never-saved uploads are orphans (`docs/TODO.md` prune item).
 
+## Use a display from another event
+
+"New display" has a second button beside it (displays page and the toolkit's Displays card): **"Use a display from another
+event"** - for an organiser who draws a screen once and wants it at the next event too. It is a **copy with its own link**,
+never a shared design: a change for one event must not change a screen that is running in another hall, and either event
+can be deleted without the other.
+
+- **What is offered** (`GetDisplaysOfOtherEvents`): the displays of the other events the person may edit
+  (`GetCompetitionPermissions`, so the organization's team too, drafts with their label); an admin gets those of the same
+  series or organization besides their own. The same series first, then the same organization, then the others, each the
+  newest event first. A series is a list of dates with the same screens, so of the same name + kind only the newest date's
+  is listed - not "only the latest date", which would hide a screen the latest date does not have. 8 rows, up to 50 more behind "More displays". No token is read, no
+  preview drawn. Nobody without another event (or at 20 displays) sees the button; they pay no statement for it.
+- **The copy** (`CopyCompetitionDisplayToEvent`, POST `use_display_from_another_event`, the voter asked about both events):
+  name (with "(copy)" when it is taken), kind, language, design. Always **the current round** - the rounds the source was
+  pinned to are the other event's. `DisplayDesignForAnotherEvent`: a division of the same name, else the whole round; a
+  chosen standing → `auto`; pictures get files of their own under the event's prefix (a lost one is left out).
+  Live message and spotlight are never part of a design.
+- **Results before they are published** stay off unless the organiser ticks "here too" on that row: the yes was given for
+  the other event (`DisplayDesignToCheck::withResultsOncePublished()`).
+- **Two messages:** the first runs outside a transaction (up to 30 pictures are copied in the storage), the row is written
+  by `AddCopiedCompetitionDisplay` under the event's displays lock, which counts the limit again. Nothing added = the
+  copied files are deleted. The storage does not answer = nothing is added, "Try again". The form carries the copy's id, so
+  sent twice it makes one display.
+- **Then the editor**, with one notice of what to check (`CopiedDisplayNotice`, flash `stays`): texts typed for the other
+  event (the first 3), a typed QR address, the round, a missing division, results, a lost picture. Only what is true for
+  this copy; nothing to check = "Display added.". On the web the form goes without Turbo: the displays page keeps the light
+  look, the editor does not, and Turbo's reload between the two would lose the notice.
+- The button opens its list under the whole row (Bootstrap collapse), so what was pressed does not move.
+- **The other way round:** "Use at another event" in a display's ⋯ (`competition_display_to_event`, GET), only for who may edit
+  another event. A page with the events that are not over (`GetEventsForADisplay`: the same series, the same organization, the
+  others, each the nearest first and those without a date last, at most 50; a full one says so), each with "Copy there": one form with one tick for results before publishing, the
+  button names the event. It posts to the same `use_display_from_another_event` of that event (`from_display`) and leads to the
+  copy's editor - another event's now, so the notice names it, and so does a refusal, which keeps the tick.
+
 ## Duplicate event, convert to series
 
 - `DuplicateCompetitionHandler::copyDisplays()` (D8) copies every display: name, kind, locale, follow mode, flags, a
   **new token**, the pinned round and followed rounds remapped onto the copied rounds (an unmapped pin → null =
   current). Pictures are copied to the copy's own prefix (each file once); a missing one is dropped from the design
-  with a `warning`. See `README.md` "Duplicating an event".
+  with a `warning`. The division of a leaderboard/ticker and a chosen standing become the copy's own
+  (`DisplayDesignForAnotherEvent`, the one place that knows what in a design belongs to one event). See `README.md`
+  "Duplicating an event".
 - `ConvertCompetitionToSeriesHandler` **refuses** an event with displays (`SeriesConversionBlocker` `displays`;
   `ConvertCompetitionForeignKeyCoverageTest` lists `competition_display.competition_id` as refused).
 

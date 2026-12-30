@@ -21,6 +21,7 @@
             {% set row_id_prefix = this.playerId is not null ? 'player' : 'all' %}
             {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
             {% set difficulty_tiers = this.difficultyTiers %}
+            {%- set card_lines = this.cardLines -%}
             {#- Applause and comments: one counts statement and one comment summaries statement for the whole list, never one
                 per row. A guest's sign-in returns to the page - the profile or Recent activity - never to the component's
                 endpoint (the page refreshes itself through it) -#}
@@ -52,8 +53,9 @@
                                 own: is_viewers and not this.isOnProfile,
                                 own_profile: is_viewers and this.isOnProfile,
                                 fact: loop.first ? this.fact : null,
-                                my_time: item.isSpeedMode and item.players is null and viewer_id is not null and not is_viewers ? this.myBestTimes[item.puzzleId] ?? null : null,
+                                my_time: item.isSpeedMode and item.players is null and viewer_id is not null and not is_viewers ? computed.myBestTimes[item.puzzleId] ?? null : null,
                                 position: loop.index,
+                                card_lines: card_lines[item.puzzleId] ?? null,
                                 puzzle_url: puzzle_path_from_result(item.puzzleId, item.players is null ? 1 : item.players|length),
                                 with_difficulty: difficulty_tiers is not null,
                                 tier: difficulty_tiers[item.puzzleId] ?? null,

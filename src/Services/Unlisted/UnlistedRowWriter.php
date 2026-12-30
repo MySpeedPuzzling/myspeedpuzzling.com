@@ -243,7 +243,7 @@ readonly final class UnlistedRowWriter
             $this->unlistedRepository->deleteOwnership($ownership);
         }
 
-        if ($unlistedPuzzle !== null && $unlistedPuzzle->pairedPuzzleId === null && $this->unlistedRepository->holdsNothing($unlistedPuzzle)) {
+        if ($unlistedPuzzle !== null && $unlistedPuzzle->pairedPuzzleId === null && $unlistedPuzzle->staysWithoutItsImport() === false && $this->unlistedRepository->holdsNothing($unlistedPuzzle)) {
             $this->unlistedRepository->delete($unlistedPuzzle);
         }
 

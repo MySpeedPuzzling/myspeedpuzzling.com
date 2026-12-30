@@ -15,6 +15,7 @@ $link-hover-color: darken($primary, 10%);
 $headings-color: $gray-800;
 $progress-track: #e3e8ef;
 $primary-on-dark: mix($primary, $white, 50%);
+$kbd-color: var(--#{$prefix}body-bg);
 @import 'mixins';
 @import 'utilities';
 
@@ -69,6 +70,7 @@ $lg-stripe: #fafbfc;
 $lg-hover: #f1f4f8;
 $lg-pill: #eef0f4;
 $lg-pill-ink: #4b5160;
+$lg-under: rgba(33, 37, 41, .14);
 $lg-ink: #222;
 $lg-muted: #5b616d;
 $focus-ring-color: $lg-coral-ink;

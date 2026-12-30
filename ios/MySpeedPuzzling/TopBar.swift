@@ -31,10 +31,12 @@ final class TopBarCapability: BridgeComponent {
 /// and run under it (GlassTopBar.swift); the white bar stays for iOS 17-18 and every other bar (the search screen).
 /// Sheets keep `makeSheet` / `applySheet` on every iOS.
 enum TopBarAppearance {
-    /// The page's background: Bootstrap's body white (the app is light only - UIUserInterfaceStyle)
-    static let surface = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { context in
-        UIColor.white.setFill()
-        context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+    /// The page's ground
+    static let surface = LookPicture.draw {
+        UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { context in
+            Palette.page.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
     }
 
     static func make() -> UINavigationBarAppearance {
@@ -61,7 +63,7 @@ enum TopBarAppearance {
     /// screen's view begins - above the stack's transition view, below the bar, so a push inside the sheet never dims it
     @MainActor static func applySheet(to viewController: UIViewController) {
         guard let stack = viewController.navigationController else { return }
-        stack.view.backgroundColor = .white
+        stack.view.backgroundColor = Palette.page
 
         let item = viewController.navigationItem
         if item.standardAppearance == nil {
@@ -85,7 +87,7 @@ enum TopBarAppearance {
     final class SheetBarBackdrop: UIView {
         override init(frame: CGRect) {
             super.init(frame: frame)
-            backgroundColor = .white
+            backgroundColor = Palette.page
             isUserInteractionEnabled = false
             autoresizingMask = [.flexibleWidth]
         }
@@ -205,7 +207,7 @@ enum ProfileTabAvatar {
     /// The picture as the tab shows it, idle and selected; untinted - the bar must not paint over a photo. Ringed when
     /// selected: a picture has no filled form, so without the ring only colour would tell
     static func states(of picture: UIImage) -> (idle: UIImage, selected: UIImage) {
-        (draw(picture, ring: nil), draw(picture, ring: TabBarStyle.selectedIcon))
+        (draw(picture, ring: nil), LookPicture.draw { draw(picture, ring: TabBarStyle.selectedIcon) })
     }
 
     private static func draw(_ picture: UIImage, ring: UIColor?) -> UIImage {
@@ -246,11 +248,11 @@ enum ProfileTabAvatar {
 
     private static func initialsImage(_ initials: String) -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { _ in
-            Brand.primaryUIColor.setFill()
+            Palette.coral.setFill()
             UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: size, height: size)).fill()
             let text = NSAttributedString(string: String(initials.prefix(1)), attributes: [
                 .font: UIFont.systemFont(ofSize: 13, weight: .semibold),
-                .foregroundColor: UIColor.white,
+                .foregroundColor: Palette.onCoral,
             ])
             let textSize = text.size()
             text.draw(at: CGPoint(x: (size - textSize.width) / 2, y: (size - textSize.height) / 2))

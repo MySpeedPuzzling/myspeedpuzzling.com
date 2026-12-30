@@ -49,8 +49,10 @@
                     <div class="card card-body p-3" data-testid="listing-request-item">
                         {{ include('messaging/_puzzle.html.twig', {
                             puzzle_id: item.puzzleId,
+                            secret: item.isSecret,
+                            box: item.box,
                             link: false,
-                            name: item.puzzleName,
+                            name: item.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans,
                             name_id: 'request-puzzle-' ~ item.itemId,
                             pieces: item.piecesCount,
                             brand: item.manufacturerName,
@@ -75,7 +77,8 @@
                                     </form>
                                 {% endif %}
                                 {% if not is_seller and item.status.isOpen %}
-                                    <form method="post" action="{{ path('listing_request_withdraw', {requestId: request_overview.requestId}) }}" class="d-inline fs-sm">
+                                    <form method="post" action="{{ path('listing_request_withdraw', {requestId: request_overview.requestId}) }}" class="d-inline fs-sm"{% if item.status.value == 'yes' %} data-turbo-confirm="{{ 'listing_request.detail.withdraw_question'|trans({'%name%': name}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'listing_request.detail.withdraw_one'|trans }}"{% endif %}>
+                                        {% if item.status.value == 'yes' %}<input type="hidden" name="answered" value="1">{% endif %}
                                         <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                         <input type="hidden" name="itemId" value="{{ item.itemId }}">
                                         <button type="submit" class="link-button link-button--quiet">{{ 'listing_request.detail.withdraw_one'|trans }}</button>
@@ -122,7 +125,7 @@
                 <h2 class="part-title mb-2">{{ (is_seller ? 'listing_request.detail.offers_seller' : 'listing_request.detail.offers_buyer')|trans({'%name%': name}) }}</h2>
                 <ul class="puzzle-rows-compact puzzle-rows-compact-whole mb-3">
                     {% for offer in request_overview.offers %}
-                        {% set count %}{{ 'pieces_count'|trans({'%count%': offer.piecesCount})|raw }}{% endset %}
+                        {% set count %}{% if offer.piecesCount is not null %}{{ 'pieces_count'|trans({'%count%': offer.piecesCount})|raw }}{% endif %}{% endset %}
                         {% set state %}
                             <div class="conversation-puzzle-offer">
                                 {{ include('_label.html.twig', {kind: 'condition', label: ('marketplace.condition.' ~ offer.condition.value)|trans}, with_context = false) }}
@@ -132,7 +135,11 @@
                         <li>
                             {{ include('puzzle/_row_compact.html.twig', {
                                 puzzle_id: offer.puzzleId,
-                                name: offer.puzzleName,
+                                secret: offer.isSecret,
+                                picture: offer.box is null ? null : include('puzzle/_box_mini.html.twig', {box: offer.box, whole: true}, with_context = false),
+                                lead: offer.box is null ? null : include('puzzle/_box_lead.html.twig'),
+                                under_name: offer.box is null ? null : include('marketplace/_offer_box_facts.html.twig', {box: offer.box}, with_context = false),
+                                name: offer.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans,
                                 image: offer.image,
                                 brand: offer.manufacturerName,
                                 meta: [count, offer.manufacturerName],
@@ -157,13 +164,16 @@
                         <a href="{{ path('conversations_list') }}" class="btn btn-outline-primary">{{ own_icon('chat', 'line', 'bi me-1') }}{{ 'listing_request.detail.open_chat'|trans }}</a>
                     {% endif %}
                     {% if request_overview.isOpen %}
-                        <form method="post" action="{{ path('listing_request_withdraw', {requestId: request_overview.requestId}) }}">
+                        {# Nobody answered yet: at once, the message has Undo #}
+                        {% set has_yes = request_overview.items|filter(item => item.status.value == 'yes') is not empty %}
+                        <form method="post" action="{{ path('listing_request_withdraw', {requestId: request_overview.requestId}) }}"{% if has_yes %} data-turbo-confirm="{{ 'listing_request.detail.withdraw_question'|trans({'%name%': name}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'listing_request.detail.withdraw_all'|trans }}"{% endif %}>
+                            {% if has_yes %}<input type="hidden" name="answered" value="1">{% endif %}
                             <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                             <button type="submit" class="btn btn-outline-secondary">{{ 'listing_request.detail.withdraw_all'|trans }}</button>
                         </form>
                     {% endif %}
                 </div>
-                <p class="fs-xs text-muted mt-2 mb-0">{{ 'listing_request.detail.buyer_hint'|trans({'%name%': name}) }}</p>
+                {% if request_overview.isWaiting %}<p class="fs-xs text-muted mt-2 mb-0">{{ 'listing_request.detail.buyer_hint'|trans({'%name%': name}) }}</p>{% endif %}
             {% endif %}
         </div>
     </div>

@@ -3,7 +3,8 @@
 Newly added puzzles (`puzzle.approved = false`, set by `AddPuzzleHandler`) are public at once - search and lists
 filter only on `hide_until` - and the puzzle page shows the "waiting for review" banner (`puzzle_waiting_for_approval`,
 `puzzle_detail.html.twig`) until someone approves them (corrected 2026-12-07; this line used to say "visible only to
-the player who added them"). Until 2026-09-25 there was no UI for that - approval was SQL on
+the player who added them"). The message after saving says the same since 2026-12-29 (`flashes.new_puzzle_public`; with a
+result that waits to be shown `flashes.new_puzzle_secret`, hidden-results.md §18). Until 2026-09-25 there was no UI for that - approval was SQL on
 production, and backlogs went unnoticed for months. The approval queue is the UI, for admins and community
 moderators.
 
@@ -105,10 +106,10 @@ modal, so it works inside one), and so has the box photo in multiscan.
   proposal goes in), *Your edit* (indigo `accent` - the theme's primary is too close to orange), *Keeping current*
   (the proposal is struck through) - with "Use proposed" / "Keep current" / "Undo my edit" links. Above the approve
   button a summary lists what approving saves and which proposals are not applied.
-- **Image**: keep current / the proposed image (radios only when an image was proposed; thumbnails open in the
-  lightbox), and a drop area (`file-drop-area`, cropping via `image-editor` like the add form). A dropped photo is used
-  automatically (`PuzzleImageChoice::Upload`, `PuzzleRecordFormData::toValues()`) - picking keep / proposed again
-  drops it. The field is `puzzlePhoto` so `FormPhotoStash` keeps it on a refused submit. The file gets the SEO name
+- **Image**: the picture now and the proposed one (thumbnails open in the lightbox), the four answers of
+  [puzzle-pictures.md](puzzle-pictures.md) as radios (only when an image was proposed), and a drop area (`file-drop-area`, cropping via `image-editor` like the add form). A dropped photo is used
+  automatically (`PuzzleImageChoice::Upload`, `PuzzleRecordFormData::toValues()`) - picking an answer
+  again drops it. The field is `puzzlePhoto` so `FormPhotoStash` keeps it on a refused submit. The file gets the SEO name
   built from the *final* brand, name and pieces.
 - The EAN goes through `EanList` like the add form (codes the puzzle already carries pass).
 - An optional **note for the history** goes into the decision log.
@@ -123,11 +124,11 @@ on the edit and approval forms; a save over a record somebody changed meanwhile 
 image choice, + `selectedFields` from the internal API). Every message changing a puzzle's record is
 `SerializedByLock` on `puzzle-<id>` (`PuzzleRecordVersion::lockKey()`), so two saves never check at the same moment.
 
-### Several proposals at once - one per field
+### Several proposals at once
 
-Since 2026-11-23 several change requests of one puzzle may wait at once, **as long as they change different fields**
-(before, one change request of more than the names held up every other proposal - a pipeline crop kept a player's EAN
-out). The fields are listed in one place, `Value\PuzzleProposalField` (the internal API's `selectedFields` names; a new
+Any number of change requests of one puzzle may wait at once, **also several for one field** (since 2026-12: a player who
+knew better was shown "Waiting for review" and could not say so; 2026-11-23 to then one per field, before that one per
+puzzle). The moderator sees them beside each other and decides. The fields are listed in one place, `Value\PuzzleProposalField` (the internal API's `selectedFields` names; a new
 proposable field is a new case there + a line in `PuzzleProposalChanges`).
 
 - **What a request changes** (`Value\PuzzleProposalChanges`, from `PuzzleChangeRequest::proposedChanges()` /
@@ -135,31 +136,70 @@ proposable field is a new case there + a line in `PuzzleProposalChanges`).
   original - the codes compared as lists (`EanList` / `BrandCodeList`), the image whenever one is proposed, the names
   by their diff. A request stores a whole snapshot (name, brand, pieces always; older ones the codes too), so a stored
   value alone never means "proposed".
-- **Field lock** (`GetPendingPuzzleProposals::locks()` → `PendingProposalLocks`): a field a pending change request
-  changes is locked for every other proposal until a moderator decides it; a pending merge request locks every field.
-  The names (main title, its language, other names) never lock - they apply as a diff. "Suggest a change" shows a
-  locked field read-only with "Waiting for review: <proposed value>" and a link to the waiting proposals
-  (`puzzle-report/_locked_field.html.twig`; the puzzle's value goes along in hidden inputs); the pending proposals are
-  shown instead of the form only when every field is locked (or a merge request waits). A submit changing a field locked
-  since the form was opened is refused with `puzzle_report.flash.pending_proposal_fields` (422): everything else typed is
-  kept (the photo through `FormPhotoStash`), the locked field comes back as the puzzle has it, so sending again files
-  the rest. The internal API answers `409 pending_proposal` with the refused `fields`. A duplicate report keeps its rule:
-  refused while any field is locked (`PendingProposalLocks::locksAnyField()`).
+- **Every field of "Suggest a change" stays open.** Under it stands what waits (`GetPendingPuzzleProposals::locks()` →
+  `PendingProposalLocks::$waiting` → `WaitingSuggestionWords`, `puzzle-report/_waiting_values.html.twig`): "Waiting for
+  review: 1500", never who; of codes and names only what comes and what goes, in words, never a minus: "19432-A instead of
+  19432" when one code goes and one comes, else what comes and then "remove 19432" for each that goes; a photo only as
+  "a new photo" or "a picture of the box" - nobody approved it yet. Two lines at most until "Show more".
+- **The same value is not filed twice** (`PuzzleProposalChanges::alreadyWaiting()`, in the handler under the puzzle's
+  lock): codes and names count as the same when each of them comes or goes in some waiting request, a photo never is.
+  Nothing else suggested: `SuggestionWaitsAlready`, the form comes back (422) with what was typed and a thank-you. Partly:
+  the rest is filed and the thank-you names what was not sent again. The names belong together: one of them new, all go.
+- **What is said about the box picture is a request of its own** (`boxImage` = a new one, `boxImageWrong` = the one of today
+  is wrong), also when sent with other changes: two requests, two waiting places ([puzzle-pictures.md](puzzle-pictures.md) "What players do").
+- **At most five waiting per player and puzzle** (`TooManyWaitingSuggestions`), so nobody fills the queue; admins and
+  moderators, the internal API and the image pipeline have no limit. The scanner's quiet proposal (`proposeOnly`) stops
+  there without a word - nobody asked for it.
+- **"Take it back"** under the player's own waiting suggestion (`WithdrawPuzzleChangeRequest`, a POST with a question; a
+  request goes as a whole, so with several things in it the question names them). The tapped line itself
+  answers, at its place (`_taken_back_stream.html.twig`). It closes as `outdated` with the reason `withdrawn`, its picture
+  and a brand it created and nobody uses are deleted; the review and the history say "Taken back". Also when it is with the
+  team. Never one the internal API filed in the player's name.
+- **The review** shows what other waiting requests propose for the same field beside this one's proposal, below it on a
+  phone (`OtherProposal::besides()`, `admin/_other_proposal.html.twig`; "The same player also suggests" when it is one
+  person): codes as "+ code" / "- code" in both, so they compare; pictures small beside each other, a tap opens them big.
+  A card of the picture queue says when another picture waits for the puzzle. When one went in, the next one's rejection
+  has "Thank you - another suggestion for this went in." ready (`RejectPuzzleChangeRequest::ANOTHER_WENT_IN`). With exactly that
+  reason the bell and the push say "Another suggestion was used this time. Thank you!", grey, not "rejected"
+  (`PlayerNotification::lostToAnotherSuggestion()`); a reason the moderator changed stays a rejection with that reason.
+- **The internal API keeps one at a time per field** (`PendingProposalLocks::heldForAutomationAmong()`): `409
+  pending_proposal` with the refused `fields`, never for the names - an automated caller comes again.
+- **A duplicate report and a suggestion never wait for each other** (since 2026-12; a player could not add a name because
+  somebody had reported a duplicate, and most reports wait for weeks). A merge takes the waiting suggestions along
+  (`PuzzleChangeRequest::puzzleMergedInto()`), so nothing is lost by taking both:
+  - The form says on top "We are checking whether this is the same puzzle as X" (`PendingProposalLocks::$reportedSameAs`,
+    `puzzle-report/_reported_same.html.twig`; never a secret puzzle, and not on a form that came back with a reason - One
+    Notice Rule) and every field stays open.
+  - A report is taken while suggestions wait. Exactly the same puzzles reported again are not filed twice
+    (`SubmitPuzzleMergeRequestHandler` throws `PuzzlesReportedAsTheSameAlready` with the waiting request): a player is
+    thanked, a moderator is led to the waiting review. One puzzle more or less is another question and is filed.
+  - The merge review lists what waits for its puzzles (`GetPuzzleChangeRequests::pendingOfPuzzles()`).
+  - **The internal API keeps waiting for both** (`PendingProposalLocks::heldForAutomationAmong()`: `409` for every field
+    but the names while a merge request is pending; it also files a report that waits already) - its contract did not
+    change, an automated caller simply comes again.
+- **Who suggested it** follows their profile's setting on the waiting list a player sees
+  (`GetPendingPuzzleProposals::forPuzzle()`: the page and its window; the form never says who): a player
+  private to the viewer is a "Hidden Puzzler" without a code (`PrivateProfileAccess`), one the viewer blocked is not
+  mentioned while the suggestion stays listed (`HiddenPlayers`), the viewer's own names them. Moderators read
+  `forModerators()`: everybody by name. Pinned by `PrivateProfileCanaryTest` and `BlocklistCanaryTest`.
 - **Approval applies only this request's changes.** The internal API path (`selectedFields`): a selected field the
   request does not change keeps the puzzle's value now (`ApprovePuzzleChangeRequestHandler::proposedValues()`), so
   "approve every field" never writes a snapshot back. The admin review: the form starts from the puzzle as it is now
   with only this request's changes on it (`PuzzleRecordFormData::fromChangeRequest()`), so untouched fields carry the
   current values, and the record version refuses a save over a puzzle changed after the page was rendered - a
   moderator's own edit of any field still wins. The review lists the other waiting proposals of the puzzle.
+- **Codes add up like the names** (`EanList::withChangeOf()` / `BrandCodeList::withChangeOf()`, in both approval paths): an
+  approval adds the codes the proposal adds and removes the ones it removes - a code the puzzle got while it waited stays.
+  Until 2026-12 the proposed list replaced the puzzle's, so an older suggestion silently removed a newer code. While the
+  puzzle still has the list the player saw, the result is exactly the proposed one, its order too. The review card's "Use
+  proposed" gives the same list. Two lists that no longer fit the column together are refused (`InvalidPuzzleValues`).
 - **Changed since proposed:** a field this request changes that the puzzle has another value of now than when it was
-  filed (another proposal or an edit got there first - with the lock only possible for data from before it, a merge
-  moving requests onto a survivor, or a direct edit) is named above the review form
+  filed (another proposal, an edit or a merge got there first; codes only when the proposal takes one away, added ones are in
+  nobody's way) is named above the review form
   (`PuzzleChangeRequestOverview::changedSinceProposed()`) next to the per-field "When proposed" line, never overwritten
   silently by a default.
 - **Already done** (`PuzzleChangeRequest::nothingLeftToApply()`) looks at the changed fields only - another request's
   approval no longer keeps a request open through its stale snapshot.
-- Existing pending requests (filed under the one-at-a-time rule) need no migration: they never overlap, and their
-  snapshots are read through the same rule.
 
 ### No barcode on the box
 
@@ -226,15 +266,14 @@ artwork crops (`?tag=artwork_crop`; `?tag=all` = every proposed picture, `?sourc
 first** (no confidence last, then by filing), 24 a page. Admins and moderators (`PUZZLE_MODERATION_ACCESS`, under the
 `^/admin/puzzle-…change-requests` rule); not behind the Insights flag. English like the other review pages.
 
-- **One card per request** (`admin/_picture_proposal_card.html.twig`): the puzzle's picture now and the proposed one side
-  by side (stacked below 576 px), `puzzle_medium` thumbnails, lazy-loaded, the lightbox for full size; the badge with the
-  confidence and the model version; Approve / Reject (48 px tall, full width on a phone); "Reject with a reason of your
-  own" folded underneath; links to the request and the puzzle's history.
+- **One card per request** (`admin/_picture_proposal_card.html.twig`): the puzzle's picture now and the proposed one side by side, `puzzle_medium` thumbnails, lazy-loaded, the lightbox for full size; which box picture it has now; the badge
+  with the confidence and the model version; the four answers ([puzzle-pictures.md](puzzle-pictures.md)), one tap decides; a box picture called wrong has two, keep (4) and take away (5);
+  "Keep as it is, with a reason of your own" folded underneath; links to the request and the puzzle's history.
 - **Decisions go through the existing messages and are recorded as today** (decision log, karma, notification):
-  approve = `ApprovePuzzleChangeRequest` with `selectedFields: ['image']` (the proposed picture only, everything else as
+  the first three = `ApprovePuzzleChangeRequest` with `selectedFields: ['image']` and the `PictureAnswer` (the proposed picture only, everything else as
   the puzzle has it now; the card's `PuzzleRecordVersion` - a puzzle saved since the grid loaded refuses it; the image
   pipeline's picture is archived first, a crop of a picture the puzzle no longer has is refused - the card says so and
-  shows Approve disabled); reject = `RejectPuzzleChangeRequest` with the moderator's reason, or the default
+  only "Keep as it is" works); "Keep as it is" = `RejectPuzzleChangeRequest` with the moderator's reason, or the default
   "Thank you - the current picture stays." (`DecidePictureProposalController::DEFAULT_REJECTION_REASON`).
 - **A picture only.** A request that proposes more than a picture (a player's photo together with a name, pieces, EAN,
   brand or brand code) shows "Also proposes: … - open the request" and no active buttons, and the decision endpoint
@@ -244,8 +283,8 @@ first** (no confidence last, then by filing), 24 a page. Admins and moderators (
   or still pending with what stopped it - 422). Without JavaScript it redirects back to the same grid page with a flash
   (303). A decided card stays until the page is loaded again.
 - **Keys** (`picture_review_controller.js`, hints above the grid from 768 px): <kbd>J</kbd>/<kbd>→</kbd> next card,
-  <kbd>K</kbd>/<kbd>←</kbd> previous, <kbd>A</kbd> approve, <kbd>R</kbd> reject with the default reason, <kbd>O</kbd>
-  open the request. A and R act on the focused card and move the focus to the next pending one at once; a held key does
+  <kbd>K</kbd>/<kbd>←</kbd> previous, <kbd>1</kbd> to <kbd>4</kbd> the answers (<kbd>A</kbd> = 1, <kbd>R</kbd> = 4,
+  as before the four), <kbd>O</kbd> open the request. An answer acts on the focused card and moves the focus to the next pending one at once; a held key does
   not repeat, a card whose decision is on its way is not decided again, nothing reacts while typing in a field or with a
   modifier key, and up/down keep scrolling.
 
@@ -303,7 +342,8 @@ button says what approving keeps, deletes and moves. Brand picker = every brand 
 autocomplete). Image: one of the reported puzzles' images (a choice when more of them have one), or a **new photo**
 dropped in the same card - used instead of all of them (`ApprovePuzzleMergeRequest::$uploadedImage`, stored by
 `PuzzleImageStorage` like the record form's upload, named after the merged brand/name/pieces; cropped with
-image-editor). Optional note → `ApprovePuzzleMergeRequest::$decisionNote`. The form (`PuzzleMergeReviewFormType`)
+image-editor). "Keep the other one as the box picture" in the same card: [puzzle-pictures.md](puzzle-pictures.md) "Merges".
+Optional note → `ApprovePuzzleMergeRequest::$decisionNote`. The form (`PuzzleMergeReviewFormType`)
 posts back to the page (422 keeps what was typed, the dropped photo too - `FormPhotoStash`) and carries every puzzle's
 record version - a puzzle saved in between refuses the merge. The approval queue's "merge" can say which language the new puzzle's name is in.
 
@@ -377,6 +417,9 @@ reverted"), the reporter's karma for it goes (only `approved` counts) and `Karma
 restored puzzle as a merged-away copy. **Refused:** merges approved before the audit existed (2026-09-16) and merges of
 several puzzles at once (the inventory does not say which row came from which puzzle) - revert those by hand.
 
+Offers and sales of a whole box have their own rules for the merge and the way back: `docs/features/multi-box/README.md`
+"Offering a whole box" (`MergedPuzzlesInOffers`).
+
 ## Outdated requests - "Already done"
 
 Requests the catalogue already took care of close by themselves, so the queues hold only work
@@ -396,11 +439,15 @@ queues). Jan, 2026-10-07: a one-time cleanup is no solution - it happens again.
   (daily on lily, `CloseOutdatedPuzzleRequests`) runs the same rules over every pending request and logs a **warning**
   when it closes anything - that means something went around the handlers (SQL, a writer not wired in).
 - Nobody decided, so `reviewed_by` stays null and the log row has no decider (`source = automatic`,
-  `merge_request_outdated` / `change_request_outdated`, a line in the puzzle's history). **The reporter is told
-  nothing** - nobody judged the report, and what it asked for happened. Not "rejected" (that tells the reporter they
-  were wrong), not "approved" (that claims a review that never happened).
+  `merge_request_outdated` / `change_request_outdated`, a line in the puzzle's history). Not "rejected" (that tells the
+  reporter they were wrong), not "approved" (that claims a review that never happened).
+- **Who reported a duplicate is told nothing** - nobody judged the report, and what it asked for happened. **Who suggested
+  a change finds one quiet line in the bell** (`NotificationType::PuzzleChangeRequestAlreadyApplied`, no push; since
+  2026-12): with several suggestions for one field theirs may close because somebody else's went in, and one that is just
+  gone would look lost. Only a player's own suggestion, never one of the internal API or the image pipeline.
+- **Taken back by the player** is the same status with the reason `withdrawn` - no bell line, they did it themselves.
 - Before this, a stuck merge request had no buttons at all ("All reported puzzles have been deleted"), and kept
-  blocking new suggestions for its remaining puzzle (`GetPendingPuzzleProposals::locks()` - a merge request locks every field).
+  blocking new suggestions for its remaining puzzle (a merge request held every field for players too then).
 
 **Change requests move with a merge.** A merge says the two records were the same puzzle, so every change request of a
 merged puzzle - pending or decided - moves onto the survivor (`PuzzleChangeRequest::puzzleMergedInto()`, ids in the
@@ -442,7 +489,12 @@ record writer); the history comes back with a flash.
 kept a copy (`originalArchivePath`, image pipeline approvals), else from the old object itself, to a **new file name**
 (`PuzzleImageStorage::useCopyOf()` - never a name written before: the image caches key on it, and the new fingerprint
 makes the image analyses run again). Nothing is deleted: the object it was copied from, the replaced picture and the
-archive copy all stay. Saved through `PuzzleRecordUpdater` as a moderator's direct edit (`PuzzleImageChoice::Restored`,
+archive copy all stay. **So a clean-up of the storage never deletes a replaced puzzle picture:** the general one
+(`DeleteUnreferencedStoredFiles`) also asks `GetStoredFileReferences::neededByHistoryAmong()` - the decision log, the
+merge snapshots, the archive. The one exception is the guessable old name of a puzzle that became secret
+(`DeleteObsoletePuzzleImage`): it goes although a log names it, and that line can then not be restored.
+
+Saved through `PuzzleRecordUpdater` as a moderator's direct edit (`PuzzleImageChoice::Restored`,
 every other field as the puzzle has it now; only an admin for a secret puzzle), logged as `puzzle_edited` with
 `details.image = restored`, `restoredFromDecisionId` and `restoredFrom` (the stored object copied) - the history shows
 it as **"Picture restored"** (`PuzzleHistoryEntryKind::ImageRestored`), itself restorable, and it counts as a direct
@@ -450,6 +502,9 @@ edit for karma. Refused with nothing changed (`PuzzleImageNotRestorable`, a flas
 copy exists any more, the line replaced no picture, or the puzzle's picture is hidden. Web only - the internal API has
 no restore endpoint. A restored picture has a new file name and so a new fingerprint: the image pipeline's "never twice"
 memory is per picture (fingerprint), so it may propose a crop of the restored picture again.
+
+Beside it stands **"Use as the box picture"**: the earlier picture goes beside the main one instead of replacing it
+([puzzle-pictures.md](puzzle-pictures.md)).
 
 ## Box-text mismatches
 

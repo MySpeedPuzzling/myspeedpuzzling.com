@@ -8,13 +8,16 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\WishListItemOverview;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 readonly final class GetWishListItems
 {
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
@@ -23,6 +26,8 @@ readonly final class GetWishListItems
      */
     public function byPlayerId(string $playerId): array
     {
+        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'wli.puzzle_id');
+        $codes = PuzzleSecrecy::sqlCodes('p', 'search_codes');
         $query = <<<SQL
 SELECT
     wli.id as wish_list_item_id,
@@ -32,7 +37,7 @@ SELECT
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
     p.search_names,
-    p.search_codes,
+    {$codes},
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
@@ -40,7 +45,7 @@ SELECT
 FROM wish_list_item wli
 JOIN puzzle p ON wli.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
-WHERE wli.player_id = :playerId
+WHERE wli.player_id = :playerId{$shown}
 ORDER BY wli.added_at DESC, wli.id DESC
 SQL;
 
@@ -84,10 +89,11 @@ SQL;
 
     public function countByPlayerId(string $playerId): int
     {
+        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'wish_list_item.puzzle_id');
         $query = <<<SQL
 SELECT COUNT(*) as item_count
 FROM wish_list_item
-WHERE player_id = :playerId
+WHERE player_id = :playerId{$shown}
 SQL;
 
         $result = $this->database

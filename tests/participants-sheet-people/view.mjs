@@ -25,7 +25,7 @@ const applied = (groups) => ({
  * A People tab on a page: `confirm` = every acted group is saved at once (the model's base moves on - like a quick
  * server), else they stay pending. `dryRun(groups)` = the server's dry run answer.
  */
-async function setup({ state = smallState(), url = BASE_URL, dryRun = applied, confirm = false, phone = false } = {}) {
+export async function setup({ state = smallState(), url = BASE_URL, dryRun = applied, confirm = false, phone = false } = {}) {
     setupDom({ url });
     const proto = window.HTMLDialogElement.prototype;
 
@@ -114,7 +114,7 @@ async function setup({ state = smallState(), url = BASE_URL, dryRun = applied, c
 
 const openDialog = (selector = 'dialog.sheet-preview') => [...document.querySelectorAll(selector)].find((dialog) => dialog.hasAttribute('open')) ?? null;
 const submit = (dialog) => dialog.querySelector('form').dispatchEvent(new window.Event('submit', { cancelable: true }));
-const fire = (element, type) => element.dispatchEvent(new window.Event(type, { bubbles: true }));
+export const fire = (element, type) => element.dispatchEvent(new window.Event(type, { bubbles: true }));
 const lineOf = (dialog, text) => [...dialog.querySelectorAll('.sheet-preview-line')].find((line) => line.textContent.includes(text)) ?? null;
 
 function managed(state, capacity = 20) {
@@ -151,6 +151,35 @@ function registrationServer(model, answer = () => ({ ok: true })) {
 }
 
 export default function (test) {
+    test('a phone number: a column and a field in the panel where the event asks for one, nothing anywhere else', async () => {
+        const without = await setup();
+        assert.ok(!without.view.buildColumns().some((column) => column.key === 'phone'));
+        assert.doesNotMatch(without.view.columnsMenuHtml(), /data-column="phone"/);
+
+        const state = smallState();
+        state.people = [person('g1', 'Robin Reed', { phone: '012 <b>345</b>' }), person('g2', 'Kim Quist', { phone: null })];
+        const { view } = await setup({ state });
+        assert.ok(view.buildColumns().some((column) => column.key === 'phone'), 'on by default: the organiser asked for it');
+        assert.match(view.columnsMenuHtml(), /aria-checked="true" data-column="phone"/);
+        assert.deepEqual(['g1', 'g2'].map((id) => view.cell(id, 'phone').text), ['012 <b>345</b>', '']);
+        assert.equal(view.cell('g1', 'phone').html, undefined, 'shown as text, never as markup');
+
+        const panel = (await setup({ state })).editor();
+        panel.open('g1', {});
+        assert.equal(panel.dialog.querySelector('[data-phone-field]').hidden, false);
+        const phone = panel.dialog.querySelector('[data-field="phone"]');
+        assert.equal(phone.value, '012 <b>345</b>');
+        const described = () => phone.getAttribute('aria-describedby').split(' ').map((id) => id.replace(/^.*-(phone-\w+)$/, '$1'));
+        assert.deepEqual(described(), ['phone-help']);
+        panel.showError('phone', 'not a number');
+        assert.deepEqual(described(), ['phone-error', 'phone-help']);
+        panel.showError('phone', null);
+        assert.deepEqual(described(), ['phone-help']);
+        const other = (await setup()).editor();
+        other.open('p-ana', {});
+        assert.equal(other.dialog.querySelector('[data-phone-field]').hidden, true);
+    });
+
     test('registered without an account: the panel and the column say so, with the address they confirmed - never as text of the page', async () => {
         const state = smallState();
         state.people = [
@@ -896,6 +925,31 @@ export default function (test) {
         view.setFilter('all', { roundFilter: 'wait:r-solo' });
         assert.deepEqual(view.visibleIds(), ['p-jo']);
         assert.ok(JSON.stringify(view.cell('p-jo', 'name')).includes('sheet-badge-waitlist'));
+    });
+
+    test('people choose their rounds: a payment marked without a round selected says that it is of every round', async () => {
+        const state = smallState({ competition: { id: 'c1', name: 'Open', isOnline: false, registrationManaged: true, registrationByRound: true, capacity: null } });
+        const place = { round: 'r-solo', status: 'reserved', registeredAt: null, paidAt: null, checkedInAt: null, waitlistPosition: null };
+        state.people = state.people.map((row) => ({ ...row, registration: { status: 'reserved', registeredAt: null, paidAt: null, checkedInAt: null, rounds: [place] } }));
+        const { view } = await setup({ state });
+        const said = async () => {
+            view.openRegistrationMenu('p-jo', null);
+            const menu = document.querySelector('.sheet-cell-menu [role="menuitem"]').textContent;
+            view.closeMenu(false);
+            view.setSelected(['p-jo'], true);
+            view.bulkElement.querySelector('[data-bulk="markPaid"]').click();
+            await tick();
+            const dialog = openDialog('dialog.sheet-run');
+            const text = dialog.textContent;
+            dialog.querySelector('[data-run-cancel]').click();
+            await tick();
+
+            return [menu, text].map((shown) => shown.includes('reg_every_round'));
+        };
+
+        assert.deepEqual(await said(), [true, true]);
+        view.setFilter('all', { roundFilter: 'in:r-solo' });
+        assert.deepEqual(await said(), [false, false], 'of the round selected');
     });
 
     test('participant linking L4a: the row menu hands a person not linked their claim link - the QR in a dialog, a new link after a confirm', async () => {

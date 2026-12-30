@@ -8,6 +8,10 @@ enum NotificationType: string
 {
     case SubscribedPlayerAddedTime = 'SubscribedPlayerAddedTime';
 
+    // The same time for a member of the pair/team who did not save it: news about them, nothing else says it was added
+    // (docs/features/notifications.md "Two lists"). Until 2026-12-28 they got SubscribedPlayerAddedTime
+    case TimeAddedWithYou = 'TimeAddedWithYou';
+
     // A pair/team time the player is part of was edited by another group member
     case GroupSolvingTimeEdited = 'GroupSolvingTimeEdited';
 
@@ -22,9 +26,19 @@ enum NotificationType: string
 
     // Puzzle report notifications
     case PuzzleChangeRequestApproved = 'PuzzleChangeRequestApproved';
+    // Approved, and the proposed picture became the box picture, not the main one (docs/features/puzzle-pictures.md)
+    case PuzzleChangeRequestPictureIsBox = 'PuzzleChangeRequestPictureIsBox';
     case PuzzleChangeRequestRejected = 'PuzzleChangeRequestRejected';
+    // The puzzle has everything it proposed already - another suggestion, an edit or a merge (OutdatedPuzzleRequests);
+    // in-app only, nobody judged it
+    case PuzzleChangeRequestAlreadyApplied = 'PuzzleChangeRequestAlreadyApplied';
     case PuzzleMergeRequestApproved = 'PuzzleMergeRequestApproved';
     case PuzzleMergeRequestRejected = 'PuzzleMergeRequestRejected';
+    // A suggested change of a box (docs/features/multi-box/README.md "part 8")
+    case PuzzleBoxChangeApproved = 'PuzzleBoxChangeApproved';
+    case PuzzleBoxChangeDeclined = 'PuzzleBoxChangeDeclined';
+    // The box has all of it already, or was undone - in-app only, nobody judged it
+    case PuzzleBoxChangeClosed = 'PuzzleBoxChangeClosed';
 
     // Transaction rating notifications
     case RateYourTransaction = 'RateYourTransaction';
@@ -174,4 +188,27 @@ enum NotificationType: string
     // co-puzzler no longer possible) - target = the waiting row, so the row goes once it is fixed, shown or deleted
     case HiddenResultShown = 'HiddenResultShown';
     case HiddenResultNeedsAttention = 'HiddenResultNeedsAttention';
+
+    /**
+     * A moderator decided something the player suggested. Many are often decided in a row, so their pushes come together
+     * (PushCatalogueDecisions).
+     */
+    public function isCatalogueDecision(): bool
+    {
+        return $this->isCatalogueApproval() || in_array($this, [
+            self::PuzzleChangeRequestRejected,
+            self::PuzzleMergeRequestRejected,
+            self::PuzzleBoxChangeDeclined,
+        ], true);
+    }
+
+    public function isCatalogueApproval(): bool
+    {
+        return in_array($this, [
+            self::PuzzleChangeRequestApproved,
+            self::PuzzleChangeRequestPictureIsBox,
+            self::PuzzleMergeRequestApproved,
+            self::PuzzleBoxChangeApproved,
+        ], true);
+    }
 }

@@ -179,7 +179,10 @@ guest_registration:
         preheader: "登録の確認、変更、取り消しができるリンクです。"
         title: "すでに登録済みです"
         content: "<p><strong>%event%</strong>への登録の申し込みがもう一度ありました。すでに登録済みのため、何も変わっていません。</p>"
+        content_rounds: "<p><strong>%event%</strong>への登録の申し込みがもう一度ありました。すでに登録済みです。まだ追加されていないもの：</p>"
+        how_to_add: "ボタンを押すと、これらにチェックが入った状態で登録ページが開きます。そこで「保存」を押すまで、何も追加されません。"
         button: "登録を確認・変更する"
+        button_rounds: "ラウンドを追加・変更"
         not_you: "心当たりがない場合は、何もする必要はありません。"
     privacy: "データの取り扱い: <a href=\"%privacyUrl%\">プライバシーポリシー</a>"
     keep: "このメールを保存してください。ボタンから変更や取り消しができます。"
@@ -188,11 +191,14 @@ competition_registration:
     entry_fee: "参加費（主催者が設定）："
     payment_instructions: "お支払い方法 - 主催者からの案内："
     no_payment_processing: "MySpeedPuzzlingでは支払いを処理しません。主催者の案内に従って、主催者に直接お支払いください。参加費に関するご質問は主催者にお問い合わせください。"
+    privacy_text: "データの扱いについて、このイベントの主催者より："
     event_page_button: "イベントページを開く"
     your_registration_button: "登録を確認・変更する"
     rounds:
         preheader: "%competitionName%のあなたのラウンドです。"
         chosen: "<p><strong>%competitionName%</strong>の登録内容です：</p>"
+        added: "<p><strong>%competitionName%</strong>の登録に次のラウンドを追加しました：</p>"
+        others_stay: "ほかのラウンドに変更はありません。すべてのラウンドは下のボタンから確認できます。"
         promoted: "<p>お知らせです。<strong>%competitionName%</strong>の主催者があなたに枠を割り当てました：</p>"
         paid: "<p><strong>%competitionName%</strong>の主催者が、次のラウンドの支払いを確認しました：</p>"
     reserved:
@@ -301,14 +307,16 @@ sign_in_link:
     not_requested: "お心当たりがない場合は、このメールは無視していただいて問題ありません。コードまたはリンクがなければ誰もサインインできません。"
 
 verify_email:
-    subject: "MySpeedPuzzling.comのメールアドレスを確認してください"
-    preheader: "ワンクリックでメールアドレスを確認すれば、準備完了です。"
+    subject: "MySpeedPuzzlingの確認コード: %code%"
+    preheader: "MySpeedPuzzlingで%code%を入力するか、ワンタップで確認できます。"
     title: "メールアドレスを確認してください"
     content: |
         <p>MySpeedPuzzlingへようこそ！10000人を超えるパズラーの仲間入りです。</p>
         <p>あとはメールアドレスを確認するだけ。タイムを計測し、コミュニティと結果を比べ、自己ベストが更新されていくのをお楽しみください。</p>
     button: "メールアドレスを確認する"
-    expires: "リンクの有効期限は%hours%時間です。"
+    enter_code: "MySpeedPuzzlingでこのコードを入力してください。"
+    or_link: "または、ワンタップで確認:"
+    expires: "コードとリンクの有効期限は%hours%時間です。"
     not_requested: "このアカウントを作成した覚えがない場合は、このメールは無視していただいて問題ありません。"
 
 password_reset:
@@ -355,7 +363,7 @@ free_trial_started:
         <p><b>%trialEndsAt%</b>まで、メンバー向けのすべての機能をご利用いただけます。カード不要、解約手続きも不要 - 自動的に終了します。</p>
         <p>まずはここから：</p>
         <ul>
-            <li><a href="%profileUrl%">プロフィールのインサイト</a> - スキルレベル、パズルの難易度、タイム予測</li>
+            <li><a href="%profileUrl%">プロフィールのインサイト</a> - スキルティア、パズルの難易度、タイム予測</li>
             <li><a href="%statisticsUrl%">詳しい統計とグラフ</a> - タイムの推移</li>
             <li><a href="%pickerUrl%">次は何を組む？</a> - メンバー専用フィルター付き</li>
             <li><a href="%collectionsUrl%">自分だけのコレクション</a> - タイムと予測も一緒に</li>
@@ -369,6 +377,28 @@ free_trial_ending:
         <p>メンバーシップの無料トライアルは<b>%trialEndsAt%</b>に終了します。お手続きは不要です - 自動的に終了し、料金は一切かかりません。</p>
         <p>お役に立ったなら、<a href="%membershipUrl%">メンバーシップページ</a>からメンバーになれます。トライアル終了前に登録すれば残り日数はそのまま引き継がれ、初回のお支払いはその後になります。</p>
         <p>どちらを選ばれても - お試しいただきありがとうございました。楽しいパズルライフを！</p>
+
+email_changed:
+    subject: "MySpeedPuzzlingアカウントのメールアドレスが変更されました"
+    preheader: "心当たりがない場合は、7日以内なら元のアドレスに戻せます。"
+    title: "メールアドレスが変更されました"
+    content: |
+        <p>MySpeedPuzzlingアカウントのメールアドレスが<strong>%old%</strong>から<strong>%new%</strong>に変更されました（%changedAt%）。今後は新しいアドレスにお送りします。</p>
+        <p>ご自身で操作された場合は、これ以上の対応は必要ありません。</p>
+    not_you_title: "心当たりがない場合"
+    not_you: |
+        <p>第三者があなたのアカウントに入っている可能性があります。元のアドレスに戻すと、すべての端末がサインアウトされ、ご本人だけが入り直せます。ボタンの有効期限は<strong>%until%</strong>です。</p>
+    button: "元のアドレスに戻す"
+
+email_changed_back:
+    subject: "MySpeedPuzzlingアカウントのメールアドレスが元に戻されました"
+    preheader: "心当たりがない場合は、お問い合わせください。"
+    title: "メールアドレスが元に戻されました"
+    content: |
+        <p>MySpeedPuzzlingアカウントのメールアドレスが<strong>%old%</strong>から<strong>%new%</strong>に戻されました（%changedAt%）。そのアドレスにお送りしたリンクから操作されました。すべての端末がサインアウトされています。</p>
+        <p>ご自身で操作された場合は、これ以上の対応は必要ありません。</p>
+    not_you: |
+        <p><a href="%contactUrl%">お問い合わせ</a>ください。確認のうえ、一緒に解決いたします。</p>
 
 oauth_identity_linked:
     subject: "MySpeedPuzzlingアカウントに%provider%でのログインが連携されました"
@@ -609,7 +639,7 @@ listing_request:
         both: "販売または交換"
         free: "無料"
     offers: "%buyer%さんからの交換提案："
-    how_to_answer: "パズルごとに回答してください：OK、もう持っていない、または今回は見送り。OKにするとパズルが予約され、支払いと発送を相談するチャットが開きます。"
+    how_to_answer: "出品ごとに回答してください：OK、もう持っていない、または今回は見送り。OKにすると予約され、支払いと発送を相談するチャットが開きます。"
     answer: "回答する"
     no_addresses: "メールアドレスを共有することはありません。回答はMySpeedPuzzlingの中で行います。"
     opt_out: "販売/交換リストにパズルがあるため、このメールをお送りしています。<a href=\"%settingsUrl%\">メール設定</a> · <a href=\"%unsubscribeUrl%\">これらのメールを停止</a>"
@@ -718,6 +748,7 @@ online_join_link:
     title: "参加登録が完了しました：%event%"
     greeting: "%name%さん、こんにちは"
     intro: "%round%（開始：%time%）に参加登録しました。パズルを組むときに使う端末で、あなた専用のリンクを開いてください。"
+    intro_started: "%round%に参加登録しました。パズルを組むときに使う端末で、あなた専用のリンクを開いてください。"
     button: "自分の大会ページを開く"
     keep_private: "このリンクはあなただけのものです。リンクを持っている人は誰でもあなたとして出場できるため、他の人と共有しないでください。"
     why: "%event% への参加登録の際にこのアドレスが入力されたため、このメールをお送りしています。"

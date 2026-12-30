@@ -2,8 +2,8 @@
 // name, "500 pieces · Brand", one line of facts, the buttons in one row and the chips - one centred column. From 992 px the
 // same column (340 px) stands left of the rankings.
 
-$puzzle-head-text: $gray-700;
-$puzzle-head-chip-ground: $gray-200;
+$puzzle-head-text: $text;
+$puzzle-head-chip-ground: $fill;
 // From the box to the name under it
 $puzzle-head-gap: .75rem;
 
@@ -72,6 +72,50 @@ $puzzle-head-gap: .75rem;
     }
 }
 
+// The box picture (docs/features/puzzle-pictures.md): a small card on the picture's corner, no overlay and no zoom sign
+.puzzle-head-box > .puzzle-head-second {
+    position: absolute;
+    right: -22px;
+    bottom: -6px;
+    z-index: 1;
+    display: grid;
+    min-width: 60px;
+    padding: 2px 5px 0;
+    overflow: visible;
+    -webkit-mask-image: none;
+    background: $raised;
+    box-shadow: $shadow-on-picture;
+    color: $ink;
+    font-size: .75rem;
+    font-weight: 500;
+    line-height: 1.5;
+    text-align: center;
+    white-space: nowrap;
+
+    &::before,
+    &::after {
+        content: none;
+    }
+
+    @include media-breakpoint-up(lg) {
+        right: -14px;
+        bottom: -12px;
+        min-width: 88px;
+        font-size: .875rem;
+    }
+}
+
+.puzzle-head-second-picture {
+    height: 38px;
+    margin-inline: -3px;
+    border-radius: 6px;
+    background: center / cover;
+
+    @include media-breakpoint-up(lg) {
+        height: 58px;
+    }
+}
+
 .puzzle-head-share {
     position: absolute;
     top: .5rem;
@@ -89,7 +133,7 @@ $puzzle-head-gap: .75rem;
     line-height: 1;
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 }
 
@@ -124,7 +168,7 @@ $puzzle-head-gap: .75rem;
     font-size: 1.375rem;
     font-weight: 500;
     line-height: 1.2;
-    color: $gray-900;
+    color: $ink;
     text-wrap: balance;
 }
 
@@ -187,7 +231,7 @@ $puzzle-head-gap: .75rem;
     }
 
     @at-root a#{&}:hover {
-        color: $gray-900;
+        color: $ink;
         text-decoration: underline;
     }
 
@@ -240,6 +284,28 @@ $puzzle-head-gap: .75rem;
     display: contents;
 }
 
+// Large letters: the circles under each other, the word beside its own, for the puzzle page and the puzzle's card (_puzzle-card.scss)
+@mixin switches-as-lines {
+    .puzzle-status-toggle {
+        @include card-button-line;
+
+        &:not(.is-nothing) {
+            color: $ink;
+        }
+    }
+
+    .puzzle-status-toggle-disc {
+        flex: none;
+    }
+
+    .puzzle-status-toggle-word {
+        font-size: inherit;
+        letter-spacing: normal;
+        overflow-wrap: break-word;
+        text-wrap: wrap;
+    }
+}
+
 // Solved · wishlist · collection · sell or lend: a circle over its word (components/PuzzleStatusToggles.html.twig). A long word
 // takes two lines, the circles stay in line
 .puzzle-status-toggles {
@@ -248,6 +314,30 @@ $puzzle-head-gap: .75rem;
     align-items: start;
     gap: .25rem;
     margin: .5rem 0 .125rem;
+
+    @include large-letters-container(puzzle-switches);
+
+    // "Wunschliste" needs their room at 130 % on a phone of 390 px, the words are narrower than their places anyway
+    @include any-large-letters { column-gap: 0; }
+
+    // It asks for its own width, so its places take the whole line, not it another shape
+    > .puzzle-status-toggle-cell {
+        // As soon as "Wunschliste" would break: at 165 % on a phone of 390 px, at 130 % on one of 360, at 115 % on one of 320
+        @include large-letters(16.5rem, puzzle-switches) {
+            @include switches-as-lines;
+
+            grid-column: 1 / -1;
+
+            &:not(:first-child) {
+                border-top: 1px solid $line;
+            }
+
+            // "Not solved" leads to the form on a page of its own, the others change or open in place
+            .puzzle-status-toggle[data-turbo-frame='_top']::after {
+                @include card-button-chevron;
+            }
+        }
+    }
 }
 
 .puzzle-status-toggle-cell {
@@ -278,12 +368,12 @@ $puzzle-head-gap: .75rem;
     }
 
     &.is-on {
-        color: $gray-900;
+        color: $ink;
         font-weight: 500;
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 
     &:focus-visible {
@@ -311,7 +401,7 @@ $puzzle-head-gap: .75rem;
     transition: transform .1s;
 
     .is-on > & {
-        background: $white;
+        background: $page;
         box-shadow: $shadow-chosen;
     }
 }
@@ -358,6 +448,10 @@ $puzzle-head-gap: .75rem;
         flex: 1 1 0;
         min-width: 0;
         padding-inline: 1.125rem;
+
+        @include any-large-letters {
+            @include button-of-two-lines;
+        }
     }
 
     // A phone: the icon alone, its name for screen readers and as the tooltip
@@ -367,6 +461,13 @@ $puzzle-head-gap: .75rem;
 
         > .own-icon {
             font-size: 1.25rem;
+        }
+
+        // Beside two lines of the main button it stays the circle it is
+        @include drawing-in-a-circle;
+
+        @include any-large-letters {
+            align-self: center;
         }
     }
 
@@ -387,6 +488,11 @@ $puzzle-head-gap: .75rem;
     @media (max-width: 359.98px) {
         > .puzzle-head-add {
             padding-inline: .625rem;
+
+            // "hinzufügen" at 200 %
+            @include any-large-letters {
+                padding-inline: .25rem;
+            }
 
             > i {
                 display: none;
@@ -484,7 +590,7 @@ $puzzle-head-gap: .75rem;
     border: 0;
     border-radius: 50rem;
     background: $puzzle-head-chip-ground;
-    color: $gray-900;
+    color: $ink;
     font: inherit;
     font-size: .875rem;
     font-weight: 500;
@@ -505,8 +611,8 @@ $puzzle-head-gap: .75rem;
     }
 
     &:hover {
-        background: $gray-300;
-        color: $gray-900;
+        background: $track;
+        color: $ink;
     }
 
     .own-icon {

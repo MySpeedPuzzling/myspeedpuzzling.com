@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Exceptions\BoxPictureChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\ManufacturerNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -42,15 +43,19 @@ readonly final class EditPuzzleHandler
      * @throws PlayerNotFound
      * @throws ManufacturerNotFound
      * @throws InvalidPuzzleValues
+     * @throws BoxPictureChangedMeanwhile
      */
     public function __invoke(EditPuzzle $message): void
     {
         $puzzle = $this->puzzleRepository->get($message->puzzleId);
         $editor = $this->playerRepository->get($message->editorId);
 
+        // A photo of the box may become the main picture - the log says what is saved
+        $values = $message->values->withBoxPhotoAsOnlyPicture($puzzle);
+
         // Validates every value before it changes anything
         // Only an admin corrects a secret competition puzzle before its reveal
-        $change = $this->puzzleRecordUpdater->update($puzzle, $message->values, allowSecret: $editor->isAdmin, artistsAddedBy: $editor);
+        $change = $this->puzzleRecordUpdater->update($puzzle, $values, allowSecret: $editor->isAdmin, artistsAddedBy: $editor, boxPictureAddedBy: $editor);
 
         if ($change['before'] === $change['after']) {
             return;
@@ -67,7 +72,7 @@ readonly final class EditPuzzleHandler
             puzzleId: $puzzle->id,
             puzzleName: $puzzle->name,
             note: $note !== '' ? $note : null,
-            details: ['image' => $message->values->image->value] + $change,
+            details: ['image' => $values->image->value] + $change,
         );
 
         // Karma (docs/features/karma.md): the editor - and the puzzle's adder, its EAN may have changed

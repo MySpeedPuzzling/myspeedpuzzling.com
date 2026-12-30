@@ -10,7 +10,7 @@
     {% set several_rounds = this.competitionRounds|length > 1 %}
 
     {% if connected == 0 and not_connected == 0 and this.filtersOn == 0 %}
-        {{ include('_nothing_here.html.twig', {rows: 'people', title: 'events.no_participants_message'|trans, text: 'events.no_participants_text'|trans}, with_context = false) }}
+        {{ include('_nothing_here.html.twig', {icon: 'participants', title: 'events.no_participants_message'|trans, text: 'events.no_participants_text'|trans}, with_context = false) }}
     {% else %}
         {% if not_connected > 0 %}
             <p>
@@ -35,7 +35,7 @@
 
         {% if connected == 0 and not_connected == 0 %}
             {{ include('_nothing_found.html.twig', {
-                rows: 'people',
+                icon: 'participants',
                 fits: 'people',
                 filters: this.filtersOn,
                 clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}},

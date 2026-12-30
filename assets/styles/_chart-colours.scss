@@ -1,0 +1,62 @@
+// The charts' colours (docs/design-system/dark.md "Charts"). A canvas knows no CSS, so a chart is told a name (Value\ChartColour:
+// `var(--chart-grid)`) and assets/chart_colours.js puts the colour behind it in before it draws, again when the look turns.
+//
+// Only what turns stands here. The site's coral, green and orange lines are the same in both looks and stay in the chart's own class.
+
+$chart-ink:              $text !default;                    // words in a chart that have to be read: a player's name, a caption
+$chart-ink-soft:         #6b7488 !default;                  // the numbers on the axes
+$chart-ink-soft-compare: #5b616d !default;
+$chart-ink-plain:        #666 !default;                     // Chart.js's own, where a chart says nothing
+$chart-grid:             #edf1f5 !default;
+$chart-grid-compare:     #eef0f4 !default;
+$chart-grid-plain:       rgba(0, 0, 0, .1) !default;        // Chart.js's own
+$chart-zero:             $pale !default;                    // the zero line, a step stronger than the grid
+$chart-surface:          $card !default;                    // the gap round a point, in the colour of what is behind it
+$chart-you:              #e8484b !default;                  // the reader's own line and bars, in every chart (Jan, 28 December)
+$chart-you-soft:         rgba($chart-you, .45) !default;    // the quieter of two own lines, the slower bars
+$chart-other:            $accent !default;                  // the one compared with: your usual, everybody, the other player
+$chart-other-area:       rgba($accent, .12) !default;
+$chart-rest:             #c3c8d1 !default;                  // everybody else in the line-up
+$chart-share-1:          #e9eafb !default;                  // the share of wins, five steps from few to all
+$chart-share-2:          #c9ccf3 !default;
+$chart-share-3:          #a4a8ea !default;
+$chart-share-4:          #7c81dc !default;
+$chart-share-5:          $accent !default;
+$chart-tie:              $quiet !default;                   // the line of the same time
+$chart-fastest:          #111 !default;
+$chart-coral-running:    #ffc3c3 !default;                  // a month that is not over yet
+$chart-hint:             rgba(55, 63, 80, .95) !default;    // under the white words of a hint
+$chart-hint-plain:       rgba(0, 0, 0, .8) !default;        // Chart.js's own
+$chart-card:             $raised !default;                  // a hint that looks like a list: its ground, line and words
+$chart-card-line:        $line !default;
+$chart-card-ink:         $ink !default;
+
+:root {
+    --chart-ink: #{$chart-ink};
+    --chart-ink-soft: #{$chart-ink-soft};
+    --chart-ink-soft-compare: #{$chart-ink-soft-compare};
+    --chart-ink-plain: #{$chart-ink-plain};
+    --chart-grid: #{$chart-grid};
+    --chart-grid-compare: #{$chart-grid-compare};
+    --chart-grid-plain: #{$chart-grid-plain};
+    --chart-zero: #{$chart-zero};
+    --chart-surface: #{$chart-surface};
+    --chart-you: #{$chart-you};
+    --chart-you-soft: #{$chart-you-soft};
+    --chart-other: #{$chart-other};
+    --chart-other-area: #{$chart-other-area};
+    --chart-rest: #{$chart-rest};
+    --chart-tie: #{$chart-tie};
+    --chart-fastest: #{$chart-fastest};
+    --chart-coral-running: #{$chart-coral-running};
+    --chart-hint: #{$chart-hint};
+    --chart-hint-plain: #{$chart-hint-plain};
+    --chart-card: #{$chart-card};
+    --chart-card-line: #{$chart-card-line};
+    --chart-card-ink: #{$chart-card-ink};
+}
+
+// The same colours beside a chart: a legend's square, a bar made of its parts (the Revenue page)
+.chart-key-ink { background-color: $chart-ink; }
+.chart-key-other { background-color: $chart-other; }
+.chart-key-rest { background-color: $chart-rest; }

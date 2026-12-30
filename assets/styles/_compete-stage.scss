@@ -322,6 +322,66 @@
     display: none;
 }
 
+// The guests everybody hears and nobody sees (stage_heard.js, a round without the box picture): their names under the
+// picture in the caption's look, the ring of the voice around the pill - its place is always there, nothing moves with it
+.compete-live-stage__heard {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.compete-live-stage__live > .compete-live-stage__heard {
+    grid-area: heard;
+    margin-top: 0;
+}
+
+.compete-live-stage__heard[hidden] {
+    display: none;
+}
+
+.compete-live-stage__heard-person {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.2rem 0.6rem;
+    border: 2px solid transparent;
+    // Round ends on one line, still a calm shape on two
+    border-radius: 1.25rem;
+    // On the card, not on a picture as the caption: the page's own ground makes the pill in light and dark
+    background: var(--compete-bg);
+    color: var(--compete-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+
+    // In the middle of the first line, also beside two
+    .bi {
+        display: flex;
+        align-items: center;
+        height: 1.5em;
+    }
+
+    .bi::before {
+        vertical-align: 0;
+    }
+
+    &.is-speaking {
+        border-color: var(--compete-ok);
+    }
+}
+
+// The whole name, on a second line where it needs one; "…" only after that
+.compete-live-stage__heard-name {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
 // The speaker named in the pill: the name once, never also in their tile's corner (stage_panel.js markNamedAbove())
 .compete-live-stage .compete-video-tile-name.is-named-above {
     display: none;
@@ -356,6 +416,10 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "hosts" "puzzles" "results";
     gap: 0.5rem;
+}
+
+.compete-live-stage__live[data-heard="1"] {
+    grid-template-areas: "hosts" "heard" "puzzles" "results";
 }
 
 .compete-live-stage__live > .compete-live-stage__video {
@@ -433,6 +497,10 @@
         align-items: start;
     }
 
+    .compete-live-stage__live[data-heard="1"] {
+        grid-template-areas: "hosts results" "heard results" "puzzles results";
+    }
+
     .compete-live-stage__live:is([data-puzzles="5"], [data-puzzles="6"], [data-puzzles="7"], [data-puzzles="8"], [data-puzzles="9"]) .compete-live-stage__puzzles {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
@@ -506,6 +574,12 @@
 .compete-live-stage__guest-words {
     flex: 1 1 14rem;
     margin: 0;
+}
+
+.compete-live-stage__guest-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
 }
 
 // The invitation (§4.1): a window of its own above the result's (z-index 1070) and under a host's notice. The web's card

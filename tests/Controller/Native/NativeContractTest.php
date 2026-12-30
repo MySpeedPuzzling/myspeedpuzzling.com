@@ -38,6 +38,8 @@ final class NativeContractTest extends WebTestCase
         'open_externally' => [true],
         'form_result' => [true],
         'add_form' => [true],
+        // Read by Hotwire itself: the address is compared by its path only (NativePathConfiguration::FORM_LEADS_TO_ROUTES)
+        'query_string_presentation' => ['replace'],
         // The navigation drawer (native-chrome.md "Navigation drawer"): Android's menu as a side sheet, MspWebSideSheetFragment
         'uri' => ['hotwire://fragment/web', 'hotwire://fragment/web/modal/sheet', 'hotwire://fragment/search', 'hotwire://fragment/web/modal/drawer'],
         // The native search screen (docs/features/site-search.md): Android's search fragment falls back to the web one
@@ -85,6 +87,9 @@ final class NativeContractTest extends WebTestCase
         // The store's own rating window after a saved result (docs/features/mobile-apps/review-prompt.md): `ask`, no data,
         // no reply - native_review_prompt_controller.js
         'review-prompt',
+        // The list behind ⋯ as Apple's menu / Google's sheet (docs/design-system/action-lists.md "In the apps"): `open` with the
+        // lines, the reply is the tapped one - native_action_list.js, from 1.5.0
+        'action-list',
         // The native search screen (docs/features/site-search.md): `connect` {placeholder, scanTitle, scanLocked, query}
         // answered by {action: query|submit|scan}; `fill` {query} - native_search_controller.js
         'search',
@@ -110,6 +115,9 @@ final class NativeContractTest extends WebTestCase
         // The language chosen in the menu (native-chrome.md "Choosing the language"): `connect` {language}, null = never
         // chosen, no reply - native_app_language_controller.js
         'app-language',
+        // The page's name in the bar once its heading is out of sight (native-chrome.md "The page's name in the bar"):
+        // `state` {name, gone}, no reply - native_page_name_controller.js
+        'page-name',
     ];
 
     /** Bridge components only the Android shell registers (docs/features/mobile-apps/rc-fixes.md: system Back) */
@@ -148,6 +156,17 @@ final class NativeContractTest extends WebTestCase
                 self::assertStringContainsString('"' . $tab . '"', $source, "{$shellFile} lost the tab {$tab}");
             }
         }
+    }
+
+    /**
+     * The menu under the page (side-menu.md): its address is written into the apps like the tabs' - without a language
+     */
+    public function testTheAddressOfTheSideMenuStillAnswers(): void
+    {
+        $browser = self::createClient();
+        $browser->request('GET', '/native/side-menu');
+
+        self::assertResponseRedirects('/native/en/side-menu');
     }
 
     /**
@@ -224,6 +243,29 @@ final class NativeContractTest extends WebTestCase
         foreach (self::ANDROID_BRIDGE_COMPONENTS as $name) {
             self::assertContains($name, $webNames, "Nothing on the web asks for the bridge component {$name}");
             self::assertStringContainsString('BridgeComponentFactory("' . $name . '"', $android, "Android lost the bridge component {$name}");
+        }
+    }
+
+    /**
+     * Names from 1.4.0 on that the server reads in PHP or an app registers by its constant: the menu under the page
+     * (`side-menu`), the dark look (`appearance`: `connect` {look}, dark-mode.md), and on the iPhone alone the number on the
+     * icon (`icon-number`, only a name: the app takes the number away again, push-notifications.md)
+     */
+    public function testBothAppsNameTheMenuAndTheLook(): void
+    {
+        $android = self::ROOT . '/android/app/src/main/kotlin/com/myspeedpuzzling/app/';
+        $application = (string) file_get_contents($android . 'MspApplication.kt');
+
+        foreach (['side-menu' => 'SideMenu', 'appearance' => 'AppearanceComponent'] as $name => $class) {
+            $sources = implode('', array_map(file_get_contents(...), glob($android . '*.kt') ?: []));
+            self::assertStringContainsString('const val NAME = "' . $name . '"', $sources, "Android renamed {$name}");
+            self::assertStringContainsString("BridgeComponentFactory({$class}.NAME", $application, "Android lost {$name}");
+        }
+
+        $ios = implode('', array_map(file_get_contents(...), glob(self::ROOT . '/ios/MySpeedPuzzling/*.swift') ?: []));
+
+        foreach (['side-menu', 'appearance', 'icon-number'] as $name) {
+            self::assertStringContainsString('override class var name: String { "' . $name . '" }', $ios, "iOS lost {$name}");
         }
     }
 

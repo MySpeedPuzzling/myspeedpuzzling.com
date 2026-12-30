@@ -19,7 +19,8 @@
 
 {% set season_word = head.seasonWord %}
 
-{% block title %}{{ 'league_public.meta.title'|trans({'%name%': head.name, '%home%': head.home.name}) }}{% endblock %}
+{# A league and the event it belongs to often have one name: said once #}
+{% block title %}{{ head.name == head.home.name ? head.name : 'league_public.meta.title'|trans({'%name%': head.name, '%home%': head.home.name}) }}{% endblock %}
 
 {% block meta_description %}
     {%- if head.description -%}
@@ -59,7 +60,7 @@
             {% if head.description %}
                 <div class="lg-about{{ long_description ? ' lg-about--long' }}" data-league-description>
                     {% if long_description %}<input type="checkbox" class="lg-about-toggle" id="league-about-more">{% endif %}
-                    <p class="lg-about-text mb-0">{{ head.description|nl2br }}</p>
+                    <p class="lg-about-text mb-0 text-break">{{ head.description|chat_links|nl2br }}</p>
                     {% if long_description %}<label class="lg-about-more" for="league-about-more" data-league-more><span class="lg-about-more-open">{{ 'league_public.more'|trans }}</span><span class="lg-about-more-close">{{ 'league_public.less'|trans }}</span></label>{% endif %}
                 </div>
             {% endif %}
@@ -70,10 +71,7 @@
 
     {% if your_puzzles is not empty %}{{ include('league/_your_puzzle.html.twig', {season_word: season_word, puzzles: your_puzzles, category: head.category.value}, with_context: false) }}{% endif %}
 
-    {% if viewer_player_id %}
-        {% set mine = '[data-league-players~="' ~ viewer_player_id ~ '"]' %}
-        <style data-league-mine>{{ ('tr' ~ mine ~ '>td,li' ~ mine ~ '{background-color:#fff0f0!important}')|raw }}</style>
-    {% endif %}
+    {% if viewer_player_id %}{{ include('league/_viewer_rows_style.html.twig', {player_id: viewer_player_id}, with_context: false) }}{% endif %}
 
     {% if preview %}
         <div data-controller="league-table" data-action="turbo:before-frame-render->league-table#partComing turbo:frame-load->league-table#partShown" data-league-table-player-value="{{ viewer_player_id }}">

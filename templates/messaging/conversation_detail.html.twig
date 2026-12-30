@@ -63,7 +63,7 @@
                 {{ include('messaging/_puzzle.html.twig', {
                     puzzle_id: puzzle_context.id,
                     secret: puzzle_context.imageHidden,
-                    name: puzzle_context.name,
+                    name: puzzle_context.name ?? 'organization_collection.lend.secret_puzzle'|trans,
                     pieces: puzzle_context.piecesCount,
                     brand: puzzle_context.manufacturerName ?? null,
                     image: puzzle_context.image,
@@ -168,7 +168,7 @@
                 <span>{{ 'messaging.typing'|trans }}</span>
             </div>
             <form action="{{ path('send_message', {conversationId: conversation.id}) }}" method="post" class="d-flex align-items-end gap-2" data-turbo="true" data-action="turbo:submit-end->messaging#onSubmitEnd"{% if is_native_app() and native_bridge_component('push') %} data-push-ask-after-submit{% endif %}>
-                <textarea name="message" class="form-control conversation-input" rows="{{ prefill_message is not null ? 3 : 1 }}" aria-label="{{ 'messaging.type_message'|trans }}" placeholder="{{ 'messaging.type_message'|trans }}" maxlength="2000" required data-action="keydown->messaging#submitOnEnter input->messaging#autoGrow input->conversation-realtime#handleInput" data-messaging-target="textarea">{{ prefill_message }}</textarea>
+                <textarea name="message" class="form-control conversation-input" rows="{{ prefill_message is not null ? 3 : 1 }}" aria-label="{{ 'messaging.type_message'|trans }}" placeholder="{{ 'messaging.type_message'|trans }}" maxlength="2000" required data-action="keydown->messaging#submitOnEnter input->messaging#autoGrow input->conversation-realtime#handleInput kept-words:back->messaging#autoGrow" data-messaging-target="textarea" data-controller="kept-words" data-kept-words-player-value="{{ logged_user.profile.playerId }}" data-kept-words-place-value="chat-{{ conversation.id }}">{{ prefill_message }}</textarea>
                 <button type="submit" class="btn btn-icon btn-primary conversation-send flex-shrink-0" aria-label="{{ 'messaging.send'|trans }}">
                     <i class="bi bi-send" aria-hidden="true"></i>
                 </button>
@@ -191,7 +191,8 @@
                     <div class="modal-body">
                         <div class="field">
                             {{ include('form/_label.html.twig', {words: 'messaging.report_reason'|trans, for: 'reportReason'}, with_context: false) }}
-                            <textarea name="reason" id="reportReason" class="form-control" rows="3" maxlength="500" required placeholder="{{ 'messaging.report_reason_placeholder'|trans }}"></textarea>
+                            <textarea name="reason" id="reportReason" class="form-control" rows="3" maxlength="500" required placeholder="{{ 'messaging.report_reason_placeholder'|trans }}"
+                                      data-controller="kept-words" data-kept-words-player-value="{{ logged_user.profile.playerId }}" data-kept-words-place-value="report-conversation-{{ conversation.id }}"></textarea>
                         </div>
                         {{ include('form/_end.html.twig', {main: 'messaging.report_submit'|trans, cancel: {words: 'messaging.cancel'|trans, attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
                     </div>

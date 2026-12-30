@@ -124,8 +124,9 @@ final class RegisterController extends AbstractController
             assert(is_string($userId));
 
             // Straight into the session: the account was just created with a password
-            // the visitor chose. Verification gates nothing (D7) - it is asked for by
-            // email, never enforced here.
+            // the visitor chose. The welcome screen asks for the code of the e-mail and
+            // can be skipped; only an address that proves wrong has to be corrected
+            // (docs/features/email-confirmation.md).
             //
             // The authenticator must be named: the `main` firewall carries several
             // (the login form, the social ones, the login link, remember-me), and

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tab_home">Inicio</string>
-    <string name="tab_puzzles">Puzles</string>
+    <string name="tab_puzzles">Puzzles</string>
     <string name="tab_add">Añadir</string>
     <string name="tab_community">Comunidad</string>
     <string name="tab_profile">Yo</string>
@@ -10,13 +10,13 @@
     <string name="push_channel_together">Puzzles en compañía</string>
     <string name="push_channel_events">Eventos y resultados</string>
     <string name="push_channel_catalogue">Catálogo de puzzles</string>
-    <string name="push_channel_followed">Puzzleros que sigues</string>
+    <string name="push_channel_followed">Personas que sigues</string>
     <string name="push_channel_messages_description">Mensajes nuevos y solicitudes de conversación</string>
     <string name="push_channel_marketplace_description">Solicitudes de tus puzzles, respuestas a las tuyas, puzzles prestados y devueltos, valoraciones</string>
     <string name="push_channel_together_description">Buscador de compañeros, parejas y equipos, resultados que otros añaden contigo</string>
     <string name="push_channel_events_description">Resultados oficiales, listas de participantes de eventos y tus importaciones de hojas de cálculo</string>
     <string name="push_channel_catalogue_description">Tus cambios sugeridos, avisos de duplicados y novedades para moderadores</string>
-    <string name="push_channel_followed_description">Cada resultado que añade un puzzlero que sigues - pueden ser muchos</string>
+    <string name="push_channel_followed_description">Cada resultado que añade una persona que sigues - pueden ser muchos</string>
     <string name="push_channel_reactions">Aplausos</string>
     <string name="push_channel_reactions_description">Aplausos en tus resultados</string>
     <string name="push_channel_comments">Comentarios</string>
@@ -69,4 +69,5 @@
     <string name="msp_loading_slow">Está tardando más de lo habitual</string>
     <string name="msp_reason_mail_subject">Una página de la app MySpeedPuzzling no se carga</string>
     <string name="msp_reason_mail_intro">Hola, una página de la app MySpeedPuzzling no se carga. Los detalles están abajo.</string>
+    <string name="side_menu_close">Cerrar el menú</string>
 </resources>

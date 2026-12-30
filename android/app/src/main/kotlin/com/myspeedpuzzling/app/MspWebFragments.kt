@@ -108,7 +108,31 @@ class ErrorScreenState {
  * visit-error beacon. Registered for the two URIs the path configuration serves (MspApplication).
  */
 @HotwireDestinationDeepLink(uri = "hotwire://fragment/web")
-class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
+class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
+    override val pageLook = PageLook(activity = { activity as? MainActivity }, location = { location })
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
+        (activity as? MainActivity)?.appLook?.screenComes(this, navigator)
+        return super.onCreateView(inflater, container, savedInstanceState)
+    }
+
+    /** The page's own bar buttons, once it sent them (Hotwire keeps its components private) */
+    var navButtons: NavButtonComponent? = null
+
+    /** The page's name in the bar while its heading is out of sight (PageName.kt) */
+    val pageName = PageName()
+
+    override fun repaint(context: Context) {
+        val toolbar = toolbarForNavigation() ?: return
+        appBar?.let { bar ->
+            TopBarLift.rest(bar)
+            attachedWebView?.let { TopBarLift.sync(bar, it) }
+        }
+        if (hasBack) (activity as? MainActivity)?.appLook?.paintWayOut(toolbar)
+        navButtons?.repaint()
+        pageName.place(toolbar)
+    }
+
     override var showsErrorScreen = false
         private set
 
@@ -228,14 +252,23 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         stuck.armed()
         // The top bar at rest: white, no line - it lifts to a light grey once the page scrolls (TopBarLift, F14)
         appBar?.let { TopBarLift.rest(it) }
+        // The menu's page has no top bar (SideMenu)
+        if (navigator.configuration.name == SideMenu.NAME) appBar?.isVisible = false
         // Once: while a sheet or the drawer is open over it, a tab's first screen does not count as one
         hasBack = !navigator.isAtStartDestination()
+        if (hasBack) (activity as? MainActivity)?.appLook?.paintWayOut(toolbarForNavigation())
         nameBack()
         // The tab's last known actions until this page sends its own (R2-2)
         toolbarForNavigation()?.let { toolbar ->
-            NavBarPrefill.show(toolbar, navigator.configuration.name, navigator.isAtStartDestination()) { tab ->
+            NavBarPrefill.show(
+                toolbar,
+                navigator.configuration.name,
+                navigator.isAtStartDestination(),
+                onMenuTap = { (activity as? MainActivity)?.sideMenu?.open() }
+            ) { tab ->
                 (activity as? MainActivity)?.selectTabNamed(tab)
             }
+            pageName.place(toolbar)
         }
     }
 
@@ -256,6 +289,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     override fun onWebViewAttached(webView: HotwireWebView) {
         super.onWebViewAttached(webView)
         KeyboardFocus.attach(webView)
+        (activity as? MainActivity)?.appLook?.tell(webView)
         liftBar = appBar?.also { TopBarLift.attach(it, webView) }
         attachedWebView = webView
         PageLoading.settle(webView)
@@ -296,6 +330,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     override fun onDestroyView() {
         firstPageLimit.stop()
         errorState.viewGone()
+        pageLook.painted = null
+        pageLook.gone()
         super.onDestroyView()
     }
 
@@ -325,6 +361,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         firstPageLimit.stop()
         progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
         super.onVisitRendered(location)
+        pageName.rendered(attachedWebView?.url ?: location, toolbarForNavigation())
+        pageLook.rendered()
         showsErrorScreen = false
         errorState.rendered()
         ShellTrail.visitRendered(navigator.configuration.name, location)
@@ -358,6 +396,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         stuck.watch.progressed(StuckScreen.Progress.VISIT_STARTED)
         pageRendered = false
         super.onVisitStarted(location)
+        pageLook.loadStarted()
         errorState.started()
         firstPageLimit.start()
     }
@@ -396,6 +435,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     // Back to a page (its visit may come from the snapshot): it is the one in front for push suppression (FrontPage)
     override fun onResume() {
         super.onResume()
+        // Also after a Back gesture that was let go: the page below had come in its own look
+        (activity as? MainActivity)?.takeIf { it.isFrontNavigator(navigator) }?.appLook?.follow()
         (activity as? MainActivity)?.takeIf { it.isFrontPageTracked() }?.let { FrontPage.update(it) }
     }
 
@@ -408,7 +449,18 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
 }
 
 @HotwireDestinationDeepLink(uri = "hotwire://fragment/web/modal/sheet")
-open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScreen {
+open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScreen, HasPageLook {
+    final override val pageLook = PageLook(activity = { activity as? MainActivity }, location = { location })
+
+    // The dialog of a sheet is made before its view
+    override fun onCreateDialog(savedInstanceState: Bundle?): android.app.Dialog {
+        (activity as? MainActivity)?.appLook?.screenComes(this, navigator)
+        return super.onCreateDialog(savedInstanceState)
+    }
+
+    /** A sheet open while the choice changes keeps its frame until it is closed: only its page turns */
+    override fun repaint(context: Context) = Unit
+
     final override var showsErrorScreen = false
         private set
 
@@ -433,6 +485,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
         ShellTrail.sheet(opened = true, tab = navigator.configuration.name, location = location)
         // Hotwire's ✕ has no name for TalkBack
         toolbarForNavigation()?.navigationContentDescription = getString(R.string.nav_close)
+        (activity as? MainActivity)?.appLook?.paintWayOut(toolbarForNavigation())
         // Too little room with the keyboard up (a phone in landscape): the top bar steps aside until it goes down
         val appBar = view.findViewById<View>(dev.hotwire.navigation.R.id.app_bar) ?: return
         val handle = view.findViewById<View>(R.id.msp_sheet_handle)
@@ -452,9 +505,11 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
     }
 
     override fun onDestroyView() {
+        windowIsOver = false
         firstPageLimit.stop()
         errorState.viewGone()
         ShellTrail.sheet(opened = false, tab = navigator.configuration.name, location = location)
+        pageLook.gone()
         super.onDestroyView()
     }
 
@@ -464,10 +519,32 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
         val sheet = dialog as? BottomSheetDialog ?: return
         sheet.behavior.skipCollapsed = true
         sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.isDraggable = !windowIsOver
+    }
+
+    private var windowIsOver = false
+
+    /**
+     * The page opened a window over itself, or closed it (OverlayComponent). A sheet's page is as tall as its content and
+     * the sheet scrolls it, so a window over it was as tall too: its text could not scroll, and every move pulled the
+     * sheet. While one is open, the page is as tall as what shows of it and the sheet keeps still
+     */
+    fun windowOver(open: Boolean) {
+        if (windowIsOver == open) return
+        windowIsOver = open
+        view?.findViewById<SheetScrollView>(dev.hotwire.navigation.R.id.hotwire_webView_container)?.windowIsOver = open
+        (dialog as? BottomSheetDialog)?.behavior?.isDraggable = !open
+    }
+
+    /** A new page, or none: nothing of the old one is open any more */
+    private fun nothingIsOver() {
+        HeldBack.releaseFor(this)
+        windowOver(false)
     }
 
     override fun onWebViewAttached(webView: HotwireWebView) {
         super.onWebViewAttached(webView)
+        (activity as? MainActivity)?.appLook?.tell(webView)
         KeyboardFocus.attach(webView)
         PageLoading.settle(webView)
     }
@@ -485,14 +562,17 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
 
     // A sign-in / sign-out in a sheet starts in front: its report counts even after a quick switch of tab
     override fun onVisitStarted(location: String) {
+        nothingIsOver()
         (activity as? MainActivity)?.visitStarted(navigator)
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = false)
         super.onVisitStarted(location)
+        pageLook.loadStarted()
         errorState.started()
         firstPageLimit.start()
     }
 
     override fun onColdBootPageStarted(location: String) {
+        nothingIsOver()
         (activity as? MainActivity)?.visitStarted(navigator)
         ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = true)
         super.onColdBootPageStarted(location)
@@ -502,6 +582,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
         firstPageLimit.stop()
         progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
         super.onVisitRendered(location)
+        pageLook.rendered()
         showsErrorScreen = false
         errorState.rendered()
         ShellTrail.visitRendered(navigator.configuration.name, location)
@@ -521,6 +602,7 @@ open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErr
         errorState.retry(showsErrorScreen, online) { refresh(displayProgress = true) }
 
     override fun onVisitErrorReceived(location: String, error: VisitError) {
+        nothingIsOver()
         firstPageLimit.stop()
         failedLocation = location
         showsErrorScreen = true
@@ -576,7 +658,7 @@ class MspWebSideSheetFragment : MspWebBottomSheetFragment() {
             listOf(com.google.android.material.R.id.container, com.google.android.material.R.id.coordinator).forEach { id ->
                 window.findViewById<View>(id)?.fitsSystemWindows = false
             }
-            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
+            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = Palette.isLight(requireActivity())
             ViewCompat.requestApplyInsets(window.decorView)
         }
         // The sheet holding this view: as wide as the drawer's rule allows on this screen

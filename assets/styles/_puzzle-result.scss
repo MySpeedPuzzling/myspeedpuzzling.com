@@ -25,11 +25,11 @@
     gap: 3px;
     padding: 2px 8px;
     border-radius: 999px;
-    background: $gray-200;
+    background: $fill;
     font-variant-numeric: tabular-nums;
     font-size: .75rem;
     line-height: 1.4;
-    color: $gray-700;
+    color: $text;
     white-space: nowrap;
 
     .bi {
@@ -59,20 +59,26 @@
     color: $success-ink;
 }
 
-// The share next to a rank on a puzzle (_rank_share.html.twig): a short bar filled with the share of the others behind
+// The share next to a rank on a puzzle (_rank_share.html.twig): "top 14.7 %", under it a short bar filled with the share of
+// the others behind. The bar takes no room, neither below the words nor beside them: no line breaks because of it
 .rank-share {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
+    display: inline-block;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
-.rank-share-bar {
+.rank-share-text {
     position: relative;
-    flex: none;
-    width: 28px;
-    height: 4px;
+    display: inline-block;
+}
+
+.rank-share-bar {
+    position: absolute;
+    bottom: -3px;
+    left: 0;
+    // As wide as "Top 100,0 %", the longest in all languages, so the bars can be compared; "schnellste Zeit" has a longer one
+    width: max(100%, 5.7em);
+    height: 3px;
     border-radius: 999px;
     background: $progress-track;
     overflow: hidden;
@@ -81,8 +87,18 @@
         position: absolute;
         inset: 0 auto 0 0;
         border-radius: inherit;
-        background: $primary;
+        background: $progress-fill;
     }
+}
+
+// Coral is about you, grey is not (docs/design-system/progress.md)
+.rank-share-you .rank-share-bar > span {
+    background: $primary;
+}
+
+// On the light coral of the own card
+.numbers__own .rank-share-bar {
+    background: mix($primary, $primary-tint, 18%);
 }
 
 // --- The head: the puzzle and whose results --------------------------------------------------------------------------
@@ -132,7 +148,7 @@
     hyphens: auto;
 
     a {
-        color: $gray-900;
+        color: $ink;
         text-decoration: none;
 
         &:hover {
@@ -224,7 +240,7 @@ a.pr-team-link {
     margin: 0 calc(-1 * var(--pr-side));
     padding: var(--pr-top) var(--pr-side) .75rem;
     border-radius: inherit;
-    background: $white;
+    background: $raised;
 }
 
 .pr-name-line {
@@ -237,12 +253,12 @@ a.pr-team-link {
     height: 48px;
     margin: -48px calc(-1 * var(--pr-side)) 0;
     padding: 0 calc(var(--pr-corner) + var(--pr-side) + .5rem) 0 var(--pr-side);
-    border-bottom: 1px solid $gray-300;
-    background: $white;
+    border-bottom: 1px solid $line;
+    background: $raised;
 
     span {
         overflow: hidden;
-        color: $gray-900;
+        color: $ink;
         font-weight: $font-weight-medium;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -277,7 +293,7 @@ a.pr-team-link {
 
     @media (hover: hover) {
         &:hover {
-            color: $gray-900;
+            color: $ink;
         }
     }
 }
@@ -327,7 +343,7 @@ a.pr-team-link {
 
 .pr-best-time {
     display: block;
-    color: $gray-900;
+    color: $ink;
     font-size: 2rem;
     font-weight: $font-weight-medium;
     font-variant-numeric: tabular-nums;
@@ -350,7 +366,7 @@ a.pr-team-link {
 
 .pr-place-number {
     display: block;
-    color: $gray-900;
+    color: $ink;
     font-size: 1.0625rem;
     font-weight: $font-weight-medium;
     font-variant-numeric: tabular-nums;
@@ -358,7 +374,7 @@ a.pr-team-link {
     white-space: nowrap;
 }
 
-// Where in the field: everybody on one line, the fastest left (only in the faster half - PuzzleResultHeadline)
+// Where in the field: everybody on one line, the fastest left (from ten places on - PuzzleResultHeadline)
 .pr-scale {
     position: relative;
     height: 4px;
@@ -373,10 +389,10 @@ a.pr-team-link {
         width: 12px;
         height: 12px;
         margin: -6px 0 0 -6px;
-        border: 2px solid $white;
+        border: 2px solid $behind;
         border-radius: 50%;
         background: $primary;
-        box-shadow: 0 1px 3px rgba($gray-900, .35);
+        box-shadow: 0 1px 3px rgba($shadow-tone, .35);
     }
 }
 
@@ -385,7 +401,7 @@ a.pr-team-link {
     flex-wrap: wrap;
     gap: .2rem 1rem;
     margin-top: .5rem;
-    color: $gray-700;
+    color: $text;
     font-size: .8125rem;
     line-height: 1.4;
 
@@ -400,7 +416,7 @@ a.pr-team-link {
     }
 
     b {
-        color: $gray-900;
+        color: $ink;
         font-weight: $font-weight-medium;
         font-variant-numeric: tabular-nums;
     }
@@ -412,8 +428,8 @@ a.pr-team-link {
     gap: .5rem;
     margin: .75rem 0 0;
     padding-top: .75rem;
-    border-top: 1px solid $gray-300;
-    color: $gray-700;
+    border-top: 1px solid $line;
+    color: $text;
     font-size: .9375rem;
     line-height: 1.35;
 
@@ -425,7 +441,7 @@ a.pr-team-link {
     }
 
     b {
-        color: $gray-900;
+        color: $ink;
         font-weight: $font-weight-medium;
     }
 }
@@ -439,7 +455,7 @@ a.pr-team-link {
 
     .pr-figure-label,
     .pr-gaps .bi {
-        color: $gray-700;
+        color: $text;
     }
 
     .pr-scale {
@@ -469,7 +485,7 @@ a.pr-team-link {
 
 .pr-heading {
     margin: 0;
-    color: $gray-900;
+    color: $ink;
     font-size: 1.0625rem;
     font-weight: $font-weight-medium;
     line-height: 1.35;
@@ -492,7 +508,7 @@ a.pr-team-link {
 
 .pr-attempt:not(.is-only) {
     padding: .375rem 0;
-    border-top: 1px solid $gray-300;
+    border-top: 1px solid $line;
 }
 
 .pr-attempt-line {
@@ -504,7 +520,7 @@ a.pr-team-link {
 }
 
 .pr-attempt-date {
-    color: $gray-900;
+    color: $ink;
     font-size: .9375rem;
     font-variant-numeric: tabular-nums;
 }
@@ -574,8 +590,28 @@ a.pr-team-link {
     text-align: right;
 }
 
+// How far behind the best attempt: a line of its own under the time, only on a computer (pr-columns). Never inside a column
+// there, which would take the width of its words from all the others
+.pr-behind-best {
+    display: none;
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+}
+
+// A phone has no column for the pace: a line under each attempt says it, and how far the attempt is behind the best one
+.pr-attempt-facts {
+    grid-column: 1 / -1;
+    margin-top: .125rem;
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+}
+
 .pr-attempt-result {
-    color: $gray-900;
+    color: $ink;
     line-height: 1.3;
     text-align: right;
 
@@ -680,7 +716,7 @@ a.pr-team-link {
 .pr-comment {
     min-width: 0;
     margin: 0;
-    color: $gray-900;
+    color: $ink;
     font-size: .9375rem;
     line-height: 1.4;
     overflow-wrap: anywhere;
@@ -702,7 +738,7 @@ a.pr-team-link {
 .pr-note {
     display: block;
     margin: .375rem 0;
-    color: $gray-700;
+    color: $text;
     font-size: .8125rem;
 }
 
@@ -765,9 +801,10 @@ a.pr-team-link {
         opacity: .65;
     }
 
-    // The smallest phone: Photo is its icon alone, its word stays for a screen reader
+    // The smallest phone: Photo is its icon alone, its word stays for a screen reader. Not where large letters put the buttons
+    // under each other (below, "Large letters")
     @media (max-width: 359.98px) {
-        > .pr-photo-button {
+        :where(html:not([data-letters]), [data-letters="115"], body.links-as-before) & > .pr-photo-button {
             flex: none;
             width: 44px;
             padding: 0;
@@ -835,8 +872,8 @@ a.pr-team-link {
         margin: 0;
         padding: 0 1.125rem 0 1rem;
         border: 1px solid $edge;
-        background: $white;
-        color: $gray-900;
+        background: $button;
+        color: $ink;
         font-size: .9375rem;
         font-weight: $font-weight-medium;
 
@@ -889,13 +926,13 @@ a.pr-team-link {
     }
 
     .pr-attempt-date {
-        color: $gray-700;
+        color: $text;
         font-size: .8125rem;
     }
 
     .pr-attempt-pace {
         display: inline;
-        color: $gray-700;
+        color: $text;
     }
 
     .pr-attempt-result {
@@ -915,7 +952,7 @@ a.pr-team-link {
     }
 
     .rc-heading {
-        color: $gray-900;
+        color: $ink;
         font-size: 1.0625rem;
         font-weight: $font-weight-medium;
     }
@@ -1045,20 +1082,57 @@ a.pr-team-link {
 
     .pr-attempt-pace {
         display: block;
+
+        // Each one's share of a pair or team under it: the pills keep their room
+        .text-nowrap + .text-nowrap {
+            display: block;
+        }
     }
 
-    .pr-attempt-result small {
+    .pr-attempt-facts {
+        display: none;
+    }
+
+    .pr-delta {
         white-space: nowrap;
     }
 
-    // A time that waits for verification says that instead of its pace
+    // An estimate wraps: it ends where the times end
+    .unfinished-result-estimate {
+        white-space: normal !important; // over .text-nowrap
+    }
+
+    // Ends where the times end
+    .pr-behind-best {
+        display: block;
+        grid-column: 1 / -2;
+        grid-row: 2;
+        text-align: right;
+    }
+
+    // Nothing to compare the first attempt with: the line comes as close to its time as it does to "faster" elsewhere
+    // - unless a pair's share stands under the pace there
+    .pr-attempt-line:not(:has(.pr-delta, .pr-attempt-pace .text-nowrap + .text-nowrap)) > .pr-behind-best,
+    .pr-attempt-line:not(:has(.pr-delta)) > .pr-attempt-facts {
+        margin-top: -.5rem;
+    }
+
+    // A time that waits for verification says that in the place of its pace, which moves to the line below
     .pr-attempt-line:has(.result-pill-verification) {
         .pr-attempt-pills {
             grid-column: 2 / 4;
         }
 
-        .pr-attempt-pace {
+        .pr-attempt-pace,
+        .pr-behind-best {
             display: none;
+        }
+
+        .pr-attempt-facts {
+            display: flex;
+            grid-column: 1 / -2;
+            grid-row: 2;
+            justify-content: flex-end;
         }
     }
 }
@@ -1123,5 +1197,78 @@ a.pr-team-link {
         width: 56px;
         height: 56px;
         object-fit: cover;
+    }
+}
+
+// --- Large letters: the place under the time, each attempt on two lines, your buttons under each other ----------------
+
+// Just less than a line has in the window of a phone of 320 px
+$pr-large-letters: 15.5rem;
+
+.pr-top,
+.pr-main {
+    @include large-letters-container(pr-part);
+}
+
+.pr-figures {
+    @include large-letters($pr-large-letters, pr-part) {
+        display: block;
+
+        .pr-place {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0 .5rem;
+            margin: .25rem 0 0;
+            text-align: left;
+        }
+    }
+}
+
+// The day and the pills have the whole width, the time and the applause (or your ⋯) the line under them
+.pr-attempt:not(.is-only) > .pr-attempt-line.pr-attempt-line {
+    @include large-letters($pr-large-letters, pr-part) {
+        grid-template-columns: minmax(0, 1fr) auto;
+
+        .pr-attempt-what {
+            display: block;
+            grid-column: 1 / -1;
+        }
+
+        .pr-attempt-result {
+            grid-row: 2;
+            grid-column: 1;
+            text-align: left;
+        }
+
+        .pr-attempt-end {
+            grid-row: 2;
+            grid-column: 2;
+            width: auto;
+            min-width: 3.25rem;
+        }
+
+        .pr-attempt-facts {
+            grid-row: 3;
+        }
+    }
+}
+
+.pr-buttons {
+    // Before that, each as wide as its word needs: "Bearbeiten"
+    @include any-large-letters {
+        > .btn {
+            flex: 1 1 auto;
+        }
+    }
+
+    @include large-letters($pr-large-letters, pr-part) {
+        flex-direction: column;
+
+        > .btn {
+            flex: none;
+            white-space: normal;
+        }
     }
 }

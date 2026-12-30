@@ -45,7 +45,7 @@ final class StagePresenceTest extends TestCase
         }
 
         $end = $nowMs + 2 * 3600 * 1000;
-        self::assertSame([strtolower(self::ANNA) => ['seenMs' => $end, 'camera' => true, 'microphone' => false, 'screen' => false, 'away' => false, 'goneAtMs' => $end + StagePresence::GONE_AFTER_MS]], $presence->presentOn(self::EVENT, self::DAY, $end));
+        self::assertSame([strtolower(self::ANNA) => ['seenMs' => $end, 'camera' => true, 'microphone' => false, 'muted' => null, 'screen' => false, 'away' => false, 'goneAtMs' => $end + StagePresence::GONE_AFTER_MS]], $presence->presentOn(self::EVENT, self::DAY, $end));
         self::assertSame([], $presence->presentOn(self::EVENT, '2026-10-15', $end), 'another day');
 
         $presence->left(self::EVENT, self::DAY, self::ANNA, $end + 1);
@@ -67,11 +67,11 @@ final class StagePresenceTest extends TestCase
         for ($at = 0; $at <= 60_000; $at += StagePresence::BEAT_MS) {
             $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_000 + $at, device: 'laptop-1');
             $presence->beat(self::EVENT, self::DAY, self::ANNA, false, true, 1_500 + $at, device: 'phone-2');
-            self::assertSame([strtolower(self::ANNA) => ['seenMs' => 1_500 + $at, 'camera' => true, 'microphone' => false, 'screen' => true, 'away' => false, 'goneAtMs' => 1_500 + $at + StagePresence::GONE_AFTER_MS]], $presence->presentOn(self::EVENT, self::DAY, 1_600 + $at));
+            self::assertSame([strtolower(self::ANNA) => ['seenMs' => 1_500 + $at, 'camera' => true, 'microphone' => false, 'muted' => null, 'screen' => true, 'away' => false, 'goneAtMs' => 1_500 + $at + StagePresence::GONE_AFTER_MS]], $presence->presentOn(self::EVENT, self::DAY, 1_600 + $at));
         }
 
         $presence->left(self::EVENT, self::DAY, self::ANNA, 70_000, device: 'laptop-1');
-        self::assertSame([strtolower(self::ANNA) => ['seenMs' => 61_500, 'camera' => false, 'microphone' => false, 'screen' => true, 'away' => false, 'goneAtMs' => 61_500 + StagePresence::GONE_AFTER_MS]], $presence->presentOn(self::EVENT, self::DAY, 70_001), 'the phone is still there');
+        self::assertSame([strtolower(self::ANNA) => ['seenMs' => 61_500, 'camera' => false, 'microphone' => false, 'muted' => null, 'screen' => true, 'away' => false, 'goneAtMs' => 61_500 + StagePresence::GONE_AFTER_MS]], $presence->presentOn(self::EVENT, self::DAY, 70_001), 'the phone is still there');
 
         // An old page sends no device: its own field, as before
         $presence->beat(self::EVENT, self::DAY, self::BEN, true, false, 70_002);
@@ -91,7 +91,7 @@ final class StagePresenceTest extends TestCase
         $presence->away(self::EVENT, self::DAY, self::ANNA, true, false, 5_000, microphone: true);
 
         $held = $presence->presentOn(self::EVENT, self::DAY, 5_000 + StagePresence::AWAY_GRACE_MS);
-        self::assertSame(['seenMs' => 5_000, 'camera' => true, 'microphone' => true, 'screen' => false, 'away' => true, 'goneAtMs' => 5_000 + StagePresence::AWAY_GRACE_MS], $held[$anna] ?? null, 'kept as they were, the whole grace');
+        self::assertSame(['seenMs' => 5_000, 'camera' => true, 'microphone' => true, 'muted' => null, 'screen' => false, 'away' => true, 'goneAtMs' => 5_000 + StagePresence::AWAY_GRACE_MS], $held[$anna] ?? null, 'kept as they were, the whole grace');
         self::assertSame([], $presence->presentOn(self::EVENT, self::DAY, 5_001 + StagePresence::AWAY_GRACE_MS), 'gone once the grace is over');
 
         // Back in time: the page's beat is an ordinary beat again
@@ -183,5 +183,33 @@ final class StagePresenceTest extends TestCase
         } finally {
             $redis->del($key);
         }
+    }
+
+    /**
+     * "Live, but muted" on the hosts' own pages: what each page says of its microphone, over all pages of the host - one open
+     * microphone is enough to be heard; a page without a microphone says nothing, a page of the release before neither
+     */
+    public function testTheHostsOwnMuteIsKnownOverAllTheirPages(): void
+    {
+        $presence = new StagePresence(new InMemoryOnlinePresence(), new NullLogger());
+        $muted = static fn (): null|bool => $presence->presentOn(self::EVENT, self::DAY, 2_000)[strtolower(self::ANNA)]['muted'] ?? null;
+
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_000, microphone: true, device: 'laptop', muted: true);
+        self::assertTrue($muted());
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_100, microphone: false, device: 'phone', muted: false);
+        self::assertTrue($muted(), 'the phone has no microphone: it does not count');
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_200, microphone: true, device: 'phone', muted: false);
+        self::assertFalse($muted(), 'heard through the phone');
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_300, microphone: true, device: 'phone');
+        self::assertNull($muted(), 'an open page of before beside it: nothing is claimed');
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_400, microphone: true, device: 'laptop', muted: false);
+        self::assertFalse($muted());
+
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_500, microphone: true, device: 'laptop', muted: true);
+        $presence->away(self::EVENT, self::DAY, self::ANNA, true, false, 1_600, microphone: true, device: 'phone');
+        self::assertTrue($muted(), 'the phone\'s page is closed: nobody hears them through it any more');
+        $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_700, microphone: true, device: 'phone', muted: true);
+        $presence->away(self::EVENT, self::DAY, self::ANNA, true, false, 1_800, microphone: true, device: 'laptop');
+        self::assertTrue($muted(), 'whichever of them it is');
     }
 }

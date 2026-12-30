@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\ListingRequestItem;
 use SpeedPuzzling\Web\Exceptions\ListingRequestNotFound;
+use SpeedPuzzling\Web\Exceptions\RequestAnsweredMeanwhile;
 use SpeedPuzzling\Web\Message\RemoveListingReservation;
 use SpeedPuzzling\Web\Message\WithdrawListingRequest;
 use SpeedPuzzling\Web\Repository\ListingRequestRepository;
+use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use SpeedPuzzling\Web\Value\ListingRequestItemStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -23,6 +26,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 readonly final class WithdrawListingRequestHandler
 {
     public function __construct(
+        private SellerOffersLock $sellerOffersLock,
         private ListingRequestRepository $listingRequestRepository,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
@@ -30,9 +34,12 @@ readonly final class WithdrawListingRequestHandler
     }
 
     /**
+     * @return list<string> what waited for an answer and is withdrawn now: Undo brings back these
+     *
      * @throws ListingRequestNotFound
+     * @throws RequestAnsweredMeanwhile
      */
-    public function __invoke(WithdrawListingRequest $message): void
+    public function __invoke(WithdrawListingRequest $message): array
     {
         $request = $this->listingRequestRepository->get($message->requestId);
 
@@ -40,11 +47,24 @@ readonly final class WithdrawListingRequestHandler
             throw new ListingRequestNotFound();
         }
 
-        $now = $this->clock->now();
+        // The seller's offers become free again: read who they are reserved for once nobody else writes them
+        $this->sellerOffersLock->lock([$request->seller->id->toString()]);
 
-        foreach ($this->listingRequestRepository->itemsOf($request) as $item) {
-            if ($message->itemId !== null && $item->id->toString() !== strtolower($message->itemId)) {
-                continue;
+        $now = $this->clock->now();
+        $items = array_filter(
+            $this->listingRequestRepository->itemsOf($request),
+            static fn (ListingRequestItem $item): bool => $message->itemId === null || $item->id->toString() === strtolower($message->itemId),
+        );
+
+        if ($message->evenAfterYes === false && array_any($items, static fn (ListingRequestItem $item): bool => $item->status === ListingRequestItemStatus::Yes)) {
+            throw new RequestAnsweredMeanwhile();
+        }
+
+        $waited = [];
+
+        foreach ($items as $item) {
+            if ($item->status === ListingRequestItemStatus::Waiting) {
+                $waited[] = $item->id->toString();
             }
 
             $wasReservedByRequest = $item->status === ListingRequestItemStatus::Yes && $item->reservedByRequest;
@@ -62,5 +82,7 @@ readonly final class WithdrawListingRequestHandler
                 ));
             }
         }
+
+        return $waited;
     }
 }

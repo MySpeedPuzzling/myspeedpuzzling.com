@@ -87,6 +87,16 @@
                 }|json_encode }}"
             {% endset %}
 
+            {% set pace %}
+                {%- if attempt.time is not null -%}
+                    {{ include('puzzle_result/_pace.html.twig', {result: result, time: attempt.time}, with_context = false) }}
+                {%- elseif attempt.isUnfinished and attempt.placedInSeconds is not null -%}
+                    {#- Pieces placed within the time limit (UnfinishedPace) - its pace, never compared with a time -#}
+                    {{ include('_unfinished_result_ppm.html.twig', {placed: attempt.piecesPlaced, limit_seconds: attempt.placedInSeconds, people: result.isGroup ? result.membersCount : 1, kept_going: attempt.keptGoingSeconds is not null}) }}
+                {%- endif -%}
+            {% endset %}
+            {% set behind_best = attempt.behindBest is null ? '' : 'puzzle_result.behind_best'|trans({'%time%': attempt.behindBest|plainTime}) %}
+
             <li class="pr-attempt{{ one ? ' is-only' }}{{ attempt.isBest and not one ? ' is-best' }}"{% if opened %} aria-current="true"{% endif %}{% if adds_photo %} {{ photo_attributes }}{% endif %}>
                 <div class="pr-attempt-line">
                     <div class="pr-attempt-what">
@@ -94,19 +104,13 @@
                         <div class="pr-attempt-pills">
                             {%- if attempt.isBest and not one %}{{ include('_label.html.twig', {label: 'puzzle_result.best'|trans, icon: 'best', class: 'pr-best-mark', attributes: {title: 'puzzle_result.personal_best'|trans}}, with_context = false) }}{% endif -%}
                             {{- include('_leaderboard_time_badges.html.twig', {time: attempt, verification_said: one and result.bestAttempt is not null}) -}}
+                            {%- if attempt.solvedOffline %}{{ include('_label.html.twig', {kind: 'offline', attributes: {'data-result-offline': '', title: 'solved_offline.help'|trans}}, with_context = false) }}{% endif -%}
                             {%- if one and attempt.time is null and not attempt.isUnfinished %}{{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}{% endif -%}
                             {%- if not own_attempt %}{{ comments }}{% endif -%}
                         </div>
                     </div>
 
-                    <span class="pr-attempt-pace">
-                        {%- if attempt.time is not null -%}
-                            {{ include('puzzle_result/_pace.html.twig', {result: result, time: attempt.time}, with_context = false) }}
-                        {%- elseif attempt.isUnfinished and attempt.placedInSeconds is not null -%}
-                            {#- Pieces placed within the time limit (UnfinishedPace) - its pace, never compared with a time -#}
-                            {{ include('_unfinished_result_ppm.html.twig', {placed: attempt.piecesPlaced, limit_seconds: attempt.placedInSeconds, people: result.isGroup ? result.membersCount : 1, kept_going: attempt.keptGoingSeconds is not null}) }}
-                        {%- endif -%}
-                    </span>
+                    <span class="pr-attempt-pace">{{ pace }}</span>
 
                     {% if not one or attempt.isUnfinished %}
                         <div class="pr-attempt-result">
@@ -131,6 +135,16 @@
                             {%- else -%}
                                 {{- applause -}}
                             {%- endif -%}
+                        </div>
+                    {% endif %}
+
+                    {#- On a computer the pace has its column, the difference to the best one a line of its own under "faster" or "slower" than
+                        the one before. A phone has no such column: every attempt says both on one line under it -#}
+                    {% if behind_best is not empty %}<small class="pr-behind-best">{{ behind_best }}</small>{% endif %}
+                    {% if not one and (pace|trim is not empty or behind_best is not empty) %}
+                        <div class="pr-attempt-facts facts-line facts-line--auto">
+                            {%- if pace|trim is not empty %}<span>{{ pace }}</span> {% endif -%}
+                            {%- if behind_best is not empty %}<span>{{ behind_best }}</span>{% endif -%}
                         </div>
                     {% endif %}
                 </div>

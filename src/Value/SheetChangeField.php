@@ -15,4 +15,6 @@ enum SheetChangeField: string
     case Note = 'note';
     // The organiser's private address of the person (participant-linking.md §7.1) - for the claim invitation
     case Email = 'email';
+    // Given at the registration (registration.md "Phone number"), the organiser may correct or delete it
+    case Phone = 'phone';
 }

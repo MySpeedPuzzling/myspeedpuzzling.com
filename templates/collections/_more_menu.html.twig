@@ -1,9 +1,8 @@
 {# Behind the ⋯ of the own collection (_page_head.html.twig). From the page: collection, own_path, offer_make_default,
-   system_collection_id #}
-<li>
-    {# Puzzle picker deep link: members get this very collection preselected (system collection = sentinel id), everybody
-       else the whole shelf #}
-    <a class="dropdown-item puzzle-picker-collection-link" href="{{ path('puzzle_picker', logged_user.profile.activeMembership ? {collections: [collection.collectionId ?? system_collection_id]} : {source: 'mine'}) }}" rel="nofollow">
+   system_collection_id, pick_url, pick_from_it (null|array: a button of its own on a computer),
+   print_path (null|string) #}
+<li{{ pick_from_it is not null ? ' class="d-lg-none"' }}>
+    <a class="dropdown-item puzzle-picker-collection-link" href="{{ pick_url }}" rel="nofollow">
         {{ include('action_list/_line.html.twig', {icon: 'next', label: 'puzzle_picker.pick_from_collection'|trans}, with_context = false) }}
     </a>
 </li>
@@ -20,6 +19,7 @@
         </a>
     </li>
 {% endif %}
+{% if print_path is not null %}{{ include('collections/_print_line.html.twig', {print_path: print_path}, with_context = false) }}{% endif %}
 {% if offer_make_default %}
     <li>{{ include('collections/_make_default_button.html.twig', {collection_id: collection.collectionId ?? system_collection_id, return_path: own_path}) }}</li>
 {% endif %}

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoorKeys;
 use SpeedPuzzling\Web\Value\OnlinePairingCodeText;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Messenger\Exception\WrappedExceptionsInterface;
 
 /**
  * A personal link's token is the access right to a participant's online competition (docs/features/online-
@@ -22,8 +23,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * - every personal claim link's token (docs/features/competitions-management/participant-linking.md §6.5, R4): the
  *   claim page `/<locale>/claim/<token>` and the link without a language `/claim/<token>` - a claim token links whoever
  *   opens it signed in;
- * - every e-mailed account link's token: the account deletion `/delete-account/<token>` and the password reset
- *   `/password-reset/<token>` (64 hex, each a one-hour power over an account; `send_default_pii` sends the URL and the
+ * - every e-mailed account link's token: the account deletion `/delete-account/<token>`, the password reset
+ *   `/password-reset/<token>` and `/undo-email-change/<token>` (64 hex, each a power over an account for an hour or days; `send_default_pii` sends the URL and the
  *   Referer) - by the routes' loose shape, so a truncated token or one with junk appended goes too;
  * - every gallery link's token (docs/features/galleries.md §3.4: whoever has it sees the gallery): the short link
  *   `/g/<token>` and the card `/g/<token>/card-<version>.jpg`, the page at every localised path (`/galerie/`,
@@ -45,7 +46,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *   link (`/broadcast-seat/<token>`, B3: whoever has it talks on the broadcast) the same, on `online_broadcast_seat*`;
  * - every venue door key as a query parameter (`?k=` / `&k=` / a query string starting with `k=`, 22 characters), on any
  *   address and without a request - the QR code's address is `/play/{slug}?k=<key>`.
- * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry). Stateless - the current token
+ * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry), both through redactReport(), which
+ * also takes the values of a row the database refused out of its error (RefusedRowText). Stateless - the current token
  * is read from the request stack each time.
  */
 final readonly class OnlineTokenRedactor
@@ -57,13 +59,14 @@ final readonly class OnlineTokenRedactor
     private const string SLASH = '(?:\\\\?/|%2F)';
     private const string TOKEN_CHARACTER = '[1-9A-HJ-NP-Za-km-z]';
     private const int MAX_DEPTH = 8;
+    private const int MAX_CHAIN = 30;
 
     /**
      * The e-mailed account links whose path carries a token (AccountDeletionToken, PasswordResetToken: 64 hex). Matched by
      * the routes' own loose shape (`[0-9a-zA-Z]{1,128}`, so a wrapped or truncated link still reaches them) from 16
      * characters on - a token cut short or with junk appended is still most of a secret; shorter paths (`sent`) are not.
      */
-    private const array ACCOUNT_LINK_ROUTES = ['confirm_account_deletion', 'password_reset'];
+    private const array ACCOUNT_LINK_ROUTES = ['confirm_account_deletion', 'password_reset', 'undo_email_change'];
     private const string ACCOUNT_TOKEN_SHAPE = '[0-9a-zA-Z]{16,}';
     private const string ACCOUNT_TOKEN = '/^' . self::ACCOUNT_TOKEN_SHAPE . '$/';
 
@@ -117,14 +120,25 @@ final readonly class OnlineTokenRedactor
     }
 
     /**
-     * Every text in an array (keys stay), recursively - objects and other values as they are
+     * The same for a text of an error report (a log line, a Sentry event): also without the values of a refused row
+     * (RefusedRowText)
+     *
+     * @param list<string> $knownTokens
+     */
+    public function redactReport(string $text, array $knownTokens = []): string
+    {
+        return $this->redact(RefusedRowText::withoutValues($text), $knownTokens);
+    }
+
+    /**
+     * Every text of a report in an array (keys stay), recursively - objects and other values as they are
      *
      * @param list<string> $knownTokens
      */
     public function redactValue(mixed $value, array $knownTokens = [], int $depth = 0): mixed
     {
         if (is_string($value)) {
-            return $this->redact($value, $knownTokens);
+            return $this->redactReport($value, $knownTokens);
         }
 
         if (!is_array($value) || $depth >= self::MAX_DEPTH) {
@@ -144,8 +158,9 @@ final readonly class OnlineTokenRedactor
     }
 
     /**
-     * An exception's message and its previous ones' - rewritten in place: the same object, so its class (the log level
-     * and Sentry's ignore rules go by class), code, trace and headers stay; only the text loses the token. The router's
+     * An exception's message, its previous ones' and those a Messenger exception wraps - rewritten in place: the same
+     * object, so its class (the log level and Sentry's ignore rules go by class), code, trace and headers stay; only the
+     * text loses the token and the values of a refused row (RefusedRowText). The router's
      * 404 / 405 carry the whole URI ("No route found for "GET …/api/compete/<token>/…""), a lookup's error the token.
      *
      * @param list<string> $knownTokens
@@ -154,7 +169,7 @@ final readonly class OnlineTokenRedactor
     {
         foreach (self::chain($throwable) as $link) {
             $message = $link->getMessage();
-            $redacted = $this->redact($message, $knownTokens);
+            $redacted = $this->redactReport($message, $knownTokens);
 
             if ($redacted !== $message) {
                 (new \ReflectionProperty($link instanceof \Error ? \Error::class : \Exception::class, 'message'))->setValue($link, $redacted);
@@ -318,14 +333,28 @@ final readonly class OnlineTokenRedactor
     }
 
     /**
-     * @return list<\Throwable> the exception and its previous ones
+     * @return list<\Throwable> the exception, its previous ones and every one Messenger wrapped (a message with two
+     *                          failing handlers has only the first of them as its previous one)
      */
     private static function chain(\Throwable $throwable): array
     {
         $chain = [];
+        $waiting = [$throwable];
 
-        for ($link = $throwable; $link !== null && count($chain) < self::MAX_DEPTH; $link = $link->getPrevious()) {
+        while (($link = array_shift($waiting)) !== null && count($chain) < self::MAX_CHAIN) {
+            if (in_array($link, $chain, true)) {
+                continue;
+            }
+
             $chain[] = $link;
+
+            if ($link->getPrevious() !== null) {
+                $waiting[] = $link->getPrevious();
+            }
+
+            if ($link instanceof WrappedExceptionsInterface) {
+                array_push($waiting, ...array_values($link->getWrappedExceptions()));
+            }
         }
 
         return $chain;
@@ -375,11 +404,13 @@ final readonly class OnlineTokenRedactor
 
     private static function mayHoldAnAccountLinkPath(string $text): bool
     {
-        return stripos($text, 'delete-account') !== false || stripos($text, 'password-reset') !== false;
+        return stripos($text, 'delete-account') !== false
+            || stripos($text, 'password-reset') !== false
+            || stripos($text, 'undo-email-change') !== false;
     }
 
     /**
-     * `/delete-account/<token>`, `/password-reset/<token>` - also with JSON-escaped, URL-encoded or twice-encoded slashes
+     * `/delete-account/<token>`, `/password-reset/<token>`, `/undo-email-change/<token>` - also with JSON-escaped, URL-encoded or twice-encoded slashes
      */
     private static function mayHoldAProgramPath(string $text): bool
     {
@@ -397,7 +428,7 @@ final readonly class OnlineTokenRedactor
     {
         $slash = self::ACCOUNT_SLASH;
 
-        return '~(' . $slash . '(?:delete-account|password-reset)' . $slash . ')(' . self::ACCOUNT_TOKEN_SHAPE . ')(?![0-9a-zA-Z])~i';
+        return '~(' . $slash . '(?:delete-account|password-reset|undo-email-change)' . $slash . ')(' . self::ACCOUNT_TOKEN_SHAPE . ')(?![0-9a-zA-Z])~i';
     }
 
     /**

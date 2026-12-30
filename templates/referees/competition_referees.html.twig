@@ -54,7 +54,7 @@
         <div {% if referees is not empty %}class="mng-card-foot mng-card-foot--form"{% endif %}>
             {% form_theme form 'form/fields.html.twig' %}
             {{ form_start(form, {action: path('competition_referees', {competitionId: competition.id})}) }}
-                <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}"{% if competition.isOnline %} data-player-search-autocomplete-town-value="false"{% endif %}>
                     {{ form_row(form.players, {label: 'competition_referees.add.title'}) }}
                 </div>
                 <button type="submit" class="btn {{ referees is empty ? 'btn-primary' : 'btn-outline-primary' }}">{{ 'competition_referees.add.submit'|trans }}</button>

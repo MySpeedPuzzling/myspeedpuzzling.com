@@ -1,0 +1,14 @@
+{#
+    The line about a repaired typing mistake, between the filter chips and the results (docs/features/site-search.md). Outside
+    the results' listbox, which holds options only; site_search_controller.js puts the answer's one here and reads
+    `data-text` to screen readers.
+
+    Inputs: results (null|SiteSearchResults)
+#}
+{% set ss_corrected = results is not null ? results.correctedQuery : null %}
+<div class="ss-repair" data-site-search-target="repair" data-site-search-repair
+     {%- if ss_corrected is null %} hidden{% else %} data-text="{{ 'search_repair.line'|trans({'%typed%': results.query, '%corrected%': ss_corrected}) }}"{% endif %}>
+    {%- if ss_corrected is not null -%}
+        {{ include('_search_repair_line.html.twig', {typed: results.query, corrected: ss_corrected}, with_context = false) }}
+    {%- endif -%}
+</div>

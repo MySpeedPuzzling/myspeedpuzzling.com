@@ -1,0 +1,9 @@
+{# The organiser's own words about the data, in the e-mail that says somebody is registered - typed by them: escaped. The
+   last thing of the e-mail: they may be long, and the button must not go down with them #}
+{% if privacyQuestions ?? null %}
+    {% trans_default_domain 'emails' %}
+    <p style="word-break: break-word;">
+        <strong>{{ 'competition_registration.privacy_text'|trans }}</strong><br>
+        {% if privacyQuestions.privacyUrl %}<a href="{{ privacyQuestions.privacyUrl }}">{{ privacyQuestions.privacyUrlWords }}</a>{% else %}{{ privacyQuestions.privacyText|chat_links(new_tab: true)|nl2br }}{% endif %}
+    </p>
+{% endif %}

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\WholeBoxOfferAnswer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,6 +38,7 @@ final class RemoveReservationController extends AbstractController
         readonly private GetSellSwapListItems $getSellSwapListItems,
         readonly private GetMarketplaceListings $getMarketplaceListings,
         readonly private ClockInterface $clock,
+        readonly private WholeBoxOfferAnswer $wholeBoxOfferAnswer,
     ) {
     }
 
@@ -75,11 +77,16 @@ final class RemoveReservationController extends AbstractController
             ),
         );
 
+        $message = $this->translator->trans($sellSwapListItem->boxName === null ? 'sell_swap_list.reservation_removed.success' : 'puzzle_box.offer.available_again');
+
         if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
             $context = $request->request->getString('context', 'detail');
-            $message = $this->translator->trans('sell_swap_list.reservation_removed.success');
+
+            if (WholeBoxOfferAnswer::isFor($sellSwapListItem->boxName, $context)) {
+                return $this->wholeBoxOfferAnswer->respond($message);
+            }
 
             // For sell-swap list page, replace the card with updated data
             if ($context === 'list') {
@@ -167,7 +174,7 @@ final class RemoveReservationController extends AbstractController
             return $this->render('sell-swap/_stream.html.twig', $templateParams);
         }
 
-        $this->addFlash('success', $this->translator->trans('sell_swap_list.reservation_removed.success'));
+        $this->addFlash('success', $message);
 
         $referer = $request->headers->get('referer');
         if ($referer !== null && $referer !== '') {

@@ -40,12 +40,14 @@
 
     {% if items is empty %}
         {{ include('_nothing_here.html.twig', {
-            rows: 'results',
+            icon: 'thumb',
             title: 'nothing_here.karma.title'|trans,
             text: 'nothing_here.karma.text'|trans,
             button: {url: path('karma_explainer'), label: 'karma.history.what_counts'|trans},
         }, with_context = false) }}
     {% else %}
+        {% set card_lines = puzzle_card_lines(items|map(item => item.puzzleId)) %}
+        {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
         <ul class="card table-bleed list-group list-group-flush mb-3" id="karma-items">
             {% for item in items %}
                 <li class="list-group-item px-3 d-flex align-items-start gap-3 {{ item.counts ? '' : 'karma-item-not-counted' }}">
@@ -53,15 +55,15 @@
                         {% if item.at is not null %}{{ result_date(item.at, null, 'compact') }}{% else %}{{ 'karma.history.undated'|trans }}{% endif %}
                     </span>
                     <span class="flex-grow-1">
-                        {% if item.kind.value == 'decision' and item.action is not null %}
-                            {{ ('karma.item.decision.' ~ item.action.value)|trans }}
+                        {% if item.kind.value in ['decision', 'box_decision'] and item.action is not null %}
+                            {{ ('karma.item.' ~ item.kind.value ~ '.' ~ item.action.value)|trans }}
                         {% else %}
                             {{ ('karma.item.' ~ item.kind.value)|trans }}
                         {% endif %}
                         {% if item.puzzleName is not null %}
                             <br>
                             {% if item.puzzleId is not null %}
-                                <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}" class="name-link fs-sm">{{ item.puzzleName }}</a>
+                                <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}"{{ puzzle_card(item.puzzleId, item.puzzleName, item.piecesCount, item.brandName, lines: card_lines[item.puzzleId] ?? null) }} class="name-link fs-sm">{{ item.puzzleName }}</a>
                             {% else %}
                                 <span class="fs-sm text-body-secondary">{{ item.puzzleName }}</span>
                             {% endif %}

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\EmailSuppression;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
@@ -100,6 +101,50 @@ final class ChangeAccountCredentialsControllerTest extends WebTestCase
         self::assertTrue($hasher->isPasswordValid($reloaded, self::CURRENT_PASSWORD));
     }
 
+    /**
+     * Somebody who signs in with Google or Apple only: their address stopped working, and there is no password to ask for
+     */
+    public function testAnAccountWithoutAPasswordChangesItsBouncingAddress(): void
+    {
+        $browser = self::createClient();
+        $userAccount = $this->seedSignedInAccount($browser);
+        $previousEmail = $userAccount->email;
+        $entityManager = $browser->getContainer()->get(EntityManagerInterface::class);
+        $entityManager->getConnection()->executeStatement('UPDATE user_account SET password = NULL WHERE user_id = :user', ['user' => $userAccount->userId]);
+        $entityManager->persist(new EmailSuppression(Uuid::uuid7(), $previousEmail, TestClock::now(), 'General', 'smtp; 550 5.1.1 user unknown', 'unread_digest'));
+        $entityManager->flush();
+        $entityManager->clear();
+        // Signed in as it is without the password: losing it ends a session
+        $withoutPassword = $browser->getContainer()->get(UserAccountRepository::class)->findByUserId($userAccount->userId);
+        self::assertNotNull($withoutPassword);
+        $browser->loginUser($withoutPassword, 'main');
+
+        $crawler = $browser->request('GET', '/en/edit-profile/change-email');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-email-undeliverable]'));
+        self::assertCount(0, $crawler->filter('main input[type="password"]'));
+        self::assertStringContainsString('sign-in links go to ' . $previousEmail, $crawler->filter('.page-intro')->text());
+
+        // The address itself is checked as for everybody
+        $form = $crawler->selectButton('Change email address')->form();
+        $browser->submit($form, [$form->getName() . '[newEmail]' => 'no address']);
+        self::assertResponseStatusCodeSame(422);
+
+        $browser->submit($form, [$form->getName() . '[newEmail]' => 'works.again@example.com']);
+        self::assertResponseRedirects('/en/settings/security');
+        $messages = self::getMailerMessages();
+        self::assertCount(1, $messages);
+        self::assertInstanceOf(Email::class, $messages[0]);
+        self::assertSame('works.again@example.com', $messages[0]->getTo()[0]->getAddress());
+
+        $entityManager->clear();
+        $reloaded = $browser->getContainer()->get(UserAccountRepository::class)->findByUserId($userAccount->userId);
+        self::assertNotNull($reloaded);
+        self::assertSame('works.again@example.com', $reloaded->email);
+        self::assertNull($reloaded->emailVerifiedAt);
+        self::assertCount(0, $browser->request('GET', '/en/faq')->filter('[data-email-undeliverable]'));
+    }
+
     public function testTheCurrentPasswordCannotBeGuessedThroughEitherPage(): void
     {
         $browser = self::createClient();
@@ -126,6 +171,36 @@ final class ChangeAccountCredentialsControllerTest extends WebTestCase
         // Used up: even the right one is not looked at, on both pages
         self::assertStringContainsString('Too many wrong passwords', $change(...[...$password, self::CURRENT_PASSWORD]));
         self::assertStringContainsString('Too many wrong passwords', $change(...[...$email, self::CURRENT_PASSWORD]));
+    }
+
+    /**
+     * Every new address gets an e-mail, and "already registered" tells who has an account
+     */
+    public function testNewAddressesAreLimitedAndAWrongPasswordIsNone(): void
+    {
+        $browser = self::createClient();
+        $userAccount = $this->seedSignedInAccount($browser);
+        $limiter = $browser->getContainer()->get('limiter.account_email_change')->create($userAccount->getUserIdentifier());
+        $limiter->consume(4);
+
+        $change = function (string $email, string $password) use ($browser): void {
+            $form = $browser->request('GET', '/en/edit-profile/change-email')->selectButton('Change email address')->form();
+            $browser->submit($form, [
+                $form->getName() . '[currentPassword]' => $password,
+                $form->getName() . '[newEmail]' => $email,
+            ]);
+        };
+
+        $change('limited.1@example.com', 'wrong');
+        self::assertResponseStatusCodeSame(422);
+        $change('limited.1@example.com', self::CURRENT_PASSWORD);
+        self::assertResponseRedirects('/en/settings/security');
+
+        $change('limited.2@example.com', self::CURRENT_PASSWORD);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('changed your address several times', $browser->getCrawler()->filter('form')->text());
+        $browser->getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertSame('limited.1@example.com', $browser->getContainer()->get(UserAccountRepository::class)->findByUserId($userAccount->userId)?->email);
     }
 
     public function testChangingTheEmailNeedsTheCurrentPasswordAndReVerifies(): void

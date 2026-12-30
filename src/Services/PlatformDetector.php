@@ -34,8 +34,15 @@ final readonly class PlatformDetector
     public const string PICTURE_SHARE_COMPONENT = 'picture-share';
 
     /**
-     * The first app version sent to the stores with the referral program (its code field on the paywall, its page and
-     * its menu item) described in the notes for the reviewer: new business in an app comes with a reviewed version (D7).
+     * The bridge component of the dark look (docs/features/dark-mode.md): only an app that can paint its own bars dark
+     * gets it.
+     */
+    public const string APPEARANCE_COMPONENT = 'appearance';
+
+    /**
+     * The first app version with the referral program (its code field on the paywall, its page and its menu item): new
+     * business in an app comes with a reviewed version (D7). 1.3.1 went to testers only, the stores get it with 1.4.0,
+     * whose notes for the reviewer describe it.
      */
     public const string REFERRAL_PROGRAM_APP_VERSION = '1.3.1';
 

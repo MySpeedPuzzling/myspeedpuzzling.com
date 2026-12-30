@@ -9,6 +9,8 @@ use SpeedPuzzling\Web\Exceptions\InvalidLocalTime;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
+use SpeedPuzzling\Web\Value\RegistrationPhoneQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -46,6 +48,13 @@ final class CompetitionRegistrationFormData
     #[Assert\Length(max: ChangeCompetitionRegistrationSettings::PAYMENT_INSTRUCTIONS_MAX_LENGTH, maxMessage: 'organizer_form.too_long')]
     public null|string $paymentInstructions = null;
 
+    #[Assert\Length(max: RegistrationQuestions::PRIVACY_TEXT_MAX_LENGTH, maxMessage: 'organizer_form.too_long')]
+    public null|string $privacyText = null;
+
+    public bool $privacyTick = false;
+
+    public RegistrationPhoneQuestion $phoneQuestion = RegistrationPhoneQuestion::Off;
+
     /**
      * @param string $defaultTimezone the zone of the event's rounds, else its country's - used until settings are saved
      */
@@ -65,6 +74,9 @@ final class CompetitionRegistrationFormData
         $data->closesAt = self::wallClock($competition->registrationClosesAt, $timezone);
         $data->entryFeeText = $competition->entryFeeText;
         $data->paymentInstructions = $competition->paymentInstructions;
+        $data->privacyText = $competition->registrationQuestions->privacyText;
+        $data->privacyTick = $competition->registrationQuestions->privacyTick;
+        $data->phoneQuestion = $competition->registrationQuestions->phoneQuestion;
 
         return $data;
     }
@@ -77,6 +89,21 @@ final class CompetitionRegistrationFormData
                 ->atPath('closesAt')
                 ->addViolation();
         }
+    }
+
+    #[Assert\Callback]
+    public function validatePrivacyTick(ExecutionContextInterface $context): void
+    {
+        if ($this->privacyTick && self::trimmed($this->privacyText) === null) {
+            $context->buildViolation('registration_privacy_tick_without_text')
+                ->atPath('privacyText')
+                ->addViolation();
+        }
+    }
+
+    public function questions(): RegistrationQuestions
+    {
+        return new RegistrationQuestions(self::trimmed($this->privacyText), $this->privacyTick, $this->phoneQuestion);
     }
 
     /**

@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Services\BrandChoicesBuilder;
+use SpeedPuzzling\Web\Value\SearchText;
 
 /**
  * The add form fetches its brand and "Competition / event" lists after the page has drawn (AddFormPickerListsTest for
@@ -108,6 +110,36 @@ final class AddFormListsScriptTest extends TestCase
         self::assertFalse($facts['newPuzzleShown']);
         self::assertFalse($facts['spinnerAfter']);
         self::assertSame(self::RAVENSBURGER, self::field($facts, 'sent', 'brand'));
+    }
+
+    /**
+     * "dtoys" typed and left is D-Toys, not a second one - and never a guess between two
+     *
+     * @param list<string> $names
+     */
+    #[DataProvider('provideBrandsTypedWithOtherPunctuation')]
+    public function testABrandTypedWithOtherPunctuationIsTheOneThatIsThere(string $typed, array $names, string $expected, bool $organiser = false): void
+    {
+        $options = array_map(static fn (string $name): array => ['value' => 'id of ' . $name, 'text' => $name, 'name' => $name, 'eanPrefix' => '', 'loose' => SearchText::withoutPunctuation([$name])], $names);
+        $facts = $this->scenario(['name' => 'punctuation', 'typeBrand' => $typed, 'blur' => true, 'waitForListsMs' => 900,
+            'page' => ['brandSearch' => BrandChoicesBuilder::SEARCH_FIELDS, 'takesSameBrand' => !$organiser], 'brandAnswers' => [['status' => 200, 'body' => ['options' => $options]]]]);
+
+        self::assertSame($expected, $facts['brandValue']);
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: list<string>, 2: string, 3?: bool}>
+     */
+    public static function provideBrandsTypedWithOtherPunctuation(): iterable
+    {
+        yield 'a hyphen for a space' => ['cobble-hill', ['Trefl', 'Cobble Hill'], 'id of Cobble Hill'];
+        yield 'a dot for a hyphen' => ['D.Toys', ['Trefl', 'D-Toys'], 'id of D-Toys'];
+        yield 'none for a hyphen' => ['dtoys', ['Trefl', 'D-Toys'], 'id of D-Toys'];
+        yield 'an apostrophe left out' => ['petes', ['Trefl', "Pete's"], "id of Pete's"];
+        yield 'the exact name before all others' => ['dtoys', ['D-Toys', 'DToys'], 'id of DToys'];
+        yield 'two of them' => ['D.Toys', ['D-Toys', 'DToys'], 'D.Toys'];
+        yield 'a space is no punctuation' => ['cobblehill', ['Trefl', 'Cobble Hill'], 'cobblehill'];
+        yield 'the organiser forms only find it' => ['dtoys', ['Trefl', 'D-Toys'], 'dtoys', true];
     }
 
     /**
@@ -478,11 +510,30 @@ final class AddFormListsScriptTest extends TestCase
      */
     public function testKeysTypedAfterASwapGoWhereThePlayerTypes(): void
     {
-        $facts = $this->scenario(['name' => 'stray', 'brandDelayMs' => 1000, 'typeBrand' => 'ravensbur', 'enter' => true, 'focusTime' => true, 'typeIntoPuzzleAfterMs' => 1300, 'waitForListsMs' => 200]);
+        $steps = $this->typed([['into' => 'brand', 'keys' => 'ravensbur'], ['leave' => true], ['wait' => 3500], ['tap' => 'time'], ['keys' => '45', 'wait' => 400]], ['brandDelayMs' => 3000]);
 
-        self::assertSame('', $facts['puzzleAfterStray']);
-        self::assertSame('time', $facts['activeAfterList']);
-        self::assertFalse($facts['puzzleOpenAfterList']);
+        self::assertSame(['BODY', 'ravensbur'], [$steps[1]['cursor'], $steps[1]['brand']]);
+        self::assertSame(['BODY', 'Ravensburger', false], [$steps[2]['cursor'], $steps[2]['brand'], $steps[2]['puzzleOpen']]);
+        self::assertSame(['time', '45', '', false], [$steps[4]['cursor'], $steps[4]['time'], $steps[4]['puzzleText'], $steps[4]['puzzleOpen']]);
+    }
+
+    /**
+     * A brand typed with Enter before the brand list: the cursor is in Puzzle already, still empty - the swap goes on as
+     * before and the brand's puzzles open under the cursor
+     */
+    public function testASwapUnderTheEmptyPuzzleOpensItsList(): void
+    {
+        $steps = $this->typed([['into' => 'brand', 'keys' => 'ravensbur'], ['press' => 'Enter'], ['wait' => 3500]], ['brandDelayMs' => 3000]);
+
+        self::assertSame(['puzzle', 'ravensbur', false], [$steps[1]['cursor'], $steps[1]['brand'], $steps[1]['puzzleOpen']]);
+        self::assertSame(['puzzle', 'Ravensburger', ['Flower Shop'], false], [$steps[2]['cursor'], $steps[2]['brand'], $steps[2]['rows'], $steps[2]['newPuzzleShown']]);
+    }
+
+    public function testAPuzzleBeingTypedKeepsTheTypedBrand(): void
+    {
+        $steps = $this->typed([['into' => 'brand', 'keys' => 'ravensbur'], ['press' => 'Enter'], ['keys' => 'flower'], ['wait' => 3500]], ['brandDelayMs' => 3000]);
+
+        self::assertSame(['puzzle', 'ravensbur', 'flower', 'Ravensburger'], [$steps[3]['cursor'], $steps[3]['brand'], $steps[3]['puzzleText'], $steps[3]['suggestion']]);
     }
 
     /**
@@ -705,7 +756,7 @@ final class AddFormListsScriptTest extends TestCase
      */
     public function testARefusedSaveKeepsTheListShutUntilATap(): void
     {
-        foreach ([['brand', ''], ['puzzle', self::RAVENSBURGER]] as [$missing, $brand]) {
+        foreach ([['brand', '', false], ['puzzle', self::RAVENSBURGER, false], ['brand', '', true], ['puzzle', self::RAVENSBURGER, true]] as [$missing, $brand, $unchecked]) {
             $facts = $this->scenario([
                 'name' => 'refused-' . $missing,
                 'page' => [
@@ -713,12 +764,17 @@ final class AddFormListsScriptTest extends TestCase
                     'embeddedBrands' => [['value' => self::RAVENSBURGER, 'text' => '<div class="brand">Ravensburger (20)</div>', 'name' => 'Ravensburger', 'eanPrefix' => '']],
                 ],
                 'saveRefused' => $missing,
+                'unchecked' => $unchecked,
             ]);
+            $case = $missing . ($unchecked ? ', the browser checks nothing' : '');
 
-            self::assertSame(['cursor' => true, 'open' => false, 'heard' => 'This field is required!', 'invalid' => 'true'], $facts['refused'], $missing);
-            self::assertSame('the field', $facts['scrolledTo'], $missing);
-            self::assertTrue($facts['openAfterTap'], $missing);
-            self::assertSame(['', null, 0], $facts['heardAfterChoice'], $missing);
+            self::assertSame(['cursor' => true, 'open' => false, 'heard' => 'This field is required!', 'invalid' => 'true'], $facts['refused'], $case);
+            $shown = ['toItsField' => true, 'glides' => false, 'block' => 'start', 'cursorBefore' => false];
+            self::assertSame($shown, $facts['first'], $case);
+            self::assertSame($shown, $facts['scrolled'], $case . ', saved again');
+            self::assertSame(1, $facts['sentences'], $case);
+            self::assertTrue($facts['openAfterTap'], $case);
+            self::assertSame(['', null, 0], $facts['heardAfterChoice'], $case);
         }
     }
 
@@ -796,6 +852,499 @@ final class AddFormListsScriptTest extends TestCase
 
         self::assertSame([self::EVENT], $facts['competitionOptions']);
         self::assertSame(self::EVENT, self::field($facts, 'sent', 'competition'));
+    }
+
+    /**
+     * The puzzle's name typed right after the brand, its puzzles three seconds away: it stood in Brand and became a new
+     * brand (2026-12-28)
+     */
+    #[DataProvider('provideWaysToChooseABrand')]
+    public function testTheNextKeysAfterABrandGoToPuzzle(string $by): void
+    {
+        [$chosen, $typed, $listed] = $this->typed([['choose' => 'Rav', 'by' => $by], ['keys' => 'flower', 'wait' => 400], ['wait' => 3500]], ['puzzleDelayMs' => 3000]);
+
+        self::assertSame(['puzzle', true, true], [$chosen['cursor'], $chosen['puzzleOpen'], $chosen['loading']], 'the list is open with its loading sign');
+        self::assertSame(['Ravensburger', '', 'flower', ['+flower']], [$typed['brand'], $typed['brandText'], $typed['puzzleText'], $typed['rows']]);
+        self::assertSame(['Ravensburger', 'flower', null], [$listed['brand'], $listed['puzzleText'], $listed['puzzle']]);
+        self::assertSame(['Flower Shop', '+flower'], $listed['rows'], '"Add as new" is the last row');
+        self::assertFalse($listed['loading']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideWaysToChooseABrand(): iterable
+    {
+        yield 'a tap in the list' => ['tap'];
+        yield 'Enter' => ['enter'];
+    }
+
+    public function testEnterWaitsForTheBrandsPuzzles(): void
+    {
+        [, , $waiting, $listed] = $this->typed([['choose' => 'Rav'], ['keys' => 'flower'], ['press' => 'Enter', 'wait' => 500], ['wait' => 3500]], ['puzzleDelayMs' => 3000]);
+
+        self::assertSame(['flower', null, true, false], [$waiting['puzzleText'], $waiting['puzzle'], $waiting['loading'], $waiting['newPuzzleShown']]);
+        self::assertSame(['Ravensburger', self::PUZZLE, false], [$listed['brand'], $listed['puzzleValue'], $listed['newPuzzleShown']], 'what Enter does with the list here');
+    }
+
+    public function testAnEnterFollowedByMoreTypingIsForgotten(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav'], ['keys' => 'flower'], ['press' => 'Enter'], ['keys' => ' s'], ['wait' => 3500]], ['puzzleDelayMs' => 3000]);
+
+        self::assertSame(['flower s', '', true], [$steps[4]['puzzleText'], $steps[4]['puzzleValue'], $steps[4]['puzzleOpen']]);
+    }
+
+    /**
+     * A name typed and left before the list: chosen only when exactly one puzzle of the brand has exactly it
+     *
+     * @param list<array<string, mixed>> $puzzles
+     * @param array<string, mixed> $filled
+     */
+    #[DataProvider('provideNamesLeftBeforeTheList')]
+    public function testANameLeftBeforeTheList(string $name, array $puzzles, array $filled, string $expected): void
+    {
+        [, , $left, , $listed] = $this->typed([['choose' => 'Rav'], ['keys' => $name], ['tap' => 'time', 'wait' => 500], $filled, ['wait' => 3500]], ['puzzleAnswers' => [['delayMs' => 3000, 'results' => $puzzles]]]);
+
+        self::assertSame(['time', 'Ravensburger', trim($name)], [$left['cursor'], $left['brand'], $left['puzzleValue']]);
+        self::assertSame(['time', false, 'Ravensburger', $expected], [$listed['cursor'], $listed['puzzleOpen'], $listed['brand'], $listed['puzzleValue']], 'the player is never pulled back');
+        self::assertSame($expected !== self::PUZZLE, $listed['newPuzzleShown']);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<array<string, mixed>>, array<string, mixed>, string}>
+     */
+    public static function provideNamesLeftBeforeTheList(): iterable
+    {
+        $shop = self::puzzle(self::PUZZLE, 'Flower Shop', 500);
+        $nothing = ['wait' => 20];
+
+        yield 'exactly one, capitals and spaces aside' => [' flower shop', [$shop, self::puzzle(self::OTHER_PUZZLE, 'Flower Shop at Night', 500)], $nothing, self::PUZZLE];
+        yield 'two of that name' => ['Flower Shop', [$shop, self::puzzle(self::OTHER_PUZZLE, 'Flower Shop', 1000)], $nothing, 'Flower Shop'];
+        yield 'only the beginning of a name' => ['Flower', [$shop], $nothing, 'Flower'];
+        yield 'the same pieces' => ['Flower Shop', [$shop], ['pieces' => '500'], self::PUZZLE];
+        yield 'other pieces' => ['Flower Shop', [$shop], ['pieces' => '1000'], 'Flower Shop'];
+        yield 'more of the new puzzle filled in' => ['Flower Shop', [$shop], ['brandCode' => '12345'], 'Flower Shop'];
+    }
+
+    /**
+     * @param array<string, mixed> $answer
+     */
+    #[DataProvider('provideFailedPuzzles')]
+    public function testAFailedListWipesNothing(array $answer): void
+    {
+        [, , $waiting, $failed, $again] = $this->typed([['choose' => 'Rav'], ['keys' => 'flower shop'], ['press' => 'Enter', 'wait' => 400], ['wait' => 11000], ['press' => 'Enter', 'wait' => 400]], $answer);
+
+        self::assertTrue($waiting['loading']);
+        self::assertSame(['puzzle', 'Ravensburger', 'flower shop', ''], [$failed['cursor'], $failed['brand'], $failed['puzzleText'], $failed['puzzleValue']]);
+        self::assertSame([false, false, ['+flower shop']], [$failed['loading'], $failed['enterWaits'], $failed['rows']]);
+        self::assertSame(['Ravensburger', 'flower shop', true], [$again['brand'], $again['puzzleValue'], $again['newPuzzleShown']], 'Enter works as with any new puzzle');
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function provideFailedPuzzles(): iterable
+    {
+        yield 'an error' => [['puzzleAnswer' => 500, 'puzzleDelayMs' => 3000]];
+        yield 'no connection' => [['puzzleAnswer' => 'network', 'puzzleDelayMs' => 3000]];
+    }
+
+    public function testAFailedListSaysSoAndIsAskedForAgainFromTheList(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav'], ['keys' => 'flower', 'wait' => 400], ['wait' => 1500], ['again' => 'list', 'wait' => 400], ['wait' => 1500]], ['puzzleAnswers' => [['status' => 500, 'delayMs' => 1000], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
+
+        self::assertSame([null, 0], [$steps[1]['failed'], $steps[1]['failedLines']], 'still loading');
+        self::assertSame(['Not loaded.Again', ['+flower'], 2], [$steps[2]['failedInList'], $steps[2]['rows'], $steps[2]['failedLines']]);
+        self::assertSame(['puzzle', 'flower', true, 'Loading', ['+flower']], [$steps[3]['cursor'], $steps[3]['puzzleText'], $steps[3]['loading'], $steps[3]['failedInList'], $steps[3]['rows']]);
+        self::assertSame([[84, 84], [84, 84]], [$steps[2]['failedHeights'], $steps[3]['failedHeights']], '"Add as new" does not move up under the finger');
+        self::assertSame(['puzzle', 'flower', ['Flower Shop', '+flower'], 0, 2], [$steps[4]['cursor'], $steps[4]['puzzleText'], $steps[4]['rows'], $steps[4]['failedLines'], $steps[4]['puzzleFetches']]);
+    }
+
+    /**
+     * The name typed and left stands as a new puzzle; the list that comes after all shows that it exists
+     */
+    #[DataProvider('provideAgainUnderTheField')]
+    public function testAFailedListIsAskedForAgainFromUnderTheField(bool $touch, string $cursor): void
+    {
+        $steps = $this->typed([['viewport' => 700], ['choose' => 'Rav'], ['keys' => 'flower shop'], ['tap' => 'time', 'wait' => 1500], ['again' => 'field', 'wait' => 400], ['wait' => 1500]], ['touch' => $touch, 'puzzleAnswers' => [['status' => 500, 'delayMs' => 1000], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
+
+        self::assertSame(['time', 'flower shop', 'Not loaded.Again'], [$steps[3]['cursor'], $steps[3]['puzzleValue'], $steps[3]['failed']]);
+        self::assertSame([$cursor, 'Loading', [84, $touch ? 0 : 84], 2], [$steps[4]['cursor'], $steps[4]['failed'], $steps[4]['failedHeights'], $steps[4]['puzzleFetches']]);
+        // A chosen puzzle takes the cursor out of the picker, as after any choice
+        self::assertSame([$touch ? 'time' : 'BODY', self::PUZZLE, 0, 2], [$steps[5]['cursor'], $steps[5]['puzzleValue'], $steps[5]['failedLines'], $steps[5]['puzzleFetches']]);
+    }
+
+    /**
+     * @return iterable<string, array{bool, string}>
+     */
+    public static function provideAgainUnderTheField(): iterable
+    {
+        yield 'a phone: no keyboard opens for it' => [true, 'time'];
+        yield 'a computer: on to Puzzle' => [false, 'puzzle'];
+    }
+
+    /**
+     * Nothing typed goes without a word
+     *
+     * @param list<array<string, mixed>> $puzzles
+     * @param array<string, mixed> $filled
+     */
+    #[DataProvider('provideNotChosenAfterAgain')]
+    public function testTryAgainNeverGuesses(array $puzzles, array $filled): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['keys' => 'flower shop'], ['tap' => 'time'], $filled, ['again' => 'field', 'wait' => 1500]], ['touch' => true, 'puzzleAnswers' => [['status' => 500], ['results' => $puzzles]]]);
+
+        self::assertSame(['flower shop', true, 0], [$steps[4]['puzzleValue'], $steps[4]['newPuzzleShown'], $steps[4]['failedLines']]);
+    }
+
+    /**
+     * @return iterable<string, array{list<array<string, mixed>>, array<string, mixed>}>
+     */
+    public static function provideNotChosenAfterAgain(): iterable
+    {
+        $shop = self::puzzle(self::PUZZLE, 'Flower Shop', 500);
+
+        yield 'two of that name' => [[$shop, self::puzzle(self::OTHER_PUZZLE, 'Flower Shop', 1000)], ['wait' => 20]];
+        yield 'other pieces' => [[$shop], ['pieces' => '1000']];
+        yield 'a brand code typed' => [[$shop], ['brandCode' => '12345']];
+        yield 'a barcode typed' => [[$shop], ['typedEan' => '4005556147090']];
+    }
+
+    public function testComingBackToPuzzleAsksForAFailedListAgain(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 1500], ['tap' => 'time'], ['into' => 'puzzle', 'wait' => 400], ['wait' => 1500], ['tap' => 'time'], ['into' => 'puzzle', 'wait' => 400], ['wait' => 1500]], ['puzzleAnswers' => [['status' => 500], ['status' => 500, 'delayMs' => 1000], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
+
+        self::assertSame(['Not loaded.Again', 1], [$steps[0]['failed'], $steps[0]['puzzleFetches']]);
+        self::assertSame([true, 2], [$steps[2]['loading'], $steps[2]['puzzleFetches']]);
+        self::assertSame(['Not loaded.Again', 2], [$steps[3]['failed'], $steps[3]['puzzleFetches']], 'failed again: never by itself');
+        self::assertSame([['Flower Shop'], 0, 3], [$steps[6]['rows'], $steps[6]['failedLines'], $steps[6]['puzzleFetches']]);
+    }
+
+    /**
+     * Tab from Puzzle goes to the button under it, and leaving creates the typed puzzle: the button must still be there
+     */
+    public function testLeavingWithATypedNameKeepsTheVeryButton(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['keys' => 'flower shop', 'wait' => 400], ['toAgain' => true, 'wait' => 400]], ['puzzleAnswers' => [['status' => 500]]]);
+
+        self::assertSame(['BUTTON', 'flower shop', 2], [$steps[2]['cursor'], $steps[2]['puzzleValue'], $steps[2]['failedLines']]);
+    }
+
+    public function testAnotherBrandTakesTheFailedLineAway(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['choose' => 'Tre', 'wait' => 100], ['wait' => 1500]], ['puzzleAnswers' => [['status' => 500], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
+
+        self::assertSame(['Not loaded.Again', 0, 0], [$steps[0]['failed'], $steps[1]['failedLines'], $steps[2]['failedLines']]);
+    }
+
+    /**
+     * @param array<string, mixed> $scenario
+     */
+    #[DataProvider('provideNoFailedLine')]
+    public function testNoFailedLine(array $scenario): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 1500], ['tap' => 'time'], ['into' => 'puzzle', 'wait' => 400]], $scenario);
+
+        self::assertSame([1, 0], [$steps[0]['puzzleFetches'], $steps[0]['failedLines']]);
+        self::assertSame([1, 0, false], [$steps[2]['puzzleFetches'], $steps[2]['failedLines'], $steps[2]['loading']], 'nothing is asked for again');
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function provideNoFailedLine(): iterable
+    {
+        yield 'a brand without puzzles' => [['puzzleAnswers' => [['results' => []]]]];
+        yield 'a brand that is gone' => [['puzzleAnswers' => [['status' => 404]]]];
+        yield 'a form without the words (organisers)' => [['puzzleAnswers' => [['status' => 500]], 'page' => ['noFailedWords' => true]]];
+    }
+
+    /**
+     * After ten seconds Enter does nothing, whether pressed before or after: it neither adds, nor chooses, nor sends the
+     * form. The loading sign turns as long as that is so. Once the list is here Enter works again
+     */
+    public function testAfterTenSecondsEnterDoesNothingUntilTheListIsHere(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav'], ['keys' => 'flower'], ['press' => 'Enter', 'wait' => 11000], ['press' => 'Enter', 'wait' => 400], ['wait' => 5000], ['press' => 'Enter', 'wait' => 400]], ['puzzleDelayMs' => 15000]);
+
+        foreach ([$steps[2], $steps[3]] as $late) {
+            self::assertSame(['puzzle', 'Ravensburger', 'flower', '', false], [$late['cursor'], $late['brand'], $late['puzzleText'], $late['puzzleValue'], $late['newPuzzleShown']]);
+            self::assertSame([true, true, ['+flower'], 0], [$late['loading'], $late['enterWaits'], $late['rows'], $late['enterLeftToTheForm']]);
+        }
+
+        self::assertSame(['flower', '', ['Flower Shop', '+flower']], [$steps[4]['puzzleText'], $steps[4]['puzzleValue'], $steps[4]['rows']], 'the old Enter is forgotten');
+        self::assertSame([false, false], [$steps[4]['loading'], $steps[4]['enterWaits']]);
+        self::assertSame(self::PUZZLE, $steps[5]['puzzleValue']);
+    }
+
+    /**
+     * A request that never ends: Enter stays without effect, the name is added by leaving the field or by the row
+     */
+    public function testWithoutAnyAnswerTheNameIsStillAddedByLeavingTheField(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav'], ['keys' => 'flower', 'wait' => 11000], ['press' => 'Enter', 'wait' => 400], ['tap' => 'time', 'wait' => 400]], ['puzzleAnswers' => [['hang' => true]]]);
+
+        self::assertSame(['flower', ''], [$steps[2]['puzzleText'], $steps[2]['puzzleValue']]);
+        self::assertSame(['time', 'Ravensburger', 'flower', true], [$steps[3]['cursor'], $steps[3]['brand'], $steps[3]['puzzleValue'], $steps[3]['newPuzzleShown']]);
+    }
+
+    /**
+     * A scan that found several brands opens Brand's list itself. On a phone no keyboard is open then and none may open: the
+     * cursor goes away; with a mouse it goes on to Puzzle as after any other brand
+     */
+    #[DataProvider('provideDevices')]
+    public function testOneOfSeveralScannedBrands(bool $touch, string $cursor, bool $open): void
+    {
+        $steps = $this->typed([['scanBrands' => [['id' => self::RAVENSBURGER, 'name' => 'Ravensburger'], ['id' => '018d0001-0000-0000-0000-000000000008', 'name' => 'Scanned Two']], 'wait' => 400], ['tapRow' => true, 'wait' => 400], ['wait' => 3500]], ['touch' => $touch, 'puzzleDelayMs' => 3000]);
+
+        self::assertSame(['brand', true], [$steps[0]['cursor'], $steps[0]['brandOpen']]);
+        self::assertSame([$cursor, 'Ravensburger'], [$steps[1]['cursor'], $steps[1]['brand']]);
+        self::assertSame([$cursor, $open], [$steps[2]['cursor'], $steps[2]['puzzleOpen']]);
+    }
+
+    /**
+     * @return iterable<string, array{bool, string, bool}>
+     */
+    public static function provideDevices(): iterable
+    {
+        yield 'a phone' => [true, 'BODY', false];
+        yield 'a computer' => [false, 'puzzle', true];
+    }
+
+    /**
+     * Android's Back closes the keyboard, the cursor stays in Brand. A brand tapped then: the cursor goes away, or Android opens
+     * the keyboard again after the tap
+     *
+     * @param list<int> $heights what is seen of the page (700 without a keyboard), the first $before of them before the cursor is in Brand
+     */
+    #[DataProvider('provideKeyboards')]
+    public function testABrandTappedAfterTheKeyboardWasClosed(bool $touch, array $heights, string $cursor, int $before = 0): void
+    {
+        $seenHeights = array_map(static fn (int $height): array => ['viewport' => $height], $heights);
+        $steps = [...array_splice($seenHeights, 0, $before), ['into' => 'brand', 'keys' => 'rav', 'wait' => 400], ...$seenHeights, ['tapRow' => true, 'wait' => 400]];
+        $seen = $this->typed($steps, ['touch' => $touch]);
+        $tapped = $seen[count($steps) - 1];
+
+        self::assertSame([$cursor, 'Ravensburger', $cursor === 'puzzle'], [$tapped['cursor'], $tapped['brand'], $tapped['puzzleOpen']]);
+    }
+
+    /**
+     * @return iterable<string, array{0: bool, 1: list<int>, 2: string, 3?: int}>
+     */
+    public static function provideKeyboards(): iterable
+    {
+        yield 'open' => [true, [460], 'puzzle'];
+        yield 'open, the app\'s page lower for a moment' => [true, [375, 463], 'puzzle'];
+        yield 'open since another field' => [true, [507, 375, 463], 'puzzle', 1];
+        yield 'closed' => [true, [460, 700], 'BODY'];
+        yield 'open since another field, then closed' => [true, [507, 463, 700], 'BODY', 1];
+        yield 'closed in another field, open in Brand' => [true, [507, 700, 463], 'puzzle', 2];
+        yield 'closed and opened again' => [true, [460, 700, 460], 'puzzle'];
+        yield 'only the browser\'s bar went away' => [true, [460, 516], 'puzzle'];
+        yield 'none on the screen: a tablet with a keyboard' => [true, [], 'puzzle'];
+        yield 'a window made higher with a mouse' => [false, [460, 700], 'puzzle'];
+    }
+
+    public function testEnterInTheEmptyPuzzleSendsNothingWhileTheListIsOnItsWay(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav'], ['press' => 'Escape'], ['press' => 'Enter']], ['puzzleDelayMs' => 3000]);
+
+        self::assertSame(['puzzle', '', 0], [$steps[2]['cursor'], $steps[2]['puzzleValue'], $steps[2]['enterLeftToTheForm']]);
+    }
+
+    /**
+     * The first brand's puzzles come after the second brand's
+     */
+    public function testABrandChangedTwiceQuicklyKeepsItsOwnPuzzles(): void
+    {
+        [, $second, $listed, $late] = $this->typed([['choose' => 'Rav'], ['choose' => 'Tre'], ['wait' => 1200], ['wait' => 4000]], ['puzzleAnswers' => [
+            ['delayMs' => 4000, 'results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)]],
+            ['delayMs' => 1000, 'results' => [self::puzzle(self::OTHER_PUZZLE, 'Old Harbour', 1000)]],
+        ]]);
+
+        self::assertSame(['Trefl', 'puzzle', true, []], [$second['brand'], $second['cursor'], $second['loading'], $second['rows']]);
+        self::assertSame(['Trefl', ['Old Harbour']], [$listed['brand'], $listed['rows']]);
+        self::assertSame(['Trefl', ['Old Harbour'], false], [$late['brand'], $late['rows'], $late['loading']], 'the late answer is ignored');
+    }
+
+    public function testTheOldBrandsPuzzlesAreGoneWhileTheNewOnesCome(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 300], ['choose' => 'Tre'], ['keys' => 'flower', 'wait' => 400]], ['puzzleAnswers' => [
+            ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)]],
+            ['delayMs' => 3000, 'results' => []],
+        ]]);
+
+        self::assertSame(['Flower Shop'], $steps[0]['rows']);
+        self::assertSame(['+flower'], $steps[2]['rows']);
+    }
+
+    /**
+     * A brand typed and left with a tap elsewhere is chosen, the player stays where they went
+     */
+    public function testABrandLeftForAnotherFieldPullsNobodyBack(): void
+    {
+        [, $left, $listed] = $this->typed([['into' => 'brand', 'keys' => 'ravensburger'], ['tap' => 'time', 'wait' => 400], ['wait' => 3500]], ['puzzleDelayMs' => 3000]);
+
+        self::assertSame(['time', 'Ravensburger', false], [$left['cursor'], $left['brand'], $left['puzzleOpen']]);
+        self::assertSame(['time', 'Ravensburger', false], [$listed['cursor'], $listed['brand'], $listed['puzzleOpen']]);
+    }
+
+    public function testTabAfterATypedBrandGoesToPuzzle(): void
+    {
+        [, $chosen] = $this->typed([['into' => 'brand', 'keys' => 'ravensburger'], ['press' => 'Tab', 'wait' => 400]], []);
+
+        self::assertSame(['puzzle', 'Ravensburger', ['Flower Shop']], [$chosen['cursor'], $chosen['brand'], $chosen['rows']]);
+    }
+
+    /**
+     * A new brand has no list to wait for: the keys after it are the new puzzle's name
+     */
+    public function testTheNextKeysAfterANewBrandGoToPuzzle(): void
+    {
+        [, $created, $typed, $entered] = $this->typed([['into' => 'brand', 'keys' => 'Small Studio'], ['press' => 'Enter'], ['keys' => 'flower', 'wait' => 400], ['press' => 'Enter']], []);
+
+        self::assertSame(['puzzle', 'Small Studio', false, false], [$created['cursor'], $created['brand'], $created['puzzleOpen'], $created['loading']]);
+        self::assertSame(['Small Studio', 'flower'], [$typed['brand'], $typed['puzzleText']]);
+        self::assertSame(['Small Studio', 'flower', true], [$entered['brand'], $entered['puzzleValue'], $entered['newPuzzleShown']]);
+    }
+
+    public function testLeavingRightAfterAKeyPullsNobodyBack(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['keys' => 'flower'], ['tap' => 'time', 'wait' => 600]], []);
+
+        self::assertSame(['time', false, 'flower'], [$steps[2]['cursor'], $steps[2]['puzzleOpen'], $steps[2]['puzzleValue']]);
+    }
+
+    /**
+     * A refused save's typed puzzle stays typed, also when the brand has one of that name: the player saw it as new
+     */
+    public function testARefusedSavesTypedPuzzleStaysTyped(): void
+    {
+        [$before, $listed] = $this->typed([['wait' => 20], ['wait' => 3500]], ['puzzleDelayMs' => 3000, 'page' => [
+            'brand' => self::RAVENSBURGER,
+            'embeddedBrands' => [['value' => self::RAVENSBURGER, 'text' => '<div class="brand">Ravensburger (20)</div>', 'name' => 'Ravensburger', 'eanPrefix' => '']],
+            'puzzle' => 'Flower Shop',
+        ]]);
+
+        self::assertFalse($before['loading']);
+        self::assertSame(['Flower Shop', true, false], [$listed['puzzleValue'], $listed['newPuzzleShown'], $listed['puzzleOpen']]);
+    }
+
+    /**
+     * The edit form takes no new brand or puzzle, no form a new event: a search without a hit says so
+     */
+    public function testASearchWithoutAHitSaysSoOnTheEditForm(): void
+    {
+        $steps = $this->typed([
+            ['into' => 'puzzle', 'keys' => 'zz', 'wait' => 400], ['press' => 'Enter'],
+            ['paste' => 'flow', 'in' => 'puzzle', 'wait' => 400], ['paste' => '', 'in' => 'puzzle', 'wait' => 400],
+            ['into' => 'brand', 'keys' => 'qq', 'wait' => 400],
+            ['paste' => ' <b>$& ', 'in' => 'brand', 'wait' => 400],
+            ['into' => 'competition', 'keys' => 'zz', 'wait' => 800],
+        ], ['page' => $this->editForm(), 'editionAnswers' => [['options' => []]]]);
+
+        self::assertSame([['puzzle: Nothing for “zz”'], [], true], [$steps[0]['nothingFound'], $steps[0]['rows'], $steps[0]['puzzleOpen']]);
+        self::assertSame([['puzzle: Nothing for “zz”'], 0, self::PUZZLE], [$steps[1]['nothingFound'], $steps[1]['enterLeftToTheForm'], $steps[1]['puzzleValue']], 'Enter in the open list sends nothing');
+        self::assertSame([[], ['Flower Shop']], [$steps[2]['nothingFound'], $steps[2]['rows']]);
+        self::assertSame([], $steps[3]['nothingFound'], 'nothing typed');
+        self::assertSame(['brand: Nothing for “qq”'], $steps[4]['nothingFound']);
+        self::assertSame(['brand: Nothing for “&lt;b&gt;$&amp;”'], $steps[5]['nothingFound'], 'as text');
+        self::assertSame(['competition: Nothing for “zz”'], $steps[6]['nothingFound']);
+    }
+
+    /**
+     * @param array<string, mixed> $scenario
+     */
+    #[DataProvider('providePuzzlesNotKnown')]
+    public function testNothingIsSaidWithoutTheBrandsPuzzles(array $scenario): void
+    {
+        [$step] = $this->typed([['into' => 'puzzle', 'keys' => 'zz', 'wait' => 400]], [...$scenario, 'page' => $this->editForm()]);
+
+        self::assertSame(['zz', []], [$step['puzzleText'], $step['nothingFound']]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function providePuzzlesNotKnown(): iterable
+    {
+        yield 'still on their way' => [['puzzleDelayMs' => 5000]];
+        yield 'an error' => [['puzzleAnswer' => 500]];
+        yield 'no connection' => [['puzzleAnswer' => 'network']];
+    }
+
+    public function testAnEventSearchSaysNothingFoundOnlyAfterTheEditionsAnswered(): void
+    {
+        $steps = $this->typed([['into' => 'competition', 'keys' => 'z', 'wait' => 400], ['keys' => 'z', 'wait' => 700], ['wait' => 1500]], ['editionAnswers' => [['delayMs' => 1000]]]);
+
+        self::assertSame([], $steps[0]['nothingFound'], 'one letter asks for no editions');
+        self::assertSame([[], true], [$steps[1]['nothingFound'], $steps[1]['competitionLoading']]);
+        self::assertSame([['competition: Nothing for “zz”'], false], [$steps[2]['nothingFound'], $steps[2]['competitionLoading']]);
+    }
+
+    /**
+     * @param array<string, mixed> $scenario
+     */
+    #[DataProvider('provideEventsNotKnown')]
+    public function testAnEventSearchThatFailedSaysNothing(array $scenario): void
+    {
+        [$step] = $this->typed([['into' => 'competition', 'keys' => 'zz', 'wait' => 1500]], $scenario);
+
+        self::assertSame([[], false], [$step['nothingFound'], $step['competitionOpen']]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function provideEventsNotKnown(): iterable
+    {
+        yield 'the editions: an error' => [['editionAnswers' => [['status' => 500]]]];
+        yield 'the editions: no connection' => [['editionAnswers' => [['network' => true]]]];
+        yield 'the list of events' => [['competitionAnswers' => [['status' => 500], ['status' => 500]], 'editionAnswers' => [['options' => []]]]];
+    }
+
+    /**
+     * On the add form "Add as a new …" says it
+     */
+    public function testBrandAndPuzzleOfTheAddFormKeepAddAsNew(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['keys' => 'zz', 'wait' => 400]], []);
+
+        self::assertSame([['+zz'], []], [$steps[1]['rows'], $steps[1]['nothingFound']]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function editForm(): array
+    {
+        $brand = static fn (string $id, string $name): array => ['value' => $id, 'text' => $name, 'name' => $name, 'eanPrefix' => ''];
+
+        return ['noNewNames' => true, 'noListUrl' => true, 'brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE, 'embeddedBrands' => [$brand(self::RAVENSBURGER, 'Ravensburger'), $brand('018d0001-0000-0000-0000-000000000002', 'Trefl')]];
+    }
+
+    /**
+     * @param list<array<string, mixed>> $steps
+     * @param array<string, mixed> $scenario
+     * @return list<array<string, mixed>>
+     */
+    private function typed(array $steps, array $scenario): array
+    {
+        $facts = $this->scenario([...$scenario, 'name' => 'keys', 'keysAfterBrand' => true, 'steps' => $steps]);
+
+        /** @var list<array<string, mixed>> $seen */
+        $seen = $facts['steps'];
+        self::assertCount(count($steps), $seen);
+
+        return $seen;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function puzzle(string $id, string $name, int $pieces): array
+    {
+        return ['value' => $id, 'text' => '<div>' . $name . '</div>', 'name' => $name, 'piecesCount' => $pieces];
     }
 
     /**

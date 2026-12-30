@@ -319,6 +319,57 @@ final class ProcessSesEventHandlerTest extends KernelTestCase
         self::assertSame(EmailSuppressionSource::HardBounce, $suppression?->source, 'The account is gone now - no longer lifted by time or a delivery');
     }
 
+    /**
+     * docs/features/email-confirmation.md: "This address is right, try again" - and it was
+     */
+    public function testAConfirmationEmailThatArrivesLiftsAnOlderHardBounceAndNothingElseDoes(): void
+    {
+        $suppressions = self::getContainer()->get(EmailSuppressionRepository::class);
+        $deliver = function (string $emailType, string $at, string $recipient = 'right@example.com'): void {
+            $this->process($this->event('Delivery', $this->auditLog($emailType, $recipient), ['delivery' => ['timestamp' => $at]], recipients: [$recipient]));
+        };
+        $bounced = $this->auditLog('verify_email', 'right@example.com');
+        $this->process($this->event('Bounce', $bounced, ['bounce' => [
+            'bounceType' => 'Permanent',
+            'bounceSubType' => 'General',
+            'timestamp' => '2026-10-12T08:00:02.000Z',
+            'bouncedRecipients' => [['emailAddress' => 'right@example.com', 'diagnosticCode' => 'smtp; 550 5.5.0 mailbox unavailable']],
+        ]], recipients: ['right@example.com']));
+
+        $deliver('password_reset', '2026-10-12T08:30:00.000Z');
+        self::assertTrue($suppressions->isSuppressed('right@example.com'), 'Any other e-mail');
+        $deliver('verify_email', '2026-10-12T08:00:01.000Z');
+        self::assertTrue($suppressions->isSuppressed('right@example.com'), 'An older one, its event came late');
+        $deliver('verify_email', '2026-10-12T08:31:00.000Z');
+        self::assertFalse($suppressions->isSuppressed('right@example.com'));
+
+        $suppressions->save(EmailSuppression::blockedByHand(Uuid::uuid7(), 'blocked@example.com', new DateTimeImmutable('2026-10-11'), 'Your address does not exist.'));
+        $this->entityManager->flush();
+        $deliver('verify_email', '2026-10-12T08:31:00.000Z', 'blocked@example.com');
+        self::assertTrue($suppressions->isSuppressed('blocked@example.com'), 'Only the team lifts its own block');
+    }
+
+    /**
+     * SES refuses an address that bounced without asking the server again - the player still reads what the server said
+     */
+    public function testSesOwnRefusalKeepsWhatTheServerHadSaid(): void
+    {
+        foreach ([['General', 'smtp; 550 5.1.1 user unknown', '08:00:02'], ['OnAccountSuppressionList', 'Amazon SES did not send the message', '09:00:02']] as [$subType, $answer, $time]) {
+            $this->process($this->event('Bounce', $this->auditLog('verify_email', 'typo@example.com'), ['bounce' => [
+                'bounceType' => 'Permanent',
+                'bounceSubType' => $subType,
+                'timestamp' => "2026-10-12T{$time}.000Z",
+                'bouncedRecipients' => [['emailAddress' => 'typo@example.com', 'diagnosticCode' => $answer]],
+            ]], recipients: ['typo@example.com']));
+        }
+
+        $suppression = self::getContainer()->get(EmailSuppressionRepository::class)->findByEmail('typo@example.com');
+        self::assertNotNull($suppression);
+        self::assertSame('smtp; 550 5.1.1 user unknown', $suppression->diagnosticCode);
+        self::assertSame('General', $suppression->bounceSubType);
+        self::assertEquals(new DateTimeImmutable('2026-10-12T09:00:02'), $suppression->suppressedAt, 'The answer to the newest try');
+    }
+
     public function testABounceOnAnAddressBlockedByHandKeepsTheBlock(): void
     {
         $suppressions = self::getContainer()->get(EmailSuppressionRepository::class);

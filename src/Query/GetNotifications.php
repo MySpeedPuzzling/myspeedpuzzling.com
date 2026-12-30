@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Results\FollowedTimesPerson;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
@@ -15,9 +16,9 @@ use SpeedPuzzling\Web\Services\ResultSocial\ResultCommentRules;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaRules;
 use SpeedPuzzling\Web\Value\BellCount;
+use SpeedPuzzling\Web\Value\NotificationList;
 use SpeedPuzzling\Web\Value\NotificationLook;
 use SpeedPuzzling\Web\Value\NotificationSection;
-use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 readonly final class GetNotifications
@@ -36,21 +37,25 @@ readonly final class GetNotifications
      */
     public const int BADGE_CAP = 100;
 
+    /** The bell's line shows so many faces, of the people behind so many of the newest times */
+    private const int FACES = 3;
+    private const int FACES_FROM = 20;
+
     /** NotificationLook::isNew() in SQL */
     private const string IS_NEW = '(notification.read_at IS NULL OR notification.read_at >= :since::timestamp)';
 
     /**
-     * Everything unread, of every kind, counted up to BADGE_CAP only - whether there is anything to mark read, and how
-     * much of it the dropdown has no room for. The bell itself: bellForPlayer(). Until 2026-12-17 this was the bell: 1,028 players hold more than 100 unread notifications and
+     * What is unread, of every kind or in one of the two lists, counted up to BADGE_CAP only. The bell itself:
+     * bellForPlayer(). Until 2026-12-17 this was the bell: 1,028 players hold more than 100 unread notifications and
      * one 18k - counting them all took up to 31 ms on every page they open, the first 100 take 0.08 ms (production,
      * 2026-10-26). custom_notification_unread (player_id WHERE read_at IS NULL) finds the rows - `SELECT 1`, not the id.
      * Since phase 3 of the home feed the count reads each unread row's `type` too (socialRowsShown(): the badge leaves
      * out what the list leaves out), so it is no longer index-only: at most BADGE_CAP heap reads - 0.5-0.7 ms and 62
      * buffers for the reader with 19k unread (production, 2026-12-10, phase-4-comments.md "Production EXPLAINs").
      */
-    public function countUnreadForPlayer(string $playerId): int
+    public function countUnreadForPlayer(string $playerId, null|NotificationList $list = null): int
     {
-        return $this->countUnread($playerId, $this->notHidden());
+        return $this->countUnread($playerId, $this->notHidden(), $list);
     }
 
     /**
@@ -78,7 +83,8 @@ readonly final class GetNotifications
     {
         $socialShown = $this->socialRowsShown();
         $cap = self::BADGE_CAP;
-        $finish = NotificationType::SubscribedPlayerAddedTime->value;
+        $aboutYou = NotificationList::AboutYou->sql('type');
+        $followedTimes = NotificationList::FollowedTimes->sql('type');
 
         $query = <<<SQL
 SELECT
@@ -87,7 +93,7 @@ SELECT
         FROM notification
         WHERE player_id = :playerId
             AND read_at IS NULL
-            AND type <> '{$finish}'
+            AND {$aboutYou}
             {$notHidden}
             {$socialShown}
         LIMIT {$cap}
@@ -97,7 +103,7 @@ SELECT
         FROM notification
         WHERE player_id = :playerId
             AND read_at IS NULL
-            AND type = '{$finish}'
+            AND {$followedTimes}
             {$notHidden}
     ) AS finishes
 SQL;
@@ -115,17 +121,18 @@ SQL;
     }
 
     /**
-     * What is new in a look that goes on ("Show new", "Show all" - docs/features/notifications.md "New and seen"): unread
+     * What is new in one of the lists in a look that goes on ("Show new", "Show all", Back - docs/features/notifications.md "New and seen"): unread
      * or read since it began, up to BADGE_CAP. Reads the reader's whole history (12 ms for the heaviest) - the first
      * load of a look counts its unread rows instead (countUnreadForPlayer()).
      */
-    public function countNewSince(string $playerId, DateTimeImmutable $since): int
+    public function countNewSince(string $playerId, DateTimeImmutable $since, NotificationList $list): int
     {
-        return $this->countUnread($playerId, $this->notHidden(), $since);
+        return $this->countUnread($playerId, $this->notHidden(), $list, $since);
     }
 
-    private function countUnread(string $playerId, string $notHidden, null|DateTimeImmutable $since = null): int
+    private function countUnread(string $playerId, string $notHidden, null|NotificationList $list, null|DateTimeImmutable $since = null): int
     {
+        $onlyList = $list === null ? '' : 'AND ' . $list->sql('type');
         $isNew = $since === null ? 'read_at IS NULL' : '(read_at IS NULL OR read_at >= :since::timestamp)';
         $socialShown = $this->socialRowsShown();
         $cap = self::BADGE_CAP;
@@ -136,6 +143,7 @@ SELECT COUNT(*) FROM (
     FROM notification
     WHERE player_id = :playerId
         AND {$isNew}
+        {$onlyList}
         {$notHidden}
         {$socialShown}
     LIMIT {$cap}
@@ -188,13 +196,12 @@ SQL;
      * finishes, then the rest (docs/features/notifications.md "The headings"). NotificationListBuilder puts them
      * under their headings.
      *
-     * @param bool $onlyAboutYou without the finishes of the puzzlers they follow (the page's "About you")
+     * @param null|NotificationList $list one of the two lists alone, null = everything
      * @return array<PlayerNotification>
      */
-    public function forPlayer(string $playerId, int $limit, int $offset = 0, null|NotificationLook $look = null, bool $onlyAboutYou = false): array
+    public function forPlayer(string $playerId, int $limit, int $offset = 0, null|NotificationLook $look = null, null|NotificationList $list = null): array
     {
-        $only = $onlyAboutYou ? "notification.type <> '" . NotificationType::SubscribedPlayerAddedTime->value . "'" : null;
-        $notifications = $this->page($playerId, $limit, $offset, null, $look, $only);
+        $notifications = $this->page($playerId, $limit, $offset, null, $look, $list);
 
         if ($look !== null) {
             // The union gives the picked rows back by time alone: in the order they were picked again (a stable sort),
@@ -208,15 +215,62 @@ SQL;
     }
 
     /**
-     * The finishes new to the look, newest first - for a list whose rows were all taken by news about the reader
-     *
-     * @return array<PlayerNotification>
+     * Whether the reader has any time of a followed puzzler, old ones too: something for the bell's line to lead to
      */
-    public function newFinishesForPlayer(string $playerId, NotificationLook $look, int $limit): array
+    public function hasFollowedTimes(string $playerId): bool
     {
-        $finish = NotificationType::SubscribedPlayerAddedTime->value;
+        $followedTimes = NotificationList::FollowedTimes->sql('type');
+        $notHidden = $this->notHidden();
 
-        return $this->page($playerId, $limit, 0, null, $look, "notification.type = '{$finish}' AND " . self::IS_NEW);
+        return $this->database
+            ->executeQuery("SELECT EXISTS (SELECT 1 FROM notification WHERE player_id = :playerId AND {$followedTimes} {$notHidden})", ['playerId' => $playerId])
+            ->fetchOne() === true;
+    }
+
+    /**
+     * The faces on the bell's line (docs/features/notifications.md "The line"): who saved the newest times that are new to
+     * the look, each once. Whoever the list calls "Hidden Puzzler" has no face here, and nobody hidden from the reader has.
+     *
+     * @return list<FollowedTimesPerson>
+     */
+    public function peopleOfNewFollowedTimes(string $playerId, NotificationLook $look): array
+    {
+        $followedTimes = NotificationList::FollowedTimes->sql('notification.type');
+        $isNew = self::IS_NEW;
+        $notHidden = $this->notHidden();
+        $playerNotHidden = $this->hiddenPlayers->sqlExclude('player.id');
+        $playerIsPublic = $this->privateProfileAccess->sqlIsPublic('player');
+        $newest = self::FACES_FROM;
+        $faces = self::FACES;
+
+        $query = <<<SQL
+WITH newest AS MATERIALIZED (
+    SELECT notification.target_solving_time_id, notification.notified_at
+    FROM notification
+    WHERE notification.player_id = :playerId
+        AND {$followedTimes}
+        AND {$isNew}
+        {$notHidden}
+    ORDER BY notification.notified_at DESC, notification.id DESC
+    LIMIT {$newest}
+)
+SELECT player.id, player.name, player.code, player.avatar
+FROM newest
+    INNER JOIN puzzle_solving_time ON puzzle_solving_time.id = newest.target_solving_time_id
+    INNER JOIN player ON player.id = puzzle_solving_time.player_id
+WHERE {$playerIsPublic}
+    {$playerNotHidden}
+GROUP BY player.id
+ORDER BY MAX(newest.notified_at) DESC, player.id
+LIMIT {$faces}
+SQL;
+
+        /** @var list<array{id: string, name: null|string, code: string, avatar: null|string}> $rows */
+        $rows = $this->database
+            ->executeQuery($query, ['playerId' => $playerId, 'since' => self::utc($look->since)])
+            ->fetchAllAssociative();
+
+        return array_map(FollowedTimesPerson::fromDatabaseRow(...), $rows);
     }
 
     /**
@@ -232,7 +286,7 @@ SQL;
     /**
      * @return array<PlayerNotification>
      */
-    private function page(string $playerId, int $limit, int $offset, null|string $notificationId, null|NotificationLook $look = null, null|string $only = null): array
+    private function page(string $playerId, int $limit, int $offset, null|string $notificationId, null|NotificationLook $look = null, null|NotificationList $list = null): array
     {
         // Lending and rating notifications are left alone: bilateral history stays readable
         // A private solver stays masked for a reader who is not on their allow list. The editor of a
@@ -263,7 +317,7 @@ SQL;
         // brand only, naming it must not tell more than its own page does
         $puzzleIsSecret = '(' . PuzzleSecrecy::sqlSecret('puzzle') . ' OR (puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp))';
         $onlyOne = $notificationId !== null ? 'AND notification.id = :notificationId' : '';
-        $onlyThese = $only === null ? '' : "AND {$only}";
+        $onlyThese = $list === null ? '' : 'AND ' . $list->sql('notification.type');
         $firstOfTheLook = $look === null ? '' : self::firstOfTheLook();
 
         // The page is picked from the reader's notifications alone, then only its rows are joined: a branch never reads
@@ -389,6 +443,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -448,7 +503,8 @@ SELECT * FROM (
         newest_comment.id AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     LEFT JOIN puzzle_solving_time ON notification.target_solving_time_id = puzzle_solving_time.id
     INNER JOIN puzzle ON puzzle.id = puzzle_solving_time.puzzle_id
@@ -592,6 +648,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -632,7 +689,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN lent_puzzle_transfer lpt ON notification.target_transfer_id = lpt.id
     LEFT JOIN lent_puzzle lp ON lpt.lent_puzzle_id = lp.id
@@ -744,6 +802,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -784,7 +843,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN puzzle_change_request pcr ON notification.target_change_request_id = pcr.id
     INNER JOIN puzzle ON pcr.puzzle_id = puzzle.id
@@ -886,6 +946,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -926,7 +987,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN puzzle_merge_request pmr ON notification.target_merge_request_id = pmr.id
     INNER JOIN puzzle source_puzzle ON pmr.source_puzzle_id = source_puzzle.id
@@ -1035,6 +1097,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1075,7 +1138,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN sold_swapped_item ssi ON notification.target_sold_swapped_item_id = ssi.id
     INNER JOIN puzzle ON ssi.puzzle_id = puzzle.id
@@ -1181,6 +1245,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1221,7 +1286,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN conversation conv ON notification.target_conversation_id = conv.id
     INNER JOIN player initiator ON conv.initiator_id = initiator.id
@@ -1325,6 +1391,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1365,10 +1432,162 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     -- … and the one about the reader's unlisted puzzles: it has no target either, and nothing of them is read here
     WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound')
+
+    UNION ALL
+
+    -- Suggested changes of a box (docs/features/multi-box/README.md "part 8"): the box as it is called now, its old name
+    -- without an address once it is undone
+    SELECT
+        notification.id AS notification_id,
+        notification.notified_at,
+        notification.read_at,
+        notification.type AS notification_type,
+        -- Puzzle solving fields (NULL)
+        NULL::uuid AS target_player_id,
+        NULL::varchar AS target_player_name,
+        NULL::varchar AS target_player_code,
+        NULL::varchar AS target_player_country,
+        NULL::varchar AS target_player_avatar,
+        NULL::boolean AS target_player_is_private,
+        NULL::uuid AS puzzle_id,
+        NULL::varchar AS puzzle_name,
+        NULL::boolean AS puzzle_is_secret,
+        NULL::varchar AS manufacturer_name,
+        NULL::int AS pieces_count,
+        NULL::int AS time,
+        NULL::int AS pieces_placed,
+        NULL::int AS finished_later_seconds,
+        NULL::boolean AS first_attempt,
+        NULL::boolean AS unboxed,
+        NULL::varchar AS puzzle_image,
+        NULL::numeric AS puzzle_image_ratio,
+        NULL::varchar AS team_id,
+        NULL::varchar AS team_name,
+        NULL::uuid AS guest_link_request_id,
+        NULL::varchar AS guest_link_guest_name,
+        NULL::json AS players,
+        -- Lending fields (NULL)
+        NULL::uuid AS transfer_id,
+        NULL::varchar AS transfer_type,
+        NULL::uuid AS from_player_id,
+        NULL::varchar AS from_player_name,
+        NULL::varchar AS from_player_avatar,
+        NULL::uuid AS to_player_id,
+        NULL::varchar AS to_player_name,
+        NULL::varchar AS to_player_avatar,
+        NULL::uuid AS owner_player_id,
+        NULL::varchar AS owner_player_name,
+        NULL::uuid AS lending_puzzle_id,
+        NULL::varchar AS lending_puzzle_name,
+        NULL::varchar AS lending_puzzle_image,
+        NULL::numeric AS lending_puzzle_image_ratio,
+        NULL::varchar AS lending_manufacturer_name,
+        NULL::int AS lending_pieces_count,
+        -- Puzzle report fields (NULL)
+        NULL::uuid AS change_request_id,
+        NULL::uuid AS change_request_puzzle_id,
+        NULL::varchar AS change_request_puzzle_name,
+        NULL::varchar AS change_request_puzzle_image,
+        NULL::varchar AS change_request_rejection_reason,
+        NULL::uuid AS merge_request_id,
+        NULL::uuid AS merge_request_puzzle_id,
+        NULL::varchar AS merge_request_puzzle_name,
+        NULL::varchar AS merge_request_puzzle_image,
+        NULL::varchar AS merge_request_rejection_reason,
+        -- Rating notification fields (NULL)
+        NULL::uuid AS sold_swapped_item_id,
+        NULL::varchar AS rating_puzzle_name,
+        NULL::varchar AS rating_puzzle_image,
+        NULL::varchar AS rating_other_player_name,
+        NULL::uuid AS rating_other_player_id,
+        -- Conversation request fields (NULL)
+        NULL::uuid AS conversation_id,
+        NULL::uuid AS conversation_initiator_id,
+        NULL::varchar AS conversation_initiator_name,
+        NULL::varchar AS conversation_initiator_avatar,
+        NULL::boolean AS conversation_is_marketplace,
+        NULL::varchar AS conversation_puzzle_name,
+        NULL::varchar AS conversation_puzzle_image,
+        -- Official results fields (NULL)
+        NULL::uuid AS round_id,
+        NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
+        NULL::varchar AS round_slug,
+        NULL::varchar AS round_competition_name,
+        NULL::varchar AS round_competition_slug,
+        NULL::varchar AS round_series_slug,
+        -- Partner finder request fields (NULL)
+        NULL::uuid AS partner_request_id,
+        NULL::varchar AS partner_request_kind,
+        NULL::varchar AS partner_request_note,
+        NULL::boolean AS partner_request_replied,
+        NULL::varchar AS partner_competition_name,
+        NULL::varchar AS partner_competition_slug,
+        NULL::varchar AS partner_series_slug,
+        NULL::boolean AS partner_reader_listed,
+        -- Borrow request fields (NULL)
+        NULL::uuid AS borrow_request_id,
+        NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
+        NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
+        -- Listing request fields (NULL)
+        NULL::uuid AS listing_request_id,
+        NULL::int AS listing_items_total,
+        NULL::int AS listing_items_yes,
+        -- Spreadsheet import fields (NULL)
+        NULL::uuid AS import_id,
+        NULL::varchar AS import_file_name,
+        NULL::int AS import_rows_added,
+        NULL::int AS import_rows_already_yours,
+        NULL::int AS import_rows_not_added,
+        NULL::int AS import_results_taken_back,
+        NULL::varchar AS import_taken_back_reason,
+        -- Participant link fields (NULL)
+        NULL::uuid AS participant_link_competition_id,
+        NULL::varchar AS participant_link_competition_name,
+        NULL::varchar AS participant_link_competition_slug,
+        NULL::varchar AS participant_link_series_slug,
+        NULL::uuid AS participant_link_participant_id,
+        NULL::varchar AS participant_link_participant_name,
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::varchar AS reaction_named_player_country,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::varchar AS comment_named_player_country,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help,
+        json_build_object(
+            'boxId', puzzle_box.id,
+            'name', COALESCE(puzzle_box.name, box_change.box_name),
+            'reason', box_change.rejection_reason,
+            'boxGone', box_change.outdated_reason = 'box_gone',
+            'wentIn', box_change.went_in
+        ) AS box_change
+    FROM page notification
+    INNER JOIN puzzle_box_change_request box_change ON notification.target_box_change_request_id = box_change.id
+    LEFT JOIN puzzle_box ON puzzle_box.id = box_change.puzzle_box_id
+    WHERE notification.target_box_change_request_id IS NOT NULL
 
     UNION ALL
 
@@ -1467,6 +1686,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1507,7 +1727,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN hidden_result ON hidden_result.id = notification.target_hidden_result_id
     INNER JOIN puzzle ON puzzle.id = hidden_result.puzzle_id
@@ -1610,6 +1831,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1650,7 +1872,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN competition_round ON competition_round.id = notification.target_competition_round_id
     INNER JOIN competition ON competition.id = competition_round.competition_id
@@ -1753,6 +1976,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1793,7 +2017,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN puzzling_team ON puzzling_team.id = notification.target_puzzling_team_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -1896,6 +2121,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -1936,7 +2162,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN guest_link_request ON guest_link_request.id = notification.target_guest_link_request_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -2041,6 +2268,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -2081,7 +2309,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN partner_request ON partner_request.id = notification.target_partner_request_id
     INNER JOIN partner_listing ON partner_listing.id = partner_request.listing_id
@@ -2195,6 +2424,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -2235,7 +2465,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN partner_listing ON partner_listing.id = notification.target_partner_listing_id
     INNER JOIN competition ON competition.id = partner_listing.competition_id
@@ -2342,6 +2573,9 @@ SELECT * FROM (
         (SELECT COUNT(item.id) FROM borrow_request_item item WHERE item.request_id = borrow_request.id)::int AS borrow_items_total,
         club.name AS borrow_organization_name,
         (SELECT COUNT(item.id) FROM borrow_request_item item WHERE item.request_id = borrow_request.id AND item.status IN ('yes', 'lent'))::int AS borrow_items_yes,
+        -- An organization's ask that waits for nobody any more: somebody else on the team answered (O25)
+        (borrow_request.organization_id IS NOT NULL AND notification.type = 'BorrowRequested'
+            AND NOT EXISTS (SELECT 1 FROM borrow_request_item item WHERE item.request_id = borrow_request.id AND item.status = 'waiting')) AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -2382,7 +2616,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN borrow_request ON borrow_request.id = notification.target_borrow_request_id
     LEFT JOIN organization club ON club.id = borrow_request.organization_id
@@ -2488,6 +2723,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields: listing_items_yes = the agreed listings (yes, sold), for ListingRequestUnavailable the
         -- listings that became unavailable
         listing_request.id AS listing_request_id,
@@ -2533,7 +2769,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN listing_request ON listing_request.id = notification.target_listing_request_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -2638,6 +2875,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -2684,7 +2922,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     LEFT JOIN data_import_batch import_batch ON import_batch.id = notification.target_data_import_batch_id
     LEFT JOIN data_import_undo import_undo ON import_undo.id = notification.target_data_import_undo_id
@@ -2796,6 +3035,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -2842,7 +3082,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     LEFT JOIN participant_link_request ON participant_link_request.id = notification.target_participant_link_request_id
     INNER JOIN competition_participant ON competition_participant.id = COALESCE(participant_link_request.participant_id, notification.target_competition_participant_id)
@@ -2948,6 +3189,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -2989,7 +3231,8 @@ SELECT * FROM (
         NULL::uuid AS comment_newest_id,
         NULL::uuid AS qa_entry_id,
         NULL::uuid AS qa_question_id,
-        NULL::boolean AS qa_needs_help
+        NULL::boolean AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN competition ON competition.id = notification.target_competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
@@ -3090,6 +3333,7 @@ SELECT * FROM (
         NULL::int AS borrow_items_total,
         NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
+        NULL::boolean AS borrow_is_settled,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
         NULL::int AS listing_items_total,
@@ -3141,7 +3385,8 @@ SELECT * FROM (
             SELECT 1 FROM puzzle_qa_entry qa_marked
                 INNER JOIN puzzle_qa_helpful qa_h ON qa_h.entry_id = qa_marked.id AND qa_h.player_id = qa_question.player_id
             WHERE qa_marked.question_id = qa_question.id AND qa_marked.deleted_at IS NULL
-        ) AND (SELECT COUNT(qa_ans.id) FROM puzzle_qa_entry qa_ans WHERE qa_ans.question_id = qa_question.id AND {$qaAnswerShownToReader}) < {$qaRetiredAt}) AS qa_needs_help
+        ) AND (SELECT COUNT(qa_ans.id) FROM puzzle_qa_entry qa_ans WHERE qa_ans.question_id = qa_question.id AND {$qaAnswerShownToReader}) < {$qaRetiredAt}) AS qa_needs_help,
+        NULL::json AS box_change
     FROM page notification
     INNER JOIN puzzle_qa_entry qa_target ON qa_target.id = notification.target_puzzle_qa_entry_id
     INNER JOIN puzzle_qa_entry qa_question ON qa_question.id = COALESCE(qa_target.question_id, qa_target.id)
@@ -3201,12 +3446,13 @@ SQL;
     private static function firstOfTheLook(): string
     {
         $isNew = self::IS_NEW;
-        $finish = NotificationType::SubscribedPlayerAddedTime->value;
+        $aboutYou = NotificationList::AboutYou->sql('notification.type');
+        $followedTimes = NotificationList::FollowedTimes->sql('notification.type');
 
         return <<<SQL
 CASE
-        WHEN notification.type <> '{$finish}' AND ({$isNew} OR notification.notified_at >= :today::timestamp) THEN 0
-        WHEN notification.type = '{$finish}' AND {$isNew} THEN 1
+        WHEN {$aboutYou} AND ({$isNew} OR notification.notified_at >= :today::timestamp) THEN 0
+        WHEN {$followedTimes} AND {$isNew} THEN 1
         ELSE 2
     END,
 SQL . ' ';

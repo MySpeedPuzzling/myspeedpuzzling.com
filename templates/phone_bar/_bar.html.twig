@@ -1,0 +1,55 @@
+{#
+    The website's bar on a phone (docs/design-system/phone-bar.md): the apps' five places, always there, up to 575.98 px.
+    PhoneBar says on which pages, PhoneBarPlace which one is lit. Styles: _phone-bar.scss, the first of them in
+    _critical.html.twig; it leaves while somebody types (assets/phone_bar.js).
+
+    The script stands right behind it, before anything is drawn: nothing moves while the page loads. The bar keeps out of the
+    browser's own text size and grows its words itself, as far as all five still fit beside each other.
+#}
+{%- import 'phone_bar/_marks.html.twig' as marks -%}
+{%- set lit = phone_bar_place() -%}
+{%- set me = logged_user.profile -%}
+<nav class="phone-bar" aria-label="{{ 'top_bar.label'|trans }}" data-testid="phone-bar">
+    {%- for place, target in {
+        home: {href: path('hub'), word: 'home'},
+        puzzles: {href: path('puzzles'), word: 'puzzles'},
+        add: {href: path('puzzle_add'), word: 'add', nofollow: true},
+        community: {href: path('players'), word: 'community'},
+        me: {href: path('me'), word: 'profile', nofollow: true},
+    } -%}
+        <a class="phone-bar-place" href="{{ target.href }}"{{ target.nofollow|default(false) ? ' rel="nofollow"' }}{% if place == lit %} aria-current="{{ app.request.pathInfo == target.href ? 'page' : 'true' }}"{% endif %}>
+            <span class="phone-bar-mark">
+                {%- if place == 'me' and me is not null -%}
+                    <twig:XpRing :player="me" variant="nav">
+                        {{- include('_player_avatar.html.twig', {player_id: me.playerId, name: player_display_name(me.playerName, me.code), avatar: me.avatar, country_code: null}, with_context = false) -}}
+                    </twig:XpRing>
+                {%- else -%}
+                    {{ marks.mark(place, place == lit) }}
+                {%- endif -%}
+            </span>
+            <span class="phone-bar-word">{{ ('native_app.titles.' ~ target.word)|trans }}</span>
+        </a>
+    {%- endfor -%}
+</nav>
+<span class="phone-bar-letters" aria-hidden="true">0</span>
+<script>
+    window.fitPhoneBar = function () {
+        var bar = document.querySelector('.phone-bar');
+        var letter = document.querySelector('.phone-bar-letters');
+        if (!bar || !letter || bar.offsetWidth === 0) { return; }
+        var fits = function () {
+            return bar.scrollWidth <= bar.clientWidth && Array.prototype.every.call(bar.children, function (place) {
+                return place.querySelector('.phone-bar-word').offsetWidth + 6 <= place.clientWidth;
+            });
+        };
+        // 100 px at normal letters. At 1.4 the words are as high as the bar has room
+        var size = Math.min(1.4, letter.getBoundingClientRect().height / 100);
+        for (; size > 1; size -= .05) {
+            bar.style.setProperty('--phone-bar-letters', size.toFixed(2));
+            if (fits()) { return; }
+        }
+        bar.style.removeProperty('--phone-bar-letters');
+    };
+    window.fitPhoneBar();
+</script>
+{{ include('phone_bar/_menu.html.twig') }}

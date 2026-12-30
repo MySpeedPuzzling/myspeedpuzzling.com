@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\PuzzleSolver;
 use SpeedPuzzling\Web\Results\PuzzleSolversGroup;
 use SpeedPuzzling\Web\Services\LeaderboardHistogramBuilder;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
+use SpeedPuzzling\Web\Value\ChartColour;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
 use SpeedPuzzling\Web\Value\Puzzler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -22,7 +23,7 @@ use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
  */
 final class PuzzleTimesChartTest extends KernelTestCase
 {
-    private const string VIEWER_COLOR = 'rgba(254, 64, 66, 1)';
+    private const string VIEWER_COLOR = 'var(--chart-you)';
     private const string VIEWER_OUTLINE_COLOR = 'rgba(254, 110, 112, 1)';
 
     public function testRankingIsABarPerRowWhateverTheSize(): void
@@ -70,7 +71,7 @@ final class PuzzleTimesChartTest extends KernelTestCase
         $options = $chart->getChart()->getOptions();
 
         self::assertSame([
-            ['kind' => 'horizontal', 'value' => 3630, 'label' => 'Median', 'color' => '#4b566b', 'dashed' => true],
+            ['kind' => 'horizontal', 'value' => 3630, 'label' => 'Median', 'color' => ChartColour::Ink->value, 'dashed' => true],
             ['kind' => 'bar', 'index' => 6, 'label' => 'You', 'color' => self::VIEWER_COLOR],
         ], self::markers($options));
 

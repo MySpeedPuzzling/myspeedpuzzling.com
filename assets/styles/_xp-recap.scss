@@ -10,6 +10,7 @@
 .recap-card {
   @include white-card;
   overflow: visible clip;                // the first separator is hidden above the top edge; pieces may fly sideways
+  display: flow-root;                    // else the card moves up together with that separator, and it shows across the corners
 
   // nothing moved (XP opted out, not a participant, no place): no empty frame - a card with content of its own (the
   // unfinished result's panel) is never empty
@@ -46,7 +47,7 @@
 
   &:is(a, button):hover,
   &:is(a, button):focus-visible {
-    background: $gray-200;
+    background: $fill;
     color: $body-color;
   }
 }
@@ -111,7 +112,7 @@
 
 .recap-row-chevron {
   flex: none;
-  color: $gray-500;
+  color: $pale;
   font-size: .875rem;
 }
 
@@ -132,7 +133,7 @@
   position: relative;
   padding: .125em .625em;
   border-radius: 999px;
-  background: $xp-indigo;
+  background: $xp-ground;
   color: $white;
   font-size: .75rem;
   font-weight: $font-weight-bold;
@@ -254,7 +255,7 @@
   max-width: 26rem;
   padding: 1.5rem 1.25rem 1.25rem;
   border-radius: 1.25rem;
-  background: radial-gradient(circle at 50% 0%, $xp-indigo, $xp-navy);
+  background: radial-gradient(circle at 50% 0%, $xp-ground, $xp-navy);
   box-shadow: $shadow-sheet;
   color: $white;
   text-align: center;
@@ -335,7 +336,7 @@
 
 .recap-achievement-kicker {
   margin: 0;
-  color: #8a5a00;
+  color: $karma-gold-word;
   font-size: .8125rem;
   font-weight: $font-weight-bold;
 }
@@ -350,7 +351,7 @@
 
 .recap-achievement-hint {
   margin: .25rem 0 0;
-  color: $gray-700;
+  color: $text;
   font-size: $font-size-sm;
 }
 
@@ -361,7 +362,7 @@
 .recap-achievements .recap-achievement-result {
   min-height: 0;
   margin: .125rem 0 0;
-  color: $gray-700;
+  color: $text;
 }
 
 .recap-achievement-link {

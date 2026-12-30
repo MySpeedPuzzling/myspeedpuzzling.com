@@ -99,6 +99,7 @@ final class WishlistCollectionTest extends WebTestCase
 
         self::assertCount(1, $crawler->filter('[data-testid="wishlist-offers"]'));
         self::assertSame('1', $crawler->filter('.page-head-buttons > [data-testid="ask-to-borrow"]:first-child .page-head-count')->text());
+        self::assertStringStartsWith('People you follow could lend you 1 puzzle from this list.', $crawler->filter('[data-testid="ask-to-borrow-line"]')->text());
         // Free: the only thing to do with the ticked ones is to ask
         self::assertCount(1, $crawler->filter('[data-collection-selection-target="checkbox"]'));
         self::assertSame(['/en/borrow-requests/ask'], $crawler->filter('.collection-selection-bar button[formaction]')->extract(['formaction']));
@@ -122,12 +123,28 @@ final class WishlistCollectionTest extends WebTestCase
             'assignments' => [$this->friend => [$this->lighthouse, $notTheirs]],
         ], server: self::FRAME);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('action="refresh"', (string) $this->browser->getResponse()->getContent());
+        self::assertStringContainsString('action="refresh" scroll="preserve"', (string) $this->browser->getResponse()->getContent());
         self::assertSame([$this->lighthouse], $this->database()->fetchFirstColumn(
             'SELECT item.puzzle_id FROM borrow_request_item item JOIN borrow_request request ON request.id = item.request_id WHERE request.asker_id = :wisher',
             ['wisher' => $this->wisher],
         ));
         self::assertStringContainsString('Asked Anna · waiting', $this->browser->request('GET', '/en/collection/' . $this->wishes)->filter('#library-collection-' . $this->lighthouse)->text());
+    }
+
+    public function testAPillSaysHowManyPuzzlesItWouldLeave(): void
+    {
+        // Pills are there from four puzzles on
+        foreach (['One', 'Two', 'Three'] as $name) {
+            $this->seedOwned($this->wisher, $this->seedPuzzle(1000, 'Nobody Offers ' . $name), $this->wishes);
+        }
+
+        TestingLogin::asPlayer($this->browser, $this->wisher);
+        $crawler = $this->browser->request('GET', '/en/collection/' . $this->wishes);
+        self::assertResponseIsSuccessful();
+
+        foreach (['offers', 'ships', 'favorites'] as $key) {
+            self::assertSame('1', $crawler->filter('.filter-bar > [data-filter-pill="' . $key . '"] .filter-pill-n')->first()->text(), $key);
+        }
     }
 
     public function testAChosenPersonSeesTheOpenWishesAndNothingElse(): void
@@ -236,9 +253,9 @@ final class WishlistCollectionTest extends WebTestCase
 
         self::assertSame($few, $this->statements());
 
-        // Offers, who could lend, the open asks: three - and none of them on any other list
+        // Offers, who could lend, the open asks, organizations they follow: four - and none of them on any other list
         $this->database()->update('collection', ['type' => 'ordered'], ['id' => $this->wishes]);
-        self::assertSame($few - 3, $this->statements());
+        self::assertSame($few - 4, $this->statements());
     }
 
     private function statements(): int

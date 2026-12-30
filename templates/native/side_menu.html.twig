@@ -1,0 +1,47 @@
+{#
+    The apps' menu that lies under the page (NativeSideMenuController, docs/features/mobile-apps/side-menu.md; Jan's pick
+    2026-12-27 "The page slides aside"): everything that is the site's; what is the player's own is on the Me tab. Every line is a
+    normal address, the app opens it on the tab in front. Styles: _side-menu.scss.
+
+    A layout of its own on purpose. The page stays loaded in a web view behind the others and loads again after signing in
+    or out, so with the site's layout it would swallow a message meant for the page in front ("Signed in"), use up an
+    announcement that is shown once, and hold one more live connection. Nothing of that belongs in here.
+
+    The app gives it the width that shows (80 % of the screen, at most 340 px). The room at the notch and at the bottom is
+    env(safe-area-inset-*): on Android the app leaves it and env() is 0.
+#}
+{%- set profile = logged_user.profile -%}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}" class="native-app{{ is_android() ? ' platform-android' }}">
+    <head>
+        <meta charset="UTF-8">
+        <title>{{ 'native_chrome.more.title'|trans }}</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+        <meta name="format-detection" content="telephone=no">
+        <meta name="turbo-cache-control" content="no-cache">
+        <meta name="turbo-prefetch" content="false">
+        <meta name="msp-native-auth" content="{{ profile is not null ? 'in' : 'out' }}" data-msp-viewer="{{ profile is not null ? profile.playerId ~ (profile.activeMembership ? ':member' : '') : '' }}">
+        <meta name="msp-language" content="{{ native_language() }}">
+        <meta name="robots" content="noindex, nofollow">
+        {{ include('_dark_look.html.twig', {part: 'bars'}) }}
+        {{ include('_asset_self_heal.html.twig') }}
+        <link rel="preload" href="{{ asset('fonts/rubik/rubik-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+        <style>{{ include('online_program/_font_faces.html.twig') }}</style>
+        {{ encore_entry_link_tags('app') }}{{ include('_dark_look.html.twig', {part: 'sheet'}) }}
+        {{ encore_entry_script_tags('app', attributes = {'data-turbo-eval': 'false'}) }}
+    </head>
+    <body class="lang-{{ app.request.locale }} side-menu-page{{ is_lifted ? ' is-lifted' }}">
+        {# As in base.html.twig: how large the phone's letters are #}
+        {{ include('_letter_size.html.twig', with_context = false) }}
+        <main id="main-content" class="side-menu" data-controller="native-menu" data-testid="native-side-menu">
+            {# The app gives it the focus when the menu opens #}
+            <h1 class="page-title" tabindex="-1">{{ 'native_chrome.more.title'|trans }}</h1>
+
+{{ include('native/_side_menu_lines.html.twig', {web: false}) }}            {# For the support #}
+            <p class="side-menu-version" data-testid="side-menu-version">MySpeedPuzzling{% if app_version %} · {{ 'native_chrome.more.app_version'|trans({'%version%': app_version}) }}{% endif %}</p>
+        </main>
+        {{ include('native/_appearance.html.twig') }}
+        {# The tab labels and the app's own texts follow the language chosen here #}
+        {% if native_bridge_component('app-language') %}<div hidden data-controller="native-app-language" data-native-app-language-language-value="{{ native_language() }}"></div>{% endif %}
+    </body>
+</html>

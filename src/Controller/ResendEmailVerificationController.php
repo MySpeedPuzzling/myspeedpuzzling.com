@@ -53,7 +53,7 @@ final class ResendEmailVerificationController extends AbstractController
         if ($rateLimit->isAccepted() === false) {
             $this->addFlash('warning', $this->translator->trans('auth.verify_email.resend_too_many'));
 
-            return $this->back($request);
+            return $this->toTheCode($request);
         }
 
         try {
@@ -70,25 +70,22 @@ final class ResendEmailVerificationController extends AbstractController
 
             $this->addFlash('danger', $this->translator->trans('auth.verify_email.resend_failed'));
 
-            return $this->back($request);
+            return $this->toTheCode($request);
         }
 
-        $this->addFlash('stays', $this->translator->trans('auth.verify_email.resend_sent'));
+        $this->addFlash('success', $this->translator->trans('auth.verify_email.resend_sent'));
 
-        return $this->back($request);
+        return $this->toTheCode($request);
     }
 
     /**
-     * The banner on every page sends the page it was on, edit-profile sends nothing
+     * Where the code is typed, whichever page asked for it; the banner on every page and the settings send the page to come
+     * back to
      */
-    private function back(Request $request): RedirectResponse
+    private function toTheCode(Request $request): RedirectResponse
     {
         $returnUrl = ReturnUrl::tryFrom($request->request->getString('return'));
 
-        if ($returnUrl !== null) {
-            return $this->redirect((string) $returnUrl);
-        }
-
-        return $this->redirectToRoute('settings_security');
+        return $this->redirectToRoute(ConfirmEmailController::ROUTE, $returnUrl === null ? [] : ['return' => $returnUrl->path], Response::HTTP_SEE_OTHER);
     }
 }

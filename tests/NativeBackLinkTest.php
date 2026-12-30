@@ -48,6 +48,7 @@ final class NativeBackLinkTest extends KernelTestCase
 
         // Print sheets: the apps open them in the system browser (NativePathConfiguration::EXTERNAL_ROUTES)
         'collections/labels.html.twig' => 'print sheet',
+        'collections/print.html.twig' => 'print sheet, web only',
         'online_rounds/links_qr_sheet.html.twig' => 'print sheet',
     ];
 

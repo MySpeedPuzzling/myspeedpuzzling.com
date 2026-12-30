@@ -1,0 +1,39 @@
+# What stands still while a big collection's list grows: measured by a real browser (tests/far-rows-browser.mjs,
+# docs/design-system/long-lists.md), jsdom has neither a layout nor scroll anchoring. Only for pull requests that touch it. Never part of
+# the deploy (test.yml). The runner has Chrome and Node; the scripts are taken as they are, so nothing is installed or built.
+name: Big list in a browser
+
+on:
+    pull_request:
+        paths:
+            - 'assets/far_rows.js'
+            - 'assets/rows_window.js'
+            - 'assets/rows_in_steps.js'
+            - 'assets/scroll_anchoring.js'
+            - 'assets/stay_in_place.js'
+            - 'assets/held_row.js'
+            - 'assets/kept_rows.js'
+            - 'assets/back_in_place.js'
+            - 'assets/taken_off.js'
+            - 'assets/after_window.js'
+            - 'assets/list_rows.js'
+            - 'assets/list_rows_data.js'
+            - 'assets/new_rows.js'
+            - 'tests/far-rows-browser.mjs'
+            - '.github/workflows/far-rows-browser.yml'
+
+permissions:
+    contents: read
+
+concurrency:
+    group: far-rows-browser-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    measure:
+        name: big list measured
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            -   uses: actions/checkout@v7
+            -   run: node tests/far-rows-browser.mjs

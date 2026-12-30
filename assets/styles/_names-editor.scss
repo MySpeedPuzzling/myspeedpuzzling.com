@@ -41,7 +41,7 @@
     white-space: normal;
     text-wrap: balance;
     text-align: start;
-    color: $gray-700;
+    color: $text;
     text-decoration: underline;
     text-decoration-style: dotted;
     text-underline-offset: .2em;
@@ -54,7 +54,7 @@
 
     &:hover,
     &:focus-visible {
-      color: $gray-900;
+      color: $ink;
       text-decoration-style: solid;
     }
   }
@@ -84,7 +84,7 @@
   // Name, language, "Make main title", remove - on a phone the name and × on one line, language and the button under
   &__row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(8rem, 13rem) auto auto;
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 15rem) auto auto;
     grid-template-areas: "name lang mk rm";
     gap: .4rem;
     align-items: center;
@@ -146,7 +146,7 @@
 
       & + & {
         padding-top: .75rem;
-        border-top: 1px dashed $gray-300;
+        border-top: 1px dashed $line;
       }
     }
   }
@@ -197,7 +197,7 @@
     padding: 0 .5rem;
     border: 0;
     border-radius: $border-radius-sm;
-    color: $gray-600;
+    color: $quiet;
   }
 }
 

@@ -23,12 +23,12 @@
     's-translated-name': {title: 'The proposed name is a translation', where: 'Change requests', keywords: 'translation translate name title language other names localized'},
     's-partly-right': {title: 'Part of a proposal is right, part is wrong', where: 'Change requests', keywords: 'keep current approve in part'},
     's-changed-since': {title: '“Changed since this was proposed”', where: 'Change requests', keywords: 'warning newer value outdated'},
-    's-several-waiting': {title: 'Several proposals wait for one puzzle', where: 'Change requests', keywords: 'also waiting locked waiting for review'},
+    's-several-waiting': {title: 'Several proposals wait for one puzzle', where: 'Change requests', keywords: 'also waiting another player suggests same field two suggestions taken back'},
     's-no-barcode': {title: 'The box has no barcode at all', where: 'Change requests', keywords: 'ean missing no barcode competition box'},
     's-artists-proposed': {title: 'A player proposes the artists', where: 'Change requests', keywords: 'artist illustrator painter'},
     's-pipeline': {title: 'Filed by “Image pipeline” or “Internal API”', where: 'Change requests', keywords: 'confidence automatic tag analysis'},
     's-same-puzzle': {title: 'Is it really the same puzzle?', where: 'Merge requests', keywords: 'duplicate merge identical'},
-    's-which-keeps': {title: 'Which entry keeps its address?', where: 'Merge requests', keywords: 'survivor main keep url'},
+    's-which-keeps': {title: 'Which entry keeps its address?', where: 'Merge requests', keywords: 'survivor main keep url box picture both pictures'},
     's-different-pieces': {title: '“The puzzles have different piece counts”', where: 'Merge requests', keywords: 'pieces warning'},
     's-double-results': {title: 'People have results on more than one of the puzzles', where: 'Merge requests', keywords: 'saved twice first tries duplicate results'},
     's-multipack': {title: 'Same name, brand and codes - but a different picture', where: 'Merge requests', keywords: 'multipack wasgij box image non box image advent calendar 2x500 several puzzles one box'},
@@ -39,7 +39,7 @@
     's-brand-wrong': {title: 'Only this puzzle has the wrong brand', where: 'New puzzles', keywords: 'manufacturer move'},
     's-brand-real': {title: 'A genuinely new brand', where: 'New puzzles', keywords: 'manufacturer approve'},
     's-own-mistake': {title: 'You notice a mistake on a puzzle yourself', where: 'Edit and history', keywords: 'fix edit direct'},
-    's-restore-picture': {title: 'A good picture was replaced by mistake', where: 'Edit and history', keywords: 'image restore undo photo'},
+    's-restore-picture': {title: 'A good picture was replaced by mistake', where: 'Edit and history', keywords: 'image restore undo photo box picture beside'},
     's-save-refused': {title: '“This puzzle was changed while you were editing it”', where: 'Edit and history', keywords: 'stale reload refused conflict'},
     's-artist-typo': {title: 'An artist\'s name is misspelled', where: 'Artists', keywords: 'rename spelling'},
     's-artist-twice': {title: 'The same artist exists twice', where: 'Artists', keywords: 'merge duplicate'},
@@ -147,8 +147,7 @@
                     </div>
                     <div class="mt-3" hidden data-moderator-guide-finder-target="empty">
                         {{ include('_nothing_here.html.twig', {
-                            rows: 'puzzles',
-                            short: true,
+                            icon: 'book',
                             title: 'Nothing matches',
                             text: 'Try another word - or ask us, and your question becomes a new situation here.',
                             quiet: {url: '#help', label: 'Ask us'},
@@ -241,8 +240,8 @@
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-bad-picture'].title, id: 's-bad-picture'}} %}
                             {% block body %}
-                                <p>Best is a clear digital image of the artwork, then a sharp photo of the box, then a photo of the solved puzzle. A new picture goes in only when it is better than the current one.</p>
-                                <p><strong>Do:</strong> Worse or another puzzle → Image on <em>Keep current</em> and approve the rest, or {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }} if the picture was all it proposed.</p>
+                                <p>A puzzle has room for two pictures. The main one is the artwork: best a clear digital image, else a sharp photo of the box, else a photo of the solved puzzle. Beside it stands a photo of the whole box, with the brand, the number and the pieces. So a good photo of the box never pushes the artwork out.</p>
+                                <p><strong>Do:</strong> The artwork, and the puzzle shows its box until now → <em>New main picture, the old one becomes the box picture</em>. A photo of the box → <em>Box picture, the main one stays</em>. Worse or another puzzle → <em>Keep as it is</em> and approve the rest, or {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }} if the picture was all it proposed.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-translated-name'].title, id: 's-translated-name'}} %}
@@ -265,8 +264,9 @@
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-several-waiting'].title, id: 's-several-waiting'}} %}
                             {% block body %}
-                                <p>Several requests may wait for one puzzle - one per field. Each one changes only its own fields. On the player's side a field that is already proposed shows <em>“Waiting for review”</em> and cannot be proposed again (names never lock; a waiting merge request locks everything).</p>
-                                <p><strong>Do:</strong> Decide them one by one - “Also waiting for this puzzle” links to the others.</p>
+                                <p>Several requests may wait for one puzzle, also for the same field: players see what waits, not who suggested it, and may still send another value. Beside the proposal you read <em>“Another player suggests”</em> with their value and a link to their request. Each request changes only its own fields. A merge request may wait at the same time: its review lists the suggestions for its puzzles, and merging moves them to the puzzle that stays.</p>
+                                <p>EANs and brand codes add up: approving adds the proposed code, one that came meanwhile stays.</p>
+                                <p><strong>Do:</strong> Compare them, approve the right one and reject the other - the reason “Thank you - another suggestion for this went in.” is ready then. One that asked for the same closes by itself. A player may also take a suggestion back; it is listed as “Taken back”.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-no-barcode'].title, id: 's-no-barcode'}} %}
@@ -295,10 +295,20 @@
                     {{ include('_part_head.html.twig', {title: 'Picture review', note: where}, with_context = false) }}
                     <p>Proposed pictures as cards: <em>Now</em> on the left, <em>Proposed</em> on the right. Quick and good for a start.</p>
                     <dl class="mg-actions">
-                        <dt>{{ include('moderators/_button.html.twig', {look: 'approve', label: 'Approve'}, with_context = false) }} <kbd>A</kbd></dt>
-                        <dd>The new picture replaces the old one - only when it is <a href="#s-bad-picture">better</a>.</dd>
-                        <dt>{{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }} <kbd>R</kbd></dt>
-                        <dd>With the reason “Thank you - the current picture stays.” Or <em>Reject with a reason of your own</em>.</dd>
+                        <dt>New main picture <kbd>1</kbd></dt>
+                        <dd>It replaces the old one - only when it is <a href="#s-bad-picture">better</a>.</dd>
+                        <dt>New main picture, the old one becomes the box picture <kbd>2</kbd></dt>
+                        <dd>The new one is the artwork and the old one a good photo of the box. Both stay.</dd>
+                        <dt>Box picture, the main one stays <kbd>3</kbd></dt>
+                        <dd>The new one is a photo of the whole box. The player reads that it is the picture of the box now.</dd>
+                        <dt>{{ include('_label.html.twig', {label: "Player's suggestion"}, with_context = false) }}</dt>
+                        <dd>Where the player wants the picture. It is a hint, look for yourself. Two pictures sent at once are two cards.</dd>
+                        <dt>Keep as it is <kbd>4</kbd></dt>
+                        <dd>With the reason “Thank you - the current picture stays.” Or <em>Keep as it is, with a reason of your own</em>.</dd>
+                        <dt>Take the box picture away <kbd>5</kbd></dt>
+                        <dd>Only when a player says that the box picture is wrong. Yes when it shows another puzzle or another box, or nobody can read it. The history can put it back.</dd>
+                        <dt><kbd>A</kbd> <kbd>R</kbd></dt>
+                        <dd>Still work: the same as 1 and 4.</dd>
                         <dt>{{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }}</dt>
                         <dd>Passes it to the team.</dd>
                         <dt><kbd>J</kbd> <kbd>K</kbd> <kbd>O</kbd></dt>
@@ -337,6 +347,7 @@
                             {% block body %}
                                 <p>By default the one with the most solving times is preselected - usually the right choice, because its address is the one people have linked and shared.</p>
                                 <p><strong>Do:</strong> Keep the default unless the other entry is clearly the better record; you can still pick the best name, brand and picture from any of them.</p>
+                                <p>One entry has the artwork and the other a good photo of the box? Pick the artwork and tick <em>Keep the other one as the box picture</em>, so both stay.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-different-pieces'].title, id: 's-different-pieces'}} %}
@@ -381,6 +392,7 @@
                         <dt>{{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }}</dt>
                         <dd>Passes it to the team.</dd>
                     </dl>
+                    <p><strong>Change of a box</strong> is what a player suggests to a box we have: its name, the number of puzzles, a puzzle that is missing or does not belong. The form is filled in with it. Change or leave out what is wrong, then {{ include('moderators/_button.html.twig', {look: 'first', label: 'Save the box'}, with_context = false) }}, or {{ include('moderators/_button.html.twig', {look: 'second', label: 'Decline'}, with_context = false) }} it and say why. The player reads your answer.</p>
                     <p>A box made by mistake can be changed, split or undone: open a puzzle of it, <em>Same box</em>, then <em>Edit box</em>.</p>
                 </section>
 
@@ -448,6 +460,7 @@
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-restore-picture'].title, id: 's-restore-picture'}} %}
                             {% block body %}
                                 <p><strong>Do:</strong> Open <em>History</em>, find the earlier picture, press <em>Restore this picture</em>.</p>
+                                <p>Was it a photo of the whole box? Press <em>Use as the box picture</em>: the puzzle keeps its main picture and shows the box beside it. A line that changed both pictures at once has <em>Put both pictures back</em>. A new photo of the box goes to <em>Edit puzzle</em> → <em>Box picture</em>.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-save-refused'].title, id: 's-save-refused'}} %}
@@ -539,7 +552,7 @@
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-time-replied'].title, id: 's-time-replied'}} %}
                             {% block body %}
                                 <p>The player answered on the <em>Player replied</em> tab.</p>
-                                <p><strong>Do:</strong> Their answer explains it → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Looks fine - unmark'}, with_context = false) }}. Still doesn't add up → {{ include('moderators/_button.html.twig', {look: 'attention', label: 'Keep it marked'}, with_context = false) }} with a note they read (required). Be extra kind here.</p>
+                                <p><strong>Do:</strong> Their answer explains it → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Looks fine - unmark'}, with_context = false) }}. Still doesn't add up → {{ include('moderators/_button.html.twig', {look: 'attention', label: 'Keep it marked'}, with_context = false) }} with a note they read (required). Can't tell → {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }}: the team answers the player, their reply waits until then. Be extra kind here.</p>
                             {% endblock %}
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-time-import'].title, id: 's-time-import'}} %}
@@ -556,7 +569,7 @@
                         {% endembed %}
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-time-hard'].title, id: 's-time-hard'}} %}
                             {% block body %}
-                                <p>Some puzzles are slow for everybody (one colour, a gradient).</p>
+                                <p>Some puzzles are slow for everybody (one colour, a gradient). <em>Others on this puzzle</em> on a slow card shows a few other times and how many times slower than expected each was.</p>
                                 <p><strong>Do:</strong> <em>It is a hard puzzle</em> → set from how many times the expected time it counts as too slow → {{ include('moderators/_button.html.twig', {look: 'first', label: 'Save the threshold'}, with_context = false) }}. Neither? <em>To the N times</em> and decide them one by one.</p>
                             {% endblock %}
                         {% endembed %}
@@ -600,7 +613,7 @@
 
                 <section id="help" class="mg-section">
                     {{ include('_part_head.html.twig', {title: 'When you are not sure'}, with_context = false) }}
-                    <p><strong>Don't guess.</strong> Press {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }} - it is on change requests, picture cards, merge requests, new puzzles and time verification.</p>
+                    <p><strong>Don't guess.</strong> Press {{ include('moderators/_button.html.twig', {look: 'second', label: 'Not sure'}, with_context = false) }} - it is on change requests, picture cards, merge requests, new puzzles and time verification, also when a player replied.</p>
                     <ol>
                         <li>Say what makes it unclear (optional, but it saves us a lot of time): <em>“Both boxes have the same EAN but different pictures.”</em></li>
                         <li>The item stays in its queue, marked <span class="badge bg-dark">With the team</span> and moved to the end. From now on only an admin decides it. The player is told nothing - for them it is simply still waiting.</li>

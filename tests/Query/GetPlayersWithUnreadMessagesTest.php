@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Query;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Query\GetPlayersWithUnreadMessages;
+use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -159,5 +160,44 @@ final class GetPlayersWithUnreadMessagesTest extends KernelTestCase
         if ($marketplaceSummary !== null) {
             self::assertNotEmpty($marketplaceSummary->puzzleName);
         }
+    }
+
+    /**
+     * The e-mail says what a chat is about - not when a round has hidden the puzzle since, unless it is the reader's own listing
+     */
+    public function testTheSummaryNamesAHiddenPuzzleToItsSellerAlone(): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE puzzle SET name = 'Numbat Lighthouse' WHERE id = (SELECT puzzle_id FROM conversation WHERE id = :id)",
+            ['id' => ConversationFixture::CONVERSATION_MARKETPLACE],
+        );
+        // One unread message in each direction
+        $this->connection->executeStatement("UPDATE conversation SET status = 'accepted' WHERE id = :id", ['id' => ConversationFixture::CONVERSATION_MARKETPLACE]);
+
+        foreach ([PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES] as $sender) {
+            $this->connection->executeStatement(
+                "INSERT INTO chat_message (id, conversation_id, sender_id, content, sent_at) VALUES (gen_uuid_v7(), :conversation, :sender, 'Hello', '2026-01-01 12:00:00')",
+                ['conversation' => ConversationFixture::CONVERSATION_MARKETPLACE, 'sender' => $sender],
+            );
+        }
+
+        self::assertSame('Numbat Lighthouse', $this->puzzleInSummaryOf(PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame('Numbat Lighthouse', $this->puzzleInSummaryOf(PlayerFixture::PLAYER_WITH_FAVORITES));
+
+        $this->connection->executeStatement("UPDATE puzzle SET approved = false, hide_until = '2099-01-01' WHERE name = 'Numbat Lighthouse'");
+
+        self::assertSame('Numbat Lighthouse', $this->puzzleInSummaryOf(PlayerFixture::PLAYER_WITH_STRIPE), 'The seller reads their own listing');
+        self::assertNull($this->puzzleInSummaryOf(PlayerFixture::PLAYER_WITH_FAVORITES));
+    }
+
+    private function puzzleInSummaryOf(string $playerId): null|string
+    {
+        foreach ($this->query->getUnreadSummaryForPlayer($playerId) as $summary) {
+            if ($summary->conversationId === ConversationFixture::CONVERSATION_MARKETPLACE) {
+                return $summary->puzzleName;
+            }
+        }
+
+        self::fail('The conversation is not in the summary.');
     }
 }

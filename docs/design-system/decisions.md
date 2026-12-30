@@ -141,8 +141,8 @@ never real data, not even hidden.)
 
 - **Shown by:** an empty list invites instead of saying "empty"; "Verification needed" instead of a doubt; organisers are
   spoken to like players; one page never says two opposite things (the tips for a photo).
-- **Stops where** it is about money or law: e-mails and legal texts stay formal, and French says "vous", except in the warm
-  words of the predictions.
+- **Stops where** it is about law: legal texts stay formal, and French says "vous", except in the warm words of the
+  predictions. E-mails are informal since 28 December, also about money.
 
 ### 14. One main action per screen, and each thing said once
 
@@ -158,10 +158,10 @@ One coral button, for what most people came to do. The same time, switch or diff
 
 Not a principle yet. Where a calm version was colder than another one, Jan often picked the friendlier or fuller one.
 
-- **Seen in:** the covered achievements kept their pink box; a private player kept hat and glasses; an empty list shows a
-  faint drawing of what will be there; the site's line in a chat shows the puzzle.
+- **Seen in:** the covered achievements kept their pink box; a private player kept hat and glasses; the site's line in a
+  chat shows the puzzle. An empty list showed a faint drawing of what will be there; Jan took that one back on 29 December.
 - **Not in** a page that says one thing: the running mascot left it, because one of these pages deletes an account.
-- Jan's reason for the last three of the first line is not recorded. Until he says it, do not use this as a reason.
+- Jan's reason for these is not recorded. Until he says it, do not use this as a reason.
 
 ## Where Jan chose something else than we suggested
 
@@ -178,7 +178,7 @@ These teach the most: they show what we did not see. Details are in the entries.
 | Form fields (`fld`) | the fields as drawn first | a star, the switch on the left, a line between parts | what a form needs is said beside the field (3) |
 | Organisers' option cards | plain lines | the cards stay | not everything gets better when it gets flatter (7) |
 | A page that says one thing (`one`) | a white card | no card, a big icon | reason not recorded |
-| Nothing here yet (`none`) | a short card | a faint list behind the words | reason not recorded |
+| Nothing here yet (`none`) | a short card | a faint list behind the words | taken back on 29 December: it looks as if the page had not finished loading |
 | The list behind ⋯ (`dots`) | from the bottom everywhere | as each phone does it | reason not recorded |
 | A private player's face (`priv`) | the crossed eye | hat and glasses, in our own line | reason not recorded |
 | Team and token (`shm`) | one shield for the team, the plain key for the token | the shield, and a key on a card | reason not recorded |
@@ -230,20 +230,20 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 |---|---|---|
 | the Home feed | a big moment, the picture beside the words, "Nothing new" | [Home feed](decisions/puzzles-and-results.md#home-feed) |
 | a puzzle, on its page or in a list | top of the page, prediction, best time, chart, row, solved 122×, place and change, difficulty, relax list, links to brands and pieces | [A puzzle](decisions/puzzles-and-results.md#a-puzzle) |
-| results and times | list of times, the two gaps, one result, one player's results, numbers, records, the top of Records, rating chart, rating down, time ran out, Compare | [Results and times](decisions/puzzles-and-results.md#results-and-times) |
+| results and times | list of times, the two gaps, one result, one player's results, numbers, records on Statistics and their row, the top of Records, rating chart, what all charts have in common, rating down, time ran out, Compare | [Results and times](decisions/puzzles-and-results.md#results-and-times) |
 | a player | the card after a tap, the small head, the tier under the tabs, own profile, my months, achievements to reveal | [Players](decisions/puzzles-and-results.md#players) |
-| the marketplace, lending, events, Insights | an offer, reserved, currency, histories and tables, an event, rounds, the questions on Insights | [Marketplace, lending and events](decisions/puzzles-and-results.md#marketplace-lending-and-events) |
+| the marketplace, lending, events, Insights | an offer, reserved, currency, histories and tables, an event, an online event for its host, rounds, the questions on Insights | [Marketplace, lending and events](decisions/puzzles-and-results.md#marketplace-lending-and-events) |
 | a button or an action | round buttons, registration, delete, Undo or ask, the list behind ⋯, show more, back to top | [Buttons and what they do](decisions/controls-and-forms.md#buttons-and-what-they-do) |
-| a choice | switch, marks or boxes, option cards, a league's divisions, the chosen line, tabs | [One of several](decisions/controls-and-forms.md#one-of-several) |
-| filters and search | pills, the sheet, how many in sight, the search while you type | [Filters](decisions/controls-and-forms.md#filters) |
+| a choice | switch, marks or boxes, option cards, a league's divisions, the chosen line, tabs, a tab's shortcuts | [One of several](decisions/controls-and-forms.md#one-of-several) |
+| filters and search | pills, the sheet, how many in sight, remembered filters, the search while you type | [Filters](decisions/controls-and-forms.md#filters) |
 | a form | fields, no empty line, star or "optional", the end, the event wizard's bar, Cancel, the add form, the day it starts with, quiet ways out | [Forms](decisions/controls-and-forms.md#forms) |
-| a window, a title, a fold, the keyboard ring | the same | [Windows and the page around them](decisions/controls-and-forms.md#windows-and-the-page-around-them) |
-| something the site says | messages, notices, the line in a chat, labels | [What the site tells you](decisions/messages-and-states.md#what-the-site-tells-you) |
+| a window, a title, the name in the apps' bar, a fold, the keyboard ring, getting ready for an online round | the same | [Windows and the page around them](decisions/controls-and-forms.md#windows-and-the-page-around-them) |
+| something the site says | messages, notices, an e-mail that came back, the code to confirm an address, the line in a chat, labels | [What the site tells you](decisions/messages-and-states.md#what-the-site-tells-you) |
 | an empty, waiting or failed place | nothing here, one-message pages, loading, progress | [When there is nothing](decisions/messages-and-states.md#when-there-is-nothing-or-not-yet) |
 | something for members, somebody hidden | the glass, lending without a membership, the trial, private players | [What is locked](decisions/messages-and-states.md#what-is-locked-and-who-is-hidden) |
 | an icon, a face, a flag | our set, new signs, one icon with two meanings, private player, no photo, the Master sign | [Icons](decisions/icons-colours-words.md#icons) |
-| a colour, a shadow, a link | the four shared colours, white on coral, the iPhone's tab bar, shadows, links | [Colours](decisions/icons-colours-words.md#colours) |
-| words, dates, numbers | capitals, tone, dates, "Add a time", "Follow", thousands, prices, countries, round names | [Words and numbers](decisions/icons-colours-words.md#words-and-numbers) |
+| a colour, a shadow, a link | the four shared colours, names by job, white on coral, the iPhone's tab bar, shadows, links | [Colours](decisions/icons-colours-words.md#colours) |
+| words, dates, numbers | capitals, tone, dates, "Add a time", "Follow", thousands, prices, countries, round names, net amounts on the Revenue page | [Words and numbers](decisions/icons-colours-words.md#words-and-numbers) |
 
 ## Not decided yet
 

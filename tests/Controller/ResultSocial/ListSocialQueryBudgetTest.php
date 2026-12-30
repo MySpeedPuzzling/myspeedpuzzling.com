@@ -34,8 +34,8 @@ final class ListSocialQueryBudgetTest extends WebTestCase
         $measured = [];
         $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 60, firstSeconds: 100);
 
-        foreach ([true, false] as $optedOut) {
-            $browser = $this->client(PlayerFixture::PLAYER_REGULAR, $optedOut);
+        foreach ([null, true, false] as $optedOut) {
+            $browser = $optedOut === null ? $this->client(null) : $this->client(PlayerFixture::PLAYER_REGULAR, $optedOut);
 
             $browser->request('GET', self::BOARD);
             $this->startCountingQueries($browser);
@@ -53,20 +53,23 @@ final class ListSocialQueryBudgetTest extends WebTestCase
             $controls = substr_count($board->html(), 'class="social-compact');
             $added = substr_count($onScreen->answers, 'class="social-compact');
 
-            if ($optedOut) {
+            if ($optedOut === true) {
                 self::assertSame(0, $controls + $added, 'A control for a viewer who hid applause and comments');
-            } else {
+            } elseif ($optedOut === false) {
                 self::assertGreaterThanOrEqual(25, $controls, 'The board\'s rows carry no control');
                 self::assertGreaterThanOrEqual(25, $added, 'The added rows carry no control');
             }
             self::ensureKernelShutdown();
         }
 
-        [$boardHidden, $rowsHidden, $board, $rows] = $measured;
+        [$guestBoard, $guestRows, $boardHidden, $rowsHidden, $board, $rows] = $measured;
+        // A guest has no times of their own to ask for
+        self::assertSame([3, 3], [$guestBoard, $guestRows], 'guest');
         self::assertSame($boardHidden + 2, $board, 'The board reads applause and comments once each');
         self::assertSame($rowsHidden + 2, $rows, 'The "Show more" answer reads applause and comments once each');
-        // The whole board / the added rows' answer as measured 2026-12-11 (the menu row's solve check gone since 2026-12-19)
-        self::assertSame([7, 5], [$board, $rows]);
+        // The whole board / the added rows' answer as measured 2026-12-11 (the menu row's solve check gone since 2026-12-19), and
+        // since 2026-12-28 one more each for the viewer's own times on the listed puzzles, for their cards (GetTimesOnListedPuzzles)
+        self::assertSame([8, 6], [$board, $rows]);
     }
 
     public function testTheRecentActivityPageReadsTheFootersOnceEach(): void

@@ -30,9 +30,9 @@ final class FoldGuardTest extends TestCase
 
     /** @var array<string, array{int, string}> template => [how many, why it is not a fold] */
     private const array NOT_A_FOLD = [
-        '_event_registration_card.html.twig' => [1, self::FORM],
-        '_event_registration_rounds.html.twig' => [1, self::FORM],
+        '_registration_actions.html.twig' => [2, self::FORM],
         '_footer.html.twig' => [1, self::ROW],
+        '_registration_question.html.twig' => [2, self::FORM],
         'competition_toolkit/_card_participant_links.html.twig' => [1, self::FORM],
         'competition_toolkit/_tool.html.twig' => [1, self::ROW],
         'competition_toolkit/divisions.html.twig' => [1, self::FORM],
@@ -61,6 +61,7 @@ final class FoldGuardTest extends TestCase
         'membership/_benefits.html.twig' => [1, self::ROW],
         'my_data/_columns.html.twig' => [1, self::MENU],
         'onboarding/finish_profile.html.twig' => [1, self::FORM],
+        'online_stage/page.html.twig' => [1, 'part of the live sign: the number of people who may not hear the host opens beside it'],
         'organizer/_delete.html.twig' => [1, self::FORM],
         'organizer/_edit_summary.html.twig' => [1, self::FORM],
         'organizer/_menu.html.twig' => [1, self::MENU],

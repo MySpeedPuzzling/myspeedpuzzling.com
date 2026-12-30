@@ -14,7 +14,7 @@ import { drawStageResults, newestRow, RESULTS_ROWS, stageResults } from '../asse
 import { registeredPanels } from '../assets/online/panels.js';
 import { MIN_BETWEEN_READS_MS, SPREAD_MS } from '../assets/online/paced_reader.js';
 import { cameraError, HostPublisher } from '../assets/online/host_publisher.js';
-import { keepFresh, MAX_RETRIES, nextStep, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../assets/online/stage_host_draw.js';
+import { keepFresh, MAX_RETRIES, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../assets/online/stage_host_draw.js';
 import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from '../assets/online/live_session.js';
 import { LEVEL_EVERY_MS, SPEAKING_FOR_MS, VoiceActivity } from '../assets/online/voice_activity.js';
 import { othersOnAir, startLine, startWord } from '../assets/online/stage_start.js';
@@ -107,6 +107,12 @@ function fakeElement(doc, tag) {
                 node.parentNode = this;
                 this.children.push(node);
             }
+        },
+        after(node) {
+            const parent = this.parentNode;
+            node.parentNode?.children && (node.parentNode.children = node.parentNode.children.filter((child) => child !== node));
+            parent.children.splice(parent.children.indexOf(this) + 1, 0, node);
+            node.parentNode = parent;
         },
         replaceChildren(...nodes) {
             this.children.forEach((child) => { child.parentNode = null; });
@@ -385,6 +391,15 @@ const scenarios = {
         const one = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST, { kind: 'host', video: 'h:cid' }], spotlight: guests })), video: IN_HALL });
         assert.deepEqual(one.tiles.map((tile) => tile.video), ['h:ben', 'h:cid', 'p:0', 'p:1', 'p:2', 'p:3'], 'three hosts: the others first, then the guests');
         assert.deepEqual(layout.videos.cameras, ['h:anna', 'h:ben', 'p:0', 'p:1', 'p:2', 'p:3']);
+        // Whose table nobody may see yet (a round without the box picture): heard, no tile and no picture asked for
+        const kept = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST], spotlight: [{ ...guests[0], cameraOff: true }, guests[1]] })), video: IN_HALL });
+        assert.deepEqual(kept.tiles.map((tile) => tile.video), ['p:1']);
+        assert.deepEqual(kept.videos.cameras, ['h:anna', 'h:ben', 'p:1']);
+        assert.deepEqual(kept.heard, [{ key: 'participant:p:0', id: 'id-0', video: 'p:0' }], 'named beside the picture instead');
+        assert.deepEqual(layout.heard, [], 'whoever is seen has their name on the picture');
+        const off = (scene, video) => stageLayout({ stage: stage({ scene, slide: SLIDE, spotlight: [{ ...guests[0], cameraOff: true }, { ...guests[1], video: null, hidden: true, cameraOff: true }] }), video }).heard.map((one) => one.video);
+        assert.deepEqual(['host', 'presentation', 'results', 'live', 'break'].map((scene) => off(scene, IN_HALL).length), [1, 1, 1, 1, 0], 'wherever their voice is, a blocked one nowhere');
+        assert.deepEqual([off('host', null), off('results', { inHall: false, unreachable: true })], [[], []], 'no video, no voices');
         const pause = stageLayout({ stage: stage({ scene: 'break', spotlight: guests }), video: IN_HALL });
         assert.deepEqual(pause.tiles, []);
     },
@@ -780,20 +795,20 @@ const scenarios = {
         assert.deepEqual(participant.main, { kind: 'video', video: 'p:p1', screen: false });
     },
 
-    'Start\'s words (stage_start.js): Start at 0 hosts on air, "Join as co-host" at 1, "Join the hosts" at 2+, the co-host line only before joining one host': () => {
+    'Start\'s words (stage_start.js): always "Go live", "Go live again" when something comes back; the co-host line only before joining one host': () => {
         const at = (hostsOnAir, me = false) => othersOnAir({ hostsOnAir, me: { onAir: me } });
-        assert.deepEqual([0, 1, 2, 3].map((n) => startWord({ others: at(n) })), ['start', 'join_co_host', 'join_hosts', 'join_hosts']);
+        assert.equal(startWord(), 'start');
+        assert.equal(startWord({ back: { known: true, muted: true } }), 'back_on_air');
         // On the stage already (this tab or another): nobody to join
         assert.equal(at(2, true), 0);
-        assert.equal(startWord({ others: at(1, true) }), 'start');
+        assert.equal(at(2), 2);
         assert.equal(othersOnAir(null), 0);
-        // "Go back on air" wins over everything
-        assert.equal(startWord({ back: { known: true, muted: true }, others: 1 }), 'back_on_air');
 
         assert.equal(startLine({ others: 1 }), 'co_host_line');
         assert.equal(startLine({ others: 2 }), null, 'a third host: the speaker layout, no "side by side" promise');
         assert.equal(startLine({ others: 0 }), null);
-        assert.equal(startLine({ others: 1, leftStage: true }), null, 'after Leave: "You left the stage · Rejoin" says it');
+        assert.equal(startLine({ others: 1, leftStage: true }), 'left_stage', 'after "Stop live": the competition goes on');
+        assert.equal(startLine({ others: 1, withoutCamera: true }), 'camera_stays_off', 'without the camera last time: said before the tap');
         assert.equal(startLine({ others: 1, started: true }), null);
         // Back from a long while away (awayWatch.needsTap): the tap's own line, never the co-host's
         assert.equal(startLine({ others: 1, tapBack: true, started: true, back: { known: true, muted: false } }), 'back_on_air_as_it_was');
@@ -802,7 +817,7 @@ const scenarios = {
         assert.equal(startLine({ started: true, cameraOff: true, away: true }), null);
     },
 
-    'Start on the stage page (the real controller): joins the stage, "Go back on air" never joins, a host on air from another tab is never joined twice': async () => {
+    '"Go live" on the stage page (the real controller): joins the stage, "Go live again" never joins, a host on air from another tab is never joined twice': async () => {
         const { default: OnlineStageController } = await import('../assets/controllers/online_stage_controller.js');
         const host = (state, extra = {}) => {
             const acts = [];
@@ -824,6 +839,7 @@ const scenarios = {
                 readOutputLabel: () => {},
                 beat: () => {},
                 render: () => {},
+                renderStarting: () => {},
                 actOnce: async (act) => acts.push(act),
             }, extra);
 
@@ -832,22 +848,20 @@ const scenarios = {
 
         for (const hostsOnAir of [0, 1, 2]) {
             const { controller, acts, media } = host({ hostsOnAir, me: { onAir: false } });
-            assert.equal(controller.joinsAsCoHost(), hostsOnAir > 0);
             await controller.start();
-            assert.deepEqual(acts, ['join'], `${hostsOnAir} on air: Start joins the stage`);
+            assert.deepEqual(acts, ['join'], `${hostsOnAir} on air: "Go live" joins the stage`);
             assert.equal(media[0].camera, true);
         }
 
-        // Listed on air already (another tab, or the page before a reload): "Go back on air" - join: false, nothing joined
+        // Listed on air already (another tab, or the page before a reload): "Go live again" - join: false, nothing joined
         const elsewhere = host({ hostsOnAir: 2, me: { onAir: true } });
-        assert.equal(elsewhere.controller.joinsAsCoHost(), false);
         assert.deepEqual(elsewhere.controller.comeBackNow(), { camera: true, muted: true, hidden: false, known: false });
         let asked = null;
         elsewhere.controller.startMedia = async (options) => { asked = options; };
         await elsewhere.controller.start();
         assert.deepEqual(asked, { camera: true, join: false }, 'comeBackNow() keeps join: false');
 
-        // ... and even a joining Start (Rejoin) never joins twice while the state lists this host
+        // ... and even a joining start never joins twice while the state lists this host
         const listed = host({ hostsOnAir: 1, me: { onAir: true } });
         await listed.controller.startMedia({ camera: true, join: true });
         assert.deepEqual(listed.acts, [], 'already on the stage: no second join');
@@ -855,7 +869,7 @@ const scenarios = {
         // A remembered stage (the reload's memory): back as it was, not joined anew
         const remembered = host({ hostsOnAir: 1, me: { onAir: false } }, { memory: { camera: false, muted: false, hidden: true, known: true } });
         await remembered.controller.start();
-        assert.deepEqual(remembered.acts, [], 'Go back on air: join false');
+        assert.deepEqual(remembered.acts, [], 'Go live again: join false');
         assert.equal(remembered.controller.hidden, true);
 
         // Back from a long while away: the tap only
@@ -883,12 +897,53 @@ const scenarios = {
         controller.slideOff();
         assert.deepEqual(acts, ['slide_off']);
 
-        // Joining is going on air: the Stage page says so under "Join the stage" until the host is in
+        // Joining is going on air: the Stage page says so under "Go live" until the host is in
         const page = readFileSync(new URL('../templates/online_stage/page.html.twig', import.meta.url), 'utf8');
         assert.ok(page.indexOf('data-online-stage-target="start"') < page.indexOf('data-online-stage-target="publicLine"'));
         assert.match(page, /data-online-stage-target="publicLine">\{\{ 'online_stage\.me\.public_line'\|trans \}\}/);
         const source = readFileSync(new URL('../assets/controllers/online_stage_controller.js', import.meta.url), 'utf8');
-        assert.match(source, /this\.publicLineTarget\.hidden = started;/);
+        assert.match(source, /this\.publicLineTarget\.hidden = started \|\| back !== null;/);
+    },
+
+    'the hosts\' preview names a guest who is heard and not seen, and follows their voice (online_stage_controller.js)': async () => {
+        const { default: OnlineStageController } = await import('../assets/controllers/online_stage_controller.js');
+        const doc = globalThis.document;
+        globalThis.document = fakeDocument();
+
+        try {
+            const followed = [];
+            const placed = [];
+            let loud = new Set();
+            const microphone = { isMuted: false, track: { mediaStreamTrack: { id: 'mic-nora' } } };
+            const controller = Object.assign(Object.create(OnlineStageController.prototype), {
+                state: { guests: [{ participantId: 'NORA', muted: false }], me: { video: 'h:anna' } },
+                people: { person: (video) => (video === 'p:nora' ? { name: 'Nora' } : null), host: () => null, onChange: () => () => {} },
+                list: [{ kind: 'participant', identity: 'p:nora', microphone }],
+                previewTarget: { after: (node) => placed.push(node) },
+                hostTiles: new Map(),
+                voiceActivity: { follow: (list) => followed.push(list.map(({ key }) => key)), speaking: () => loud },
+                t: (key) => key,
+            });
+            const heard = [{ key: 'participant:p:nora', id: 'nora', video: 'p:nora' }, { key: 'participant:p:gone', id: 'gone', video: 'p:gone' }];
+            controller.drawHeard(heard);
+            controller.drawHostTiles();
+            const pills = () => controller.heardRow.element.findAll(byClass('online-stage__heard-person'));
+            assert.deepEqual(pills().map((pill) => pill.textContent), ['Nora']);
+            assert.deepEqual(followed.at(-1), ['p:nora']);
+            loud = new Set(['p:nora']);
+            controller.drawSpeaking();
+            assert.equal(pills()[0].classList.contains('is-speaking'), true);
+
+            controller.state.guests[0].muted = true;
+            controller.drawHeard(heard);
+            assert.equal(pills()[0].textContent, 'Nora host_muted');
+            assert.equal(pills()[0].classList.contains('is-speaking'), false);
+            controller.drawHeard([]);
+            assert.equal(controller.heardRow.element.hidden, true);
+            assert.deepEqual(placed, [controller.heardRow.element], 'under the picture, placed once');
+        } finally {
+            globalThis.document = doc;
+        }
     },
 
     'the layout is a pure function: no DOM, no session, no fetch, the same answer twice': () => {
@@ -915,6 +970,65 @@ const scenarios = {
         assert.equal(element.find(byClass('compete-live-stage__caption')).textContent, 'Anna Host', 'names from people only');
         assert.equal(element.find(byClass('compete-live-stage__line')).hidden, true);
         panel.unmount();
+    },
+
+    'a guest who is heard and not seen: a pill with their name under the picture, the ring by class alone, Muted, never one\'s own': async () => {
+        const quiet = (id) => ({ kind: 'participant', id, video: `p:${id}`, cameraOff: true });
+        const video = fakeVideo();
+        const listeners = new Set();
+        const options = [];
+        video.onVoices = (listener, given) => {
+            listeners.add(listener);
+            options.push(given);
+
+            return () => listeners.delete(listener);
+        };
+        const loud = (...ids) => listeners.forEach((listener) => listener({ stage: new Set(ids), lounge: [] }));
+        const answer = (spotlight, muted = []) => ({ stage: stage({ layout: 'call', spotlight }), muted, me: { invite: null } });
+        const names = { 'h:anna': 'Anna Host', 'nora': 'Nora', 'me': 'Me', 'ola': 'Ola' };
+        const setup = setUpPanel({ video, names, answers: [answer([quiet('nora'), quiet('me'), quiet('gone')]), answer([quiet('nora')], ['p:nora']), answer([quiet('nora'), { ...quiet('ola'), cameraOff: false }]), answer([])] });
+        setup.context.participantId = 'me';
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        const row = () => setup.element.find(byClass('compete-live-stage__heard'));
+        const pills = () => setup.element.findAll(byClass('compete-live-stage__heard-person'));
+        const again = async () => {
+            setup.panel.received({ type: STAGE_MESSAGE });
+            await setup.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        };
+        const { card, tiles } = { card: setup.element.find(byClass('compete-live-stage')), tiles: setup.element.find(byClass('compete-live-stage__tiles')) };
+        assert.deepEqual(pills().map((pill) => pill.textContent), ['Nora'], 'not the reader, not somebody without a name here');
+        assert.equal(row().hidden, false);
+        assert.equal(card.children.indexOf(row()), card.children.indexOf(tiles) + 1, 'under the picture');
+        assert.deepEqual(setup.video.last().cameras, ['h:anna'], 'no picture of theirs is asked for');
+        assert.deepEqual(options, [undefined], 'the stage\'s voices alone, asked for once');
+
+        const [nora] = pills();
+        const plans = video.calls.length;
+        loud('p:nora');
+        assert.equal(nora.classList.contains('is-speaking'), true);
+        loud();
+        assert.equal(nora.classList.contains('is-speaking'), false);
+        assert.equal(video.calls.length, plans, 'a voice draws nothing anew');
+
+        loud('p:nora');
+        await again();
+        assert.deepEqual(pills(), [nora], 'the same pill');
+        assert.equal(nora.textContent, 'Nora stage_muted');
+        assert.equal(nora.classList.contains('is-speaking'), false, 'muted: no ring');
+
+        // Another guest with a picture: the call - the pill under its cameras, before the results
+        await again();
+        const live = setup.element.find(byClass('compete-live-stage__live'));
+        assert.equal(row().parentNode, live);
+        assert.equal(live.dataset.heard, '1');
+        assert.equal(nora.classList.contains('is-speaking'), true, 'unmuted and still loud');
+
+        await again();
+        assert.equal(row().hidden, true);
+        assert.equal(live.dataset.heard, '');
+        setup.panel.unmount();
+        assert.equal(listeners.size, 0);
     },
 
     'the panel: a blocked host has no name and no picture; the speaking host\'s picture is the page\'s video box': async () => {
@@ -1272,22 +1386,13 @@ const scenarios = {
         panel.unmount();
     },
 
-    'the hosts\' page: one solid button, the next step - camera and microphone, then Go live, then the suggested scene; the camera first on the page too': () => {
-        assert.equal(nextStep({ cameraStarted: false, live: false, suggesting: true }), 'start');
-        assert.equal(nextStep({ cameraStarted: false, live: true, suggesting: true }), 'start', 'on air without a camera: the camera still comes first');
-        assert.equal(nextStep({ cameraStarted: true, live: false, suggesting: true }), 'goLive');
-        assert.equal(nextStep({ cameraStarted: true, live: true, suggesting: true }), 'suggest');
-        assert.equal(nextStep({ cameraStarted: true, live: true, suggesting: false }), null, 'nothing to do: no solid button');
-
-        // The template: "Start camera and microphone" before "Go live" in reading order, at most one solid button there,
-        // Back / Next hidden until there is a slide; the controller toggles the three solid ones by nextStep()
+    'the hosts\' page: its one solid button is the live sign\'s - "Go live" or "Unmute", never both': () => {
         const page = readFileSync(new URL('../templates/online_stage/page.html.twig', import.meta.url), 'utf8');
-        assert.ok(page.indexOf('data-online-stage-target="start"') < page.indexOf('data-online-stage-target="goLive"'));
-        assert.match(page, /btn \{\{ video \? 'btn-outline-primary' : 'btn-primary' \}\}" data-online-stage-target="goLive"/);
+        const solid = [...page.matchAll(/class="btn btn-primary[^"]*" data-online-stage-target="(\w+)"/g)].map((match) => match[1]);
+        assert.deepEqual(solid, ['start', 'unmute']);
+        assert.match(page, /data-online-stage-target="unmute"[^>]* hidden>/);
         assert.match(page, /data-online-stage-target="back" data-action="online-stage#back" hidden/);
         assert.match(page, /data-online-stage-target="next" data-action="online-stage#next" hidden/);
-        const controller = readFileSync(new URL('../assets/controllers/online_stage_controller.js', import.meta.url), 'utf8');
-        assert.match(controller, /const step = nextStep\(/);
     },
 
     'the panel Live: a device that only films (a paired camera) shows no stage and asks the page\'s video for no puzzle camera': async () => {
@@ -1511,6 +1616,26 @@ const scenarios = {
         setup.panel.unmount();
     },
 
+    'a guest of a round without the box picture that is not over: "hears you", never "sees you" - asked, standing and muted': async () => {
+        const texts = async (me, standing) => {
+            const answer = { stage: stage(standing ? { layout: 'call', guests: ['abc'], spotlight: [{ kind: 'participant', id: 'abc', video: 'p:own', cameraOff: true }] } : {}), me: { ...me, cameraWaits: true } };
+            const setup = setUpPanel({ answers: [answer, answer] });
+            setup.context.participantId = 'abc';
+            setup.context.tc = (key, count) => `${key}:${count}`;
+            setup.context.t = (key, params = {}) => [key, ...Object.values(params)].join('|');
+            setup.panel.mount(setup.element, setup.context);
+            await setup.timers.advance(0);
+            const line = setup.element.find((node) => /^stage_(truth|on_stage)/.test(String(node._text ?? '')))?._text ?? null;
+            setup.panel.unmount();
+
+            return line;
+        };
+        assert.equal(await texts({ invite: 'inv-1', audience: 3 }, false), 'stage_truth_heard|stage_watching:3');
+        assert.equal(await texts({ invite: 'inv-1', audience: 0 }, false), 'stage_truth_heard_alone');
+        assert.equal(await texts({ invite: null, audience: 0, muted: false }, true), 'stage_on_stage_heard');
+        assert.equal(await texts({ invite: null, audience: 0, muted: true }, true), 'stage_on_stage_heard_muted');
+    },
+
     // Walk of E2: a camera the guest had on before the Join is theirs - Leave the stage never turned it off before
     'a guest whose lounge camera was on before the Join: the stage neither turns it on nor off': async () => {
         const invited = { stage: stage(), me: { invite: 'inv-2' } };
@@ -1675,6 +1800,56 @@ const scenarios = {
         assert.equal(media.asked.length, 2);
         assert.notEqual(publisher.track('camera'), camera);
         assert.deepEqual([publisher.cameraIsOn(), publisher.sending('camera'), session.published.at(-1).options.source], [true, true, SOURCE_CAMERA]);
+    },
+
+    'the host publisher, a tablet\'s hidden page: letCameraGo() leaves the microphone alone, cameraBack() takes a new camera only if still held': async () => {
+        const session = fakeHostSession();
+        const media = fakeMedia();
+        const errors = [];
+        const publisher = new HostPublisher({ media, session: () => session, onError: (key) => errors.push(key) });
+        await publisher.start();
+        const [camera, microphone] = [publisher.track('camera'), publisher.track('microphone')];
+        const voice = () => [publisher.track('microphone') === microphone, microphone.stopped, session.published[1].muted, publisher.sending('microphone'), session.unpublished.includes(microphone)];
+        const open = [true, false, false, true, false];
+
+        // No black picture for the others while the platform holds the camera; the voice goes on
+        camera.platformMute();
+        await publisher.letCameraGo();
+        assert.deepEqual([publisher.sending('camera'), session.published[0].muted, publisher.paused, voice()], [false, true, false, open]);
+        // Given back while the page still is hidden: nothing goes out before the page is in front
+        camera.platformUnmute();
+        assert.equal(publisher.sending('camera'), false);
+
+        await publisher.cameraBack();
+        assert.deepEqual([publisher.sending('camera'), session.published[0].muted, publisher.track('camera') === camera, media.asked.length, voice()], [true, false, true, 1, open]);
+
+        // Still held: a new camera, asked for alone
+        camera.platformMute();
+        await publisher.letCameraGo();
+        await publisher.cameraBack();
+        assert.deepEqual([media.asked.length, media.asked.at(-1).audio, camera.stopped, publisher.sending('camera'), voice()], [2, false, true, true, open]);
+
+        // Not to be had, or the browser would ask without a tap: off as the bar shows it, its button takes a new one - the voice goes on
+        for (const [fresh, fail, said] of [[true, 'NotAllowedError', ['camera_denied']], [false, null, []]]) {
+            errors.length = 0;
+            const held = publisher.track('camera');
+            held.platformMute();
+            await publisher.letCameraGo();
+            publisher.media = fakeMedia(fail === null ? {} : { fail });
+            await publisher.cameraBack({ fresh });
+            assert.deepEqual([publisher.media.asked.length, held.stopped, publisher.cameraIsOn(), publisher.sending('camera'), errors, voice()], [fresh ? 1 : 0, true, false, false, said, open]);
+            publisher.media = media;
+            await publisher.camera(true);
+            assert.equal(publisher.sending('camera'), true, 'the Camera button');
+        }
+
+        // The host stopped while the camera was asked for: it is let go at once
+        publisher.track('camera').platformMute();
+        await publisher.letCameraGo();
+        const back = publisher.cameraBack();
+        publisher.close();
+        await back;
+        assert.deepEqual([publisher.has('camera'), media.given.filter((track) => !track.stopped)], [false, []]);
     },
 
     'the host publisher away: pause() stops the microphone (not only mutes it), resume() takes a new one muted as it was and the camera only if still held': async () => {
@@ -1948,6 +2123,7 @@ const scenarios = {
         assert.match(rulesOf('.compete-live-stage__who'), /min-width:\s*0/);
         assert.match(rulesOf('.compete-live-stage[hidden]'), /display:\s*none/);
         assert.match(rulesOf('.compete-live-stage__line[hidden]'), /display:\s*none/);
+        assert.match(rulesOf('.compete-live-stage__heard[hidden]'), /display:\s*none/);
 
         const tokens = (body) => Object.fromEntries([...body.matchAll(/--compete-([a-z-]+):\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi)].map(([, name, value]) => [name, value.length === 4 ? `#${[...value.slice(1)].map((c) => c + c).join('')}` : value]));
         const light = tokens(rules.find((rule) => rule.selectors.includes('.compete') && rule.body.includes('--compete-surface')).body);
@@ -1962,6 +2138,7 @@ const scenarios = {
         // What each text stands on: the card's surface, the main part's own background, the line's warning background
         const pairs = [
             ['.compete-live-stage__caption', '.compete-live-stage'],
+            ['.compete-live-stage__heard-person', '.compete-live-stage__heard-person'],
             ['.compete-live-stage__line', '.compete-live-stage__line'],
             ['.compete-live-stage__words', '.compete-live-stage__main'],
             ['.compete-live-stage__title', '.compete-live-stage__main'],

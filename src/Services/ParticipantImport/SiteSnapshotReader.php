@@ -9,6 +9,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Query\GetOwnPaidRegistration;
 use SpeedPuzzling\Web\Query\GetRefusedParticipantLinks;
+use SpeedPuzzling\Web\Query\GetTimeProposals;
 use SpeedPuzzling\Web\Query\RoundDivisionsJson;
 use SpeedPuzzling\Web\Results\RoundDivision;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
@@ -104,7 +105,7 @@ SQL,
         $holdsPaid = GetOwnPaidRegistration::sql('cp', 'c');
         $participantRows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT cp.id, cp.name, cp.country, cp.external_id, cp.player_id, cp.deleted_at, cp.source, cp.organizer_note, cp.email, cp.registration_status,
+SELECT cp.id, cp.name, cp.country, cp.external_id, cp.player_id, cp.deleted_at, cp.source, cp.organizer_note, cp.email, cp.phone, cp.registration_status,
     cp.connected_via, p.name AS player_name, p.code AS player_code, {$this->privateProfileAccess->sqlIsPrivate('p')} AS player_is_private,
     -- Refused pairs (participant-linking.md D11): the players the log says no to for this row - an import never links them
     (
@@ -123,7 +124,7 @@ SQL,
             $parameters,
         );
         foreach ($participantRows as $row) {
-            /** @var array{id: string, name: string, country: null|string, external_id: null|string, player_id: null|string, deleted_at: null|string, source: string, organizer_note: null|string, email: null|string, registration_status: null|string, connected_via: null|string, player_name: null|string, player_code: null|string, player_is_private: null|bool, refused_player_ids: null|string, holds_own_paid_registration: bool} $row */
+            /** @var array{id: string, name: string, country: null|string, external_id: null|string, player_id: null|string, deleted_at: null|string, source: string, organizer_note: null|string, email: null|string, phone: null|string, registration_status: null|string, connected_via: null|string, player_name: null|string, player_code: null|string, player_is_private: null|bool, refused_player_ids: null|string, holds_own_paid_registration: bool} $row */
             $participants[] = [
                 'id' => $row['id'],
                 'name' => $row['name'],
@@ -135,6 +136,7 @@ SQL,
                 'selfJoined' => $row['source'] === 'self_joined',
                 'organizerNote' => $row['organizer_note'],
                 'email' => $row['email'],
+                'phone' => $row['phone'],
                 'registrationStatus' => $row['registration_status'],
                 'holdsOwnPaidRegistration' => $row['holds_own_paid_registration'],
                 'connectedVia' => $row['player_id'] !== null ? $row['connected_via'] : null,
@@ -145,10 +147,12 @@ SQL,
         }
 
         $entries = [];
+        $timeWaits = GetTimeProposals::sqlWaitsForEntry('cpr');
         $entryRows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT cpr.id, cpr.participant_id, cpr.round_id, cpr.team_id, cpr.division_id,
-    (cpr.result_seconds IS NOT NULL OR cpr.result_pieces_placed IS NOT NULL OR cpr.result_did_not_start OR cpr.qualified_at IS NOT NULL OR cpr.result_puzzles IS NOT NULL) AS own_official_data
+    (cpr.result_seconds IS NOT NULL OR cpr.result_pieces_placed IS NOT NULL OR cpr.result_did_not_start OR cpr.qualified_at IS NOT NULL OR cpr.result_puzzles IS NOT NULL) AS own_official_data,
+    {$timeWaits} AS time_waits
 FROM competition_participant_round cpr
 INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
 WHERE cp.competition_id = :competitionId
@@ -157,13 +161,14 @@ SQL,
             $parameters,
         );
         foreach ($entryRows as $row) {
-            /** @var array{id: string, participant_id: string, round_id: string, team_id: null|string, division_id: null|string, own_official_data: bool} $row */
+            /** @var array{id: string, participant_id: string, round_id: string, team_id: null|string, division_id: null|string, own_official_data: bool, time_waits: bool} $row */
             $entries[] = [
                 'id' => $row['id'],
                 'participantId' => $row['participant_id'],
                 'roundId' => $row['round_id'],
                 'teamId' => $row['team_id'],
                 'ownOfficialData' => $row['own_official_data'] === true,
+                'timeWaits' => $row['time_waits'],
                 'divisionId' => $row['division_id'] !== null ? strtolower($row['division_id']) : null,
             ];
         }

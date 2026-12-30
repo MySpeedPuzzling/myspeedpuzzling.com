@@ -1,0 +1,16 @@
+{#
+    The field of the first message to a player: the window of a profile and of a listing, and the page of both. The words
+    are kept on this device until they are sent (kept_words_controller.js), for this person and listing. What was sent
+    and can be sent again, or written for the player ("Ask to bring it"), stands in the field already and wins. What cannot
+    be sent again has no field: _first_message_refused_body.html.twig.
+    Needs: recipient; optional sell_swap_list_item, prefill_message, refused, rows.
+#}
+{%- set place = 'first-' ~ recipient.playerId ~ (sell_swap_list_item|default(null) is null ? '' : '-' ~ sell_swap_list_item.id) -%}
+{%- set refused = refused|default(null) -%}
+{%- set empty = refused is not null and refused.reason.name == 'Empty' -%}
+{{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
+<textarea name="message" id="message" class="form-control{{ empty ? ' is-invalid' }}"{{ empty ? ' aria-invalid="true"' }} aria-describedby="{{ empty ? 'message_error ' }}message_help" rows="{{ rows|default(3) }}" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}"
+          data-controller="kept-words" data-kept-words-player-value="{{ logged_user.profile.playerId }}" data-kept-words-place-value="{{ place }}"{% if refused is not null and not empty %} data-kept-words-refused-at-value="{{ place }}"{% endif %}>{{ prefill_message|default(app.request.request.getString('message')|trim) }}</textarea>
+{% if empty %}{{ include('form/_error.html.twig', {words: refused.reason.text(true)|trans, id: 'message_error'}, with_context: false) }}{% endif %}
+{{ include('form/_help.html.twig', {words: 'messaging.max_characters'|trans, id: 'message_help'}, with_context: false) }}
+<div class="form-text d-none d-md-block">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>

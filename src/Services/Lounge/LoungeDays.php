@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Lounge;
 
 use SpeedPuzzling\Web\Value\LoungeDay;
+use SpeedPuzzling\Web\Value\LoungeOpens;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
@@ -49,14 +50,21 @@ final readonly class LoungeDays
         $byScope = [];
         $eventRounds = [];
         $extraMinutes = [];
+        $withoutBoxPicture = [];
+        $opens = LoungeOpens::FirstStart;
 
         foreach ($this->competitionRoundRepository->withOnlineTimingAndExtraTimeOf($competitionId) as $row) {
             $round = $row['round'];
+            $opens = $row['loungeOpens'] ?? LoungeOpens::FirstStart;
             $eventRounds[] = $round;
             $byScope[LiveVideoScope::hall($round)->value][] = $round;
 
             if ($row['extraMinutes'] !== null) {
                 $extraMinutes[strtolower($round->id->toString())] = $row['extraMinutes'];
+            }
+
+            if ($row['withoutBoxPicture']) {
+                $withoutBoxPicture[] = strtolower($round->id->toString());
             }
         }
 
@@ -84,6 +92,8 @@ final readonly class LoungeDays
                 lounge: $lounges[$scope] ?? null,
                 eventRounds: $eventRounds,
                 extraMinutes: $extraMinutes,
+                opens: $opens,
+                withoutBoxPicture: $withoutBoxPicture,
             );
         }
 

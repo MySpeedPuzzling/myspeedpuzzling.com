@@ -7,7 +7,7 @@
 #}
 {% set results_param = result_ids|join(',') %}
 {% if result_ids is empty %}
-    <p class="text-muted mb-0" data-testid="gallery-add-nothing">{{ 'gallery.add_to.nothing'|trans }}</p>
+    {{ include('_nothing_here.html.twig', {icon: 'photo', small: true, title: 'gallery.add_to.nothing'|trans, test_id: 'gallery-add-nothing'}, with_context = false) }}
 {% else %}
     <p class="fs-sm text-muted">{{ 'gallery.add_to.lead'|trans({'%count%': result_ids|length}) }}</p>
 

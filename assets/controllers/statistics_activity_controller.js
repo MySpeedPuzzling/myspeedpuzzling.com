@@ -3,6 +3,8 @@ import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
 import { plainNumber } from '../plain_number.js';
 import { prefersReducedMotion } from '../reduced_motion.js';
+import { chartColour, onLookTurned, setChartDefaults } from '../chart_colours.js';
+import { useLettersOfThePage } from '../chart_letters.js';
 import { installChartTooltipDismiss } from '../chart_tooltip_dismiss.js';
 
 /*
@@ -15,11 +17,6 @@ import { installChartTooltipDismiss } from '../chart_tooltip_dismiss.js';
 
 const CORAL = '#fe696a';
 const CORAL_HOVER = '#e8484b';
-const CORAL_RUNNING = '#ffc3c3';
-const GRID = '#edf1f5';
-const INK = '#2b3445';
-const INK_MUTED = '#6b7488';
-const LINE = '#e3e9ef';
 
 // The visitor's pick stays while they move between periods (the section can leave the page and come back)
 let chosenMetric = 'puzzles';
@@ -44,14 +41,24 @@ export default class extends Controller {
             }
 
             this.Chart = Chart;
-            // Built without ux-chartjs, so no chartjs:init: a touch outside closes its tooltip too
+            // Built without ux-chartjs, so no chartjs:init: its own colours, the page's letters, and a
+            // touch outside closes its tooltip too
+            setChartDefaults(Chart);
+            useLettersOfThePage(Chart);
             installChartTooltipDismiss(document, Chart);
             this.render();
+            this.stopListening = onLookTurned(() => {
+                setChartDefaults(Chart);
+                this.chart?.destroy();
+                this.chart = null;
+                this.render();
+            });
         });
     }
 
     disconnect() {
         this.disconnected = true;
+        this.stopListening?.();
         this.chart?.destroy();
         this.chart = null;
     }
@@ -123,14 +130,14 @@ export default class extends Controller {
                     // The house dropdown's look: white, a hairline, rounded corners
                     tooltip: {
                         displayColors: false,
-                        backgroundColor: '#ffffff',
-                        borderColor: LINE,
+                        backgroundColor: chartColour('card'),
+                        borderColor: chartColour('card-line'),
                         borderWidth: 1,
                         cornerRadius: 8,
                         padding: 10,
                         caretPadding: 6,
-                        titleColor: INK,
-                        bodyColor: INK_MUTED,
+                        titleColor: chartColour('card-ink'),
+                        bodyColor: chartColour('ink-soft'),
                         titleFont: { weight: '600' },
                         callbacks: {
                             title: (items) => this.tipsValue.titles?.[items[0].dataIndex] ?? '',
@@ -142,14 +149,14 @@ export default class extends Controller {
                     x: {
                         grid: { display: false },
                         border: { display: false },
-                        ticks: { color: INK_MUTED, autoSkip: true, maxRotation: 0, font: { size: 11 } },
+                        ticks: { color: chartColour('ink-soft'), autoSkip: true, maxRotation: 0, font: { size: 11 } },
                     },
                     y: {
                         beginAtZero: true,
                         grace: '5%',
                         border: { display: false },
-                        grid: { color: GRID },
-                        ticks: { color: INK_MUTED, precision: 0, maxTicksLimit: 5, font: { size: 11 }, callback: this.tickFormatter() },
+                        grid: { color: chartColour('grid') },
+                        ticks: { color: chartColour('ink-soft'), precision: 0, maxTicksLimit: 5, font: { size: 11 }, callback: this.tickFormatter() },
                     },
                 },
                 onClick: (event, elements) => this.open(elements),
@@ -166,7 +173,7 @@ export default class extends Controller {
         const data = this.dataValue;
         const count = (data.labels || []).length;
 
-        return (data.labels || []).map((label, index) => (data.partial && index === count - 1 ? CORAL_RUNNING : color));
+        return (data.labels || []).map((label, index) => (data.partial && index === count - 1 ? chartColour('coral-running') : color));
     }
 
     tickFormatter() {

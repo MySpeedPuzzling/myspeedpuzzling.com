@@ -37,6 +37,12 @@ readonly final class EventSetupFacts
         public int $checkInsWaiting = 0,
         // Its divisions (CompetitionDivision) - 0 = everybody in one ranking
         public int $divisions = 0,
+        // Its join link (docs/features/online-competitions/join-link.md) - null = off
+        public null|string $onlineJoinToken = null,
+        // People who came through it (CountOnlineJoiners' rule)
+        public int $onlineJoiners = 0,
+        // A round of it uses online timing (GetRoundsWithOnlineTiming) - it has a control room and a join link
+        public bool $usesOnlineTiming = false,
     ) {
     }
 }

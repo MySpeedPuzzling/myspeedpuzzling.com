@@ -41,7 +41,7 @@ countries and online; 15 ongoing online events; 1 in-person event without a date
 | Topic | Decision |
 |---|---|
 | Default scope | **Everywhere, for everyone, always.** No remembered or personal default. Your country is the first chip (from the profile); guests get a country guessed in the browser, offered as a chip and never applied. |
-| Favourites | **Yes, in phase 1, series included.** Signed-in players follow a one-time event or a whole series. "Your events" lists events you are going to, followed events and the next edition of every followed series, by date, each marked Going or Following. |
+| Favourites | **Yes, in phase 1, series included.** Signed-in players follow a one-time event or a whole series. "Your events" lists events you are going to or on the waitlist of, followed events and the next edition of every followed series, by date, each marked Going, On the waitlist or Following. Where the organiser asks questions of their own a line leads to "Your registration". |
 | Calendar on mobile | **Keep it and make it better**: a List \| Calendar switch, a compact month grid with the month's rows below it. |
 | Organiser tools | **In phase 1.** One "Manage events" entry point in the page header for anyone who created or maintains something, one ⋯ menu on each row they can manage, the approval status always visible. Admins see unapproved items in the list with Approve and Reject. |
 | A map | **Not now** (recommendation). 21 upcoming dates, 11 online: a map shows a few dots and needs a map library and tiles. Reconsider at 40+ upcoming in-person events. |
@@ -162,6 +162,13 @@ JSON list of every round inside the same single statement).
   the last round (one opening round of a 14-month event): while it runs it is *ongoing*. It counts as "upcoming" in
   the summary, the chips and the country counts (something is on there), but is not an upcoming *date* in the month
   headers. "Manage events" shows it as Live.
+- **The lists that read the declared days only** - the add-time picker, its series option and API v1's `status` - follow
+  the same idea for an event of a whole season (`SeasonRoundDays`: declared for more than 31 days, its rounds more than
+  31 days apart - a league's event, February to November): live on its rounds' days, between them dated by its last
+  round (picker) or its next one (API v1). Before 2026-12-29 it stood there as live for all those months.
+- **How long an event may be** (`CompetitionFormData`: event form, event wizard, internal API): 92 days plus the days
+  between its first and last round (`EventRoundsSpan`). The limit is there for placeholder dates ("sometime this year")
+  and a wrong year; an event whose rounds span a season is as long as they are.
 
 **"Today" is today in the occurrence's own zone** - the zone its days are in (`OccurrenceDates::zone()`: its first
 round's zone, else the event's or the series' country zone, else the assumed one - exactly the zone that dates its
@@ -290,7 +297,7 @@ Multi-day occurrences mark every day; long-running ones get a bar under the grid
 instead. Below the grid: the month's rows (agenda rows for live/upcoming, archive lines for past). Desktop shows a
 bigger grid with up to 2 names per cell and "+2 more". The calendar honours scope and search, works for every month
 with data (past ones from the index), and keeps the month in the URL (`?view=calendar&month=2026-11`). An empty month
-points to the side with matches ("Try the next month" / "Try an earlier month", plus "or Everywhere" in a scope), or
+is the shared empty place (a calendar icon, `_nothing_here.html.twig` in a `<template>`) and points to the side with matches ("Try the next month" / "Try an earlier month", plus "or Everywhere" in a scope), or
 says other months have nothing either.
 
 ## Follow
@@ -318,7 +325,8 @@ flips in place (every bell of the same target on the page); without, it redirect
 
 Every event and series the viewer created or maintains (and an edition they organise directly, when they do not
 organise its series): name, kind, status badge - **Rejected** with "Reason: …", **Draft**, **Waiting for approval**,
-Live, Upcoming, Past, Date not set - date/place or next edition and edition count, and its actions (the ⋯ items).
+Live, Upcoming, Past, Date not set - date/place or next edition and edition count, and its actions (the ⋯ items). The
+count says "N dates", but "N events" once an edition of the series holds more than one date itself (`editionsHoldSeveralDates`).
 Delete and Unpublish are confirmed in place. The header button shows only when the list is not empty; its count and the
 page use one rule.
 

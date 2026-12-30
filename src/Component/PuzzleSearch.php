@@ -8,6 +8,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Query\GetPlayerBestSoloTimes;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetTags;
@@ -16,15 +17,19 @@ use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Results\PopularPuzzle;
 use SpeedPuzzling\Web\Results\PopularPuzzlesView;
+use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Results\PuzzleDifficultyResult;
+use SpeedPuzzling\Web\Results\PuzzleInBox;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\PuzzleTag;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Services\PuzzleFilterOptions;
+use SpeedPuzzling\Web\Services\PuzzleSearchFallback;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SearchQueryRecorder;
 use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\FallbackPuzzleSearch;
 use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PopularWindow;
@@ -65,6 +70,9 @@ final class PuzzleSearch
 
     /** Rows of a popular window rendered with the page - "Show more" appends PuzzleSearchCriteria::PAGE_SIZE at a time */
     public const int POPULAR_FIRST_PAGE = 10;
+
+    /** Boxes above the puzzles they were found by: one row on a computer, one box on a phone. "Show all 9 boxes" opens the others */
+    public const int BOXES_IN_A_ROW = 3;
 
     #[LiveProp(writable: true, url: new UrlMapping(as: 'brand'))]
     public null|string $brandId = null;
@@ -154,6 +162,23 @@ final class PuzzleSearch
     /** @var array<string, PuzzleDifficultyResult> */
     private array $difficultyData = [];
 
+    /**
+     * The boxes named like the typed words with a puzzle the filters leave
+     *
+     * @var list<PuzzleBoxView>
+     */
+    private array $boxes = [];
+
+    /**
+     * The box a listed puzzle was found by
+     *
+     * @var array<string, PuzzleBoxView>
+     */
+    private array $foundInBox = [];
+
+    /** How the typed text found something after all, when nothing was found as typed */
+    private null|FallbackPuzzleSearch $fallback = null;
+
     private bool $dataLoaded = false;
 
     /**
@@ -191,6 +216,8 @@ final class PuzzleSearch
         private readonly GetArtists $getArtists,
         private readonly PopularPuzzles $popularPuzzles,
         private readonly SearchQueryRecorder $searchQueryRecorder,
+        private readonly GetPuzzleBoxes $getPuzzleBoxes,
+        private readonly PuzzleSearchFallback $puzzleSearchFallback,
     ) {
         $this->puzzleStatuses = UserPuzzleStatuses::empty();
         $this->criteria = PuzzleSearchCriteria::fromUserInput(null, null, null, null, [], null, false);
@@ -451,9 +478,24 @@ final class PuzzleSearch
             $this->criteria->artistId,
         );
 
-        $this->puzzles = $this->searchPuzzle->byUserInput(
+        if ($this->totalCount === 0 && $this->criteria->hasSearchTerm()) {
+            $this->fallback = $this->puzzleSearchFallback->find((string) $this->criteria->search, fn (array $texts, bool $inAnyOrder): array => $this->searchPuzzle->countEach(
+                $texts,
+                $inAnyOrder,
+                $this->criteria->brandId,
+                $piecesFilter,
+                $this->criteria->tagId,
+                $this->criteria->difficultyTiers,
+                $this->criteria->list,
+                $playerId,
+                $this->criteria->artistId,
+            ));
+            $this->totalCount = $this->fallback->puzzlesCount ?? 0;
+        }
+
+        $this->puzzles = $this->totalCount === 0 ? [] : $this->searchPuzzle->byUserInput(
             $this->criteria->brandId,
-            $this->criteria->search,
+            $this->getSearchedText(),
             $piecesFilter,
             $this->criteria->tagId,
             $this->criteria->sortBy,
@@ -463,13 +505,78 @@ final class PuzzleSearch
             list: $this->criteria->list,
             listPlayerId: $playerId,
             artistId: $this->criteria->artistId,
+            inAnyOrder: $this->fallback->inAnyOrder ?? false,
         );
 
+        // Nothing found = no box found either; a box is never found by its words in another order
+        if ($this->puzzles !== [] && $this->fallback?->inAnyOrder !== true) {
+            $this->loadBoxes($playerId);
+        }
+
         if ($this->searchTextChanged && $this->criteria->hasSearchTerm()) {
-            $this->searchQueryRecorder->record(SearchSurface::PuzzleSearch, (string) $this->criteria->search, $this->totalCount);
+            $this->searchQueryRecorder->record(SearchSurface::PuzzleSearch, (string) $this->criteria->search, $this->getCorrectedQuery() !== null ? 0 : $this->totalCount);
         }
 
         return false;
+    }
+
+    private function loadBoxes(null|string $playerId): void
+    {
+        $boxes = $this->getPuzzleBoxes->named((string) $this->getSearchedText());
+        $this->foundInBox = PuzzleBoxView::byPuzzle($boxes);
+
+        if ($boxes === [] || $this->criteria->hasFilters() === false) {
+            $this->boxes = $boxes;
+
+            return;
+        }
+
+        $passing = array_fill_keys($this->searchPuzzle->passingAmong(
+            array_keys($this->foundInBox),
+            $this->criteria->brandId,
+            $this->criteria->piecesRange(),
+            $this->criteria->tagId,
+            $this->criteria->difficultyTiers,
+            $this->criteria->list,
+            $playerId,
+            $this->criteria->artistId,
+        ), true);
+        $this->boxes = array_values(array_filter($boxes, static fn (PuzzleBoxView $box): bool => array_any(
+            [...$box->puzzles, ...$box->wholes],
+            static fn (PuzzleInBox $puzzle): bool => isset($passing[$puzzle->puzzleId]),
+        )));
+    }
+
+    /**
+     * The text the list is for, when the typed one found nothing and a typing mistake in it was repaired
+     */
+    public function getCorrectedQuery(): null|string
+    {
+        return $this->fallback?->correctedQuery;
+    }
+
+    /**
+     * What to search and to mark in the names: the repaired text, else the typed one
+     */
+    public function getSearchedText(): null|string
+    {
+        return $this->getCorrectedQuery() ?? $this->criteria->search;
+    }
+
+    /**
+     * @return list<PuzzleBoxView>
+     */
+    public function getBoxes(): array
+    {
+        return $this->boxes;
+    }
+
+    /**
+     * @return array<string, PuzzleBoxView>
+     */
+    public function getFoundInBox(): array
+    {
+        return $this->foundInBox;
     }
 
     private function loadUserData(): void
@@ -509,7 +616,9 @@ final class PuzzleSearch
      */
     public function getLoadMoreUrlParameters(): array
     {
-        return $this->criteria->toQueryParameters() + ['offset' => PuzzleSearchCriteria::PAGE_SIZE];
+        $corrected = $this->getCorrectedQuery();
+
+        return ($corrected !== null ? ['search' => $corrected] : []) + $this->criteria->toQueryParameters() + ['offset' => PuzzleSearchCriteria::PAGE_SIZE];
     }
 
     /**

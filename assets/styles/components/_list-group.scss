@@ -2,6 +2,11 @@
 // List group
 // --------------------------------------------------
 
+// Rows with lines between them and no box of their own: they lie on what they stand in, a card, a window or the page
+.list-group-flush:not(.card) {
+  --#{$prefix}list-group-bg: transparent;
+}
+
 
 // Interactive list items
 
@@ -36,7 +41,7 @@
   color: $list-group-color !important;
 }
 .list-group-item-secondary {
-  background-color: $gray-200 !important;
+  background-color: $fill !important;
 }
 .list-group-item-light {
   background-color: $light !important;

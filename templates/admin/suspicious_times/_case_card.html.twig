@@ -11,7 +11,7 @@
 {% import 'admin/_escalation.html.twig' as escalation_ui %}
 {# Passed to the team by a moderator ("Not sure", docs/features/moderation-escalation.md) - only an admin decides it #}
 {% set escalation = escalations[case.caseId] ?? null %}
-{% set with_the_team = status == 'pending' and escalation is not null and escalation.isOpen() %}
+{% set with_the_team = status in ['pending', 'marked'] and escalation is not null and escalation.isOpen() %}
 {% set locked = with_the_team and not is_granted('ADMIN_ACCESS') %}
 {# A pending case is decided here - unless its time changed since the scan (the next scan judges the new entry) #}
 {% set deciding = status == 'pending' and not case.isEditedSinceScan and not locked %}
@@ -137,6 +137,11 @@
             {% endif %}
         </dl>
 
+        {# The puzzle card above says its bar once #}
+        {% if not in_puzzle_card and case.isToBeDecided and case.slowBar is not null %}
+            <div class="small mt-2">{{ include('admin/suspicious_times/_slow_bar.html.twig', {bars: [case.slowBar], puzzlers_count: case.puzzlersCount}, with_context = false) }}</div>
+        {% endif %}
+
         <p class="small text-muted mt-2 mb-0">
             Solved {{ case.datePrecision.value == 'day' ? case.solvedAt|format_date('medium') : result_date(case.solvedAt, case.datePrecision, 'medium') ~ ' (only the ' ~ case.datePrecision.value ~ ' is known)' }} &middot; saved {{ case.trackedAt|format_datetime('medium', 'short') }}
             &middot; raised {{ case.detectedAt|format_date('medium') }}{% if case.detectorVersion %} (detector v{{ case.detectorVersion }}){% endif %}
@@ -159,7 +164,8 @@
             </div>
         {% endif %}
 
-        {% if status == 'pending' %}
+        {# On a marked case only while the player's reply it was made on waits #}
+        {% if status == 'pending' or (status == 'marked' and escalation is not null and not escalation.settled) %}
             {{ escalation_ui.banner(escalation, app.request.requestUri) }}
         {% endif %}
 
@@ -234,6 +240,11 @@
                             </div>
                         {% endif %}
                     </div>
+                {% endif %}
+
+                {% if comparisons[case.caseId] is defined %}
+                    <h{{ heading_level + 1 }} class="tv-subtitle mt-3">Others on this puzzle</h{{ heading_level + 1 }}>
+                    {{ include('admin/suspicious_times/_comparison.html.twig', {comparison: comparisons[case.caseId]}, with_context = false) }}
                 {% endif %}
             </div>
 
@@ -331,9 +342,10 @@
             {{ include('admin/suspicious_times/_case_status.html.twig') }}
         {% endif %}
 
-        {% if status == 'marked' %}
+        {% if status == 'marked' and not locked %}
             {% set has_open_reply = case.openReplies is not empty %}
-            {% set offer_keep = tab.value == 'replied' and (has_open_reply or case.playerEditedAt is not null) %}
+            {% set offer_keep = tab.value == 'replied' and case.hasPlayerReply %}
+            {% set can_escalate_reply = offer_keep and not with_the_team and not is_granted('ADMIN_ACCESS') %}
             <div class="tv-decide">
                 <div class="row g-3">
                     <div class="{{ offer_keep ? 'col-md-6' : 'col-12' }}">
@@ -380,7 +392,18 @@
                         </div>
                     {% endif %}
                 </div>
+                {% if can_escalate_reply %}
+                    <div class="tv-actions mt-3">
+                        <div class="tv-action">
+                            {{ escalation_ui.button('not-sure-' ~ case.caseId, 'tv-decision') }}
+                            <div class="form-text">Hard to tell? An admin takes a closer look. The player's reply waits meanwhile.</div>
+                        </div>
+                    </div>
+                {% endif %}
             </div>
+            {% if can_escalate_reply %}
+                {{ escalation_ui.modal('not-sure-' ~ case.caseId, path('admin_escalate_time_case', {subjectId: case.caseId}), case.caseId, app.request.requestUri) }}
+            {% endif %}
         {% endif %}
     </div>
 </article>

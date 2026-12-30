@@ -45,8 +45,7 @@ const TEXTS = {
     unplugged_microphone: 'Microphone unplugged - using %device%',
     unplugged_speaker: 'Speaker unplugged - using %device%',
     switch_failed: 'That device could not start',
-    muted_key: "You're muted - press %key% to talk",
-    muted_tap: "You're muted - tap the microphone to talk",
+    muted: "You're muted",
     camera_lost: 'No camera - tap the camera to try again',
     microphone_lost: 'No microphone - choose one',
     one_moment: 'One moment…',
@@ -710,7 +709,7 @@ const scenarios = {
         }
 
         assert.equal(hint.hidden, false);
-        assert.equal(hint.textContent, "You're muted - press ⌘D to talk");
+        assert.equal(hint.textContent, "You're muted", 'the way to talk stands in the sign');
         assert.equal(micIcon.style.getPropertyValue('--online-mic-level'), '0', 'muted: no level shown');
 
         state.muted = false;
@@ -729,6 +728,34 @@ const scenarios = {
         }
 
         assert.equal(hint.hidden, true);
+        ui.stop();
+    },
+
+    async '"You\'re muted" goes after a quiet while and comes back whenever the host talks again'() {
+        const audio = fakeAudio();
+        const timers = manualTimers();
+        let now = 0;
+        const { ui, hint } = barWith({
+            meter: new MicMeter({ AudioContext: audio.AudioContext, timers, onLevel: (level) => ui.level(level) }),
+            muted: () => true,
+            hintable: () => true,
+            now: () => now,
+        });
+        const hears = (level, from, ms) => {
+            audio.level = level;
+
+            for (now = from; now <= from + ms; now += 100) {
+                timers.tick();
+            }
+        };
+
+        hears(0.6, 0, SPEECH_FOR_MS);
+        assert.equal(hint.hidden, false);
+        hears(0, 2_000, HINT_QUIET_MS + 200);
+        assert.equal(hint.hidden, true);
+        hears(0.6, 20_000, SPEECH_FOR_MS + 100);
+        assert.equal(hint.hidden, false);
+        assert.equal(hint.textContent, "You're muted");
         ui.stop();
     },
 
@@ -997,48 +1024,6 @@ const scenarios = {
         assert.deepEqual(away.used, []);
         away.ui.stop();
     },
-
-    async 'the control room\'s hints: "Hold Space to talk" once a page, Meet\'s "You\'re muted" whenever it applies'() {
-        const audio = fakeAudio();
-        const timers = manualTimers();
-        let now = 0;
-        const state = { kind: 'hold' };
-        const { ui, hint } = barWith({
-            meter: new MicMeter({ AudioContext: audio.AudioContext, timers, onLevel: (level) => ui.level(level) }),
-            muted: () => true,
-            hintable: () => state.kind,
-            now: () => now,
-        });
-        const talk = (from, ms) => {
-            audio.level = 0.6;
-
-            for (now = from; now <= from + ms; now += 100) {
-                timers.tick();
-            }
-        };
-        const quiet = (from, ms) => {
-            audio.level = 0;
-
-            for (now = from; now <= from + ms; now += 100) {
-                timers.tick();
-            }
-        };
-
-        talk(0, SPEECH_FOR_MS);
-        assert.equal(hint.hidden, false);
-        assert.equal(hint.textContent, 'Hold Space to talk');
-        quiet(2000, HINT_QUIET_MS + 200);
-        assert.equal(hint.hidden, true);
-
-        talk(10000, 3 * SPEECH_FOR_MS);
-        assert.equal(hint.hidden, true, 'said once a page');
-
-        state.kind = 'muted';
-        talk(20000, SPEECH_FOR_MS + 100);
-        assert.equal(hint.hidden, false);
-        assert.equal(hint.textContent, "You're muted - press ⌘D to talk");
-        ui.stop();
-    },
 };
 
 /** The bar's parts in jsdom, a fake window with the speaker or without */
@@ -1111,7 +1096,6 @@ function barWith({ sink = true, speaker = true, meter = null, muted = () => fals
         speaker,
         muted,
         hintable,
-        keyLabel: () => '⌘D',
         media,
         storage,
         win,

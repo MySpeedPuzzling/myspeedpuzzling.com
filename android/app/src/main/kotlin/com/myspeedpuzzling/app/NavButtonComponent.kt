@@ -113,11 +113,26 @@ class NavButtonComponent(
         show(layout, placeholder, buttons, pageTitle)
     }
 
+    private class Bar(val layout: String, val placeholder: String, val buttons: List<NavButtons.Button>, val pageTitle: String?)
+
+    private var bar: Bar? = null
+
+    /** The app's look changed (AppLook): the same buttons once more, in the colours of now */
+    fun repaint() {
+        val bar = bar ?: return
+        val toolbar = delegate.destination.toolbarForNavigation() ?: return
+        NavBarPrefill.drop(toolbar)
+        LeadingBar.clear(toolbar)
+        show(bar.layout, bar.placeholder, bar.buttons, bar.pageTitle)
+    }
+
     private fun JSONObject.text(name: String): String? = NavButtons.text(this, name)
 
     private fun show(layout: String, placeholder: String, buttons: List<NavButtons.Button>, pageTitle: String?) {
         val toolbar = delegate.destination.toolbarForNavigation() ?: return
-        val context = toolbar.context
+        bar = Bar(layout, placeholder, buttons, pageTitle)
+        (delegate.destination as? MspWebFragment)?.navButtons = this
+        val context = Palette.host(toolbar.context)
         val actions = NavButtons.actions(buttons)
 
         // A full-screen page's bar is its tab's starting bar for the next screens (NavBarPrefill, R2-2)
@@ -166,7 +181,8 @@ class NavButtonComponent(
 
         // A drawer shell's ☰ on the left (LeadingBar): the navigation icon on a tab's first screen (the logo after it),
         // after Hotwire's Back on a pushed one
-        val leading = NavButtons.leading(buttons, atTabRoot)
+        val leading = NavButtons.leading(buttons, atTabRoot, inAdd = delegate.destination.navigator.configuration.name == "add")
+        if (leading?.navigation?.style == NavButtons.SIDE_MENU_STYLE) (delegate.destination.fragment.activity as? MainActivity)?.sideMenu?.signShown()
         if (leading != null) {
             LeadingBar.apply(toolbar, leading) { tap(it) }
         } else {
@@ -183,7 +199,7 @@ class NavButtonComponent(
             toolbar.setNavigationOnClickListener(null)
         }
         if (logo != null && NavButtons.takesNavigationIcon(logo, atTabRoot)) {
-            toolbar.navigationIcon = ContextCompat.getDrawable(context, R.drawable.bar_logo)
+            toolbar.navigationIcon = Palette.barLogo(context)
             toolbar.navigationContentDescription = logo.title
             toolbar.setNavigationOnClickListener { tap(logo) }
         }
@@ -236,6 +252,8 @@ class NavButtonComponent(
             }
         }
         showBadges()
+        // After the buttons on the left, which may be new
+        (delegate.destination as? MspWebFragment)?.pageName?.place(toolbar)
 
         // Tapped before the page connected: now the page can answer
         prefill?.pendingTap?.let { id -> buttons.firstOrNull { it.id == id }?.let { tap(it) } }
@@ -269,6 +287,11 @@ class NavButtonComponent(
     private fun tap(button: NavButtons.Button) {
         val tab = button.tab
         val activity = delegate.destination.fragment.activity as? MainActivity
+        // The app opens this menu itself, the page hears of no tap
+        if (button.style == NavButtons.SIDE_MENU_STYLE) {
+            activity?.sideMenu?.open()
+            return
+        }
         if (tab != null && activity != null) {
             activity.selectTabNamed(tab)
             return
@@ -294,7 +317,7 @@ class NavButtonComponent(
     private fun searchField(context: Context, placeholder: String, onTap: () -> Unit): View =
         TextView(context).apply {
             text = placeholder
-            setTextColor(ContextCompat.getColor(context, R.color.msp_text_secondary))
+            setTextColor(Palette.color(context, R.attr.mspSearchHint))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_nav_search, 0, 0, 0)
             compoundDrawablePadding = dp(context, 8)
@@ -342,9 +365,9 @@ object Avatars {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = ContextCompat.getColor(context, R.color.msp_primary)
+        paint.color = Palette.color(context, R.attr.mspCoral)
         canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
-        paint.color = 0xFFFFFFFF.toInt()
+        paint.color = Palette.color(context, R.attr.mspOnCoral)
         paint.textSize = size * 0.45f
         paint.typeface = Typeface.DEFAULT_BOLD
         paint.textAlign = Paint.Align.CENTER
@@ -487,11 +510,19 @@ object NavButtons {
      */
     const val DRAWER_STYLE = "drawer"
 
+    /** The ☰ of the menu under the card (SideMenu): only on a tab's first screen, as the navigation icon, and never in Add */
+    const val SIDE_MENU_STYLE = "side-menu"
+
     /** The leading part of a drawer shell's bar: [navigation] replaces the navigation icon (null = Hotwire's Back stays), [after] sits right after it */
     data class Leading(val navigation: Button?, val after: Button?)
 
     /** Null when the page sends no leading ☰ (an older layout, a sheet): the left stays as before */
-    fun leading(buttons: List<Button>, atTabRoot: Boolean): Leading? {
+    fun leading(buttons: List<Button>, atTabRoot: Boolean, inAdd: Boolean = false): Leading? {
+        val sideMenu = buttons.firstOrNull { it.style == SIDE_MENU_STYLE }
+        if (sideMenu != null) {
+            if (!atTabRoot || inAdd) return null
+            return Leading(navigation = sideMenu, after = buttons.firstOrNull { it.style == "logo" && it.side == "left" })
+        }
         val drawer = buttons.firstOrNull { it.style == DRAWER_STYLE && it.side == "left" } ?: return null
         val logo = buttons.firstOrNull { it.style == "logo" && it.side == "left" }
         return if (atTabRoot) Leading(navigation = drawer, after = logo) else Leading(navigation = null, after = drawer)
@@ -506,14 +537,14 @@ object NavButtons {
      * nor the search field)
      */
     fun actions(buttons: List<Button>): List<Button> =
-        ordered(buttons.filter { it.side == "right" || (it.side == "left" && it.style != "avatar" && it.style != "logo" && it.style != DRAWER_STYLE) })
+        ordered(buttons.filter { it.style != SIDE_MENU_STYLE && (it.side == "right" || (it.side == "left" && it.style != "avatar" && it.style != "logo" && it.style != DRAWER_STYLE)) })
 
     const val MENU_ID_BASE = 0x4d5000
 
     /** One toolbar action, the page's or a pre-filled one: icon (it carries its colours), description, always shown */
     fun addAction(toolbar: androidx.appcompat.widget.Toolbar, index: Int, button: Button, onTap: () -> Unit): MenuItem =
-        toolbar.menu.add(Menu.NONE, MENU_ID_BASE + index, index, button.title).apply {
-            iconFor(button.androidImage)?.let { setIcon(it) }
+        toolbar.menu.add(Menu.NONE, MENU_ID_BASE + index, index, Palette.barWords(toolbar.context, button.title)).apply {
+            iconFor(button.androidImage)?.let { icon = androidx.core.content.ContextCompat.getDrawable(Palette.host(toolbar.context), it) }
             contentDescription = button.title
             setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
             setOnMenuItemClickListener {
@@ -536,12 +567,12 @@ object NavButtons {
      * Only the top bar's own kind of buttons: icons and text (no picture to load, no search field), the logo only where
      * it takes the navigation icon. Null when there is nothing to show or the bar is of an older layout.
      */
-    fun prefill(last: List<Button>, atTabRoot: Boolean): Prefill? {
+    fun prefill(last: List<Button>, atTabRoot: Boolean, inAdd: Boolean = false): Prefill? {
         if (last.any { it.side == "center" || it.style == "avatar" }) return null
         val actions = actions(last)
         // A drawer shell's bar: the ☰ (and the logo after it on a tab's first screen) come from the leading plan. A
         // pushed screen's bar is remembered too: it holds the ☰ but no logo - a tab root pre-fills only what it had
-        leading(last, atTabRoot)?.let { leading ->
+        leading(last, atTabRoot, inAdd)?.let { leading ->
             val after = leading.after?.takeIf { it.style != "logo" || it.tab != null }
             return Prefill(logo = null, actions = actions, leading = leading.copy(after = after))
         }

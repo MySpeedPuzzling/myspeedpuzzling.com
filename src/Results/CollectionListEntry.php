@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Results;
+
+/**
+ * One puzzle of a collection as the search, the filters and the orders of its page need it (GetCollectionItems::entriesOf())
+ */
+readonly final class CollectionListEntry
+{
+    public function __construct(
+        public string $puzzleId,
+        public string $name,
+        // The stored search keys - every name, every code, folded, a line each
+        public string $searchNames,
+        public string $searchCodes,
+        public int $piecesCount,
+        public null|string $brandName,
+        // The barcodes as stored (`puzzle.ean`)
+        public null|string $ean,
+        // Read for the owner alone, null also when there is none
+        public null|string $comment = null,
+    ) {
+    }
+}

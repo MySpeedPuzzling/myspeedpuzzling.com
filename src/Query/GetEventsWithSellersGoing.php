@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Results\EventWithSellersGoing;
 use SpeedPuzzling\Web\Results\MarketplaceEvent;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 
 /**
  * The options of the marketplace's "Pick up at an event" select (docs/features/marketplace/11-events.md):
@@ -30,6 +31,7 @@ readonly final class GetEventsWithSellersGoing
         private Connection $database,
         private GetMarketplaceEvents $getMarketplaceEvents,
         private CacheInterface $marketplaceEventsCache,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
@@ -65,6 +67,9 @@ readonly final class GetEventsWithSellersGoing
 
         // Sellers come from the participant list (DISTINCT: a player may hold more than one row of an event),
         // their published listings from the player_id index - never a scan of every listing per event
+        // One cached answer for everybody
+        $shown = $this->secretPuzzlesOnLists->sqlOfferForAnybody('ssli');
+
         $query = <<<SQL
 SELECT c.id,
     c.name,
@@ -92,7 +97,7 @@ JOIN LATERAL (
             AND {$going}
     ) sellers
     JOIN sell_swap_list_item ssli ON ssli.player_id = sellers.player_id
-        AND ssli.published_on_marketplace = true
+        AND ssli.published_on_marketplace = true{$shown}
     LEFT JOIN sell_swap_list_item_event marked ON marked.sell_swap_list_item_id = ssli.id
         AND marked.competition_id = c.id
 ) offers ON offers.bringing_count + offers.ask_count > 0

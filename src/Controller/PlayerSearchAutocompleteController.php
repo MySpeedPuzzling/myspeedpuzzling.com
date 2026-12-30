@@ -64,12 +64,15 @@ HTML;
             }
 
             $html = <<<HTML
-<div class="d-flex align-items-center">{$avatar}{$flag}<span>{$name}</span><small class="text-muted ms-1">#{$code}</small></div>
+<div class="d-flex align-items-center">{$avatar}{$flag}<div data-player-words><span>{$name}</span> <small class="text-muted">#{$code}</small></div></div>
 HTML;
 
             $results[] = [
                 'value' => $player->playerId,
                 'text' => $html,
+                // Two people with one name are told apart by their town, where their profile shows one - a field of its own:
+                // an online event's pages leave it out (player_search_autocomplete_controller.js)
+                'town' => htmlspecialchars(trim($player->playerCity ?? '')),
             ];
         }
 

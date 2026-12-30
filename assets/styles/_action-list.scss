@@ -7,8 +7,8 @@
     --#{$prefix}dropdown-padding-x: 0;
     --#{$prefix}dropdown-border-width: 0;
     --#{$prefix}dropdown-border-radius: #{$action-list-radius};
-    --#{$prefix}dropdown-link-color: #{$gray-900};
-    --#{$prefix}dropdown-link-active-color: #{$gray-900};
+    --#{$prefix}dropdown-link-color: #{$ink};
+    --#{$prefix}dropdown-link-active-color: #{$ink};
     --#{$prefix}dropdown-item-padding-y: .375rem;
     --#{$prefix}dropdown-item-padding-x: .9rem;
     --#{$prefix}dropdown-divider-margin-y: .3rem;
@@ -54,8 +54,8 @@
         &:hover,
         &:focus-visible,
         &:active {
-            color: $gray-900;
-            background-color: $gray-200;
+            color: $ink;
+            background-color: $fill;
         }
 
         &:focus-visible {
@@ -82,7 +82,7 @@
 
     li:hover > .dropdown-item,
     li:hover > form > .dropdown-item {
-        color: $gray-900;
+        color: $ink;
     }
 
     // Not possible now ("Move up" of the first one)
@@ -90,7 +90,7 @@
     .dropdown-item:disabled,
     li:hover > .dropdown-item:is(.disabled, :disabled),
     li:hover > form > .dropdown-item:is(.disabled, :disabled) {
-        color: $gray-500;
+        color: $pale;
 
         .action-list-icon {
             color: inherit;
@@ -110,7 +110,7 @@
 
     .dropdown-divider {
         margin-inline: .9rem;
-        border-color: $gray-300;
+        border-color: $line;
         opacity: 1;
     }
 
@@ -130,7 +130,7 @@
     place-items: center;
     width: 24px;
     height: 24px;
-    color: $gray-700;
+    color: $text;
     font-size: 18px;
 
     > i {
@@ -232,6 +232,12 @@
 
 @include sheet-behind-the-menu('.action-list[popover]:not([data-closing])');
 
+// Its own strip in Safari (action_list.js)
+.action-list[popover]:not([data-closing]) > .bottom-edge {
+    display: block;
+    background: $modal-content-bg;
+}
+
 html.native-app .dropdown-menu.action-list[popover] {
     border-radius: $window-radius-app $window-radius-app 0 0;
 }
@@ -252,7 +258,7 @@ html.platform-android .dropdown-menu.action-list[popover] {
     align-items: center;
     gap: .75rem;
     padding: 1rem 1rem .5rem;
-    background: $white;
+    background: $raised;
 
     .btn-close {
         @include window-close;
@@ -260,7 +266,7 @@ html.platform-android .dropdown-menu.action-list[popover] {
 }
 
 .action-list[data-scrolls] .action-list-head {
-    border-bottom: 1px solid $gray-300;
+    border-bottom: 1px solid $line;
 }
 
 :where(html.platform-android) .action-list-head .btn-close {
@@ -306,7 +312,7 @@ html.platform-android .dropdown-menu.action-list[popover] {
         display: block;
         font-size: 1.0625rem;
         font-weight: $font-weight-medium;
-        color: $gray-900;
+        color: $ink;
         hyphens: auto;
     }
 
@@ -327,7 +333,7 @@ html.platform-android .dropdown-menu.action-list[popover] {
     margin: 0;
     padding: 0;
     border: 0;
-    background: rgba($gray-900, $window-dim);
+    background: rgba($dim, $window-dim);
     // A tap on it is a click in Safari as well
     cursor: pointer;
     touch-action: none;
@@ -340,11 +346,28 @@ html.platform-android .dropdown-menu.action-list[popover] {
         pointer-events: none;
     }
 
-    // As the windows there (_native-app.scss): black, 2 px off the edge for the iPhone's glass bar
+    // As the windows there (_native-app.scss): 2 px off the edge for the iPhone's glass bar
     html.native-app & {
         top: 2px;
-        background: rgba($black, .5);
-        box-shadow: 0 -2px 0 0 rgba(0, 0, 0, .5);
+        background: var(--window-dim);
+        box-shadow: 0 -2px 0 0 var(--window-dim);
+    }
+}
+
+// The window opened by a line of the list takes over its dim as it is (list_dim.js): in full at once, whatever movement the dim of
+// that window has of its own (_sheet.scss in the apps, Bootstrap's elsewhere)
+body.dim-stays > .modal-backdrop {
+    transition: none !important;
+    animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dropdown-menu.action-list[popover],
+    .dropdown-menu.action-list[popover][data-closing],
+    .action-list-shade,
+    .action-list-shade[data-closing] {
+        transition: none;
+        animation: none;
     }
 }
 

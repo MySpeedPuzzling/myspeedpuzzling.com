@@ -17,6 +17,8 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\ParticipantEmail;
+use SpeedPuzzling\Web\Value\RegistrationAnswers;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 
 /**
  * A registration without an account (docs/features/competitions-management/registration.md "Without an account"): the
@@ -47,6 +49,21 @@ class GuestRegistration
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(length: 64, unique: true, nullable: true)]
     public null|string $tokenHash = null;
+
+    /** Ticked in the form (CompetitionParticipant::$privacyTickedAt), until the confirmation */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $privacyTickedAt = null;
+
+    /** Asked for in the form, until the confirmation hands it to the participant */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 32, nullable: true)]
+    public null|string $phone = null;
+
+    /** @var null|array<string, array{text: string, options: list<string>, people: list<string>, unknown?: true}> to the organiser's own questions (RegistrationOwnAnswers), until the confirmation */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    public null|array $ownAnswers = null;
 
     public function __construct(
         #[Id]
@@ -99,6 +116,19 @@ class GuestRegistration
         $this->requestedAt = $now;
     }
 
+    /** What they answered in the form (RegistrationQuestions) */
+    public function answer(RegistrationAnswers $answers, DateTimeImmutable $now): void
+    {
+        $this->privacyTickedAt = $answers->privacyTicked ? $now : null;
+        $this->phone = $answers->phoneNumber();
+        $this->ownAnswers = $answers->ownAnswers->toStored();
+    }
+
+    public function answers(): RegistrationAnswers
+    {
+        return new RegistrationAnswers($this->privacyTickedAt !== null, $this->phone ?? '', RegistrationOwnAnswers::fromStored($this->ownAnswers));
+    }
+
     public function openWith(string $tokenHash): void
     {
         $this->tokenHash = $tokenHash;
@@ -110,6 +140,9 @@ class GuestRegistration
         $this->confirmedAt = $now;
         $this->roundIds = [];
         $this->divisionId = null;
+        $this->privacyTickedAt = null;
+        $this->phone = null;
+        $this->ownAnswers = null;
     }
 
     public function rename(string $name, null|string $country): void

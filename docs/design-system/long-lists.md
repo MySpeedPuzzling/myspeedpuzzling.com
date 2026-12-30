@@ -31,3 +31,158 @@ everything is shown nothing stands there. In code: `_show_more.html.twig`, howev
 - Brand, piece-count and artist pages also have the quiet links "First" and "Last" from six pages on, never the one to where you are:
   in the same line, on a phone under the arrows.
 - Real links with the page's filters. The first page has its plain address, never `?page=1`.
+
+## What a collection's page can fetch
+
+Two answers for a page that holds only some of a collection's rows (next part). They are made so that a row, a search and a filter say the same as on a page with every row:
+
+- **The list as data** (`collection_list_data`, `main_collection_list_data`): what the search, the filters and the orders read of
+  every puzzle, a column per value, brands and artists once - about 55 bytes per puzzle on the way. `Services\CollectionListData`
+  packs it, `assets/list_rows_data.js` unpacks it into objects with the names and values of a card's `dataset`, which is what
+  `list_rows.js` decides on.
+- **The owner's search finds more:** their comments and the people a row names (lent to, borrowed from), because "Show all" and the
+  browser's own search found them. `data-comment` and `data-people` on the owner's rows, `comments` and `people` in the data (only of
+  the rows that have one; they come on top of the 55 bytes per puzzle, a comment has 500 characters at most) - for nobody else, also where their rows show the comment. A part of a row that is drawn anew brings its
+  words along: `<turbo-stream action="set_data">` (`assets/row_data.js`).
+- **Rows by their puzzles** (`collection_list_rows`, `main_collection_list_rows`, `?ids=` and `?boxes=`, at most 100 at once): the
+  very rows of the page (`collections/_rows.html.twig` draws both) with the lines behind their ⋯. What is no longer on the list is
+  left out.
+- **Who may ask:** whoever may open the page - `Services\OpenCollection` is the one gate of all three. Anybody else gets an empty
+  404, whatever the reason. Both answers are `private, no-store`, a refusal too.
+- **What a row says that hangs on the whole list** (its box is complete, it can be ticked, "solved by the owner" is told at all) is
+  decided on the whole list also when only some rows are asked for (`Services\ResolveCollectionRows::facts()`).
+  A row an action answers with comes from there as well (`Services\ResolveReplacedRow`); it reads the whole list only for a Practice
+  list and for a free player's Wishlist one, and leaves the complete box to the page's script.
+- A new data attribute that a filter or an order reads goes into the card **and** into `CollectionListData`: `CollectionListAnswersTest`
+  compares the two for every kind of viewer and fails when one is missing. A canary that opens a collection asks both answers too
+  (`tests/CollectionListAnswers.php`).
+
+## A collection with a part of its rows in the page
+
+One's own collection from 300 puzzles on, behind `COLLECTION_WINDOW` ([feature_flags.md](../features/feature_flags.md)). The page comes
+with 50 rows; `far_rows.js` gets the list as data and brings rows when they are to be seen. The search, the filters, the ticks and the
+words above the list are the same code as on a page with every row (`collection_filter_controller.js`): it reads the rows of
+`far_rows.js` instead of the cards. Rows that are not to be seen (another filter, a closed box) leave the page, marked `data-let-go`.
+
+- **Before the data is there** the first rows can be used. No number is said and never "nothing found": nobody knows the list yet.
+  A remembered order, or a filter in the address, is not shown wrong first: the rows' room stays empty, the grey shapes come after a
+  second as everywhere (`_loading.html.twig`). The order is remembered in the browser as before, no cookie.
+  On a full load a line in the page hides the first rows until the script knows (three seconds at most, should it never come).
+- **A search, a filter, an order:** the old rows stay until all of the new ones are there, after a second the grey shapes take their
+  room. Something asked for later drops the answer before it. Rows that were in the page a moment ago come back without a question.
+- **What stands in the page** (`rows_window.js`): the rows of the screen and 40 ahead and behind, 150 at most, however long the list is
+  and however far somebody scrolled. The rooms of the others are empty places of their height, so the scroll bar tells the truth. "Show
+  50 more" and "Show all" only say how far the list goes. Rows that left come back without a question, the last 100 of them.
+  - The height of a row that was here is known, the others count with the average. Where that was wrong the row at the upper edge stays
+    where it is. While the page still moves the room above it takes the difference: a page that a script moves stops a fling on an iPhone.
+  - While the list begins above the screen only this script holds the place, the browser's own scroll anchoring is off for the page
+    (`scroll_anchoring.js`): at the end of the first 50 rows it held on to the button under them, and "Show all" went past every new
+    row. So what changes above the list is made up for here as well. Whoever else keeps a place on the page asks there too, and leaves a
+    list with `data-keeps-place` alone. At the end of the page the browser moves it back by itself when it gets shorter: that much is
+    not moved again (`RowsWindow::movedBack`). `node tests/far-rows-browser.mjs` measures all of it in a real browser: run it after
+    every change of these scripts.
+  - Rows go and come by whole lines: two stand beside each other on a computer.
+  - The row with the focus or an open menu stays, with its neighbours, so Tab goes on from there. A tick is an id; Shift and a tap tick
+    the rows between also when they are not in the page.
+  - A fling past hundreds of rows does not ask for them; what is asked for is what somebody stops at. The rows' room shows the grey
+    shapes after a second, or "This did not load. Try again"; further on they are asked for again by themselves.
+  - A phone turned: other heights, the same row at the upper edge.
+  - Screen readers: the rows are a `list`, each with its place in the whole list (`aria-posinset`, `aria-setsize`).
+- **One wait, not two:** a remembered order needs the list and then its first rows. Which rows stood first (or around the place Back
+  returns to) is remembered on the device, for the last five lists, and they are asked for together with the list. Only a guess: the
+  list decides, and what it wants besides is fetched. A word somebody typed is not remembered.
+- **Printing:** a browser does not wait for rows that are still to come. "Print the list" behind the collection's ⋯ (web only, only
+  where the page has not every row) opens `collection_print`: small rows with picture, name, brand, pieces and comment, some 45 to 50
+  on a sheet, two beside each other. The page posts the puzzles its search and filters leave, in its order; nothing chosen = the
+  whole list. A part of it says so under the name ("212 of 1593 puzzles"), else a sheet found later looks like all of them. Owner only, `private, no-store`, `noindex`. The page itself printed says where the whole list is.
+- **When something does not come:**
+  - no connection, or the server fails: "This did not load. Try again" under the rows that are there; what was typed or chosen stays;
+  - the collection is closed or not theirs any more, or somebody signed out: "This page is out of date. Load it again";
+  - the site is newer than the page (`CollectionListData::VERSION`): the same words. Never by itself: an old script kept by a phone
+    would load for ever.
+
+  In all three the search and the filters work on the rows that are there, no number is said, and "Show 50 more" is a plain link.
+  The button names the order the rows stand in: the page's own while the list did not come. The remembered one is taken with "Try
+  again", and choosing an order asks for the list once more.
+- **Without the script** that link opens the next part of the list (`?part=2`, arrows as in "Page numbers"): rows only, no filters, no
+  ticks. Any address with `part` is `noindex`, its canonical address is the collection's.
+- **A change** (moved, lent, taken off, Undo) is read from the page or, for a row that is not in it, from the stream itself. An answer
+  that was on its way meanwhile is asked for once more.
+- **An answer that says only how a puzzle looks** (its mark, its switches, its ⋯ menu: `targets=".puzzle-…-<puzzle id>"`) does not say
+  "lent" or "solved": a row that was put aside is thrown away and fetched anew, and the list is asked for once more in the background.
+  Rows, ticks and open boxes stay; when it does not come nothing is said and the next change tries again.
+- **Undo** exists for one row ("Remove from …"). Its card comes back at its place; without the card (a search was typed before the
+  answer came) the page is loaded again. Moving ticked puzzles has no Undo; lending them or marking them as solved loads the page again.
+- **"Display"** is part of the rows' address: rows that come later are drawn like those that are there, also when it was changed in
+  another window since.
+- **Back** has the page as high as it was before its rows are there, then the rows around the one that stood at the upper edge, not all
+  before it, and that row stands there again. The row, not the pixel: rows above it still grow after they came (the "More" of a long comment),
+  which Safari does not make up for. Whoever scrolls or types meanwhile is left where they are. The place is kept at every way out
+  (`turbo:visit`, `popstate`, `pagehide`) under the list's own address: with the browser's Back the address is the next page's by then.
+- **A reload** in a browser does the same: Turbo gives the entry a new identifier then, `entry_over_reload.js` gives it the old one back.
+- **On Back the page itself brings the rows around the reader's place** (at most 50, 15 of them above), so there is no empty moment:
+  the header Back uses already (`X-Kept-Rows`) names them, `CollectionWindow` draws those that are still on the list instead of the
+  first 50, for the same statements, `private, no-store`. The order and the room above them stay on the device. Then the whole list
+  comes as always and the row keeps its height.
+  - A row that is gone is left out; when it was the reader's own, the next one after it takes its height. None is left, or the header is
+    not a short list of ids: the first 50.
+  - A filtered list too: its filters are in the address, so Back has the same list again. Nothing is asked for in a searched list (its
+    rows come after the data, as before), when another order was chosen since, near the top of the page's own order (those rows come
+    anyway), and after a save (`stay_in_place.js` keeps the place without it).
+  - The list does not come: the rows stay, "Try again" asks once more (whoever scrolled to the button stays there), and "Show 50 more"
+    opens the page from its start - the next rows of the page's order would not follow these.
+  - Rows that reach the end of the list keep no room below them: the page ends where it will end, so nothing slides once the list is there.
+  - Whoever scrolls while the list is on its way stays where they are, also with the scroll bar or on a page that still glides: both tell
+    of nothing but the scroll. The row they see then holds for the one step in which the list comes, nothing pulls them back after it.
+  - The late list does not move the page. The rows that came with it tell how high a row is, and the empty place above takes the rest;
+    its own height it gets once the page stands. **Why:** laid out by a guess first, the page went there and back, and an iPhone did only
+    the first of the two: a swipe right after Back ended dozens of rows further up (`swipedWhileTheListComes`).
+- **When a list's page stands** (`rows_window.js`): only then a script may move it. No finger is on the screen, no scroll was heard for a
+  moment, and two pictures later it is still at the same place - a resting finger scrolls nothing, and a busy phone hears nothing of a
+  glide that goes on (`heldOrBusyWhileTheListComes`).
+  - **Why ids and not a position:** another device may have changed the list; an id is the same puzzle, the 700th is not. In a header, never
+    in the address: nobody shares it.
+- **The grey shapes stand where somebody looks** (`.ls-far`): the room they wait in can be many screens high.
+- **The lines behind ⋯** of every answer go into the page's `row-menu-lines` once each (`takeMenuLines()`).
+
+Tests: `CollectionWindowTest` (who gets it, what the page says, Back), `FarRowsScriptTest` (the script), `tests/far-rows-browser.mjs` (what
+stands still, Back picture by picture).
+
+## The solved puzzles the same way
+
+One's own page "Solved puzzles" from 300 puzzles on, behind `SOLVED_WINDOW` ([feature_flags.md](../features/feature_flags.md)). Everything
+above holds, by the same scripts; `Services\ListWindow` decides for every such list which rows its page comes with, `CollectionWindow`
+and `SolvedWindow` say which list and for whom. What is different:
+
+- **The answers** (`solved_list_data`, `solved_list_rows`) are the owner's alone, also of a public list: everybody else's page has every
+  row and asks for nothing. The data has the format of a collection's; a solved puzzle has no comment, no box and no copies.
+- **One statement in three shapes** (`GetPlayerSolvedPuzzles::solvedList()`): the ids, the data and the rows. **Why:** a hidden result, an
+  unfinished one, a secret puzzle and a pair with somebody blocked are then left out of all of them or of none
+  (`GetPlayerSolvedPuzzlesTest` compares the shapes).
+- **The search finds the people** a row names ("Lent to …"), in a short list too: a person who looks for a name would find it with the
+  browser's own search, so ours has to.
+- **"Print the list"** (`solved_puzzles_print`) stands behind a ⋯ that only a big list has.
+- A row is never taken off by an action: a puzzle stays solved when it is lent or sold. The action draws the row anew.
+
+Tests: `SolvedWindowTest`, `FarRowsScriptTest`, the canaries of hidden results and of secret puzzles.
+
+## The place in a list
+
+- **Back** brings the rows that were opened, the filters and the old place, on the web and in the apps (`data-kept-rows`, `Value\KeptRows`, `kept_rows.js`; the rule is in
+  `.claude/rules/frontend.md`). A board that fetches its rows from an address puts `data-kept-rows` into what every answer brings anew
+  (`LadderTable::keptRowsOf()`, the end of a frame). A page that comes back more than a screen shorter starts at the top, Home's feed
+  always (`data-back-at-top`). The filters in the apps: `native_back_address.js` ([native-chrome.md](../features/mobile-apps/native-chrome.md)).
+  On Android a link to the page one just came from brings it back as it was left too. **Why:** it is the same page, and the filled
+  search field or the marked filter at its top says at once why rows are missing - a list must always show that there.
+- **After a save or a delete in a window over the list** the answer is `_refresh_in_place_stream.html.twig`: it closes the window and
+  loads the page again in its place, with the opened rows, on the web and in the apps (`stay_in_place.js`; the rows are asked for with
+  the header Back uses). The visit keeps its history entry, so a list opened in steps finds "Show all" and the reader's row again
+  (`rows_in_steps.js`, `far_rows.js`). The page starts at the top when something stands there that must be read, and on Home.
+- **In a library's list the row somebody acted on stays at its height, not the pixel** (`held_row.js`): lent or returned, one puzzle or
+  a whole box. When the row is gone, the next one that was on the screen holds the place; when it is inside a closed box, the box's
+  card does, never behind the head of the page. A box opened with "Show one by one" stays open (`data-open-boxes` on the list), also a
+  filtered one; on Back boxes are closed as before. **Why:** what stands above the row can grow ("4 lent" on the card of its box,
+  one more filter), and a box that closed itself hid the row one had just used.
+- **When the list's filters leave the edited result out**, the message says so instead of "Edited information has been saved."
+  (`EditedResultInList`). A new list of own results with filters calls it, as `PlayerSolvedPuzzles` and `MyDataController` do
+  (`EditedResultInListTest`).

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\Competition;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -39,13 +41,14 @@ readonly final class GuestRegistrationChecks
         private CompetitionRepository $competitionRepository,
         private RoundRegistrations $roundRegistrations,
         private ClockInterface $clock,
+        private RegistrationOwnQuestions $ownQuestions,
     ) {
     }
 
     /**
      * Everything the person has to correct, at once
      *
-     * @return array<string, string> field (`name`, `email`, `rounds`, `division`) => translation key
+     * @return array<string, string> field (`name`, `email`, `phone`, `rounds`, `division`, `privacy`, `own-<question>`) => translation key
      */
     public function mistakes(string $competitionId, GuestRegistrationForm $form): array
     {
@@ -60,7 +63,12 @@ readonly final class GuestRegistrationChecks
             $mistakes['email'] = 'newsletter.flash.domain_no_mail';
         }
 
-        return $mistakes + $this->mistakesInRounds($competitionId, $form);
+        $competition = $this->competitionRepository->get($competitionId);
+        $own = $this->ownQuestions->read($competition, $this->ownQuestions->askedOf($competition, $form->roundIds), $form->ownAnswers);
+
+        return $mistakes
+            + $this->mistakesInRounds($competition, $form)
+            + RegistrationAnswersMissing::messagesOf($competition->registrationQuestions()->missingIn($form->answers()), $own->refusals);
     }
 
     /**
@@ -102,10 +110,8 @@ readonly final class GuestRegistrationChecks
      *
      * @return array<string, string>
      */
-    private function mistakesInRounds(string $competitionId, GuestRegistrationForm $form): array
+    private function mistakesInRounds(Competition $competition, GuestRegistrationForm $form): array
     {
-        $competition = $this->competitionRepository->get($competitionId);
-
         if ($competition->takesRegistrationsByRound() === false) {
             return [];
         }

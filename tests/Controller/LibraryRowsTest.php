@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\OwnIconFinder;
+use SpeedPuzzling\Web\Tests\RowMenus;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -49,6 +50,72 @@ final class LibraryRowsTest extends WebTestCase
         self::assertCount(1, $this->row($page, PuzzleFixture::PUZZLE_500_01)->filter('[data-testid="library-row-wish"]'));
         // ... her best once, on the facts line or below it (an estimate led by it)
         self::assertSame(1, substr_count($this->row($page, PuzzleFixture::PUZZLE_500_01)->filter('.puzzle-row-body')->text(), '35:00'));
+    }
+
+    /**
+     * docs/design-system/action-lists.md "In a long list": the lines behind ⋯ are the owner's, also the ones that stand once on the page
+     */
+    public function testEveryListOfTheLibraryHasItsLinesForTheOwnerAlone(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->get(Connection::class)->update('player', array_fill_keys(
+            ['puzzle_collection_visibility', 'unsolved_puzzles_visibility', 'solved_puzzles_visibility', 'wish_list_visibility', 'lend_borrow_list_visibility'],
+            'public',
+        ), ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $pages = array_map(
+            static fn (string $list): string => "/en/{$list}/" . PlayerFixture::PLAYER_WITH_STRIPE,
+            ['puzzle-collection', 'unsolved-puzzles', 'solved-puzzles', 'wish-list', 'lend-borrow-list'],
+        );
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE] as $viewer) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ($pages as $url) {
+                $page = $browser->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                $rows = $page->filter('[data-puzzle-id] .puzzle-row')->count();
+                self::assertGreaterThan(0, $rows, $url);
+
+                if ($viewer !== PlayerFixture::PLAYER_WITH_STRIPE) {
+                    self::assertCount(0, $page->filter('[data-lines], #row-menu-lines, .puzzle-row-menu .dropdown-item'), $url);
+
+                    continue;
+                }
+
+                $lines = RowMenus::opened($page)->filter('.puzzle-row-menu')->each(static fn (Crawler $menu): int => $menu->filter('.dropdown-item')->count());
+                self::assertCount($rows, $lines, $url);
+                self::assertGreaterThan(1, min($lines), $url);
+            }
+        }
+    }
+
+    /**
+     * docs/features/puzzle-card.md "The tap": somebody else's puzzle opens its card, from the picture and the name, and says where
+     * the VIEWER's box stands on it - one's own library opens the pages as before
+     */
+    public function testATapOnSomebodyElsesPuzzleOpensItsCard(): void
+    {
+        $boxes = fn (Crawler $page): array => array_map(
+            fn (string $puzzleId): array => $this->row($page, $puzzleId)->filter('.puzzle-row-picture, .puzzle-row-name')->extract(['data-opens-puzzle-card', 'data-card-box']),
+            [PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_04],
+        );
+        $address = static fn (string $puzzleId, string $box): array => array_fill(0, 2, ['/en/puzzle-card/' . $puzzleId, $box]);
+        $browser = self::createClient();
+        $page = $browser->request('GET', self::PAGE);
+        self::assertSame([$address(PuzzleFixture::PUZZLE_500_01, ''), $address(PuzzleFixture::PUZZLE_500_04, '')], $boxes($page), 'A guest has no box');
+        self::assertCount(1, $page->filter('template#puzzle-card-waiting'));
+
+        // His own best on the first one, the second nobody has solved: its card has none
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $page = $browser->request('GET', self::PAGE);
+        self::assertSame([$address(PuzzleFixture::PUZZLE_500_01, 'two'), $address(PuzzleFixture::PUZZLE_500_04, 'none')], $boxes($page));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $page = $browser->request('GET', self::PAGE);
+        self::assertCount(0, $page->filter('[data-opens-puzzle-card], template#puzzle-card-waiting'));
     }
 
     public function testAWishOnAnOwnRowIsTheHeartOnThePicture(): void
@@ -102,7 +169,8 @@ final class LibraryRowsTest extends WebTestCase
             $after = $this->rowOfTheStream($browser, PuzzleFixture::PUZZLE_500_02, $collectionId);
 
             self::assertCount(1, $after->filter('.puzzle-mark-' . PuzzleFixture::PUZZLE_500_02 . ' [data-mark="solved"]'));
-            self::assertCount(1, $after->filter('.puzzle-row-fact-mine'));
+            // Their best once, wherever the page has it: on the facts line or in an estimate led by it (the whole row: ReplacedRowTest)
+            self::assertCount(1, $after->filter('.puzzle-row-fact-mine, .est-line__icon--best'));
             self::assertCount(1, $after->filter('.puzzle-solved-times'));
             self::assertSame($before->filter('.puzzle-solved-times')->text(), $after->filter('.puzzle-solved-times')->text());
 

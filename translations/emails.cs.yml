@@ -1,94 +1,94 @@
 footer_tagline: "Speed Puzzling komunita"
-footer: 'Děkujeme, že jste součástí <a href="%homepageLink%">MySpeedPuzzling.com</a>.<br>Pokud máte jakékoli dotazy, neváhejte nás kdykoli kontaktovat na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.'
+footer: 'Děkujeme, že jsi součástí <a href="%homepageLink%">MySpeedPuzzling.com</a>.<br>Pokud máš jakékoli dotazy, neváhej nás kdykoli kontaktovat na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.'
 
 membership_cancelled:
     subject: "Předplatné členství na MySpeedPuzzling.com bylo zrušeno"
-    preheader: "Další platby už vám nebudou účtovány. Členství zůstává aktivní do %membershipExpiresAt%."
+    preheader: "Další platby už ti nebudou účtovány. Členství zůstává aktivní do %membershipExpiresAt%."
     title: "Předplatné členství  bylo zrušeno!"
     content: |
-        <p>Mrzí nás, že odcházíte, ale vážíme si času, který jste strávili s MySpeedPuzzling.com</p>
-        <p>Nemusíte se obávat, další poplatky vám již nebudou účtovány. Vaše členství však zůstane aktivní až do konce aktuálního fakturačního období, které končí dne <b>%membershipExpiresAt%</b>.</p>
-        <p>Pokud změníte názor, můžete své členství kdykoli spravovat na <a href="%membershipUrl%">stránce členství</a>.</p>
-        <p>Neustále se snažíme MySpeedPuzzling.com zlepšovat a velmi by nás potěšila jakákoli vaše zpětná vazba nebo nápady. </p>
-        <p>Děkujeme, že jste byli součástí MySpeedPuzzling.com, a doufáme, že vás jednou opět přivítáme! :)</p>
+        <p>Mrzí nás, že odcházíš, ale vážíme si tvého času s MySpeedPuzzling.com</p>
+        <p>Nemusíš se obávat, další poplatky ti již nebudou účtovány. Tvoje členství však zůstane aktivní až do konce aktuálního fakturačního období, které končí dne <b>%membershipExpiresAt%</b>.</p>
+        <p>Pokud změníš názor, můžeš své členství kdykoli spravovat na <a href="%membershipUrl%">stránce členství</a>.</p>
+        <p>Neustále se snažíme MySpeedPuzzling.com zlepšovat a velmi by nás potěšila jakákoli tvoje zpětná vazba nebo nápady. </p>
+        <p>Děkujeme za společný čas na MySpeedPuzzling.com a doufáme, že tě jednou opět přivítáme! :)</p>
     content_store: |
-        <p>Mrzí nás, že odcházíte, ale vážíme si času, který jste strávili s MySpeedPuzzling.com</p>
-        <p>Nemusíte se obávat, další poplatky vám již nebudou účtovány. Vaše členství však zůstane aktivní až do konce aktuálního fakturačního období, které končí dne <b>%membershipExpiresAt%</b>.</p>
-        <p>Neustále se snažíme MySpeedPuzzling.com zlepšovat a velmi by nás potěšila jakákoli vaše zpětná vazba nebo nápady. </p>
-        <p>Děkujeme, že jste byli součástí MySpeedPuzzling.com, a doufáme, že vás jednou opět přivítáme! :)</p>
+        <p>Mrzí nás, že odcházíš, ale vážíme si tvého času s MySpeedPuzzling.com</p>
+        <p>Nemusíš se obávat, další poplatky ti již nebudou účtovány. Tvoje členství však zůstane aktivní až do konce aktuálního fakturačního období, které končí dne <b>%membershipExpiresAt%</b>.</p>
+        <p>Neustále se snažíme MySpeedPuzzling.com zlepšovat a velmi by nás potěšila jakákoli tvoje zpětná vazba nebo nápady. </p>
+        <p>Děkujeme za společný čas na MySpeedPuzzling.com a doufáme, že tě jednou opět přivítáme! :)</p>
     content_store_ended: |
-        <p>Vaše předplatné členství skončilo a nic dalšího se už neúčtuje.</p>
-        <p>Pokud vás to překvapilo – třeba proto, že neprošla platba – můžete si členství kdykoli předplatit znovu.</p>
-        <p>Neustále se snažíme MySpeedPuzzling.com zlepšovat a velmi by nás potěšila jakákoli vaše zpětná vazba nebo nápady.</p>
-        <p>Děkujeme, že jste součástí MySpeedPuzzling.com, a doufáme, že vás jednou opět přivítáme! :)</p>
-    preheader_ended: "Vaše členství skončilo a nic dalšího se už neúčtuje."
+        <p>Tvoje předplatné členství skončilo a nic dalšího se už neúčtuje.</p>
+        <p>Pokud tě to překvapilo – třeba proto, že neprošla platba – můžeš si členství kdykoli předplatit znovu.</p>
+        <p>Neustále se snažíme MySpeedPuzzling.com zlepšovat a velmi by nás potěšila jakákoli tvoje zpětná vazba nebo nápady.</p>
+        <p>Děkujeme, že jsi součástí MySpeedPuzzling.com, a doufáme, že tě jednou opět přivítáme! :)</p>
+    preheader_ended: "Tvoje členství skončilo a nic dalšího se už neúčtuje."
 
 membership_granted:
     subject: "Gratulujeme k členství na MySpeedPuzzling.com"
-    preheader: "Poděkování za vše, co děláte pro komunitu: vaše členství je aktivní."
-    title: "Vaše členství je nyní aktivní!"
+    preheader: "Poděkování za vše, co děláš pro komunitu: tvoje členství je aktivní."
+    title: "Tvoje členství je nyní aktivní!"
     content: |
-        <p>Jsme nadšení, že můžeme ocenit váš přínos a úsilí v Speed Puzzling komunitě!</p>
-        <p>Jako projev vděčnosti jsme vám poskytli členství na MySpeedPuzzling.com. Vaše členství zůstane aktivní do: <b>%membershipExpiresAt%</b>.</p>
-        <p>Kdykoli si můžete své členství zkontrolovat a spravovat na <a href="%membershipUrl%">stránce členství</a>.</p>
-        <p>Děkujeme, že jste tak skvělou součástí Speed Puzzling komunity. Pokračujte ve skládání a nadále inspirujte další puzzlery!</p>
+        <p>Jsme nadšení, že můžeme ocenit tvůj přínos a úsilí v Speed Puzzling komunitě!</p>
+        <p>Jako projev vděčnosti jsme ti poskytli členství na MySpeedPuzzling.com. Tvoje členství zůstane aktivní do: <b>%membershipExpiresAt%</b>.</p>
+        <p>Kdykoli si můžeš své členství zkontrolovat a spravovat na <a href="%membershipUrl%">stránce členství</a>.</p>
+        <p>Děkujeme, že jsi tak skvělou součástí Speed Puzzling komunity. Pokračuj ve skládání a nadále inspiruj další puzzlery!</p>
 
 membership_subscribed:
     subject: "Gratulujeme k členství na MySpeedPuzzling.com"
-    preheader: "Vaše členství je aktivní. Další fakturační období začíná %nextBillingPeriod%."
-    title: "Děkujeme, že jste s námi!"
+    preheader: "Tvoje členství je aktivní. Další fakturační období začíná %nextBillingPeriod%."
+    title: "Děkujeme, že jsi s námi!"
     content: |
-        <h4>Vaše členství je nyní aktivní.</h4>
-        <p>Velmi si vážíme vaší podpory a jsme nadšeni, že vás můžeme přivítat jako člena MySpeedPuzzling.com!</p>
-        <p>Vaše další fakturační období začíná: <b>%nextBillingPeriod%</b>.</p>
-        <p>Kdykoli můžete spravovat své předplatné, zrušit členství nebo stáhnout faktury na <a href="%membershipUrl%">stránce členství</a>.</p>
-        <p>Děkujeme, že jste součástí MySpeedPuzzling.com! a také za vaši podporu. Přejeme spoustu rychle poskládaných puzzlí a skvělých výsledků!</p>
+        <h4>Tvoje členství je nyní aktivní.</h4>
+        <p>Velmi si vážíme tvé podpory a jsme nadšeni, že tě můžeme přivítat mezi členy MySpeedPuzzling.com!</p>
+        <p>Tvoje další fakturační období začíná: <b>%nextBillingPeriod%</b>.</p>
+        <p>Kdykoli můžeš spravovat své předplatné, zrušit členství nebo stáhnout faktury na <a href="%membershipUrl%">stránce členství</a>.</p>
+        <p>Děkujeme, že jsi součástí MySpeedPuzzling.com! a také za tvou podporu. Přejeme spoustu rychle poskládaných puzzlí a skvělých výsledků!</p>
     content_store: |
-        <h4>Vaše členství je nyní aktivní.</h4>
-        <p>Velmi si vážíme vaší podpory a jsme nadšeni, že vás můžeme přivítat jako člena MySpeedPuzzling.com!</p>
-        <p>Vaše další fakturační období začíná: <b>%nextBillingPeriod%</b>.</p>
-        <p>Děkujeme, že jste součástí MySpeedPuzzling.com! a také za vaši podporu. Přejeme spoustu rychle poskládaných puzzlí a skvělých výsledků!</p>
+        <h4>Tvoje členství je nyní aktivní.</h4>
+        <p>Velmi si vážíme tvé podpory a jsme nadšeni, že tě můžeme přivítat mezi členy MySpeedPuzzling.com!</p>
+        <p>Tvoje další fakturační období začíná: <b>%nextBillingPeriod%</b>.</p>
+        <p>Děkujeme, že jsi součástí MySpeedPuzzling.com! a také za tvou podporu. Přejeme spoustu rychle poskládaných puzzlí a skvělých výsledků!</p>
 
 subscription_payment_failed:
     subject: "Platba členství na MySpeedPuzzling.com selhala"
     preheader: "Platba neprošla – členství je pozastavené, dokud platba neprojde."
     title: "Platba členství selhala!"
     content: |
-        <p>Vaše poslední platba za členství neprošla. Platba bývá někdy zamítnuta, i když se na vaší straně nic nezměnilo – například když banka kartu vyměnila nebo karta uložená v Apple Pay či Google Pay tam přestala platit.</p>
-        <p>Členství je pozastavené, dokud platba neprojde. Zkontrolujte prosím platební metodu v platebním portálu. Jakmile platba projde, členství se hned obnoví.</p>
-        <p>Platbu můžeme během několika dalších dnů zkusit automaticky znovu, ale ne každou neúspěšnou platbu lze opakovat, takže na to prosím nečekejte. Doufáme, že s MySpeedPuzzling.com zůstanete!</p>
+        <p>Tvoje poslední platba za členství neprošla. Platba bývá někdy zamítnuta, i když se na tvé straně nic nezměnilo – například když banka kartu vyměnila nebo karta uložená v Apple Pay či Google Pay tam přestala platit.</p>
+        <p>Členství je pozastavené, dokud platba neprojde. Zkontroluj prosím platební metodu v platebním portálu. Jakmile platba projde, členství se hned obnoví.</p>
+        <p>Platbu můžeme během několika dalších dnů zkusit automaticky znovu, ale ne každou neúspěšnou platbu lze opakovat, takže na to prosím nečekej. Doufáme, že s MySpeedPuzzling.com zůstaneš!</p>
     button: "Aktualizovat platební metodu"
 
 subscription_renewed:
     subject: "Platba členství na MySpeedPuzzling.com proběhla úspěšně"
-    preheader: "Vaše členství je prodloužené. Další fakturační období začíná %nextBillingPeriod%."
+    preheader: "Tvoje členství je prodloužené. Další fakturační období začíná %nextBillingPeriod%."
     title: "Platba proběhla úspěšně, děkujeme!"
     content: |
-        <p>Moc vám děkujeme, že zůstáváte s námi a jste součástí MySpeedPuzzling.com!</p>
-        <p>S radostí vám oznamujeme, že vaše členství bylo úspěšně prodlouženo. Vaše další fakturační období začíná: <b>%nextBillingPeriod%</b>.</p>
-        <p>Pokud budete chtít upravit nebo zkontrolovat podrobnosti o svém předplatném, můžete tak učinit na <a href="%membershipUrl%">stránce členství</a>.</p>
-        <p>Neustále pracujeme na vylepšování a přidávání nových funkcí pro naše členy. Pokud je něco, co bychom mohli udělat pro zlepšení, dejte nám vědět.</p>
-        <p>Ještě jednou děkujeme za vaši podporu. Přejeme spoustu rychle poskládaných puzzlí a skvělých výsledků!</p>
+        <p>Moc ti děkujeme, že zůstáváš s námi a jsi součástí MySpeedPuzzling.com!</p>
+        <p>S radostí ti oznamujeme, že tvoje členství bylo úspěšně prodlouženo. Tvoje další fakturační období začíná: <b>%nextBillingPeriod%</b>.</p>
+        <p>Pokud budeš chtít upravit nebo zkontrolovat podrobnosti o svém předplatném, můžeš tak učinit na <a href="%membershipUrl%">stránce členství</a>.</p>
+        <p>Neustále pracujeme na vylepšování a přidávání nových funkcí pro naše členy. Pokud je něco, co bychom mohli udělat pro zlepšení, dej nám vědět.</p>
+        <p>Ještě jednou děkujeme za tvou podporu. Přejeme spoustu rychle poskládaných puzzlí a skvělých výsledků!</p>
     content_store: |
-        <p>Moc vám děkujeme, že zůstáváte s námi a jste součástí MySpeedPuzzling.com!</p>
-        <p>S radostí vám oznamujeme, že vaše členství bylo úspěšně prodlouženo. Vaše další fakturační období začíná: <b>%nextBillingPeriod%</b>.</p>
-        <p>Neustále pracujeme na vylepšování a přidávání nových funkcí pro naše členy. Pokud je něco, co bychom mohli udělat pro zlepšení, dejte nám vědět.</p>
-        <p>Ještě jednou děkujeme za vaši podporu. Přejeme spoustu rychle poskládaných puzzlí a skvělých výsledků!</p>
+        <p>Moc ti děkujeme, že zůstáváš s námi a jsi součástí MySpeedPuzzling.com!</p>
+        <p>S radostí ti oznamujeme, že tvoje členství bylo úspěšně prodlouženo. Tvoje další fakturační období začíná: <b>%nextBillingPeriod%</b>.</p>
+        <p>Neustále pracujeme na vylepšování a přidávání nových funkcí pro naše členy. Pokud je něco, co bychom mohli udělat pro zlepšení, dej nám vědět.</p>
+        <p>Ještě jednou děkujeme za tvou podporu. Přejeme spoustu rychle poskládaných puzzlí a skvělých výsledků!</p>
 
 unread_messages:
-    subject: "Někdo vám napsal na MySpeedPuzzling"
-    preheader: "Ostatní puzzleři vám napsali – zprávy na vás čekají na MySpeedPuzzling."
-    title: "Máte nové zprávy, které čekají"
+    subject: "Někdo ti napsal na MySpeedPuzzling"
+    preheader: "Ostatní puzzleři ti napsali – zprávy na tebe čekají na MySpeedPuzzling."
+    title: "Máš nové zprávy, které čekají"
     greeting: "Ahoj %playerName%,"
-    intro: "Od vaší poslední návštěvy se vám někdo ozval. Tady je, co na vás čeká:"
+    intro: "Od tvé poslední návštěvy se ti někdo ozval. Tady je, co na tebe čeká:"
     message_line: "%count% nová/é zpráva/y od %senderName%"
     message_line_with_puzzle: "%count% nová/é zpráva/y od %senderName% ohledně %puzzleName%"
     view_messages: "Přečíst zprávy"
-    pending_requests_also: "Máte také %count% nových žádostí o konverzaci — někdo se s vámi chce spojit!"
-    pending_requests_only: "Někdo se vám snaží napsat! Máte %count% nových žádostí o konverzaci čekajících na vaše schválení."
-    pending_requests_context: "Může jít o puzzle z tržiště, dotaz ohledně vaší sbírky, nebo jen pozdrav od puzzlera."
+    pending_requests_also: "Máš také %count% nových žádostí o konverzaci — někdo se s tebou chce spojit!"
+    pending_requests_only: "Někdo se ti snaží napsat! Máš %count% nových žádostí o konverzaci čekajících na tvé schválení."
+    pending_requests_context: "Může jít o puzzle z tržiště, dotaz ohledně tvé sbírky, nebo jen pozdrav od puzzlera."
     view_requests: "Zobrazit žádosti o konverzaci"
-    opt_out: 'Tato e-mailová upozornění můžete spravovat v <a href="%settingsUrl%">nastavení</a>, nebo <a href="%unsubscribeUrl%">e-maily o nových zprávách úplně vypnout</a>.'
+    opt_out: 'Tato e-mailová upozornění můžeš spravovat v <a href="%settingsUrl%">nastavení</a>, nebo <a href="%unsubscribeUrl%">e-maily o nových zprávách úplně vypnout</a>.'
 
 competition_submitted:
     subject: "Nová událost odeslána: %competitionName%"
@@ -99,42 +99,42 @@ competition_submitted:
     button: "Zkontrolovat čekající události v administraci"
 
 competition_approved:
-    subject: "Vaše událost byla schválena!"
+    subject: "Tvoje událost byla schválena!"
     preheader: "Událost %competitionName% je nyní veřejně viditelná na MySpeedPuzzling."
-    title: "Vaše událost byla schválena!"
+    title: "Tvoje událost byla schválena!"
     content: |
-        <p>Skvělá zpráva! Vaše událost <strong>%competitionName%</strong> byla schválena a je nyní veřejně viditelná na MySpeedPuzzling.</p>
+        <p>Skvělá zpráva! Tvoje událost <strong>%competitionName%</strong> byla schválena a je nyní veřejně viditelná na MySpeedPuzzling.</p>
         <p><a href="%eventUrl%">Zobrazit stránku události</a></p>
 
 moderator_role_granted:
-    subject: "Nyní jste komunitní moderátor MySpeedPuzzling"
-    preheader: "Děkujeme, že pomáháte udržovat katalog puzzlí v pořádku – tady je, jak to funguje."
-    title: "Vítejte v týmu moderátorů!"
+    subject: "Teď patříš mezi komunitní moderátory MySpeedPuzzling"
+    preheader: "Děkujeme, že pomáháš udržovat katalog puzzlí v pořádku – tady je, jak to funguje."
+    title: "Vítej v týmu moderátorů!"
     content: |
         <p>Ahoj %playerName%,</p>
-        <p>děkujeme, že jste přijali pozvánku - nyní jste <strong>komunitní moderátor</strong> na MySpeedPuzzling. Děkujeme, že jste se nabídli pomáhat udržovat katalog puzzlí v pořádku - moc to znamená pro nás i pro celou komunitu.</p>
-        <p>Od teď můžete kontrolovat, co navrhují ostatní puzzleři:</p>
+        <p>děkujeme za přijetí pozvánky - teď patříš mezi <strong>komunitní moderátory</strong> na MySpeedPuzzling. Děkujeme za nabídku pomáhat udržovat katalog puzzlí v pořádku - moc to znamená pro nás i pro celou komunitu.</p>
+        <p>Od teď můžeš kontrolovat, co navrhují ostatní puzzleři:</p>
         <ul>
             <li><a href="%changeRequestsUrl%">Žádosti o změnu puzzlí</a> - opravy názvů, značek, počtu dílků, kódů a fotek</li>
             <li><a href="%mergeRequestsUrl%">Žádosti o sloučení puzzlí</a> - hlášení, že dva záznamy jsou stejné puzzle</li>
         </ul>
-        <p>Obojí najdete po přihlášení pod ikonou štítu v horní liště.</p>
-        <p><strong>Pozor na slučování:</strong> schválením sloučení se duplicitní záznamy smažou a časy i sbírky všech hráčů se přesunou na záznam, který zůstává. Nelze to vrátit zpět, takže v případě pochybností - jiný počet dílků, jiný obrázek, jiná edice - to raději nechte být nebo zamítněte. Jedno puzzle může mít několik EAN kódů; to je v pořádku.</p>
-        <p>Pokud by cokoli nebylo jasné, napište nám přes odkaz Zpětná vazba v horní části webu.</p>
-    guide: "<p>K <a href=\"%guideUrl%\">průvodci pro moderátory</a> se můžete kdykoli vrátit - najdete ho i v menu pod ikonou štítu.</p>"
+        <p>Obojí najdeš po přihlášení pod ikonou štítu v horní liště.</p>
+        <p><strong>Pozor na slučování:</strong> schválením sloučení se duplicitní záznamy smažou a časy i sbírky všech hráčů se přesunou na záznam, který zůstává. Nelze to vrátit zpět, takže v případě pochybností - jiný počet dílků, jiný obrázek, jiná edice - to raději nech být nebo zamítni. Jedno puzzle může mít několik EAN kódů; to je v pořádku.</p>
+        <p>Pokud by cokoli nebylo jasné, napiš nám přes odkaz Zpětná vazba v horní části webu.</p>
+    guide: "<p>K <a href=\"%guideUrl%\">průvodci pro moderátory</a> se můžeš kdykoli vrátit - najdeš ho i v menu pod ikonou štítu.</p>"
 
 moderator_invitation:
-    subject: "Zveme vás mezi komunitní moderátory MySpeedPuzzling"
-    preheader: "Moc by nám pomohlo, kdybyste se s námi starali o katalog puzzlí – tady je, co to znamená."
-    title: "Chtěli byste se stát moderátorem?"
+    subject: "Zveme tě mezi komunitní moderátory MySpeedPuzzling"
+    preheader: "Moc by nám pomohla tvoje péče o katalog puzzlí – tady je, co to znamená."
+    title: "Přidáš se k moderátorům?"
     content: |
         <p>Ahoj %playerName%,</p>
-        <p>rádi bychom vás pozvali mezi <strong>komunitní moderátory</strong> na MySpeedPuzzling. Moderátoři se starají o katalog puzzlí pro všechny: kontrolují opravy a nová puzzle, která posílají ostatní puzzleři, hledají duplikáty a pomáhají udržet žebříčky férové.</p>
-        <p>Než se rozhodnete, přečtěte si prosím průvodce pro moderátory. Vysvětluje, jak moderování funguje, co od vás potřebujeme a kde co najdete. Na jeho konci můžete pozvánku přijmout. Naše motto: <strong>„Zanech to lepší, než jsi to našel.“</strong></p>
+        <p>rádi bychom tě pozvali mezi <strong>komunitní moderátory</strong> na MySpeedPuzzling. Moderátoři se starají o katalog puzzlí pro všechny: kontrolují opravy a nová puzzle, která posílají ostatní puzzleři, hledají duplikáty a pomáhají udržet žebříčky férové.</p>
+        <p>Než se rozhodneš, přečti si prosím průvodce pro moderátory. Vysvětluje, jak moderování funguje, co od tebe potřebujeme a kde co najdeš. Na jeho konci můžeš pozvánku přijmout. Naše motto: <strong>„Zanech to lepší, než to bylo.“</strong></p>
         <p>Průvodce je v angličtině, stejně jako stránky pro moderování.</p>
     invited_by: "Pozvánka je od: %name%."
     button: "Přečíst průvodce a rozhodnout se"
-    no_pressure: "Moderování je dobrovolné a kdykoli můžete skončit. Pokud to teď pro vás není, můžete pozvánku na konci průvodce odmítnout."
+    no_pressure: "Moderování je dobrovolné a kdykoli můžeš skončit. Pokud to teď pro tebe není, můžeš pozvánku na konci průvodce odmítnout."
 
 guest_registration:
     confirm:
@@ -151,7 +151,10 @@ guest_registration:
         preheader: "Tvůj odkaz, kde registraci uvidíš, změníš nebo zrušíš."
         title: "Registraci už máš"
         content: "<p>Někdo - snad ty - se chtěl znovu zaregistrovat na <strong>%event%</strong>. Registraci už máš, takže se nic nezměnilo.</p>"
+        content_rounds: "<p>Někdo - snad ty - se chtěl znovu zaregistrovat na <strong>%event%</strong>. Registraci už máš. Zatím v ní není:</p>"
+        how_to_add: "Tlačítko otevře tvou registraci, kde už to bude zaškrtnuté. Dokud tam nestiskneš „Uložit“, nic se nepřidá."
         button: "Zobrazit nebo změnit registraci"
+        button_rounds: "Přidat nebo změnit kola"
         not_you: "Tohle nejsi ty? Pak nemusíš nic dělat."
     privacy: "Jak zacházíme s tvými údaji: <a href=\"%privacyUrl%\">zásady ochrany osobních údajů</a>."
     keep: "E-mail si nech: jeho tlačítkem můžeš registraci změnit nebo zrušit."
@@ -159,45 +162,48 @@ guest_registration:
 competition_registration:
     entry_fee: "Startovné (určuje organizátor):"
     payment_instructions: "Jak zaplatit - pokyny od organizátora:"
-    no_payment_processing: "MySpeedPuzzling nezpracovává platby. Platíte přímo organizátorovi tak, jak popisuje - s čímkoli kolem poplatku se prosím obraťte na něj."
+    no_payment_processing: "MySpeedPuzzling nezpracovává platby. Platíš přímo organizátorovi tak, jak popisuje - s čímkoli kolem poplatku se prosím obrať na něj."
+    privacy_text: "Od organizátorů této události o tvých údajích:"
     event_page_button: "Otevřít stránku události"
     your_registration_button: "Zobrazit nebo změnit registraci"
     rounds:
         preheader: "Tvoje kola na %competitionName%."
         chosen: "<p>Na <strong>%competitionName%</strong> teď máš:</p>"
+        added: "<p>K tvé registraci na <strong>%competitionName%</strong> přibylo:</p>"
+        others_stay: "Ostatní tvoje kola zůstávají beze změny. Všechna uvidíš po kliknutí na tlačítko níže."
         promoted: "<p>Dobrá zpráva! Organizátor události <strong>%competitionName%</strong> ti dal místo:</p>"
         paid: "<p>Organizátor události <strong>%competitionName%</strong> potvrdil tvoji platbu za:</p>"
     reserved:
-        subject: "Jste zaregistrováni na %competitionName%"
-        preheader: "Vaše místo na %competitionName% je rezervováno."
-        title: "Jste zaregistrováni!"
-        content: "<p>Vaše registrace na <strong>%competitionName%</strong> je potvrzena - vaše místo je rezervováno.</p>\n"
+        subject: "Tvoje registrace na %competitionName% je potvrzena"
+        preheader: "Tvoje místo na %competitionName% je rezervováno."
+        title: "Tvoje registrace je potvrzena!"
+        content: "<p>Tvoje registrace na <strong>%competitionName%</strong> je potvrzena - tvoje místo je rezervováno.</p>\n"
     waitlisted:
-        subject: "Jste na čekací listině %competitionName%"
-        preheader: "%competitionName% je plná - jste na její čekací listině."
-        title: "Jste na čekací listině"
-        position: "Vaše pořadí na čekací listině: #%position%"
-        next: "Pokud vám organizátor uvolní místo, hned vám pošleme e-mail."
-        content: "<p>Událost <strong>%competitionName%</strong> je momentálně plná, a proto jste na její čekací listině.</p>\n"
+        subject: "Jsi na čekací listině %competitionName%"
+        preheader: "%competitionName% je plná - jsi na její čekací listině."
+        title: "Jsi na čekací listině"
+        position: "Tvoje pořadí na čekací listině: #%position%"
+        next: "Pokud ti organizátor uvolní místo, hned ti pošleme e-mail."
+        content: "<p>Událost <strong>%competitionName%</strong> je momentálně plná, a proto jsi na její čekací listině.</p>\n"
     paid:
         subject: "Platba na %competitionName% potvrzena"
-        preheader: "Organizátor události %competitionName% potvrdil vaši platbu."
+        preheader: "Organizátor události %competitionName% potvrdil tvoji platbu."
         title: "Platba potvrzena!"
-        content: "<p>Organizátor události <strong>%competitionName%</strong> potvrdil vaši platbu. Vaše místo je jisté - uvidíme se tam!</p>\n"
+        content: "<p>Organizátor události <strong>%competitionName%</strong> potvrdil tvoji platbu. Tvoje místo je jisté - uvidíme se tam!</p>\n"
     promoted:
-        subject: "Na %competitionName% se pro vás uvolnilo místo"
-        preheader: "Z čekací listiny %competitionName% jste se posunuli na rezervované místo."
+        subject: "Na %competitionName% se pro tebe uvolnilo místo"
+        preheader: "Z čekací listiny %competitionName% se posouváš na rezervované místo."
         title: "Uvolnilo se místo!"
-        content: "<p>Dobrá zpráva! Organizátor události <strong>%competitionName%</strong> vám dal místo - posunuli jste se z čekací listiny a vaše místo je nyní rezervováno.</p>\n"
+        content: "<p>Dobrá zpráva! Organizátor události <strong>%competitionName%</strong> ti dal místo - posouváš se z čekací listiny a tvoje místo je nyní rezervováno.</p>\n"
 
 competition_rejected:
-    subject: "Vaše událost nebyla schválena"
-    preheader: "Událost %competitionName% nebyla schválena – důvod najdete v e-mailu."
+    subject: "Tvoje událost nebyla schválena"
+    preheader: "Událost %competitionName% nebyla schválena – důvod najdeš v e-mailu."
     title: "Událost nebyla schválena"
     content: |
-        <p>Bohužel vaše událost <strong>%competitionName%</strong> nebyla schválena.</p>
+        <p>Bohužel tvoje událost <strong>%competitionName%</strong> nebyla schválena.</p>
         <p><strong>Důvod:</strong> %reason%</p>
-        <p>Pokud máte dotazy nebo byste to chtěli probrat, kontaktujte nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+        <p>Pokud máš dotazy nebo to chceš probrat, kontaktuj nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
 
 oauth2_client_request:
     subject: "Nová žádost o OAuth2 klienta: %clientName%"
@@ -209,74 +215,74 @@ oauth2_client_request:
     button: "Zkontrolovat žádost v administraci"
 
 oauth2_client_approved:
-    subject: "Vaše API aplikace byla schválena!"
-    preheader: "Získejte přihlašovací údaje pro %clientName% – odkaz platí 7 dní."
-    title: "Vaše aplikace byla schválena!"
+    subject: "Tvoje API aplikace byla schválena!"
+    preheader: "Získej přihlašovací údaje pro %clientName% – odkaz platí 7 dní."
+    title: "Tvoje aplikace byla schválena!"
     content: |
-        <p>Skvělá zpráva! Vaše OAuth2 aplikace <strong>%clientName%</strong> byla schválena.</p>
-        <p>Klikněte na tlačítko níže pro získání vašich přihlašovacích údajů. Odkaz je platný 7 dní.</p>
-        <p><strong>Důležité:</strong> Vaše přihlašovací údaje budou zobrazeny pouze jednou. Ujistěte se, že je uložíte na bezpečné místo.</p>
+        <p>Skvělá zpráva! Tvoje OAuth2 aplikace <strong>%clientName%</strong> byla schválena.</p>
+        <p>Klikni na tlačítko níže pro získání svých přihlašovacích údajů. Odkaz je platný 7 dní.</p>
+        <p><strong>Důležité:</strong> Tvoje přihlašovací údaje budou zobrazeny pouze jednou. Ujisti se, že je uložíš na bezpečné místo.</p>
     button: "Získat přihlašovací údaje"
 
 oauth2_client_rejected:
-    subject: "Vaše žádost o API aplikaci nebyla schválena"
-    preheader: "Vaše žádost o %clientName% nebyla schválena – důvod najdete v e-mailu."
+    subject: "Tvoje žádost o API aplikaci nebyla schválena"
+    preheader: "Tvoje žádost o %clientName% nebyla schválena – důvod najdeš v e-mailu."
     title: "Aplikace nebyla schválena"
     content: |
-        <p>Bohužel vaše žádost o OAuth2 aplikaci <strong>%clientName%</strong> nebyla schválena.</p>
+        <p>Bohužel tvoje žádost o OAuth2 aplikaci <strong>%clientName%</strong> nebyla schválena.</p>
         <p><strong>Důvod:</strong> %reason%</p>
-        <p>Máte-li dotazy nebo byste chtěli toto dále prodiskutovat, kontaktujte nás prosím na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+        <p>Máš-li dotazy nebo chceš-li toto dále prodiskutovat, kontaktuj nás prosím na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
 
 feature_request_completed:
-    subject: "Váš návrh na funkci byl vydán: %title%"
-    preheader: "Váš nápad „%featureRequestTitle%“ už je na MySpeedPuzzling k dispozici – děkujeme!"
-    title: "Váš návrh na funkci je živý!"
+    subject: "Tvůj návrh na funkci byl vydán: %title%"
+    preheader: "Tvůj nápad „%featureRequestTitle%“ už je na MySpeedPuzzling k dispozici – děkujeme!"
+    title: "Tvůj návrh na funkci je živý!"
     content: |
-        <p>Skvělá zpráva! Váš návrh na funkci <a href="%featureRequestUrl%" class="link-underline">%featureRequestTitle%</a> byl vydán a je nyní živý na MySpeedPuzzling.</p>
-        <p>Děkujeme za váš nápad — právě vaše zpětná vazba dělá MySpeedPuzzling lepším pro všechny!</p>
+        <p>Skvělá zpráva! Tvůj návrh na funkci <a href="%featureRequestUrl%" class="link-underline">%featureRequestTitle%</a> byl vydán a je nyní živý na MySpeedPuzzling.</p>
+        <p>Děkujeme za tvůj nápad — právě tvoje zpětná vazba dělá MySpeedPuzzling lepším pro všechny!</p>
     admin_comment: |
         <p><strong>Komentář od týmu:</strong> %adminComment%</p>
     github_note: |
-        <p>Jelikož vyvíjíme veřejně a jsme zcela transparentní, pokud vás zajímá kód a technické detaily této změny, klidně se <a href="%githubUrl%" class="link-underline">podívejte na GitHub</a>. Jinak to klidně ignorujte :)</p>
+        <p>Jelikož vyvíjíme veřejně a jsme zcela transparentní, pokud tě zajímá kód a technické detaily této změny, klidně se <a href="%githubUrl%" class="link-underline">podívej na GitHub</a>. Jinak to klidně ignoruj :)</p>
     upvoter:
-        subject: "Návrh na funkci, který jste podpořili, byl vydán: %title%"
-        preheader: "Návrh „%featureRequestTitle%“, který jste podpořili, už je na MySpeedPuzzling k dispozici."
-        title: "Funkce, kterou jste podpořili, je živá!"
+        subject: "Návrh na funkci s tvou podporou byl vydán: %title%"
+        preheader: "Návrh „%featureRequestTitle%“ s tvou podporou už je na MySpeedPuzzling k dispozici."
+        title: "Funkce s tvou podporou je živá!"
         content: |
-            <p>Skvělá zpráva! Návrh na funkci, který jste podpořili — <a href="%featureRequestUrl%" class="link-underline">%featureRequestTitle%</a> — byl vydán a je nyní živý na MySpeedPuzzling.</p>
+            <p>Skvělá zpráva! Návrh na funkci s tvou podporou — <a href="%featureRequestUrl%" class="link-underline">%featureRequestTitle%</a> — byl vydán a je nyní živý na MySpeedPuzzling.</p>
             <p>Děkujeme za podporu tohoto nápadu!</p>
         admin_comment: |
             <p><strong>Komentář od týmu:</strong> %adminComment%</p>
         github_note: |
-            <p>Jelikož vyvíjíme veřejně a jsme zcela transparentní, pokud vás zajímá kód a technické detaily této změny, klidně se <a href="%githubUrl%" class="link-underline">podívejte na GitHub</a>. Jinak to klidně ignorujte :)</p>
+            <p>Jelikož vyvíjíme veřejně a jsme zcela transparentní, pokud tě zajímá kód a technické detaily této změny, klidně se <a href="%githubUrl%" class="link-underline">podívej na GitHub</a>. Jinak to klidně ignoruj :)</p>
     follower:
         subject: "Návrh na funkci byl vydán: %title%"
         preheader: "„%featureRequestTitle%“ už je na MySpeedPuzzling k dispozici."
         title: "Je tu něco nového!"
         content: |
             <p>Dobrá zpráva! Návrh na funkci <a href="%featureRequestUrl%" class="link-underline">%featureRequestTitle%</a> byl vydán a je nyní živý na MySpeedPuzzling.</p>
-            <p>Tento e-mail dostáváte, protože sledujete všechny návrhy funkcí.</p>
+            <p>Tento e-mail dostáváš, protože sleduješ všechny návrhy funkcí.</p>
         admin_comment: |
             <p><strong>Komentář od týmu:</strong> %adminComment%</p>
         github_note: |
-            <p>Jelikož vyvíjíme veřejně a jsme zcela transparentní, pokud vás zajímá kód a technické detaily této změny, klidně se <a href="%githubUrl%" class="link-underline">podívejte na GitHub</a>. Jinak to klidně ignorujte :)</p>
+            <p>Jelikož vyvíjíme veřejně a jsme zcela transparentní, pokud tě zajímá kód a technické detaily této změny, klidně se <a href="%githubUrl%" class="link-underline">podívej na GitHub</a>. Jinak to klidně ignoruj :)</p>
 
 feature_request_declined:
-    subject: "Váš návrh na funkci byl zamítnut: %title%"
+    subject: "Tvůj návrh na funkci byl zamítnut: %title%"
     preheader: "Návrh „%featureRequestTitle%“ jsme se rozhodli nerealizovat – děkujeme za nápad."
-    title: "Váš návrh na funkci byl zamítnut"
+    title: "Tvůj návrh na funkci byl zamítnut"
     content: |
-        <p>Váš návrh na funkci <a href="%featureRequestUrl%" class="link-underline">%featureRequestTitle%</a> byl zamítnut.</p>
-        <p>Velmi si vážíme toho, že jste si našli čas a podělili se s námi o svůj nápad — i když něco nezapadá, vaše zpětná vazba pomáhá utvářet MySpeedPuzzling.</p>
+        <p>Tvůj návrh na funkci <a href="%featureRequestUrl%" class="link-underline">%featureRequestTitle%</a> byl zamítnut.</p>
+        <p>Velmi si vážíme tvého času i toho, že se s námi dělíš o svůj nápad — i když něco nezapadá, tvoje zpětná vazba pomáhá utvářet MySpeedPuzzling.</p>
     admin_comment: |
         <p><strong>Komentář od týmu:</strong> %adminComment%</p>
     upvoter:
-        subject: "Návrh na funkci, který jste podpořili, byl zamítnut: %title%"
-        preheader: "Návrh „%featureRequestTitle%“, který jste podpořili, nebudeme realizovat – díky za podporu."
-        title: "Návrh na funkci, který jste podpořili, byl zamítnut"
+        subject: "Návrh na funkci s tvou podporou byl zamítnut: %title%"
+        preheader: "Návrh „%featureRequestTitle%“ s tvou podporou nebudeme realizovat – díky za podporu."
+        title: "Návrh na funkci s tvou podporou byl zamítnut"
         content: |
-            <p>Návrh na funkci, který jste podpořili — <a href="%featureRequestUrl%" class="link-underline">%featureRequestTitle%</a> — byl zamítnut.</p>
-            <p>Přesto děkujeme za podporu nápadu! Vaše vstupy nám pomáhají pochopit, co komunitu zajímá.</p>
+            <p>Návrh na funkci s tvou podporou — <a href="%featureRequestUrl%" class="link-underline">%featureRequestTitle%</a> — byl zamítnut.</p>
+            <p>Přesto děkujeme za podporu nápadu! Tvoje vstupy nám pomáhají pochopit, co komunitu zajímá.</p>
         admin_comment: |
             <p><strong>Komentář od týmu:</strong> %adminComment%</p>
     follower:
@@ -285,67 +291,69 @@ feature_request_declined:
         title: "Návrh na funkci byl zamítnut"
         content: |
             <p>Návrh na funkci <a href="%featureRequestUrl%" class="link-underline">%featureRequestTitle%</a> byl zamítnut.</p>
-            <p>Tento e-mail dostáváte, protože sledujete všechny návrhy funkcí.</p>
+            <p>Tento e-mail dostáváš, protože sleduješ všechny návrhy funkcí.</p>
         admin_comment: |
             <p><strong>Komentář od týmu:</strong> %adminComment%</p>
 
 sign_in_link:
-    subject: "%code% je váš přihlašovací kód pro MySpeedPuzzling"
-    preheader: "Zadejte %code% tam, kde jste o kód žádali, nebo se přihlaste jedním klepnutím. Platí %minutes% minut."
-    title: "Váš přihlašovací kód"
+    subject: "%code% je tvůj přihlašovací kód pro MySpeedPuzzling"
+    preheader: "Zadej %code% na stránce, kde o kód žádáš, nebo se přihlas jedním klepnutím. Platí %minutes% minut."
+    title: "Tvůj přihlašovací kód"
     content: |
-        <p>Zadejte tento kód na stránce MySpeedPuzzling, kde jste si o něj řekli:</p>
-    or_link: "Nebo se přihlaste jedním klepnutím:"
+        <p>Zadej tento kód na stránce MySpeedPuzzling, kde o něj žádáš:</p>
+    or_link: "Nebo se přihlas jedním klepnutím:"
     button: "Přihlásit se"
-    expires: "Kód i odkaz fungují jen jednou — platí ten, který použijete dřív. Oba vyprší za %minutes% minut."
-    not_requested: "Nežádali jste o něj? Tento e-mail můžete klidně ignorovat — bez kódu nebo odkazu se nikdo nepřihlásí."
+    expires: "Kód i odkaz fungují jen jednou — platí ten, který použiješ dřív. Oba vyprší za %minutes% minut."
+    not_requested: "Nebylo to od tebe? Tento e-mail můžeš klidně ignorovat — bez kódu nebo odkazu se nikdo nepřihlásí."
 
 verify_email:
-    subject: "Potvrďte svou e-mailovou adresu pro MySpeedPuzzling.com"
-    preheader: "Jedním kliknutím potvrdíte e-mailovou adresu – a můžete začít."
-    title: "Potvrďte svou e-mailovou adresu"
+    subject: "%code% je tvůj potvrzovací kód pro MySpeedPuzzling"
+    preheader: "Zadej %code% na MySpeedPuzzling, nebo adresu potvrď jedním klepnutím."
+    title: "Potvrď svou e-mailovou adresu"
     content: |
-        <p>Vítejte na MySpeedPuzzling — jste v dobré společnosti více než 10000 dalších puzzlerů!</p>
-        <p>Stačí potvrdit e-mailovou adresu a můžete začít: měřit si skládání, porovnávat výsledky s komunitou a sledovat, jak padají vaše osobní rekordy.</p>
+        <p>Vítej na MySpeedPuzzling — jsi v dobré společnosti více než 10000 dalších puzzlerů!</p>
+        <p>Stačí potvrdit e-mailovou adresu a můžeš začít: měřit si skládání, porovnávat výsledky s komunitou a sledovat, jak padají tvoje osobní rekordy.</p>
     button: "Potvrdit mou e-mailovou adresu"
-    expires: "Odkaz platí %hours% hodin."
-    not_requested: "Tento účet jste nezakládali? Tento e-mail můžete klidně ignorovat."
+    enter_code: "Zadej tento kód na MySpeedPuzzling:"
+    or_link: "Nebo adresu potvrď jedním klepnutím:"
+    expires: "Kód i odkaz platí %hours% hodin."
+    not_requested: "Není tento účet tvůj? Tento e-mail můžeš klidně ignorovat."
 
 password_reset:
     subject: "Obnovení hesla k MySpeedPuzzling.com"
-    preheader: "Nové heslo si zvolíte tlačítkem v e-mailu. Odkaz funguje jednou, %minutes% minut."
-    title: "Zvolte si nové heslo"
+    preheader: "Nové heslo si zvolíš tlačítkem v e-mailu. Odkaz funguje jednou, %minutes% minut."
+    title: "Zvol si nové heslo"
     content: |
-        <p>Někdo — doufejme, že vy — požádal o obnovení hesla k vašemu účtu na MySpeedPuzzling.com. Kliknutím na tlačítko níže si zvolíte nové.</p>
+        <p>Někdo — doufejme, že ty — požádal o obnovení hesla k tvému účtu na MySpeedPuzzling.com. Kliknutím na tlačítko níže si zvolíš nové.</p>
     button: "Zvolit nové heslo"
     expires: "Odkaz funguje jednou a vyprší za %minutes% minut."
-    not_requested: "Nežádali jste o něj? Tento e-mail můžete klidně ignorovat — vaše heslo zůstane beze změny."
+    not_requested: "Nebylo to od tebe? Tento e-mail můžeš klidně ignorovat — tvoje heslo zůstane beze změny."
 
 account_deletion:
-    subject: "Potvrďte smazání svého účtu na MySpeedPuzzling"
-    preheader: "Pokud si chcete data ponechat, nejdřív si je exportujte. Odkaz platí %minutes% minut."
-    title: "Mrzí nás, že odcházíte"
+    subject: "Potvrď smazání svého účtu na MySpeedPuzzling"
+    preheader: "Pokud si chceš data ponechat, nejdřív si je exportuj. Odkaz platí %minutes% minut."
+    title: "Mrzí nás, že odcházíš"
     content: |
-        <p>Někdo — doufejme, že vy — nás požádal o smazání účtu MySpeedPuzzling registrovaného na <b>%email%</b>.</p>
-        <p>Mrzí nás to, ale chápeme — to se stává. Doufáme, že jste si čas s MySpeedPuzzling užili a že se jednoho dne, až budete mít zase chuť sledovat své časy, vrátíte. Dveře zůstávají otevřené.</p>
+        <p>Někdo — doufejme, že ty — nás požádal o smazání účtu MySpeedPuzzling registrovaného na <b>%email%</b>.</p>
+        <p>Mrzí nás to, ale chápeme — to se stává. Doufáme, že tvůj čas s MySpeedPuzzling byl příjemný a že se jednoho dne, až budeš mít zase chuť sledovat své časy, vrátíš. Dveře zůstávají otevřené.</p>
     export_hint: |
-        <p><b>Než odejdete:</b> exportujte si prosím nejdřív svá data. Jakmile bude účet smazaný, vaše časy skládání už nepůjde obnovit — s exportem si je ale můžete vzít s sebou a jednou se s nimi vrátit.</p>
+        <p><b>Než odejdeš:</b> exportuj si prosím nejdřív svá data. Jakmile bude účet smazaný, tvoje časy skládání už nepůjde obnovit — s exportem si je ale můžeš vzít s sebou a jednou se s nimi vrátit.</p>
     export_button: "Exportovat moje data"
     confirm_hint: |
-        <p>Pokud chcete pokračovat, klikněte na tlačítko níže. Stránka, která se otevře, požádá o poslední potvrzení — poté bude váš účet se všemi daty trvale smazán a cesta zpět neexistuje.</p>
+        <p>Pokud chceš pokračovat, klikni na tlačítko níže. Stránka, která se otevře, požádá o poslední potvrzení — poté bude tvůj účet se všemi daty trvale smazán a cesta zpět neexistuje.</p>
     button: "Smazat můj účet"
     expires: "Odkaz platí %minutes% minut."
-    not_requested: "Nežádali jste o to? Tento e-mail můžete v klidu ignorovat — nic se nestane a váš účet zůstane, jak je. Pokud máte obavu, že má k vašemu účtu přístup někdo jiný, změňte si heslo."
+    not_requested: "Nebylo to od tebe? Tento e-mail můžeš v klidu ignorovat — nic se nestane a tvůj účet zůstane, jak je. Pokud máš obavu, že má k tvému účtu přístup někdo jiný, změň si heslo."
 
 newsletter_confirmation:
-    subject: "Jedno kliknutí a puzzle novinky jsou vaše 🧩"
-    preheader: "Potvrďte odběr: novinky z MySpeedPuzzling, maximálně jednou měsíčně."
-    title: "Potvrďte odběr newsletteru"
+    subject: "Jedno kliknutí a puzzle novinky jsou tvoje 🧩"
+    preheader: "Potvrď odběr: novinky z MySpeedPuzzling, maximálně jednou měsíčně."
+    title: "Potvrď odběr newsletteru"
     content: |
-        <p>Ahoj! Někdo — doufejme, že vy — se přihlásil k odběru newsletteru MySpeedPuzzling na tuto adresu.</p>
-        <p>Potvrďte odběr tlačítkem níže a budeme vám dávat vědět, co je na platformě nového — nové funkce, vylepšení a novinky z komunity. Žádný marketing, žádná reklama — jen novinky, maximálně jednou měsíčně.</p>
+        <p>Ahoj! Někdo — doufejme, že ty — se přihlásil k odběru newsletteru MySpeedPuzzling na tuto adresu.</p>
+        <p>Potvrď odběr tlačítkem níže a budeme ti dávat vědět, co je na platformě nového — nové funkce, vylepšení a novinky z komunity. Žádný marketing, žádná reklama — jen novinky, maximálně jednou měsíčně.</p>
     button: "Potvrdit odběr"
-    expires: "Odkaz platí %hours% hodin. Pokud jste o odběr nežádali, tento e-mail klidně ignorujte a nic vám chodit nebude."
+    expires: "Odkaz platí %hours% hodin. Pokud to nebylo od tebe, tento e-mail klidně ignoruj a nic ti chodit nebude."
 
 free_trial_started:
     subject: "Tvoje zkušební období členství na MySpeedPuzzling začalo"
@@ -368,7 +376,29 @@ free_trial_ending:
     content: |
         <p>Tvoje zkušební období členství končí <b>%trialEndsAt%</b>. Nemusíš nic dělat - skončí samo a nic ti nestrhneme.</p>
         <p>Pokud se ti osvědčilo, můžeš se stát členem na <a href="%membershipUrl%">stránce členství</a>. Když si členství předplatíš před koncem zkušebního období, zbývající dny ti zůstanou - první platba přijde až po nich.</p>
-        <p>Ať se rozhodneš jakkoli - díky, že jsi to vyzkoušel/a, a ať se ti dobře skládá!</p>
+        <p>Ať se rozhodneš jakkoli - díky za vyzkoušení, a ať se ti dobře skládá!</p>
+
+email_changed:
+    subject: "E-mailová adresa tvého účtu MySpeedPuzzling se změnila"
+    preheader: "Nebylo to od tebe? Do 7 dnů můžeš svou adresu vrátit."
+    title: "Tvoje e-mailová adresa se změnila"
+    content: |
+        <p>E-mailová adresa tvého účtu MySpeedPuzzling se změnila z <strong>%old%</strong> na <strong>%new%</strong> (%changedAt%). Od teď píšeme na tu novou.</p>
+        <p>Pokud to bylo od tebe, nemusíš nic dalšího dělat.</p>
+    not_you_title: "Nebylo to od tebe?"
+    not_you: |
+        <p>Pak může být v tvém účtu někdo jiný. Vrať svou adresu: všechna zařízení odhlásíme a zpátky se dostaneš jen ty. Tlačítko funguje do <strong>%until%</strong>.</p>
+    button: "Vrátit moji adresu"
+
+email_changed_back:
+    subject: "E-mailová adresa tvého účtu MySpeedPuzzling se vrátila na původní"
+    preheader: "Nebylo to od tebe? Napiš nám a vyřešíme to."
+    title: "Tvoje e-mailová adresa se vrátila na původní"
+    content: |
+        <p>E-mailová adresa tvého účtu MySpeedPuzzling se vrátila z <strong>%old%</strong> na <strong>%new%</strong> (%changedAt%), a to odkazem, který jsme na tu adresu poslali. Všechna zařízení jsou odhlášená.</p>
+        <p>Pokud to bylo od tebe, nemusíš nic dalšího dělat.</p>
+    not_you: |
+        <p>Pak nám prosím <a href="%contactUrl%">napiš</a>. Podíváme se na to a vyřešíme to s tebou.</p>
 
 oauth_identity_linked:
     subject: "K tvému účtu MySpeedPuzzling bylo připojeno přihlašování přes %provider%"
@@ -420,7 +450,7 @@ result_review:
     intro_verification_answered: "Díky za odpověď. Podívali jsme se na to znovu – tady je, co jsme zjistili."
     verification_heading: "Čeká na ověření"
     verification_text: "Výsledek mnohem rychlejší nebo pomalejší než tvé obvyklé bývá překlep, a tak takové výsledky odkládáme stranou – mimo žebříčky a statistiky – dokud je neověříme."
-    verification_import_group: "Výsledky z vašeho importu tabulky, odložené společně: %number%"
+    verification_import_group: "Výsledky z tvého importu tabulky, odložené společně: %number%"
     verification_action: "Na stránce kontroly čas za chvilku opravíš – nebo nám napíšeš, že je správně."
     verification_answers_heading: "Podívali jsme se na to znovu"
     verification_answer_trusted: "Tvůj čas %time% na puzzle %puzzleName% jsme zkontrolovali – zase se počítá."
@@ -436,22 +466,22 @@ organization_submitted:
     button: "Zkontrolovat čekající organizace v administraci"
 
 organization_approved:
-    subject: "Vaše organizace byla schválena!"
+    subject: "Tvoje organizace byla schválena!"
     preheader: "Organizace %organizationName% byla na MySpeedPuzzling schválena."
-    title: "Vaše organizace byla schválena!"
+    title: "Tvoje organizace byla schválena!"
     content: |
-        <p>Skvělá zpráva! Vaše organizace <strong>%organizationName%</strong> byla schválena.</p>
-        <p>Série a události, které do ní váš tým přidá, už další schválení nepotřebují – objeví se, jakmile je zveřejníte.</p>
+        <p>Skvělá zpráva! Tvoje organizace <strong>%organizationName%</strong> byla schválena.</p>
+        <p>Série a události, které do ní tvůj tým přidá, už další schválení nepotřebují – objeví se, jakmile je zveřejníš.</p>
     button: "Zobrazit stránku organizace"
 
 organization_rejected:
-    subject: "Vaše organizace nebyla schválena"
-    preheader: "Organizace %organizationName% nebyla schválena – důvod najdete v e-mailu."
+    subject: "Tvoje organizace nebyla schválena"
+    preheader: "Organizace %organizationName% nebyla schválena – důvod najdeš v e-mailu."
     title: "Organizace nebyla schválena"
     content: |
-        <p>Bohužel vaše organizace <strong>%organizationName%</strong> nebyla schválena.</p>
+        <p>Bohužel tvoje organizace <strong>%organizationName%</strong> nebyla schválena.</p>
         <p><strong>Důvod:</strong> %reason%</p>
-        <p>Pokud máte dotazy nebo byste to chtěli probrat, kontaktujte nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
+        <p>Pokud máš dotazy nebo to chceš probrat, kontaktuj nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
     button: "Otevřít „Správa událostí“"
 
 activity_digest:
@@ -543,59 +573,59 @@ activity_digest:
 
 feature_request_emails:
     opt_out:
-        author: "Tento e-mail dostáváte, protože jste tuto funkci navrhli. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Už mi nepište o návrzích funkcí</a>"
-        upvoter: "Tento e-mail dostáváte, protože jste tuto funkci podpořili. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> (tam můžete sledovat i všechny návrhy) · <a href=\"%unsubscribeUrl%\">Už mi nepište o návrzích funkcí</a>"
-        follower: "Tento e-mail dostáváte, protože sledujete všechny návrhy funkcí. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Už mi nepište o návrzích funkcí</a>"
+        author: "Tento e-mail dostáváš, protože tento návrh funkce je od tebe. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Už mi nepište o návrzích funkcí</a>"
+        upvoter: "Tento e-mail dostáváš, protože tato funkce má tvou podporu. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> (tam můžeš sledovat i všechny návrhy) · <a href=\"%unsubscribeUrl%\">Už mi nepište o návrzích funkcí</a>"
+        follower: "Tento e-mail dostáváš, protože sleduješ všechny návrhy funkcí. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Už mi nepište o návrzích funkcí</a>"
 partner_request:
-    subject: "%sender% s vámi chce skládat na %event%"
-    preheader: "Někdo viděl váš inzerát v hledání parťáků - odpovězte na MySpeedPuzzling."
-    title: "%sender% s vámi chce skládat"
+    subject: "%sender% s tebou chce skládat na %event%"
+    preheader: "Někdo viděl tvůj inzerát v hledání parťáků - odpověz na MySpeedPuzzling."
+    title: "%sender% s tebou chce skládat"
     greeting: "Ahoj %name%,"
-    intro_pair: "%sender% reaguje na váš inzerát v hledání parťáků a chce s vámi skládat ve dvojici na %event%."
-    intro_team: "%sender% reaguje na váš inzerát v hledání parťáků a chce s vámi skládat v týmu na %event%."
+    intro_pair: "%sender% reaguje na tvůj inzerát v hledání parťáků a chce s tebou skládat ve dvojici na %event%."
+    intro_team: "%sender% reaguje na tvůj inzerát v hledání parťáků a chce s tebou skládat v týmu na %event%."
     best_500: "Nejlepší čas na 500 dílků: %time%"
     best_1000: "Nejlepší čas na 1000 dílků: %time%"
     solved: "{1}1 složené puzzle|[2,4]%count% složená puzzle|[0,Inf[%count% složených puzzlí"
     speaks: "Domluví se: %languages%"
     reply: "Odpovědět uživateli %sender%"
-    no_addresses: "E-mailové adresy nikdy nesdílíme: odpovídáte přímo na MySpeedPuzzling a odpověď otevře chat."
-    found_partner: 'Parťáka už máte? <a href="%url%">Uzavřete inzerát</a>'
-    opt_out: 'Tento e-mail dostáváte, protože jste přidali inzerát do hledání parťáků. <a href="%settingsUrl%">Nastavení e-mailů</a> · <a href="%unsubscribeUrl%">Vypnout tyto e-maily</a>'
+    no_addresses: "E-mailové adresy nikdy nesdílíme: odpovídáš přímo na MySpeedPuzzling a odpověď otevře chat."
+    found_partner: 'Parťáka už máš? <a href="%url%">Uzavři inzerát</a>'
+    opt_out: 'Tento e-mail dostáváš, protože máš inzerát v hledání parťáků. <a href="%settingsUrl%">Nastavení e-mailů</a> · <a href="%unsubscribeUrl%">Vypnout tyto e-maily</a>'
 partner_reminder:
-    subject: "Pořád hledáte parťáka na %event%?"
-    preheader: "%event% je za dva týdny - podívejte se, kdo hledá."
-    title: "Pořád hledáte parťáka?"
+    subject: "Pořád hledáš parťáka na %event%?"
+    preheader: "%event% je za dva týdny - podívej se, kdo hledá."
+    title: "Pořád hledáš parťáka?"
     greeting: "Ahoj %name%,"
-    intro: "%event% (%dates%) je za dva týdny a váš inzerát v hledání parťáků je pořád aktivní."
+    intro: "%event% (%dates%) je za dva týdny a tvůj inzerát v hledání parťáků je pořád aktivní."
     new_listings: "{1}Od té doby se přidal 1 další puzzler.|[2,4]Od té doby se přidali %count% další puzzleři.|[0,Inf[Od té doby se přidalo %count% dalších puzzlerů."
     no_new_listings: "Od té doby se nikdo nový nepřidal - i tak se vyplatí podívat, kdo tam je."
     see_who: "Podívat se, kdo hledá"
-    found_partner: "Parťáka už máte? <a href=\"%url%\">Uzavřete inzerát</a>, ať vás nikdo zbytečně neoslovuje."
+    found_partner: "Parťáka už máš? <a href=\"%url%\">Uzavři inzerát</a>, ať tě nikdo zbytečně neoslovuje."
 partner_teamed_up:
-    subject: "%name% s vámi bude skládat na %event%"
-    preheader: "Máte tam ještě inzerát? Upravte ho v hledání parťáků."
-    title: "%name% s vámi bude skládat"
+    subject: "%name% s tebou bude skládat na %event%"
+    preheader: "Máš tam ještě inzerát? Uprav ho v hledání parťáků."
+    title: "%name% s tebou bude skládat"
     greeting: "Ahoj %name%,"
-    intro: "%name% uzavírá svůj inzerát v hledání parťáků na %event% a uvádí vás jako parťáka."
-    ask: "Váš vlastní inzerát tam je pořád aktivní, takže vás můžou další lidé dál oslovovat. Parťáka už máte? Uzavřete ho. Potřebujete ještě další lidi? Upravte ho."
+    intro: "%name% uzavírá svůj inzerát v hledání parťáků na %event% a uvádí tě jako parťáka."
+    ask: "Tvůj vlastní inzerát tam je pořád aktivní, takže tě můžou další lidé dál oslovovat. Parťáka už máš? Uzavři ho. Potřebujete ještě další lidi? Uprav ho."
     update: "Upravit můj inzerát"
-    not_right: "Nesedí to? Nechte inzerát, jak je - nic se nezmění, dokud ho sami nezměníte."
+    not_right: "Nesedí to? Nech inzerát, jak je - nic se nezmění, dokud ho nezměníš ty."
 
 borrow_request:
     club_subject: "{1}%asker% si chce půjčit puzzle od %organization%|[2,4]%asker% si chce půjčit %count% puzzle od %organization%|[0,Inf[%asker% si chce půjčit %count% puzzlí od %organization%"
     club_title: "{1}%asker% si chce půjčit puzzle od %organization%|[2,4]%asker% si chce půjčit %count% puzzle od %organization%|[0,Inf[%asker% si chce půjčit %count% puzzlí od %organization%"
     club_intro: "{1}%asker% se ptá, jestli si může půjčit tohle puzzle z kolekce %organization%:|[0,Inf[%asker% se ptá, jestli si může půjčit tato puzzle z kolekce %organization%:"
     club_how_to_answer: "Tenhle e-mail dostáváš, protože jsi v týmu. Odpověz u každého puzzle – kdo z týmu odpoví první, odpovídá za všechny. Ano otevře chat, kde se domluvíte na předání."
-    subject: "{1}%asker% si od vás chce půjčit puzzle|[2,4]%asker% si od vás chce půjčit %count% puzzle|[0,Inf[%asker% si od vás chce půjčit %count% puzzlí"
-    preheader: "Odpovězte jedním klepnutím u každého puzzle na MySpeedPuzzling."
-    title: "{1}%asker% si od vás chce půjčit puzzle|[2,4]%asker% si od vás chce půjčit %count% puzzle|[0,Inf[%asker% si od vás chce půjčit %count% puzzlí"
+    subject: "{1}%asker% si od tebe chce půjčit puzzle|[2,4]%asker% si od tebe chce půjčit %count% puzzle|[0,Inf[%asker% si od tebe chce půjčit %count% puzzlí"
+    preheader: "Odpověz jedním klepnutím u každého puzzle na MySpeedPuzzling."
+    title: "{1}%asker% si od tebe chce půjčit puzzle|[2,4]%asker% si od tebe chce půjčit %count% puzzle|[0,Inf[%asker% si od tebe chce půjčit %count% puzzlí"
     greeting: "Ahoj %name%,"
-    intro: "{1}%asker% se ptá, jestli si může půjčit tohle puzzle z vaší sbírky:|[0,Inf[%asker% se ptá, jestli si může půjčit tato puzzle z vaší sbírky:"
+    intro: "{1}%asker% se ptá, jestli si může půjčit tohle puzzle z tvé sbírky:|[0,Inf[%asker% se ptá, jestli si může půjčit tato puzzle z tvé sbírky:"
     pieces: "%count% dílků"
-    how_to_answer: "Odpovězte u každého puzzle: ano, už ho nemáte, nebo tentokrát ne. Po odpovědi ano se otevře chat, ve kterém se domluvíte na předání."
+    how_to_answer: "Odpověz u každého puzzle: ano, už ho nemáš, nebo tentokrát ne. Po odpovědi ano se otevře chat, ve kterém se domluvíte na předání."
     answer: "Odpovědět"
-    no_addresses: "E-mailové adresy nikdy nesdílíme: odpovídáte přímo v MySpeedPuzzling."
-    opt_out: "Tento e-mail dostáváte, protože vaši sbírku puzzlí mohou vidět i ostatní. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Už neposílat</a>"
+    no_addresses: "E-mailové adresy nikdy nesdílíme: odpovídáš přímo v MySpeedPuzzling."
+    opt_out: "Tento e-mail dostáváš, protože tvou sbírku puzzlí mohou vidět i ostatní. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Už neposílat</a>"
 listing_request:
     subject: "{1}%buyer% si říká o puzzle z tvého seznamu na prodej/výměnu|[2,4]%buyer% si říká o %count% puzzle z tvého seznamu na prodej/výměnu|[0,Inf[%buyer% si říká o %count% puzzlí z tvého seznamu na prodej/výměnu"
     preheader: "Odpověz jedním klepnutím u každého puzzle na MySpeedPuzzling."
@@ -609,27 +639,27 @@ listing_request:
         both: "na prodej nebo výměnu"
         free: "zdarma"
     offers: "%buyer% nabízí výměnou:"
-    how_to_answer: "Odpověz u každého puzzle: ano, už ho nemáš, nebo tentokrát ne. Ano puzzle zarezervuje a otevře chat, kde se domluvíte na platbě a doručení."
+    how_to_answer: "Odpověz u každé nabídky: ano, už to nemáš, nebo tentokrát ne. Ano nabídku zarezervuje a otevře chat, kde se domluvíte na platbě a doručení."
     answer: "Odpovědět"
     no_addresses: "E-mailové adresy nikomu nesdílíme: odpovídáš přímo v MySpeedPuzzling."
     opt_out: "Tento e-mail dostáváš, protože máš puzzle na seznamu na prodej/výměnu. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Přestat posílat tyto e-maily</a>"
 
 # "Your import is done" - one per finished "Add" of a spreadsheet import (docs/features/data-import/adding.md)
 import_added:
-    subject: "{0}Váš import je hotový|{1}Váš import je hotový: přidán 1 řádek|[2,4]Váš import je hotový: přidány %count% řádky|[5,Inf[Váš import je hotový: přidáno %count% řádků"
-    preheader: "Podívejte se, co se přidalo do vašeho profilu - a vraťte to, pokud něco nesedí."
-    title: "Váš import je hotový"
-    greeting: "Dobrý den, %name%,"
-    intro: "Prošli jsme řádky ze souboru %file%, o jejichž přidání jste požádali."
-    added: "{0}Nic se nepřidalo.|{1}Do vašeho profilu byl přidán 1 řádek.|[2,4]Do vašeho profilu byly přidány %count% řádky.|[5,Inf[Do vašeho profilu bylo přidáno %count% řádků."
+    subject: "{0}Tvůj import je hotový|{1}Tvůj import je hotový: přidán 1 řádek|[2,4]Tvůj import je hotový: přidány %count% řádky|[5,Inf[Tvůj import je hotový: přidáno %count% řádků"
+    preheader: "Podívej se, co se přidalo do tvého profilu - a vrať to, pokud něco nesedí."
+    title: "Tvůj import je hotový"
+    greeting: "Ahoj %name%,"
+    intro: "Prošli jsme řádky ze souboru %file%, které chceš přidat."
+    added: "{0}Nic se nepřidalo.|{1}Do tvého profilu byl přidán 1 řádek.|[2,4]Do tvého profilu byly přidány %count% řádky.|[5,Inf[Do tvého profilu bylo přidáno %count% řádků."
     results: "{0}žádný výsledek|{1}1 výsledek|[2,4]%count% výsledky|[5,Inf[%count% výsledků"
     collection_items: "{0}žádné puzzle ve sbírce|{1}1 puzzle ve sbírce|[2,4]%count% puzzle ve sbírce|[0,Inf[%count% puzzlí ve sbírce"
     wish_list_items: "{0}žádné puzzle v seznamu přání|{1}1 puzzle v seznamu přání|[2,4]%count% puzzle v seznamu přání|[0,Inf[%count% puzzlí v seznamu přání"
-    already_yours: "{0}Žádný z nich už nebyl váš.|{1}1 už byl váš - nic se nepřidalo dvakrát.|[2,4]%count% už byly vaše - nic se nepřidalo dvakrát.|[5,Inf[%count% už bylo vašich - nic se nepřidalo dvakrát."
-    not_added: "{0}Všechny řádky se podařilo přidat.|{1}1 řádek se nepodařilo přidat a čeká na vás.|[2,4]%count% řádky se nepodařilo přidat a čekají na vás.|[5,Inf[%count% řádků se nepodařilo přidat a čeká na vás."
+    already_yours: "{0}Žádný z nich už nebyl tvůj.|{1}1 už byl tvůj - nic se nepřidalo dvakrát.|[2,4]%count% už byly tvoje - nic se nepřidalo dvakrát.|[5,Inf[%count% už bylo tvých - nic se nepřidalo dvakrát."
+    not_added: "{0}Všechny řádky se podařilo přidat.|{1}1 řádek se nepodařilo přidat a čeká na tebe.|[2,4]%count% řádky se nepodařilo přidat a čekají na tebe.|[5,Inf[%count% řádků se nepodařilo přidat a čeká na tebe."
     open: "Otevřít import"
-    undo_hint: "Něco nesedí? Na stránce importu můžete přidané řádky vzít zpět."
-    opt_out: "Tento e-mail dostáváte, protože jste přidali řádky z importu tabulky. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Zastavit tyto e-maily</a>"
+    undo_hint: "Něco nesedí? Na stránce importu můžeš přidané řádky vzít zpět."
+    opt_out: "Tento e-mail dostáváš, protože přibyly řádky z tvého importu tabulky. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Zastavit tyto e-maily</a>"
 unfinished_result:
     pieces: "%placed% / %total% dílků"
     title: "Nedokončeno v časovém limitu"
@@ -637,17 +667,17 @@ unfinished_result:
     preheader: "Položené dílky: %pieces% – tvůj týden v jednom krátkém e-mailu."
     busiest_day: "Nejrušnější den: %day%, %pieces% dílků"
 participant_claim_invitation:
-    subject: "Propojte svůj profil s akcí %event%"
-    preheader: "Váš osobní odkaz na seznam účastníků – jedním klepnutím propojíte svůj profil."
-    title: "Jste na seznamu účastníků akce %event%"
+    subject: "Propoj svůj profil s akcí %event%"
+    preheader: "Tvůj osobní odkaz na seznam účastníků – jedním klepnutím propojíš svůj profil."
+    title: "Jsi na seznamu účastníků akce %event%"
     event: "<strong>%event%</strong>"
     intro: "Organizátor uvádí <strong>%name%</strong> jako účastníka akce %event%"
     intro_organization: "%organization% uvádí <strong>%name%</strong> jako účastníka akce %event%"
-    why: "Propojte svůj profil MySpeedPuzzling, abyste viděli své výsledky a mohli používat nástroje akce."
+    why: "Propoj svůj profil MySpeedPuzzling: uvidíš své výsledky a můžeš používat nástroje akce."
     button: "Propojit můj profil"
-    no_account: "Nejste to vy, nebo ještě nemáte účet? Přes odkaz se přihlásíte nebo si účet vytvoříte – nebo tento e-mail prostě ignorujte."
-    opt_out: "Tento e-mail dostáváte, protože organizátor akce %event% přidal vaši adresu. <a href=\"%refusalUrl%\">Už mi neposílejte pozvánky pro tuto akci</a>"
-    privacy: "Jak zacházíme s údaji, které o vás organizátor zadal: <a href=\"%privacyUrl%\">naše zásady ochrany osobních údajů</a> (bod 21)."
+    no_account: "Nejsi to ty, nebo ještě nemáš účet? Přes odkaz se přihlásíš nebo si účet vytvoříš – nebo tento e-mail prostě ignoruj."
+    opt_out: "Tento e-mail dostáváš, protože organizátor akce %event% přidal tvou adresu. <a href=\"%refusalUrl%\">Už mi neposílejte pozvánky pro tuto akci</a>"
+    privacy: "Jak zacházíme s údaji, které o tobě organizátor zadal: <a href=\"%privacyUrl%\">naše zásady ochrany osobních údajů</a> (bod 21)."
 
 artist_claim_approved:
     subject: "Tvoje stránka autora je schválená"
@@ -672,35 +702,35 @@ artist_claim_rejected:
 
 store_billing:
     manage_app_store: |
-        <p>Vaše členství se platí přes App Store. Spravovat nebo zrušit ho můžete kdykoli ve svých <a href="%manageUrl%">předplatných v App Store</a>.</p>
+        <p>Tvoje členství se platí přes App Store. Spravovat nebo zrušit ho můžeš kdykoli ve svých <a href="%manageUrl%">předplatných v App Store</a>.</p>
     manage_google_play: |
-        <p>Vaše členství se platí přes Google Play. Spravovat nebo zrušit ho můžete kdykoli ve svých <a href="%manageUrl%">předplatných v Google Play</a>.</p>
+        <p>Tvoje členství se platí přes Google Play. Spravovat nebo zrušit ho můžeš kdykoli ve svých <a href="%manageUrl%">předplatných v Google Play</a>.</p>
     resume_app_store: |
-        <p>Pokud si to rozmyslíte, obnovování můžete znovu zapnout ve svých <a href="%manageUrl%">předplatných v App Store</a>.</p>
+        <p>Pokud si to rozmyslíš, obnovování můžeš znovu zapnout ve svých <a href="%manageUrl%">předplatných v App Store</a>.</p>
     resume_google_play: |
-        <p>Pokud si to rozmyslíte, obnovování můžete znovu zapnout ve svých <a href="%manageUrl%">předplatných v Google Play</a>.</p>
+        <p>Pokud si to rozmyslíš, obnovování můžeš znovu zapnout ve svých <a href="%manageUrl%">předplatných v Google Play</a>.</p>
 
 lifetime_store_billing:
-    subject: "Vaše doživotní členství – zrušte předplatné v obchodě"
-    preheader: "Doživotní členství: zrušte předplatné v obchodě"
-    title: "Máte doživotní členství – zrušte prosím předplatné v obchodě"
+    subject: "Tvoje doživotní členství – zruš předplatné v obchodě"
+    preheader: "Doživotní členství: zruš předplatné v obchodě"
+    title: "Máš doživotní členství – zruš prosím předplatné v obchodě"
     content_app_store: |
-        <p>Díky voucheru máte doživotní členství v MySpeedPuzzling. Děkujeme, že jste součástí komunity!</p>
-        <p>Vaše členství se platilo přes App Store, který vám ho bude dál účtovat, dokud ho tam nezrušíte – za vás to zastavit nemůžeme. Zrušte ho prosím ve svých <a href="%manageUrl%">předplatných v App Store</a>; doživotního členství se to nijak nedotkne.</p>
+        <p>Díky voucheru máš doživotní členství v MySpeedPuzzling. Děkujeme, že jsi součástí komunity!</p>
+        <p>Tvoje členství se platilo přes App Store, který ti ho bude dál účtovat, dokud ho tam nezrušíš – za tebe to zastavit nemůžeme. Zruš ho prosím ve svých <a href="%manageUrl%">předplatných v App Store</a>; doživotního členství se to nijak nedotkne.</p>
     content_google_play: |
-        <p>Díky voucheru máte doživotní členství v MySpeedPuzzling. Děkujeme, že jste součástí komunity!</p>
-        <p>Vaše členství se platilo přes Google Play, který vám ho bude dál účtovat, dokud ho tam nezrušíte – za vás to zastavit nemůžeme. Zrušte ho prosím ve svých <a href="%manageUrl%">předplatných v Google Play</a>; doživotního členství se to nijak nedotkne.</p>
+        <p>Díky voucheru máš doživotní členství v MySpeedPuzzling. Děkujeme, že jsi součástí komunity!</p>
+        <p>Tvoje členství se platilo přes Google Play, který ti ho bude dál účtovat, dokud ho tam nezrušíš – za tebe to zastavit nemůžeme. Zruš ho prosím ve svých <a href="%manageUrl%">předplatných v Google Play</a>; doživotního členství se to nijak nedotkne.</p>
 gift_vouchers_purchased:
-    subject: "Váš dárkový poukaz MySpeedPuzzling|Vaše %count% dárkové poukazy MySpeedPuzzling|Vašich %count% dárkových poukazů MySpeedPuzzling"
+    subject: "Tvůj dárkový poukaz MySpeedPuzzling|Tvoje %count% dárkové poukazy MySpeedPuzzling|Tvých %count% dárkových poukazů MySpeedPuzzling"
     preheader: "Děkujeme! Dárkový poukaz je připravený k vytištění nebo poslání.|Děkujeme! Dárkové poukazy jsou připravené k vytištění nebo poslání.|Děkujeme! Dárkové poukazy jsou připravené k vytištění nebo poslání."
-    title: "Váš dárkový poukaz je připravený!|Vaše dárkové poukazy jsou připravené!|Vaše dárkové poukazy jsou připravené!"
-    intro: "Děkujeme, že darujete členství MySpeedPuzzling! Tady je váš poukaz na %monthsText% členství.|Děkujeme, že darujete členství MySpeedPuzzling! Tady jsou vaše %count% poukazy, každý na %monthsText% členství.|Děkujeme, že darujete členství MySpeedPuzzling! Tady je vašich %count% poukazů, každý na %monthsText% členství."
-    forward: "Tento e-mail můžete obdarovanému rovnou přeposlat, nebo poukaz vytisknout v barvě, která se vám líbí.|Tento e-mail můžete obdarovaným rovnou přeposlat, nebo každý poukaz vytisknout v barvě, která se vám líbí.|Tento e-mail můžete obdarovaným rovnou přeposlat, nebo každý poukaz vytisknout v barvě, která se vám líbí."
+    title: "Tvůj dárkový poukaz je připravený!|Tvoje dárkové poukazy jsou připravené!|Tvoje dárkové poukazy jsou připravené!"
+    intro: "Děkujeme, že daruješ členství MySpeedPuzzling! Tady je tvůj poukaz na %monthsText% členství.|Děkujeme, že daruješ členství MySpeedPuzzling! Tady jsou tvoje %count% poukazy, každý na %monthsText% členství.|Děkujeme, že daruješ členství MySpeedPuzzling! Tady je tvých %count% poukazů, každý na %monthsText% členství."
+    forward: "Tento e-mail můžeš obdarovanému rovnou přeposlat, nebo poukaz vytisknout v barvě, která se ti líbí.|Tento e-mail můžeš obdarovaným rovnou přeposlat, nebo každý poukaz vytisknout v barvě, která se ti líbí.|Tento e-mail můžeš obdarovaným rovnou přeposlat, nebo každý poukaz vytisknout v barvě, která se ti líbí."
     voucher: "Dárkový poukaz MySpeedPuzzling"
     voucher_value: "%monthsText% členství"
     code: "Kód poukazu"
     redeem: "Uplatnit poukaz"
-    pictures: "Poukaz k vytištění - vyberte barvu:"
+    pictures: "Poukaz k vytištění - vyber barvu:"
     colour:
         pink: "Růžová"
         purple: "Fialová"
@@ -709,28 +739,29 @@ gift_vouchers_purchased:
     how_to_redeem: |
         <p>Obdarovaný naskenuje QR kód na poukazu, nebo se přihlásí na <a href="%claimUrl%">myspeedpuzzling.com</a> a zadá kód. Pokud už je členem, měsíce se přidají za jeho stávající členství.</p>
         <p>Poukaz lze uplatnit do <b>%validUntil%</b>.</p>
-    buyer_note: "Pro kupujícího: své poukazy a to, zda už byly uplatněny, najdete vždy na <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">stránce svého členství</a>."
-    thanks: "Děkujeme, že podporujete MySpeedPuzzling - a že šíříte radost ze skládání!"
+    buyer_note: "Pro kupujícího: své poukazy a to, zda už byly uplatněny, najdeš vždy na <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">stránce svého členství</a>."
+    thanks: "Děkujeme, že podporuješ MySpeedPuzzling - a že šíříš radost ze skládání!"
 
 online_join_link:
-    subject: "Váš odkaz na %event%"
-    preheader: "Váš osobní odkaz do online soutěže - tento e-mail si uschovejte."
-    title: "Jste přihlášeni: %event%"
+    subject: "Tvůj odkaz na %event%"
+    preheader: "Tvůj osobní odkaz do online soutěže - tento e-mail si uschovej."
+    title: "Tvoje přihláška: %event%"
     greeting: "Ahoj %name%,"
-    intro: "Přihlásili jste se do kola %round%, které začíná %time%. Svůj osobní odkaz otevřete na zařízení, na kterém budete skládat."
+    intro: "Máš přihlášku do kola %round%, které začíná %time%. Svůj osobní odkaz otevři na zařízení, na kterém budeš skládat."
+    intro_started: "Máš přihlášku do kola %round%. Svůj osobní odkaz otevři na zařízení, na kterém budeš skládat."
     button: "Otevřít moji soutěžní stránku"
-    keep_private: "Tento odkaz patří jen vám - kdokoli, kdo ho má, může soutěžit za vás, proto ho prosím nikomu neposílejte."
-    why: "Tento e-mail dostáváte, protože jste tuto adresu zadali při přihlášení do soutěže %event%."
+    keep_private: "Tento odkaz patří jen tobě - kdokoli, kdo ho má, může soutěžit za tebe, proto ho prosím nikomu neposílej."
+    why: "Tento e-mail dostáváš, protože v přihlášce do soutěže %event% je tato adresa."
 
 competition_join_invite:
-    subject: "%sender% si vás vybral(a) na %event%"
-    preheader: "Přijměte nebo odmítněte na MySpeedPuzzling - dokud neodpovíte, nic se nepropojí."
-    title: "%sender% si vás vybral(a) ke společnému skládání"
+    subject: "%sender% si tě vybral(a) na %event%"
+    preheader: "Přijmi nebo odmítni na MySpeedPuzzling - dokud neodpovíš, nic se nepropojí."
+    title: "%sender% si tě vybral(a) ke společnému skládání"
     greeting: "Ahoj %name%,"
-    intro: "%sender% se přihlásil(a) do kola %round% soutěže %event% a vybral(a) si vás jako parťáka."
+    intro: "%sender% se přihlásil(a) do kola %round% soutěže %event% a vybral(a) si tě jako parťáka."
     button: "Přijmout nebo odmítnout"
-    why: "Když přijmete, místo se propojí s vaším profilem a výsledek bude váš. Dokud neodpovíte, nic se nestane."
-    opt_out: "Tento e-mail dostáváte, protože máte zapnutá e-mailová upozornění. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Vypnout tyto e-maily</a>"
+    why: "Když přijmeš, místo se propojí s tvým profilem a výsledek bude tvůj. Dokud neodpovíš, nic se nestane."
+    opt_out: "Tento e-mail dostáváš, protože máš zapnutá e-mailová upozornění. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Vypnout tyto e-maily</a>"
 
 two_factor_on:
     subject: "Dvoufázové přihlášení je zapnuté"

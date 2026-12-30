@@ -9,11 +9,15 @@
  *
  * Every card is kept by its own id until the page goes: an answer can only ever bring back the card it names.
  */
+import { giveFocus } from './give_focus.js';
+import { whenPageIsReplaced } from './page_replaced.js';
+import { keepsPlaceOnce } from './scroll_anchoring.js';
+
 const kept = new Map();
 
 const BOX = '[data-box-puzzles]';
 
-document.addEventListener('turbo:before-render', () => kept.clear());
+whenPageIsReplaced(document, () => kept.clear());
 
 export function takeOff(id, { empties = null, emptyState = null } = {}) {
     const card = document.getElementById(id);
@@ -69,12 +73,11 @@ export function putBack(id) {
         return false;
     }
 
-    const root = document.documentElement;
     const seen = [...list.children].find((child) => child.getBoundingClientRect().bottom > 0) ?? null;
     const before = seen?.getBoundingClientRect().top;
 
     // The browser would move the page as well, or not at all (Safari): here it is said once
-    root.style.setProperty('overflow-anchor', 'none');
+    keepsPlaceOnce();
     insert(card, list, order);
 
     if (box !== null && !box.isConnected) {
@@ -85,17 +88,15 @@ export function putBack(id) {
     // Its place under the filter and the sort of the moment
     card.dispatchEvent(new CustomEvent('msp:put-back', { bubbles: true }));
 
-    // Above what is on the screen: what the reader looks at stays where it is
-    if (seen !== null && card.getBoundingClientRect().top < 0) {
+    // Above what is on the screen: what the reader looks at stays where it is. A big list keeps it itself (rows_window.js)
+    if (!list.hasAttribute('data-keeps-place') && seen !== null && card.getBoundingClientRect().top < 0) {
         window.scrollBy({ top: seen.getBoundingClientRect().top - before, behavior: 'instant' });
     }
-
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => root.style.removeProperty('overflow-anchor')));
 
     // The Undo goes with its message; a filter chosen since may hide the card
     if (isBusy(document.activeElement) === false) {
         if (isShown(card)) {
-            nameIn(card)?.focus({ preventScroll: true });
+            giveFocus(nameIn(card));
         } else if (isLost(document.activeElement)) {
             focusNear(leaving);
         }
@@ -104,17 +105,22 @@ export function putBack(id) {
     return true;
 }
 
-/** The name of the card that took its place, else of the one before it, else the list with nothing in it */
+/**
+ * The name of the card that took its place, else of the one before it, else of the first one on the screen, else the list with
+ * nothing in it. A big list scrolled far away has none of the first two in the page, only empty places (rows_window.js).
+ */
 function focusNear({ card, list, order, container }) {
     const at = order.indexOf(card);
-    const near = [...order.slice(at + 1), ...order.slice(0, at).reverse()].find((child) => child.parentElement === list && isShown(child));
+    const canTakeIt = (child) => child.parentElement === list && isShown(child) && nameIn(child) !== null;
+    const near = [...order.slice(at + 1), ...order.slice(0, at).reverse()].find(canTakeIt)
+        ?? [...list.children].find((child) => child.getBoundingClientRect().bottom > 0 && canTakeIt(child));
     const target = (near ? nameIn(near) : null) ?? container;
 
     if (target === container && container !== null) {
         container.tabIndex = -1;
     }
 
-    target?.focus({ preventScroll: true });
+    giveFocus(target);
 }
 
 /** The puzzle's name, a person's; a hidden person has no link: the first thing in the row that can be tapped */

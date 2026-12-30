@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\StoredPicture;
+
 /**
  * Public facts behind the "About this puzzle" section and the meta description of a puzzle page
  * (docs/features/seo/implementation-plan-2026-10.md, WS-A). Never Puzzle Insights: those are members-only.
@@ -37,6 +39,8 @@ readonly final class PuzzleSummary
         public null|int $fastestTimeTeam,
         public array $usedAt,
         public int $usedAtMore = 0,
+        // Beside the main picture (GetPuzzlePictures) - null for none, and while the puzzle or its picture is hidden
+        public null|StoredPicture $boxPicture = null,
     ) {
     }
 

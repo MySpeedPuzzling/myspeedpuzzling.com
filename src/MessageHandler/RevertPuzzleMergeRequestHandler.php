@@ -33,12 +33,15 @@ use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
 use SpeedPuzzling\Web\Entity\PuzzleQaEntry;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\SellSwapListItem;
+use SpeedPuzzling\Web\Entity\SellSwapListItemBoxPuzzle;
 use SpeedPuzzling\Web\Entity\SoldSwappedItem;
+use SpeedPuzzling\Web\Entity\SoldSwappedItemBoxPuzzle;
 use SpeedPuzzling\Web\Entity\Stopwatch;
 use SpeedPuzzling\Web\Entity\Tag;
 use SpeedPuzzling\Web\Entity\WishListItem;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestNotFound;
 use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
 use SpeedPuzzling\Web\Message\RecalculateKarma;
@@ -50,7 +53,9 @@ use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRedirectRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Services\ArtistResolver;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\MergedPuzzlesInOffers;
 use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
+use SpeedPuzzling\Web\Services\PuzzlePictures\MergedPuzzlePictures;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
@@ -98,6 +103,8 @@ readonly final class RevertPuzzleMergeRequestHandler
         private ArtistResolver $artistResolver,
         private PuzzleBoxRepository $puzzleBoxRepository,
         private PuzzleBoxSeparationRepository $puzzleBoxSeparationRepository,
+        private MergedPuzzlesInOffers $mergedPuzzlesInOffers,
+        private MergedPuzzlePictures $mergedPuzzlePictures,
     ) {
     }
 
@@ -105,6 +112,7 @@ readonly final class RevertPuzzleMergeRequestHandler
      * @throws PuzzleMergeRequestNotFound
      * @throws PlayerNotFound
      * @throws InvalidPuzzleValues
+     * @throws PuzzleChangedMeanwhile
      */
     public function __invoke(RevertPuzzleMergeRequest $message): void
     {
@@ -142,12 +150,17 @@ readonly final class RevertPuzzleMergeRequestHandler
             throw new InvalidPuzzleValues('The audit of this merge is incomplete - it can only be reverted by hand.');
         }
 
+        // Sellers first, then the puzzle: the order everybody who writes offers keeps (SellerOffersLock)
+        $lockedSellerIds = $this->mergedPuzzlesInOffers->lockSellers([$mergeRequest->survivorPuzzleId->toString()]);
+
         // The survivor is locked like a merge locks it: an edit committing meanwhile waits until the revert commits
         $locked = [];
 
         foreach ($this->puzzleRepository->findByIdsForUpdate([$mergeRequest->survivorPuzzleId->toString(), $restoredId]) as $puzzle) {
             $locked[strtolower($puzzle->id->toString())] = $puzzle;
         }
+
+        $this->mergedPuzzlesInOffers->assertNoOtherSeller([$mergeRequest->survivorPuzzleId->toString()], $lockedSellerIds);
 
         if (isset($locked[strtolower($restoredId)])) {
             throw new InvalidPuzzleValues('The merged puzzle exists - this merge was reverted already.');
@@ -161,6 +174,8 @@ readonly final class RevertPuzzleMergeRequestHandler
 
         $keptOnSurvivor = $this->restoreSurvivor($survivor, $survivorBefore, $survivorAfter);
         [$movedBack, $affectedPlayerIds] = $this->moveRecordsBack($migrated, $survivor, $restored);
+        $pictures = $this->mergedPuzzlePictures->giveBack($migrated['puzzlePictures'] ?? null, $survivor, $restored);
+        $movedBack['puzzlePictures'] = $pictures['returned'];
 
         // Its old address shows the puzzle again instead of redirecting to the survivor
         $redirect = $this->puzzleRedirectRepository->findByOldPuzzleId($restoredId);
@@ -190,6 +205,11 @@ readonly final class RevertPuzzleMergeRequestHandler
 
         if ($placesWithoutBox > 0) {
             $notRestored['puzzleBoxItems'] = $placesWithoutBox;
+        }
+
+        // Replaced or taken away by somebody after the merge
+        if ($pictures['notReturned'] > 0) {
+            $notRestored['puzzlePictures'] = $pictures['notReturned'];
         }
 
         $this->puzzleModerationDecisionRecorder->record(
@@ -445,10 +465,20 @@ readonly final class RevertPuzzleMergeRequestHandler
                 return false;
             }
 
-            $item->puzzle = $restored;
+            $item->puzzleMergedInto($restored);
 
             return true;
         });
+
+        $movedBack['sellSwapListItemBoxPuzzles'] = $this->each(SellSwapListItemBoxPuzzle::class, self::movedIds($migrated, 'sellSwapListItemBoxPuzzles'), static function (SellSwapListItemBoxPuzzle $place) use ($onSurvivor, $restored): bool {
+            if ($onSurvivor($place->puzzle) === false) {
+                return false;
+            }
+
+            $place->puzzleMergedInto($restored);
+
+            return true;
+        }) + $this->mergedPuzzlesInOffers->returnToOffers(self::arrayOf(self::arrayOf($migrated['sellSwapListItemBoxPuzzles'] ?? null)['givenUp'] ?? null), $survivor, $restored);
 
         $movedBack['lentPuzzles'] = $this->each(LentPuzzle::class, self::movedIds($migrated, 'lentPuzzles'), static function (LentPuzzle $item) use ($onSurvivor, $restored): bool {
             if ($onSurvivor($item->puzzle) === false) {
@@ -475,10 +505,20 @@ readonly final class RevertPuzzleMergeRequestHandler
                 return false;
             }
 
-            $item->puzzle = $restored;
+            $item->puzzleMergedInto($restored);
 
             return true;
         });
+
+        $movedBack['soldSwappedItemBoxPuzzles'] = $this->each(SoldSwappedItemBoxPuzzle::class, self::movedIds($migrated, 'soldSwappedItemBoxPuzzles'), static function (SoldSwappedItemBoxPuzzle $place) use ($onSurvivor, $restored): bool {
+            if ($onSurvivor($place->puzzle) === false) {
+                return false;
+            }
+
+            $place->puzzleMergedInto($restored);
+
+            return true;
+        }) + $this->mergedPuzzlesInOffers->returnToSales(self::arrayOf(self::arrayOf($migrated['soldSwappedItemBoxPuzzles'] ?? null)['givenUp'] ?? null), $survivor, $restored);
 
         $movedBack['previouslyOwnedPuzzles'] = $this->each(PreviouslyOwnedPuzzle::class, self::movedIds($migrated, 'previouslyOwnedPuzzles'), static function (PreviouslyOwnedPuzzle $entry) use ($onSurvivor, $restored): bool {
             if ($onSurvivor($entry->puzzle) === false) {
@@ -709,7 +749,7 @@ readonly final class RevertPuzzleMergeRequestHandler
 
             // A moderator may have lowered the number after the merge
             if ($inside > $box->puzzlesCount) {
-                $box->change($box->name, EanList::fromStored($box->ean), $inside);
+                $box->change(EanList::fromStored($box->ean), $inside);
             }
 
             $this->puzzleBoxRepository->saveItem(new PuzzleBoxItem(

@@ -32,7 +32,7 @@
     padding: calc(0.375rem - 1px - 0) 0.75rem calc(0.375rem - 1px - 3px - 0);
 }
 .full .ts-control {
-    background-color: $white;
+    background-color: $field;
 }
 .disabled .ts-control, .disabled .ts-control * {
     cursor: default !important;
@@ -48,9 +48,9 @@
     cursor: pointer;
     margin: 0 3px 3px 0;
     padding: 1px 5px;
-    background: $gray-200;
-    color: $gray-900;
-    border: 0 solid $gray-300;
+    background: $fill;
+    color: $ink;
+    border: 0 solid $line;
 }
 .ts-wrapper.multi .ts-control > div.active {
     background: #0d6efd;
@@ -59,8 +59,8 @@
 }
 .ts-wrapper.multi.disabled .ts-control > div, .ts-wrapper.multi.disabled .ts-control > div.active {
     color: #878787;
-    background: $white;
-    border: 0 solid $white;
+    background: $card;
+    border: 0 solid $behind;
 }
 .ts-control > input {
     flex: 1 1 auto;
@@ -118,7 +118,7 @@
     width: 100%;
     z-index: 10;
     border: 1px solid $edge;
-    background: $white;
+    background: $raised;
     margin: 0.25rem 0 0;
     border-top: 0 none;
     box-sizing: border-box;
@@ -143,6 +143,10 @@
 .ts-dropdown .create {
     padding: 3px 0.75rem;
 }
+// What was typed stands in it (`assets/tom_select_nothing_found.js`)
+.ts-dropdown .ts-nothing-found {
+    overflow-wrap: anywhere;
+}
 .ts-dropdown .option, .ts-dropdown [data-disabled], .ts-dropdown [data-disabled] [data-selectable].option {
     cursor: inherit;
     opacity: 0.5;
@@ -156,11 +160,11 @@
 }
 .ts-dropdown .optgroup-header {
     color: $text-soft;
-    background: $white;
+    background: $raised;
     cursor: default;
 }
 .ts-dropdown .active {
-    background-color: $gray-200;
+    background-color: $fill;
     color: var(--#{$prefix}body-color);
 }
 .ts-dropdown .active.create {
@@ -232,7 +236,7 @@
     border-radius: 5px;
     // The cross is drawn, not typed: TomSelect's "⨯" glyph sat off-centre in its box, how far depending on the font that
     // drew it (tester report 2026-12-09, Android) - the text is hidden and the icon centred
-    background: $gray-200 url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23373f50' stroke-linecap='round' stroke-width='2' d='M4 4l8 8M12 4l-8 8'/%3e%3c/svg%3e") center / 10px no-repeat !important;
+    background: $fill escape-svg(url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='#{$ink-old}' stroke-linecap='round' stroke-width='2' d='M4 4l8 8M12 4l-8 8'/></svg>")) center / 10px no-repeat !important;
     font-size: 0;
     color: transparent;
     width: 22px;
@@ -251,21 +255,21 @@
     position: relative;
     padding: 6px 0.75rem;
     border-bottom: 1px solid $edge;
-    background: color-mix($white, $edge, 85%);
+    background: color-mix($card, $edge, 85%);
     border-radius: var(--#{$prefix}border-radius) var(--#{$prefix}border-radius) 0 0;
 }
 .ts-wrapper .dropdown-header-close {
     position: absolute;
     right: 0.75rem;
     top: 50%;
-    color: $gray-900;
+    color: $ink;
     opacity: 0.4;
     margin-top: -12px;
     line-height: 20px;
     font-size: 20px !important;
 }
 .ts-wrapper .dropdown-header-close:hover {
-    color: $gray-900;
+    color: $ink;
 }
 
 .ts-wrapper.plugin-input_autogrow.has-items .ts-control > input {
@@ -292,7 +296,7 @@
     display: flex;
 }
 .ts-dropdown.plugin-optgroup_columns .optgroup {
-    border-right: 1px solid $gray-300;
+    border-right: 1px solid $line;
     border-top: 0 none;
     flex-grow: 1;
     flex-basis: 0;
@@ -338,28 +342,28 @@
     padding-right: 0 !important;
 }
 .ts-wrapper.plugin-remove_button:not(.rtl) .item .remove {
-    border-left: 1px solid $gray-300;
+    border-left: 1px solid $line;
     margin-left: 5px;
 }
 .ts-wrapper.plugin-remove_button:not(.rtl) .item.active .remove {
     border-left-color: rgba($black, 0);
 }
 .ts-wrapper.plugin-remove_button:not(.rtl).disabled .item .remove {
-    border-left-color: $white;
+    border-left-color: $behind;
 }
 
 .ts-wrapper.plugin-remove_button.rtl .item {
     padding-left: 0 !important;
 }
 .ts-wrapper.plugin-remove_button.rtl .item .remove {
-    border-right: 1px solid $gray-300;
+    border-right: 1px solid $line;
     margin-right: 5px;
 }
 .ts-wrapper.plugin-remove_button.rtl .item.active .remove {
     border-right-color: rgba($black, 0);
 }
 .ts-wrapper.plugin-remove_button.rtl.disabled .item .remove {
-    border-right-color: $white;
+    border-right-color: $behind;
 }
 
 :root {
@@ -388,7 +392,7 @@
 .ts-dropdown,
 .ts-control,
 .ts-control input {
-    color: $gray-900;
+    color: $ink;
     font-family: inherit;
     font-size: inherit;
     line-height: 1.5;
@@ -396,7 +400,7 @@
 
 .ts-control,
 .ts-wrapper.single.input-active .ts-control {
-    background: $white;
+    background: $field;
     cursor: text;
 }
 
@@ -418,7 +422,7 @@
     height: auto;
     padding: 0;
     z-index: 1000;
-    background: $white;
+    background: $raised;
     border: 1px solid var(--#{$prefix}border-color-translucent);
     border-radius: 0.375rem;
     box-shadow: 0 6px 12px rgba(0, 0, 0, 0.175);
@@ -455,6 +459,33 @@
     display: none;
 }
 
+// "… could not be loaded. Try again" (`assets/tom_select_list_failed.js`): at the top of the open list, else under the field.
+// Asked for again, both keep their height: nothing below moves, neither a field nor "Add as a new …" in the list. The one
+// under the field keeps its room while the list is open too; only see-through, never hidden: Tab out of the open list goes
+// to its button
+.ts-list-failed {
+    min-height: 44px;
+}
+.ts-dropdown > .ts-list-failed {
+    padding: 0.25rem 0.75rem;
+
+    // It says "Loading" itself
+    ~ .ts-dropdown-content > .spinner {
+        display: none;
+    }
+}
+// The same space over the words on one line and on two, and "Loading" stands where the sentence stood
+.field-question.ts-list-failed {
+    align-items: baseline;
+
+    > span {
+        padding-top: 0.7rem;
+    }
+}
+.ts-wrapper.dropdown-active ~ .ts-list-failed {
+    opacity: 0;
+}
+
 // "Add as a new puzzle / brand" (`assets/tom_select_create_option.js`): an action card, never a grey line - players read
 // the old one as a hint and searched past it. The brand and puzzle pickers list it below the real matches (since
 // 2026-12-04). #c53037 = 5.1:1 on the tinted background.
@@ -467,27 +498,89 @@
     border: 1px dashed rgba($primary-ink, 0.55);
     border-radius: 0.5rem;
     background: rgba($primary, 0.07);
-    color: $gray-900;
+    color: $ink;
     cursor: pointer;
     opacity: 1;
 }
 .ts-dropdown .create.create--new.active {
     border-style: solid;
     background: rgba($primary, 0.14);
-    color: $gray-900;
+    color: $ink;
 }
-// The brand and puzzle pickers (`realMatchesFirst`, class `ts-create-last`): the card is the last row and stays in view
+// Every picker that can add something new (`realMatchesFirst`, class `ts-create-last`): the card is the last row and stays in view
 // at the bottom of the list - with a few tall puzzle rows it sat below the 200 px fold and a genuinely new puzzle had to
-// be scrolled for. Opaque (the tint over white) with a white skirt and a line above, so the rows scroll under it.
+// be scrolled for. Opaque (the tint over the list's ground) with a skirt of that ground and a line above, so the rows scroll under it.
+// The skirt lies in the card's own margin: a list that is not longer than its box has nothing over its last row.
 .ts-create-last .ts-dropdown-content > .create.create--new {
     position: sticky;
     bottom: 0;
     z-index: 1;
-    background: linear-gradient(rgba($primary, 0.07), rgba($primary, 0.07)), $white;
-    box-shadow: 0 0 0 0.5rem #fff, 0 0 0 calc(0.5rem + 1px) #e3e9ef;
+    margin-top: calc(0.5rem + 1px);
+    background: linear-gradient(rgba($primary, 0.07), rgba($primary, 0.07)), $raised;
+    box-shadow: 0 0 0 0.5rem $raised, 0 0 0 calc(0.5rem + 1px) $line;
 }
 .ts-create-last .ts-dropdown-content > .create.create--new.active {
-    background: linear-gradient(rgba($primary, 0.14), rgba($primary, 0.14)), $white;
+    background: linear-gradient(rgba($primary, 0.14), rgba($primary, 0.14)), $raised;
+}
+// With a mouse, on the website, such a list takes the room under it (`fitToRoom()`, at most 24rem). A touch screen keeps the 200 px
+// beside its keyboard, the apps fit the list themselves; the online events' pages stay as they are until March 2027 (docs/TODO.md)
+@media (hover: hover) and (pointer: fine) {
+    :where(html:not(.native-app) body:not(.links-as-before)) .ts-create-last .ts-dropdown-content {
+        max-height: var(--ts-list-height, 200px);
+    }
+
+    // The picture of a puzzle (PuzzleChoicesBuilder, "max-width: 60px") has its room before it is here: the rows do not grow under the
+    // mouse. Tall and square ones are whole in it, and no row is higher for its picture
+    :where(html:not(.native-app) body:not(.links-as-before)) .ts-create-last .option .icon:has(> img[style*="max-width: 60px"]) {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 60px;
+        height: 48px;
+    }
+    :where(html:not(.native-app) body:not(.links-as-before)) .ts-create-last .option .icon > img[style*="max-width: 60px"] {
+        max-height: 48px !important; // over the 60 px written in the HTML
+    }
+}
+// One match: it is never half under the card, however low the list is
+.ts-create-last .ts-dropdown-content:not(:has(.option ~ .option)) > .create.create--new {
+    position: static;
+}
+// A finger needs 44px for a row, and its words stand in the middle of them
+@media (pointer: coarse) {
+    .ts-create-last .ts-dropdown [data-selectable].option {
+        min-height: 44px;
+        align-content: center;
+    }
+}
+// A low window (the keyboard is up on a small phone or one on its side, _window.scss): the card is lower and comes after the last
+// row, or it would leave room for one
+@container low-window (max-height: 18.75rem) {
+    .ts-dropdown .create.create--new {
+        padding-block: 0.3rem;
+
+        .create__icon {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+
+        .create__text {
+            flex-flow: row wrap;
+            align-items: baseline;
+            column-gap: 0.4rem;
+        }
+    }
+
+    .ts-create-last .ts-dropdown-content > .create.create--new {
+        position: static;
+    }
+}
+// The puzzles are still on their way and Enter waits for them (`_holdEnter()` of the add form): the card can be tapped, but it
+// is not the row Enter takes
+.ts-enter-waits .ts-dropdown .create.create--new.active {
+    border-style: dashed;
+    background: linear-gradient(rgba($primary, 0.07), rgba($primary, 0.07)), $raised;
 }
 .ts-dropdown .create--new .create__icon {
     flex: 0 0 auto;
@@ -497,7 +590,7 @@
     width: 2rem;
     height: 2rem;
     border-radius: 50%;
-    background: $primary-ink;
+    background: $primary-ground;
     color: $white;
     font-size: 1rem;
 }
@@ -543,7 +636,7 @@
     min-width: 0;
     max-width: 100%;
     overflow-wrap: anywhere;
-    background: $gray-200;
+    background: $fill;
     border-radius: 3px;
     padding: 2px 4px;
 
@@ -553,6 +646,12 @@
 }
 .ts-control > input {
     text-overflow: ellipsis;
+}
+
+// The hint of every field, not the browser's own grey (online events: from March 2027, docs/TODO.md)
+:where(body:not(.links-as-before)) .ts-control > input::placeholder {
+    color: $input-placeholder-color;
+    opacity: 1;
 }
 
 .ts-wrapper.focus {

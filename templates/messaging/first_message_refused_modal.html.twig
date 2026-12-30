@@ -1,0 +1,12 @@
+<turbo-frame id="modal-frame">
+    <div class="modal-header">
+        <h5 class="modal-title">
+            {{ 'messaging.new_message'|trans }}
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+    </div>
+
+    <div class="modal-body">
+        {{ include('messaging/_first_message_refused_body.html.twig', {in_window: true}) }}
+    </div>
+</turbo-frame>

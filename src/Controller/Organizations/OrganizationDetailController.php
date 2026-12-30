@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetEventOccurrences;
 use SpeedPuzzling\Web\Query\GetEventSeriesDirectory;
 use SpeedPuzzling\Web\Query\GetEventsViewerData;
 use SpeedPuzzling\Web\Query\GetOrganization;
+use SpeedPuzzling\Web\Query\GetOrganizationAsks;
 use SpeedPuzzling\Web\Results\DraftState;
 use SpeedPuzzling\Web\Results\EventOccurrence;
 use SpeedPuzzling\Web\Results\EventSeriesRow;
@@ -48,6 +49,7 @@ final class OrganizationDetailController extends AbstractController
         readonly private OrganizationPageBuilder $organizationPageBuilder,
         readonly private ClockInterface $clock,
         readonly private CollectionAccess $collectionAccess,
+        readonly private GetOrganizationAsks $getOrganizationAsks,
     ) {
     }
 
@@ -117,6 +119,7 @@ final class OrganizationDetailController extends AbstractController
             'organization' => $organization,
             'collections' => $collections,
             'is_collection_team' => $isCollectionTeam,
+            'lending_waiting' => $isCollectionTeam && $profile !== null ? $this->getOrganizationAsks->waitingFor($organization->id, $profile->playerId) : null,
             'page' => $page,
             'can_manage' => $canManage,
             'manage' => new ManageRef(ManageRef::KIND_ORGANIZATION, $organization->id, $organization->name),

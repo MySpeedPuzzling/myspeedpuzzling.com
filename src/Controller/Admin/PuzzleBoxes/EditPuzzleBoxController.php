@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\EditPuzzleBox;
 use SpeedPuzzling\Web\Message\SplitPuzzleBox;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxForEditing;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\BoxNamesForm;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\SubmittedBoxPicture;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ReturnUrl;
@@ -36,6 +37,7 @@ final class EditPuzzleBoxController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly MessageBusInterface $messageBus,
         private readonly SubmittedBoxPicture $submittedBoxPicture,
+        private readonly BoxNamesForm $boxNamesForm,
     ) {
     }
 
@@ -54,6 +56,7 @@ final class EditPuzzleBoxController extends AbstractController
         }
 
         $error = null;
+        $namesForm = $this->boxNamesForm->of($editor);
 
         if ($request->isMethod('POST')) {
             if ($this->isCsrfTokenValid('puzzle-box-edit', $request->request->getString('_token')) === false) {
@@ -68,7 +71,10 @@ final class EditPuzzleBoxController extends AbstractController
                         $this->messageBus->dispatch(new DeletePuzzleBox($boxId, $moderatorId));
                         $this->addFlash('success', 'The box is undone. The puzzles and everything recorded on them stay.');
 
-                        return $this->redirect((string) (ReturnUrl::tryFrom($request->query->getString('return')) ?? $this->generateUrl('admin_puzzle_boxes')), Response::HTTP_SEE_OTHER);
+                        $return = (string) ReturnUrl::tryFrom($request->query->getString('return'));
+
+                        // From the box's own page: that is gone with it
+                        return $this->redirect($return === '' || stripos($return, $boxId) !== false ? $this->generateUrl('admin_puzzle_boxes') : $return, Response::HTTP_SEE_OTHER);
 
                     case 'split':
                         $newBoxId = Uuid::uuid7();
@@ -84,15 +90,24 @@ final class EditPuzzleBoxController extends AbstractController
                         return $this->redirectToRoute('admin_puzzle_box_edit', ['boxId' => $newBoxId->toString()], Response::HTTP_SEE_OTHER);
 
                     default:
+                        $namesForm = $this->boxNamesForm->sent($request);
+
+                        if ($namesForm->isValid() === false) {
+                            throw new InvalidPuzzleBox('The box is not saved: check its names.');
+                        }
+
+                        $names = $namesForm->getData();
                         $eans = $request->request->getString('eans');
                         $this->messageBus->dispatch(new EditPuzzleBox(
                             boxId: $boxId,
                             moderatorId: $moderatorId,
-                            name: $submitted->name,
+                            name: $names->mainTitle(),
                             places: $submitted->places,
                             puzzlesCount: $submitted->puzzlesCount ?? $editor->puzzlesCount,
                             eans: preg_split('/[\s,;]+/', $eans, flags: PREG_SPLIT_NO_EMPTY) ?: [],
                             shownPuzzleIds: SubmittedPuzzleBox::shownPuzzleIds($request),
+                            alternativeNames: $names->toPuzzleNames(),
+                            nameLanguage: $names->nameLanguage,
                         ));
                         $problem = $this->submittedBoxPicture->save($request, $boxId, $moderatorId);
                         $this->addFlash($problem === null ? 'success' : 'warning', $problem ?? 'The box is saved.');
@@ -111,11 +126,12 @@ final class EditPuzzleBoxController extends AbstractController
                 $error = 'A competition keeps one of the puzzles secret - it waits for the reveal.';
             }
 
-            $editor = $this->getPuzzleBoxForEditing->resubmitted($editor, $submitted->name, $submitted->puzzlesCount, $submitted->places);
+            $editor = $this->getPuzzleBoxForEditing->resubmitted($editor, $editor->name, $submitted->puzzlesCount, $submitted->places);
         }
 
         return $this->render('admin/puzzle_box_edit.html.twig', [
             'editor' => $editor,
+            'names' => $namesForm->createView(),
             'error' => $error,
         ], new Response(status: $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }

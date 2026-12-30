@@ -45,7 +45,7 @@
                         {{ rows.open(path('change_account_email'), ('settings.waiting.' ~ (mail_problem.blocksAllMail() ? 'mail_stopped' : 'mail_bounces'))|trans, {icon: 'mail', tone: 'waiting', help: player.email, testid: 'settings-mail-problem'}) }}
                     {% elseif not account_email_verified %}
                         {# A link to an address that bounces would not arrive either: never both #}
-                        {{ rows.open(path('settings_security'), 'settings.waiting.mail_unconfirmed'|trans, {icon: 'mail', tone: 'waiting', help: account_email, testid: 'settings-mail-unconfirmed'}) }}
+                        {{ rows.open(path('confirm_email', {return: path('settings')}), 'settings.waiting.mail_unconfirmed'|trans, {icon: 'mail', tone: 'waiting', help: account_email, testid: 'settings-mail-unconfirmed'}) }}
                     {% endif %}
                 </div>
             </section>
@@ -57,6 +57,11 @@
                 {{ rows.open(path('settings_features'), 'settings.features.title'|trans, {icon: 'bi-toggles', help: features_off > 0 ? 'settings.hub.features_off'|trans({'%count%': features_off}) : 'settings.hub.features_on'|trans, testid: 'settings-open-features'}) }}
                 {{ rows.open(path('push_notification_settings'), 'settings.notifications.title'|trans, {icon: 'bell', help: 'settings.hub.notifications'|trans, testid: 'settings-open-notifications'}) }}
                 {{ rows.open(path('settings_security'), 'settings.security.title'|trans, {icon: 'security', help: account_email, testid: 'settings-open-security'}) }}
+                {%- if appearance_offered() %}
+
+                {{ rows.open(path('settings_appearance'), 'appearance.title'|trans, {icon: 'bi-circle-half', help: include('settings/_chosen_look.html.twig', with_context = false), testid: 'settings-open-appearance'}) }}
+                {%- endif %}
+
             </div>
         </section>
 

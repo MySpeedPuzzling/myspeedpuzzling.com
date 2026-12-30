@@ -96,6 +96,19 @@ final class SearchPlayersTest extends KernelTestCase
         self::assertContains(PlayerFixture::PLAYER_REGULAR, $this->search(PlayerFixture::PLAYER_REGULAR_NAME, limit: 10, includeHidden: true));
     }
 
+    public function testTheTownIsToldOnlyWhereTheProfileShowsIt(): void
+    {
+        TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_WITH_STRIPE);
+
+        self::assertSame(['Prague'], array_map(static fn (PlayerIdentification $player): null|string => $player->playerCity, $this->query->fulltext(PlayerFixture::PLAYER_REGULAR_NAME)));
+
+        // Found by the exact code, without the town as without the name
+        $private = array_values(array_filter($this->query->fulltext('player2'), static fn (PlayerIdentification $player): bool => $player->playerId === PlayerFixture::PLAYER_PRIVATE));
+        self::assertCount(1, $private);
+        self::assertTrue($private[0]->isPrivate);
+        self::assertNull($private[0]->playerCity);
+    }
+
     /**
      * @return list<string>
      */

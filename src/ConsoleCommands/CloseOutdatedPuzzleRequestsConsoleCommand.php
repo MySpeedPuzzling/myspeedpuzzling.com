@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\ConsoleCommands;
 
+use SpeedPuzzling\Web\Message\CloseOutdatedPuzzleBoxChangeRequests;
 use SpeedPuzzling\Web\Message\CloseOutdatedPuzzleRequests;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -37,10 +38,16 @@ final class CloseOutdatedPuzzleRequestsConsoleCommand extends Command
         /** @var array{mergeRequests: int, changeRequests: int} $closed */
         $closed = $handledStamp->getResult();
 
+        /** @var HandledStamp $handledStamp */
+        $handledStamp = $this->messageBus->dispatch(new CloseOutdatedPuzzleBoxChangeRequests())->last(HandledStamp::class);
+        /** @var int $closedAboutBoxes */
+        $closedAboutBoxes = $handledStamp->getResult();
+
         (new SymfonyStyle($input, $output))->success(sprintf(
-            'Closed %d merge and %d change requests with nothing left to do.',
+            'Closed %d merge, %d change and %d box change requests with nothing left to do.',
             $closed['mergeRequests'],
             $closed['changeRequests'],
+            $closedAboutBoxes,
         ));
 
         return Command::SUCCESS;

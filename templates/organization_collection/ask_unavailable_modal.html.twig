@@ -1,0 +1,13 @@
+{#
+    The window of "Ask to borrow" when nothing was asked (AskOrganizationToLendController). A wishlist opened a while ago gets the
+    same `message` for every reason: it names neither the organization nor the puzzle. Variables: message
+#}
+<turbo-frame id="modal-frame">
+    <div class="modal-header">
+        <h5 class="modal-title">{{ 'organization_collection.ask.button'|trans }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+    </div>
+    <div class="modal-body">
+        <p class="mb-0" data-testid="organization-collection-ask-unavailable">{{ message }}</p>
+    </div>
+</turbo-frame>

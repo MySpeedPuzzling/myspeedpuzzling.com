@@ -1,9 +1,9 @@
 import { ownIconHtml } from './own_icon.js';
 
 // The "add it as new" row of the brand and puzzle pickers, Tom Select's `option_create`. A card of its own - it used to
-// be a grey line that read like a hint, and players searched for a way to add a puzzle right past it. The brand and
-// puzzle pickers list it below the real matches (realMatchesFirst). `label` is "Add as a new puzzle" / "Add as a new
-// brand", `input` what the player typed (escaped here).
+// be a grey line that read like a hint, and players searched for a way to add a puzzle right past it. It stands below
+// the real matches (realMatchesFirst). `label` is "Add as a new puzzle" / "Add as a new brand", `input` what the player
+// typed (escaped here).
 export const renderCreateOption = (label, input, escape) => `<div class="create create--new">`
     + `<span class="create__icon" aria-hidden="true">${ownIconHtml('plus')}</span>`
     + `<span class="create__text"><span class="create__label">${escape(label)}</span>`
@@ -11,7 +11,8 @@ export const renderCreateOption = (label, input, escape) => `<div class="create 
     + `</div>`;
 
 // Fields built by Symfony UX Autocomplete with `create` get the same card from a `data-create-label` attribute on the
-// input (set in the form type) - runs after the field's own controllers, so the attribute is the last word.
+// input (set in the form type) - runs after the field's own controllers, so the attribute is the last word. And they get it in
+// the same place, below what exists: a collection "Mini shelf" lay hidden under "Add as a new collection: Mini" (2026-12-29).
 export const installCreateOptionLabels = (root = document) => {
     root.addEventListener('autocomplete:pre-connect', (event) => {
         const label = event.target?.dataset?.createLabel;
@@ -21,9 +22,106 @@ export const installCreateOptionLabels = (root = document) => {
             render.option_create = (data, escape) => renderCreateOption(label, data.input, escape);
         }
     });
+    root.addEventListener('autocomplete:connect', (event) => {
+        if (event.target?.dataset?.createLabel) {
+            realMatchesFirst(event.detail?.tomSelect);
+        }
+    });
 };
 
-// The brand and puzzle pickers (Jan, 2026-12-04): the real matches first, the first of them highlighted, so a tap at the
+// With a mouse, on the website, the list may be as high as the room under it (_tom-select.scss, `--ts-list-height`), up to
+// this: about four puzzles above "Add as a new puzzle", the last one cut in its middle. Without 200 px of room it keeps the 200 it always had
+const LIST_AT_MOST = 384;
+const LIST_AT_LEAST = 200;
+const LIST_FREE_UNDER = 8;
+// The list's own, over and under its rows; and the white of the card that stays in view at its end
+const LIST_PADDING = 5;
+const CARD_SKIRT = 9;
+
+/**
+ * How high the list is when it goes on: its end goes through the middle of a row, between a third and two thirds, so that everybody
+ * sees that more follows. Never more than `height`; the lowest list and one whose rows all fit stay as they are.
+ *
+ * @param {number} height  as high as it may be
+ * @param {number} covered  what of it shows no rows
+ */
+export const endInsideRow = (height, covered, rowHeight, rows) => {
+    const seen = (height - covered) / rowHeight;
+    const part = seen % 1;
+
+    if (!(rowHeight > 0) || rows <= seen || (part >= 1 / 3 && part <= 2 / 3)) {
+        return height;
+    }
+
+    const whole = Math.floor(seen) - (part < 1 / 3 ? 1 : 0);
+
+    return Math.max(LIST_AT_LEAST, Math.floor(covered + (whole + 0.6) * rowHeight));
+};
+
+// One look at the room when the list opens, before it is painted, and one when the window changes its size; one at its rows as
+// soon as there are any, and one at the first ones found: the list from A may have other rows than the search. After that nothing
+// is measured while somebody types, only the number of rows counts and whether the card is there
+const fitToRoom = (tomSelect) => {
+    let room = 0;
+    // The line under the rows (tom_select_list_help.js) goes while "Add as a new …" is there: the rows get its room
+    let line = 0;
+    let rowHeight = 0;
+    let cardHeight = 0;
+    let searched = false;
+
+    const fit = () => {
+        const content = tomSelect.dropdown_content;
+        const card = content.querySelector('.create');
+        const rows = content.querySelectorAll('.option');
+
+        if (tomSelect.isOpen && card && !searched) {
+            searched = true;
+            cardHeight = card.offsetHeight;
+            rowHeight = 0;
+        }
+
+        if (tomSelect.isOpen && rowHeight === 0 && rows.length > 0) {
+            // The height most of the first rows have: a long name takes two lines
+            const heights = Array.from(rows).slice(0, 12).map((row) => row.offsetHeight).sort((one, other) => one - other);
+            rowHeight = heights.reduce((most, height) => (heights.filter((other) => other === height).length > heights.filter((other) => other === most).length ? height : most), heights[0]);
+        }
+
+        const height = Math.min(room - (card ? 0 : line), LIST_AT_MOST);
+
+        if (height > LIST_AT_LEAST) {
+            const covered = LIST_PADDING + (card ? cardHeight + CARD_SKIRT + LIST_PADDING : 0);
+            content.style.setProperty('--ts-list-height', `${endInsideRow(height, covered, rowHeight, rows.length)}px`);
+        } else {
+            content.style.removeProperty('--ts-list-height');
+        }
+    };
+    const measure = () => {
+        const { control, dropdown, dropdown_content: content } = tomSelect;
+        // In a window whose buttons stay in view the list ends where the fields end
+        const fields = dropdown.closest('.modal-dialog-scrollable .modal-body');
+        // A narrow window has the site's bar at its end (_phone-bar.scss), a window over the page lies over it
+        const bar = dropdown.closest('.modal') ? 0 : Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--page-end')) || 0;
+        const end = Math.min(document.documentElement.clientHeight - bar, fields?.getBoundingClientRect().bottom ?? Infinity);
+        const box = content.getBoundingClientRect();
+        // The list of a bar at the bottom of the page opens upwards (_multiscan.scss): it has its own height
+        room = box.top < control.getBoundingClientRect().top ? 0 : Math.floor(end - box.top - LIST_FREE_UNDER);
+        line = Math.max(line, Math.ceil(dropdown.getBoundingClientRect().bottom - box.bottom));
+        rowHeight = 0;
+        searched = false;
+        fit();
+    };
+    const stop = () => window.removeEventListener('resize', measure);
+
+    tomSelect.on('dropdown_open', () => {
+        measure();
+        window.addEventListener('resize', measure);
+    });
+    tomSelect.on('dropdown_close', stop);
+    tomSelect.on('destroy', stop);
+    tomSelect.hook('after', 'refreshOptions', fit);
+};
+
+// Every picker that can add something new (Jan, 2026-12-04, brands and puzzles; collections and people since): the real matches first, the first of them highlighted, so a tap at the
 // top or Enter picks an existing puzzle; "Add as a new …" is the last row - on top it was the easy tap that created a
 // duplicate. Without any match it stays the only row (and so the highlighted one). Tom Select always puts the row first
 // and highlights the row after it (`addPrecedence` false); this moves it to the end once the list is built, nothing
@@ -40,9 +138,11 @@ export const realMatchesFirst = (tomSelect) => {
     tomSelect.realMatchesFirst = true;
     // The card sticks to the bottom of the list (_tom-select.scss, `ts-create-last`): always in view without scrolling
     tomSelect.wrapper?.classList.add('ts-create-last');
+    fitToRoom(tomSelect);
 
     // Tom Select scrolls the highlighted row into the list's full height - the bottom one would end up under the
-    // sticky card. The same scroll, with the card's height (and the white above it) taken off the bottom
+    // sticky card. The same scroll, with the card's height, the white above it and the list's own padding under it taken off the
+    // bottom - where the card is not sticky it covers nothing
     tomSelect.hook('instead', 'scrollToOption', (option, behavior) => {
         if (!option) {
             return;
@@ -50,7 +150,8 @@ export const realMatchesFirst = (tomSelect) => {
 
         const content = tomSelect.dropdown_content;
         const card = content.lastElementChild;
-        const covered = card && card !== option && card.classList.contains('create') ? card.offsetHeight + 8 : 0;
+        const covers = card && card !== option && card.classList.contains('create') && getComputedStyle(card).position === 'sticky';
+        const covered = covers ? card.offsetHeight + 9 + (Number.parseFloat(getComputedStyle(content).paddingBottom) || 0) : 0;
         const height = content.clientHeight - covered;
         const scrollTop = content.scrollTop || 0;
         const top = option.getBoundingClientRect().top - content.getBoundingClientRect().top + scrollTop;
@@ -80,8 +181,14 @@ export const realMatchesFirst = (tomSelect) => {
 
         const hasMatch = Array.from(content.querySelectorAll('[data-selectable]')).some((row) => row !== create);
 
-        if (hasMatch) {
+        // While the list is on its way too: "Add as new" under the loading sign, not above it
+        if (hasMatch || tomSelect.loading) {
             content.append(create);
+
+            // Tom Select scrolled to the first match while the card still stood above it: in a low list its top was cut off
+            if (tomSelect.activeOption && tomSelect.activeOption === content.querySelector('[data-selectable]')) {
+                tomSelect.scroll(0, 'auto');
+            }
         }
     });
 };

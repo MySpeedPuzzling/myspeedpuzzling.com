@@ -5,6 +5,7 @@ import { ownIconHtml } from '../own_icon.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { DOUBLE_CLICK_MS } from '../question.js';
 import { disposeBootstrapInstance } from '../left_page_release.js';
+import { onlySetAside } from '../form_set_aside.js';
 
 /**
  * Solo / Pair / Team picker of the add/edit time form - docs/features/pairs-and-teams/README.md.
@@ -51,6 +52,18 @@ export default class extends Controller {
     };
 
     connect() {
+        // A form that was only set aside (form_set_aside.js) comes back as it was: "Pair" with nobody chosen yet too
+        if (this.setAside !== true) {
+            this.readForm();
+        }
+
+        this.setAside = false;
+        this.listen();
+        this.render();
+    }
+
+    /** What the page was rendered with - or what a browser put back into its inputs */
+    readForm() {
         const initial = JSON.parse(this.initialTarget.textContent || '{}');
         const chips = this.chipsFromInputs(initial.chips || []);
 
@@ -88,7 +101,9 @@ export default class extends Controller {
 
         // Without a solo option (preparing a pair/team ahead) a pick must not fold the card away
         this.neverCollapse = this.defaultModeValue !== 'solo';
+    }
 
+    listen() {
         this.form = this.element.closest('form');
         this.submitGuard = event => this.guardSubmit(event);
         // Capture: before the form's other submit handlers (pace check, first try, Turbo) see it
@@ -97,6 +112,7 @@ export default class extends Controller {
         // Who waits for the answer of the question about a third person. Closed without one (Cancel, Escape, beside it,
         // the phone's Back) = nobody was added
         this.third = null;
+        this.thirdIsOpen = false;
         this.thirdOpened = () => {
             this.thirdIsOpen = true;
         };
@@ -112,11 +128,10 @@ export default class extends Controller {
             this.thirdTarget.addEventListener('shown.bs.modal', this.thirdOpened);
             this.thirdTarget.addEventListener('hidden.bs.modal', this.thirdClosed);
         }
-
-        this.render();
     }
 
     disconnect() {
+        this.setAside = onlySetAside(this.element);
         this.form?.removeEventListener('submit', this.submitGuard, { capture: true });
 
         if (this.hasThirdTarget) {
@@ -1204,12 +1219,20 @@ export default class extends Controller {
         return (count(b) || 0) - (count(a) || 0) || (score(b) || 0) - (score(a) || 0);
     }
 
+    /**
+     * Days of the calendar between the date and today on this device, never hours: they turned today into "yesterday" from
+     * noon on. Both days in UTC, where each has 24 hours. A date that is still to come here (a result entered further
+     * east) is today.
+     */
     daysSince(date) {
         if (!date) {
             return null;
         }
 
-        return Math.max(0, Math.round((Date.now() - new Date(`${date}T00:00:00`).getTime()) / 86400000));
+        const now = new Date();
+        const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+
+        return Math.max(0, (today - Date.parse(`${date}T00:00:00Z`)) / 86400000);
     }
 
     /** "Somebody else?" needs somebody above it - for a screen reader it stays the name of the search field */

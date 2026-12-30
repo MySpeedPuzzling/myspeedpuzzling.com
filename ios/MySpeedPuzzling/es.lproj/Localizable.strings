@@ -1,5 +1,5 @@
 "tab.home" = "Inicio";
-"tab.puzzles" = "Puzles";
+"tab.puzzles" = "Puzzles";
 "tab.add" = "Añadir";
 "tab.community" = "Comunidad";
 "tab.profile" = "Yo";
@@ -76,3 +76,4 @@
 "loading.slow" = "Está tardando más de lo habitual";
 "error.mail.subject" = "Una página de la app MySpeedPuzzling no se carga";
 "error.mail.intro" = "Hola, una página de la app MySpeedPuzzling no se carga. Los detalles están abajo.";
+"menu.close" = "Cerrar el menú";

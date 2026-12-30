@@ -112,7 +112,7 @@
         {# The period - a choice of two, sent at once. A new choice is a new list, so neither this form nor the
            filters under it carry the revealed rows (limit, below) #}
         {% if tab.hasKarmaFilters() or tab.showsLevel() %}
-            <form method="get" class="lb-board-filters" data-turbo="false" data-controller="auto-submit" data-action="change->auto-submit#submit">
+            <form method="get" class="lb-board-filters"{{ is_native_app() ? ' data-turbo-action="replace"' }} data-controller="auto-submit" data-action="change->auto-submit#submit turbo:before-cache@document->auto-submit#asLoaded">
                 {% for name in ['kind', 'country', 'favorites']|filter(name => list_params[name] is not null) %}<input type="hidden" name="{{ name }}" value="{{ list_params[name] }}">{% endfor %}
                 {% if tab.hasKarmaFilters() %}
                     {{ include('leaderboards/_segmented.html.twig', {
@@ -204,15 +204,14 @@
             {% endif %}
             {% if favorites_only or karma_group is not null %}
                 {{ include('_nothing_found.html.twig', {
-                    rows: 'people',
+                    icon: 'place',
                     fits: 'people',
                     filters: filter_pills|filter(pill => pill.isOn)|length,
                     clear: {url: filters_clear_url},
                 }, with_context = false) }}
             {% else %}
                 {{ include('_nothing_here.html.twig', {
-                    rows: 'people',
-                    short: selected_country_name is not null,
+                    icon: 'place',
                     title: selected_country_name is not null
                         ? 'leaderboards.empty_country'|trans({'%country%': selected_country_name})
                         : (xp_period.value == 'month' ? 'xp.leaderboard.month_empty' : board ~ '.empty')|trans,

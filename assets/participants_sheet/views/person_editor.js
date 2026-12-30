@@ -11,7 +11,8 @@
  *   MySpeedPuzzling profile" for one the viewer may not see - O9), the rounds (per solo round In/Out; per pair/team round
  *   In/Out and a pair/team picker - teams labelled `Corners · Table 2 · Kim Example, Pat Sample` (O1), "No pair yet",
  *   "+ New pair" - with "with Kim Example" under it), the registration of a managed event (status and the actions its
- *   state allows), Remove from event / Restore.
+ *   state allows), their answers to the organiser's own registration questions (read only - registration_answers.js), Remove from
+ *   event / Restore.
  * - A person without a profile shows the link suggestions of the sheet (participant-linking.md §7.2, link_suggestions.js
  *   - the People views' answer, else read once per page when the editor first opens on such a person): per candidate
  *   the tier, who (name, #CODE, country, signals) and [Link] - the same groups as the dialog (a "Joined by themselves"
@@ -46,10 +47,11 @@ import {
 import { parsePlace } from '../sheet_model.js';
 import { allowedActions, byRound, inRound, isGuest, paidAhead, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
 import { canMerge, candidateHtml, ensureSuggestions, onSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
-import { askDecline, askNotThisPerson, formatDate, linkedViaText, notify, reasonFor, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
+import { answerHtml, answerOf, questionLabel, questionsOf } from '../registration_answers.js';
+import { askDecline, askNotThisPerson, formatDate, linkedViaText, notify, reasonFor, phonesOffered, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
 
 const PHONE_QUERY = '(max-width: 767.98px)';
-const TEXT_FIELDS = ['name', 'externalId', 'note'];
+const TEXT_FIELDS = ['name', 'phone', 'externalId', 'note'];
 const NEW_TEAM = '__new';
 const SEARCH_DELAY_MS = 200;
 let editorCounter = 0;
@@ -356,6 +358,7 @@ export class PersonEditor {
         return `<div class="sheet-person-section" data-section="status"></div>
             ${field('name', this.t('people_col_name'), `<input type="text" class="form-control" id="${id}-name" data-field="name" data-focus-key="name" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="300">`)}
             ${field('country', this.t('people_col_country'), `<select class="form-select" id="${id}-country" data-field="country" data-focus-key="country"><option value="">${escapeHtml(this.t('people_no_country'))}</option>${countries}</select>`)}
+            <div data-phone-field hidden>${field('phone', this.say('col_phone'), `<input type="tel" class="form-control" id="${id}-phone" data-field="phone" data-focus-key="phone" autocomplete="off" enterkeyhint="done" maxlength="64" aria-describedby="${id}-phone-help">`, this.say('col_phone_title'))}</div>
             ${field('externalId', this.say('col_externalId'), `<input type="text" class="form-control" id="${id}-externalId" data-field="externalId" data-focus-key="externalId" autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="300">`)}
             ${field('note', this.say('col_note'), `<textarea class="form-control" rows="2" id="${id}-note" data-field="note" data-focus-key="note" maxlength="300" aria-describedby="${id}-note-help"></textarea>`, this.say('col_note_title'))}
             <div class="sheet-person-field">
@@ -373,6 +376,7 @@ export class PersonEditor {
                 <div data-section="rounds"></div>
             </fieldset>
             <div class="sheet-person-section" data-section="registration"></div>
+            <div class="sheet-person-section" data-section="answers"></div>
             <div class="sheet-person-section sheet-person-danger" data-section="remove"></div>`;
     }
 
@@ -391,6 +395,7 @@ export class PersonEditor {
         const title = this.dialog.querySelector(`#${this.id}-title`);
         title.textContent = person.name;
         this.syncNav();
+        this.body.querySelector('[data-phone-field]').hidden = !phonesOffered(this.model.people({ includeRemoved: true }));
 
         for (const key of TEXT_FIELDS) {
             const input = this.body.querySelector(`[data-field="${key}"]`);
@@ -430,7 +435,20 @@ export class PersonEditor {
         this.body.querySelector('[data-player-search]').hidden = removed || (person.player !== null && person.player !== undefined);
         this.renderSection('rounds', this.roundsHtml(person));
         this.renderSection('registration', this.managed ? this.registrationHtml(person) : '');
+        this.renderSection('answers', this.answersHtml(person));
         this.renderSection('remove', this.removeHtml(person));
+    }
+
+    /** What they were asked and say, whole: the table and the cards cut long ones. */
+    answersHtml(person) {
+        const say = (key, params) => this.say(key, params);
+        const lines = questionsOf(this.model.competition)
+            .map((question) => ({ question, answer: answerOf(person, question.id) }))
+            .filter(({ answer }) => answer !== null)
+            .map(({ question, answer }) => `<dt>${escapeHtml(questionLabel(question, say))}</dt><dd>${answerHtml(answer, say)}</dd>`);
+
+        return lines.length === 0 ? '' : `<span class="form-label d-block" id="${this.id}-answers">${escapeHtml(this.say('answers_title'))}</span>
+            <dl class="sheet-person-answers" aria-labelledby="${this.id}-answers">${lines.join('')}</dl>`;
     }
 
     syncNav() {
@@ -905,15 +923,16 @@ export class PersonEditor {
 
         element.textContent = message ?? '';
         element.hidden = !message;
+        const help = key === 'note' || key === 'phone' ? `${this.id}-${key}-help` : '';
 
         if (message) {
             input.setAttribute('aria-invalid', 'true');
-            input.setAttribute('aria-describedby', [element.id, key === 'note' ? `${this.id}-note-help` : ''].filter(Boolean).join(' '));
+            input.setAttribute('aria-describedby', [element.id, help].filter(Boolean).join(' '));
         } else {
             input.removeAttribute('aria-invalid');
 
-            if (key === 'note') {
-                input.setAttribute('aria-describedby', `${this.id}-note-help`);
+            if (help !== '') {
+                input.setAttribute('aria-describedby', help);
             } else {
                 input.removeAttribute('aria-describedby');
             }

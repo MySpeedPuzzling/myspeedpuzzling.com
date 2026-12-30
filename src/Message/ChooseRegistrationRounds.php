@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+use SpeedPuzzling\Web\Value\RegistrationAnswers;
 
 /**
  * A player registers for rounds of an event, adds some or gives some back (docs/features/competitions-management/
@@ -26,6 +27,8 @@ readonly final class ChooseRegistrationRounds implements SerializedByLock
         public array $releasedPayments = [],
         // "Not on the list?" - a name of the organiser's list they were connected to is not them and is let go of
         public bool $notOnTheList = false,
+        // To what the organiser asks - only the first choice is asked
+        public RegistrationAnswers $answers = new RegistrationAnswers(),
     ) {
     }
 

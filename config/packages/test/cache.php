@@ -79,6 +79,11 @@ return App::config([
                 'online_watch_spectators' => [
                     'adapters' => ['cache.adapter.array'],
                 ],
+                // The measuring page's open run has to survive the kernel reboots between a test's requests: on disk like
+                // cache.app, never on a Redis CI does not have (CallMeasurementTest empties it first)
+                'call_measurement_cache' => [
+                    'adapters' => ['cache.app'],
+                ],
                 // A RealtimeKit failure one test queued never pauses the next one
                 'live_video_pause' => [
                     'adapters' => ['cache.adapter.array'],
@@ -126,6 +131,10 @@ return App::config([
                 ],
                 // Built from the times a test seeds and DAMA rolls back - never what an earlier test saw
                 'native_widget_cache' => [
+                    'adapters' => ['cache.adapter.array'],
+                ],
+                // Built from the puzzles a test seeds and DAMA rolls back - never what an earlier test saw
+                'search_words_cache' => [
                     'adapters' => ['cache.adapter.array'],
                 ],
                 // Unused in tests (config/services_test.php gives LiveEventShortcuts a cache kept per kernel); never Redis

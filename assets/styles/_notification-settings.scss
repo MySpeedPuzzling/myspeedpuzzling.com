@@ -9,9 +9,13 @@
 //  - Web: a settings page of white cards with the site's soft shadow (white on white always gets one), titles outside.
 // Rows: label + help leading, the control trailing (the same on all three).
 
-$ns-ios-grouped: #f2f2f7;
-$ns-ios-separator: rgba(60, 60, 67, .18);
-$ns-ios-footnote: #6d6d72;
+$ns-ios-grouped: #f2f2f7 !default;
+$ns-ios-separator: rgba(60, 60, 67, .18) !default;
+$ns-ios-footnote: #6d6d72 !default;
+// A switch that is off, as each system draws it
+$ns-ios-switch-off: #e9e9ea !default;
+$ns-android-switch-off: #e7e0ec !default;
+$ns-android-outline: #79747e !default;
 
 .ns {
     max-width: 44rem;
@@ -30,7 +34,7 @@ $ns-ios-footnote: #6d6d72;
 .ns-section-title {
     margin: 0 0 .5rem;
     // The heading of every page on the web; the apps have the section names of their own settings below
-    color: $gray-900;
+    color: $ink;
     font-size: $heading-size;
     font-weight: $font-weight-medium;
     line-height: $heading-line-height;
@@ -56,8 +60,8 @@ $ns-ios-footnote: #6d6d72;
     min-height: 3.25rem;
     margin: 0;
     padding: .75rem 1rem;
-    border-top: 1px solid $gray-200;
-    color: $gray-900;
+    border-top: 1px solid $line-pale;
+    color: $ink;
 }
 
 // The first row of a group draws no line (forms inside a group continue its rows)
@@ -66,6 +70,12 @@ $ns-ios-footnote: #6d6d72;
 .ns-group > :first-child > :first-child > .ns-row:first-child,
 // After a form's hidden fields
 .ns-group > :first-child > input[type='hidden'] + .ns-row {
+    border-top: 0;
+}
+
+// One switch under the heading of an ordinary card: the card has the room around it already
+.ns-in-card > .ns-row {
+    padding: 0;
     border-top: 0;
 }
 
@@ -108,7 +118,7 @@ $ns-ios-footnote: #6d6d72;
 .ns-row-label {
     font-size: .9375rem;
     line-height: 1.35;
-    color: $gray-900;
+    color: $ink;
 }
 
 .ns-row-help {
@@ -121,7 +131,7 @@ $ns-ios-footnote: #6d6d72;
 .ns-row-help-plain {
     margin-top: 0;
     font-size: .875rem;
-    color: $gray-700;
+    color: $text;
 }
 
 .ns-row-icon {
@@ -132,7 +142,7 @@ $ns-ios-footnote: #6d6d72;
     width: 2rem;
     height: 2rem;
     border-radius: .5rem;
-    background: tint-color($primary, 88%);
+    background: ground-tint($primary, 88%);
     color: $primary;
     font-size: 1rem;
 }
@@ -149,7 +159,7 @@ $ns-ios-footnote: #6d6d72;
     display: inline-flex;
     align-items: center;
     gap: .375rem;
-    color: $gray-900;
+    color: $ink;
 
     .bi {
         color: $success-ink;
@@ -260,11 +270,11 @@ $ns-ios-footnote: #6d6d72;
 .ns-toast {
     position: fixed;
     left: 50%;
-    bottom: calc(1rem + env(safe-area-inset-bottom));
+    bottom: calc(1rem + var(--page-end));
     z-index: $zindex-fixed;
     padding: .5rem .875rem;
     border-radius: 2rem;
-    background: $gray-900;
+    background: $toast;
     color: $white;
     font-size: .875rem;
     opacity: 0;
@@ -366,7 +376,7 @@ body.ns-body-ios {
         height: 1.9375rem;
         border: 0;
         border-radius: 1rem;
-        background-color: #e9e9ea;
+        background-color: $ns-ios-switch-off;
         background-image: none;
         position: relative;
         transition: background-color .2s ease-out;
@@ -379,7 +389,7 @@ body.ns-body-ios {
             width: 1.6875rem;
             height: 1.6875rem;
             border-radius: 50%;
-            background: $white;
+            background: $stays-white;
             box-shadow: 0 3px 8px rgba(0, 0, 0, .15), 0 1px 1px rgba(0, 0, 0, .16);
             transition: transform .2s ease-out;
         }
@@ -408,7 +418,7 @@ body.ns-body-ios {
     .ns-section {
         margin: 0 -1rem;
         padding-bottom: .5rem;
-        border-bottom: 1px solid $gray-300;
+        border-bottom: 1px solid $line;
         margin-bottom: .5rem;
     }
 
@@ -421,7 +431,7 @@ body.ns-body-ios {
         margin: 1rem 1rem .25rem;
         font-size: .875rem;
         font-weight: $font-weight-medium;
-        color: shade-color($primary, 30%);
+        color: word-shade($primary, 30%);
     }
 
     .ns-group {
@@ -447,14 +457,14 @@ body.ns-body-ios {
     .ns-row-help {
         font-size: .875rem;
         line-height: 1.43;
-        color: $gray-700;
+        color: $text;
     }
 
     .ns-row-icon {
         width: 1.5rem;
         height: 1.5rem;
         background: transparent;
-        color: $gray-700;
+        color: $text;
         font-size: 1.25rem;
     }
 
@@ -467,9 +477,9 @@ body.ns-body-ios {
     .ns-switch .form-check-input {
         width: 3.25rem;
         height: 2rem;
-        border: 2px solid #79747e;
+        border: 2px solid $ns-android-outline;
         border-radius: 1rem;
-        background-color: #e7e0ec;
+        background-color: $ns-android-switch-off;
         background-image: none;
         position: relative;
         transition: background-color .2s ease-out, border-color .2s ease-out;
@@ -482,7 +492,7 @@ body.ns-body-ios {
             width: 1rem;
             height: 1rem;
             border-radius: 50%;
-            background: #79747e;
+            background: $ns-android-outline;
             transform: translateY(-50%);
             transition: transform .2s ease-out, width .2s ease-out, height .2s ease-out, left .2s ease-out, background-color .2s ease-out;
         }
@@ -496,7 +506,7 @@ body.ns-body-ios {
                 left: 1.375rem;
                 width: 1.5rem;
                 height: 1.5rem;
-                background: $white;
+                background: $stays-white;
             }
         }
 

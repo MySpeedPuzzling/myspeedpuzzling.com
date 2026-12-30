@@ -75,6 +75,22 @@ The small player card says it without Undo: its message is a line inside the car
 
 Unblock and Block keep asking. The follow star and applause never did.
 
+## Built: requests, pairs and listings
+
+Gone at once, and the message after the redirect has Undo. None of these tells anybody, so nothing has to be taken back.
+
+| What | Undo | Refused when |
+|---|---|---|
+| A sell/swap or borrow request nobody answered yet (one puzzle or all) | The same items wait again, until the same day | the request is over, the listing is gone, the puzzle was asked for again, the player blocked the other one |
+| "Remove" and "Found my partner" on the own partner listing | The very same listing is open again | the player is not going any more, has another open listing there, or a person named in it may not be named now |
+| A pair or team without results | The same id, name, day, people and archives | somebody's account is gone. The same people put together again = it is there already |
+
+- **An answer that came meanwhile**: a page that shows no yes sends no `answered`; the handler then takes nothing and the page says there
+  is an answer (`RequestAnsweredMeanwhile`). Never a yes thrown away by somebody who did not see it.
+- "Found my partner" with a name picked, or a group counting down, has no Undo: the partner was told.
+- The deleted team waits in the session (`PutPuzzlingTeamBackController::SESSION_KEY`), one at a time: its people's ids and the names
+  of guests are not in the page.
+
 ## Built: the questions that stay
 
 - **An offer** (one or several): price, condition and photos go, open requests close, whoever asked or wrote is told
@@ -84,12 +100,41 @@ Unblock and Block keep asking. The follow star and applause never did.
 - **The return of a loan** deletes the loan with its note, so it asks only when there is one (`UserPuzzleStatuses::$loansWithNote`,
   `loansWithNoteAmong()`; no statement more). The borrower's list ("Return Camp Sight to its
   owner?") and the lender's ("Returned to me", "Mark 1 puzzle as returned?": they are the owner), several ticked at once (their question counts the
-  notes), a club's card (`ClubLoan::$note`; a librarian to whom the borrower is private is not told of the note, so nothing asks) and the
+  notes), "Return all 3 from the box" (`LoansTogether::$withNote`), a club's card (`ClubLoan::$note`; a librarian to whom the borrower is private is not told of the note, so nothing asks) and the
   camera's "Mark 3 returned" (`MultiscanTray::returnQuestion()`; the button that asks has another id, so that the redraw brings a new one).
   Afterwards both sides read "1 puzzle returned."
   Words: `RemovalWords::returnQuestion()`, `loanNotes()`, `returnedTogether()`.
 
-"Mark as sold", a reservation, taking back a request, "Previously owned", photos and comments stay as they were.
+- **On the organization's list "Lent out"** the return asks nothing, it has an Undo: the next section.
+
+- **Withdrawing a request somebody said yes to**, one puzzle or all of it: what is reserved for the asker becomes free, and nobody can say
+  yes for the other one again. Without a yes it goes at once, see below.
+- **Disconnecting a sign-in**: in the apps the question says it can be connected again only on the website.
+- **Removing a phone** from the notifications: it comes back only when the app is opened on it.
+- **"Not me" and Leave at an event**: the question carries the button's verb and says what goes with it (the profile's event; an open
+  partner listing only to somebody who has one, `has_partner_listing`) and that joining again is possible. Online events do not ask (`asks_before_leaving` of `_event_attendance.html.twig`); an event that manages
+  registration has its own card.
+
+"Mark as sold", a reservation, "Previously owned", photos and comments stay as they were.
+
+## Built: the return of a club's loan
+
+On the tab "Lent out" of an organization's page "Lending" (`collections/organization-collections.md` O27). The row stays, reads "Returned"
+and keeps its Undo until the page is left, so several can be taken back, each on its own.
+
+Undo makes the very same loan again: its id, start, note, collection and hand-overs; the return leaves the history
+(`PutClubLoanBackHandler`). What the loan was waits in the session of whoever recorded it (`Value\ClubLoanAsItWas`,
+`ReturnedClubLoans`, the last 50) and never in the page: a librarian is not told the name of a private borrower, nor the note.
+
+| Changed since | Undo |
+|---|---|
+| The puzzle was lent to somebody | Refused: "Nothing was changed: Camp Sight is lent to Anna now." The row shows that loan |
+| It was lent and came back once more | Refused: the first return is a part of the history |
+| Undo twice | Nothing more is written |
+| The collection left the organization, the borrower's account or the puzzle is gone | Refused |
+| The player is not on the team any more and no librarian of the collection | Refused |
+| A competition keeps the puzzle secret by now | Not refused: the row named nothing before and names nothing after |
+| Somebody else signed in on this browser | Refused |
 
 ## The card comes back where it was
 
@@ -105,4 +150,4 @@ A card the page does not have any more is no reason to refuse: the server puts t
 1. Can Undo bring back everything, with its id and day? Else it asks, and the question names what goes.
 2. `UndoOffer` with everything the handler needs. The handler trusts none of it.
 3. The answer to a refused Undo is any status from 400: the message says it, the page stays (`toast_controller.js`).
-4. Its test goes beside `AskOnlyWhenLostTest` (puzzles) or `PeopleUndoTest` + `PutPeopleBackHandlersTest` (people); the script's: `CollectionFilterScriptTest`, `FloatingMessageTest`.
+4. Its test goes beside `AskOnlyWhenLostTest` (puzzles), `PeopleUndoTest` + `PutPeopleBackHandlersTest` (people) or `RequestsUndoTest`; the script's: `CollectionFilterScriptTest`, `FloatingMessageTest`.

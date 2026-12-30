@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\ConsoleCommands;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Message\RebuildPuzzleBoxSearchKeys;
 use SpeedPuzzling\Web\Message\RebuildPuzzleSearchKeys;
 use SpeedPuzzling\Web\Query\GetPuzzleSearchKeyDrift;
 use SpeedPuzzling\Web\Query\GetPuzzlesForSearchKeys;
@@ -29,7 +30,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  */
 #[AsCommand(
     'myspeedpuzzling:rebuild-puzzle-search-keys',
-    'Builds the search keys (search_names, search_names_apostrophes, search_names_loose, search_codes) of every puzzle again. Safe to interrupt and to run again.',
+    'Builds the search keys (search_names, search_names_apostrophes, search_names_loose, search_codes) of every puzzle, and of every box, again. Safe to interrupt and to run again.',
 )]
 final class RebuildPuzzleSearchKeysConsoleCommand extends Command
 {
@@ -148,6 +149,17 @@ final class RebuildPuzzleSearchKeysConsoleCommand extends Command
             $io->success(sprintf('Dry run: nothing was written.%s', $reportPath !== null ? sprintf(' Report: %s.', $reportPath) : ''));
 
             return self::SUCCESS;
+        }
+
+        /** @var list<string> $wrongBoxIds */
+        $wrongBoxIds = $this->messageBus->dispatch(new RebuildPuzzleBoxSearchKeys())->last(HandledStamp::class)?->getResult() ?? [];
+        $io->writeln(sprintf('Boxes with a wrong key: %d', count($wrongBoxIds)));
+
+        if ($wrongBoxIds !== [] && $input->getOption('alert-on-drift') === true) {
+            $this->logger->warning('Search keys of boxes were out of date and were rebuilt - a write went around the PuzzleBox entity, or a release that changes the keys was not followed by a rebuild', [
+                'changed' => count($wrongBoxIds),
+                'box_ids' => array_slice($wrongBoxIds, 0, self::ALERT_SAMPLE_SIZE),
+            ]);
         }
 
         if ($changedIds !== [] && $input->getOption('alert-on-drift') === true) {

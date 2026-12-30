@@ -1,16 +1,24 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { disposeBootstrapInstance } from '../left_page_release.js';
+import { giveFocus } from '../give_focus.js';
+import { bringsASheet, isPageAsBefore, settleHeight } from '../sheet_pull.js';
 
 // A response faster than this opens the modal straight with its content; a slower one shows grey shapes first. What was
 // tapped keeps its pressed look meanwhile (press())
 const LOADING_DELAY_MS = 300;
+
+// A window its button knew says then that it takes longer than usual (_loading.scss `$loading-slow`)
+const SLOW_MS = 10000;
 
 // A click this recent is what started the frame request (focus goes back to it on close)
 const TRIGGER_CLICK_WINDOW_MS = 1000;
 
 // Given to a .modal-title without an id, so the dialog can be aria-labelledby it
 const TITLE_ID = 'dynamic-modal-title';
+
+// No focus trap: the lists of tom-select are drawn outside the dialog
+const OPTIONS = { focus: false };
 
 /**
  * Dynamic Modal Controller
@@ -25,8 +33,13 @@ const TITLE_ID = 'dynamic-modal-title';
  *   When the modal is not open yet and the response takes longer than LOADING_DELAY_MS, the modal
  *   opens with grey shapes (DESIGN.md "The Loading Rule"); after ten seconds words offer "Try again". Form submissions
  *   inside an open modal never show it.
- * - turbo:frame-load opens the modal (or swaps the shapes for the content) and applies the size
- *   from the first [data-modal-size] element in the content.
+ *   A button that knows its window (`data-window-waiting="<id of a <template>>"`) opens it at once: the template is the very
+ *   window with shapes where the server's words come, so it has its height from the first frame and nothing in it moves
+ *   when the content takes its place (docs/design-system/windows.md "A window that stands still").
+ * - turbo:frame-load opens the modal and applies the size from the first [data-modal-size] element in the content.
+ *   Where the shapes stand the content takes their place, with its size, already in the frame in which Turbo puts it in:
+ *   turbo:frame-load comes two frames later, and until then both would stand below each other. Not yet on the pages of
+ *   online events (isPageAsBefore()).
  * - The modal closes when the frame becomes empty (Turbo Stream `update` with an empty template,
  *   see _modal_close_stream.html.twig), on a `modal:close` document event, Escape or a backdrop click.
  *   The frame is cleared only after the hide animation finished.
@@ -51,6 +64,7 @@ const TITLE_ID = 'dynamic-modal-title';
  *   scrollable too - the sheet has a fixed height, so a body that doesn't scroll would be clipped. Not for a new window:
  *   a window is as high as what is in it
  * The element must carry data-modal-size (even empty), or these attributes are never read.
+ * - data-sheet: in the apps on a phone a sheet with a handle that a finger pulls down (native_sheets.js)
  * - data-modal-fullscreen: a full-screen dialog (Material 3 - the Android app's gallery forms, set under is_android())
  *
  * A window over this one ("Please verify your time" inside the frame, the photo editor at the end of <body>): its Bootstrap
@@ -72,8 +86,15 @@ export default class extends Controller {
     pendingOpen = false;
     loadingTimer = null;
 
+    // The content is in the frame, turbo:frame-load is still to come
+    contentIsIn = false;
+
     // The URL the frame is loading - Try again requests it once more
     requestedUrl = null;
+
+    // The form and the button that asked for a window the button knows: Try again sends it once more. Only for such a one, it
+    // opens a window and changes nothing
+    requestedForm = null;
 
     // Element that opened the modal - gets focus back when it closes
     trigger = null;
@@ -98,11 +119,7 @@ export default class extends Controller {
     leavingHistoryEntry = false;
 
     connect() {
-        // Disable focus trap to allow interaction with tom-select dropdowns
-        // that render outside the modal dialog
-        this.modal = Modal.getOrCreateInstance(this.element, {
-            focus: false
-        });
+        this.modal = Modal.getOrCreateInstance(this.element, OPTIONS);
 
         // Track when a fetch starts (we want to open modal when content arrives)
         this.frameTarget.addEventListener('turbo:before-fetch-request', this.handleBeforeFetch);
@@ -116,6 +133,7 @@ export default class extends Controller {
         document.addEventListener('turbo:fetch-request-error', this.handleExternalFormError);
 
         // Open modal when content arrives
+        this.frameTarget.addEventListener('turbo:before-frame-render', this.handleBeforeRender);
         this.frameTarget.addEventListener('turbo:frame-load', this.handleFrameLoad);
 
         // Response without <turbo-frame id="modal-frame"> (e.g. a bare 500 page)
@@ -157,6 +175,7 @@ export default class extends Controller {
         document.removeEventListener('turbo:before-fetch-request', this.handleExternalFormFetch);
         document.removeEventListener('turbo:before-fetch-response', this.handleExternalFormResponse);
         document.removeEventListener('turbo:fetch-request-error', this.handleExternalFormError);
+        this.frameTarget.removeEventListener('turbo:before-frame-render', this.handleBeforeRender);
         this.frameTarget.removeEventListener('turbo:frame-load', this.handleFrameLoad);
         this.frameTarget.removeEventListener('turbo:frame-missing', this.handleFrameMissing);
         this.observer?.disconnect();
@@ -191,12 +210,17 @@ export default class extends Controller {
     handleBeforeFetch = (event) => {
         // Mark that we want to open the modal when content arrives
         this.pendingOpen = true;
+        this.contentIsIn = false;
         this.hideError();
 
         const url = event?.detail?.url;
         const method = String(event?.detail?.fetchOptions?.method ?? 'GET').toUpperCase();
         this.requestedUrl = url && method === 'GET' && !this.externalForm ? String(url) : null;
         this.element.setAttribute('aria-busy', 'true');
+
+        if (!this.externalForm) {
+            this.requestedForm = null;
+        }
 
         // Navigation or form submission inside the already open modal - no shapes, keep the trigger. One that only finishes
         // opening to close again is not open any more: it stays for whatever the new link brings (stayOpen())
@@ -208,8 +232,64 @@ export default class extends Controller {
         this.press();
 
         clearTimeout(this.loadingTimer);
+        this.drawWaitingWindow();
+
+        if (this.waitingWindow !== null) {
+            this.requestedForm = this.externalForm ? { form: this.externalForm, button: this.trigger } : null;
+            this.showLoading();
+
+            return;
+        }
+
+        this.requestedForm = null;
+
         this.loadingTimer = setTimeout(this.showLoading, LOADING_DELAY_MS);
     };
+
+    waitingWindow = null;
+    titleSpeaks = false;
+
+    /** The window its button knows already, with shapes in it */
+    drawWaitingWindow() {
+        this.removeWaitingWindow();
+
+        const id = this.trigger?.dataset?.windowWaiting;
+        const template = id ? document.querySelector(`template#${id}`) : null;
+
+        if (template === null || !this.hasLoadingTarget) {
+            return;
+        }
+
+        this.waitingWindow = template.content.firstElementChild.cloneNode(true);
+        this.loadingTarget.append(this.waitingWindow);
+        this.loadingTarget.classList.add('has-own-window');
+        this.slowTimer = setTimeout(() => this.showSlow(), SLOW_MS);
+    }
+
+    /** "This takes longer than usual" in the empty room, Try again in the place of the main button, as wide as that was */
+    showSlow() {
+        const soon = [...this.waitingWindow.querySelectorAll('[data-window-soon]')];
+        const width = Math.max(...soon.map((part) => part.offsetWidth));
+
+        soon.forEach((part) => { part.hidden = true; });
+        this.waitingWindow.querySelectorAll('[data-window-slow]').forEach((part) => {
+            part.hidden = false;
+
+            if (part.matches('button')) {
+                part.style.minWidth = `${width}px`;
+            }
+        });
+    }
+
+    removeWaitingWindow() {
+        clearTimeout(this.slowTimer);
+        this.waitingWindow?.remove();
+        this.waitingWindow = null;
+
+        if (this.hasLoadingTarget) {
+            this.loadingTarget.classList.remove('has-own-window');
+        }
+    }
 
     externalForm = null;
 
@@ -267,7 +347,7 @@ export default class extends Controller {
         // offer Try again - closing would look like the tap did nothing. Without a URL to repeat: close.
         // While the old window still closes its content is in the frame, but nobody submitted that.
         if (this.frameTarget.innerHTML.trim() === '' || this.transition === 'hiding' || this.isClosingNext()) {
-            if (this.requestedUrl && this.hasErrorTarget) {
+            if ((this.requestedUrl || this.requestedForm) && this.hasErrorTarget) {
                 this.showError();
             } else {
                 this.close();
@@ -277,7 +357,7 @@ export default class extends Controller {
 
     showError() {
         this.setSize(this.expectedSize());
-        this.setLayout(null);
+        this.setLayout(null, this.expectedSheet());
         this.element.removeAttribute('aria-labelledby');
         this.errorTarget.hidden = false;
 
@@ -293,7 +373,7 @@ export default class extends Controller {
         if (this.isOpen()) {
             this.focusDialog();
         } else {
-            this.modal.show();
+            this.show();
         }
     }
 
@@ -304,6 +384,17 @@ export default class extends Controller {
     }
 
     retry() {
+        if (this.requestedForm?.form.isConnected) {
+            const { form, button } = this.requestedForm;
+            this.hideError();
+            this.drawWaitingWindow();
+            this.loadingTarget.hidden = false;
+            this.focusDialog();
+            // Turbo drops the request still on its way
+            form.requestSubmit(button);
+            return;
+        }
+
         if (!this.requestedUrl) {
             this.close();
             return;
@@ -330,8 +421,40 @@ export default class extends Controller {
         this.close();
     }
 
+    handleBeforeRender = (event) => {
+        // A frame inside the window's content; the pages of online events wait for turbo:frame-load
+        if (event.target !== this.frameTarget || isPageAsBefore()) {
+            return;
+        }
+
+        const render = event.detail.render;
+        event.detail.render = (current, next) => {
+            const content = this.element.querySelector('.modal-content');
+            const height = content.offsetHeight;
+            render(current, next);
+
+            // Nothing in it: a full page, handleFrameLoad() goes there. Not wanted any more: it is dropped there
+            if (!this.pendingOpen || this.frameTarget.innerHTML.trim() === '') {
+                return;
+            }
+
+            this.contentIsIn = true;
+
+            if (this.isLoading()) {
+                const wasSheet = this.element.hasAttribute('data-sheet');
+                this.loadingTarget.classList.add('d-none');
+                this.fitContent();
+
+                if (wasSheet) {
+                    settleHeight(content, height);
+                }
+            }
+        };
+    };
+
     handleFrameLoad = () => {
         const wasLoading = this.isLoading();
+        this.titleSpeaks = this.waitingWindow !== null;
         this.stopLoading();
 
         if (!this.pendingOpen) {
@@ -448,7 +571,11 @@ export default class extends Controller {
         }
 
         this.claimHistory();
-        this.focusDialog();
+
+        // With a mouse a window its button knows is ready to type in already, its list open: the focus stays there
+        if (!this.titleSpeaks || !this.frameTarget.contains(document.activeElement)) {
+            this.focusDialog();
+        }
     };
 
     handleHide = (event) => {
@@ -465,6 +592,11 @@ export default class extends Controller {
         // Closed while it was loading (a tap beside it never comes through close()): the late content is not wanted
         if (this.isLoading()) {
             this.pendingOpen = false;
+        }
+
+        // It stays: what is in it asks first (leave_question_controller.js)
+        if (event.defaultPrevented) {
+            return;
         }
 
         this.transition = 'hiding';
@@ -496,7 +628,7 @@ export default class extends Controller {
                 this.showLoading();
             } else if (this.isFailed()) {
                 this.frameTarget.innerHTML = '';
-                this.modal.show();
+                this.show();
             } else {
                 this.open();
             }
@@ -521,7 +653,7 @@ export default class extends Controller {
         const trigger = this.trigger;
         this.trigger = null;
         if (trigger && trigger.isConnected && typeof trigger.focus === 'function') {
-            trigger.focus({ preventScroll: true });
+            giveFocus(trigger);
         }
     };
 
@@ -530,7 +662,7 @@ export default class extends Controller {
         this.loadingTimer = null;
 
         // Content already arrived, or the request was abandoned
-        if (!this.pendingOpen || (this.isOpen() && !this.isClosingNext())) {
+        if (!this.pendingOpen || this.contentIsIn || (this.isOpen() && !this.isClosingNext())) {
             return;
         }
 
@@ -543,8 +675,8 @@ export default class extends Controller {
             return;
         }
 
-        this.setSize(this.expectedSize());
-        this.setLayout(null);
+        this.setSize(this.waitingWindow === null ? this.expectedSize() : this.waitingWindow.dataset.modalSize);
+        this.setLayout(this.waitingWindow, this.waitingWindow === null ? this.expectedSheet() : undefined);
         this.element.removeAttribute('aria-labelledby');
         this.element.setAttribute('aria-busy', 'true');
         // Only a link can be asked for again
@@ -558,7 +690,7 @@ export default class extends Controller {
             return;
         }
 
-        this.modal.show();
+        this.show();
     };
 
     stopLoading() {
@@ -566,10 +698,14 @@ export default class extends Controller {
         this.loadingTimer = null;
         this.release();
         this.element.removeAttribute('aria-busy');
+        this.contentIsIn = false;
 
         if (this.hasLoadingTarget) {
             this.loadingTarget.hidden = true;
+            this.loadingTarget.classList.remove('d-none');
         }
+
+        this.removeWaitingWindow();
     }
 
     isFailed() {
@@ -580,16 +716,19 @@ export default class extends Controller {
         return this.hasLoadingTarget && !this.loadingTarget.hidden;
     }
 
+    // Asked for again each time: whatever disposed the instance meanwhile, the window still opens
+    show() {
+        this.modal = Modal.getOrCreateInstance(this.element, OPTIONS);
+        this.modal.show();
+    }
+
     open() {
         // Don't open modal if frame is empty (safety check for edge cases)
         if (this.frameTarget.innerHTML.trim() === '') {
             return;
         }
 
-        // Dynamic modal size and layout: check first child for data-modal-size
-        const sizeEl = this.frameTarget.querySelector('[data-modal-size]');
-        this.setSize(sizeEl ? sizeEl.dataset.modalSize : null);
-        this.setLayout(sizeEl);
+        this.fitContent();
 
         // Name the dialog after the content's title
         const title = this.frameTarget.querySelector('.modal-title');
@@ -610,15 +749,27 @@ export default class extends Controller {
         this.queued = null;
 
         if (this.isOpen()) {
+            const refusal = this.refusal();
+
             // On a phone on its side the whole window scrolls (_window.scss): new content starts at its top, like a new body does.
             // A refused form stays at its buttons, where it says how much is missing
-            if (this.frameTarget.querySelector('.form-end-wrong') === null) {
+            if (refusal !== null || this.frameTarget.querySelector('.form-end-wrong') === null) {
                 this.element.querySelector('.modal-content').scrollTop = 0;
+            }
+
+            // It was sent from the buttons far down, and what is wrong with the whole of it stands at the top: seen and heard
+            if (refusal !== null && this.transition === null) {
+                this.element.scrollTop = 0;
+                refusal.tabIndex = -1;
+                giveFocus(refusal);
+                this.claimHistory();
+
+                return;
             }
 
             // Shapes swapped for the content, or the content re-rendered (form with errors):
             // when the focused element was replaced, bring focus back into the dialog
-            if (this.transition === null && !this.element.contains(document.activeElement)) {
+            if (this.transition === null && (!this.element.contains(document.activeElement) || (this.titleSpeaks && document.activeElement === this.element))) {
                 this.focusDialog();
             }
 
@@ -629,7 +780,7 @@ export default class extends Controller {
             return;
         }
 
-        this.modal.show();
+        this.show();
     }
 
     close() {
@@ -697,6 +848,18 @@ export default class extends Controller {
         return this.trigger?.dataset?.modalSize ?? null;
     }
 
+    /** The shapes come up like what follows them, or the window would change while the player looks at it */
+    expectedSheet() {
+        return bringsASheet(this.requestedUrl) ? 'look' : null;
+    }
+
+    /** The size and layout the content asks for: its first element with data-modal-size */
+    fitContent() {
+        const sizeEl = this.frameTarget.querySelector('[data-modal-size]');
+        this.setSize(sizeEl ? sizeEl.dataset.modalSize : null);
+        this.setLayout(sizeEl);
+    }
+
     setSize(size) {
         const dialog = this.element.querySelector('.modal-dialog');
         dialog.classList.remove('modal-sm', 'modal-lg', 'modal-xl', 'modal-question');
@@ -705,12 +868,18 @@ export default class extends Controller {
         }
     }
 
-    setLayout(contentRoot) {
+    setLayout(contentRoot, sheetKind = contentRoot?.getAttribute('data-sheet') ?? null) {
         const dialog = this.element.querySelector('.modal-dialog');
         const sheet = contentRoot !== null && contentRoot.hasAttribute('data-modal-sheet');
         dialog.classList.toggle('modal-dialog-scrollable', sheet || (contentRoot !== null && contentRoot.hasAttribute('data-modal-scrollable')));
         dialog.classList.toggle('modal-sheet-sm-down', sheet);
         dialog.classList.toggle('modal-fullscreen', contentRoot !== null && contentRoot.hasAttribute('data-modal-fullscreen'));
+
+        if (sheetKind === null) {
+            this.element.removeAttribute('data-sheet');
+        } else {
+            this.element.setAttribute('data-sheet', sheetKind);
+        }
     }
 
     handlePopState = () => {
@@ -778,10 +947,26 @@ export default class extends Controller {
         }
     }
 
+    /** What a sent form was refused for as a whole, if it was: the sentence of a form (form/fields.html.twig) or of what took its place */
+    refusal() {
+        if (isPageAsBefore()) {
+            return null;
+        }
+
+        return [...this.frameTarget.querySelectorAll('.modal-body :is(.alert-danger, [role="alert"])')]
+            .find((sentence) => sentence.closest('[hidden], .d-none') === null) ?? null;
+    }
+
     focusDialog() {
         // The dialog itself (tabindex="-1", labelled by the title) - screen readers announce it,
-        // the next Tab reaches the close button
-        this.element.focus({ preventScroll: true });
+        // the next Tab reaches the close button. Open before its words were there: the title says them now
+        const title = this.titleSpeaks ? this.frameTarget.querySelector('.modal-title') : null;
+
+        if (title !== null) {
+            title.tabIndex = -1;
+        }
+
+        giveFocus(title ?? this.element);
     }
 
     findTrigger() {

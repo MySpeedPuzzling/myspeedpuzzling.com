@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\Filesystem;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -96,6 +97,25 @@ final class ApprovePuzzleChangeRequestHandlerTest extends KernelTestCase
         // Verify the puzzle was updated with proposed changes
         self::assertSame('Updated Puzzle Name', $puzzle->name);
         self::assertSame('1234567890123', $puzzle->ean);
+    }
+
+    public function testNobodyIsToldAboutTheirOwnDecision(): void
+    {
+        $told = 'SELECT COUNT(*)::text FROM notification WHERE target_change_request_id = :id';
+        $database = self::getContainer()->get(Connection::class);
+        $approve = static fn (string $reviewerId): ApprovePuzzleChangeRequest => new ApprovePuzzleChangeRequest(
+            changeRequestId: PuzzleReportFixture::CHANGE_REQUEST_PENDING,
+            puzzleId: PuzzleFixture::PUZZLE_500_01,
+            reviewerId: $reviewerId,
+            selectedFields: ['ean'],
+        );
+
+        // As the internal API does: filed and approved in one player's name
+        $database->executeStatement('UPDATE puzzle_change_request SET reporter_id = :admin WHERE id = :id', ['admin' => PlayerFixture::PLAYER_ADMIN, 'id' => PuzzleReportFixture::CHANGE_REQUEST_PENDING]);
+        $this->messageBus->dispatch($approve(PlayerFixture::PLAYER_ADMIN));
+
+        self::assertSame(PuzzleReportStatus::Approved, $this->changeRequestRepository->get(PuzzleReportFixture::CHANGE_REQUEST_PENDING)->status);
+        self::assertSame('0', $database->fetchOne($told, ['id' => PuzzleReportFixture::CHANGE_REQUEST_PENDING]));
     }
 
     public function testSelectiveApprovalOnlyAppliesSelectedFields(): void

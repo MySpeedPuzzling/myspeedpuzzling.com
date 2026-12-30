@@ -44,6 +44,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 |---|---|---|---|---|
 | `auth-state` | `native_auth_state_controller.js` (in `base.html.twig`) | `connect` | `{signedIn: bool, account: string}` (`account` = the player's id, empty for a guest; since the polish stream) | none |
 | `button` | `native_nav_buttons_controller.js` (`native/_nav_buttons.html.twig`, every page) | `connect` | `{layout: standard\|search\|large-title, title, searchPlaceholder, buttons: [{id, title, side: left\|center\|right, style: icon\|avatar\|search-field, iosImage: SF Symbol\|null, androidImage: name\|null, imageUrl: the avatar's picture\|null, initials, tab, badge: unread count (0 = none)\|null, badgeLabel: spoken label with `%count%`\|null}]}` (an empty list clears the bar); `badges` → `{badges: [{id, badge}]}` (live counts, shells advertising `nav-badges`) | `connect` → `{id}` of the tapped button |
+| `page-name` | `native_page_name_controller.js` (`native/_page_name.html.twig`, inner pages only) | `state` | `{name: string, gone: bool}`, always whole: the heading's words, and whether the heading has gone under the bar | none |
 | `nav-badges` | none (a name: `native_bridge_component('nav-badges')` in `_nav_buttons.html.twig`) | - | - | - |
 | `system-browser` | none (its presence is the signal) | - | - | - |
 | `share` | `native_bridge.js` `sendToNative()` (share_link / share_image / result_share controllers) | `share` | `{url?, title?, imageUrl?}` - `imageUrl` a path of this site | none |
@@ -57,8 +58,9 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `top-bar-lift` (Android only) | none (a name: `native_bridge_component('top-bar-lift')` in `base.html.twig` → `html.native-top-bar-lift`) | - | - | - ("Glass top bar" below: a docked strip takes the lifted bar's grey) |
 | `photo-camera` (Android only) | none (a name: `native_bridge_component('photo-camera')` in `result_photos/_form_row.html.twig` → the add form's "Take photo" tile) | - | - | - (`PhotoCamera.kt`: the file picker asks for CAMERA before offering the camera, `capture` opens the camera at once - [result-photos.md](../result-photos.md) "Camera on Android") |
 | `overlay` (Android only) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
-| `leave-guard` | `native_leave_guard_controller.js` (on the element of a page that can hold Back; only when advertised) | `change`; `asked`; `leave` | `change` → `{held: bool}` - something typed is not saved; `asked` (at once after Back), `leave` (the player leaves) → none | `change` (the last one) on Back → the page asks ("Back over unsaved text" below) |
+| `leave-guard` | `native_leave_guard_controller.js` (one in `base.html.twig` for what is open; one on the element of a page that can hold Back; only when advertised) | `change`; `asked`; `leave` | `change` → `{held: bool}` - something is open over the page or typed and not saved; `asked` (at once after Back), `leave` (the player leaves) → none | `change` (the last one) on Back → the page closes what is on top ("Back closes what is open" below) or asks ("Back over unsaved text") |
 | `search` | `native_search_controller.js` (`/native/{locale}/search`, [site-search.md](../site-search.md)) | `connect`; `fill` | `connect` → `{placeholder, scanTitle, scanLocked, query}`; `fill` → `{query}` (a recent search or a scanned code for the native field) | `connect` → `{action: query\|submit\|scan, query?}` - the native field's text, Search, the scan button |
+| `action-list` | `native_action_list.js` (called by `action_list.js` on a phone) | `open` | `{title, note, row, picture, button: {x, y, width, height} in the page, lines: [{label, note, spare, end, members, icon (PNG data URL, shape only), group, heading, chosen, danger, off}]}` | `open` → `{line}`: the number of the tapped one, null = closed ([action-lists.md](../../design-system/action-lists.md#in-the-apps)) |
 | `link-menu` | iOS: none (a name: `native_bridge_component('link-menu')` in `base.html.twig` → `html.native-link-menu`); Android: `native_link_menu_controller.js` (in `base.html.twig`) | Android: `show` | `{url, title}` - a long-pressed link the page counts as a navigation | `show` → `{action: open}` - Open in the sheet: the page clicks the link ("Link menu" below) |
 
 ### Path-configuration properties
@@ -69,6 +71,7 @@ landing - "Open RC issues #8, #9, #11"), `pull_to_refresh_enabled`, Android
 (`true`: the add flow, WP13), iOS `animated` (`false` on the sign-out landing - "QA fixes" below), iOS
 `view_controller` (`search`: the native search screen) and Android `fallback_uri` (`hotwire://fragment/web` for a shell
 without `hotwire://fragment/search`) - [site-search.md](../site-search.md). `link_menu` (`false`: a link to this URL gets no long-press menu - "Link menu" below).
+`query_string_presentation` (`replace`, read by Hotwire itself: the address is compared by its path only - "Back after a form that leads on" below).
 
 ### Endpoints
 
@@ -233,7 +236,9 @@ minimum version compares `app.version` only; the minimum build compares the buil
 
 **Jan's decision ("v4", evening 2026-12-02) - for shells advertising `top-bar` (`TopBarCapability`, iOS + Android):**
 
-- No title text anywhere in the bar: the page's own `<h1>` is the title. `<title>` stays for VoiceOver / TalkBack
+- No title text in the bar while the page's own `<h1>` can be seen: it is the title. Once it has gone under the bar, apps
+  with `page-name` show its name there ("The page's name in the bar" below, Jan 2026-12-28; until then the bar never had
+  one). `<title>` stays for VoiceOver / TalkBack
   (iOS: the empty middle's accessibility label; Android: the screen's pane title; Hotwire's own title writing is off
   for full-screen pages - `MspWebFragment.shouldObserveTitleChanges`). Layout name `no-title`.
 - The five tab roots (incl. the Add tab's blank form and the guests' sign-in gates) - since v5 every page: `[logo] … [search][messages]
@@ -246,7 +251,7 @@ minimum version compares `app.version` only; the minimum build compares the buil
   2026-12-04: "Menu sheet" below.
 - The Community page's scope sheet is the second half-height native modal: `/native/{locale}/community/scope`
   (`players_scope`, `NativePathConfiguration::SCOPE_SHEET_ROUTES`, exact path; iOS `modal_style: medium`, Android a
-  modal that system Back closes). Opened by the iOS header's pull-down button and the Android "More" chip
+  modal that system Back closes). Opened by the button beside the page's title
   (home-feed/phase-1-community.md "Per platform").
 - The Profile tab's icon is the player's picture (`ProfileTabAvatar`, iOS `TopBar.swift` / Android `TopBar.kt`): the
   initial until it loads, the person icon for a guest; it comes with `auth-state` (`avatar`, `initials`) and never
@@ -329,6 +334,8 @@ get the avatar; a pushed page keeps Back on the left. iOS: `NavButtonComponent.s
 last action, the search field in the toolbar, the title centred for `standard`).
 
 ## Menu sheet (Jan's pick 2026-12-04, Variant 1)
+
+Its follower, a menu that lies under the page: `side-menu.md` (off until the apps with it are out).
 
 **Android with `nav-drawer` (2026-12-11):** the same page opens as a navigation drawer from the start edge with ☰ on
 the left - "Navigation drawer and screen transitions" below. iOS and older Android builds keep this sheet.
@@ -419,18 +426,43 @@ tile columns are `minmax(min(100%, max(9.5em, 50% - gap/2)), 1fr)` - never more 
 guest buttons and the language row (`max(3.25em, a sixth)`) wrap the same way. **Android's** `textZoom` does not touch
 `em` (Blink resolves it from the specified size - measured: the grid stayed two columns at 2.0 and labels broke
 mid-word), but the computed font size shows it (the root's 16 px reads 32 px). `native_menu_controller.js` therefore
-adds `is-large-text` (one column) when the text scale is 1.25 or more, **or when any word of a tile's label is wider
-than the tile's line** (measured with the label's computed font, so it covers both platforms, every width and every
-locale; Japanese breaks anywhere and is left out; a sheet not laid out yet - width 0 - is measured again on the
-next animation frame, at most 10 times, and keeps two columns meanwhile). Measured on a 360 dp Android: all 6 locales two columns at 1.0;
-at 1.15 German and Spanish switch to one ("Veranstaltungen", "Clasificaciones"), the others stay two; on the iPhone 17
-English keeps two columns up to XXXL, German goes to one from XXL. Labels clamp at two
-lines (`overflow-wrap: anywhere` for a word longer than a line, no hyphenation - Safari hyphenated "Exporter les
-don-nées"; Japanese `line-break: strict`, `word-break: auto-phrase`). Short labels where the page's own name is long:
+adds `is-large-text` (one column) when the text scale is 1.25 or more (a sheet not laid out yet - width 0 - is measured
+again on the next animation frame, at most 10 times, and keeps two columns meanwhile). **A long word never makes one
+column (2026-12-28):** it is hyphenated ("Veranstal-tungen", at least four letters on each side), and a label has as many
+lines as it needs, none is cut; below 360 px 8 px instead of 12 at a tile's sides, so "Einstellungen" is whole at 320
+(Japanese `line-break: strict`, `word-break: auto-phrase`). Short labels where the page's own name is long:
 `native_app.menu.short.*` (latest times, brands, improve puzzles, WJPC, guides, import; activity calendar, favourite
 puzzlers and artists are short only in Japanese - カレンダー, お気に入り, アーティスト - where the katakana words broke
 mid-word; German "Kalender", since "Aktivitätskalender" did not fit a 360 dp tile), heading `native_app.menu.learn`.
 Checked in all 6 locales on iOS and in de / ja on Android.
+
+### Large letters: one place that knows them (2026-12-28)
+
+Measured in both real apps at 200 % (iPhone, iOS 26; Pixel, Android's `font_scale` 2.0):
+
+| | iPhone app | Android app | Browser, larger basic size |
+|---|---|---|---|
+| words, and every line height (px, rem or without a unit) | grow | grow | grow (a line height in px stays) |
+| `rem`, media and container queries in rem | stay | stay | grow |
+| `em`, container queries in `em` | grow | stay | grow |
+| computed font size of a 16 px element | 32 px | 32 px | 32 px |
+| a letter of `font-size: 100px; line-height: 1` | 200 px high | 200 px high | 100 px |
+| the size changed while the page is open | arrives at once | the page came up anew | - |
+
+So in the apps no style can see large letters by itself. `templates/_letter_size.html.twig` (apps only, first in the `<body>`, before
+anything is drawn) measures such a letter and tells `<html>`: `data-letters` = the step that holds the size (`115`, `130`, `165`,
+`200`; nothing at normal letters) and `--letters` = the exact size (`1.24`). Turbo runs it for each new page, an observer hears a
+change. The styles ask with one mixin for both worlds, `large-letters($limit)` in `_mixins.scss`: the container query in rem for the
+browser, and the same limit that many times wider for each step. So a narrow phone changes earlier than a wide one, there as here.
+A height in rem that has to hold words is `calc(… * var(--letters, 1))`. `LetterSizeScriptTest`.
+A drawing beside words is sized and placed in `ex`, not `em`: Android's `em` stays while the line around it grows (`_own-icons.scss`).
+What it asks has to be a container: `large-letters-container($name)` makes it one only while letters are large, because in older
+browsers a container frames the fixed menus inside it.
+What holds at every large size and needs no width (a word that may wrap) is `any-large-letters`.
+Written once for every place: `button-of-two-lines` (the icon beside the first word) and `numbers-as-lines` (three numbers under each other).
+
+Also measured: `vh` is the whole screen in the iPhone app, the bars included (852 of 656 px seen); `dvh` and a height in per cent of
+something `fixed` are right.
 
 ## You page (Jan's pick 2026-12-05, "Variant C")
 
@@ -468,6 +500,10 @@ deploy.
 - **Edit profile** (`settings/edit_profile.html.twig`): in the apps its form saves with `data-turbo-action="replace"`.
   Saving comes back to the same page (since 2026-12-17, docs/features/settings.md), so the saved form takes the place of the
   edited one and Back leads to where the player came from - Settings or the profile - never to a stale form.
+- **A sent form does not come back** (2026-12-28): the same on a new feature request, a new organization, "Edit" and "Change
+  time" of a hidden result and "Bring your file" of the import (both forms, and the script's upload with
+  `Turbo.visit(…, {action: 'replace'})`); `SentFormStaysAwayTest`, `ImportUploadScriptTest`. A new form that leads to
+  another page does the same - never one that can be a tab's first page (Android goes blank there); Add has its own way.
 - **Tile columns**: `native_menu_controller.js` measures again when the menu's width changes (`ResizeObserver`): on iOS
   a tab's first page is laid out narrower before the tab takes its full width, and the You page kept one column for
   good (simulator walk 2026-12-05, 3 of 3 cold launches; two columns after a pull-to-refresh).
@@ -571,7 +607,8 @@ asks too, with the page's own window - one question everywhere, no texts in the 
 - **The page decides** (`leave-guard`, `native_leave_guard_controller.js`): its own controller sets `held` while something is
   not saved, on Edit profile from `isUnsaved()` (`profile_form_controller.js`). Not `mspHasUnsavedWork()`: that guess is good
   enough to keep a tab where it is, a wrong yes here would hold Back on every form. Another page joins by putting the
-  controller on its element, setting `data-native-leave-guard-held-value` and answering `native-leave-guard:back`.
+  controller on its element, setting `data-native-leave-guard-held-value` and answering `native-leave-guard:back`. The edit
+  forms do since 2026-12-28 (`leave_question_controller.js`, `docs/design-system/windows.md` "Leaving with something not saved").
 - **The shell holds Back only while `held`**, so an untouched page keeps the system's swipe and predictive Back.
   - iOS (`LeaveGuardComponent.swift`): `backAction` on the bar's Back; the stack's swipes are off and a swipe from the edge
     asks instead; the long press of Back has no menu of the screens below (choosing one popped past `backAction`).
@@ -580,13 +617,67 @@ asks too, with the page's own window - one question everywhere, no texts in the 
 - **Never a dead Back**: the page says `asked` at once. Without it the shell leaves after a second (the page's process ended,
   it hangs); a new visit or an error screen releases Back on Android at once. A question nobody answered never stays
   waiting (`giveUp`), else it would swallow every later Back.
+- **Leaving a page that held Back** (2026-12-28, web only): after "Discard" the swipe back was dead on the next page of the
+  iPhone, a second swipe too (the arrow worked). "Back is free" and "open the next page" left the page in one moment;
+  `LeaveGuardComponent.swift` handles the first in a `Task`, so the new screen could come first, and a swipe given back in the
+  middle of the change of screens stays dead. So the guard says "Back is free" before the visit (`turbo:before-visit`) and
+  `native_way_out.js` holds the visit back until the app has answered a question asked in between (`image-actions` `copy`
+  without a picture: `failed`, nothing is copied; in every iPhone app since 1.1.0, the hold only since 1.2.1). The app takes
+  both in turn, so its answer says that Back is free. No answer within a second: the visit goes anyway. A page needs nothing
+  for it: end the hold, then visit. The website and Android leave at once, as before; so do the pages of online events until
+  March 2027 (`body.links-as-before`).
+- **The question is gone before the page is left** (2026-12-28, web only): the apps keep a picture of the page they leave and
+  show it on the way back until the page is there again. "Discard" left at once, so the question stood in that picture. Now the
+  visit waits until the question is closed (`question_gone.js`, about a third of a second). Not in it: the grey behind the
+  iPhone's bars, which clears a moment later, may still be in the picture.
+- **So is the list behind ⋯** (2026-12-29, web only, both apps): the page a line opens is asked for once the list is
+  off the screen (`visitsWaitUntilDrawn()` in `native_way_out.js`), else the list was seen again for a moment on the way
+  back. How the page knows: two frames in a row that came in time, at most 40 ms after the one before (right after the
+  app's start they come late, and two of any length were not enough). On Android that alone still showed the list in 2 of
+  18 tries, so there the browser's own report of the tap is waited for too (Event Timing, it comes once the frame after the
+  tap was shown). In WebKit two frames are a good guess and no promise. The wait ends after 300 ms, on the iPhone after
+  150 (there the list was seen in 1 of 20 tries without any wait, on Android in all 20). It and the wait for "Back is free"
+  are one wait, the later one counts. What stood before the app's own visit
+  (`native_kept_answer.js` on Android) is put back afterwards.
 - A second tap on Me still goes to the menu (above) - no question there.
-- **The host on air** (2026-12-22, web only): the stage page and the control room with its call open hold Back the same way
-  while the host is seen or heard ("You're on air." - `on_air_guard.js`, venue-parts.md §3 "As built: the host stays on
+- **The host on air** (2026-12-22, web only): the stage page holds Back the same way
+  while the host is seen or heard ("You are live." - `on_air_guard.js`, venue-parts.md §3 "As built: the host stays on
   air"). A visit the shell starts itself (a tab, a push tap) is not asked; the stage keeps the host for 25 s and offers
-  "Go back on air".
+  "Go live again".
 - Tests: `LeaveGuardTests` / `LeaveGuardTest` (one table), `HeldBackTest`, `SettingsPagesScriptTest` (the page's side),
   `LeaveGuardWalkTests` (a walk with real touches, skipped on CI).
+
+## Back closes what is open (2026-12-28, web only, works from 1.2.1)
+
+With a window, a card, a filter, a list or a photo open, the iPhone's Back and its swipe left the whole page, and so did the
+arrow in Android's bar; only Android's own Back closed it first (`overlay`, rc-fixes.md). Now all of them close what lies on
+top, the next Back leaves.
+
+- `base.html.twig` renders one more `native-leave-guard` with `windows` for a shell that advertises `leave-guard`. It holds
+  Back while something is open and closes the topmost on Back. `assets/open_overlays.js` knows what can be open and in which
+  order it closes; the Android `overlay` uses the same list. **A new kind of window goes in there**, not into a controller.
+  New in it: the organisers' ⋯ menu and the scan tray's sheets (the server closes those: a second Back waits for it).
+- **One voice**: the shell keeps one `held` per screen and answers the last `change`. So the page's guards tell together:
+  what is open first, then the page's own unsaved text. A window closed over typed text leaves Back held for the text.
+- It closes a window the way its × does, so a window that asks before typed words are lost asks here too.
+- **Never a dead Back**: `asked` goes out first; nothing to close, or an error while closing → `leave`.
+- **One Back, asked twice** (2026-12-28): Android asks `overlay` first, for the arrow too. Without an answer within 400 ms it passes
+  Back on, to the leave guard, which waits another second. A page busy for that long hears both when it is free again: the first
+  closed the photo, the second found nothing open and left the page. Now a question right after `overlay` closed something
+  (250 ms) does no second step (`isSameBack()`). A page silent for longer than both, 1.4 s, is left by the app itself.
+- **Leaving with a window open** (2026-12-28): a name tapped in a player's card or a result led to a page where the iPhone's
+  swipe back was dead (6 of 8 tries on the simulator, iOS 27.2; the arrow in the bar worked). `LeaveGuardComponent.swift`
+  gives the swipe back in `onViewWillDisappear`, with the next screen already coming in, and that does not always hold. So
+  the page says `change {held: false}` before the visit (`turbo:before-visit`, only when nobody stopped it; for a visit the
+  app begins itself, the bell, at `turbo:visit`), and the visit waits for the app ("Leaving a page that held Back" above). From then on **nothing of the page holds Back until it is surely in front
+  again, however slow the answer is**: the shell takes what the page says for the screen that is coming, and the swipe was
+  dead there (3 of 3 with a page that held again after a second). In front again = a finished touch, a click, a moved focus
+  or the app coming back, and half a second later no visit has begun (a link that opens elsewhere) or the last one led back
+  to its own address (Back before the next page came). Without such a sign the next Back leaves, the window still open.
+  Typed words wait for no sign: held again as soon as no visit has begun.
+- **Not on the pages of online events until March 2027** (`links_as_before`): their panels hold Back themselves, each for
+  itself as before.
+- Tests: `NativeBackScriptTest`, `ViewerLockScriptTest` (`overlay`).
 
 ## Choosing the language
 
@@ -807,6 +898,21 @@ Walked in the simulator (iOS 27.2) by ending the graphics process three times, t
 `EndedTabsWalkTests` (the page in front twice in a row; hidden tabs opened before and never opened). With the story's own guard
 both show, one after the other: calm story, this error screen, Try again, the story's plain page, its Try again, calm story. Android is unchanged: no such loop was seen there.
 
+## The card (step 1 of the menu "the page slides aside", 2026-12-28)
+
+Everything of the app - top bar, page, tab bar - lies on one view, the **card**, so that a menu can come under it and the whole
+app moves aside as one piece. Today nothing lies under it and nothing moves: a player sees no difference.
+
+- **iPhone:** the window's root is `RootController`, the tab bar controller is its child. Two views lie between them: `card` is
+  moved and carries the shadow, `clip` cuts the corners (one view cannot do both). At rest neither does anything. The content is
+  moved, never resized: its insets and the page's height stay. Tried in a throwaway build on iOS 26.1 and 27.2: the glass of
+  both bars survives the movement with corners and shadow.
+- **What asks the window for the screen in front has to look through the container**, and gets no error if it does not:
+  `MspWebViewController.isInFront` (stuck pages, ended pages, waiting taps on bar buttons) and `PurchaseIntentRouter`, which gets the
+  tab bar controller from the scene like `PushNotifications` and `RevealedPage`. New code never takes the window's
+  `rootViewController` for the tab bar. A sheet is presented by the container now; `tabBarController.presentedViewController` still
+  names it (UIKit answers for the ancestors too). Pinned by `RootControllerTests`.
+
 ## Tab bar (Jan's pick 2026-12-03, proposal C)
 
 Jan: "i like coral disc and i like own user avatar". Research and mockups (outside the repo): the tab bar research
@@ -887,11 +993,8 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   label (before: 19 dp under the glyphs, 9.5 under the disc, 12 under the ring - measured on the emulator), the disc
   2 dp inside the tile's top when Add is selected. Hotwire's controller, the menu ids and the reselect listener are untouched.
 - **Light only**, as the whole app (WP12): no `values-night` (it would resolve on a dark-mode phone and paint a dark
-  bar around the light page). A dark-mode phone shows the same light bar (walked on both). **A dark palette, should
-  the app ever get a dark mode (not built)**, computed for WCAG: bar #1B1F27; idle icons and labels #A9B2C3 (7.7:1);
-  Android tile #4A2629 with the selected glyph #FF8A8B (5.8:1) and label #FFE1E1 (10.7:1); iOS selected #FF8A8B on the
-  dark lozenge #3A3A3C (5.0:1, text AA too); the disc keeps #FE696A (5.9:1 against the bar; its white plus is 2.8:1
-  as in light, the label carries the meaning); hairline #2E3440.
+  bar around the light page). A dark-mode phone shows the same light bar (walked on both). The dark look is planned
+  for 1.4.0: [dark-mode.md](dark-mode.md).
 - **Locales and narrow phones**: all 6 locales' labels fit an iPhone SE / 17 and a 360 dp Android
   ("Communauté", "Hinzufügen", "コミュニティ", "プロフィール" are the longest - edge to edge on the 360 dp tile). At 200 % font
   size the Android labels keep their size (Material 1.12's bar does not scale them - unchanged by this work; the
@@ -1133,13 +1236,20 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   takes the topmost element 4 px above the bottom edge, in the middle, and walks up to the first fixed or sticky box at least
   90 % as wide as the page. A dimmed page (backdrop) and a box 90 % as high as the page (`.modal`, a tall window) **keep the
   colour that was there before**; only a smaller one gives its own. It looks only when a fixed or sticky box comes or goes.
-  So a box of its own says the colour: `.bottom-edge` (base.html.twig, iPhone app only; `_window.scss`), 6 px inside the page,
+  So a box of its own says the colour: `.bottom-edge` (base.html.twig, not in the Android app; `_window.scss`), 6 px inside the page,
   shown while a window is open: white for one from the bottom or full screen (all of them are white), the dimmed grey for a
   question, alone or over the window it dims. Pages that are a native sheet have no menu under them and no such box. Black for the photo viewer
   (`html.lg-on`), otherwise the strip stays white under a photo opened from a window. A `<dialog>` lies above the box and is
   not reached: the full-size photo of a copy has a black one of its own inside, the stage's "Leave?" question a dimmed one. What does not work (walked on 26.1 and 27.2,
   some of it white only now and then): a `::before` (WebKit takes its parent), a box of 10 px and less, `position: sticky` on
-  a tall window, a shorter backdrop.
+  a tall window, a shorter backdrop. While a dim comes and goes the colour follows it since 2026-12-27: "The strips and the dim".
+  **Safari on the iPhone** (iOS 26 and later) fills the strip behind its bar the same way: a dark blue block stood there under a
+  white window, and in the dark look under every window. So the website prints the box too, and only WebKit on the iPhone and the
+  iPad shows it (`@supports`, the property `-webkit-touch-callout`). The frame-by-frame colour is the app's alone; Bootstrap dims
+  the page before it shows the window, so in Safari the box is there from the dim's first moment. The site's question (`_question.html.twig`)
+  has one inside: over a window the strip would stay white under the dim. A ⋯ list is a popover and lies above the page's box too, so
+  `action_list.js` puts a copy into it while it is open (seen in the dark look only: under a white list Safari chose white by itself); the filters lie higher than any window, there the box is lifted above them (`_filters.scss`). The pages of online events, the Results desk and the
+  participants sheet do not have it in a browser until after 28 February 2027 (`has_bottom_edge`, `BottomEdgeTest`).
 - **In-chat push (R1-9)** - `PushPresentation` (PushNotifications.swift): a push of category `messages` whose path is
   the conversation on screen (`/{locale}/messages/{id}`, compared by id, any locale; the top screen of the tab in front,
   no sheet over it, the app active) shows nothing: no banner, no sound, not kept in the Notification Center (`[]`). It
@@ -1171,6 +1281,11 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   instead of "OK". The hint counts only for the same question within 3 s. Without the attributes the alert stays
   Cancel / OK, localized in 6 languages as before. No page sets the attributes yet (a server change, no binary needed
   then).
+- **The verb on Android's questions** (from 1.4.0) - `QuestionButton.kt`, bridge component `question-button`, event `asks`
+  {question, button}: a question of the page has its verb on the button ("Remove") instead of "OK", from the same attributes as
+  on the iPhone. The page stands still while the box is open, so `assets/question.js` sends the word first: on the tap, or in
+  `ask()`. It counts only for the same question within 3 s, else the button says OK. Colours as on the website: the verb in the
+  darker coral for words (`mspCoralWords`, 5.1:1), Cancel in the quiet grey. Hotwire's dialog had both in the brand's coral, 2.8:1.
 - **Sheets (R1-5b)** - `MspWebViewController`: a presented sheet shows the grabber where it can be swiped away (not
   when `modal_dismiss_gesture_enabled` is false). Half height for the menu sheet (and the Community scope sheet) needs only `modal_style: medium` in
   the path configuration: Hotwire 1.3.1 applies `[.medium(), .large()]` itself.
@@ -1228,6 +1343,40 @@ already had both (R2-2 `NavBarPrefill.kt`, R2-1 white surfaces).
   there) - docs/TODO.md. Pinned: `NavBarPrefillTests` (the pre-fill decision, `sameBar`, the items on real view
   controllers, both appearances, the sheet backdrop).
 
+## The page's name in the bar (Jan 2026-12-28)
+
+On an inner page the bar says where you are once the page's heading has gone under it, and is empty again when the heading is
+back. This replaces "no title text anywhere in the bar" of 2 December: Jan picked `barname` a on 28 December, so that people
+know where they are after a long scroll. Bridge component `page-name`, both apps; without the
+name in the user agent nothing is rendered, so installed apps and the web stay as they are.
+
+- **One event, `state`, always whole**: `{"name": "Ravensburger 1000", "gone": true}`. Sent once when the page is there and at
+  every change, never answered. It is no part of `button`: a changed field there draws all buttons anew.
+- **The line is the page's own upper edge**: in both apps the page begins at the bar's lower edge (iPhone: the obscured inset
+  of "Glass top bar"), so an `IntersectionObserver` needs no height of the bar, and nothing listens to scrolling. Its area
+  reaches far below the screen, so a heading that a jump leaves behind is noticed too.
+- **Back is right at once**: the observer's first answer is the first message. It comes after Turbo has put the page to its
+  place; measuring in `connect()` would say "in sight" and correct itself a moment later.
+- **The name is read from the heading and from nowhere else** (`assets/page_name.js`): the first `<h1>` that can be seen, on one
+  line, not cut (the app cuts it). So a private player stays masked as on the page. Labels beside the name ("Pairs", "In
+  progress"), a picture's letter and words only for screen readers are left out.
+- **It follows a live page**: other words, a replaced heading, one that comes later. A heading that is taken away says
+  `gone: false`, so no name stays behind.
+- **Pages that send nothing**: a tab's first page (logo and ☰ stand there), sheets, the search screen, pages without a heading
+  one can see (the result picture's editor), and until March 2027 the online events' own pages.
+- **A page with a strip of its own that shows the name sends nothing either** (the puzzle page's `.compact-bar`): the strip docks
+  right under the bar and has room for the whole name, and the same name twice, one above the other, helps nobody. A new strip
+  like it puts its page on the list in `native/_page_name.html.twig`. Where the heading itself stays in sight (the player pages'
+  small header, a chat, the participants sheet) no exception is needed: it is never gone.
+- The app clears the name when a new page starts: a page that sends nothing sends no empty message either.
+- The app must not let VoiceOver or TalkBack read the name twice: they have the page's `<title>` already.
+- **In the apps, from 1.4.0** (`PageName.swift`, `PageName.kt`): the app keeps the address of the page that sent the name and
+  drops it as soon as another page renders in the same screen. One line, cut with "…", faded in 180 ms. iPhone: in the empty
+  middle of the bar (`BarMiddle`), 17 pt semibold, at once with Reduce Motion. Android: after Back, `TitleLarge`, placed again
+  after the buttons whenever they are drawn. The name is kept beside the buttons, never in them, so `NavBarPrefill` draws none of
+  them anew. The visible label is hidden from VoiceOver and TalkBack.
+- Tests: `NativePageNameScriptTest`, `NativeChromeTest::testThePagesNameForShellsThatAdvertiseIt`.
+
 ## Glass top bar (Jan's F14, 2026-12-05)
 
 Jan: *"What I find nice is this 'transparent' (glass effect?) header ... My concern is sticky non-glass glued to glass
@@ -1271,7 +1420,8 @@ an Android build that advertises `top-bar-lift`.
   full opacity (`_native-app.scss`): WebKit then shows the page under the bar dimmed like the rest. Walked on the 26.1
   simulator: a guest's members-only modal on a puzzle page (`ModalUnderGlassBarWalkTests` reads the pixels under the bar),
   before black, after dimmed. The multiscan tray's backdrop (`.multiscan-sheet-backdrop`) gets the same 2 px - not walked
-  (members only); `.offcanvas-backdrop` waits for the filters sheet (#619); iOS 27.2 not walked.
+  (members only); `.offcanvas-backdrop` waits for the filters sheet (#619); iOS 27.2 not walked. With a bar docked at the top
+  the strip stayed white over the dimmed page until 2026-12-27: "The strips and the dim".
 - **One look per stack.** A native screen pushed onto a tab's stack must call `GlassTopBar.apply` on its item too
   (and run under the bar), or Back brings F3's grey band back (the mockup's variant 3: bar patch 218). None is pushed
   today: the search screen is a full-screen modal.
@@ -1322,6 +1472,50 @@ back.
   rather than chrome; telling a docked one from the others needs script); the chat has its own scroll container, so the
   Android bar never lifts there (the chat header is white, one block with the bar). Loose ends: docs/TODO.md.
 
+## The strips and the dim (Jan, 2026-12-27, iPhone app, web part only)
+
+A window opened, and the page went dark in three pieces: the middle in a fade, the strip behind the menu at once, the strip
+behind the top bar later, at once or never. WebKit gives a strip the colour of the topmost fixed or sticky box at that edge (at
+least 90 % as wide as the page, 4 px inside it), and it looks **only when a fixed box comes or goes**, never while one fades.
+
+- **What we do** (`assets/native_window_strips.js`, `.window-strips` in `_window.scss`): as long as a dim moves, a box of ours at
+  each edge is replaced in every frame by a new one with the colour the page has in that frame. The colour is read from the
+  real dim (its colour and `opacity`), so a window needs no line of its own: a new kind of sheet from the bottom
+  goes into `SHEET_DIMS`. Dims and windows are laid in the order they lie on the screen: a window over a card dims the card there too.
+- **In the dark look** the script reads what the dims lie on: the ground of `<body>`, and at the lower edge that of what stands there
+  (`.modal-content`, the sheet beside its dim: `SHEETS`). A new kind of sheet needs its line there too, else the strip behind the
+  menu keeps the dimmed page's colour. In the light look both count as white, also on a grey page (Settings): as it was. When the
+  phone turns dark or light with a window open the strips turn with it.
+- **The box:** 14 px high, 8 px of it outside the page, in a popover of its own, shown after the last `<dialog>` or ⋯ list that
+  opened, so it lies above everything. An opaque colour, hidden from people by a `mask`. No taps, `aria-hidden`. While the boxes are
+  there `.bottom-edge` is hidden the same way: 6 px of it lie inside the page, a white line above the strip as long as the window
+  fades or a card under it is dimmed.
+- **After closing** on iOS 26 the one at the top stays half a second in the page's own colour: iOS follows a strip's colour with
+  the tint of its bar, and without the box the strip went grey once more. On iOS 27 both go at once: it has no such tint, and the
+  page's content under the bars would come back late (told apart by `overflow-anchor`; between 26.1 and 27.2 nothing was seen).
+- **Only** in the iPhone app on iOS 26 and later (found by a feature of WebKit 26, the user agent says 18), only on a page under
+  the bars. Nothing runs once the dim stands still; the last two boxes stay as long as the window is open, or WebKit would choose
+  another colour. Gone before Turbo keeps or changes the page and when a window closes before it was open; in the background it
+  waits. A photo in full size over a window has an edge of its own colour: the boxes are away as long as it is open. An error takes the boxes away, and the strips are as before.
+- **The cost** is iOS colouring its bars for every new box; reading the colours costs nothing. Measured on a simulator with 24 ms
+  of other work in every frame: about 31 ms a frame instead of 28; with 8 ms of it no difference. A step only every 60 or 100 ms
+  on such a phone saved next to nothing, and the strips came 100 ms late.
+- **Known limit: a page that changes in one step** (reduced motion, a player's card that closes on iOS 26.1). The strip gets its new
+  colour in the same step, but in the recordings it goes over to it in even steps, about 0.1 s (it looks like iOS's own colour animation, not proved). Only a colour, nothing moves; accepted 2026-12-27.
+  When a dim fades the strip is one or two frames behind the page on 27.2, up to three on 26.1.
+- **Tried, and why not:** a transparent colour, `opacity` or `clip-path` on the box (iOS 27.2 looks through it); a box under a
+  full-screen `.modal` or inside the shade of a ⋯ list (not found); a dim larger than the page (as before); a dim made of a shadow (the strips stay white);
+  a dim that scrolls with the page (iOS turns the title white); a filter on the page (breaks every fixed box in it); no fade
+  at all (one frame, but the page jumps); a new child of `<body>` per frame instead of the shadow tree (the browser goes through
+  every `:has()` rule of the page each time: 0.3 ms instead of 0.02).
+- **Seen on** simulators only, 26.1 and 27.2. `NativeWindowStripsScriptTest` checks the colours frame by frame and that no box
+  stays; whether WebKit follows needs a recording.
+
+**One dim** (`--window-dim`, `_native-app.scss`): the dark blue of windows.md for every window in the apps, before it a black
+of 50 % for most of them. It is never laid twice: of a window over a window, a list over a
+window or a window over a player's card, one dim is seen. What
+keeps the black until 28 February 2027 is one list, `assets/native_window_dim.js`.
+
 ## QA fixes (release QA, night 2026-12-04)
 
 **Sign-out from the menu sheet on another tab left Home blank (iOS)** - Puzzles (or Add, Profile, ...) → ☰ → Log out:
@@ -1356,7 +1550,7 @@ pull to refresh (at the top anyway), Try again and an Android activity recreatio
 keeps its own scroll position (not walked again). Walked on the API 36 emulator: before - the re-tapped form at Save;
 after - at the top. Not walked on iOS. The web is untouched.
 
-**The recap after Save opening mid-page (iOS) - open** (docs/TODO.md). On main, iOS 26.1 simulator, saves from the
+**The recap after Save opening mid-page (iOS)** - repaired 2026-12-29, "A new page starts at its top". What was seen before: on main, iOS 26.1 simulator, saves from the
 Add tab (the recap pushed over the root form): both saves without a probe opened mid-page. The one save with a probe in
 the shell (`visitableDidRender` logging the scroll view's offset and `window.scrollY` through `evaluateJavaScript`)
 landed at the top: it rendered with the form's offset (509 px, both agree) and was at 0 by 0.3 s - what moved it was not
@@ -1368,8 +1562,7 @@ was not run. Next: several saves per side of the bisect, then the offset after t
 script-driven saves** - 5 of 5 saves from the Add tab's root form (the form filled and scrolled to Save by script, 950 px,
 Save clicked by script - no finger, no keyboard) opened the recap at the top (`scrollY` 0 read two and four seconds after
 the push through the WebKit inspector, no shell probe; screenshots at the top), iOS 26.1 simulator, Back between the
-saves. The original sighting was touch-driven, so the item stays open in docs/TODO.md (touch saves, 27.2, a phone);
-nothing changed.
+saves. The original sighting was touch-driven.
 
 **Android: Messages without its count on tabs restarted by a sign-in** - after sign-out and sign-in from another
 tab's top bar, Home showed the Messages icon without its count (each page's `#native-nav-badge-messages` had it; a
@@ -1490,6 +1683,9 @@ handling, not from this change (seen on the iOS simulator only; not investigated
 **The web had the same slide on a forward Turbo visit** - gone since 2026-12-24 (`html:where(:not([aria-busy]))` in
 `app.scss`). Its links to a place on the same page glide without asking for the page again
 (`jump_link_controller.js` `glide`, rendered on the web only: here such a tap stays the shell's).
+**In a form that visit costs what was typed** (2026-12-30: "Go there" at the end of a refused form, a window even closed): such a
+link has `jump-link#jump`, at the end of a form `jump-link#field`; a tap a script takes is no visit. `SamePageLinksInTheAppsTest`
+keeps the list of templates whose links may stay plain, with the reason.
 
 **2. A white screen slid in on a push (shells, new build).** Both shells push the new screen at once and keep it
 blank until the page renders: Hotwire iOS covers the new screen with an empty "screenshot" over the hidden web view,
@@ -1630,6 +1826,41 @@ it, though, so it stayed plain white until the list came or failed. `LoadingStat
 state, the logo after 0.8 s, when a screen appears that never had a page and nothing loads on it yet. Walk:
 `NoEndlessLoadingTests.testAFilterOnThePage`.
 
+## A new page starts at its top (iPhone app, web part only, 2026-12-29)
+
+A result saved from the end of the form came up 300 to 500 px too low, now and then (open since 2026-12-04, "QA fixes").
+
+- **What happens** (iOS 27.2, the app's scroll view and the page logged side by side): Turbo scrolls the new page to its top,
+  and 16 to 84 ms after it was put in place the page hears of a scroll to where the old one stood - or, where the new page is
+  shorter, to its end. No script asked for it and no finger. The page takes it for a finger's scroll and asks the app for that place.
+- **What is known:** the app moves its scroll view while the pages change - the room of the tab bar goes away for some 30 ms, and
+  a page that got shorter pulls it up - and iOS tells the page. **What is not:** which of these words comes too late, and why
+  only now and then. It was seen only after a
+  save, never after an ordinary link; Safari was not looked at.
+- **Repair, server only** (every installed build gets it with the deploy): `assets/native_new_page_at_top.js`, installed from
+  `app.js`; outside the iPhone app it does not start. For half a second after the new page came, a scroll to exactly the old page's place is
+  undone in its own event, before a frame is drawn: in the app's log its scroll view goes to the top and nowhere else.
+- **Never a scroll somebody wanted.** A script that moves the page (`scrollTo`, `scrollBy`, `scrollIntoView`, `scrollTop`, a
+  `focus()` that scrolls, any glide), a finger, a wheel or a key end the watch at once: a result opened at its comments stays
+  there. The browser's own calls are watched only for that half second and given back in every case (a new visit, a call that
+  fails, the app in the background); whoever put a call over them meanwhile keeps it. VoiceOver's scroll with three fingers sends
+  the page no event: only the half second and the exact place keep it.
+- **One script does not end it:** a form that leads to a place on the page (`anchor_after_form.js`, `goWatched()`) moves the page
+  there, and the late word is undone to that place instead of the top. Its second visit, the way back, is a restore visit and not watched.
+- **At most two in one visit:** one was seen each time; the app moves its scroll view for two reasons, so a second is undone too.
+- **Left alone:** Back, a refresh in place, an address with a `#`, a page opened from the top of another, and the online events'
+  pages (`links-as-before`).
+- **Tried and dropped:** keeping the old page's height until the new one stands at its top. It takes away one of the two reasons
+  only, and room at the end of a page must never be left behind. A timer that scrolls again is seen as a jump.
+- **When it can go:** once iOS no longer tells a page an old place after the page's own scroll, or the app and Hotwire no longer
+  move the scroll view while the pages change (`insetUnderGlassTabBar()` in ModalClose.swift is one of the two). To check, take the call
+  out of `app.js` and save at least 20 results with a finger from the end of the form, on the oldest and the newest iOS: without
+  the repair 7 of 19 came up too low.
+- Test: `NativeNewPageAtTopScriptTest` (jsdom, with the recorded cases event by event).
+- **Tried** on the iOS 27.2 simulator, app 1.4.0, taps from the end of the form: without it 7 of 19 results too low (286 to 504 px),
+  with it 0 of 11, in 7 of them the late word came and was undone. Ten links from far down at the top, with and without; a result opened
+  at its comments and a conversation at its newest message, five times each; Back in its place 20 of 20. Not tried: a phone, an older iOS, VoiceOver.
+
 ## Android tab preload (no blip step 5, 2026-12-05)
 
 Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a cold page load (white, the logo after
@@ -1641,8 +1872,7 @@ Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a
   graph built while it stays hidden - `setCurrentNavigator` to it and straight back to the tab in front, the same move
   `TabStartOver` makes for a restored tab - so it loads its own start location (`/native/tab/<name>`, whatever page the
   server answers there: the Profile tab's coming "You" page needs no app change). No URL is hard-coded.
-- **Skipped / waits**: a tab in front or already started (opened by the player, a link, a push, the widget, or restored
-  with its pages after an activity recreation) is skipped and never loaded later. While the activity is stopped or
+- **Skipped / waits**: a tab in front or already started (opened by the player, a link, a push or the widget) is skipped and never loaded later. While the activity is stopped or
   its state saved (background) or the page in front shows an error screen, the plan waits and goes on from the next
   page rendered in front / the next `onStart`. Each tab loads at most once per activity; the timer dies with the
   activity (`onStop` / `onDestroy`). Like iOS: no rule for metered or slow connections and none for guests (their
@@ -1662,13 +1892,21 @@ Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a
   preloaded or restarted tab's page - maybe requested before a sign-in or sign-out finished (a cold start by a sign-in
   link signs in while the tabs load as a guest) - can't flip the state back, start the tabs over again (with a jump to
   Home on a "signed out") or reset the Profile tab's picture; every other page counts wherever it connects - a
-  sign-out from the ☰ sheet or a sign-in from the sheet followed by a quick tap on another tab, a tab restored after a
-  recreation (review of #593: a first version counted only the tab in front when the report arrived, and such a
-  sign-out left every tab on the old account). The same rule keeps such a page's bar out of the cross-tab pre-fill
+  sign-out from the ☰ sheet or a sign-in from the sheet followed by a quick tap on another tab (review of #593: a
+  first version counted only the tab in front when the report arrived, and such a sign-out left every tab on the old account).
+  A hidden tab restored after a recreation is loaded by the app too, so it is marked the same way (since 1.4.0). The same rule keeps such a page's bar out of the cross-tab pre-fill
   (`NavBarPrefill.remember(shared = false)`) and its counts out of `NavBadgeStore`. A tab the preload started but whose
   page is not attached yet starts over once ready (`TabStartOver.step(preloading = true)` → build-then-reset). The
   "late hidden guest report" itself was not reproduced: in both sign-in-by-link runs the hidden guest page reported
   first. iOS has the same rule since #594 ("Auth state: the reporting tab" below).
+- **Reopened after Android ended it** (or recreated for a font size, language or density change; 1.4.0): the activity comes back
+  with every tab's pages, and all of them loaded at once - up to five full page loads, the one the player looks at among them.
+  Now the hidden tabs wait: `MainActivity.holdHiddenTabs` keeps their navigator hosts at most `CREATED`, so they have no view and
+  start no visit. The page in front loads alone; once it has rendered, this plan lets Home, Puzzles, Community and Me go one by one
+  (`TabPreload.afterRestore`), with the pages they had. Add waits for its first tap: a form. A tapped tab goes at
+  once, never by its turn, and a tab that has to start over (signed out) is let go first, so its old pages cannot come back.
+  `HotwireActivityDelegate.findNavigatorHost()` answers null for a held tab: its host registers only with its view. The
+  limit is saved with the host, so every restore sets it anew for all five.
 - **A failed preload** (offline at that moment): the tab's first selection reloads it at once, as "Try again" would,
   instead of showing the old error screen (walked: server stopped during the preload, started, Puzzles tapped).
 - **Cost**: 3 more page loads per cold start (also counted by activity analytics as views of those tab roots), the
@@ -1777,8 +2015,109 @@ change (iPhone 17 simulator): three taps on Show more = four Backs to leave. Pin
 
 Since 2026-12-24 the shared filters do it wherever they are the page's address (`filters/_pill`, `_bar`, `_sheet`): All puzzlers,
 Records, Level, "What should I solve next?", puzzles needing improvement and My data. An order's links pass it themselves.
+Since 2026-12-28 also the period of Level and Karma, a vote in the list of requests (on the web too: the list's filters change the address without
+telling Turbo) and Block in a player's ⋯, whose page is gone afterwards.
 None of these pages is a tab's first screen (`NativeTabController`): a tab that starts on a list with such filters must not
 replace it, Android goes blank ("The add flow"). The puzzle database and the own profile filter without a visit.
+
+## A message after a form (2026-12-28)
+
+"Saved" was lost in both apps wherever a form leads back to the screen it was opened from (seen on editing a hidden result
+from the puzzle's page). Turbo follows the redirect itself, so the answer is rendered - and takes the flash message out of
+the session - before the shell decides where it goes. Its address is the screen before: the shell goes back, throws the
+answer away and loads the page again. The change is there, the message is not. Android starts one visit, the way back. iOS
+starts two at once (`NavigationHierarchyController.navigate`): one with the answer, for a screen that never appears, then
+the pop's restore visit without it.
+
+`assets/native_handed_message.js`, in the iPhone app and for every form (Android: "The answer stays in the page" below): the answer of a redirected form is kept for the
+next visit. A visit that brings no answer of its own, to exactly that address and begun within 5 s, is that second load: the
+page gets the answer's messages (the floating ones and the notices above the content, with their Undo), when it was rendered
+for the same viewer (`data-msp-viewer`: signed out or another account in between, nothing is said). A visit with the answer
+says them itself; only one that begins at most 1 s after its load still gets them (iOS). Any other visit forgets them, so
+nothing is said on another page or twice. Going back asks for a list with the search and filters it was left with, the form
+leads to it without them: for a visit back the same path is enough. On the server nothing changed: it cannot know which answer a shell shows.
+Pin: `NativePageCacheScriptTest::testAMessageAfterAFormReachesThePageThatComesBack` and `…ReachesASearchedList`, on the real Turbo.
+Not covered: a form with `data-turbo="false"` (the app loads its answer itself).
+
+## Back after a form that leads on (2026-12-29)
+
+A form that leads back to the page under it is no problem: both libraries go back by themselves. A form that leads to **another**
+page laid that page over itself, and Back showed the form again, empty, as if nothing had been saved. Three repairs, all from the
+server, so every installed version has them after its next start. The website leads where it always did.
+
+- **"Don't show this result yet" and "Puzzle to collection"** (`PuzzleAddController`, `NativePathConfiguration::AFTER_FORM`): in the apps
+  these saves lead to the profile and to the collection with `?added=1`. Only that address is a `form_result`, so it takes the form's
+  place (over the Add tab's root form it is pushed, as after a result). Not the pages themselves: opening a collection from the library
+  would then replace the library. Not `replace` on the form: it is also the Add tab's first page, and Android goes blank there. The
+  profile is named directly, "my profile" would lose the mark on its way. **Nothing on the server reads the mark**: loading the page
+  again does nothing, and neither the canonical address nor a shared link carries it.
+- **`query_string_presentation: replace`** (Hotwire's own property) stands on the marked address *and* on the plain one of the same
+  pages (`FORM_LEADS_TO_ROUTES`). Both libraries compare addresses by the property of the one that is asked for, and then by the path
+  only. On the marked address: "Add puzzle" on a collection's page, saved into the same collection, still goes back to it. On the plain
+  one: a form on the marked page (edit the collection) leads to the plain address and stays on the page, it does not lay the same page
+  over itself. The buttons of "Hidden for now" go back to the marked address itself (`HiddenResultReturn`): the change of address was
+  a change of screens, white for 0.3 to 0.5 s after "Show now". The price: a plain link to a collection that lies directly below with a search goes back to
+  it as it was left. An address with another query is a page of its own, as before.
+- **Which apps read it:** every version of ours, 1.0.0 included: they were all built with Hotwire iOS 1.3.1 (`URL+Compare.swift`, from
+  1.2.1 on) and Hotwire Android 1.4.1 (`NavigatorRule.locationsAreSame`). `form_result` needs our own add flow (WP13). An app that
+  starts without a connection has the rules it was built with, and one that was running during the deploy those of its start. There the
+  marked page lies over the form as before - also when the form was opened from that collection, where the app used to go back by itself.
+- **A save never shows the old page**: a sent form empties the kept copies, so the page an app goes back to is loaded again. "As it was
+  left" is its address, not its picture.
+- **"Finish your profile"**: Save and "Later" lead to `/recede_historical_location`, back to the page the form was opened from. It
+  led to Home, a second one over the first. The empty answer in between does not use up the message
+  (`NativeHistoricalLocationController`), the page that is loaded then says it. After signing up the page before is the one with the
+  choices, so there Home comes, in place of the form (`?from=welcome`, `data-turbo-action="replace"`).
+- **The first message to somebody**: its address leads to the conversation from then on, so Back opened the same conversation
+  again. In the apps the conversation takes the form's place (`data-turbo-action="replace"`), from a player's page and from an offer.
+- **Known price**: "Add puzzle" on a marked page takes that page's place, so leaving a half-filled form goes one page further back. On
+  Android for every add form, on the iPhone for the blank one only (the own profile without a result).
+- Pins: `PageAfterFormTest` (its table has every address of the three pages in six languages with all its properties);
+  `NativePageCacheScriptTest` (message and fresh page after the marked address); `NativeContractTest` keeps the property. Left: `docs/TODO.md` "Back after a form that leads on".
+
+## The answer stays in the page (Android, 2026-12-29)
+
+A player with more than 1,500 puzzles in one collection got "isn't responding" each time a puzzle was added to it, then the
+app ended. The form leads to the collection. Turbo follows that redirect itself and holds the new page as text when it asks
+the app to open it (`visitProposedToLocation(location, { response: { responseHTML } })`). Hotwire Android 1.4.1 takes the text
+over its message channel as JSON inside JSON, turns it into objects, writes it as JSON twice more and hands it back to the page
+in `evaluateJavascript` - all on the main thread. **It never reads it.** With 1,600 puzzles the page is 21 MB of text, and the
+copies are more than the 192 to 256 MB an app may use. Reproduced on the emulator with 1.3.1 and 1.4.0
+(`OutOfMemoryError` in Gson, and "Input dispatching timed out" before it).
+
+`assets/native_kept_answer.js`, in the Android app only, for every proposal that brings an answer (a form, a redirect Turbo
+follows, a Turbo frame that becomes a page): the app is asked without the text, and the one visit it starts for that address
+gets the status and the text back in `navigator.startVisit`. **What crosses is the same few words whatever the page's size.**
+It wraps the adapter, not `navigator.proposeVisit`, because a redirect on an ordinary visit goes to the adapter directly.
+
+- **The text is held once and let go at once**: when the page it belongs to is shown, by any other visit or proposal, or 10 s
+  after the proposal. The 10 s count only while the page can be seen: whoever saves and leaves the app finds the page on the
+  return. A page longer than 5 million characters is not held at all, the app's visit loads it again.
+- **It falls back to loading the page**, never to sending the form again: too late, too long, another address, another
+  person's page loaded in between (`msp-page-cache-viewer`), an app started anew.
+- **The message of the form is said once**: by the text itself, or on the page loaded instead. Its words (never the page) wait
+  up to a minute in `localStorage` (`msp-form-message`), which every web view of the app shares, for the page of that address
+  and the person of that answer. So it survives a screen the app shows first, and a page that opens in another tab than the
+  form's (a result saved in Add while somebody already looks at Home: `AddFlow.kt` opens it in the tab in front). They are read
+  from both ends of the text: the list between them may be megabytes. On the way back to the screen before (see "A message after
+  a form") this script does it on Android, so no second copy of the text is made for it.
+- One web view per tab on Android, its sheets included (`Navigator` makes the only `Session`); the ☰ menu has its own.
+- **Not on the iPhone**: Hotwire iOS 1.3.1 carries the text too, but reads it (a cold boot shows it with `loadHTMLString`, and
+  `redirected` decides whether a sheet closes), so the same script would break something there.
+- An app version does not matter: the repair is in the page.
+- **The app does it too, from 1.5.0 on**, so it does not hang on a script of the website: `AnswerStaysInPage.kt`
+  puts `assets/js/answer_stays_in_page.js` into Hotwire's own `turbo.js` when Hotwire runs that in a page
+  (`MspWebView.evaluateJavascript`), between the adapter and its registration. It changes the adapter's class, so the website's
+  wrapper lies around it and takes the text first; alone it gives the page back the same way, without the care for messages.
+- **Before an update to Hotwire 1.5.0** (2026-12-22, read, not used yet): it does not cure this, the text still goes through the
+  app, and it now uses it there: a form that leads to the screen before shows the answer instead of loading the page again (its
+  #242). With the text taken off, the page is loaded again and the message said by our script, as today: to be walked then. The
+  JVM test `AnswerStaysInPageTest` reads the packed library and fails when the lines we rely on are gone.
+- Pins: `NativePageCacheScriptTest::testThePageAFormLeadsToDoesNotGoThroughTheApp`, `…testWithoutTheKeptPageTheVisitLoadsIt`
+  `…testTheMessageWaitsForItsPageInAnyWebView`,
+  `…testTheAppKeepsThePageWithoutTheWebsitesScript`, `…testTheAppsScriptTakesNothingFromTheWebsites`
+  and `…testAMessageReachesThePageAndroidGoesBackTo`.
+- Not cured by it: how long a very long page takes to draw. Lists have to stay bounded on the server.
 
 ## Navigation timing (2026-12-05)
 
@@ -2174,6 +2513,25 @@ component request); "All my times" opened on a puzzle, then Back - still open, t
 position (420 px), the leaderboard from the fresh page; the Puzzlers "Most puzzlers" tab, then Back - still selected,
 its panel shown, the fresh numbers in place; a 500 from the server on Back and the server unreachable on Back - the
 copy stays, no error screen, no component left busy.
+
+## Back to a list with filters or more rows (2026-12-28)
+
+Two gaps on Back, both in the apps only (the web has no copies and knows the address):
+
+- **"Show 50 more" and Back brought 50 rows.** That tap is a Live Component action, and every action drops the kept copies, so
+  Back loads the page - without saying how many rows were shown. `assets/kept_rows.js` runs in the apps too now: the
+  request of Back carries the number, the server gives them only to the same list with the same filters (`KeptRows`).
+- **Filters change the address without telling Turbo or the shell.** Android asks Back for the address the screen was opened
+  with: after "Show 50 more" and a search the search was gone. Turbo files its copy under that old address too: the same list
+  opened twice, searched the second time, came back searched both times. `assets/native_back_address.js` remembers for each
+  history entry the address its page was left with, opens that one on Back and files the copy under it.
+
+A link to the page before (Android goes back to it instead of opening a second one) shows it as it was left too: with its
+search and filters.
+
+Only wraps `Turbo.navigator.startVisit`; no history entry is added, so Back needs as many presses as before. The pages of online
+events are left out until after 28 February 2027. Pins: `BackOnTheWebTest`,
+`NativePageCacheScriptTest::testBackOpensAListAtTheAddressItWasLeftWith` (real Turbo, reproduces the fault).
 
 ## Page cache, after stage B (2026-12-06)
 
@@ -2809,8 +3167,7 @@ leading ☰ or the drawer to a build that would draw it wrong.
   in the menu's language through the router (`/en/events` → `/eventy` in Czech); a page of the menu itself or an unknown
   path marks nothing (`NativeMoreController::pageUnderTheMenu()`). A language switch inside the drawer is a replace
   visit whose `Referer` is the menu, so the drawer's language links carry the page on as `?under=` (same checks); `native_menu_controller.js` marks that tile or chip `aria-current="page"`
-  (exact path, else the longest prefix). The word check that turns the sheet into one column is off in the drawer (a
-  long word is hyphenated instead); a text scale ≥ 1.25 still gives one column. Slim content as the sheet (Variant C): the account
+  (exact path, else the longest prefix). A long word is hyphenated, a text scale ≥ 1.25 gives one column. Slim content as the sheet (Variant C): the account
   block on top is the guest's sign-in card; a signed-in player's things stay on the Me tab.
 - Web, iOS and Android without `nav-drawer` render byte for byte as before (checked by rendering hub, FAQ, puzzle,
   Puzzlers, events, a profile, `/menu`, `/more`, welcome for web, iOS, iOS 1.0.0, Android with and without `top-bar`,
@@ -2900,3 +3257,38 @@ since the polish stream Android no longer re-selects it (the reselect listener's
 from the Add tab's root form (recap pushed), its "Add new time" (the form as root, no Back), a second save, a re-tap
 of Add while the recap shows (the root form, no Back); the push permission card; the More page; a 404 error screen on
 both.
+
+## The menu under the card (1.4.0)
+
+The ☰ on the left of a tab's first page slides the whole app aside; the menu's page lies under it. On the iPhone a finger moving right
+opens it too. On Android only the ☰ does: a finger from the edge is the system's Back there.
+In every build from 1.4.0; `MSP_SIDE_MENU = NO` (iPhone) / `-Pmsp.sideMenu=false` (Android) builds without it, which then does not name
+`side-menu` to the site, and the menu stays the sheet of before.
+
+**Who decides what.** The app names `side-menu`; the site then sends the ☰ as a `button` of the style `side-menu`. The app shows it
+only on a tab's first page and never in Add (its form holds typed words), and opens the menu itself: no tap goes to the page. A page
+without that button cannot be moved aside.
+
+**The menu's page** is `/native/side-menu`, in a web view of its own, exactly as wide as the menu: 80 % of the screen, 340 points at
+most. It loads in the background 4 s after the first ☰, after the tabs' own pages. It is loaded again after a sign-in, a sign-out or
+a change of language, when the menu was not seen for about 10 minutes, and at the next opening after the phone ran short of memory
+and it was let go.
+
+**Told that it is shown.** The menu's page stays loaded and visible to itself, so the app tells it: `msp:menu-opened` on `document`, the
+moment the menu starts to show, by a tap or a finger. The page brings what can have changed meanwhile up to date (the word on the line
+Appearance). Not `msp:shown-again`: that one also refreshes and reconnects a page.
+
+**A tapped line.** A page of ours opens under the card on the tab in front, at once and without its own animation, while the card
+slides back over it. A sheet and the browser wait for the closed card, as they would come over the page.
+
+**The finger** (`SideMenuMotion`, pure and tested on both phones; opening and what slides sideways are the iPhone's part):
+
+- A movement counts as sideways when it is 1.4 times flatter than high. An open card takes only a finger to the left, a closed one
+  (iPhone) only to the right.
+- What slides sideways by itself keeps its finger: a row of pills, a wide table, a slider, a text field, the tab bar.
+- Let go: above 350 points (dp) a second the card goes where it was thrown, else to the nearer end.
+
+**Closing:** a tap on the strip of the page still seen, a finger to the left, VoiceOver's escape, Android's Back, a tapped tab, and anything that
+opens from outside (a push, a link, a quick action).
+
+`side-menu` joins the pinned names (`NativeContractTest`) once the website sends the button: that test wants a name on both sides.

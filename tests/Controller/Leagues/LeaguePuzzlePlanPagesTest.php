@@ -99,7 +99,7 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-league-plan-print="cards"]'), '8 cards to a page.');
         self::assertCount(2, $crawler->filter('[data-league-plan-print="cards"].paper-letter'));
         // The night starts at midnight UTC: the evening before at the venue
-        self::assertSame('Mon, 19 Oct', $crawler->filter('[data-league-plan-card-when]')->first()->text());
+        self::assertSame('Mon 19 Oct', $crawler->filter('[data-league-plan-card-when]')->first()->text());
         // One place: no place on the cards; on a phone each group of choices is a row of buttons
         self::assertCount(3, $crawler->filter('[data-league-plan-card-choices] .choice-group'));
         $nightLetters = array_chunk($crawler->filter('[data-league-plan-card] .letter')->each(static fn (Crawler $letter): string => $letter->text()), 3);
@@ -117,7 +117,7 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
             ['place' => 'Harbour Hall', 'week' => $season->weeks[1]],
         );
         $placed = $this->browser->request('GET', $this->url($season) . '/print?part=cards&all=1')->filter('[data-league-plan-card-when]');
-        self::assertSame('Mon, 19 Oct · Harbour Hall', $placed->first()->text());
+        self::assertSame('Mon 19 Oct · Harbour Hall', $placed->first()->text());
         self::assertStringEndsWith(' · Monday', $placed->last()->text());
     }
 
@@ -241,6 +241,28 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
             self::assertStringNotContainsString($name, $content, $page);
             self::assertStringNotContainsString($secret, $content, $page);
         }
+    }
+
+    public function testANightThatCannotTakeASecretPuzzleSaysWhichNightKeepsItAndUntilWhen(): void
+    {
+        $season = $this->season(['Monday' => ['teams' => ['Amber Owls', 'Birch Street', 'Cloudberry Crew']]], onEveryNight: false);
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            "UPDATE competition_round_puzzle SET hide_until_round_starts = true, hides_everywhere = false, hide_mode = 'entirely' WHERE puzzle_id = :puzzle AND round_id = :round",
+            ['puzzle' => self::PUZZLES[1], 'round' => $season->rounds['Monday'][1]],
+        );
+        $name = $database->fetchOne('SELECT name FROM puzzle WHERE id = :puzzle', ['puzzle' => self::PUZZLES[1]]);
+        self::assertIsString($name);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->browser->submit($this->browser->request('GET', $this->url($season))->filter('[data-league-plan-make]')->form());
+
+        $this->post($season, 'nights', []);
+        self::assertResponseStatusCodeSame(422);
+        $error = $this->browser->getCrawler()->filter('[data-league-plan-error]')->text();
+        self::assertStringContainsString('“B” is still secret on “Week 1 (Monday)” until', $error);
+        self::assertStringContainsString('October 2026', $error);
+        self::assertStringContainsString('Reveal it there first, or wait until then.', $error);
+        self::assertStringNotContainsString($name, (string) $this->browser->getResponse()->getContent());
     }
 
     /**

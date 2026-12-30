@@ -129,6 +129,10 @@ return App::config([
                 'online_watch_spectators' => [
                     'adapters' => ['cache.adapter.redis'],
                 ],
+                // The call's measuring page (CallMeasurementRuns): its one open run and who is there, hours at most
+                'call_measurement_cache' => [
+                    'adapters' => ['cache.adapter.redis'],
+                ],
                 // A RealtimeKit call that failed a moment ago (RealtimeKitPause): not asked again for a few seconds
                 'live_video_pause' => [
                     'adapters' => ['cache.adapter.redis'],
@@ -227,6 +231,12 @@ return App::config([
                 // myspeedpuzzling:refresh-popular-puzzles, the web reads the same pool and keys. Disposable: a miss is one
                 // recompute on the request
                 'popular_puzzles_cache' => [
+                    'adapters' => ['cache.app'],
+                ],
+                // The words puzzles, brands and artists are found by (SearchWords, docs/features/site-search.md "Typing mistakes"):
+                // one entry for everybody, a day, built again after the response once it is 15 minutes old. Disposable: a
+                // miss is a search without the repair of typing mistakes
+                'search_words_cache' => [
                     'adapters' => ['cache.app'],
                 ],
                 // The Community page's person lists (CommunityPeopleLists): Most active and People per scope, the rows of

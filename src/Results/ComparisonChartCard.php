@@ -22,11 +22,11 @@ readonly final class ComparisonChartCard
     public const string MATRIX = 'matrix';
 
     /**
-     * @param list<array{label: string, color: string, shape: 'bar'|'dot'|'line'|'dash'}> $legend
+     * @param list<array{label: string, who: 'a'|'b'|'other'|'tie', shape: 'bar'|'dot'|'line'|'dash'}> $legend
      * @param null|array{
      *     columns: list<array{abbr: string, name: string}>,
      *     rows: list<array{name: string, role: 'a'|'b'|'other', cells: list<array{diagonal: bool, wins: null|int, step: null|int, title: string}>}>,
-     *     ramp: list<string>,
+     *     ramp: list<int>,
      *     rampLow: string,
      *     rampHigh: string,
      * } $grid the head-to-head table (MATRIX only): `step` 1-5 is the ramp colour of a cell, null = nothing in common

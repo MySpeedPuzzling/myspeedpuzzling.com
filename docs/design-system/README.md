@@ -14,6 +14,8 @@ and what was turned down: [decisions.md](decisions.md). The product facts: [`PRO
 | **Cards**, grey tiles, lists from edge to edge; **Shadows, rings and bars** | [cards-and-shadows.md](cards-and-shadows.md) | One Box, Lift, Edge to Edge |
 | **A page's title**, its buttons, the name of a part | [titles.md](titles.md) | Page Title, Plain Heading |
 | **The computer's top bar**, its menus More and Me | [top-bar.md](top-bar.md) | Top Bar |
+| **The bar on a phone**, its header and the page Me | [phone-bar.md](phone-bar.md) | Phone Bar |
+| **Shortcuts**: the places that belong to a tab | [shortcuts.md](shortcuts.md) | Shortcuts |
 | **Links** and names | [links.md](links.md) | Link |
 | **Windows**, questions, a sheet from the bottom | [windows.md](windows.md) | Window, Question |
 | **The list behind ⋯**, a list to pick from | [action-lists.md](action-lists.md) | List |
@@ -26,10 +28,12 @@ and what was turned down: [decisions.md](decisions.md). The product facts: [`PRO
 | **Nothing here**, one thing to say, for members only | [nothing-here.md](nothing-here.md) | Nothing Here, One Thing Page, Glass |
 | **Notices and messages** | [notices-and-messages.md](notices-and-messages.md) | One Notice, Message |
 | **Labels** | [labels.md](labels.md); a result's own: [result-badges.md](../features/result-badges.md) | |
+| **A colour in a stylesheet**: `$card`, `$ink`, `$line`; how the dark look is made | [colours-by-job.md](colours-by-job.md), [dark.md](dark.md) | |
 | **Icons** | [icons.md](icons.md) | Icon |
 | **Numbers**, **progress** | [numbers.md](numbers.md), [progress.md](progress.md) | |
 | **Tables** | [tables.md](tables.md) | |
-| **Puzzles, results, the people in them**, charts, places to go on to | [puzzles-and-results.md](puzzles-and-results.md); [list-of-times.md](../features/list-of-times.md) | Big Moment, Puzzle Line, Offer, Tap To Change, Result Line, List Of Times, People Of A Result, Player Card, Prediction |
+| **Charts** | [charts.md](charts.md) | |
+| **Puzzles, results, the people in them**, places to go on to | [puzzles-and-results.md](puzzles-and-results.md); [list-of-times.md](../features/list-of-times.md) | Big Moment, Puzzle Line, Offer, Tap To Change, Result Line, List Of Times, People Of A Result, Player Card, Prediction |
 
 A new component gets its page here in the same change: a line in the table, its rule in `DESIGN.md`, its entry in
 [decisions.md](decisions.md#a-new-component).
@@ -55,6 +59,9 @@ The user-facing brand color used in marketing and social is `#EC726F`, which is 
 
 ### Neutrals
 
+The greys themselves. A rule never uses them by these names but by their job: `$card`, `$ink`, `$line`
+([colours-by-job.md](colours-by-job.md)).
+
 | Name | Hex | Sass | Usage |
 |------|-----|-------------|-------|
 | White | `#ffffff` | `$white` | Page background, card backgrounds |
@@ -72,14 +79,14 @@ The user-facing brand color used in marketing and social is `#EC726F`, which is 
 
 | `DESIGN.md` | Sass | `DESIGN.md` | Sass |
 |---|---|---|---|
-| `coral` | `$primary` | `line` | `$gray-300`, `$border-color` |
+| `coral` | `$primary` | `line` | `$line`, `$border-color` |
 | `coral-ink` | `$primary-ink`, `$link-color` | `edge` | `$edge` |
 | `coral-tint` | `$primary-tint` | `field-edge` | `$field-edge` |
-| `icon-on` | `$icon-on` | `pale` | `$gray-500` |
-| `ink` | `$gray-900` | `progress-fill` | `$progress-fill` |
-| `text` | `$gray-700`, `$body-color` | `ground` | `$gray-200` |
+| `icon-on` | `$icon-on` | `pale` | `$pale` |
+| `ink` | `$ink` | `progress-fill` | `$progress-fill` |
+| `text` | `$text`, `$body-color` | `ground` | `$fill` |
 | `soft` | `$text-soft` | `on-dark`, `on-dark-success` | `$primary-on-dark`, `$success-on-dark` |
-| `quiet` | `$gray-600` | `less` | `$numbers-down` (`_numbers.scss`) |
+| `quiet` | `$quiet` | `less` | `$numbers-down` (`_numbers.scss`) |
 
 `success`, `info`, `warning`, `danger` with their `-ink`, `-tint` and `-button` have the same names. Bootstrap makes the two `-hover` shades.
 

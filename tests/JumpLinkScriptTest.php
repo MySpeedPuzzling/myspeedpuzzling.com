@@ -9,7 +9,7 @@ use Symfony\Component\Process\Process;
 
 /**
  * A link to a place on the same page glides there without asking the server for the page again, and Back still leaves the
- * page (assets/controllers/jump_link_controller.js `glide`). Runs the real controller under node.
+ * page (assets/controllers/jump_link_controller.js `glide`); a jump to words in a closed fold opens it (`jump`). Runs the real controller under node.
  */
 final class JumpLinkScriptTest extends TestCase
 {
@@ -26,6 +26,8 @@ final class JumpLinkScriptTest extends TestCase
             'missing' => [false, '#other', 0, null],
             'away' => [false, '#other', 0, null],
             'newTab' => [false, '#other', 0, null],
+            'folds' => [true, true, '#words'],
+            'top' => [true, 'HTML'],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }
 }

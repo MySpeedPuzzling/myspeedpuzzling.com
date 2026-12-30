@@ -15,14 +15,17 @@ use SpeedPuzzling\Web\Entity\ChatMessage;
 use SpeedPuzzling\Web\Entity\Conversation;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Events\ChatMessageSent;
 use SpeedPuzzling\Web\Events\NotificationCreated;
 use SpeedPuzzling\Web\Message\DeliverPush;
 use SpeedPuzzling\Web\Message\EditPushSettings;
+use SpeedPuzzling\Web\Message\PushCatalogueDecisions;
 use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
 use SpeedPuzzling\Web\MessageHandler\DeliverPushHandler;
+use SpeedPuzzling\Web\MessageHandler\PushCatalogueDecisionsHandler;
 use SpeedPuzzling\Web\MessageHandler\PushOnChatMessageSent;
 use SpeedPuzzling\Web\MessageHandler\PushFollowedPlayerTimeHandler;
 use SpeedPuzzling\Web\MessageHandler\PushOnNotificationCreated;
@@ -32,6 +35,7 @@ use SpeedPuzzling\Web\Services\Push\ApnsClient;
 use SpeedPuzzling\Web\Services\Push\PushFanOut;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\PushHttpMock;
@@ -43,6 +47,7 @@ use SpeedPuzzling\Web\Value\PushPlatform;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
@@ -93,13 +98,14 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         return $id;
     }
 
-    private function notify(string $playerId, NotificationType $type, null|Player $actor = null): Notification
+    private function notify(string $playerId, NotificationType $type, null|Player $actor = null, null|PuzzleChangeRequest $changeRequest = null): Notification
     {
         $notification = new Notification(
             id: Uuid::uuid7(),
             player: $this->player($playerId),
             type: $type,
             notifiedAt: self::getContainer()->get(ClockInterface::class)->now(),
+            targetChangeRequest: $changeRequest,
             actorPlayer: $actor,
         );
         $this->entityManager->persist($notification);
@@ -202,6 +208,73 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         self::assertStringStartsWith('/notifikace', $pushes[0]->message->path);
     }
 
+    public function testDecisionsAboutSuggestionsWaitAndComeAsOnePush(): void
+    {
+        $player = PlayerFixture::PLAYER_REGULAR;
+        $this->registerDevice($player);
+        $decide = self::getContainer()->get(PushCatalogueDecisionsHandler::class);
+        $request = $this->entityManager->find(PuzzleChangeRequest::class, PuzzleReportFixture::CHANGE_REQUEST_PENDING);
+        self::assertNotNull($request);
+
+        $first = $this->notify($player, NotificationType::PuzzleChangeRequestApproved, changeRequest: $request);
+        $this->pushFor($first);
+        self::assertSame([], $this->queuedPushes(), 'not at once');
+        $waiting = array_values(array_filter($this->async->getSent(), static fn ($envelope): bool => $envelope->getMessage() instanceof PushCatalogueDecisions));
+        self::assertCount(1, $waiting);
+        self::assertEquals(new PushCatalogueDecisions($player, $first->id->toString()), $waiting[0]->getMessage());
+        self::assertSame(600_000, $waiting[0]->last(DelayStamp::class)?->getDelay());
+
+        // Another one was decided meanwhile: the job of the first leaves both to the job of the last
+        $last = $this->notify($player, NotificationType::PuzzleMergeRequestApproved);
+        $this->async->reset();
+        $decide(new PushCatalogueDecisions($player, $first->id->toString()));
+        self::assertSame([], $this->queuedPushes());
+
+        $decide(new PushCatalogueDecisions($player, $last->id->toString()));
+        $this->entityManager->flush();
+        $pushes = $this->queuedPushes();
+        self::assertCount(1, $pushes);
+        self::assertSame('2 of your suggestions were approved', $pushes[0]->message->body);
+        self::assertStringStartsWith('/en/notifications?pushed=', $pushes[0]->message->path);
+
+        // The next one is told alone, in the words of its bell row; what was pushed or read is not told again
+        $this->database->executeStatement("UPDATE sent_push SET sent_at = sent_at - INTERVAL '1 hour'");
+        $this->database->executeStatement("UPDATE notification SET notified_at = notified_at - INTERVAL '2 hours' WHERE id IN (:one, :other)", ['one' => $first->id->toString(), 'other' => $last->id->toString()]);
+        $single = $this->notify($player, NotificationType::PuzzleChangeRequestApproved, changeRequest: $request);
+        $this->async->reset();
+        $decide(new PushCatalogueDecisions($player, $single->id->toString()));
+        $this->entityManager->flush();
+        $pushes = $this->queuedPushes();
+        self::assertCount(1, $pushes);
+        self::assertStringStartsWith('Your suggested changes were approved - ', $pushes[0]->message->body);
+
+        // The same job once more (a worker died after the commit): the clock went on, nothing is left to tell
+        $this->database->executeStatement("UPDATE notification SET notified_at = notified_at - INTERVAL '10 minutes' WHERE id = :id", ['id' => $single->id->toString()]);
+        $this->async->reset();
+        $decide(new PushCatalogueDecisions($player, $single->id->toString()));
+        self::assertSame([], $this->queuedPushes());
+    }
+
+    public function testADeclinedSuggestionAmongThemIsNotCalledApproved(): void
+    {
+        $player = PlayerFixture::PLAYER_REGULAR;
+        $this->registerDevice($player);
+        $this->database->executeStatement("UPDATE player SET locale = 'cs' WHERE id = :id", ['id' => $player]);
+        $this->entityManager->clear();
+
+        $this->notify($player, NotificationType::PuzzleChangeRequestApproved);
+        $read = $this->notify($player, NotificationType::PuzzleChangeRequestApproved);
+        $this->database->executeStatement('UPDATE notification SET read_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $read->id->toString()]);
+        $last = $this->notify($player, NotificationType::PuzzleChangeRequestRejected);
+
+        $this->async->reset();
+        self::getContainer()->get(PushCatalogueDecisionsHandler::class)(new PushCatalogueDecisions($player, $last->id->toString()));
+
+        $pushes = $this->queuedPushes();
+        self::assertCount(1, $pushes);
+        self::assertSame('2 tvoje návrhy byly posouzeny', $pushes[0]->message->body);
+    }
+
     public function testACategoryTurnedOffStaysQuiet(): void
     {
         $this->registerDevice(PlayerFixture::PLAYER_REGULAR);
@@ -278,6 +351,20 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         self::assertSame(PushCategory::Followed, $pushes[0]->message->category);
         self::assertStringStartsWith(PlayerFixture::PLAYER_REGULAR_NAME . ' added a time', $pushes[0]->message->body);
         self::assertSame('followed-times', $pushes[0]->message->threadId);
+        self::assertStringStartsWith('/en/notifications/times?pushed=', $pushes[0]->message->path);
+
+        // A time of a pair they are part of: the same words, but its row is in the bell itself
+        $this->database->executeStatement(
+            "UPDATE puzzle_solving_time SET team = json_build_object('team_id', NULL, 'puzzlers', json_build_array(json_build_object('player_id', CAST(:one AS TEXT), 'player_name', NULL), json_build_object('player_id', CAST(:other AS TEXT), 'player_name', NULL))) WHERE id = :time",
+            ['one' => PlayerFixture::PLAYER_REGULAR, 'other' => PlayerFixture::PLAYER_ADMIN, 'time' => PuzzleSolvingTimeFixture::TIME_01],
+        );
+        $this->entityManager->clear();
+        $this->async->reset();
+        $handler(new PushFollowedPlayerTime(Uuid::fromString(PuzzleSolvingTimeFixture::TIME_01), $followers));
+        $pushes = $this->queuedPushes();
+        self::assertCount(1, $pushes);
+        self::assertStringStartsWith(PlayerFixture::PLAYER_REGULAR_NAME . ' added a time', $pushes[0]->message->body);
+        self::assertStringStartsWith('/en/notifications?pushed=', $pushes[0]->message->path);
 
         // A private tracker is not named
         $this->async->reset();
@@ -583,7 +670,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         foreach (NotificationType::cases() as $type) {
             $category = PushCategory::ofNotificationType($type);
             // Off by default: followed players' times (99.7 % of all) and "someone was faster than you" (D-faster-push)
-            $offByDefault = in_array($type, [NotificationType::SubscribedPlayerAddedTime, NotificationType::FasterThanYou], true);
+            $offByDefault = in_array($type, [NotificationType::SubscribedPlayerAddedTime, NotificationType::TimeAddedWithYou, NotificationType::FasterThanYou], true);
             self::assertSame($offByDefault, $category->enabledByDefault() === false, $type->value);
         }
     }

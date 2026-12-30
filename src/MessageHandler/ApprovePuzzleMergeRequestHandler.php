@@ -15,6 +15,8 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Services\OutdatedPuzzleRequests;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\MergedPuzzlesInOffers;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxChangeRequests;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use SpeedPuzzling\Web\Services\ArtistResolver;
 use Ramsey\Uuid\Uuid;
@@ -36,11 +38,10 @@ use SpeedPuzzling\Web\Entity\PuzzleMergeAudit;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\ListingRequestItem;
 use SpeedPuzzling\Web\Entity\ListingRequestOffer;
-use SpeedPuzzling\Web\Entity\SellSwapListItem;
-use SpeedPuzzling\Web\Entity\SoldSwappedItem;
 use SpeedPuzzling\Web\Entity\Stopwatch;
 use SpeedPuzzling\Web\Entity\Tag;
 use SpeedPuzzling\Web\Entity\WishListItem;
+use SpeedPuzzling\Web\Exceptions\BoxPictureChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\ManufacturerNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -65,6 +66,8 @@ use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Services\PuzzleImageStorage;
 use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
+use SpeedPuzzling\Web\Services\PuzzlePictures\MergedPuzzlePictures;
+use SpeedPuzzling\Web\Services\PuzzlePictures\PuzzlePictureStorage;
 use SpeedPuzzling\Web\Services\PuzzleMergeSnapshotBuilder;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use SpeedPuzzling\Web\Value\PuzzleQaKind;
@@ -74,8 +77,7 @@ use SpeedPuzzling\Web\Value\NamedPuzzle;
 use SpeedPuzzling\Web\Value\PuzzleMergeNames;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
-use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotosGoing;
-use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestCloser;
+use SpeedPuzzling\Web\Value\StoredPicture;
 use SpeedPuzzling\Web\Services\CollectionItemRows;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -85,8 +87,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
 readonly final class ApprovePuzzleMergeRequestHandler
 {
     public function __construct(
-        private ListingRequestCloser $listingRequestCloser,
-        private ListingPhotosGoing $listingPhotosGoing,
         private ModerationEscalationGuard $moderationEscalationGuard,
         private PuzzleMergeRequestRepository $puzzleMergeRequestRepository,
         private PuzzleRepository $puzzleRepository,
@@ -103,6 +103,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
         private GetCurrentPuzzleIds $getCurrentPuzzleIds,
         private PuzzleChangeRequestRepository $puzzleChangeRequestRepository,
         private OutdatedPuzzleRequests $outdatedPuzzleRequests,
+        private PuzzleBoxChangeRequests $puzzleBoxChangeRequests,
         private MessageBusInterface $messageBus,
         private DataImportPuzzleRepository $dataImportPuzzleRepository,
         private ImportPuzzleDecisionRepository $importPuzzleDecisionRepository,
@@ -110,6 +111,9 @@ readonly final class ApprovePuzzleMergeRequestHandler
         private ArtistResolver $artistResolver,
         private PuzzleBoxRepository $puzzleBoxRepository,
         private PuzzleBoxSeparationRepository $puzzleBoxSeparationRepository,
+        private MergedPuzzlesInOffers $mergedPuzzlesInOffers,
+        private MergedPuzzlePictures $mergedPuzzlePictures,
+        private PuzzlePictureStorage $puzzlePictureStorage,
     ) {
     }
 
@@ -122,6 +126,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
      * @throws PuzzleChangedMeanwhile
      * @throws InvalidPuzzleValues
      * @throws PuzzleIsStillSecret
+     * @throws BoxPictureChangedMeanwhile
      */
     public function __invoke(ApprovePuzzleMergeRequest $message): void
     {
@@ -152,6 +157,9 @@ readonly final class ApprovePuzzleMergeRequestHandler
             throw new InvalidPuzzleValues('The puzzle that stays must be one of the reported puzzles.');
         }
 
+        // Sellers first, then puzzles: the order everybody who writes offers keeps (SellerOffersLock)
+        $lockedSellerIds = $this->mergedPuzzlesInOffers->lockSellers($currentPuzzleIds);
+
         // Every puzzle of the merge is locked (SELECT … FOR UPDATE) before the record versions are compared - the
         // message's lock covers the survivor only: an edit or an EAN link of a merged puzzle either committed before
         // (the check below refuses the merge) or waits until the merge commits
@@ -160,6 +168,8 @@ readonly final class ApprovePuzzleMergeRequestHandler
         foreach ($this->puzzleRepository->findByIdsForUpdate($currentPuzzleIds) as $puzzle) {
             $lockedPuzzles[$puzzle->id->toString()] = $puzzle;
         }
+
+        $this->mergedPuzzlesInOffers->assertNoOtherSeller($currentPuzzleIds, $lockedSellerIds);
 
         $survivorPuzzle = $lockedPuzzles[$survivorPuzzleId] ?? throw new PuzzleNotFound();
 
@@ -204,6 +214,13 @@ readonly final class ApprovePuzzleMergeRequestHandler
             if ($this->isPuzzleKeptSecret->byId($puzzle->id->toString())) {
                 throw new PuzzleIsStillSecret($puzzle->id->toString());
             }
+        }
+
+        // Refused before anything changes; its file is copied below, beside the main picture
+        $keptAsBox = $this->pictureKeptAsBox($message, $lockedPuzzles, $survivorPuzzle);
+
+        if ($keptAsBox !== null) {
+            $this->mergedPuzzlePictures->assertBoxesAsShown([$survivorPuzzle, ...$puzzlesToMerge], array_change_key_case($message->boxPicturesShown, CASE_LOWER));
         }
 
         // Snapshot everything the merge is about to rewrite or destroy, before it happens
@@ -256,6 +273,9 @@ readonly final class ApprovePuzzleMergeRequestHandler
             $survivorPuzzle->manufacturer = $manufacturer;
         }
 
+        // The main picture the reviewer keeps as the box picture gets a file of its own, like every box picture
+        $keptAsBox = $keptAsBox !== null ? $this->puzzlePictureStorage->copyOf($keptAsBox) : null;
+
         // The reviewer's photo wins over every reported image - stored after the fields above, its file name is built
         // from the final brand, name and pieces. Otherwise copy the image of the selected puzzle if not the survivor's
         if ($message->uploadedImage !== null) {
@@ -299,7 +319,10 @@ readonly final class ApprovePuzzleMergeRequestHandler
         }
 
         // Migrate all puzzle-related records from merged puzzles to survivor
-        $migrationInventory = $this->migrateRecordsToSurvivor($puzzlesToMerge, $survivorPuzzle);
+        $migrationInventory = $this->migrateRecordsToSurvivor($puzzlesToMerge, $survivorPuzzle, $keptAsBox, $reviewer);
+        /** @var array{keptAsBox: null|array{path: string, replaced: null|array<string, mixed>}} $movedPictures */
+        $movedPictures = $migrationInventory['puzzlePictures'];
+        $boxPicture = $movedPictures['keptAsBox'];
         // Round puzzles moved onto the survivor keep what they promised - the survivor's hide follows them
         $this->secretPuzzleHides->resync($survivorPuzzle);
 
@@ -325,6 +348,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
 
         // Other requests this merge leaves nothing to do for - before the merged puzzles are deleted
         $this->outdatedPuzzleRequests->afterMerge($mergeRequest, $survivorPuzzle, $puzzlesToMerge);
+        $this->puzzleBoxChangeRequests->afterMerge($survivorPuzzle, $puzzlesToMerge);
 
         // Clear source puzzle reference if it will be deleted
         // This prevents stale entity references during event processing
@@ -384,6 +408,14 @@ readonly final class ApprovePuzzleMergeRequestHandler
                     static fn(Puzzle $puzzle): string => $puzzle->name,
                     $puzzlesToMerge,
                 ),
+                // Only when the reviewer kept another main picture as the box picture - the history shows both
+                ...($boxPicture !== null ? [
+                    'before' => [
+                        'boxImage' => $boxPicture['replaced']['path'] ?? null,
+                        'boxImageAddedById' => $boxPicture['replaced']['addedById'] ?? null,
+                    ],
+                    'after' => ['boxImage' => $boxPicture['path']],
+                ] : []),
             ],
         );
 
@@ -413,6 +445,47 @@ readonly final class ApprovePuzzleMergeRequestHandler
                 $puzzlesToMerge,
             ),
         ]);
+    }
+
+    /**
+     * The main picture the reviewer keeps as the box picture: of one of the puzzles, and another one than the main picture
+     * of the merged puzzle.
+     *
+     * @param array<Puzzle> $puzzles Every puzzle of the merge by its id
+     *
+     * @throws InvalidPuzzleValues
+     * @throws PuzzleIsStillSecret
+     */
+    private function pictureKeptAsBox(ApprovePuzzleMergeRequest $message, array $puzzles, Puzzle $survivorPuzzle): null|StoredPicture
+    {
+        if ($message->keptAsBoxPuzzleId === null) {
+            return null;
+        }
+
+        $picture = ($puzzles[strtolower($message->keptAsBoxPuzzleId)] ?? null)?->image;
+
+        if ($picture === null) {
+            throw new InvalidPuzzleValues('Only a picture of one of these puzzles can stay as the box picture.');
+        }
+
+        // While a picture is hidden, a box picture would show what it is
+        foreach ($puzzles as $puzzle) {
+            if ($puzzle->isImageHiddenAt($this->clock->now())) {
+                throw new PuzzleIsStillSecret($puzzle->id->toString());
+            }
+        }
+
+        if ($message->uploadedImage === null) {
+            $selected = $message->selectedImagePuzzleId !== null ? $puzzles[strtolower($message->selectedImagePuzzleId)] ?? null : null;
+            $mainPicture = $selected->image ?? $survivorPuzzle->image;
+
+            // Without one, the merged puzzle takes the first picture there is - maybe this one
+            if ($mainPicture === null || $mainPicture === $picture) {
+                throw new InvalidPuzzleValues('The main picture cannot stay as the box picture as well - pick another one.');
+            }
+        }
+
+        return new StoredPicture($picture, $puzzles[strtolower($message->keptAsBoxPuzzleId)]->imageRatio);
     }
 
     /**
@@ -460,18 +533,16 @@ readonly final class ApprovePuzzleMergeRequestHandler
      * @param array<Puzzle> $puzzlesToMerge
      * @return array<string, mixed>
      */
-    private function migrateRecordsToSurvivor(array $puzzlesToMerge, Puzzle $survivorPuzzle): array
+    private function migrateRecordsToSurvivor(array $puzzlesToMerge, Puzzle $survivorPuzzle, null|StoredPicture $keptAsBox, Player $reviewer): array
     {
         $inventory = [
             'solvingTimes' => [],
             'collectionItems' => ['moved' => [], 'droppedAsDuplicate' => []],
             'wishListItems' => ['moved' => [], 'droppedAsDuplicate' => []],
-            'sellSwapListItems' => ['moved' => [], 'droppedAsDuplicate' => []],
             'lentPuzzles' => ['moved' => [], 'droppedAsDuplicate' => []],
             'lentPuzzleTransfers' => [],
             'puzzleQaEntries' => [],
             'puzzleQaDuplicateTips' => [],
-            'soldSwappedItems' => [],
             'previouslyOwnedPuzzles' => [],
             'hiddenResults' => [],
             'leaguePlannedPuzzles' => [],
@@ -491,6 +562,10 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'importPuzzles' => [],
             'importPuzzleDecisions' => [],
             'tags' => [],
+            // Sell/swap offers and sales, of one puzzle and of a whole box
+            ...$this->mergedPuzzlesInOffers->moveOntoSurvivor($puzzlesToMerge, $survivorPuzzle),
+            // The box picture and the further ones, each written down as it was (docs/features/puzzle-pictures.md)
+            'puzzlePictures' => $this->mergedPuzzlePictures->moveToSurvivor($puzzlesToMerge, $survivorPuzzle, $keptAsBox, $reviewer),
         ];
         // What this merge already moved onto the survivor, by the key of each unique constraint: with several merged
         // puzzles the second one's lookup goes to the database, which does not hold the first one's moves before the
@@ -559,44 +634,27 @@ readonly final class ApprovePuzzleMergeRequestHandler
                 }
             }
 
-            // Migrate sell/swap list items (unique on player_id + puzzle_id)
-            $sellSwapItems = $this->entityManager->getRepository(SellSwapListItem::class)->findBy(['puzzle' => $puzzleToMerge]);
-            foreach ($sellSwapItems as $item) {
-                // Check if player already has survivor puzzle in their sell/swap list
-                $key = 'sellswap|' . $item->player->id->toString();
-                $existing = isset($onSurvivor[$key]) || $this->entityManager->getRepository(SellSwapListItem::class)->findOneBy([
-                    'player' => $item->player,
-                    'puzzle' => $survivorPuzzle,
-                ]) !== null;
-                if ($existing) {
-                    // Asks for the dropped duplicate close as unavailable - the buyer asks again for the one that stays
-                    $this->listingRequestCloser->listingsGoing([$item]);
-                    $this->listingPhotosGoing->listingsGoing([$item]);
-                    $this->entityManager->remove($item);
-                    $inventory['sellSwapListItems']['droppedAsDuplicate'][] = $item->id->toString();
-                } else {
-                    $item->puzzle = $survivorPuzzle;
-                    $onSurvivor[$key] = true;
-                    $inventory['sellSwapListItems']['moved'][] = $item->id->toString();
-                }
-            }
-
             // Migrate lent puzzles (unique on owner_player_id + puzzle_id)
             $lentPuzzles = $this->entityManager->getRepository(LentPuzzle::class)->findBy(['puzzle' => $puzzleToMerge]);
             foreach ($lentPuzzles as $item) {
-                // Check if owner already has survivor puzzle in lent puzzles - a lending without a registered owner has
-                // no unique key to clash on (NULLs are distinct)
+                // Check if owner already has survivor puzzle in lent puzzles
                 // A club's loan is unique on organization + puzzle (organization-collections.md O7)
+                // A loan without a registered owner has no unique key to clash on (NULLs are distinct): it is there twice
+                // only when one player holds both from the same typed name. Anybody else's is their own
                 $key = match (true) {
                     $item->organization !== null => 'lent-club|' . $item->organization->id->toString(),
                     $item->ownerPlayer !== null => 'lent|' . $item->ownerPlayer->id->toString(),
+                    $item->currentHolderPlayer !== null => 'lent-name|' . $item->currentHolderPlayer->id->toString() . '|' . $item->ownerName,
                     default => null,
                 };
-                $existing = ($key !== null && isset($onSurvivor[$key])) || $this->entityManager->getRepository(LentPuzzle::class)->findOneBy(
-                    $item->organization !== null
-                        ? ['organization' => $item->organization, 'puzzle' => $survivorPuzzle]
-                        : ['ownerPlayer' => $item->ownerPlayer, 'organization' => null, 'puzzle' => $survivorPuzzle],
-                ) !== null;
+                $sameLoan = match (true) {
+                    $item->organization !== null => ['organization' => $item->organization],
+                    $item->ownerPlayer !== null => ['ownerPlayer' => $item->ownerPlayer, 'organization' => null],
+                    $item->currentHolderPlayer !== null => ['ownerPlayer' => null, 'organization' => null, 'ownerName' => $item->ownerName, 'currentHolderPlayer' => $item->currentHolderPlayer],
+                    default => null,
+                };
+                $existing = ($key !== null && isset($onSurvivor[$key]))
+                    || ($sameLoan !== null && $this->entityManager->getRepository(LentPuzzle::class)->findOneBy([...$sameLoan, 'puzzle' => $survivorPuzzle]) !== null);
                 if ($existing) {
                     $this->entityManager->remove($item);
                     $inventory['lentPuzzles']['droppedAsDuplicate'][] = $item->id->toString();
@@ -664,13 +722,6 @@ readonly final class ApprovePuzzleMergeRequestHandler
                 }
 
                 $tipAuthors[$authorId] = true;
-            }
-
-            // Migrate sold/swapped items (historical records - no unique constraint)
-            $soldSwappedItems = $this->entityManager->getRepository(SoldSwappedItem::class)->findBy(['puzzle' => $puzzleToMerge]);
-            foreach ($soldSwappedItems as $item) {
-                $item->puzzle = $survivorPuzzle;
-                $inventory['soldSwappedItems'][] = $item->id->toString();
             }
 
             // "Previously owned" entries (the player's own history, docs/features/collections/home-collection/README.md)
@@ -927,7 +978,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
         $after = PuzzleBoxPlace::countInside(array_values($places));
 
         if ($after < $before && $before >= $box->puzzlesCount) {
-            $box->change($box->name, EanList::fromStored($box->ean), max(2, $after));
+            $box->change(EanList::fromStored($box->ean), max(2, $after));
         }
     }
 }

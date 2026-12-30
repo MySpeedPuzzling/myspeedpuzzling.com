@@ -1,10 +1,10 @@
 {#
     The Community page's header (docs/features/home-feed/phase-1-community.md "Per platform"): one line - the title and
-    the World / country picker - then search. Branched on the server per platform:
-      - iOS: the large title and a trailing pill (filters.md) that opens the scope sheet (players_scope, a native
-        modal at half height - NativePathConfiguration::SCOPE_SHEET_ROUTES); the pill ellipsizes a long country name
-        and wraps under the title rather than squeezing it. Then a field-shaped row opening the native search screen.
-      - Android: the title, then the pills World · your country · More (the same sheet); search is the app bar's.
+    the World / country picker - then the tab's shortcuts (_shortcuts.html.twig), then search. Branched on the server per platform:
+      - the apps: the title and a trailing pill (filters.md) that opens the scope sheet (players_scope, a native modal,
+        at half height on iOS - NativePathConfiguration::SCOPE_SHEET_ROUTES; Android's Back closes it first); the pill
+        ellipsizes a long country name and wraps under the title rather than squeezing it. Then on iOS a field-shaped
+        row opening the native search screen, on Android search is the app bar's.
       - web: the title and a dropdown button (World, your country, the country typeahead); the in-page instant search.
     The page always opens on the world. Signed-in players get their profile country as the second choice; guests a guess
     from the browser's languages, filled in by players_scope_guess_controller.js (guest HTML is shared-cached).
@@ -28,21 +28,23 @@
     <div class="community-header-line">
         <h1 class="page-title">{{ 'puzzlers.title'|trans }}</h1>
 
-        {% if platform == 'ios' %}
-            <a class="filter-pill community-scope-choice"
-               href="{{ path('players_scope', scope.queryValue is null ? {} : {from: scope.queryValue}) }}"
-               aria-label="{{ 'players.scope.sheet_title'|trans }}: {{ scope_name }}"
-               data-testid="community-scope-button"
-            >
-                {%- if scope.country is null -%}
-                    {{ own_icon('country', 'line', 'bi') }}
-                {%- else -%}
-                    <i class="shadow-custom fi fi-{{ scope.country.name }}" aria-hidden="true"></i>
-                {%- endif -%}
-                <span class="community-scope-button-name">{{ scope_name }}</span>
-                <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
-            </a>
-        {% elseif platform == 'web' %}
+        {% if platform != 'web' %}
+            <div class="filter-pills{{ is_android() ? ' filter-pills--android' }}">
+                <a class="filter-pill community-scope-choice"
+                   href="{{ path('players_scope', scope.queryValue is null ? {} : {from: scope.queryValue}) }}"
+                   aria-label="{{ 'players.scope.sheet_title'|trans }}: {{ scope_name }}"
+                   data-testid="community-scope-button"
+                >
+                    {%- if scope.country is null -%}
+                        {{ own_icon('country', 'line', 'bi') }}
+                    {%- else -%}
+                        <i class="shadow-custom fi fi-{{ scope.country.name }}" aria-hidden="true"></i>
+                    {%- endif -%}
+                    <span class="community-scope-button-name">{{ scope_name }}</span>
+                    <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
+                </a>
+            </div>
+        {% else %}
             <div class="dropdown community-scope-dropdown"
                  data-controller="players-scope-guess"
                  data-players-scope-guess-countries-value="{{ country_names is empty ? '{}' : country_names|json_encode }}"
@@ -60,7 +62,7 @@
                     <span class="community-scope-button-name">{{ scope_name }}</span>
                     <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end action-list community-scope-menu" {{ include('action_list/_attributes.html.twig', {title: 'players.scope.sheet_title'|trans}, with_context = false) }}>
+                <ul class="dropdown-menu dropdown-menu-end action-list community-scope-menu" data-native-list="page" {{ include('action_list/_attributes.html.twig', {title: 'players.scope.sheet_title'|trans}, with_context = false) }}>
                     {{ include('action_list/_choice.html.twig', {label: 'players.scope.world'|trans, chosen: scope.isWorld, url: path('players'), end: own_icon('country', 'line')}, with_context = false) }}
                     {% if home_country is not null %}
                         {% set home_flag %}<i class="shadow-custom fi fi-{{ home_country.name }}" aria-hidden="true"></i>{% endset %}
@@ -90,26 +92,17 @@
         {% endif %}
     </div>
 
-    {% if platform == 'android' %}
-        {# One of a few, always in sight (docs/design-system/filters.md); the row wraps, so "More" (the scope sheet, a
-           native modal: system Back closes it) is never scrolled off-screen #}
-        {% set pills = [] %}
-        {% set words %}{{ own_icon('country', 'line') }} {{ 'players.scope.world'|trans }}{% endset %}
-        {% set pills = pills|merge([{words: words, url: path('players'), attributes: scope.isWorld ? {'aria-current': 'page'} : {}}]) %}
-        {% for country in [home_country]|merge(scope.country != home_country ? [scope.country] : [])|filter(country => country is not null) %}
-            {% set is_chosen = scope.country == country %}
-            {% set words %}<i class="shadow-custom fi fi-{{ country.name }}" aria-hidden="true"></i> <span class="community-scope-button-name">{{ country.localizedName(locale) }}</span>{% endset %}
-            {% set pills = pills|merge([{
-                words: words,
-                url: path('players', {scope: country.name}),
-                attributes: {class: 'community-scope-choice'}|merge(is_chosen ? {'aria-current': 'page'} : (pushed_country ? {'data-turbo-action': 'replace'} : {})),
-            }]) %}
-        {% endfor %}
-        {% set words %}{{ 'players.scope.more'|trans }} <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>{% endset %}
-        {{ include('filters/_one_of_few.html.twig', {
-            attributes: {class: 'community-scope-pills', 'aria-label': 'players.scope.label'|trans},
-            pills: pills|merge([{words: words, url: path('players_scope', scope.queryValue is null ? {} : {from: scope.queryValue}), attributes: {'data-testid': 'community-scope-more'}}]),
-        }, with_context = false) }}
+    {# Not on a country's page inside the apps: it lies on top of this one #}
+    {% if not pushed_country %}
+        {{ include('_shortcuts.html.twig', {items: [
+            {href: path('events'), icon: 'event', label: 'menu.events'|trans},
+            {href: path('msp_rating_ladder'), icon: 'place', label: 'menu.ladder'|trans},
+            {href: path('comparison'), icon: 'compare', label: 'comparison.title'|trans, nofollow: true},
+            {href: path('partner_finder'), icon: 'pplus', label: 'partner_finder.gate.footer_link'|trans},
+            {href: path('recent_activity'), icon: 'period', label: 'native_app.menu.short.latest_times'|trans},
+            {href: path('wjpc_hub'), icon: 'world', label: 'native_app.menu.short.wjpc'|trans},
+            xp_system_visible() ? {href: path('badges_overview'), icon: 'medal', label: 'native_app.menu.rows.all_achievements'|trans} : {},
+        ]}, with_context = false) }}
     {% endif %}
 
     {{ include('players/_search.html.twig') }}

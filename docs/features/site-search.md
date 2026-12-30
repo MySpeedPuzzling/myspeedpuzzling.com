@@ -120,6 +120,9 @@ even when a puzzle is named "Ravensburger" too.
 - **Puzzles**: `SearchPuzzle::byUserInput()` (PuzzleTextSearch - hidden puzzles stay hidden). A brand, a piece count or a
   code may be typed with the name ("summer time trefl 500" - puzzle-names README "Word by word"), and the whole name of a brand finds its
   puzzles after the names ("A brand alone" there), so "ravensburger" lists what its row in Brands counts.
+  **Boxes with several puzzles** (`GetPuzzleBoxes::named()`, `BOXES_LIMIT` 3) stand above the puzzles, a row each that leads to the
+  box's page; never by a hidden puzzle, and without one. A box named exactly as typed brings the group up like a puzzle would. One
+  statement more, only when puzzles were found and from three letters on: under 1 ms with 41 boxes among 49,000 puzzles.
 - **Players**: `SearchPlayers::fulltext()` - blocked players never (`HiddenPlayers`), a private player only by the exact
   code and then masked (`PrivateProfileAccess`); a leading `#` is dropped (codes are shown as `#CODE`). Names via
   `player_display_name()`.
@@ -154,6 +157,45 @@ even when a puzzle is named "Ravensburger" too.
 - Statement budget pinned by `SiteSearchQueryBudgetTest`: 6 statements a guest's search (7 with the puzzles' count),
   +2 signed in; the favourites 1 (+2). The chips' numbers cost no statement more (window counts / the PHP lists), a
   chosen type neither.
+
+### Nothing found as typed
+
+Built 2026-12-29 for the site search (window, page, the apps' screen) and the puzzle database (`/puzzle`, with its
+filters). Only when **every** group is empty; a search that finds anything costs no statement more
+(`SearchFallbackTest::testTheCost`). `Services\PuzzleSearchFallback` tries two things, a statement each:
+
+1. **The same words in any order** ("time summer" → "Summer Time"; `Value\PuzzleWordsInAnyOrder`): texts of 2 to 5 words,
+   all of them in **one** name of a puzzle, whole words first. Nothing is said about it: the person's own words are in the
+   names, and marked there. Puzzles only.
+2. **A typing mistake repaired** (below). "No matches for “harry poter”. Showing results for “harry potter”." stands between
+   the chips and the results (`_repair.html.twig`, outside the listbox, read to screen readers with the number of results),
+   with the way to add a puzzle that is missing: the typed name may be right. Puzzles and their boxes, brands and artists of
+   the repaired text; "Show all" and the next pages go on with it.
+
+Both have a time limit in the database (`Services\TimeLimitedQueries`), 30 and 70 ms: what is stopped there is "nothing found", as
+before, never an error.
+
+The two are never mixed: a repaired word in another order finds nothing. **People are never repaired**, nor organizers or
+events: with the Players chip or a `#code` nothing is tried, a repair would say something about who is here.
+
+### Typing mistakes
+
+- **The words** (`Query\GetSearchWords`): every word of 3+ letters in a name of a public puzzle, a brand or an artist, with
+  the number of puzzles holding it. A word known only from hidden or unapproved puzzles, or from ones whose picture is still
+  hidden, is not in it. `Services\SearchWords` keeps the list packed in the cache pool `search_words_cache` (Redis), 15
+  minutes; it is built after a response, never while somebody waits - an old list serves until then. A list from before a
+  puzzle was hidden gives nothing away: the repaired text is searched by the normal search with its own rules.
+  A failed build is tried again after a minute and told once an hour, searches go on without repairs. From about 100,000 words on think of a table.
+- **The rule** (`Value\SearchTypingMistakes`; a mistake = a letter wrong, missing, too many, or two swapped): one mistake in a
+  word, two from 8 letters; only words of 2+ puzzles are offered; at most two repaired words in a text. Numbers, codes, short
+  words and other scripts stay as typed. A word alone is judged more strictly: no other word confirms the choice.
+- **A word we know may be a mistake too** ("doubtful"), beside other words only, one mistake, and only when no word is unknown.
+  Three kinds, each a line of `isDoubtful()` that can go by itself: a part of longer words ("hary" is in "zachary"), the
+  last word when a listed word starts with it ("poter", "poterie"), a word of a single puzzle.
+- **Which one is shown**: up to three texts are counted in one statement by the search's own rules and filters
+  (`SearchPuzzle::countEach()`); the fewest mistakes, then the most puzzles found. For a word alone the word of the most
+  puzzles, so "ravensburgr" is Ravensburger and not Ravensburg.
+- Known and accepted: a surname one letter from another ("petersen") stays as typed; two mistakes in a word of 7 letters too.
 
 ## The apps: native search screen
 
@@ -211,6 +253,7 @@ Android `SearchBridge` (`SearchBridgeTest`).
 locales), `SiteSearchTest` (groups, visibility, order, tiers, counts = the chosen type's whole list, ≤ 30, fallback to All,
 drafts never counted), `SiteSearchFiltersTest` (chips markup, `type`, the search page without JavaScript, a blocked or
 private player in no number), `GetCoPuzzlersTest` (the favourites' order), `EventsTextQueryTest`,
-`SiteSearchQueryBudgetTest`, `SiteSearchScriptTest` (chips, focus, the scroll lock); canaries: `BlocklistCanaryTest` (results + page), `PrivateProfileCanaryTest` (by name for the
+`SiteSearchQueryBudgetTest`, `SearchFallbackTest` (nothing found as typed: both searches, secrets, cost), `SearchTypingMistakesTest`,
+`SearchWordsTest`, `SiteSearchScriptTest` (chips, the repair's line, focus, the scroll lock); canaries: `BlocklistCanaryTest` (results + page), `PrivateProfileCanaryTest` (by name for the
 friend only, by exact code masked), `DraftCanaryTest` (6 items × guest/player/admin), `HtmlEscapingCanaryTest`;
 `NativeContractTest` (`search`, `view_controller`, `fallback_uri`), bundled path configurations.

@@ -112,6 +112,7 @@ final class SettingsPagesTest extends WebTestCase
             '/en/settings/features',
             '/en/notification-settings',
             '/en/settings/security',
+            '/en/appearance',
             '/en/custom-fields',
             '/en/settings/developers',
             '/en/settings/delete-account',
@@ -161,8 +162,10 @@ final class SettingsPagesTest extends WebTestCase
         self::assertStringContainsString('Confirm your e-mail', $line->text());
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_EMAIL, $line->text());
 
-        // Where it leads, the link is sent again
+        // Where it leads, a code is sent and typed; the same from "Sign-in and security"
         $crawler = $browser->request('GET', (string) $line->attr('href'));
+        self::assertCount(1, $crawler->filter('form[action="/resend-email-verification"] input[name="return"][value="/en/settings"]'));
+        $crawler = $browser->request('GET', '/en/settings/security');
         self::assertCount(1, $crawler->filter('form[action="/resend-email-verification"][data-testid="settings-email-unconfirmed"]'));
 
         $entityManager = $browser->getContainer()->get(EntityManagerInterface::class);

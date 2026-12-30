@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Results\SiteSearch;
 use SpeedPuzzling\Web\Results\ArtistOption;
 use SpeedPuzzling\Web\Results\OwnCopy;
 use SpeedPuzzling\Web\Results\PlayerIdentification;
+use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 
 /**
@@ -41,6 +42,9 @@ readonly final class SiteSearchResults
      * @param array<string, int> $counts every group's total, by group name
      * @param string $type self::ALL or one group name
      * @param array<string, OwnCopy> $ownCopies the signed-in viewer's own copies of the puzzles shown, by puzzle id
+     * @param list<PuzzleBoxView> $boxes boxes named like the text, above the puzzles - in no number of the chips
+     * @param null|string $correctedQuery the text the results are for, when the typed one found nothing and a typing mistake
+     *     in it was repaired
      */
     public function __construct(
         public string $query,
@@ -54,7 +58,17 @@ readonly final class SiteSearchResults
         public array $counts = [],
         public string $type = self::ALL,
         public array $ownCopies = [],
+        public array $boxes = [],
+        public null|string $correctedQuery = null,
     ) {
+    }
+
+    /**
+     * The text to mark in the names and to open the lists with
+     */
+    public function searchedQuery(): string
+    {
+        return $this->correctedQuery ?? $this->query;
     }
 
     /**

@@ -95,6 +95,26 @@ The slowest test shard grew from ~100 s (early October) to ~980 s (December) whi
   (PR #820's run). Runners vary: one main run had a shard whose same classes ran 1.6-1.9x slower. How to keep it
   that way when writing tests: `.claude/rules/testing.md` (make broad tests cheap - never cut what they catch).
 
+## The competing page measured by a browser (`compete-layout.yml`)
+
+A workflow of its own, for pull requests only and never part of the deploy. It runs when the page's templates, styles,
+translations or the check itself change (any change of `messages.*.yml` counts: a filter cannot look inside a file).
+
+- `compete page rendered` (our image, Postgres): `CompetePageLayoutTest` writes the page in 6 languages to `var/compete-layout/`.
+- `compete page measured` (a plain runner, its own Chrome): `tests/compete-layout.mjs` puts the page into every state of a run on 10
+  screen sizes and fails when Finished is not whole on the first screen, moves, or something covers the clock or the hosts' row.
+
+Two jobs, because our image has no browser. The same on a computer: `bin/worktree phpunit
+tests/Controller/Compete/CompetePageLayoutTest.php && node tests/compete-layout.mjs` (built styles needed; pictures of every
+state with `LAYOUT_PICTURES=<folder>`).
+
+## A big list measured by a browser (`far-rows-browser.yml`)
+
+What the reader looks at stands still while a big collection's list grows, shrinks or gets something above it: jsdom has no layout and
+no scroll anchoring. `big list measured` (a plain runner, its own Chrome, nothing installed or built) runs
+`node tests/far-rows-browser.mjs`: the real scripts, the page and the server played. Only for pull requests that touch them, never part of
+the deploy. The same command runs on a computer, `SERVE=1` for another browser.
+
 ## PHPStan and PHPCS (measured 2026-10-04)
 
 Measured side by side on the runners (throwaway workflow on `ci/static-analysis-speed`):
@@ -175,9 +195,9 @@ runs.
 ## Base image
 
 `ghcr.io/myspeedpuzzling/web-base-php85:main` (repo `MySpeedPuzzling/Docker`,
-rebuilt daily) is the job container of the gates, the dev `web` service and the
+rebuilt daily, Debian 13 since Docker#10, 2026-12-29) is the job container of the gates, the dev `web` service and the
 `FROM` of the production image. Since 2026-10-04 it ships no cmake or -dev
-headers (libheif is built in a separate stage, Docker#2), no wkhtmltopdf,
+headers (Docker#2), no wkhtmltopdf,
 inkscape or librsvg2-bin (Docker#3), and its layers are **zstd**-compressed:
 amd64 640 → 348 MB, cold pull on a runner 24-33 s → 11 s. Pulling needs
 Docker >= 23 (runners 28, lily 29).
@@ -192,13 +212,52 @@ A change to the base image is validated the way myspeedpuzzling.com#235 and
 #237 did it: build the Docker repo branch as its own tag (`workflow_dispatch` on
 the branch), run the app CI inside it, and compare every image generator and the
 upload pipeline pixel by pixel against the current image (temporary
-`ImageParityDumpTest` + `base-image-check.yml`, recoverable from those PRs).
+`ImageParityDumpTest` + `base-image-check.yml`, recoverable from those PRs; the
+newest version, with a tiled 48 MP HEIC, a tolerance for close pictures and the
+time-lapse test with ffmpeg, is in #2173). It does not cover the Puzzled, profile,
+story and collage cards: capture those from their tests on both images.
+
+The PHP extensions come from `mlocati/install-php-extensions`, pinned by digest;
+Dependabot proposes new versions in the Docker repo (Docker#6 and #7,
+2026-12-29) - run the image's workflow on its branch before merging, pull
+requests do not build it. It replaced `docker-php-extension-installer`,
+which is discontinued and knew excimer only from PECL (last release 1.2.6);
+the new one installs from Packagist too. The app has nothing to change for it:
+the Xdebug ini keeps the name the Dockerfile removes. The extensions themselves
+have no pinned version.
+
+libheif, which decodes the HEIC and AVIF photos people upload, is Debian's own
+package since Debian 13 (Docker#10), so its security fixes come with the daily
+rebuild; before, we compiled it. Its codecs are separate `libheif-plugin-*`
+packages, and the build fails when HEIC or AVIF cannot be read and written.
+
+ImageMagick is version 7 since Debian 13. Its policy (`imagemagick-policy.xml` in
+the Docker repo) allows **only** JPEG, PNG, GIF, WebP, HEIC, AVIF and its own plain
+colours and gradients, and no external programs: most of its security holes are in
+decoders of formats nobody sends us. A new format in the app (SVG, TIFF, PDF, …)
+must be added there first.
+
+What else changed with Debian 13 (#2172, #2174): ICU 76 writes English dates with a
+weekday and no year without the comma ("Sun 4 Oct") and German months in digits
+without the zero ("3/2021"); ffmpeg is 7.1; a HEIC keeps its wide colour profile
+(before, colours were stored duller) and an AVIF upload stays an AVIF (before, it was
+saved as HEIC data in a `.avif` file).
+
+The daily rebuild runs without the build cache (Docker#9), so Debian's fixes
+arrive within a day; before, it changed nothing until FrankenPHP published a new
+base image.
 
 Rollback: `docker buildx imagetools create -t ghcr.io/myspeedpuzzling/web-base-php85:main
 ghcr.io/myspeedpuzzling/web-base-php85@<previous digest>`, then push to main
 (the next build uses it). Digests: before Docker#2
 `sha256:75d4a8165fdea5ba821601b427f68e9ef0a336f32001392d4793589c31b4e5a6`,
-before Docker#3 `sha256:3ebd588bef8eb04f1c483351623ec67267f739d31f231c7d9e7850d64134f511`.
+before Docker#3 `sha256:3ebd588bef8eb04f1c483351623ec67267f739d31f231c7d9e7850d64134f511`,
+before Docker#6 `sha256:43c58a5cd816b0a8154f26183d993f07bf7448a024ff85fdc1ef1088f82b03fc`,
+before Docker#8 `sha256:99187cf9931c90b38204682597b7d148de9fa88ddbac52a31039c44df22aca1d`
+(that one has the old libheif with the security holes - only for an emergency),
+before Docker#10 (the last one on Debian 12)
+`sha256:beebce0c84113240107c4e6cdcfb88fefe132fa1597b9470dff7dbc382199566` - going
+back to it also needs #2174 reverted, its tests expect the dates of Debian 13.
 
 ## Carried build assets
 

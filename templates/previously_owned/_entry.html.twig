@@ -33,7 +33,7 @@
         {% endif %}
         {% if row.ownedSince is not null %}
             <dt>{{ 'previously_owned.sheet.owned_since'|trans }}</dt>
-            <dd class="text-nowrap">{{ row.ownedSince|format_date('medium') }}</dd>
+            <dd class="text-nowrap">{{ result_date(row.ownedSince, null, 'compact') }}</dd>
         {% endif %}
         {% if row.comment is not null and row.comment|trim is not empty %}
             <dt>{{ 'previously_owned.sheet.comment'|trans }}</dt>
@@ -46,10 +46,18 @@
     {% if entry.photos is not empty %}
         <section class="mb-3" aria-labelledby="previously-owned-photos-{{ row.entryId }}">
             {{ include('_part_head.html.twig', {title: 'previously_owned.sheet.photos'|trans, id: 'previously-owned-photos-' ~ row.entryId}, with_context = false) }}
-            <div class="previously-owned-photos">
+            {# The site's viewer (photo_viewer_controller.js), also inside the modal; without it the picture itself opens #}
+            <div class="previously-owned-photos"
+                 data-controller="photo-viewer"
+                 data-photo-viewer-platform-value="{{ is_ios() ? 'ios' : (is_android() ? 'android' : 'web') }}"
+                 data-photo-viewer-texts-value="{{ {
+                     close: 'forms.close'|trans,
+                     previous: 'result_photos.viewer.previous'|trans,
+                     next: 'result_photos.viewer.next'|trans,
+                 }|json_encode }}">
                 {% for photo in entry.photos %}
                     <figure class="mb-0">
-                        <a href="{{ photo.url }}" target="_blank" rel="noopener noreferrer">
+                        <a href="{{ photo.url }}" target="_blank" rel="noopener noreferrer" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ photo.thumbnailUrl }}" data-alt="{{ photo.caption ?? 'listing_photos.picker.photo'|trans({'%index%': loop.index}) }}"{% if photo.caption is not null %} data-caption="{{ photo.caption }}"{% endif %}>
                             <img src="{{ photo.thumbnailUrl }}" alt="{{ photo.caption ?? 'listing_photos.picker.photo'|trans({'%index%': loop.index}) }}" loading="lazy" width="120" height="120" referrerpolicy="no-referrer">
                         </a>
                         {% if photo.caption is not null %}<figcaption class="fs-xs text-muted text-break">{{ photo.caption }}</figcaption>{% endif %}

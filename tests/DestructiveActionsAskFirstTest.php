@@ -32,6 +32,9 @@ final class DestructiveActionsAskFirstTest extends TestCase
         'event_photo_delete' => "an event's photo, official or from the community",
         'previously_owned_delete' => 'the entry of a puzzle that left home, its field values and photos',
         'sellswap_mark_sold_to_player' => 'the listing leaves the list as sold',
+        'social_unlink' => 'a way to sign in; the apps cannot connect it again',
+        'push_device_remove' => 'the phone gets no notification until the app is opened on it again',
+        'puzzle_suggestion_take_back' => 'the suggestion with its photo; sent again, it waits at the end of the line',
         'imported_results_leave' => 'the player leaves every result the importer added - only the importer can add them back',
     ];
 

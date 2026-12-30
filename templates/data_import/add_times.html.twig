@@ -71,7 +71,7 @@
                     <form action="{{ path('data_import_add_confirm', {importId: import.importId}) }}" method="post" class="mt-3" data-turbo-frame="_top">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         {% for item in unusual %}<input type="hidden" name="rows[]" value="{{ item.row.rowId }}">{% endfor %}
-                        <button type="submit" name="action" value="right" class="btn btn-outline-primary w-100 text-wrap" style="min-height: 44px;" data-testid="import-add-unusual-all-right">
+                        <button type="submit" name="action" value="right" class="btn btn-outline-primary w-100 lone-button text-wrap" style="min-height: 44px;" data-testid="import-add-unusual-all-right">
                             <i class="bi bi-check2-all me-1" aria-hidden="true"></i>{{ 'data_import.add.times.all_right'|trans({'%number%': unusual|length|plain_number}) }}
                         </button>
                     </form>

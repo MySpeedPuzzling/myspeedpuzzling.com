@@ -37,7 +37,7 @@
     padding: 0 .25rem;
     border: 0;
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-weight: $font-weight-medium;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -47,7 +47,7 @@
     }
 
     &:disabled {
-        color: $gray-600;
+        color: $quiet;
     }
 }
 
@@ -79,6 +79,13 @@
     }
 }
 
+// The room of rows that are not in the page (assets/rows_window.js) is no use on paper
+@media print {
+    [data-empty-place] {
+        display: none;
+    }
+}
+
 // The rest of a short list, here already (_show_rest.html.twig): a line like a fold's, the arrow right behind the words
 .show-rest {
     display: flex;
@@ -89,15 +96,15 @@
     min-height: 48px;
     padding: .5rem 1rem;
     border: 0;
-    border-bottom: 1px solid $gray-300;
+    border-bottom: 1px solid $line;
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-size: 1rem;
     font-weight: $font-weight-medium;
     line-height: 1.5;
 
     &:hover {
-        background: $gray-200;
+        background: $fill;
     }
 
     &:focus-visible {
@@ -132,7 +139,7 @@
 
 .show-rest-arrow {
     flex: none;
-    color: $gray-700;
+    color: $text;
 
     .is-open > & {
         transform: rotate(180deg);

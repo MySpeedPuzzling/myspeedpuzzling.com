@@ -15,7 +15,7 @@
         facts: [row.puzzleName, pieces],
     }, with_context = false) }}
 
-    <form method="post" action="{{ path('hidden_result_change_time', {hiddenResultId: row.id, return: return_url}) }}" style="max-width: 40rem;">
+    <form method="post" action="{{ path('hidden_result_change_time', {hiddenResultId: row.id, return: return_url}) }}" style="max-width: 40rem;"{{ is_native_app() ? ' data-turbo-action="replace"' }}>
         <input type="hidden" name="_token" value="{{ csrf_token('hidden_results') }}">
         <div class="field-group">
             {{ include('hidden_results/_add_form_field.html.twig', {standalone: true}) }}

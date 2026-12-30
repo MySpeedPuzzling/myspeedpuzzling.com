@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\ComparisonBuilder;
 use SpeedPuzzling\Web\Services\ComparisonChartsData;
 use SpeedPuzzling\Web\Services\ComparisonChartsFactory;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
+use SpeedPuzzling\Web\Value\ChartColour;
 use SpeedPuzzling\Web\Value\ComparisonCriteria;
 use SpeedPuzzling\Web\Value\ComparisonKind;
 use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
@@ -114,11 +115,11 @@ final class ComparisonChartsFactoryTest extends KernelTestCase
         self::assertFalse(self::at($options, 'plugins', 'legend', 'display'));
 
         self::assertSame(['You faster', 'Anna Novak faster'], array_column($card->legend, 'label'));
-        self::assertSame([ComparisonChartsFactory::COLOR_A, ComparisonChartsFactory::COLOR_B], array_column($card->legend, 'color'));
+        self::assertSame(['a', 'b'], array_column($card->legend, 'who'));
         self::assertSame('1 dead heat', $card->legendNote, 'Every decided puzzle is a bar');
         self::assertSame('← You faster', $card->axisStart);
         self::assertSame('Anna Novak faster →', $card->axisEnd);
-        self::assertStringContainsString('between You and Anna Novak', $card->summary);
+        self::assertStringContainsString('You vs Anna Novak', $card->summary);
     }
 
     public function testOnlyTheBiggestLeadsAndLagsAreBars(): void
@@ -260,7 +261,7 @@ final class ComparisonChartsFactoryTest extends KernelTestCase
         $options = $chart->getOptions();
         self::assertSame(['Easy', 'Hard', 'Very Hard'], self::at($options, 'scales', 'y', 'labels'));
         self::assertSame([[-10, '−10%'], [-5, '−5%'], [0, '0'], [5, '+5%'], [10, '+10%']], self::at($options, 'plugins', 'comparisonChart', 'ticks', 'x'));
-        self::assertSame(['axis' => 'x', 'color' => '#aeb4be'], self::at($options, 'plugins', 'comparisonChart', 'zeroLine'));
+        self::assertSame(['axis' => 'x', 'color' => ChartColour::Zero->value], self::at($options, 'plugins', 'comparisonChart', 'zeroLine'));
 
         $datasets = self::arrayAt($chart->getData(), 'datasets');
         self::assertSame(['You', 'Anna Novak', 'Rest of the line-up'], [self::at($datasets, 0, 'label'), self::at($datasets, 1, 'label'), self::at($datasets, 2, 'label')]);
@@ -415,6 +416,17 @@ final class ComparisonChartsFactoryTest extends KernelTestCase
         self::assertSame([['datasetIndex' => 0, 'text' => 'You'], ['datasetIndex' => 1, 'text' => 'Anna Novak']], self::at($plugin, 'endLabels'));
         self::assertSame(['title' => 'August 2026', 'lines' => ['You: 10% faster than the line-up median']], self::at($plugin, 'tooltips', 0, 9));
         self::assertNull(self::at($plugin, 'tooltips', 0, 10));
+
+
+        // ... and less time: a minus above the zero line
+        $ticks = self::arrayAt($plugin, 'ticks', 'y');
+        $lowest = self::at($ticks, 0, 1);
+        $highest = self::at($ticks, count($ticks) - 1, 1);
+        self::assertIsString($lowest);
+        self::assertIsString($highest);
+        self::assertStringStartsWith('+', $lowest);
+        self::assertStringStartsWith('−', $highest);
+        self::assertSame('↑ faster · ↓ slower than the median', $card->axisStart);
 
         self::assertSame('You lost 10 points on the line-up since August 2026', $card->takeaway);
         self::assertSame('Nov 2025 – Oct 2026', $card->axisEnd);

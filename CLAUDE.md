@@ -171,7 +171,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Puzzled 2026 | `.claude/rules/features/puzzled.md` | year-in-review story: `PuzzledFeature` gate (live for everybody), recap facts + freeze, personality, story slides, signed share cards, emblems + image gate |
 | Home feed | `.claude/rules/features/home-feed.md` | Home as the catch-up feed (for everybody since 2026-12-09): the `feed_event` log and its writers, read-time privacy, the hour budget, chips, Customize feed, per-platform behaviour |
 | Players | `.claude/rules/features/players.md` | player header, Players page, compare, blocklist, private allow list, time zone, onboarding, notifications, activity feed, hints, modals, karma, XP, footer |
-| Marketplace | `.claude/rules/features/marketplace.md` | sell/swap, events marketplace, listing requests, wishlist + borrowing, bulk selection, data export |
+| Marketplace | `.claude/rules/features/marketplace.md`; `.claude/rules/features/organization-collections.md` | sell/swap, requests, borrowing, clubs, export |
 | Accounts | `.claude/rules/features/account.md` | auth hardening, sign-in UX, sessions, remember me, return URLs, account deletion, Stripe, membership page, free trial, referrals |
 | Settings | `.claude/rules/features/settings.md` | the Settings list and its pages, switches that save at once, old addresses |
 | E-mail | `.claude/rules/features/email.md` | SES, bounces/complaints, newsletter (Listmonk), transactional e-mail templates |
@@ -179,7 +179,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Native apps | `.claude/rules/features/mobile-apps.md` | Hotwire Native shells' server side: platform detection, no purchase in the apps (`#[NotInNativeApp]`), path configuration, tab URLs |
 | Public API | `.claude/rules/api.md` | API v1, PAT, OAuth2 scopes, API usage statistics |
 | Internal API | `.claude/rules/internal-api.md` | `/internal-api/*` admin endpoints (calling it: skill `internal-api`) |
-| Frontend | `.claude/rules/frontend.md` | Turbo configuration, Stimulus/Live Components, performance (LCP/CLS) |
+| Frontend | `.claude/rules/frontend.md`; `.claude/rules/components.md` | Turbo, Stimulus, LCP/CLS; shared components |
 | Service worker | `.claude/rules/service-worker.md` | `CACHE_VERSION` rules, caching strategies, asset/stale-document self-heal |
 | Database | `.claude/rules/database.md` | custom `custom_*` indexes, `immutable_unaccent()`, `gen_uuid_v7()` for ids created in SQL |
 | Testing | `.claude/rules/testing.md` | useful tests that stay fast: what a test costs on CI, the level that sees the behaviour, cheap page walks and combinations (one render many assertions, the kept kernel, each axis where it varies), splitting slow classes, script tests without real waits |

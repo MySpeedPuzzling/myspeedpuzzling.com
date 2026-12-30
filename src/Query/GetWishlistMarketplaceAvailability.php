@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
-use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\WishlistPuzzleOffers;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
+use SpeedPuzzling\Web\Value\OfferedPuzzle;
 
 /**
  * The marketplace offers of the puzzles on a wishlist page, one statement for the page
@@ -22,7 +23,7 @@ readonly final class GetWishlistMarketplaceAvailability
     public function __construct(
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
-        private ClockInterface $clock,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
@@ -40,10 +41,11 @@ readonly final class GetWishlistMarketplaceAvailability
         }
 
         $notHidden = $this->hiddenPlayers->sqlExclude('pl.id');
+        $shown = $this->secretPuzzlesOnLists->sqlOfferForAnybody('ssli') . $this->secretPuzzlesOnLists->sqlFoundBy('offered');
+        $pairs = OfferedPuzzle::pairs();
         $notOwn = '';
         $params = [
             'puzzleIds' => '{' . implode(',', $puzzleIds) . '}',
-            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             'countryJson' => json_encode($viewerCountry ?? '', JSON_THROW_ON_ERROR),
         ];
 
@@ -54,17 +56,16 @@ readonly final class GetWishlistMarketplaceAvailability
 
         $query = <<<SQL
 SELECT
-    ssli.puzzle_id,
+    offered.puzzle_id,
     COUNT(*) AS offers,
     COUNT(*) FILTER (WHERE (pl.sell_swap_list_settings->'shipping_countries')::jsonb @> :countryJson::jsonb) AS ships_to_viewer
-FROM sell_swap_list_item ssli
-JOIN puzzle p ON p.id = ssli.puzzle_id
+FROM {$pairs} offered
+JOIN sell_swap_list_item ssli ON ssli.id = offered.listing_id
 JOIN player pl ON pl.id = ssli.player_id
-WHERE ssli.puzzle_id = ANY(:puzzleIds)
+WHERE offered.puzzle_id = ANY(:puzzleIds)
     AND ssli.published_on_marketplace = true
-    AND ssli.reserved = false
-    AND (p.hide_until IS NULL OR p.hide_until <= :now::timestamp){$notOwn}{$notHidden}
-GROUP BY ssli.puzzle_id
+    AND ssli.reserved = false{$shown}{$notOwn}{$notHidden}
+GROUP BY offered.puzzle_id
 SQL;
 
         /** @var list<array{puzzle_id: string, offers: int, ships_to_viewer: int}> $rows */

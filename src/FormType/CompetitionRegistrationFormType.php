@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\FormData\CompetitionRegistrationFormData;
 use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
+use SpeedPuzzling\Web\Value\RegistrationPhoneQuestion;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
@@ -89,6 +90,27 @@ final class CompetitionRegistrationFormType extends AbstractType
             'help' => 'competition_registration.settings.payment_instructions_help',
             'required' => false,
             'attr' => ['rows' => 4],
+        ]);
+
+        $builder->add('phoneQuestion', EnumType::class, [
+            'class' => RegistrationPhoneQuestion::class,
+            'label' => 'registration_phone.label',
+            'help' => 'registration_phone.settings.help',
+            // A page opened before the question was there does not send it
+            'empty_data' => RegistrationPhoneQuestion::Off->value,
+            'choice_label' => static fn (RegistrationPhoneQuestion $question): string => 'registration_phone.settings.question.' . $question->value,
+        ]);
+
+        $builder->add('privacyText', TextareaType::class, [
+            'label' => 'registration_privacy.settings.text',
+            'help' => 'registration_privacy.settings.text_help',
+            'required' => false,
+            'attr' => ['rows' => 6],
+        ]);
+
+        $builder->add('privacyTick', CheckboxType::class, [
+            'label' => 'registration_privacy.settings.tick',
+            'required' => false,
         ]);
     }
 

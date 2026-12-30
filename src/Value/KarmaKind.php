@@ -15,12 +15,16 @@ enum KarmaKind: string
     case ChangeRequest = 'change_request';
     /** An approved merge request */
     case MergeRequest = 'merge_request';
+    /** The first suggestion of a box with several puzzles, or the first approved change of one the player did not suggest themselves */
+    case BoxSuggestion = 'box_suggestion';
     /** A moderator's decision on a change request, a merge request or a new puzzle */
     case Decision = 'decision';
     /** A moderator's direct edit of a puzzle */
     case DirectEdit = 'direct_edit';
     /** A moderator's decision in the time verification queue */
     case TimeDecision = 'time_decision';
+    /** A moderator's answer about a box with several puzzles: confirmed, edited, split, separate boxes, a suggested change declined */
+    case BoxDecision = 'box_decision';
     /** Not counted: a puzzle the player added that turned out to be a copy of one added earlier */
     case DuplicatePuzzle = 'duplicate_puzzle';
 
@@ -33,8 +37,8 @@ enum KarmaKind: string
     {
         return match ($this) {
             self::PuzzleAdded => KarmaGroup::Puzzles,
-            self::ChangeRequest, self::MergeRequest => KarmaGroup::Fixes,
-            self::Decision, self::DirectEdit, self::TimeDecision => KarmaGroup::Moderation,
+            self::ChangeRequest, self::MergeRequest, self::BoxSuggestion => KarmaGroup::Fixes,
+            self::Decision, self::DirectEdit, self::TimeDecision, self::BoxDecision => KarmaGroup::Moderation,
             self::DuplicatePuzzle => null,
         };
     }

@@ -28,6 +28,8 @@ switch management off or wipe the settings.
 | `registration_timezone` | the zone the window was typed in - typed like a round's start (`RoundTimezone::toInstant()`, a time skipped or repeated by daylight saving is refused), pre-selected from the event's rounds, else its/its series' country; the page shows the window again as typed, the event page with `zoned_datetime()`. Unset (made managed some other way): the event's, else its series' country zone - the card, the export and `Competition::registrationZone()` read it alike |
 | `entry_fee_text` | free text, public, ≤ 255 |
 | `payment_instructions` | free text, ≤ 2000, shown only to registered players and in their e-mail |
+| `registration_privacy_text`, `registration_privacy_tick` | the organiser's own words about the data or a link to them (≤ 5000), and whether people tick that they have read them ("Who gets my data?" below) |
+| `registration_phone_question` | `off` (default) / `optional` / `required`: whether a registration asks for a phone number ("Phone number" below) |
 
 The page says before saving: how many people already said "I'm going" (they hold a spot when management goes on), and
 how many are on the waitlist (they become going when it goes off - see below). The external `registrationLink` is
@@ -300,12 +302,14 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   only round there is comes ticked. The bar at the bottom says what the button will do ("1 place · 2 waitlists", "You give up:
   Evening 2") and holds the question about a paid round (`release_paid`); when registration closes stands above, at the entry fee. Under
   360px its button goes below the words, over the whole width. The form sends `rounds[]` (ticked) and `had[]` (what
-  the page showed as theirs); the difference is the add and the give-back list. What is said of a round ("You have a spot",
+  the page showed as theirs); the difference is the add and the give-back list. Once registered, the bar
+  says "Not saved yet:" before that, and leaving after a changed tick asks "Leave without saving?" (`_leave_question.html.twig`);
+  ticks set by an e-mail's link are no change. What is said of a round ("You have a spot",
   "Waitlist #2", "Full - waitlist") and "3 ticked" are the site's labels (`_label.html.twig`). Under the bar while it sticks
   the page's colour covers the gap to the edge (`.rr-bar-ground`, right before every `.rr-bar`). The message afterwards says where they stand
   ("Saved. You have a spot in 3 rounds and wait for 2."). Works without JavaScript (every month open to a click, no places).
 - **The event's card**: "24 rounds to choose from" + "Choose your rounds"; once registered, "Your rounds" with each state,
-  "To pay: …" above the payment instructions, past rounds folded into "5 earlier rounds", "Change rounds". Somebody without a
+  "To pay: …" above the payment instructions, past rounds folded into "5 earlier rounds", "Add or change rounds" ("Change rounds" while there is none to add: `RoundChoice::canAdd()`). Somebody without a
   round (registered before the switch) reads "You are in no round yet. Choose the ones you want to play."
 - **`registrations_by_round`** (organiser, linked from the settings, the sheet's Tools and Participants): places taken, paid and
   waiting per round; one round = its waitlist in order with "Give a spot" (asks first when the round is full, when the event is
@@ -316,15 +320,15 @@ could end one asks through it; the card's "Cancel registration" says that it is 
 - **Participants sheet**: each person's `registration.rounds`; the round select has "Waiting for …"; with a round selected the
   registration column, its filters, its summary ("Opening night: 4 / 4 spots · 3 waiting · 2 paid") and its actions are of that
   round, and a person's number in its queue stands in the round's own cell. Without one only "Mark paid" for all rounds and "Take
-  back "paid"" of all of them are offered; the person's editor says how many payments no round uses and takes back only those.
+  back "paid"" of all of them are offered, and the menu and the question before several people say that it counts for every round; the person's editor says how many payments no round uses and takes back only those.
 - Which rounds somebody asked for is never public: the public lists show the entries only, and a wait is not an entry.
 
 ## Without an account: "Allow registration without an account"
 
 Switch `competition.registration_without_account`, **off by default**, only while registration is managed and the event has a
 date (`Competition::takesGuestRegistrations()`: the addresses are deleted by the event's last day; the settings page says so). Off = no
-statement, page or e-mail differs from before. A guest gives a **name and an e-mail** (country optional); nothing else is
-asked or kept (no IP address either).
+statement, page or e-mail differs from before. A guest gives a **name and an e-mail** (country optional) and, where the organiser
+asks for it, a tick ("Who gets my data?" below); nothing else is asked or kept (no IP address either).
 
 ### The way in
 
@@ -333,9 +337,9 @@ asked or kept (no IP address either).
    says: the place counts only once the link in the e-mail is confirmed, the link lasts 24 hours, the name is on the event's
    list of participants, the e-mail is seen by the organisers only. Everything to correct (name, e-mail, rounds, division) is
    said **at once** (`GuestRegistrationChecks::mistakes()`), before the bot check is used up: a summary on top that takes the
-   focus, with a link to each field. The fields are the site's (`templates/form/`), as is the end of the form without rounds. Where people choose rounds, the bar of "Change rounds" stands under them: what is asked for
+   focus, with a link to each field. The fields are the site's (`templates/form/`), as is the end of the form without rounds. Where people choose rounds, the bar of "Your rounds" stands under them: what is asked for
    and "Send me the link", in sight along the whole list, never over the name and the address. The bot check, "You are not
-   registered yet…" and the privacy line stay above it; a button asleep for four seconds gets a link to the check.
+   registered yet…" and "Who gets my data?" stay above it; a button asleep for four seconds gets a link to the check.
 2. `RequestGuestRegistration` writes a `guest_registration` row - **outside `competition_participant`**, so an unconfirmed
    stranger is in no list, no count and no waitlist - and mails the link. The answer is always the same page: "Check your
    e-mail". It **survives a reload** (a phone loads the tab again after the visit to the mail app): `GuestRegistrationMemo` keeps
@@ -384,7 +388,13 @@ to `guest_registration.email`** - what the organiser types in the sheet never re
 - The form answers the same for a new, a waiting and a registered address, with one e-mail each time - and without one the same
   again: over the limits below, or after a complaint. A refusal there would tell that somebody asked for the address before. The same address **and
   name** registered at this event already gets "You are registered already" with their own link instead of a second row; another
-  name on the same address is another person of the family.
+  name on the same address is another person of the family. Rounds they ticked that are not theirs yet are named in that e-mail as not added, and its button opens the
+  registration with "Add or change rounds" open and those rounds ticked (`?ticked=<id>.<id>#change-rounds`). **Nothing is added
+  before they press Save there**: whoever knows the name and the address can cause such a mail, never a change. A round that is
+  not on offer any more, theirs already, or asked for after the registration closed is not ticked; a registration the organiser
+  manages or an account took over gets the plain mail. The division is asked on that page again. The bar there says "Not saved yet:"
+  before what the button will do (`round_registration.page.not_saved`), so ticks that came with the link are not taken for a registration.
+- The form says to everybody, whatever the address has: "Registered here before? Add or change rounds by the button in our e-mail…".
 - "Send it again" on "Check your e-mail" says the same whether a mail went or not ("If another e-mail can go to this address today…").
 - The e-mail before the confirmation never repeats the typed name (a stranger's address must not become a way to deliver
   somebody's text): only the event, the rounds, and "if this was not you, ignore it - we delete it within a day".
@@ -454,6 +464,137 @@ the event's addresses go, so the link can say what happened. They may register a
 organiser's record with what was paid, as with a player (participants sheet, D10) - restoring it is theirs. The hourly clean-up deletes only requests nobody confirmed: they have no
 participant, so no place, payment, wait or result can be among them. Account deletion deletes the guest registrations of the account's rows.
 
+## "Who gets my data?" (decision `regpv` a, 2026-12-29)
+
+A fold above the button (`templates/_registration_privacy.html.twig`): what the organisers get, what everybody can see, what
+MySpeedPuzzling keeps and for how long, whom to write to - and the organiser's own text at its end.
+
+- **Without an account** it stands in the form of every event, online ones too. **With an account** (the join page, the first
+  choice of rounds) only where the organiser has a text of their own; otherwise these pages are as they were.
+- What everybody sees is said as the event's public pages show names: in full, shortened after the event or always shortened
+  (`participant-names-privacy.md`; `registration_privacy.who.everybody…`).
+- The organiser's text is plain text. Every http(s) address in it is a link in a new tab (`chat_links(new_tab: true)`: nobody loses what
+  they typed), a text that is nothing but an address is shown without its scheme (`RegistrationQuestions::privacyUrl()`). It also stands in the e-mail that says somebody is registered or waits, never in the one
+  that asks to confirm the address.
+- **The tick is off by default** and counts only with a text (`asksForPrivacyTick()`; the settings refuse one without). Right under it stands
+  the way to the text: the address when there is exactly one in it (`only_link`), else a jump that opens the fold. It is asked at a **new** registration only, on the pages and in the handlers
+  (`RegistrationAnswersMissing`): never of whoever is registered already, whom the organiser adds, who picks a name from the
+  list, comes by the online join link or checks in at the venue. A request sent before the organiser switched it on can still be confirmed.
+- Kept is only **when** they ticked it (`competition_participant.privacy_ticked_at`, before the confirmation
+  `guest_registration.privacy_ticked_at`), not which version of the text. It goes with the registration
+  (`GuestRegistrationAddress::forget()`), when the account is disconnected and with the account's deletion.
+- Our sentences say what the site does and promise nothing legal. All of them are texts (`registration_privacy.*`), so they change without a
+  migration. They must stay true: another period or another reader of the data changes them and section 21 of the privacy policy.
+- A copied event keeps the text and the tick; the copy page asks to read the text again. The event wizard does not ask
+  (`ChangeCompetitionRegistrationSettings::$questions` null = left as it is).
+- Nothing typed into the registration forms goes to Sentry (`RegistrationSentryScrubber`, `GenericObjectSerializer`).
+
+## Phone number (decision `regph` a, 2026-12-29)
+
+The organiser chooses in the settings ("What you ask for"): "Do not ask" (every event, old or new, starts so), "may be left empty" or "has to
+be filled in". `RegistrationPhoneQuestion`, `Competition::$registrationPhoneQuestion`.
+
+- **Asked** at a new registration only, like the tick: on the form without an account, on the join page and at the first choice of rounds
+  (`_registration_phone.html.twig`), on the page and in the handlers. **An event without a date does not ask** (`asksForPhone()`): there would be no day
+  to count the deleting from; the settings say so.
+- **Kept as written** (`RegistrationPhone`): people write numbers in many ways and organisers only call them. Refused is only what cannot be one:
+  letters, fewer than 6 or more than 18 digits, over 32 characters. The sheet's script reads it the same way (`cleanPhone()`, `looksLikePhone()`).
+- **Who sees it:** the person, on their own page, and the event's organisers in the participants sheet and its export. Nobody else: no public page,
+  API, e-mail, log or error report. `RegistrationPhoneCoverageTest` lists every file that reads it with its reason.
+- **Changed by the person:** without an account by their link (with the name and country), with one under "Your rounds", in a form of its own
+  (`ChangeRegistrationPhone`). Left as the page showed it, an organiser's correction stays. Switched off later, a number that is there can still be
+  removed. An account at an event **without** rounds has no page for it: the fold tells them to write to the organisers (docs/TODO.md).
+- **The sheet** has the column "Phone" and the field in the person's panel only while the event asks or somebody has a number; the state of every other
+  event has no `phone` key at all, and its version is what it was. The receipts of the sheet's changes (90 days) say that a number changed, never the number
+  (`SheetChange::forReceipt()`). The export has the column `phone` last, under the same condition; the import reads nothing from it.
+- **Deleted** with the registration (cancelled, disconnected), with the account, and by `erase-participant-emails` 60 days after the event, whoever gave
+  or typed it. The event lost its date: 12 months after the person registered, or 60 days after its last round if that is later.
+- Somebody who picks their name from the organiser's list after registering takes the number (and the moment of the tick) along
+  (`CompetitionParticipant::takeRegistrationAnswersOf()`); an approval in the sheet does the same for the number.
+
+## Own questions
+
+An organiser adds questions of their own to the registration: a T-shirt size, a pair's or team's name, who comes along. **Built so far:
+the tables, the rules, the messages, the pages of the people who register, and the organisers' sheet with its export. No organiser can add a question yet, so no event asks
+anything** (docs/TODO.md "Own questions in the registration").
+
+- **Kinds** (`RegistrationQuestionKind`): short text, long text, number, one of a list, several of a list, yes or no, people (names, up to
+  the number the organiser says) and "Pair or team" (name of the pair or team and / or the names of the others). A preset (`RegistrationQuestionPreset`,
+  the shirt size) brings its words in every language; the organiser's own words win.
+- **Limits** are constants of `RegistrationQuestion`, all checked on the server, also against a request no form of ours sends: 10 questions
+  asked, 30 kept with those put aside, 2 to 20 options (60 kept), 10 people, the lengths. Option ids are made on the server; an unknown one that
+  is sent becomes a new option (organiser) or is refused (person).
+- **"Pair or team" never has to be answered**: whoever still looks for a partner could not register. It belongs to exactly one round, of pairs or
+  teams: whoever plays in two has two partners to name, and a question has one answer. A round made a solo one since asks nobody. Naming somebody registers nobody.
+- **Whom it asks:** everybody, or the people of chosen rounds (`only_chosen_rounds`, a flag: with its last round deleted or moved to another event
+  a question asks nobody, never everybody). Where people do not choose rounds everybody meets such a question and nobody has to answer it.
+- **When:** at a new registration; with a round added later only what comes with that round, never what is
+  answered already. Picking one's name from the organiser's list asks nothing; registering on one's own instead of that name is a new
+  registration and asks everything. **An event without a
+  date asks nothing**, as with the phone: there would be no day to count the deleting from.
+- **"No answer" is no row** in `competition_registration_answer`, so an optional answer can be taken back. "No" and "0" are answers.
+- **"I don't know yet"** is offered below a question that has to be answered, unless the organiser needs it at once (`may_stay_open`): people register
+  before they have a partner or know their time. It is a row without any content, so three states stay apart: no row = not answered, a row without
+  content = not known yet, content = answered. For the person it stays open (counted on the card, first on their page), a new round does not ask it
+  again. What was written wins over the tick; the script lets only one of the two stand (`registration_question_controller.js`).
+- **Changed by the person** (`ChangeRegistrationAnswers`) to the end of `registration_answers_until`, at the latest until the event begins. Only
+  what they changed on their page is written: an organiser's correction stays. A question that has to be answered since they registered
+  locks nobody out. An answer about a round given up later stays on the row until the registration ends.
+- **The organiser changes a question:** a renamed option keeps its id, so the answers follow; one left out is put aside when somebody chose it, else
+  gone. A question is put aside (not asked, answers stay) before it can be deleted (answers go too). The kind never changes.
+- **Without an account** the answers wait in `guest_registration.own_answers`. The confirmation refuses nothing, whatever the organiser
+  changed meanwhile: answers to what is gone are dropped.
+- **Who sees them:** the person and the event's organisers. `RegistrationAnswersCoverageTest` lists every file that touches one with its reason;
+  Sentry gets none (`GenericObjectSerializer`).
+- **Deleted** with the registration (cancelled, disconnected), with the account (also the account's name where others picked it; a typed name stays), and
+  by `erase-participant-emails` 60 days after the event, or by the phone's rule at an event that lost its date.
+- **Along with the person:** picking their name from the organiser's list, or an approval in the sheet, moves the answers to the row that stays; what is
+  answered there wins.
+- **A copy of the event** takes the questions that are asked, their offered options and rounds along, and no answer.
+- **The forms:** "Questions from the organisers" is one card (`_registration_questions.html.twig`, a field = `_registration_question.html.twig`,
+  its model `RegistrationQuestionForm`) in all four ways to register: with an account, at the choice of rounds, without an account, and with a
+  round added later, also by the personal link. Below the rounds a question comes and goes with its round (`round_choice_controller.js`);
+  without JavaScript all of them are there and each says its rounds. The page and the handler ask by the same rule (`RegistrationQuestion::isAsked()`,
+  `GetRegistrationQuestionsTest`).
+- **A refused form keeps every answer** and says everything at once, each mistake with its question's name. A form sent after the session
+  ended and "keep me signed in" brought the person back answers 422 with all of it: one more tap sends it. Somebody signed out for good lands on the
+  sign-in page and what they typed is gone: it is not kept in the session, because the names of others may be in it.
+- **Marks that are all off send nothing**, so every field sends `own[<question>][asked]`: a missing one was not asked, an empty one is taken back.
+- **"Your registration"** (`my_registration`, `/en/my-registration/<event>`, `MyRegistrationController`): the page of somebody registered with their account
+  at an event that manages registration: their spot, wait or rounds with the payment (the same parts as the registration card), the way to change the rounds, their
+  answers, until when these can be changed and whom to write to (`OrganisersContactUrl`: the organisation's page, also of the series, else the event's or the series' own address, else the event's page here). Always there, also after the
+  last day. Without an account the personal link is that page, the answers a fold on it that stands open while something is not answered. The registration card, "Your events" and the e-mails lead
+  there (`RegistrationPageIsLinked`; an online event without questions of its own stays as before until the end of February 2027). Until the event begins it offers what the
+  card offers (`_registration_actions.html.twig`: the rounds, the name, cancelling), where people choose their rounds as long as one is ahead, and says until when
+  (`RegistrationChangeWindow`); afterwards it is there to read, in the past ("You had a spot"). A
+  round that began is closed and what is closed says so. Cancelling then gives back only what is ahead (`RoundRegistrations::keepWhatBegan()`, on the server for every way
+  to cancel): the round that began and the registration stay. It
+  names the pair or team they are in (`GetPersonsTeams`: the event's public names; one's own pair or team is whole, also with somebody they blocked). Never cached.
+  Typed answers are never lost without a word: leaving asks "Leave without saving?", and on the personal link, where every part has a Save of its own,
+  saving one part asks before it loses what is typed in another (`docs/design-system/windows.md` "Leaving with something not saved").
+- **The answers on it:** what is still open first, then what they answered. The page sends along what it showed (`had_own`), and only what differs is
+  written. A question still open holds nothing back. After the last day the same as plain lines, always what is kept; nothing once they are deleted. The card
+  counts what is open while it can be answered.
+- **The participants sheet** (`RegistrationAnswersForOrganisers`, `registration_answers.js`) has a read-only column per question on the People tab, those
+  put aside switched off at first; a select that filters by "Answered", "Not known yet" and "Not answered yet" with counts, together with every
+  other filter; and all of a person's answers in their panel. On a phone the cards say the answer the list is filtered by. A question that is not about
+  somebody (none of its rounds) leaves the cell empty and counts them nowhere, as on their own page; nobody is waited for once the answers are deleted.
+  Names of others are text: whose account they belong to is not in the page's data. **An event without questions has the state, the version and the
+  export it always had** (`RegistrationAnswersForOrganisersTest`).
+- **The export** has a column `question: <the question>` for each, after all others, as text. `(not known yet)`, `(not answered yet)`, and an empty cell where
+  it was not asked. The import knows the columns by the word before the colon and reads nothing from them.
+- **The e-mails** of a registration hold a link to that page, also after the last day, never an answer.
+- **"Who gets my data?"** lists the questions, also with an account.
+- `competition.registration_has_own_questions` is true while the event has any question, put aside or not: without it registering and leaving
+  run no statement for them (tested).
+
+| Table | Holds |
+| --- | --- |
+| `competition_registration_question` | the question; its options as JSON (id, label, aside) |
+| `competition_registration_question_round` | the rounds it is about |
+| `competition_registration_answer` | one person's answer: text, option ids; one row per question and person |
+| `competition_registration_named_puzzler` | somebody named in an answer: the name, and the account when picked from one |
+
 ## Import / export
 
 The export of a **managed** event appends `registration_status`, `paid_at`, `checked_in_at` (event's zone) after
@@ -497,7 +638,9 @@ that language (an edition's own page). Main's conventions (`email_document`, pre
 `X-Transport: transactional`). Everything the organiser typed is escaped (`competitionName|e` before the translation's
 markup, fee and instructions autoescaped / `nl2br`), payment instructions are labelled as the organiser's with the
 "does not process payments" line. Where people choose rounds one e-mail lists all rounds of a submission with their state
-(`competition_registration_rounds*.html.twig`), and one is sent per place given or payment marked. Texts: `competition_registration.*` in `emails.*.yml`.
+(`competition_registration_rounds*.html.twig`), and one is sent per place given or payment marked. A round added to a
+registration is said as an addition ("Your other rounds did not change"), never as everything they have
+(`RoundChoicePlan::$keepsOthers`). Texts: `competition_registration.*` in `emails.*.yml`.
 
 ## Edge cases
 

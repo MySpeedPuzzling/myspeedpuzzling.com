@@ -1,8 +1,8 @@
 {#
     "Stage and spectators" on the event's Online timing page (docs/features/online-competitions/venue-parts.md §3 "As
-    built: A0"): the way to the Stage, then the event's three switches - each row turns one on or off
-    (OnlineStageSettingsController, 303 back here); the Broadcast row, while on, also opens the director page (§3 "As
-    built: B"). Variables: competition_id, switches (StageSwitches), csrf.
+    built: A0"): the way to the Stage, when the lounge opens (_lounge_opens_row), then the event's three switches - each
+    row turns one on or off (OnlineStageSettingsController, 303 back here); the Broadcast row, while on, also opens the
+    director page (§3 "As built: B"). Variables: competition_id, switches (StageSwitches), lounge_opens (LoungeOpens), csrf.
 #}
 {% set key = 'online_stage.settings.' %}
 {% set action = path('online_stage_settings', {competitionId: competition_id}) %}
@@ -17,6 +17,7 @@
                 </div>
                 <a href="{{ path('online_stage', {competitionId: competition_id}) }}" class="btn btn-outline-secondary" data-online-stage-open>{{ (key ~ 'open')|trans }}</a>
             </li>
+            {{ include('online_rounds/_lounge_opens_row.html.twig', {competition_id: competition_id, opens: lounge_opens, csrf: csrf}, with_context: false) }}
             {% for name, on in {spectators: switches.spectatorsAllowed, broadcast: switches.broadcastEnabled, screen_share: switches.stageScreenShare} %}
                 <li class="mng-row" data-online-stage-switch="{{ name }}" data-on="{{ on ? 'true' : 'false' }}">
                     <div class="mng-row-main mng-setting">

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use SpeedPuzzling\Web\Entity\Puzzle;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
@@ -38,6 +39,80 @@ readonly final class PuzzleRecordValues
         // of a request proposing no artists, a restored picture, any form without the artists field); an empty list
         // removes every artist
         public null|ArtistChoices $artists = null,
+        // Another box picture or none any more (docs/features/puzzle-pictures.md) - null keeps it as it is
+        public null|BoxPictureChange $boxPicture = null,
     ) {
+    }
+
+    /**
+     * The puzzle as it is now, for a change of its pictures only.
+     */
+    public static function ofPuzzle(
+        Puzzle $puzzle,
+        PuzzleImageChoice $image = PuzzleImageChoice::Keep,
+        null|StoredPicture $restored = null,
+        null|BoxPictureChange $boxPicture = null,
+    ): self {
+        return new self(
+            name: $puzzle->name,
+            nameLanguage: $puzzle->nameLanguage,
+            alternativeNames: $puzzle->alternativeNames(),
+            manufacturerId: $puzzle->manufacturer?->id->toString(),
+            piecesCount: $puzzle->piecesCount,
+            eans: $puzzle->eans(),
+            brandCodes: $puzzle->brandCodes(),
+            image: $image,
+            restoredImage: $restored?->path,
+            restoredImageRatio: $restored?->ratio,
+            boxPicture: $boxPicture,
+        );
+    }
+
+    public function withBoxPicture(BoxPictureChange $change): self
+    {
+        return clone($this, ['boxPicture' => $change]);
+    }
+
+    /**
+     * The same values for this puzzle: on one without any picture a photo of its box is its main picture - "Box" never
+     * stands on a page alone.
+     */
+    public function withBoxPhotoAsOnlyPicture(Puzzle $puzzle): self
+    {
+        if ($puzzle->image !== null || $this->boxPicture === null) {
+            return $this;
+        }
+
+        // The puzzle had no main picture that could become the box picture
+        if ($this->boxPicture->choice === BoxPictureChoice::FromMain) {
+            return clone($this, ['boxPicture' => null]);
+        }
+
+        if ($this->image !== PuzzleImageChoice::Keep) {
+            return $this;
+        }
+
+        if ($this->boxPicture->choice === BoxPictureChoice::FromProposal) {
+            return clone($this, ['image' => PuzzleImageChoice::Proposed, 'boxPicture' => null]);
+        }
+
+        if ($this->boxPicture->photo !== null) {
+            return clone($this, [
+                'image' => PuzzleImageChoice::Upload,
+                'uploadedImage' => $this->boxPicture->photo,
+                'boxPicture' => null,
+            ]);
+        }
+
+        if ($this->boxPicture->copyOf !== null) {
+            return clone($this, [
+                'image' => PuzzleImageChoice::Restored,
+                'restoredImage' => $this->boxPicture->copyOf->path,
+                'restoredImageRatio' => $this->boxPicture->copyOf->ratio,
+                'boxPicture' => null,
+            ]);
+        }
+
+        return $this;
     }
 }

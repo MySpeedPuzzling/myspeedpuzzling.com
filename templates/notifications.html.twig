@@ -19,21 +19,18 @@
         {{ include('push/_card.html.twig') }}
     {% endif %}
 
-    {% if sections is not empty or only_about_you %}
-        {{ include('notifications/_filter.html.twig') }}
-    {% endif %}
-
-    {% if sections is empty and only_about_you %}
-        {{ include('_status_line.html.twig', {icon: 'bell', text: 'notifications.filter.nothing_about_you'|trans, testid: 'notifications-empty-filter', class: 'mt-3'}, with_context = false) }}
-    {% elseif sections is empty %}
+    {% if sections is empty and times is null %}
         {{ include('_nothing_here.html.twig', {
-            rows: 'people',
+            icon: 'bell',
             title: 'nothing_here.notifications.title'|trans,
             text: 'nothing_here.notifications.text'|trans,
             button: {url: path('players'), label: 'favorite_puzzlers.favorites.find_puzzlers'|trans, icon: 'search'},
             test_id: 'notifications-empty',
         }, with_context = false) }}
+    {% elseif sections is empty %}
+        {{ include('_status_line.html.twig', {icon: 'bell', text: 'notifications.nothing_about_you'|trans, testid: 'notifications-nothing-about-you', class: 'mt-3'}, with_context = false) }}
+        <div class="ntf-page">{{ include('notifications/_times_line.html.twig', {times: times, url: path('notifications_followed_times')}, with_context = false) }}</div>
     {% else %}
-        {{ include('notifications/_page.html.twig') }}
+        {{ include('notifications/_kept_page.html.twig') }}
     {% endif %}
 {% endblock %}

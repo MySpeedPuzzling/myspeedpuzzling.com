@@ -3,12 +3,12 @@
 // A coral, B indigo, everyone else gray; every text in ink, never in a series colour. Readable from 320 px, never
 // scrolls sideways (the head-to-head grid scrolls inside its own box).
 
-$cmp-a: $primary;
+$cmp-a: $chart-you;
 $cmp-b: $accent;
-$cmp-ink: $gray-900;
-$cmp-ink-body: $gray-700;
+$cmp-ink: $ink;
+$cmp-ink-body: $text;
 $cmp-ink-muted: $text-soft;
-$cmp-divider: $gray-300;
+$cmp-divider: $line;
 
 // Charts
 
@@ -52,11 +52,17 @@ $cmp-divider: $gray-300;
 
 .cmp-chart-axis {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: .5rem;
+    gap: 0 .5rem;
     margin-top: .125rem;
     font-size: .75rem;
     color: $cmp-ink-muted;
+
+    // Too long for one line (the form chart on a phone): each part stays whole, the right one still ends on the right
+    > :last-child {
+        margin-left: auto;
+    }
 }
 
 .cmp-chart-legend {
@@ -84,8 +90,13 @@ $cmp-divider: $gray-300;
 .cmp-swatch {
     display: inline-block;
     flex-shrink: 0;
-    background: var(--swatch);
+    background: currentColor;
 }
+
+.cmp-swatch-a { color: $cmp-a; }
+.cmp-swatch-b { color: $cmp-b; }
+.cmp-swatch-other { color: $chart-rest; }
+.cmp-swatch-tie { color: $chart-tie; }
 
 .cmp-swatch-bar {
     width: 10px;
@@ -108,7 +119,7 @@ $cmp-divider: $gray-300;
 .cmp-swatch-dash {
     width: 16px;
     height: 0;
-    border-top: 2px dashed var(--swatch);
+    border-top: 2px dashed currentColor;
     background: none;
 }
 
@@ -254,20 +265,21 @@ $cmp-divider: $gray-300;
 }
 
 .cmp-matrix-self {
-    background: $gray-200;
+    background: $fill;
 }
 
 .cmp-matrix-none {
-    background: $gray-100;
+    background: $fill-old;
 }
 
-// ComparisonChartsFactory::RAMP; white text only on the two darkest steps
-.cmp-matrix td {
-    &.cmp-matrix-r1 { background: #e9eafb; }
-    &.cmp-matrix-r2 { background: #c9ccf3; }
-    &.cmp-matrix-r3 { background: #a4a8ea; }
-    &.cmp-matrix-r4 { background: #7c81dc; color: $white; }
-    &.cmp-matrix-r5 { background: $accent; color: $white; }
+// Five steps, the more wins the stronger; in the light white words only on the last two
+.cmp-matrix td,
+.cmp-matrix-ramp i {
+    &.cmp-matrix-r1 { background: $chart-share-1; }
+    &.cmp-matrix-r2 { background: $chart-share-2; }
+    &.cmp-matrix-r3 { background: $chart-share-3; }
+    &.cmp-matrix-r4 { background: $chart-share-4; color: $white; }
+    &.cmp-matrix-r5 { background: $chart-share-5; color: $white; }
 }
 
 .cmp-matrix-ramp {
@@ -421,7 +433,7 @@ $cmp-divider: $gray-300;
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: $gray-200;
+    background: $fill;
     color: $cmp-ink-body;
 }
 

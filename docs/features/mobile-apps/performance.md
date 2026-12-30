@@ -58,7 +58,8 @@ Retainers found with heap snapshots (shortest paths from the GC roots to old `<b
    out a running transition - a disposed instance's transition callback throws).
 2. **Bootstrap instances made by its data API** (a dropdown or collapse opened by a tap, `new Tab()`): swept from the old
    `<body>` 600 ms after every Turbo render that replaced it (`assets/left_page_release.js`, Dropdown, Collapse, Tab,
-   Toast; a morph keeps the body and is left alone). Modals at `turbo:before-render` instead: `Modal.dispose()` takes
+   Toast; a morph keeps the body and is left alone). Modals right before the page is replaced instead (`assets/page_replaced.js`;
+   not at `turbo:before-render` itself, which Turbo also fires after a redirect, when the page stays): `Modal.dispose()` takes
    every Modal `resize` handler off `window` (`EventHandler.off(window, '.bs.modal')`), the live page's too - disposed
    before the next page's controllers make theirs, the live one keeps it (harness: `liveModalKeepsItsResize`).
 3. **Chromium's hold on responsive pictures**: an `<img>` whose `srcset`/`sizes` (or `<picture>` source) depends on the

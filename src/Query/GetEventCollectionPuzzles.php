@@ -14,6 +14,8 @@ use SpeedPuzzling\Web\Results\EventCollection\EventCollectionPuzzles;
 use SpeedPuzzling\Web\Results\EventCollection\EventCollectionView;
 use SpeedPuzzling\Web\Results\EventCollection\OwnEventPuzzle;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
+use SpeedPuzzling\Web\Value\OfferedPuzzle;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
 /**
@@ -37,6 +39,7 @@ readonly final class GetEventCollectionPuzzles
         private Connection $database,
         private ClockInterface $clock,
         private PrivateProfileAccess $privateProfileAccess,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
@@ -85,6 +88,8 @@ readonly final class GetEventCollectionPuzzles
         $qualifies = GetMarketplaceEvents::SQL_QUALIFIES;
         $isDate = EventCollectionSql::isDateOf('ec', 'c');
         $sellerGoing = GetMarketplaceEvents::sqlPlayerGoing('c.id', 'offer.player_id');
+        $offeredPuzzles = OfferedPuzzle::pairs();
+        $offerShown = $this->secretPuzzlesOnLists->sqlOffer('offer') . $this->secretPuzzlesOnLists->sqlFoundBy('offered');
         $competitionId = $competitionId !== null && Uuid::isValid($competitionId) ? $competitionId : null;
 
         $query = <<<SQL
@@ -100,19 +105,20 @@ step AS (
 ),
 -- What is offered on its dates, read from the dates to the offers once - not asked for every person and puzzle
 listing AS MATERIALIZED (
-    SELECT DISTINCT ON (offer.player_id, offer.puzzle_id) offer.player_id, offer.puzzle_id, offer.listing_type, c.id AS event_id
+    SELECT DISTINCT ON (offer.player_id, offered.puzzle_id) offer.player_id, offered.puzzle_id, offer.listing_type, c.id AS event_id
     FROM event_collection ec
     JOIN competition c ON {$isDate}
     LEFT JOIN competition_series cs ON cs.id = c.series_id
     JOIN sell_swap_list_item_event offer_event ON offer_event.competition_id = c.id
     JOIN sell_swap_list_item offer ON offer.id = offer_event.sell_swap_list_item_id
+    JOIN {$offeredPuzzles} offered ON offered.listing_id = offer.id
     WHERE ec.id = :collectionId
-        AND offer.published_on_marketplace = true
-        AND offer.puzzle_id IN (SELECT step.puzzle_id FROM step)
+        AND offer.published_on_marketplace = true{$offerShown}
+        AND offered.puzzle_id IN (SELECT step.puzzle_id FROM step)
         AND (CAST(:competitionId AS UUID) IS NULL OR c.id = CAST(:competitionId AS UUID))
         AND {$qualifies}
         AND {$sellerGoing}
-    ORDER BY offer.player_id, offer.puzzle_id, c.date_from, c.id
+    ORDER BY offer.player_id, offered.puzzle_id, c.date_from, c.id, offered.of_box
 ),
 brought AS (
     SELECT shown.puzzle_id, json_agg(json_build_object(

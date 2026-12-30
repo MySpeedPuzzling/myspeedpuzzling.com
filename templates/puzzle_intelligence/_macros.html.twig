@@ -39,7 +39,7 @@
 {# Skill tier badge with icon and custom color #}
 {% macro skill_badge(tier_name, extra_class) %}
     <span class="badge badge-skill-{{ tier_name }} badge-skill-styled {{ extra_class ?? '' }} d-inline-flex align-items-center gap-1">
-        <svg class="rank-icon" width="24" height="24" style="color: var(--cz-white)">
+        <svg class="rank-icon" width="24" height="24">
             <use href="/rank-icons-sprite.svg#rank-{{ tier_name }}"/>
         </svg>
         {{ ('puzzle_intelligence.skill.tiers.' ~ tier_name)|trans }}
@@ -69,6 +69,12 @@
         class: 'mt-3',
     }, with_context = false) }}
 {% endmacro %}
+
+{# "Top 12.4%" for 87.6: a player's own share, in the same words and digits under the profile's tabs and on Statistics.
+   The very first of thousands is "Top 0.1%", never "Top 0.0%" #}
+{% macro own_share(percentile) -%}
+    {{ 'puzzle_intelligence.skill.percentile_label'|trans({'%percent%': (max(0.1, 100 - percentile) / 100)|format_percent_number({min_fraction_digit: 1, max_fraction_digit: 1})}) }}
+{%- endmacro %}
 
 {# Percentile progress bar with custom skill color #}
 {% macro percentile_bar(percentile, tier_name) %}
@@ -124,7 +130,7 @@
                         <i class="bi bi-arrow-up-circle me-1"></i>
                         {{ 'puzzle_intelligence.skill.next_tier'|trans }}
                         <span class="badge badge-skill-{{ next.name }}">
-                            <svg class="rank-icon" width="14" height="14" style="color: var(--cz-white)"><use href="/rank-icons-sprite.svg#rank-{{ next.name }}"/></svg>
+                            <svg class="rank-icon" width="14" height="14"><use href="/rank-icons-sprite.svg#rank-{{ next.name }}"/></svg>
                             {{ ('puzzle_intelligence.skill.tiers.' ~ next.name)|trans }}
                         </span>
                         <span class="text-muted">({{ 'puzzle_intelligence.skill.next_tier_threshold'|trans({'%threshold%': next.min}) }})</span>

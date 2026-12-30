@@ -29,7 +29,7 @@
             {% if account_has_password %}
                 {{ rows.open(path('change_account_password'), 'edit_profile.change_password'|trans, {help: 'settings.security.password_help'|trans, testid: 'settings-password'}) }}
             {% else %}
-                {# Social-only account (password IS NULL): the change flow demands the current password, so the door here is
+                {# Social-only account (password IS NULL): changing a password demands the current one, so the door here is
                    set-password - it also opens the e-mail + password and reset flows (auth hardening PR 2) #}
                 {{ rows.open(path('account_set_password'), 'edit_profile.social.set_password_button'|trans, {help: 'settings.security.add_password_help'|trans, testid: 'settings-set-password'}) }}
             {% endif %}
@@ -54,7 +54,7 @@
             <div class="ns-group">
                 {% for identity in connected_oauth_identities %}
                     {% set provider = identity.provider.value %}
-                    <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('social_unlink', {provider: provider}) }}">
+                    <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('social_unlink', {provider: provider}) }}" data-turbo-confirm="{{ (is_web() ? 'edit_profile.social.disconnect_question' : 'edit_profile.social.disconnect_question_app')|trans({'%provider%': identity.provider.displayName}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'edit_profile.social.disconnect'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('social_unlink_' ~ provider) }}">
                         <span class="social-identity-badge social-identity-badge-{{ provider }}">
                             {{- include('_social_provider_logo.html.twig', {provider: provider, class: 'social-identity-logo'}) -}}

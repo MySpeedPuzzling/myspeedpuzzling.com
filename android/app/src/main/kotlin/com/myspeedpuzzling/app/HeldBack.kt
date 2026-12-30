@@ -3,7 +3,10 @@ package com.myspeedpuzzling.app
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.OnBackPressedDispatcher
+import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.LifecycleOwner
 import java.util.Collections
@@ -13,6 +16,7 @@ import java.util.WeakHashMap
  * System Back held for one page (OverlayComponent: something is open over it; LeaveGuardComponent: something typed is not
  * saved). Only while [held] and this page is the one in front does the callback exist for the system: Hotwire's own
  * callback and the system's back-to-home stay in charge otherwise, so predictive back (Android 13+) keeps its animations.
+ * A sheet is a window of its own: the system asks its dialog, never the activity below it - so there Back is held there.
  */
 class HeldBack(private val fragment: Fragment, private val onBack: () -> Unit) {
     var held = false
@@ -41,7 +45,7 @@ class HeldBack(private val fragment: Fragment, private val onBack: () -> Unit) {
     /** Back does what it would have done with nothing held */
     fun passOn() {
         hold(false)
-        fragment.activity?.onBackPressedDispatcher?.onBackPressed()
+        dispatcher()?.onBackPressed()
     }
 
     /**
@@ -70,9 +74,13 @@ class HeldBack(private val fragment: Fragment, private val onBack: () -> Unit) {
         if (registeredFor === owner) return
 
         callback.remove()
-        fragment.activity?.onBackPressedDispatcher?.addCallback(owner, callback) ?: return
+        dispatcher()?.addCallback(owner, callback) ?: return
         registeredFor = owner
     }
+
+    private fun dispatcher(): OnBackPressedDispatcher? =
+        ((fragment as? DialogFragment)?.dialog as? ComponentDialog)?.onBackPressedDispatcher
+            ?: fragment.activity?.onBackPressedDispatcher
 
     private fun refresh() {
         callback.isEnabled = handlesBack(held = held, started = started, shown = fragment.view?.let(::visibleInTree) == true)

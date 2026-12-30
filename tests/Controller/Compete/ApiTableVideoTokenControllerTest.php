@@ -44,7 +44,7 @@ final class ApiTableVideoTokenControllerTest extends WebTestCase
         self::turnRoundVideoOn($connection);
         // The round began half an hour ago, its clock not running: the lounge is open; no other round calls the tables back
         $connection->executeStatement(
-            "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id",
             ['id' => self::ROUND],
         );
         $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => self::ROUND]);

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Component;
 use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Component\MultiscanTray;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -267,6 +269,24 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertStringContainsString('data-multiscan-unknown-count="1"', $html);
     }
 
+    public function testAnotherPlayersPickIsOfferedAndSaysSo(): void
+    {
+        $client = self::createClient();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(
+            new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::EAN_UNKNOWN, proposeOnly: true),
+        );
+        $tray = $this->tray($client);
+
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_UNKNOWN]);
+        $offered = $tray->render()->crawler()->filter('[data-testid="multiscan-scan-suggestions"] button');
+        self::assertCount(1, $offered);
+        self::assertSame(PuzzleFixture::PUZZLE_9000, $offered->attr('data-live-puzzle-id-param'));
+        self::assertStringContainsString('Picked by another player', $offered->text());
+
+        $tray->call('link', ['puzzleId' => PuzzleFixture::PUZZLE_9000]);
+        self::assertSame(PuzzleFixture::PUZZLE_9000, self::rows($tray)[0]['puzzleId']);
+    }
+
     public function testCatalogueSearchLinksTheCodeAndResolvesTheRow(): void
     {
         $client = self::createClient();
@@ -386,12 +406,14 @@ final class MultiscanTrayTest extends WebTestCase
 
         $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
         $tray->call('scan', ['ean' => PuzzleFixture::EAN_UNKNOWN]);
+        self::assertStringContainsString('The catalogue does not know this barcode yet', $tray->render()->toString());
         $tray->call('toggleQuickAdd');
         $tray->set('newName', 'Scanned box');
         $tray->set('newPiecesCount', '1000');
         $tray->call('createPuzzle');
         $html = $tray->render()->toString();
 
+        self::assertStringNotContainsString('The catalogue does not know this barcode yet', $html, 'how it goes on is said while searching, the form needs the room');
         self::assertStringContainsString('Take a photo of the box first', $html);
         self::assertSame(PuzzleFixture::EAN_UNKNOWN, self::component($tray)->resolvingEan);
         self::assertTrue(self::component($tray)->quickAddOpen);
@@ -1079,6 +1101,27 @@ final class MultiscanTrayTest extends WebTestCase
         )));
         self::assertCount(2, self::rows($tray), 'rows stay in the pile after an action');
         self::assertStringContainsString('Mark 0', $html, 'nothing left to mark');
+    }
+
+    /**
+     * Neither a time zone nor a country: at the test clock's noon it is already the 15th in the far east
+     */
+    public function testMarkAsSolvedTakesTodayOfAPlayerWhoMayBeFarEast(): void
+    {
+        $client = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET timezone = NULL, country = NULL WHERE id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $tray = $this->tray($client, data: ['presetAction' => 'mark_solved']);
+
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+        $tray->set('solvedYear', '2026');
+        $tray->set('solvedMonth', '10');
+        $tray->set('solvedDay', '16');
+        $tray->call('apply');
+        self::assertSame([], $this->bulkResultsOf(PuzzleFixture::PUZZLE_6000), 'a day that has not begun anywhere');
+
+        $tray->set('solvedDay', '15');
+        $tray->call('apply');
+        self::assertSame([['finished_at' => '2026-10-15 00:00:00', 'finished_at_precision' => null, 'seconds_to_solve' => null]], $this->bulkResultsOf(PuzzleFixture::PUZZLE_6000));
     }
 
     public function testMarkAsSolvedWithoutADateLeavesTheMonthAndDayOut(): void

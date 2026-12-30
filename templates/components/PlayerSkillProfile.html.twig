@@ -1,4 +1,4 @@
-{% from 'puzzle_intelligence/_macros.html.twig' import percentile_bar, skill_badge %}
+{% from 'puzzle_intelligence/_macros.html.twig' import own_share, percentile_bar, skill_badge %}
 
 {% set help = path('methodology', {return: path('player_statistics', {playerId: this.playerId}), return_title: 'menu.statistics'|trans}) ~ '#skill-tier' %}
 <div {{ attributes }}>
@@ -9,10 +9,11 @@
                 {% set next_tier = skill.skillTier.nextTier %}
                 {% set title %}{{ 'puzzle_intelligence.skill.title'|trans }} · {{ 'pieces_count'|trans({'%count%': skill.piecesCount})|raw }}{% endset %}
                 {% set body %}
+                    {# The very first of thousands: "Faster than 99.9%" beside "Top 0.1%" - nobody is faster than all, themselves included #}
                     <div class="standing-tier">
                         {{ include('_numbers.html.twig', {items: [{
-                            label: 'puzzle_intelligence.skill.faster_than_label'|trans({'%percent%': (skill.skillPercentile / 100)|format_percent_number({min_fraction_digit: 1, max_fraction_digit: 1})}),
-                            value: 'puzzle_intelligence.skill.percentile_label'|trans({'%percent%': ((100 - skill.skillPercentile) / 100)|format_percent_number({min_fraction_digit: 1, max_fraction_digit: 1})}),
+                            label: 'puzzle_intelligence.skill.faster_than_label'|trans({'%percent%': (min(99.9, skill.skillPercentile) / 100)|format_percent_number({min_fraction_digit: 1, max_fraction_digit: 1})}),
+                            value: own_share(skill.skillPercentile),
                         }], big: true, bare: true}, with_context = false) }}
                         {{ skill_badge(t_name, 'fs-6') }}
                     </div>

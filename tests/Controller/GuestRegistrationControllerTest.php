@@ -56,11 +56,11 @@ final class GuestRegistrationControllerTest extends WebTestCase
         // Everything to correct at once, each with a link to its field; what was typed stays
         $crawler = $this->send($browser, $crawler, ['name' => 'www.example.com', 'email' => 'robin <b>']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorExists('[data-guest-mistakes="3"][autofocus]');
-        $fields = $crawler->filter('[data-guest-mistakes] a')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
+        self::assertSelectorExists('[data-registration-mistakes="3"][autofocus]');
+        $fields = $crawler->filter('[data-registration-mistakes] a')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
         self::assertSame(['#guest-name', '#guest-email', '#guest-rounds'], $fields);
         // Turbo would load the page anew for a link within it, and what was typed would be gone
-        self::assertCount(3, $crawler->filter('[data-guest-mistakes] a[data-turbo="false"]'));
+        self::assertCount(3, $crawler->filter('[data-registration-mistakes] a[data-turbo="false"]'));
         self::assertCount(0, $crawler->filter('.gr-page a[href^="#"]:not([data-turbo="false"])'));
         self::assertCount(3, $crawler->filter(implode(', ', $fields)));
         self::assertCount(2, $crawler->filter('#guest-name[aria-invalid="true"], #guest-email[aria-invalid="true"]'));
@@ -155,6 +155,57 @@ final class GuestRegistrationControllerTest extends WebTestCase
     }
 
     /**
+     * The button of the e-mail to somebody who registered again for one more round
+     */
+    public function testTheLinkOfTheEmailOpensTheRoundsWithTheNewOneTickedAndOnlySavingAddsIt(): void
+    {
+        $browser = self::createClient();
+        $this->settings(byRound: true);
+        $this->forgetMailsTo('more@example.com');
+        $database = self::getContainer()->get(Connection::class);
+        $second = Uuid::uuid7()->toString();
+        $database->executeStatement("INSERT INTO competition_round (id, competition_id, name, category, starts_at, minutes_limit) SELECT ?, competition_id, 'Second', category, starts_at, minutes_limit FROM competition_round WHERE id = ?", [$second, self::ROUND]);
+
+        $form = $this->form($browser);
+        self::assertSelectorTextContains('[data-guest-been-here]', 'Registered here before?');
+        $this->send($browser, $form, ['name' => 'Robin Reed', 'email' => 'more@example.com', 'rounds' => [self::ROUND]]);
+        $link = '/en/registration/' . $this->token('more@example.com');
+
+        // Not confirmed yet: there is nothing to tick
+        $crawler = $browser->request('GET', $link . '?ticked=' . $second);
+        self::assertResponseIsSuccessful();
+        $browser->submit($crawler->filter('[data-guest-confirm]')->form());
+
+        $browser->request('GET', $link);
+        self::assertSelectorTextContains('#change-rounds:not([open]) summary', 'Add or change rounds');
+
+        $crawler = $browser->request('GET', $link . '?ticked=' . $second . '.' . Uuid::uuid7()->toString());
+        self::assertSelectorExists('#change-rounds[open]');
+        $rounds = $crawler->filter('#change-rounds form');
+        self::assertEqualsCanonicalizing([self::ROUND, $second], $rounds->filter('.rr-tick[checked]')->extract(['value']));
+        self::assertSame([self::ROUND], $rounds->filter('[name="had[]"]')->extract(['value']));
+        self::assertStringContainsString('"adds":"Not saved yet: %rounds%"', (string) $rounds->filter('form')->attr('data-round-choice-texts-value'), 'The bar says that the tick is not enough');
+        self::assertCount(1, $crawler->filter('[data-controller="leave-question"]:not([data-leave-question-refused-value]) form [name="rounds[]"][value="' . $second . '"]'), 'Leaving asks only about a tick of their own');
+        $roundsOfThem = static fn (): array => $database->fetchFirstColumn('SELECT r.round_id FROM competition_participant_round r JOIN guest_registration g ON g.participant_id = r.participant_id WHERE g.email = ?', ['more@example.com']);
+        self::assertSame([self::ROUND], $roundsOfThem(), 'Opening it adds nothing');
+
+        $browser->submit($rounds->form());
+        self::assertResponseRedirects($link, 303);
+        self::assertEqualsCanonicalizing([self::ROUND, $second], $roundsOfThem());
+
+        // Theirs now, and there is no other one: nothing to open, nothing to add
+        $browser->request('GET', $link . '?ticked=' . $second);
+        self::assertSelectorTextSame('#change-rounds:not([open]) .fold-title', 'Change rounds');
+
+        // Closed: a round that cannot be added is not ticked
+        $database->executeStatement('DELETE FROM competition_participant_round WHERE round_id = ?', [$second]);
+        $database->executeStatement('UPDATE competition SET registration_closes_at = ? WHERE id = ?', [TestClock::now()->modify('-1 day')->format('Y-m-d H:i:s'), self::EVENT]);
+        $crawler = $browser->request('GET', $link . '?ticked=' . $second);
+        self::assertSelectorExists('#change-rounds:not([open])');
+        self::assertSame([self::ROUND], $crawler->filter('#change-rounds .rr-tick[checked]')->extract(['value']));
+    }
+
+    /**
      * What they asked for is not offered any more, or not enough: the form again, beginning with what they gave
      */
     public function testWhatCanNoLongerBeConfirmedIsChosenAgain(): void
@@ -194,7 +245,7 @@ final class GuestRegistrationControllerTest extends WebTestCase
         $this->settings(byRound: true, divisionQuestion: RegistrationDivisionQuestion::Required);
         $this->send($browser, $this->form($browser), ['name' => 'Robin Reed', 'email' => 'again@example.com', 'rounds' => [self::ROUND]]);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorExists('[data-guest-mistakes="1"] a[href="#round-division"]');
+        self::assertSelectorExists('[data-registration-mistakes="1"] a[href="#round-division"]');
         self::assertSelectorExists('#round-division[aria-invalid="true"] ~ #round-division-error');
 
         // Once - the next one at a shared computer begins with an empty form

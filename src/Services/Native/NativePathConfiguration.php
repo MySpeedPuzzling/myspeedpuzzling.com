@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Native;
 
 use SpeedPuzzling\Web\Controller\Native\NativeShortcutController;
+use SpeedPuzzling\Web\Services\OnlineEventPages;
 use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouterInterface;
@@ -39,9 +40,9 @@ final readonly class NativePathConfiguration
     ];
 
     /**
-     * Reading linked from the sign-up form (terms, privacy): a modal too, so from the sign-up modal it opens on the
-     * modal's own stack and Back returns to the half-filled form - as a default-context page it closed the modal and
-     * threw the form away.
+     * Terms and privacy as pages of their own: a modal too, so from another modal they open on its stack instead of
+     * closing it. The iPhone app's sign-up opens them in the page's window instead (_legal_window.html.twig): the
+     * modal's screens share one web view, so on the way back the half-filled form was a new, empty one.
      */
     public const array MODAL_READING_ROUTES = [
         'terms_of_service',
@@ -145,6 +146,18 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * Pages with a layout of their own that keeps its one look: the year's story, paper and the organisers' guide. No
+     * dark sheet there and nothing told to the shell - the address says it (property `look`).
+     */
+    public const array LIGHT_LAYOUT_ROUTES = [
+        'puzzled_story',
+        'puzzled_public',
+        'collection_labels',
+        'league_puzzle_plan_print',
+        'organizer_guide',
+    ];
+
+    /**
      * iOS: the custom view controller of the search screen (SceneController → SearchScreen)
      */
     public const string IOS_SEARCH_VIEW_CONTROLLER = 'search';
@@ -180,6 +193,9 @@ final readonly class NativePathConfiguration
         // The two-factor code. Not a sheet like the sign-in pages: when the 30 days end every open tab asks for it, and
         // Android kept the other tabs' sheets after the code was given; a tab's page starts over with the sign-in
         'two_factor_challenge',
+        // The code of the confirmation e-mail and the address to correct: a page of the tab for the same reason
+        'confirm_email',
+        'correct_email_address',
         // A running clock, a live entry, the camera
         'round_stopwatch',
         'manage_round_stopwatch',
@@ -244,6 +260,13 @@ final readonly class NativePathConfiguration
         'collection_add',
         'collection_move',
         'collection_item_arrived',
+        // Settings and short forms people fill in slowly: who sees a collection, a league's rules, a rating of a
+        // transaction, a hidden result
+        'collection_sharing',
+        'league_settings',
+        'rate_transaction',
+        'hidden_result_edit',
+        'hidden_result_change_time',
         'edit_solved_puzzles',
         'edit_unsolved_puzzles',
         'edit_wish_list',
@@ -259,7 +282,10 @@ final readonly class NativePathConfiguration
         // The catalogue and the community
         'puzzle_suggest_change',
         'puzzle_same_box',
+        'puzzle_box_suggest_change',
         'unlisted_puzzle_add_to_catalogue',
+        // "Only a puzzle", a new one: typed, with a photo
+        'only_a_puzzle_new',
         'artist_claim',
         'artist_page_request',
         'edit_artist_page',
@@ -305,6 +331,7 @@ final readonly class NativePathConfiguration
         'edit_organization',
         'manage_competition_registration',
         'choose_registration_rounds',
+        'my_registration',
         'guest_registration',
         'guest_registration_link',
         'participants_sheet',
@@ -422,6 +449,8 @@ final readonly class NativePathConfiguration
         'native_browser_open',
     ];
 
+    private const string ANY_QUERY = '(?:\\?.*)?$';
+
     /**
      * Where saving a time lands (`form_result`) and the add form itself (`add_form`): the shells that know these
      * properties (AddFlow.swift / AddFlow.kt) replace a pushed form by its result, keep the Add tab's root a form and
@@ -436,6 +465,24 @@ final readonly class NativePathConfiguration
     public const array FORM_RESULT_ROUTES = [
         'added_time_recap',
         'added_tracking_recap',
+    ];
+
+    /**
+     * The mark on the address of an ordinary page that a form of the apps has just led to ("Don't show this result yet" ->
+     * the profile, "Puzzle to collection" -> the collection). The page itself cannot be a `form_result`: opening a
+     * collection from the library would replace the library. Nothing on the server reads the mark.
+     */
+    public const array AFTER_FORM = ['added' => '1'];
+
+    /**
+     * Where those forms lead. The shells compare the address with the mark by its path only, so a form opened from the very
+     * page still goes back to it. The plain address is compared the same way: a form on the marked page that leads to the
+     * plain one stays there and does not lay the page over itself.
+     */
+    public const array FORM_LEADS_TO_ROUTES = [
+        'player_profile',
+        'collection_detail',
+        'system_collection_detail',
     ];
 
     public const array ADD_FORM_ROUTES = [
@@ -489,6 +536,7 @@ final readonly class NativePathConfiguration
     public function __construct(
         private RouterInterface $router,
         private NativeAppLinks $appLinks,
+        private OnlineEventPages $onlineEventPages,
     ) {
     }
 
@@ -549,6 +597,8 @@ final readonly class NativePathConfiguration
                 ['patterns' => [self::FOLLOWING_WIDGET_TAP_PATTERN], 'properties' => $android ? ['presentation' => 'replace_root'] : ['presentation' => 'replace_root', 'animated' => false]],
                 ...($android ? [['patterns' => $this->exactPatternsFor(self::ANDROID_REPLACE_ROOT_ROUTES), 'properties' => ['presentation' => 'replace_root']]] : []),
                 ['patterns' => $this->exactPatternsFor(self::FORM_RESULT_ROUTES), 'properties' => ['form_result' => true]],
+                ['patterns' => $this->exactPatternsFor(self::FORM_LEADS_TO_ROUTES, array_fill_keys(self::FORM_LEADS_TO_ROUTES, http_build_query(self::AFTER_FORM))), 'properties' => ['form_result' => true, 'query_string_presentation' => 'replace']],
+                ['patterns' => $this->plainPatternsFor(self::FORM_LEADS_TO_ROUTES), 'properties' => ['query_string_presentation' => 'replace']],
                 ['patterns' => $android ? $this->patternsFor(self::ADD_FORM_ROUTES) : $this->blankPatternsFor(self::ADD_FORM_ROUTES), 'properties' => ['add_form' => true]],
                 [
                     'patterns' => [
@@ -558,6 +608,8 @@ final readonly class NativePathConfiguration
                     'properties' => ['open_externally' => true],
                 ],
                 ['patterns' => $this->linkMenuOffPatterns(), 'properties' => ['link_menu' => false]],
+                // The whole address, never patternsFor(): `/en/collection/{id}/labels` would keep every collection light
+                ['patterns' => $this->exactPatternsFor($this->lightRoutes()), 'properties' => ['look' => 'light']],
                 ...$this->tabRules(),
             ],
         ];
@@ -578,6 +630,31 @@ final readonly class NativePathConfiguration
             ...$this->exactPatternsFor(array_keys(self::DOWNLOAD_QUERIES), self::DOWNLOAD_QUERIES),
             self::LINK_MENU_SECRET_QUERY,
         ]));
+    }
+
+    /**
+     * Property `look: light` (docs/features/dark-mode.md): the addresses that never turn dark, so a shell paints its bars
+     * light before the page has loaded. Only pages: a form's own address or what a script reads is never opened.
+     *
+     * @return list<string> canonical names
+     */
+    private function lightRoutes(): array
+    {
+        $routes = [...self::LIGHT_LAYOUT_ROUTES, ...$this->onlineEventPages->routesStayingLight()];
+        $pages = [];
+
+        foreach ($this->router->getRouteCollection()->all() as $name => $route) {
+            $canonicalName = $route->getDefault('_canonical_route');
+            $canonicalName = is_string($canonicalName) ? $canonicalName : $name;
+
+            $isPage = ($route->getMethods() === [] || in_array('GET', $route->getMethods(), true)) && !str_starts_with($route->getPath(), '/api/');
+
+            if ($isPage && in_array($canonicalName, $routes, true)) {
+                $pages[] = $canonicalName;
+            }
+        }
+
+        return array_values(array_unique($pages));
     }
 
     /**
@@ -712,7 +789,7 @@ final readonly class NativePathConfiguration
 
             $query = isset($requiredQueries[$canonicalName])
                 ? '\\?(?:.*&)?' . self::escape($requiredQueries[$canonicalName]) . '(?:&.*)?$'
-                : '(?:\\?.*)?$';
+                : self::ANY_QUERY;
 
             foreach ([false, true] as $encoded) {
                 $patterns[] = '^' . $this->exactPath($route, $encoded) . $query;
@@ -720,6 +797,17 @@ final readonly class NativePathConfiguration
         }
 
         return array_values(array_unique($patterns));
+    }
+
+    /**
+     * The same, but only without a query
+     *
+     * @param list<string> $routeNames canonical names
+     * @return list<string>
+     */
+    private function plainPatternsFor(array $routeNames): array
+    {
+        return array_map(static fn (string $pattern): string => substr($pattern, 0, -strlen(self::ANY_QUERY)) . '$', $this->exactPatternsFor($routeNames));
     }
 
     private function exactPath(Route $route, bool $encoded): string

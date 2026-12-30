@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Api\V1;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
@@ -22,6 +23,8 @@ use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Response;
 
 final class CreateSolvingTimeEndpointTest extends WebTestCase
@@ -405,6 +408,74 @@ final class CreateSolvingTimeEndpointTest extends WebTestCase
         self::assertSame($expected, $response['finished_at']);
     }
 
+    /**
+     * @return iterable<string, array{null|string, string, string}>
+     */
+    public static function provideOwnDays(): iterable
+    {
+        yield 'an evening in New York, tomorrow in UTC' => ['America/New_York', '2026-10-15 03:59:59', '2026-10-14T00:00:00+00:00'];
+        yield 'a second later it is midnight there' => ['America/New_York', '2026-10-15 04:00:00', '2026-10-15T00:00:00+00:00'];
+        yield 'a morning in Auckland, yesterday in UTC' => ['Pacific/Auckland', '2026-10-14 20:00:00', '2026-10-15T00:00:00+00:00'];
+        yield 'no time zone: the day in UTC' => [null, '2026-10-14 23:59:59', '2026-10-14T00:00:00+00:00'];
+    }
+
+    #[DataProvider('provideOwnDays')]
+    public function testWithoutADayTheResultGetsThePlayersToday(null|string $timezone, string $now, string $expected): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $this->ownerLivesIn($timezone);
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, PlayerFixture::PLAYER_REGULAR));
+        $this->clockStandsAt($now);
+
+        $response = $this->postTime($browser, ['puzzle_id' => PuzzleFixture::PUZZLE_500_01, 'time' => '1:12:13']);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_CREATED);
+        self::assertSame($expected, $response['finished_at']);
+        self::assertSame(substr($expected, 0, 10) . ' 00:00:00', $this->storedDayOf($response['time_id']));
+    }
+
+    public function testAResultOfAnEventStaysWithoutADay(): void
+    {
+        $browser = self::createClient();
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, PlayerFixture::PLAYER_REGULAR));
+
+        $response = $this->postTime($browser, [
+            'puzzle_id' => PuzzleFixture::PUZZLE_500_01,
+            'time' => '1:12:13',
+            'competition_id' => CompetitionFixture::COMPETITION_WJPC_2024,
+        ]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_CREATED);
+        self::assertNull($response['finished_at']);
+        self::assertNull($this->storedDayOf($response['time_id']));
+    }
+
+    /**
+     * The app sends it again after midnight, still without a day: the same result, not another one with a used key
+     *
+     * @param array<string, string> $hidden
+     */
+    #[TestWith([[]])]
+    #[TestWith([['hidden_until' => '2026-10-20T12:00:00Z']])]
+    public function testARetryAfterMidnightIsAnsweredWithTheDayOfTheFirstRequest(array $hidden): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, PlayerFixture::PLAYER_REGULAR));
+        $browser->setServerParameter('HTTP_IDEMPOTENCY_KEY', 'around-midnight');
+        $body = ['puzzle_id' => PuzzleFixture::PUZZLE_500_01, 'time' => '1:12:13', ...$hidden];
+
+        $this->clockStandsAt('2026-10-14 23:59:50');
+        $response = $this->postTime($browser, $body);
+        self::assertResponseStatusCodeSame(Response::HTTP_CREATED);
+        self::assertSame('2026-10-14T00:00:00+00:00', $response['finished_at']);
+
+        $this->clockStandsAt('2026-10-15 00:00:10');
+        self::assertSame($response, $this->postTime($browser, $body));
+        self::assertResponseStatusCodeSame(Response::HTTP_CREATED);
+    }
+
     public function testFinishedAtThatIsNoDateIsRefused(): void
     {
         $browser = self::createClient();
@@ -693,13 +764,13 @@ final class CreateSolvingTimeEndpointTest extends WebTestCase
         $first = $send();
         self::assertSame($first, $send(), 'A retry is answered with exactly what the first request saved');
 
-        /** @var array{time_id: string, round_id: null|string, competition_id: null|string, series_id: null|string} $firstResponse */
+        /** @var array{time_id: string, finished_at: null|string, round_id: null|string, competition_id: null|string, series_id: null|string} $firstResponse */
         $firstResponse = json_decode($first, true, 512, JSON_THROW_ON_ERROR);
         self::assertSame(['round_id' => null, 'competition_id' => null, 'series_id' => $series], self::linkOf($firstResponse));
 
         $edition = $this->scenario()->edition($series, 'Jam No. 1', '2026-03-02');
 
-        /** @var array{time_id: string, round_id: null|string, competition_id: null|string, series_id: null|string} $replay */
+        /** @var array{time_id: string, finished_at: null|string, round_id: null|string, competition_id: null|string, series_id: null|string} $replay */
         $replay = json_decode($send(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame($firstResponse['time_id'], $replay['time_id']);
         self::assertSame(['round_id' => null, 'competition_id' => $edition, 'series_id' => $series], self::linkOf($replay));
@@ -776,7 +847,7 @@ final class CreateSolvingTimeEndpointTest extends WebTestCase
     /**
      * @param array<string, mixed> $body
      *
-     * @return array{time_id: string, round_id: null|string, competition_id: null|string, series_id: null|string}
+     * @return array{time_id: string, finished_at: null|string, round_id: null|string, competition_id: null|string, series_id: null|string}
      */
     private function postTime(KernelBrowser $browser, array $body): array
     {
@@ -787,10 +858,31 @@ final class CreateSolvingTimeEndpointTest extends WebTestCase
             content: (string) json_encode($body),
         );
 
-        /** @var array{time_id: string, round_id: null|string, competition_id: null|string, series_id: null|string} $response */
+        /** @var array{time_id: string, finished_at: null|string, round_id: null|string, competition_id: null|string, series_id: null|string} $response */
         $response = json_decode((string) $browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         return $response;
+    }
+
+    private function ownerLivesIn(null|string $timezone): void
+    {
+        $this->database()->update('player', ['timezone' => $timezone], ['id' => PlayerFixture::PLAYER_REGULAR]);
+    }
+
+    private function clockStandsAt(string $utc): void
+    {
+        /** @var MockClock $clock the test environment's clock (config/services_test.php) */
+        $clock = self::getContainer()->get(ClockInterface::class);
+        $clock->modify($utc);
+    }
+
+    private function storedDayOf(string $timeId): null|string
+    {
+        $day = $this->database()->fetchOne('SELECT finished_at::text FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        self::assertNotFalse($day);
+        self::assertTrue($day === null || is_string($day));
+
+        return $day;
     }
 
     /**
@@ -806,7 +898,7 @@ final class CreateSolvingTimeEndpointTest extends WebTestCase
     }
 
     /**
-     * @param array{time_id: string, round_id: null|string, competition_id: null|string, series_id: null|string} $response
+     * @param array{time_id: string, finished_at: null|string, round_id: null|string, competition_id: null|string, series_id: null|string} $response
      *
      * @return array{round_id: null|string, competition_id: null|string, series_id: null|string}
      */

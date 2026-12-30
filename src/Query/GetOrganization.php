@@ -11,6 +11,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\OrganizationNotFound;
 use SpeedPuzzling\Web\Results\OrganizationCollectionLink;
 use SpeedPuzzling\Web\Results\OrganizationDetail;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\OrganizationKind;
@@ -28,6 +29,7 @@ readonly final class GetOrganization
 
     public function __construct(
         private Connection $database,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
@@ -42,11 +44,12 @@ readonly final class GetOrganization
         // Its collections (organization-collections.md) in the same statement - who may see which one is the page's
         // CollectionAccess::canView(); the count is of the open puzzles
         $open = OpenCollectionItem::condition('ci');
+        $shown = $this->secretPuzzlesOnLists->sqlInCollections('ci');
         $collections = <<<SQL
 (
     SELECT json_agg(json_build_object(
         'id', c.id, 'name', c.name, 'visibility', c.visibility, 'holder_id', c.player_id, 'icon', c.icon, 'color', c.color,
-        'count', (SELECT COUNT(*) FROM collection_item ci WHERE ci.collection_id = c.id AND {$open})
+        'count', (SELECT COUNT(*) FROM collection_item ci WHERE ci.collection_id = c.id AND {$open}{$shown})
     ) ORDER BY LOWER(c.name), c.id)
     FROM collection c
     WHERE c.organization_id = o.id

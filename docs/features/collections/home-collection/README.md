@@ -66,7 +66,7 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
 
 #### As built (S5, 2026-12-06)
 
-- **The one rule** is `Services\PreviouslyOwned\SoldCopyLeavesHome::afterSale()`, called by
+- **The one rule** is `Services\PreviouslyOwned\SoldCopyLeavesHome::afterSales()`, called by
   `MarkPuzzleAsSoldOrSwappedHandler::removeEverywhere()` for the sold dialog, "Mark as sold to …" (chat, listing
   request) and each listing of the bulk action - inside the handler's transaction, after the sale is recorded and the
   listing (with its public photos) is gone. It answers `Results\PreviouslyOwned\SaleAtHome` (`not_owned` /
@@ -75,7 +75,8 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
   value wins, `CustomValues::with()`), the first non-empty comment and the photos are taken in that order.
 - **More than one copy:** every item holding the largest `copies` goes one down (`changeCopies()`); the entry copies
   the comment and values of the first of them, `collection_names` = theirs, `owned_since` = their oldest added date;
-  no photo moves, the wishlist is untouched. The "Also remove" switch is about the last copy only.
+  no photo moves, the wishlist is untouched. The "Also remove" switch is about the last copy only. Of a whole
+  box it is about all its puzzles: off, and nothing of the box leaves.
 - **The last copy, removed (default):** ONE entry; photos fetched for all items (`CopyPhotoRepository::ofCollectionItems`),
   one per stored object (a copied item shares objects) re-pointed with `CopyPhoto::moveToPreviouslyOwned()` and
   positions 0..n **before** the items are deleted (their FK would cascade the photos away; the duplicate rows go with

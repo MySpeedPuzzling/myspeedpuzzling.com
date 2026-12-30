@@ -9,6 +9,7 @@
     padding: 0;
     border: 0;
     border-radius: 0;
+    background: none;
     box-shadow: none;
   }
 }
@@ -39,12 +40,12 @@
   padding: .15rem .25rem .15rem .4rem;
   border-radius: 50rem;
   background: rgba($primary, .1);
-  color: $gray-900;
+  color: $ink;
   font-weight: 500;
 
   &--locked {
     padding-right: .75rem;
-    background: $gray-200;
+    background: $fill;
   }
 
   &__label {
@@ -61,7 +62,7 @@
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: $gray-700;
+    color: $text;
     font-size: .95rem;
 
     &:hover,
@@ -83,7 +84,7 @@
 .copuzzler-identity {
   margin-top: .5rem;
   font-size: .9rem;
-  color: $gray-700;
+  color: $text;
 }
 
 .copuzzler-section {
@@ -106,8 +107,8 @@
   padding: .25rem .8rem .25rem .45rem;
   border: 1px solid $border-color;
   border-radius: 50rem;
-  background: $white;
-  color: $gray-900;
+  background: $button;
+  color: $ink;
   text-align: left;
   transition: border-color .15s ease, background-color .15s ease;
 
@@ -191,7 +192,7 @@
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: $gray-600;
+    color: $quiet;
     font-size: .95rem;
 
     &:hover,
@@ -215,7 +216,7 @@
 .copuzzler-hide-notice {
   flex: 1 0 100%;
   font-size: .875rem;
-  color: $gray-700;
+  color: $text;
 }
 
 .copuzzler-favorite {
@@ -236,8 +237,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: $gray-200;
-    color: $gray-600;
+    background: $fill;
+    color: $quiet;
     font-size: 1.05rem;
     overflow: hidden;
 
@@ -266,7 +267,7 @@
     // White like every other input of the form - a grey field reads as disabled
     border: 1px solid $field-edge !important;
     border-radius: $border-radius;
-    background-color: $white;
+    background-color: $field;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c727f' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: .85rem center;
@@ -292,7 +293,7 @@
 
   .ts-wrapper.focus .ts-control {
     border-color: $input-focus-border-color !important;
-    background-color: $white;
+    background-color: $field;
     box-shadow: $input-focus-box-shadow;
   }
 }

@@ -1,55 +1,98 @@
-// The line under the profile's tabs (components/PlayerStanding.html.twig, docs/features/player-header.md): the skill tier is the big
-// one, place and karma stand quiet beside it - at the right edge on a phone, after it on wider screens. No boxes.
+// The card under the profile's tabs (components/PlayerStanding.html.twig, docs/features/player-header.md): the skill tier is the big
+// part, place and karma stand quiet at its right. Thin lines between them, a small arrow in each: every part opens something.
 
 .player-standing {
+    @include white-card;
     display: flex;
-    flex-wrap: wrap; // only with very large letters: place and karma under the tier
-    align-items: center;
-    gap: .5rem 1.25rem;
+    flex-wrap: wrap; // a long name, very large letters: place and karma under the tier
+    overflow: hidden;
     // With the air under the tabs (_player-header-slim.scss) 12 px
-    margin: -.25rem 0 1.25rem;
-
-    @media (max-width: 379.98px) {
-        gap: .5rem;
-    }
-
-    @media (min-width: 768px) {
-        column-gap: 2rem;
-    }
+    margin: -.25rem 0 1rem;
+    container-type: inline-size;
 }
 
 .player-standing-part {
     display: flex;
-    flex: none;
+    flex: 1 1 auto;
     align-items: center;
-    gap: .625rem;
-    min-height: 44px;
-    padding: 0;
+    gap: .5rem;
+    min-height: 56px;
+    padding: .4375rem .625rem;
     border: 0;
     background: none;
-    color: $gray-700;
+    color: $text;
     font-family: inherit;
     text-align: left;
     text-decoration: none;
 
-    html.platform-android & {
-        min-height: 48px;
+    &:active {
+        background: $fill;
     }
 
-    &:hover {
-        color: $gray-900;
-        text-decoration: none;
-
-        .player-standing-value {
-            text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 3px;
+    @media (hover: hover) {
+        &:hover {
+            background: $fill;
+            color: $ink;
+            text-decoration: none;
         }
     }
 
-    @media (max-width: 379.98px) {
-        gap: .4375rem;
+    &:focus-visible {
+        @include focus-ring($inside: true);
+        border-radius: $card-border-radius;
     }
+
+    @media (max-width: 379.98px) {
+        padding-inline: .5rem;
+    }
+
+    > .player-standing-arrow {
+        display: none;
+    }
+
+    @media (min-width: 768px) {
+        padding-inline: 1rem;
+
+        // On a computer the arrow stands at the end of the part, not behind the word
+        > .player-standing-arrow {
+            display: block;
+            margin-left: auto;
+            font-size: .8125rem;
+        }
+
+        .player-standing-words .player-standing-arrow {
+            display: none;
+        }
+    }
+}
+
+// Place and karma: together under the tier where the three do not fit, under each other only in very large letters. The lines are
+// shadows: those at the card's edge are cut off
+.player-standing-rest {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    min-width: 0;
+
+    &,
+    > .player-standing-part {
+        box-shadow: -1px 0 0 $line, 0 -1px 0 $line;
+    }
+
+    @media (min-width: 768px) {
+        flex: 1 1 0;
+
+        > .player-standing-part {
+            flex: 1 1 0;
+        }
+    }
+}
+
+.player-standing-arrow {
+    margin-left: .3125rem;
+    color: $text-soft;
+    font-size: .6875rem;
+    line-height: 1;
 }
 
 .player-standing-words {
@@ -70,7 +113,7 @@
         font-size: .75rem;
     }
 
-    // The medal of the ladder, inside the line
+    // The medal of the leaderboard, inside the line
     .lb-rank-podium {
         width: 20px;
         height: 20px;
@@ -93,8 +136,15 @@
 }
 
 .player-standing-part--big {
-    margin-right: auto;
-    color: $gray-900;
+    // Takes the room the others leave
+    flex: 999 1 auto;
+    min-width: 0;
+    color: $ink;
+
+    .player-standing-words {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
 
     .player-standing-value {
         font-size: 1.125rem;
@@ -104,23 +154,34 @@
         }
     }
 
+    .is-long .player-standing-value {
+        font-size: 1rem;
+    }
+
     @media (min-width: 768px) {
-        margin-right: 0;
+        flex: 1 1 0;
+        gap: .75rem;
     }
 }
 
 // Nothing there yet, or a lock
 .player-standing-part.is-quiet {
     // "Compétence : pas encore" beside a place and karma on the narrowest phones: two lines, no higher than the sign
+    flex-basis: 8rem;
     min-width: 0;
-    color: $text-soft;
 
-    @media (max-width: 379.98px) {
-        flex: 1 1 8rem;
+    // The line under it stays one: "0 of 10 puzzles", "Pour les membres"
+    &.has-under {
+        flex-basis: 10.5rem;
     }
 
-    .player-standing-words {
-        min-width: 0;
+    color: $text-soft;
+
+    @media (min-width: 768px) {
+        &,
+        &.has-under {
+            flex-basis: 0;
+        }
     }
 
     .player-standing-value {
@@ -133,6 +194,30 @@
     }
 }
 
+// The way to the next tier (_progress.html.twig), its sign at the end
+.player-standing-way {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+    width: 100%;
+    margin-top: .25rem;
+
+    .progress-line {
+        flex: 1 1 auto;
+    }
+
+    // As high as the bar: it stands up into the free end of the line above
+    .rank-icon {
+        flex: none;
+        align-self: flex-end;
+        margin-top: -.5rem;
+    }
+
+    @media (min-width: 768px) {
+        max-width: 15rem;
+    }
+}
+
 .player-standing-sign {
     display: inline-flex;
     flex: none;
@@ -141,7 +226,7 @@
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    background: color-mix(in srgb, var(--player-standing-color) 14%, $white);
+    background: color-mix(in srgb, var(--player-standing-color) 14%, $card);
     color: var(--player-standing-color);
 
     .bi {
@@ -152,6 +237,22 @@
     @media (max-width: 379.98px) {
         width: 36px;
         height: 36px;
+    }
+}
+
+// Very large letters (200 % on a phone): the words need the room of the sign, which says nothing they do not say
+.player-standing-part--big {
+    @include large-letters(13rem) {
+        .player-standing-sign {
+            display: none;
+        }
+
+        .player-standing-value,
+        .player-standing-under {
+            hyphens: auto;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
     }
 }
 
@@ -168,6 +269,6 @@
     font-size: .875rem;
 
     .player-standing + & {
-        margin-top: -.5rem;
+        margin-top: -.25rem;
     }
 }

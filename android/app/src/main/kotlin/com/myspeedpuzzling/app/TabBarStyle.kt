@@ -6,16 +6,18 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.StateListDrawable
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toDrawable
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.view.get
+import androidx.core.view.size
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 /**
  * The bottom tab bar's look (Jan's pick 2026-12-03, proposal C - docs/features/mobile-apps/native-chrome.md "Tab bar").
  * Hotwire only fills the menu; everything visual is ours: the layout (activity_main.xml - white bar with a hairline,
  * 11 sp labels, 28 dp icon slot, 64 dp tall (the compact bar, 2026-12-09)), the tile behind the selected item (TabTileDrawable) and the drawables (res/drawable/ic_tab_*: Phosphor
- * outline when idle, fill when selected - Puzzles: Lucide's puzzle, outline -> filled, as on the website -, colours baked in;
+ * outline when idle, fill when selected - Puzzles: Lucide's puzzle, outline -> filled, as on the website -, colours from palette.xml;
  * Add = a coral disc; tools/store-assets/tabs).
  */
 object TabBarStyle {
@@ -27,6 +29,17 @@ object TabBarStyle {
         bottomNav.itemIconTintList = null
         bottomNav.isItemActiveIndicatorEnabled = false
         bottomNav.itemBackground = TabTileDrawable.itemBackground(bottomNav.context)
+    }
+
+    /** The app's look changed (AppLook): the bar's ground, words, tile and icons in the colours of now */
+    fun repaint(bottomNav: BottomNavigationView, context: Context) {
+        bottomNav.background = AppCompatResources.getDrawable(context, R.drawable.tab_bar_background)
+        bottomNav.itemTextColor = AppCompatResources.getColorStateList(context, R.color.tab_label)
+        bottomNav.itemBackground = TabTileDrawable.itemBackground(context)
+        context.mainTabs().forEachIndexed { index, tab ->
+            if (index < bottomNav.menu.size) bottomNav.menu[index].icon = AppCompatResources.getDrawable(context, tab.iconResId)
+        }
+        ProfileTabAvatar.repaint()
     }
 
     /**
@@ -41,7 +54,7 @@ object TabBarStyle {
     /** The player's picture as the Profile tab's icon: plain when idle, ringed in the selected colour when selected */
     fun profileIcon(context: Context, picture: Drawable): Drawable {
         val density = context.resources.displayMetrics.density
-        val ring = ContextCompat.getColor(context, R.color.msp_tab_selected)
+        val ring = Palette.color(context, R.attr.mspTabSelected)
         return StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_checked), draw(picture, density, ring).toDrawable(context.resources))
             addState(intArrayOf(), draw(picture, density, null).toDrawable(context.resources))

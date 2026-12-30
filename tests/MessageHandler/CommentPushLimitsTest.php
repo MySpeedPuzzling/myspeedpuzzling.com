@@ -120,6 +120,7 @@ final class CommentPushLimitsTest extends KernelTestCase
             $container->get(PlayerRepository::class),
             $container->get(PushComposer::class),
             new PushFanOut($container->get(MessageBusInterface::class), self::limiter('push_per_player', self::OUT_OF_REACH), $container->get(SentPushRepository::class), $container->get(PlayerRepository::class), $clock, new NullLogger()),
+            $container->get(SentPushRepository::class),
             self::limiter('push_reactions_per_result', self::OUT_OF_REACH),
             self::limiter('push_reactions_per_player', self::OUT_OF_REACH),
             $perResult ?? self::limiter('push_comments_per_result', self::OUT_OF_REACH),
@@ -127,6 +128,7 @@ final class CommentPushLimitsTest extends KernelTestCase
             self::limiter('push_qa_per_question', self::OUT_OF_REACH),
             self::limiter('push_qa_per_player', self::OUT_OF_REACH),
             $clock,
+            self::getContainer()->get(MessageBusInterface::class),
         );
     }
 

@@ -16,7 +16,7 @@
     <div class="mt-3">
         {% if this.nothingFits %}
             {{ include('_nothing_found.html.twig', {
-                rows: 'puzzles',
+                icon: 'puzzle',
                 filters: this.filterPills|filter(pill => pill.isOn)|length,
                 note: period_note,
                 clear: clear,
@@ -27,8 +27,7 @@
             {% set none_shared = filters_count > 0 or period_note is not null ? 'comparison.list.none_shared_filtered'
                 : (subjects_count == 2 ? 'comparison.list.none_shared_both' : 'comparison.list.none_shared') %}
             {{ include('_nothing_here.html.twig', {
-                rows: 'puzzles',
-                short: true,
+                icon: 'puzzle',
                 title: none_shared|trans,
                 text: period_note,
                 button: {label: 'comparison.list.show_all'|trans, attributes: {'data-action': 'live#action', 'data-live-action-param': 'showAll'}, test_id: 'comparison-empty-show-all'},
@@ -36,7 +35,7 @@
                 test_id: 'comparison-empty-results',
             }, with_context = false) }}
         {% else %}
-            {{ include('_nothing_here.html.twig', {rows: 'puzzles', short: true, title: 'comparison.list.none_at_all'|trans, text: period_note, test_id: 'comparison-empty-results'}, with_context = false) }}
+            {{ include('_nothing_here.html.twig', {icon: 'puzzle', title: 'comparison.list.none_at_all'|trans, text: period_note, test_id: 'comparison-empty-results'}, with_context = false) }}
         {% endif %}
     </div>
 {% else %}
@@ -45,6 +44,8 @@
         {{- ('comparison.list.explain_' ~ result.criteria.times.value)|trans }} {{ 'comparison.list.tap_hint'|trans -}}
     </p>
 
+    {# The viewer's own times on the shown puzzles: they need not be in the line-up #}
+    {% set card_lines = puzzle_card_lines(result.page|map(row => row.puzzleId)) %}
     {% if view == 'cards' %}
         {{ include('comparison/_cards.html.twig') }}
     {% elseif view == 'table' %}

@@ -49,7 +49,7 @@
             {{ include('event_collection/_cards.html.twig') }}
         {% else %}
             {# No button of its own: "Add" stands beside the title #}
-            {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: (collection.canAdd ? (collection.isOnline ? 'event_collection.empty_online' : 'event_collection.empty') : (collection.canAddOnceGoing ? 'event_collection.empty_join' : 'event_collection.empty_yet'))|trans}, with_context = false) }}
+            {{ include('_nothing_here.html.twig', {icon: 'puzzle', title: (collection.canAdd ? (collection.isOnline ? 'event_collection.empty_online' : 'event_collection.empty') : (collection.canAddOnceGoing ? 'event_collection.empty_join' : 'event_collection.empty_yet'))|trans}, with_context = false) }}
         {% endif %}
     </div>
 {% endblock %}

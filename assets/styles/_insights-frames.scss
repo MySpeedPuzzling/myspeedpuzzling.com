@@ -85,7 +85,7 @@ a.ins-srow {
 
 .ins-legend--hollow {
     border: 1.5px solid $ins-you;
-    background: $white;
+    background: $card;
 }
 
 // --- Rating: moves, path, strips -------------------------------------------------------------------------------------
@@ -260,10 +260,13 @@ a.ins-srow {
     }
 
     &__label {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
         overflow: hidden;
         font-size: .8125rem;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
     }
 
     &__track {
@@ -306,7 +309,7 @@ a.ins-srow {
     white-space: normal;
 
     &--faster {
-        color: darken($ins-faster, 6%);
+        color: word-darken($ins-faster, 6%);
     }
 }
 
@@ -343,7 +346,7 @@ a.ins-srow {
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 3;
-        white-space: normal;
+        overflow: hidden;
     }
 
     .ins-row--together .ins-row__meta,

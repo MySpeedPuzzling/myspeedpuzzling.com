@@ -64,6 +64,13 @@ readonly final class CancelGuestRegistrationHandler
             throw new RoundRegistrationRefused(RoundRegistrationRefusal::Paid);
         }
 
+        if ($this->roundRegistrations->keepWhatBegan($participant)) {
+            // A round of theirs began: the registration and its link stay
+            $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($message->competitionId, boardToo: true), [new DispatchAfterCurrentBusStamp()]);
+
+            return;
+        }
+
         $now = $this->clock->now();
         $this->roundRegistrations->endPayments($participant);
         $participant->softDelete($now);

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\PuzzleSolver;
 use SpeedPuzzling\Web\Results\PuzzleSolversGroup;
 use SpeedPuzzling\Web\Services\LeaderboardHistogramBuilder;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
+use SpeedPuzzling\Web\Value\ChartColour;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -26,14 +27,14 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 #[AsTwigComponent]
 final class PuzzleTimesChart
 {
-    private const string COLOR_VIEWER = 'rgba(254, 64, 66, 1)';
+    private const string COLOR_VIEWER = ChartColour::You->value;
     // The outline of the viewer's bar in the distribution: a lighter tone of the You line (Jan, 2026-09-30)
     private const string COLOR_VIEWER_OUTLINE = 'rgba(254, 110, 112, 1)';
     private const string COLOR_FIRST_ATTEMPT = 'rgba(105, 179, 254, 0.6)';
     private const string COLOR_FIRST_ATTEMPT_TAIL = 'rgba(105, 179, 254, 0.3)';
     private const string COLOR_OTHER = 'rgba(254, 105, 106, 0.6)';
     private const string COLOR_FOLDED_TAIL = 'rgba(254, 105, 106, 0.3)';
-    private const string COLOR_MEDIAN = '#4b566b';
+    private const string COLOR_MEDIAN = ChartColour::Ink->value;
 
     public null|string $playerId = null;
 

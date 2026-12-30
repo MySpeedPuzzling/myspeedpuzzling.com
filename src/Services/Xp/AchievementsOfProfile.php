@@ -10,7 +10,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Value\BadgeType;
 
 /**
- * The row "Achievements" of a profile: three medals and how many (docs/features/player-profile.md) - null where the viewer
+ * The row "Achievements" of a profile: three medals, how many of all, and the points on a computer (docs/features/player-profile.md) - null where the viewer
  * may not see them (XpFeatureGate) or the player hid them. A member's achievements were read for the page already.
  */
 readonly final class AchievementsOfProfile
@@ -48,9 +48,13 @@ readonly final class AchievementsOfProfile
         $rank = static fn (BadgeResult $badge): int => $badge->tier === null ? PHP_INT_MAX : $badge->tier->value;
         usort($shown, static fn (BadgeResult $a, BadgeResult $b): int => [$rank($b), $b->earnedAt] <=> [$rank($a), $a->earnedAt]);
 
+        // A one-off is in its holders' numbers only, as on the achievements page: nobody is short of one they cannot earn
+        $oneOffs = count(BadgeType::heldSingleTier($all));
+
         return new AchievementsRow(
             medals: array_slice($shown, 0, self::MEDALS),
-            earned: count(array_filter($all, static fn (BadgeResult $badge): bool => $badge->type->isTiered())) + count(BadgeType::heldSingleTier($all)),
+            earned: count(array_filter($all, static fn (BadgeResult $badge): bool => $badge->type->isTiered())) + $oneOffs,
+            total: count(array_filter(BadgeType::cases(), static fn (BadgeType $type): bool => $type->isTiered())) + $oneOffs,
             toReveal: count($all) - count($shown),
         );
     }

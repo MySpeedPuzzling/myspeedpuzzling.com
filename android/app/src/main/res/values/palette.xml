@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every colour the app paints itself, as names the theme fills in (docs/features/mobile-apps/dark-mode.md). Drawables, layouts
+     and the code (Palette.kt) ask for a name, so a second look is a second list of values here and nothing else. The names are the
+     design's (dark blue, Jan 2026-12-27).
+     Never as values-night or drawable-night: those follow the phone, not the app's look, and paint dark bars around a light page.
+     Not here: the widgets (widget_colors.xml, they follow the phone), the icon's long-press menu (the launcher draws it) and
+     msp_primary for what the system draws outside the app's theme (notifications). -->
+<resources>
+    <attr name="mspPage" format="color" />
+    <attr name="mspMenuGround" format="color" />
+    <attr name="mspDimming" format="color" />
+    <attr name="mspCardEdge" format="color" />
+    <attr name="mspInk" format="color" />
+    <attr name="mspQuiet" format="color" />
+    <attr name="mspLine" format="color" />
+    <attr name="mspCoral" format="color" />
+    <attr name="mspOnCoral" format="color" />
+    <attr name="mspCoralWords" format="color" />
+    <attr name="mspBarTint" format="color" />
+    <attr name="mspBarIcon" format="color" />
+    <attr name="mspBarLift" format="color" />
+    <attr name="mspBadge" format="color" />
+    <attr name="mspTabIdle" format="color" />
+    <attr name="mspTabSelected" format="color" />
+    <attr name="mspTabSelectedName" format="color" />
+    <attr name="mspTabTile" format="color" />
+    <attr name="mspTabRipple" format="color" />
+    <attr name="mspSearchField" format="color" />
+    <attr name="mspSearchHint" format="color" />
+
+    <style name="MspPalette" parent="Theme.Material3.Light.NoActionBar">
+        <!-- The page's ground, and with it the bars' -->
+        <item name="mspPage">#FFFFFF</item>
+        <!-- $gray-200: under the card, where the menu lies (SideMenu) -->
+        <item name="mspMenuGround">#F3F5F9</item>
+        <!-- Laid over the page while the menu is open: 45 % of the ink, in the dark half black (Jan's pick, 2026-12-28) -->
+        <item name="mspDimming">#732B3445</item>
+        <!-- The fine line along the card's round side, only in the dark: black on dark blue has no edge of its own ($edge of the site) -->
+        <item name="mspCardEdge">#00000000</item>
+        <!-- $gray-900 -->
+        <item name="mspInk">#2B3445</item>
+        <!-- The site's secondary text grey -->
+        <item name="mspQuiet">#7D879C</item>
+        <item name="mspLine">#E3E9EF</item>
+        <!-- Brand red of the site ($primary in assets/styles/_variables.scss) -->
+        <item name="mspCoral">#FE696A</item>
+        <item name="mspOnCoral">#FFFFFF</item>
+        <!-- A word in coral on a dialog: the site's darker coral for words, 5.1:1 on white (brand coral is 2.8:1) -->
+        <item name="mspCoralWords">#C7393B</item>
+        <!-- Words and signs in coral, on the page and in the bars -->
+        <item name="mspBarTint">#FE696A</item>
+        <item name="mspBarIcon">#4B566B</item>
+        <!-- $gray-200: the top bar once the page is scrolled (TopBarLift) -->
+        <item name="mspBarLift">#F3F5F9</item>
+        <!-- The top bar's unread badges (NavBadges.kt): brand coral (Jan 2026-12-03, chosen over the darker #C22B2F) with a bold
+             white number - 2.8:1, below AA for small text; TalkBack reads the count from the label anyway -->
+        <item name="mspBadge">#FE696A</item>
+        <!-- Idle icons and labels: the site's $gray-700, 7.4:1 on white -->
+        <item name="mspTabIdle">#4B566B</item>
+        <!-- The selected glyph: a deeper coral, 3.2:1 on the tile (brand coral is 2.3:1) -->
+        <item name="mspTabSelected">#E5484D</item>
+        <!-- The selected label: ink, 10.2:1 on the tile -->
+        <item name="mspTabSelectedName">#2B3445</item>
+        <item name="mspTabTile">#FFE1E1</item>
+        <item name="mspTabRipple">#1F2B3445</item>
+        <item name="mspSearchField">#F0F2F5</item>
+        <item name="mspSearchHint">#7D879C</item>
+    </style>
+
+    <!-- The dark values, laid over the app's theme by AppLook.kt while the page in front is dark -->
+    <style name="MspPaletteDark" parent="">
+        <item name="mspPage">#0F1526</item>
+        <item name="mspMenuGround">#1C243A</item>
+        <item name="mspDimming">#80000000</item>
+        <item name="mspCardEdge">#4A5676</item>
+        <item name="mspInk">#EEF1F8</item>
+        <item name="mspQuiet">#8F9AB3</item>
+        <item name="mspLine">#2D3650</item>
+        <item name="mspCoral">#FE696A</item>
+        <item name="mspOnCoral">#FFFFFF</item>
+        <item name="mspCoralWords">#FF8A8B</item>
+        <item name="mspBarTint">#FF8A8B</item>
+        <item name="mspBarIcon">#CDD4E3</item>
+        <item name="mspBarLift">#1C243A</item>
+        <item name="mspBadge">#FE696A</item>
+        <item name="mspTabIdle">#CDD4E3</item>
+        <item name="mspTabSelected">#EE5253</item>
+        <item name="mspTabSelectedName">#EEF1F8</item>
+        <item name="mspTabTile">#472A3B</item>
+        <item name="mspTabRipple">#1FEEF1F8</item>
+        <item name="mspSearchField">#29324C</item>
+        <item name="mspSearchHint">#ABB5CA</item>
+    </style>
+</resources>

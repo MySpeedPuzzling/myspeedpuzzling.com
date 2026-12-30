@@ -64,7 +64,7 @@
                         <span class="native-menu-me-meta">
                             {% if has_name %}<span>#{{ profile.code|upper }}</span>{% endif %}
                             {% if profile.activeMembership %}
-                                <span class="native-menu-me-member"><i class="ci-heart-filled" aria-hidden="true"></i>{{ 'player_header.member'|trans }}</span>
+                                <span class="native-menu-me-member">{{ own_icon('gem') }}{{ 'player_header.member'|trans }}</span>
                             {% endif %}
                         </span>
                     {% endif %}
@@ -78,7 +78,7 @@
                 {# App-only: the membership status page (D5: never a purchase on a binary that doesn't sell), the store
                    paywall when the app sells (sells_membership()) #}
                 {% if profile.activeMembership or sells_membership() %}
-                    {{ menu.tile(path('membership'), 'bi-person-check', 'menu.membership'|trans) }}
+                    {{ menu.tile(path('membership'), 'gem', 'menu.membership'|trans) }}
                 {% endif %}
             </ul>
         {% endif %}
@@ -148,6 +148,13 @@
             {{ menu.chip(path('for_artists'), 'bi-brush', 'native_app.menu.rows.for_artists'|trans) }}
             {{ menu.chip(path('for_developers'), 'bi-code-slash', 'native_app.menu.rows.for_developers'|trans) }}
         </ul>
+
+        {%- if appearance_offered() %}
+
+        <ul class="menu-lines native-menu-look" data-testid="native-more-appearance">
+            {{ include('native/_menu_line.html.twig', {href: path('settings_appearance'), icon: 'bi-circle-half', label: 'appearance.title'|trans, value: include('settings/_chosen_look.html.twig', with_context = false)}, with_context = false) }}
+        </ul>
+        {% endif %}
 
         <h2 class="native-menu-heading" id="native-menu-language">{{ 'native_app.menu.language'|trans }}</h2>
         {# Saves the choice (NativeLanguageController): the sheet closes and the page under it comes back in the new language #}

@@ -9,8 +9,11 @@ use SpeedPuzzling\Web\FormData\LendPuzzleFormData;
 use SpeedPuzzling\Web\FormType\LendPuzzleFormType;
 use SpeedPuzzling\Web\Query\GetFavoritePlayers;
 use SpeedPuzzling\Web\Query\GetLentPuzzles;
+use SpeedPuzzling\Web\Results\BoxLoan;
 use SpeedPuzzling\Web\Results\PlayerIdentification;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\WholeBoxLending;
+use SpeedPuzzling\Web\Value\MultiscanAction;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -39,10 +42,22 @@ final class LendPuzzleForm extends AbstractController
     #[LiveProp]
     public string $collectionId = '';
 
+    // The box picked in a refused form, or the one whose page the window was opened from (context box)
+    // Writable: what is picked in the window is a field of this form (data-model in puzzle/_box_choice.html.twig)
+    #[LiveProp(writable: true)]
+    public string $boxId = '';
+
+    /** @var null|list<BoxLoan> What the controller asked already. Null when the component draws itself again */
+    public null|array $askedBoxLoans = null;
+
+    /** @var null|list<BoxLoan> */
+    private null|array $boxLoans = null;
+
     public function __construct(
         readonly private GetLentPuzzles $getLentPuzzles,
         readonly private GetFavoritePlayers $getFavoritePlayers,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private WholeBoxLending $wholeBoxLending,
     ) {
     }
 
@@ -95,5 +110,31 @@ final class LendPuzzleForm extends AbstractController
         }
 
         return $this->getLentPuzzles->isPuzzleLentByOwner($player->playerId, $this->puzzleId);
+    }
+
+    /**
+     * "Just this puzzle / The whole box" - asked for members only, the others see the glass
+     *
+     * @return list<BoxLoan>
+     */
+    public function getBoxLoans(): array
+    {
+        $player = $this->retrieveLoggedUserProfile->getProfile();
+
+        if ($player === null || $this->hasMembership() === false) {
+            return [];
+        }
+
+        return $this->boxLoans ??= $this->askedBoxLoans ?? $this->wholeBoxLending->offered(MultiscanAction::Lend, $player->playerId, $this->puzzleId, $this->context);
+    }
+
+    public function getChosenLoan(): null|BoxLoan
+    {
+        return WholeBoxLending::chosen($this->getBoxLoans(), $this->boxId);
+    }
+
+    public function isNothingInBox(): bool
+    {
+        return $this->context === WholeBoxLending::FROM_BOX && $this->getChosenLoan()?->isPossible() !== true;
     }
 }

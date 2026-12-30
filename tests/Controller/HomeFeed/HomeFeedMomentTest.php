@@ -44,7 +44,7 @@ final class HomeFeedMomentTest extends WebTestCase
         $recordFacts = ['puzzle_record' => true, 'rank' => 1, 'of' => 2000, 'record_previous' => 2400, 'pb_previous' => 2360, 'nth_result' => 500];
         $cards = [
             'record' => self::facts($database, $record, $recordFacts),
-            'best' => self::facts($database, $best, ['rank' => 300, 'of' => 420, 'pb_previous' => 3645]),
+            'best' => self::facts($database, $best, ['rank' => 300, 'of' => 420, 'pb_previous' => 3645, 'nth_of_brand' => 50]),
             'noPicture' => self::facts($database, $noPicture, $recordFacts),
             'third' => self::facts($database, $third, $recordFacts),
         ];
@@ -61,6 +61,7 @@ final class HomeFeedMomentTest extends WebTestCase
             ['#1 of 2000', '1:40 faster than the old record', 'Personal best on 500 pieces by 1:00', 'Puzzle #500'],
             str_replace(self::pieces($database, $puzzles[0]) . ' pieces', '500 pieces', $card->filter('.hf-facts .result-fact')->each(static fn (Crawler $fact): string => trim($fact->text()))),
         );
+        self::assertSame(self::brand($database, $puzzles[0]), trim($card->filter('.hf-moment-facts .hf-meta-brand')->text()));
         self::assertCount(1, $card->filter('a.hf-card-link'));
         self::assertCount(1, $card->filter('.post-footer'));
 
@@ -77,6 +78,8 @@ final class HomeFeedMomentTest extends WebTestCase
         self::assertCount(0, $card->filter('.hf-own-time'));
         self::assertStringNotContainsString('Personal best', $card->filter('.hf-facts')->text());
         self::assertStringContainsString('45 s faster than before on', $card->filter('.hf-facts')->text());
+        self::assertStringContainsString(self::brand($database, $puzzles[1]) . ' #50', $card->filter('.hf-facts')->text());
+        self::assertCount(0, $card->filter('.hf-meta-brand'), 'A fact has named the brand');
 
         // Without a picture the same words stand on a low card, with no place kept for a picture
         $low = $crawler->filter('#hf-list > article.is-moment#' . $cards['noPicture']);
@@ -106,7 +109,7 @@ final class HomeFeedMomentTest extends WebTestCase
         self::assertCount(3, $puzzles);
         $places = [];
 
-        // [place, of]: only the first three of at least ten are worth a word on a row
+        // [place, of]: only the first three of at least ten are worth a word on somebody else's row
         foreach ([[900, 1500], [2, 95], [2, 4]] as $i => [$rank, $of]) {
             $time = self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzles[$i], 3000, 30 + 120 * $i);
             self::backfillHomeFeed($container);
@@ -144,6 +147,13 @@ final class HomeFeedMomentTest extends WebTestCase
         $people = $browser->request('GET', '/en/hub')->filter('#hf-list > article.is-own#' . $places[1] . ' .hf-people .hf-person');
         self::assertCount(1, $people);
         self::assertSame('You', trim($people->filter('a.hf-name + .label-pill--you')->text()));
+
+        // On their own finishes the place always stands, a win only among the first three
+        foreach (['#900 of 1500', '#2 of 95', '#2 of 4'] as $i => $place) {
+            $fact = $browser->getCrawler()->filter('#' . $places[$i] . ' .hf-facts .result-fact');
+            self::assertSame($place . ' on this puzzle', trim($fact->text()));
+            self::assertCount($i === 0 ? 0 : 1, $fact->filter('.result-fact-win'));
+        }
     }
 
     /**
@@ -159,6 +169,14 @@ final class HomeFeedMomentTest extends WebTestCase
         self::assertIsString($event);
 
         return 'feed-card-' . $event;
+    }
+
+    private static function brand(Connection $database, string $puzzleId): string
+    {
+        $brand = $database->fetchOne('SELECT m.name FROM puzzle p JOIN manufacturer m ON m.id = p.manufacturer_id WHERE p.id = :id', ['id' => $puzzleId]);
+        self::assertIsString($brand);
+
+        return $brand;
     }
 
     private static function pieces(Connection $database, string $puzzleId): string

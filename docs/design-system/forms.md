@@ -78,7 +78,7 @@ and its answers. A list of rows: every wrong row says what is missing in it, als
 
 A field stands in `<div class="field">`. What belongs to a switch: `<div class="field-inside">` right after it; to one answer of
 several: `field-inside field-inside--chosen` right after its circle, shown while it is chosen (no script). A text to copy:
-`form-control field-readonly` and `readonly`. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`).
+`form-control field-readonly` and `readonly`; one of several lines (`<textarea>`) also `is-whole-text`, as tall as its words. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`).
 
 A switch that gives a result a pill (1st try, Unboxed) shows that pill before its words: `result_pill: 'first_try'` in `form_row`,
 `pill` in `form/_choice.html.twig`. It is the shared `_result_pill.html.twig` in full colour, on or off alike, and a part of the label:
@@ -104,7 +104,8 @@ A setting that saves at once is not a form: it stays a row with its switch on th
 4. Two or three short words: the switch (`_seg_switch.html.twig`). More than about eight answers: the field that opens a list.
 
 **The same question has one look, everywhere.** "Who can see it" is always big marks, also where it has only two short answers. It
-beats the rules above.
+beats the rules above. One exception: "Who can see this puzzle?" of a new puzzle on the add form is one quiet line with the switch.
+"Only me" is rare there, and everybody who adds a puzzle passes it (Jan, 30 December 2026).
 
 Players' forms only, named one by one: the organisers' pages, the wizards and the moderators' tools keep their looks. `BigMarksTest`
 names the forms without big marks, so a new one is a decision.
@@ -122,15 +123,21 @@ names the forms without big marks, so a new one is a decision.
 | `form` or `wrong` | after a refused form: "2 things are missing. Go to the first one" above the button |
 | `class`, `attributes` | of the block; `form-end-column` keeps three answers of a small window under each other on a computer too |
 
+"Go to the first one" never leaves the page (`jump_link_controller.js` `field`, `showField()` in `assets/first_wrong_field.js`): the
+name above the field is in sight, a fold opens, the focus goes into the field, no list and no calendar opens over the words. A field
+that cannot be seen or is not there gives way to the first mistake that can. Without scripts it is the browser's own jump. A field a script
+finds wrong by itself is shown the same way (`showThisField()`).
+
 Its buttons are the family's (44px, 48 on Android, round ends).
 
-On a phone the main button takes the whole width, Cancel stands below, Delete after a line; a computer has one row on the right, Delete
-alone on the left. The place of Cancel only ever leads away and changes nothing: another answer that sends or saves ("I solved them
+On a phone the main button takes the whole width, Cancel stands below, Delete after a line. Anything wider has one row on the right,
+Delete alone on the left: a page from 576 px (a small tablet, a phone on its side), a window from 768, and so do the pages of online
+events until after 28 February. The place of Cancel only ever leads away and changes nothing: another answer that sends or saves ("I solved them
 alone") is the `second`, under the main button or left of it.
 
 On a page nothing stays: the end comes after the last field, never a bar over the page. Two exceptions: Back and Continue in "Add an
 event", Save in "Choose your rounds". A window is the other case: its buttons are
-always in view, so where the fields can be taller than the screen (an offer, "Your copy", a new gallery) the end stands in the
+always in view, so where the fields can be taller than the screen (an offer, "Your copy", a new gallery, lending and borrowing) the end stands in the
 `.modal-footer`; outside the `<form>` the main button gets `main_attributes: {form: …}`. In a short window it is the last thing in the `.modal-body`.
 While a keyboard leaves a window with such a foot at most 26rem, the buttons stand in one row there too (`low-window`, a container query on
 the window: the iPhone app and browsers lower the window, not the page). On a phone on its side (`$window-low-screen`) the buttons

@@ -29,6 +29,58 @@ $loading-slow: 10s;
     &.ls-asked-again .ls-shapes { animation-delay: 0s; }
 }
 
+// Room for many rows, higher than the screen: the shapes and the words stand where somebody looks, not at its upper edge. Room for a
+// few: no shape stands on the rows after it
+.ls-far {
+    overflow-y: clip;
+}
+
+.ls-far > .ls {
+    position: sticky;
+    top: var(--header-height, 0px);
+    // Down to the end of the screen, however high it is (`100vh` in an app is more than its page has)
+    max-height: calc(100vh - var(--header-height, 0px));
+    max-height: calc(100dvh - var(--header-height, 0px));
+    overflow-y: clip;
+
+    // The words lie over the shapes, above whatever lies on the end of the screen - and never higher than the shapes begin, which at the
+    // top of a list is half way down
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    > .ls-shapes,
+    > .ls-slow { grid-area: 1 / 1; }
+
+    > .ls-slow {
+        position: sticky;
+        right: auto;
+        bottom: 7rem;
+        left: auto;
+        align-self: end;
+        height: 100px;
+
+        // No shape looks out under them
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 100% 0 auto;
+            height: 7rem;
+            background: inherit;
+        }
+    }
+
+    // As wide as the rows on a phone (`list-edge-to-edge`): the words cover the whole shapes, and Safari cuts what sticks out
+    @media (max-width: 575.98px) {
+        @include edge-to-edge;
+    }
+}
+
+// "This did not load" stands in place of the shapes
+.ls-far > .ls-words {
+    position: sticky;
+    top: 40vh;
+}
+
 // A window somebody opened (the bell, a player's card): the shapes stand in it from the start
 .ls-now .ls-shapes {
     visibility: visible;
@@ -92,7 +144,6 @@ $loading-slow: 10s;
     gap: 0 .5rem;
     margin: 0;
     padding: .5rem 1rem;
-    background: $white;
     color: $body-color;
     font-size: 1rem;
     text-align: center;
@@ -106,6 +157,12 @@ $loading-slow: 10s;
     left: -.5rem;
     // Two whole rows of people (px like theirs), so no edge of a shape looks out above the words
     min-height: min(100px, 100% + .5rem);
+    // It hides those shapes, so it has the ground it stands on: the page, a window or an open list, a card
+    background: $page;
+
+    :is(.modal, .dropdown-menu, .offcanvas, .players-card-dialog) & { background: $raised; }
+
+    .card & { background: $card; }
 }
 
 // A long list that did not load keeps room, so the foot of the page does not jump up
@@ -118,12 +175,18 @@ $loading-slow: 10s;
     padding: 0 .25rem;
     border: 0;
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-weight: $font-weight-medium;
     text-decoration: underline;
     text-underline-offset: 3px;
 
     .platform-android & { min-height: 48px; }
+
+    // A button has its words in the middle by itself
+    @at-root a#{&} {
+        display: inline-flex;
+        align-items: center;
+    }
 }
 
 // After "Try again" the focus waits here; it is no control, so no ring

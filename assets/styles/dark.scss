@@ -1,0 +1,499 @@
+// The dark look: the whole site once more with other values for the names by job (docs/design-system/dark.md). The build keeps only
+// what turns (assets/build/only-what-turns.js). The page links it after app.css, or not at all.
+//
+// Values only. A rule that looks wrong in the dark says the wrong job: give it the right name there, in its own file.
+// The first paint's colours and the browser's bar take their dark values from templates/_dark_look.html.twig: keep the two alike.
+
+// Grounds, from the page up: the nearer something is, the lighter
+$page:              #0f1526;
+$back:              $page;
+$top-strip:         $page;
+$card:              #1c243a;
+$raised:            #29324c;
+$field:             $page;
+$button:            transparent;
+$switch-piece:      #3a4563;
+$logo-ground:       #e6eaf2;
+$fill:              rgba(#d6e2ff, .07); // see-through: the same step on the page, on a card and in a window
+$fill-old:          $fill;
+$fill-solid:        $raised;
+$off:               #232b43;
+$track:             #3a4563;
+$track-old:         $track;
+$toast:             #3a4563;
+$toast-old:         $toast;
+$dim:               #040711;
+$window-dim:        .62;
+
+// Words and icons
+$ink:               #eef1f8;
+$ink-old:           $ink;
+$on-ink:            $page;
+$text:              #cdd4e3;
+$text-soft:         #abb5ca;
+$quiet:             #8f9ab3;
+$pale:              #67728d;
+$pale-old:          $pale;
+
+// Lines
+$line:              rgba(#d6e2ff, .14);
+$line-pale:         $line;
+$line-old:          $line;
+$edge:              #4a5676;
+$field-edge:        #8490ac;
+$behind:            $card;
+
+// Coral itself stays, white words on it too; coral words are lighter
+$primary-ink:       #ff8a8b;
+$primary-tint:      #472a3b;
+$icon-soft-opacity: .42;
+$ev-cal-dim-opacity: .8;
+
+// States
+$success-ink:       #7fe3b8;
+$success-tint:      #17393c;
+$info-ink:          #8cc4ff;
+$info-tint:         #1c3352;
+$warning-ink:       #ffbd8a;
+$warning-tint:      #3c2d30;
+$danger-ink:        #ff8c80;
+$primary-ground:    #c8383c; // white words stay on these four, the other three keep their light value
+$accent:            #b3b8ff;
+$progress-fill:     #8f9ab3;
+$shape-bar:         $fill;
+$difficulty-average-icon: #e6cd3c;
+
+// See-through: what is a little darker in the light is a little lighter here
+$shadow-tone:       #030610;
+$shadow-tone-old:   $shadow-tone;
+$veil:              #d6e2ff;
+$veil-old:          $veil;
+
+// A dark shadow on a dark page lifts nothing: a light upper edge does
+$shadow-card:       inset 0 1px 0 rgba($veil, .1), 0 0 0 1px rgba($veil, .035), 0 2px 4px rgba($shadow-tone, .35), 0 10px 24px rgba($shadow-tone, .4);
+$shadow-card-big:   inset 0 1px 0 rgba($veil, .13), 0 0 0 1px rgba($veil, .04), 0 4px 8px rgba($shadow-tone, .35), 0 22px 40px -8px rgba($shadow-tone, .7);
+$shadow-chosen:     inset 0 0 0 2px #fe696a, 0 3px 8px rgba($shadow-tone, .4);
+$shadow-picture:    0 3px 8px rgba($shadow-tone, .5);
+$shadow-disc:       0 0 0 1.5px $edge, 0 3px 8px rgba($shadow-tone, .5); // a line round a round sign or button, or it melts into what is behind
+$shadow-on-picture: 0 0 0 1px $edge, 0 2px 8px rgba($shadow-tone, .5);
+$shadow-action-list: inset 0 1px 0 rgba($veil, .14), 0 0 0 1px rgba($veil, .08), 0 14px 36px rgba($shadow-tone, .65);
+$shadow-window:     $shadow-action-list;
+$shadow-sheet:      inset 0 1px 0 rgba($veil, .16), 0 -12px 40px rgba($shadow-tone, .6);
+$ring-flag:         0 0 0 1px rgba(#fff, .22);
+$focus-ring-color:  var(--focus-ring, #fff);
+
+// Sums go the other way
+$tint-to:           $card;
+$shade-to:          #fff;
+$ink-direction:     1;
+
+// Bootstrap's own sums: a notice, a list and a table in a colour are that colour made darker, their words lighter
+$alert-bg-scale:               75%;
+$alert-border-scale:           60%;
+$alert-color-scale:            -55%;
+$list-group-item-bg-scale:     75%;
+$list-group-item-color-scale:  -55%;
+$list-group-border-color:      $line;
+$table-bg-scale:               75%;
+$btn-close-color:              #fff;
+$mark-bg:                      $warning-tint;
+$nav-tabs-link-active-color:   $text;
+$light:                        $card;
+$secondary:                    #29324c; // Bootstrap takes it apart into red, green and blue: see-through does not work
+$progress-bg:                  $track;
+$form-select-indicator-color:  $text;
+$form-select-disabled-bg:      $off;
+$form-range-track-bg:          $track;
+$form-switch-bg:                $track; // switched off; the white knob has 9.5 : 1 on it
+$pagination-focus-bg:          $fill;
+$pagination-disabled-bg:       $card;
+$list-group-hover-bg:          $fill;
+$dropdown-link-hover-bg:       $fill;
+
+// The letter of somebody without a photo and a country: ground and word change places
+$lb-tints: (
+    (#b4383a, #fde2e2),
+    (#9a550b, #fdebd3),
+    (#3c7a2a, #e3f4dc),
+    (#1d6f6b, #d9f1f0),
+    (#2d5ba3, #dde9fb),
+    (#5842ad, #e7e2fb),
+    (#9d3780, #f8dff0),
+    (#6a5843, #ece7df),
+);
+
+// The footer steps back: a card at the end of the page, and its last strip is the page again
+$footer-bg:                    $card;
+$footer-bar-bg:                $page;
+$footer-edge:                  inset 0 1px 0 $line;
+
+// The Android app's bar once the page scrolls, and what is docked under it; the pill of an event's day
+$bar-lifted:                   $card;
+$menu-ground:                  #0b1020; // the apps' menu under the page: the shells paint the same before it is there
+$menu-ground-lifted:           $card; // where the page beside it is dimmed more
+$menu-card-lifted:             $raised;
+$menu-card-lifted-pressed:     mix(#d6e2ff, $raised, 7%);
+$phone-menu-dim:               rgba(#000, .5); // the website's menu on a phone, its edge below. Picked by Jan, on purpose not $window-dim
+$phone-menu-edge:              $edge;
+$phone-bar-ground:             #151c2e; // the website's bar and header on a phone, between the page and a card
+$phone-bar-lit-line:           #c4626b;
+$live-event-pill-edge:         $line;
+$live-event-pill-word:         $text-soft;
+
+// Less than before; the words on your own number
+$numbers-down:                 #ffb3b3;
+$numbers-own:                  $primary-ink;
+
+// The prediction: its zones, the dots of a row of them
+$rb-wow:                       #1f7d5c;
+$rb-great:                     #1d4a4a;
+$rb-within:                    #3e4a69;
+$rb-long:                      #2f3955;
+$rb-word:                      #a9efd1;
+$rb-wow-word:                  #fff;
+$prediction-dot:               $rb-wow;
+$est-faces: (
+    (#30355f, #b3b8ff),
+    ($primary-tint, $numbers-down),
+    ($success-tint, $success-ink),
+    ($warning-tint, $warning-ink),
+);
+
+// Levels of difficulty: the words and signs, the sign's disc on a picture, the "?" of a guessed one
+$tier-very-easy:               #5cc873;
+$tier-easy:                    #93cf4e;
+$tier-average:                 $difficulty-average-icon;
+$tier-challenging:             #f09a54;
+$tier-hard:                    #ff7f7a;
+$tier-very-hard:               #de4461;
+$tier-disc:                    $page;
+$tier-disc-shadow:             0 0 0 1.5px $edge;
+$est-question-ground:          $track;
+
+// The edges of "1st try" and "Unboxed"
+$result-pill-first-try-edge:   #4a86c4;
+$result-pill-unboxed-edge:     #b8703a;
+
+// Achievements, competition, karma, the moderator's pill; the fan of a player's card
+$progression-achievements:     #f2c879;
+$progression-achievements-bg:  #3a3126;
+$progression-competition:      #86d8d2;
+$progression-competition-bg:   #17393c;
+$progression-karma:            $primary-ink;
+$progression-karma-bg:         $primary-tint;
+$progress-role:                $accent;
+$progress-role-bg:             #30355f;
+$players-card-scrim:           rgba($dim, $window-dim);
+$players-card-bar:             #a9535e;
+
+// A medal stays a medal: its number is dark in both looks
+$lb-silver:                    #e2e5ea;
+
+// "You" beside a name, on a card and on the coral row
+$you-edge:                     #a85a62;
+$you-edge-in-row:              $you-edge;
+
+// Coral and green words on their own tint
+$hf-tint:                      $primary-tint;
+$popular-coral-word:           $primary-ink;
+$popular-green-word:           $success-ink;
+$popular-initials-word:        $primary-ink;
+$community-check:              $primary-ink;
+
+// Fields
+$search-field-edge:            $edge;
+$select-check-edge:            $text;
+$picker-ground:                #3a4563;
+$photos-switch-off:            $off;
+$multiscan-stripe:             rgba($veil, .14);
+
+// The settings pages in the iPhone app: groups on the page
+$ns-ios-grouped:               $page;
+$ns-ios-separator:             $line;
+$ns-ios-footnote:              $text-soft;
+$ns-ios-switch-off:            $track;
+$ns-android-switch-off:        $track;
+$ns-android-outline:           $field-edge;
+
+// The sign-in buttons: their makers' own dark ones (Apple: white on a dark page, never black)
+$google-ground:                #131314;
+$google-edge:                  #8e918f;
+$google-word:                  #e3e3e3;
+$google-hover:                 #242425;
+$google-active:                #2c2c2d;
+$microsoft-ground:             #2f2f2f;
+$microsoft-edge:               $microsoft-ground;
+$microsoft-word:               #fff;
+$microsoft-hover:              #3b3b3b;
+$microsoft-active:             #454545;
+$apple-ground:                 #fff;
+$apple-word:                   #000;
+
+// The skill levels and the word on their badge
+$skill-enthusiast:             #b9e2c8;
+$skill-apprentice:             #7ccfa8;
+$skill-proficient:             #54c294;
+$skill-advanced:               #8ab8ec;
+$skill-expert:                 #b0b6ff;
+$skill-master:                 #ff8f84;
+$skill-master-badge:           #be3a30;
+$skill-legend:                 #f4f2ff;
+$skill-word:                   $page;
+$reveal-tray:                  'last-piece-reveal-tray-dark.svg';
+$lpr-hint:                     $primary-ink;
+
+// Karma; results that look the same; the membership pages; the result page; the stopwatch
+$karma-color:                  #86d8d2;
+$karma-tint:                   #17393c;
+$karma-gold-word:              #ffd66b;
+$own-stars-ground:             $warning-tint;
+$own-stars-hover:              rgba($veil, .07);
+$own-stars-word:               $karma-gold-word;
+$dr-bar-strong:                #86b6ef;
+$dr-bar-light:                 #2f5f9e;
+$dr-bar-single:                #5b9bf0;
+$dr-meter-track:               $info-tint;
+$membership-shortcut-hover:    rgba($veil, .11);
+$members-coral:                #a9535e;
+$members-green:                #2f7a5f;
+$members-green-pale:           #1d4a4a;
+$settings-rare-ground:         #5a678a; // under a white icon
+$rpe-stage:                    $card;
+$rpe-tick-edge:                #5b6478; // the tick's disc stays white
+$stopwatch-stop:               $danger-ink;
+$code-color:                   $text;
+
+// The level round a player's picture: the arc 4.5 : 1 on page and card, the tab 3 : 1 under white words. Magenta's tab cannot be darker.
+// A black belt on a dark page: a black tab with an edge (below) and a pale arc, bluer than the silver of a medal
+$xp-level-bands: (
+    1: (ring: #5ea524, track: .45, ink: #478316),
+    2: (ring: #0e9cb8, track: .45, ink: #0b7f98),
+    3: (ring: #b07cf5, track: .45, ink: #8a50e0),
+    4: (ring: #ec5aa9, track: .45, ink: #c53083),
+    5: (ring: #d3dbfa, track: .32, ink: #080b15),
+);
+$xp-level-gold-track:          .42;
+
+// Levels and achievements: a ground under white words, how rare a medal is, the bands of the tiers (ground, words)
+$xp-ground:                    #4e54c8;
+$medal-rare:                   $info-tint;
+$medal-very-rare:              #30355f;
+$medal-shadow:                 radial-gradient(closest-side, rgba($shadow-tone, .6), rgba($shadow-tone, .35) 55%, rgba($shadow-tone, 0));
+$shelf-tiers: (
+    1: (#40302f, #f0b48a),
+    2: (#2f3a54, #cbd5e6),
+    3: (#3a3126, #f2c879),
+    4: (#30355f, #b3b8ff),
+    5: (linear-gradient(100deg, #48304a, #38365f 40%, #213e5c 75%, #1d4a4a), #eef1f8),
+);
+$shelf-count-ground:           rgba($page, .5);
+
+$ev-round-hover:               rgba($veil, .04);
+
+// A league: the shade beside a pinned column while weeks lie under it, a ranking's card
+$lg-under:                     rgba($shadow-tone, .5);
+$rk-shadow:                    $shadow-card;
+
+// The organisers' pages
+$mng-danger-soft:              $primary-tint;
+$mng-landed:                   $warning-tint;
+$mng-under:                    $lg-under;
+
+// A league's puzzle plan: twelve grounds, neighbours in the alphabet far apart, the letter light in the same hue
+$lpp-tints: (
+    1: (#48292f, #ffb0a6),
+    2: (#1c3352, #9cc9ff),
+    3: (#1c3b33, #93e0b1),
+    4: (#3f3521, #f2cd7c),
+    5: (#362f5e, #cbb8ff),
+    6: (#153d44, #84dcdf),
+    7: (#48283f, #ffaed3),
+    8: (#353b22, #cdd98a),
+    9: (#4a3126, #ffbe90),
+    10: (#29335c, #b3c0ff),
+    11: (#3b3636, #dccbb8),
+    12: (#173a4e, #94d6f3),
+);
+$lpp-gap:                      $warning-ink;
+
+// The viewer's own row in a public standing
+$active-player-ground:         #30355f;
+$active-player-ground-striped: $active-player-ground;
+$active-player-ground-hover:   #3a4070;
+$active-player-line:           $line;
+
+// The button of the sign-in link by e-mail
+$email-signin-word:            $ink;
+$email-signin-edge:            $edge;
+$email-signin-hover:           rgba($veil, .07);
+$email-signin-active:          rgba($veil, .12);
+
+// Charts: words, lines, the gap round a point, five steps of a share, a hint
+$chart-ink:                    $text;
+$chart-ink-soft:               $text-soft;
+$chart-ink-soft-compare:       $text-soft;
+$chart-ink-plain:              $text-soft;
+$chart-grid:                   rgba(#d6e2ff, .1);
+$chart-grid-compare:           $chart-grid;
+$chart-grid-plain:             $chart-grid;
+$chart-zero:                   rgba(#d6e2ff, .34);
+$chart-surface:                $card;
+$chart-you:                    #fe696a;
+$chart-you-soft:               #ba545c;
+$chart-rest:                   #6b7797;
+$chart-share-1:                #282d50;
+$chart-share-2:                #343a69;
+$chart-share-3:                #434a88;
+$chart-share-4:                #535aa9;
+$chart-share-5:                #666dcc;
+$chart-fastest:                $ink;
+$chart-coral-running:          #8a4a57;
+$chart-hint:                   #3a4563;
+$chart-hint-plain:             #3a4563;
+$chart-card:                   $raised;
+$chart-card-line:              $line;
+$chart-card-ink:               $ink;
+$ins-ref-soft:                 $active-player-ground;
+
+@import 'app';
+
+:root {
+    color-scheme: dark; // scrollbars, the browser's own pickers and fields
+
+    // The round sign of "pull to refresh" in the installed website (pwa_lifecycle_controller.js writes its own styles)
+    --ptr-ground: #{$raised};
+    --ptr-sign: #{$ink};
+    --ptr-edge: #{$edge};
+}
+
+// Bootstrap's classes that are one colour with two jobs, in the templates
+.bg-white,
+.bg-light,
+.bg-body { background-color: $card !important; }
+.text-dark:where(:not(.bg-warning, .bg-info, .bg-success)), // a dark word on orange, light blue and light green stays dark
+.link-dark,
+.link-dark:hover,
+.link-dark:focus { color: $ink !important; }
+.text-light { color: #fff !important; } // words on coral
+
+// A marked word (what could not be read in an import): the browser's own word on it is black
+mark { color: $ink; }
+
+// A field without a look of its own: the browser's grey for its hint is meant for a white field
+:where(.records-chip-input)::placeholder { color: $text-soft; }
+
+// The black tab of levels 40-49 is seen by its edge, which the other tabs do not have
+.xp-level-band-5 .xp-level-tab { box-shadow: inset 0 0 0 1px var(--xp-level-ring); }
+
+// The level's round medal is white in every look, so its ring keeps the colours for white
+@each $band, $colours in $xp-level-on-white {
+    .lpr-emblem-art.xp-level-band-#{$band} { @include xp-level-ring(map-get($colours, ring), map-get($colours, track)); }
+}
+.lpr-emblem-art.xp-level-band-6 { @include xp-level-ring($xp-gold-deep, $xp-level-gold-track-on-white, $xp-gold); }
+
+// A sheet of its own that comes after this one (live_refresh.scss): the countdown over a list
+.live-refresh-status:not(#dark) {
+    color: $text-soft;
+
+    &:focus-visible { outline-color: #fff; }
+}
+.live-refresh-status[data-state]:not(#dark) .live-refresh-ring { color: $text-soft; }
+
+// The same for the libraries whose own sheet a controller loads when it needs it: it lies over app.css and this one.
+// The calendar and the clock of a date field with a mouse (flatpickr, datepicker_controller.js)
+.flatpickr-calendar:not(#dark) {
+    background: $raised;
+
+    &:not(.inline) { box-shadow: $shadow-action-list; }
+    &.arrowTop::before,
+    &.arrowTop::after { border-bottom-color: $raised; }
+    &.arrowBottom::before,
+    &.arrowBottom::after { border-top-color: $raised; }
+
+    .flatpickr-month,
+    .flatpickr-prev-month,
+    .flatpickr-next-month {
+        color: $ink;
+        fill: $ink;
+    }
+    .flatpickr-weekday { color: $text-soft; }
+
+    .flatpickr-day:not(.selected, .startRange, .endRange) {
+        color: $ink;
+
+        &.prevMonthDay,
+        &.nextMonthDay { color: $text-soft; }
+        &.today { color: $primary-ink !important; }
+    }
+
+    .numInputWrapper span {
+        border-color: $line;
+
+        &.arrowUp::after { border-bottom-color: $text; }
+        &.arrowDown::after { border-top-color: $text; }
+    }
+
+    .flatpickr-time {
+        border-color: $line;
+
+        input,
+        .flatpickr-time-separator,
+        .flatpickr-am-pm { color: $ink; }
+
+        input:hover,
+        input:focus,
+        .flatpickr-am-pm:hover,
+        .flatpickr-am-pm:focus { background: $fill; }
+    }
+}
+
+// The text editor (Quill, wysiwyg_controller.js)
+.ql-snow:not(#dark) {
+    &.ql-container { background: $field !important; } // like every other field
+    .ql-stroke,
+    .ql-stroke-miter { stroke: $text; }
+    .ql-fill { fill: $text; }
+    .ql-picker { color: $text; }
+    .ql-picker-options {
+        border-color: $edge;
+        background: $raised;
+    }
+
+    // Apart: the build puts a hover's rule behind @media (hover), a chosen button counts on a phone too
+    :is(.ql-active, .ql-selected, button:focus),
+    :is(button, .ql-picker-label, .ql-picker-item):hover {
+        color: $info-ink;
+
+        .ql-stroke,
+        .ql-stroke-miter { stroke: $info-ink; }
+        .ql-fill { fill: $info-ink; }
+    }
+
+    .ql-tooltip {
+        border-color: $edge;
+        background: $raised;
+        box-shadow: $shadow-action-list;
+        color: $text;
+
+        input[type="text"] {
+            border-color: $field-edge;
+            background: $field;
+            color: $ink;
+        }
+    }
+
+    a { color: $info-ink; }
+    .ql-editor blockquote { border-left-color: $edge; }
+}
+
+// The colour picker (Coloris, colorpicker_controller.js)
+.clr-picker:not(#dark) {
+    background: $raised;
+    box-shadow: $shadow-action-list;
+
+    .clr-color {
+        border-color: $field-edge;
+        background: $field;
+        color: $ink;
+    }
+}

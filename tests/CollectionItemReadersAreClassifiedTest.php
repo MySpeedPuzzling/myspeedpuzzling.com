@@ -36,7 +36,6 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Controller/MyData/MyDataCellController.php' => self::ONE_COLLECTION,
         'Entity/CopyPhoto.php' => 'A photo belongs to one item.',
         'Entity/PreviouslyOwnedPuzzle.php' => self::LIMIT_ONLY,
-        'MessageHandler/AddPuzzleToCollectionHandler.php' => self::ONE_COLLECTION . ' The item\'s own event says whether it counts as owned.',
         'MessageHandler/AddPuzzleToSharedCollectionHandler.php' => self::ONE_COLLECTION . ' The item\'s own event says whether it counts as owned - by the collection\'s owner.',
         'MessageHandler/ApprovePuzzleMergeRequestHandler.php' => self::ANY_REFERENCE,
         'MessageHandler/BackfillRoundPuzzleRevealsHandler.php' => self::ANY_REFERENCE,
@@ -59,6 +58,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Value/BareCollectionItem.php' => 'What one item holds - whether its collection counts as owned is asked beside it (goesAtOnce()).',
         'MessageHandler/UndoImportRowHandler.php' => 'The one item the row created (always in the main collection).',
         'Query/GetAccountDeletionSummary.php' => 'Says what the deletion takes: the puzzles in all the collections.',
+        'Services/BorrowRequest/ClubsAskSql.php' => 'The shelf of an organization, to lend from after a yes (organization-collections.md O25) - never the holder\'s own puzzles.',
         'Query/GetCollectionLibrarians.php' => self::EVERY_COLLECTION . ' The organizations\' collections somebody looks after with their open puzzles - never anybody\'s own (organization-collections.md).',
         'Query/GetCollectionPuzzleIds.php' => self::EVERY_COLLECTION . ' The owner\'s filter of their own results - a list is one of them, a finished item too.',
         'Query/GetCollectionsSharedWithViewer.php' => self::EVERY_COLLECTION,
@@ -75,6 +75,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Query/IsPuzzleInUse.php' => self::ANY_REFERENCE,
         'Repository/CopyPhotoRepository.php' => 'A photo belongs to one item.',
         'Services/CollectionItemRows.php' => 'Copies and moves what the given items hold - the caller chose them.',
+        'Services/PuzzlesIntoCollection.php' => self::ONE_COLLECTION . ' The item\'s own event says whether it counts as owned.',
         'Services/OrganizationCollections/OrganizationCollectionHolders.php' => self::ONE_COLLECTION . ' A hand-over moves the items of the organization\'s collection given.',
         'Repository/DataImportRowRepository.php' => 'A re-read import asks whether a puzzle it put into the main collection is still there: that one only. The photos of an import ask for the owner\'s puzzle in it.',
         'Services/DataImport/ImportRowAnswers.php' => self::LIMIT_ONLY,
@@ -92,9 +93,9 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
     private const array PARTLY = [
         'Query/GetBorrowCandidates.php' => [1, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2).'],
         'Query/GetCollectionItemCustomValues.php' => [5, 'Only numberTotalsOfViewer() without a picked collection means "my puzzles"; the others read the values of the items given or of one field in every collection.'],
-        'Query/GetCollectionItems.php' => [3, 'Only ownedCopies() means "at home"; the others list or count one collection.'],
+        'Query/GetCollectionItems.php' => [4, 'Only ownedCopies() means "at home"; the others list or count one collection.'],
         'Query/GetImportAddScreen.php' => [1, 'The import writes owned puzzles into the main collection: "already there" looks at that one only.'],
-        'Query/GetOrganizationCollectionLoans.php' => [10, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2).'],
+        'Query/GetOrganizationCollectionLoans.php' => [11, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2).'],
         'Query/SearchPuzzle.php' => [2, 'Only "Unsolved" means "my puzzles"; the Library (main collection) and one picked collection are the collection itself.'],
     ];
 
@@ -114,7 +115,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Query/GetExportableCollectionItems.php' => [1, 'The owner\'s own backup: everything they wrote down.'],
         'Query/GetImportAddScreen.php' => [1, 'The main collection, where nothing is finished.'],
         'Query/GetMyDataPuzzles.php' => [3, 'The owner\'s own table: everything they wrote down - its rows, how many there are, and whether one of them has a comment (only then is the filter "With a comment" offered).'],
-        'Query/GetOrganizationCollectionLoans.php' => [10, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2).'],
+        'Query/GetOrganizationCollectionLoans.php' => [11, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2).'],
         'Query/GetOwnCopyPhotos.php' => [2, 'Photos of one item, and those on a listing of the owner\'s copy.'],
         'Query/GetPlayerCollectionsWithCounts.php' => [1, 'The main collection, where nothing is finished.'],
         'Query/GetPuzzleMergeReviewQueue.php' => [1, self::ANY_REFERENCE],
@@ -122,6 +123,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Query/GetYourCopy.php' => [1, 'One item of the owner\'s.'],
         'Query/SearchPuzzle.php' => [1, 'The main collection, where nothing is finished.'],
         'Repository/DataImportRowRepository.php' => [3, 'The main collection, where nothing is finished.'],
+        'Services/BorrowRequest/ClubsAskSql.php' => [1, 'The shelf of an organization, to lend from after a yes: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2, O25).'],
     ];
 
     /** @var null|array<string, string> the tests read the same files - scanned once */

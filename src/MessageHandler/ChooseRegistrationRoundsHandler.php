@@ -7,12 +7,14 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
+use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -21,8 +23,10 @@ use SpeedPuzzling\Web\Results\RoundChoicePlacement;
 use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
+use SpeedPuzzling\Web\Services\RegistrationOwnQuestions;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\ParticipantSource;
+use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -42,17 +46,20 @@ readonly final class ChooseRegistrationRoundsHandler
         private CompetitionParticipantRepository $participantRepository,
         private PlayerRepository $playerRepository,
         private GetCompetitionParticipants $getCompetitionParticipants,
+        private GetRoundRegistrations $getRoundRegistrations,
         private IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
         private RoundRegistrations $roundRegistrations,
         private CompetitionSelfJoin $competitionSelfJoin,
         private CompetitionRegistrationMailer $registrationMailer,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private RegistrationOwnQuestions $ownQuestions,
     ) {
     }
 
     /**
      * @throws CompetitionNotFound
+     * @throws RegistrationAnswersMissing
      * @throws RegistrationNotOpen
      * @throws RoundRegistrationRefused
      */
@@ -99,6 +106,21 @@ readonly final class ChooseRegistrationRoundsHandler
             return $plan;
         }
 
+        // Asked with the first choice only: whoever has rounds already answered then, or was there before the question
+        $heldRoundIds = $participant === null ? [] : array_keys($this->getRoundRegistrations->ofParticipant($message->competitionId, $participant->id->toString())->rounds);
+        $isFirstChoice = $heldRoundIds === [];
+        // The organiser's own questions also when a round added later brings one that is new to them
+        $asked = $this->ownQuestions->askedOf(
+            $competition,
+            array_map(static fn (RoundChoicePlacement $placement): string => $placement->round->id, $plan->added),
+            $participant,
+            $isFirstChoice,
+            $heldRoundIds,
+        );
+        $own = $this->ownQuestions->read($competition, $asked, $message->answers->ownAnswers);
+
+        RegistrationAnswersMissing::check($isFirstChoice ? $competition->registrationQuestions() : new RegistrationQuestions(), $message->answers, $own->refusals);
+
         // Everything is decided - from here on, the writes
         if ($leaving !== null) {
             $this->roundRegistrations->releaseOwnChoices($leaving, withPayments: true, exceptRoundIds: array_map(static fn (RoundChoicePlacement $placement): string => $placement->round->id, $plan->added));
@@ -110,6 +132,12 @@ readonly final class ChooseRegistrationRoundsHandler
             $this->competitionSelfJoin->handOwnLink($participant);
         }
 
+        if ($isFirstChoice) {
+            $participant->answerRegistration($competition->registrationQuestions()->asked($message->answers), $now);
+        }
+
+        $this->ownQuestions->keep($participant, $asked, $own->answers, $now);
+
         $wasGoing = $participant->isGoing();
         $this->roundRegistrations->apply($participant, $plan, $now);
 
@@ -119,7 +147,7 @@ readonly final class ChooseRegistrationRoundsHandler
         }
 
         if ($plan->added !== []) {
-            $this->registrationMailer->sendRounds($participant, $plan->added, $this->roundRegistrations->owes($participant));
+            $this->registrationMailer->sendRounds($participant, $plan, $this->roundRegistrations->owes($participant));
         }
 
         if ($plan->placed() !== [] || $plan->cancelledRoundIds !== []) {

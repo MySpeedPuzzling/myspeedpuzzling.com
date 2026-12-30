@@ -188,6 +188,7 @@
         :filtersOn="filter_pills|filter(pill => pill.isOn)|length"
         :clearFiltersUrl="filters_clear_url"
     />
+    {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
 
     {# Explains the page: read once, so it stands under the list, also under an empty one #}
     <p class="text-muted fs-sm mt-4 mb-0" data-testid="records-about">{{ 'records.subtitle'|trans }}</p>

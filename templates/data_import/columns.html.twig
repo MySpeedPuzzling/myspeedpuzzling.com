@@ -90,7 +90,7 @@
         {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.wait_for_answer'|trans, testid: 'import-explain-wait'}, with_context = false) }}
     {% endif %}
 
-    <div class="d-flex flex-wrap column-gap-4 mt-2">
+    <div class="d-flex flex-wrap mt-2" style="column-gap: 1.5rem;">
         <a href="{{ path('data_import_columns', {importId: import.importId}|merge(later)) }}" class="d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-check-later" rel="nofollow">
             {{ 'data_import.check.later'|trans }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i>
         </a>
@@ -155,7 +155,7 @@
                             {% elseif sheet.columnsToCheck > 0 %}
                                 <div class="fs-sm fw-medium" data-testid="check-sheet-columns">{{ 'data_import.check.unsure_columns'|trans({'%count%': sheet.columnsToCheck, '%number%': sheet.columnsToCheck|plain_number}) }}</div>
                             {% endif %}
-                            {% if sheet.knownExport is not null %}
+                            {% if sheet.knownExport is not null and sheet.columnsToCheck == 0 %}
                                 <div class="fs-sm text-muted" data-testid="check-sheet-known">{{ ('data_import.columns.sheet.known_export.' ~ sheet.knownExport)|trans }}</div>
                             {% elseif sheet.fieldsRecognised is not empty %}
                                 {# What its columns were recognised as, in one muted line #}
@@ -195,7 +195,7 @@
                         {% block body %}
                         <ul class="list-unstyled mb-0" style="padding-left: 1.75rem;">
                             {% for sheet in not_imported %}
-                                <li class="d-flex flex-wrap align-items-center justify-content-between column-gap-2" data-testid="check-not-imported-sheet">
+                                <li class="d-flex flex-wrap align-items-center justify-content-between" style="column-gap: .5rem;" data-testid="check-not-imported-sheet">
                                     <span class="text-break">{{ sheet.title != '' ? sheet.title : 'data_import.sheets.untitled'|trans }}</span>
                                     <a href="{{ path('data_import_sheet', {importId: import.importId, sheetId: sheet.sheetId}) }}" class="d-inline-flex align-items-center fs-sm" style="min-height: 44px;" data-testid="check-not-imported-open">{{ 'data_import.check.holds_puzzles'|trans }}</a>
                                 </li>

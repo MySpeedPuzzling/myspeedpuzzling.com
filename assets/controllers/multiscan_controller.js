@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
 import { say } from '../floating_message.js';
 import { compressedOrOriginal, shouldCompress } from '../image_compression.js';
+import { sheetDelta } from '../native_keyboard_keep.js';
 import { createNotice } from '../notice.js';
 import { PhotoUpload, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata } from '../photo_metadata.js';
@@ -63,6 +64,10 @@ export default class extends Controller {
         this.lastNoticeSeq = null;
         this.photos = new Map();
         this.creating = false;
+        // The sheet's error line as last seen ("" = none, or the next one is news even with the same words)
+        this.refusal = '';
+        // What the sheet shows: a barcode, its search or its form ('' = closed)
+        this.sheet = '';
         // This page has shown scanned rows (its own or restored) - only then may an empty tray clear the saved copy
         this.heldRows = false;
 
@@ -305,6 +310,8 @@ export default class extends Controller {
     onRendered() {
         this.saveToStorage();
         this.syncPhotos();
+        this.startSheet();
+        this.showRefusal();
 
         const tray = this.trayTarget;
         this.syncCollectionPicker(tray.getAttribute('data-multiscan-collection-id') ?? '');
@@ -319,6 +326,9 @@ export default class extends Controller {
         } else {
             this.scannerResume();
         }
+
+        // One of the tray's sheets may have opened or closed: the apps' Back (open_overlays.js)
+        document.dispatchEvent(new CustomEvent('msp:overlay-changed'));
 
         if (notice === '') {
             return;
@@ -370,6 +380,64 @@ export default class extends Controller {
                 break;
             default:
                 break;
+        }
+    }
+
+    /**
+     * The sheet opens at its top, the search and the form in turn too: the same element stays, scrolled as it was. No
+     * `autofocus` on the search - the browser scrolled the words above it away. A phone gets no cursor, it brought no keyboard
+     */
+    startSheet() {
+        const { multiscanSheetOpen, multiscanSheetEan, multiscanQuickAddOpen } = this.trayTarget.dataset;
+        const sheet = multiscanSheetOpen === '1' ? `${multiscanSheetEan} ${multiscanQuickAddOpen}` : '';
+
+        if (sheet === this.sheet) {
+            return;
+        }
+
+        this.sheet = sheet;
+        // The tray draws its hidden list of actions first, that one scrolls in a part of the same class
+        const body = this.trayTarget.querySelector('[data-multiscan-resolve]');
+
+        if (sheet === '' || body === null) {
+            return;
+        }
+
+        body.scrollTop = 0;
+
+        if (window.matchMedia('(hover: hover)').matches) {
+            body.querySelector('#multiscan-resolve-query')?.focus({ preventScroll: true });
+        }
+    }
+
+    /**
+     * "Not found" sheet: its error line stands on top of a part that scrolls, and whoever filled in the form is at the photo
+     * below - without this a refused "Add puzzle" looks as if nothing had happened. Once for every error: a field changed
+     * later renders the same line again and must not take the player away from it
+     */
+    showRefusal() {
+        const line = this.trayTarget.querySelector('[data-multiscan-refusal]');
+        const words = line ? line.textContent.trim() : '';
+
+        if (words !== '' && words !== this.refusal) {
+            this.showInSheet(line);
+        }
+
+        this.refusal = words;
+    }
+
+    /** Only the sheet's own part scrolls, never the page behind it */
+    showInSheet(element) {
+        const body = element ? element.closest('.multiscan-sheet-body') : null;
+
+        if (!body) {
+            return;
+        }
+
+        const by = sheetDelta(element.getBoundingClientRect(), body.getBoundingClientRect());
+
+        if (by !== 0) {
+            body.scrollBy({ top: by, behavior: scrollBehavior() });
         }
     }
 
@@ -549,6 +617,7 @@ export default class extends Controller {
 
                 note.setAttribute('data-multiscan-photo-unreadable', ean);
                 note.querySelector('.notice-words > p').textContent = this.photoUnreadableMessageValue;
+                this.showInSheet(note);
             }
 
             reportPhotoUpload(this.reportUrlValue, {
@@ -679,7 +748,9 @@ export default class extends Controller {
         const photo = this.photos.get(ean);
 
         if (!photo) {
-            // No photo yet: the button takes it - the camera opens, nothing is sent
+            // No photo yet: the button takes it - the camera opens, nothing is sent. Its field may be below the sheet's
+            // edge: who closes the camera without a photo sees what is missing
+            this.showInSheet(this.photoBox(ean));
             const input = this.trayTarget.querySelector('.multiscan-photo input[type="file"]');
             if (input) {
                 input.click();
@@ -688,6 +759,7 @@ export default class extends Controller {
         }
 
         this.creating = true;
+        this.refusal = '';
         const button = event.currentTarget;
         button.disabled = true;
 

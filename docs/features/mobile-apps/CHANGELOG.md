@@ -12,31 +12,96 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
-- **A January release (no number yet: smaller versions may go out before it; it takes the next free number - Jan, 2026-12-19), on Jan's day for the icon:** the normal icon instead of the Santa hat (both), the system rating
-  prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
-  phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
-  installed versions keep the page's own list from the bottom)
-- **The same January release:** never a comma between the thousands in what the apps write themselves (both; Jan,
-  2026-12-26): the widgets print "18380", from 100000 on "610 000", and the store texts and pictures "610 000+" instead of
-  "610,000+", as our pages do (`Value/PlainNumber.php`, `Value/RoundedDownCount.php`)
-- **The same January release:** the website's words (Jan, 2026-12-26). "Add a time" on the icon's quick action and the quick-add
-  widget (both; en "Add time", de "Zeit eintragen" is "Zeit hinzufügen", es "Añadir tiempo" is "Añadir un tiempo"; cs, fr, ja
-  say it already); "People you follow" for the widget of the people one follows (both) and for Android's notification channel
-  `push_channel_followed`, six languages
-- **Later:** a dark theme following the phone's setting (web + both apps, design first), a scanner that reads several codes in
-  a row inside the apps
+- **1.5.0 (probably January, earlier only for a critical fix - Jan, 2026-12-29):** the normal icon instead of the
+  Santa hat (both; only in a January release, a fix in December keeps the hat), App Store keywords checked ("puzzle tracker" first)
+- **1.5.0:** the pages in the look just chosen (built, see below): tried on a real phone before the review
+- **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
+  there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
+  else the bar flashes; it stays in forms and for number pads, which close in no other way. Pictures to Jan first
+- **Later:** a scanner that reads several codes in a row inside the apps
 
-## 1.3.1 - in preparation
+## 1.5.0 - planned for January 2027, both stores
 
-New for players: the referral program, the iPhone's tab bar in coral with more glass, and a fuller "Puzzlers I follow"
+Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' own lists joined. What else is meant to go in: "Planned versions" above.
+
+- The lists behind ⋯ and the order of a list as each phone shows them: Apple's own menu at the button, Google's sheet from the
+  bottom over the whole screen *(both)* - [action-lists.md](../../design-system/action-lists.md) "In the apps"
+- Sheets from the bottom stand on the raised colour in the dark look, so their edge is seen *(Android)* - the same page
+- Never a comma between the thousands in what the apps write themselves, as on the site: the widgets print "18380", from 100000 on
+  "610 000" (`PlainNumber.swift`, `PlainNumber.kt`). The store texts too: "49000", "610 000+"; the store pictures get it when they are
+  made anew *(both)* - [updating-listings.md](store/updating-listings.md)
+- The website's words: "Add a time" on the icon's quick action and the quick-add widget (en; de "Zeit hinzufügen", es "Añadir un
+  tiempo"), and "People you follow" instead of "Puzzlers you follow" for that widget and Android's notification channel, in six
+  languages *(both)* - [widget.md](widget.md)
+- The page beside the open menu is easier to tell from the menu: in the light it is dimmed 45 % instead of 30 %, in the dark 50 %, with a
+  fine light line along its round side, and the menu's own ground is lighter there, behind the clock too (`#1c243a`). The site sends
+  that ground only to this version and newer ones *(both)* - [side-menu.md](side-menu.md)
+- Every page wears the look at once after Light / Dark was chosen or the phone changed by itself: Back no longer shows a page in
+  the old look until it has loaded, a tab no longer flashes in it, and an app that was in the background while the phone turned
+  turns too when it comes back; it stayed in the old look until the next page *(iOS)* - [dark-mode.md](dark-mode.md) "As built on the iPhone"
+- The page a form leads to stays in the web view instead of going through the app as text, so saving into a very long
+  collection no longer fills the app's memory and ends it (Sentry ANDROID-10). The website does the same for every installed
+  version since 2026-12-29 *(Android)* - [native-chrome.md](native-chrome.md) "The answer stays in the page"
+- The clock of a time field is readable in the dark: its face stayed light under light numbers in 1.4.0 (build 2158). The
+  windows of a date and of a time stand on the same ground as Android's other ones *(Android)* - [dark-mode.md](dark-mode.md)
+  "Android's own windows"
+- The bundled path configuration knows the page a form leads to: Back after "Don't show this result yet" and after adding a
+  puzzle to a collection no longer shows the sent form. A copy of the server's, which already reaches every installed version
+  *(both)* - [native-chrome.md](native-chrome.md) "Back after a form that leads on"
+- The bundled path configuration knows the two pages of confirming the e-mail address: pulling down does not load them again over
+  a code or an address being typed. A copy of the server's, which already reaches every installed version *(both)* -
+  [email-confirmation.md](../email-confirmation.md)
+- The bundled path configuration knows the page that puts an account's old e-mail address back (`/undo-email-change/…`): its
+  address carries a secret, so a long press offers no sharing. A copy of the server's as well *(both)* -
+  [email-change-notice.md](../auth-hardening/email-change-notice.md)
+- The windows of a choice list, a date and a time in the light look: the chosen dot in our coral instead of Android's green, and
+  the buttons "Clear", "Cancel" and "Set" in the darker coral of the website's words *(Android)* - [dark-mode.md](dark-mode.md)
+  "Android's own windows"
+
+- The bundled path configuration knows the form of "Only a puzzle": pulling down does not reload it and lose what was typed. A copy of the
+  server's, which reaches every installed version *(both)*
+- The bundled path configuration knows the page "Suggest a change" of a box: pulling down does not reload it and lose what was
+  typed, as on the same page of a puzzle. A copy of the server's, which reaches every installed version *(both)*
+- The bundled path configuration knows "Your registration" of an event: pulling down does not reload it and lose what was typed. A
+  copy of the server's as well *(both)* - [registration.md](../competitions-management/registration.md) "Own questions"
+- "Your registration" in the registration e-mails opens in the app, on the Home tab, in all six languages. Android needs this version
+  (its list of links is part of the app); on the iPhone every installed version does it once the website is out *(both)* -
+  [links-and-quick-actions.md](links-and-quick-actions.md)
+- The bundled path configuration knows that the editor of a display stays light, as the other pages of the displays do: the bars
+  around it are light too. A copy of the server's, which reaches every installed version *(both)* - [dark-mode.md](dark-mode.md)
+- The bundled path configuration knows the page "Use at another event" of a display: light, as the other pages of the displays. A copy
+  of the server's, which reaches every installed version *(both)*
+
+## 1.4.0 - public 2026-12-29 in both stores: App Store build 1842, Google Play build 2158
+
+1.3.1 was a version for testers only (iPhone build 1755, Android 2012, both from `2b6572d257`, 2026-12-27): everything below
+that merged up to that day was in it. The stores go from 1.3.0 to this one (Jan, 2026-12-27).
+
+New for players: the page's name in the top bar, a number on the iPhone's icon, the referral program, the iPhone's tab bar in coral with more glass, and a fuller "Puzzlers I follow"
 widget on Android. The lines about the bundled path configuration are copies of the server's, which already reaches every
 installed version.
 
+- The page's name in the top bar once its heading has gone under the bar, on every page that has a visible heading; the first
+  page of a tab keeps the logo. It replaces "no title in the bar" of 2 December *(both)* - [native-chrome.md](native-chrome.md)
+  "The page's name in the bar"
+- A number on the app's icon: unread messages and news about you, the two counts of the top bar. It changes with every push
+  message and whenever the app hears new counts, and goes when you log out *(iOS)* -
+  [push-notifications.md](push-notifications.md) "The number on the iPhone's icon"
 - The referral program in the apps: "Know someone who sent you here?" on the paywall, the Referral Program page and its menu
-  item, the supporters on the own profile. The pages come from the server and appear from this version on
-  (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`; does this version get another number, change it there); the Notes for
+  item, the supporters on the own profile. The pages come from the server and appear from the test version 1.3.1 on
+  (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`); the Notes for
   Review describe it (`ios/fastlane/metadata/review_information/notes.txt`) *(both)* -
   [referral-program.md](../referral-program.md) "In the apps"
+- The colours the apps draw themselves (bars, badges, error screens) are kept in one place per app, the groundwork for the
+  dark theme: `Palette.swift` and `res/values/palette.xml`. Nothing looks different *(both)*
+- The whole app lies on one card that can be moved aside, the groundwork for the new menu. Nothing looks different *(iOS)* -
+  [native-chrome.md](native-chrome.md) "The card"
+- A window inside a sheet, like the terms over the sign-up form: its text scrolls, a pull no longer closes the sheet, and Back
+  closes the window first, so what was typed stays *(Android)* - [rc-fixes.md](rc-fixes.md) "A window inside a sheet"
+- A question before something is removed or left has its own word on the button ("Remove", "Leave") instead of "OK", as on the
+  iPhone, and both words are easier to read *(Android)* - [native-chrome.md](native-chrome.md) "The verb on Android's questions"
+- "Delete - never happened!" on the page to edit a result asks with a red "Delete" instead of "OK", as every other question
+  does: its button stands outside the form *(iOS)*
 - The questions for the camera and the microphone name what online competitions use today: the camera for the live video
   of a solve and on the Stage, the microphone in the Lounge, on the Stage and in the microphone test. Both still named the live studio, which is
   retired; six languages, and the Notes for Review say the same (`ios/fastlane/metadata/review_information/notes.txt`).
@@ -57,7 +122,20 @@ installed version.
   *(both)* - [crash-reporting.md](crash-reporting.md) "Alerts", "Noise"
 - "Screen lost its page" says how Hotwire held the screen as it appeared (`screen.hold`), to find the cause; what the player
   sees does not change *(iOS)* - [crash-reporting.md](crash-reporting.md)
+- Opened again after Android had ended it in the background, the app loads the page in front first and the other tabs one by one after
+  it, not all five at once *(Android)* - [native-chrome.md](native-chrome.md) "Tab preload"
 - The "My puzzling" widget's Czech label for two to four puzzles is "složená puzzle", as on the iPhone *(Android)*
+- The dark look of the app itself: both bars, sheets, the start picture, the loading logo and the error screen follow the page in
+  front (Automatic, Light or Dark). The website decides who gets it (`DARK_MODE`) *(iOS)* -
+  [dark-mode.md](dark-mode.md) "As built on the iPhone"
+- The dark look of the app itself: both bars, sheets, dialogs, the start picture and the loading logo follow the page in front
+  (Automatic, Light or Dark). The website decides who gets it (`DARK_MODE`) *(Android)* -
+  [dark-mode.md](dark-mode.md) "As built on Android"
+- In the dark look the phone's own calendar, "Set date and time" and the menu of a long press can be read: their words were nearly
+  black on dark blue *(Android)* - [dark-mode.md](dark-mode.md) "As built on Android"
+- The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Results
+  desk, the participants sheet, the Puzzled story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -
+  [dark-mode.md](../dark-mode.md) "What the apps are told"
 - The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it
   on a computer; the server's rules bring it to every installed version already *(both)* -
   [venue-parts.md](../online-competitions/venue-parts.md) §3 "As built: B"
@@ -92,6 +170,18 @@ installed version.
 - The bundled path configuration knows "Who can see my profile" and reserving a listing in all six languages, not only in
   English - no pull to refresh over what is typed there. The server's rules bring it to every installed version *(both)* -
   [private-profile-allow-list.md](../private-profile-allow-list.md)
+- The menu under the page: the ☰ on the left of a tab's first page, or a finger moving right, slides the whole app aside.
+  On Android the ☰ opens it, a finger to the left and Back close it. The website decides who gets it (`SIDE_MENU_IOS`,
+  `SIDE_MENU_ANDROID`) *(both)* -
+  [native-chrome.md](native-chrome.md) "The menu under the card"
+- System Back on the first page of Puzzles, Add, Community or Me goes to Home, and from Home out of the app. Until now it left the
+  app from every tab. An open window, unsaved words and a pushed page still come first *(Android)* -
+  [rc-fixes.md](rc-fixes.md) "Android: Back goes to Home first"
+- The bundled path configuration knows sharing a collection, a league's settings, rating a transaction and a hidden result
+  (its form and its new time) - no pull to refresh over what is typed there. The server's rules bring it to every installed
+  version *(both)*
+- The Spanish tab is called "Puzzles" instead of "Puzles", the spelling of the whole site; the iPhone's questions for the
+  camera and the photos say it too *(both)*
 
 ## 1.3.0 - public 2026-12-19 on Google Play (build 1693), 2026-12-20 on the App Store (build 1587)
 

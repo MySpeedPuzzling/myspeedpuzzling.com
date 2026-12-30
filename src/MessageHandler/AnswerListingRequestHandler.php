@@ -12,14 +12,16 @@ use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Exceptions\ListingRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\MessagingMuted;
 use SpeedPuzzling\Web\Message\AnswerListingRequest;
-use SpeedPuzzling\Web\Message\RemovePuzzlesFromSellSwapList;
 use SpeedPuzzling\Web\Message\StartConversation;
 use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Repository\ListingRequestRepository;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\UserBlockRepository;
+use SpeedPuzzling\Web\Services\ListingRequest\SecretListings;
 use SpeedPuzzling\Web\Services\ListingReservation;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
+use SpeedPuzzling\Web\Services\SellSwap\OffersLeaveList;
+use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use SpeedPuzzling\Web\Value\ListingRequestAnswerOutcome;
 use SpeedPuzzling\Web\Value\ListingRequestItemStatus;
 use SpeedPuzzling\Web\Value\NotificationType;
@@ -51,15 +53,18 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 readonly final class AnswerListingRequestHandler
 {
     public function __construct(
+        private SellerOffersLock $sellerOffersLock,
         private ListingRequestRepository $listingRequestRepository,
         private NotificationRepository $notificationRepository,
         private ConversationRepository $conversationRepository,
         private UserBlockRepository $userBlockRepository,
         private ListingReservation $listingReservation,
+        private OffersLeaveList $offersLeaveList,
         private MessageBusInterface $messageBus,
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
+        private SecretListings $secretListings,
     ) {
     }
 
@@ -69,6 +74,8 @@ readonly final class AnswerListingRequestHandler
      */
     public function __invoke(AnswerListingRequest $message): ListingRequestAnswerOutcome
     {
+        $this->sellerOffersLock->lock([$message->playerId]);
+
         $request = $this->listingRequestRepository->get($message->requestId);
         $seller = $request->seller;
         $buyer = $request->buyer;
@@ -92,6 +99,8 @@ readonly final class AnswerListingRequestHandler
         $refused = 0;
         $saidYes = false;
 
+        $toReserve = [];
+
         foreach ($items as $item) {
             $answer = ListingRequestItemStatus::tryFrom($message->answers[$item->id->toString()] ?? '');
 
@@ -112,7 +121,7 @@ readonly final class AnswerListingRequestHandler
                 $item->answer($answer, $now, reservedByRequest: $reserve);
 
                 if ($reserve) {
-                    $this->listingReservation->reserve($listing, $buyer->id);
+                    $toReserve[] = $listing;
                 }
 
                 $changed++;
@@ -125,19 +134,20 @@ readonly final class AnswerListingRequestHandler
             }
         }
 
-        $leavingList = array_values(array_map(
-            static fn (ListingRequestItem $item): string => $item->puzzle->id->toString(),
-            array_filter(
-                $items,
-                static fn (ListingRequestItem $item): bool => $item->status === ListingRequestItemStatus::Gone
-                    && $item->listing !== null
-                    && in_array($item->id->toString(), $message->removeFromList, true),
-            ),
-        ));
-
-        if ($leavingList !== []) {
-            $this->messageBus->dispatch(new RemovePuzzlesFromSellSwapList($seller->id->toString(), $leavingList));
+        if ($toReserve !== []) {
+            $this->listingReservation->reserve($toReserve, $buyer->id);
         }
+
+        // By the offer, not by its puzzle: a puzzle can be in two of the seller's boxes
+        $leavingList = [];
+
+        foreach ($items as $item) {
+            if ($item->status === ListingRequestItemStatus::Gone && $item->listing !== null && in_array($item->id->toString(), $message->removeFromList, true)) {
+                $leavingList[$item->listing->id->toString()] = $item->listing;
+            }
+        }
+
+        $this->offersLeaveList->remove(array_values($leavingList));
 
         if ($blocked) {
             return new ListingRequestAnswerOutcome($changed, $refused);
@@ -174,10 +184,11 @@ readonly final class AnswerListingRequestHandler
         }
 
         $locale = ListmonkNewsletterLists::normalizeLocale($locale ?? $seller->locale);
-        $yes = array_values(array_map(
-            static fn (ListingRequestItem $item): string => $item->puzzle->name,
-            array_filter($items, static fn (ListingRequestItem $item): bool => $item->status === ListingRequestItemStatus::Yes),
-        ));
+        $sellable = array_values(array_filter($items, static fn (ListingRequestItem $item): bool => $item->status === ListingRequestItemStatus::Yes));
+        // The buyer reads the message: a puzzle a round has hidden since it was asked for is not named to them
+        $secret = $this->secretListings->among($sellable, $buyer->id->toString());
+        $secretPuzzle = $this->translator->trans('organization_collection.lend.secret_puzzle', locale: $locale);
+        $yes = array_map(static fn (ListingRequestItem $item): string => isset($secret[$item->id->toString()]) ? $secretPuzzle : $item->boxName ?? $item->puzzle->name, $sellable);
         $buyerName = PlayerDisplayName::of($buyer->name, $buyer->code);
         $url = $this->urlGenerator->generate('listing_request_detail', [
             '_locale' => $locale,

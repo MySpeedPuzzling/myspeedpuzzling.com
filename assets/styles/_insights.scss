@@ -4,18 +4,18 @@
 // its lists. Colours: you = coral, the reference (your usual, all solvers) = indigo, faster = green, slower = orange.
 //
 
-$ins-you: #e8484b;
+$ins-you: $chart-you;
 $ins-ref: $accent;
-$ins-ref-soft: #eceefb;
+$ins-ref-soft: #eceefb !default;
 $ins-faster: #13a07a;
 $ins-slower: #d4602a;
 $ins-neutral: $gray-500;
-$ins-ink: $gray-900;
-$ins-ink-2: $gray-700;
+$ins-ink: $ink;
+$ins-ink-2: $text;
 $ins-muted: $text-soft;
-$ins-line: $gray-300;
-$ins-grid: $gray-300;
-$ins-surface-2: $gray-200;
+$ins-line: $line;
+$ins-grid: $line;
+$ins-surface-2: $fill;
 $ins-primary-soft: $primary-tint;
 $ins-primary-ink: $primary-ink;
 
@@ -252,6 +252,11 @@ html:has(.ins-asks) {
         width: 14px;
         height: 2px;
         vertical-align: 3px !important;
+
+        // 5 on, 4 off, 5 on: the dash of the line in the chart
+        &--dashed {
+            mask-image: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 9px);
+        }
     }
 
     &__square {
@@ -275,7 +280,7 @@ html:has(.ins-asks) {
     }
 
     &--you-soft {
-        background: rgba($ins-you, .45);
+        background: $chart-you-soft;
     }
 
     &--ref {
@@ -375,19 +380,16 @@ html:has(.ins-asks) {
     }
 
     &__name {
-        overflow: hidden;
         font-size: .875rem;
         font-weight: 500;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        overflow-wrap: anywhere;
     }
 
+    // Facts are never cut: they take a second line
     &__meta {
-        overflow: hidden;
         font-size: .75rem;
         color: $ins-muted;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        overflow-wrap: anywhere;
     }
 
     &__num {
@@ -408,6 +410,17 @@ html:has(.ins-asks) {
 // Straight under a sentence
 .ins-take + .puzzle-rows-compact {
     margin-top: .5rem;
+}
+
+// Four numbers before a list. Large letters: a long word ("Podestplätze") has no room in half of a phone
+.ins-sec .numbers__grid--4 {
+    @include large-letters(15.5rem) {
+        @include numbers-as-lines;
+
+        > div {
+            column-gap: .25rem;
+        }
+    }
 }
 
 // The bar beside a number in a list keeps the colour of the charts
@@ -524,35 +537,60 @@ html:has(.ins-asks) {
 
 // --- Skill map --------------------------------------------------------------------------------------------------------
 
-$ins-srow-columns: minmax(84px, 110px) minmax(0, 1fr) 84px;
-$ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 130px;
+$ins-srow-columns: minmax(84px, 110px) minmax(0, 1fr) 88px;
+$ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 210px;
 
-// The axis of the strips: from md up only - in a phone's narrow strip column its labels are cut off, and every row's
-// tag says faster or slower in words
+// Which way is faster, centred on the zero line of the strips or bars below it. On a phone it is wider than their column
+// and hangs over on both sides, where the row above them is empty
+.ins-dir {
+    justify-self: center;
+    width: max-content;
+    font-size: .6875rem;
+    font-weight: 400;
+    color: $ins-muted;
+    white-space: nowrap;
+}
+
+// The axis of the strips: with its own words at both ends from md up, on a phone the short line
 .ins-saxis {
-    display: none;
+    display: grid;
     grid-template-columns: $ins-srow-columns;
     gap: .625rem;
-    margin-top: .875rem;
     padding: 0 .25rem;
     font-size: .6875rem;
     color: $ins-muted;
 
-    &__scale {
-        display: flex;
-        justify-content: space-between;
-        gap: .25rem;
-        white-space: nowrap;
-        overflow: hidden;
-    }
-
+    &__scale,
     &__n {
         display: none;
     }
 
+    @include media-breakpoint-down(md) {
+        column-gap: .5rem;
+
+        @include any-large-letters {
+            grid-template-columns: minmax(0, 1fr);
+
+            > :first-child {
+                display: none;
+            }
+        }
+    }
+
     @include media-breakpoint-up(md) {
-        display: grid;
         grid-template-columns: $ins-srow-columns-wide;
+
+        .ins-dir {
+            display: none;
+        }
+
+        &__scale {
+            display: flex;
+            justify-content: space-between;
+            gap: .25rem;
+            overflow: hidden;
+            white-space: nowrap;
+        }
 
         &__n {
             display: block;
@@ -564,7 +602,11 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 130px;
 .ins-smap {
     display: grid;
     gap: 1rem;
-    margin-top: .5rem;
+    margin-top: .875rem;
+
+    > .ins-saxis {
+        margin-bottom: -.5rem;
+    }
 }
 
 .ins-sgroup {
@@ -612,22 +654,45 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 130px;
         background: $ins-ref-soft;
     }
 
+    @include media-breakpoint-down(md) {
+        column-gap: .5rem;
+        padding-bottom: .5625rem;
+
+        // Large letters: the name, the strip, the verdict and its facts under each other
+        @include any-large-letters {
+            grid-template-columns: minmax(0, 1fr);
+            gap: .25rem;
+            padding-block: .5rem;
+
+            > .ins-stag {
+                justify-self: start;
+            }
+
+            > .ins-srow__facts {
+                margin-top: 0;
+            }
+        }
+    }
+
     &__label {
-        overflow: hidden;
         font-size: .875rem;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        line-height: 1.25;
+        overflow-wrap: break-word;
     }
 
     &__n {
-        display: none;
         font-size: .75rem;
         color: $ins-muted;
         text-align: right;
+    }
 
-        @include media-breakpoint-up(md) {
-            display: block;
-        }
+    // A phone: under the name, as far to the right as the words need - the strip above stays as long as it was
+    &__facts {
+        grid-column: 1 / -1;
+        margin-top: -.75rem;
+        font-size: .75rem;
+        font-variant-numeric: tabular-nums;
+        color: $ins-muted;
     }
 }
 
@@ -661,7 +726,7 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 130px;
         width: 12px;
         height: 12px;
         margin-left: -6px;
-        border: 2px solid $white;
+        border: 2px solid $behind;
         border-radius: 50%;
         background: currentColor;
     }
@@ -688,18 +753,23 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 130px;
     line-height: 1.25;
     text-align: center;
 
+    // "Schwachstelle" has to fit its column
+    @include media-breakpoint-down(md) {
+        padding-inline: .25rem;
+    }
+
     @include media-breakpoint-up(md) {
         white-space: nowrap;
     }
 
     &--strength {
         background: rgba($ins-faster, .16);
-        color: darken($ins-faster, 6%);
+        color: word-darken($ins-faster, 6%);
     }
 
     &--weak_spot {
         background: rgba($ins-slower, .16);
-        color: darken($ins-slower, 8%);
+        color: word-darken($ins-slower, 8%);
     }
 
     &--about_usual,
@@ -707,13 +777,33 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 130px;
         background: $ins-surface-2;
         color: $ins-muted;
     }
+}
 
-    // On a phone the row's strip already shows the size; the verdict stays in words (never colour alone)
-    &__pct {
-        display: none;
+// The pills' column is as wide as the longest pill of the whole map (German needs 210 px, English 170): all rows share
+// the map's columns. A browser without subgrid keeps the fixed width above
+@supports (grid-template-columns: subgrid) {
+    @include media-breakpoint-up(md) {
+        .ins-smap {
+            grid-template-columns: minmax(110px, 190px) minmax(0, 1fr) 54px max-content;
+            column-gap: .625rem;
 
-        @include media-breakpoint-up(md) {
-            display: inline;
+            > * {
+                grid-column: 1 / -1;
+            }
+        }
+
+        .ins-sgroup {
+            display: grid;
+            grid-template-columns: subgrid;
+
+            > * {
+                grid-column: 1 / -1;
+            }
+        }
+
+        .ins-saxis,
+        .ins-srow {
+            grid-template-columns: subgrid;
         }
     }
 }
@@ -738,13 +828,16 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 130px;
         align-items: center;
         gap: .5rem;
         font-size: .8125rem;
+
+        &--head {
+            margin-bottom: .125rem;
+        }
     }
 
     &__label {
-        overflow: hidden;
         color: $ins-ink-2;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        line-height: 1.25;
+        overflow-wrap: break-word;
     }
 
     &__track {

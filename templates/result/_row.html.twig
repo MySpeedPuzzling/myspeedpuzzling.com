@@ -3,8 +3,8 @@
     opens. One markup, two looks (_result-row.scss, `.result-rows` around the list):
       - on a computer (from 992 px) a row of a real table, every fact in its column
       - below it the row of the puzzle lists: picture · name and time, "500 pieces · Brand · 2 Sep", the people of a pair
-        or team, then the pills and facts, applause and comments at the end of the last line - without those PPM and the estimated finish time
-        are shown only where the last line has room
+        or team, then the pills and facts, applause and comments at the end of the last line, at one place in every row.
+        One person's PPM stands under the time, a pair's or team's among the facts. No fact is left out for want of room
     What only one of the two looks shows: `result-row-phone` / `result-row-wide`. A tap on the row opens the result
     (row_link_controller.js); a relay team's result opens the event's round.
 
@@ -19,6 +19,7 @@
       - my_time (null|int): the viewer's best time on the puzzle, beside somebody else's
       - own_profile (bool): a feed of one's own results, on the own profile
       - row_class (string): what the list adds to the row's class
+      - card_lines (null|PuzzleCardLines): the viewer's own times on the puzzle, for its card (puzzle_card()); null: none known
       - puzzle_url (string), position (int: the first pictures load at once)
       - attempts (int): "Solved 5×" from 2 on
       - with_difficulty (bool), tier (null|DifficultyTier): members only - the disc on the picture
@@ -26,6 +27,7 @@
       - with_ppm, with_menu (bool, true): the list has the columns PPM and ⋯ - somebody's row fills them
       - rank (null|PlayerRanking): the place among everybody's times of the puzzle
       - personal_best (bool): faster than every other counted time of theirs on the puzzle, one of them earlier
+      - best (null|BestTimeOfPuzzle): their best time on the puzzle and its place, when the row shows another attempt
       - prediction_percent (null|int): the latest attempt against its prediction, under a prediction sort; on phones it
         stands in the place of the rank
       - rx, rc, return_url, surface: of result_social/_compact_social.html.twig
@@ -40,6 +42,7 @@
 {%- set my_time = my_time|default(null) -%}
 {%- set personal_best = personal_best|default(false) -%}
 {%- set prediction_percent = prediction_percent|default(null) -%}
+{%- set best = best|default(null) -%}
 {%- set fact = fact|default(null) -%}
 {#- The own profile's list goes by the day of saving: an old solve added now says both days on a line of its own -#}
 {%- set added_later = feed and own_profile|default(false) and result.isAddedLater -%}
@@ -66,6 +69,18 @@
 {%- set pace = feed ? null : result.time is not null
     ? {seconds: result.time, pieces: result.piecesCount}
     : (result.isUnfinished and result.placedInSeconds is not null ? {seconds: result.placedInSeconds, pieces: result.piecesPlaced} : null) -%}
+{#- "16.13 PPM", with each one's share of a pair or team: "(2× 8.07)" -#}
+{%- set pace_words = null -%}
+{%- if pace is not null or (feed and not with_who and result.time is not null) -%}
+    {%- set pace_seconds = pace is not null ? pace.seconds : result.time -%}
+    {%- set pace_pieces = pace is not null ? pace.pieces : result.piecesCount -%}
+    {%- set pace_words -%}
+        {{ include('_pace.html.twig', {seconds: pace_seconds, pieces: pace_pieces, people: result.players is not null ? people_count : null}, with_context = false) }}
+    {%- endset -%}
+{%- endif -%}
+{%- set share = rank|default(null) is not null ? rank_share(rank.rank, rank.totalPlayers) : null -%}
+{#- A place is one person's: pairs and teams have none in these lists -#}
+{%- set mine = viewer_id is not null and result.playerId == viewer_id -%}
 {%- set finish_estimate = not feed and result.isUnfinished and result.placedInSeconds is not null and result.finishedLaterSeconds is null -%}
 {#- When: the day it was solved, in a feed when it was saved. A result known to its month or year only: "5 years ago" would
     be counted from a day nobody knows - the month or year itself, and nothing counts it up (date-precision.md) -#}
@@ -93,10 +108,11 @@
         </div>
     {%- endset -%}
 {%- endif -%}
-<tr id="{{ row_id }}" class="result-row{{ has_menu ? ' result-row-own' }}{{ with_who ? ' result-row-people' }}{{ own ? ' result-row-you' }}{{ row_class|default('') is not empty ? ' ' ~ row_class }}" data-controller="row-link" data-action="click->row-link#open">
+{%- set opens_card = puzzle_card(result.puzzleId, result.puzzleName, result.piecesCount, result.manufacturerName, lines: card_lines|default(null)) -%}
+<tr id="{{ row_id }}" class="result-row{{ has_menu ? ' result-row-own' }}{{ with_who ? ' result-row-people' }}{{ own ? ' result-row-you' }}{{ pace_words is not null and result.players is null ? ' result-row-paced' }}{{ row_class|default('') is not empty ? ' ' ~ row_class }}" data-controller="row-link" data-action="click->row-link#open">
     <td class="result-row-picture">
         <div class="position-relative diff-corner-host">
-            <a href="{{ puzzle_url }}">
+            <a href="{{ puzzle_url }}"{{ opens_card|raw }}>
                 {{ include('_puzzle_row_image.html.twig', {image: result.puzzleImage, alt: picture_alt, position: position, ratio: result.puzzleImageRatio}) }}
             </a>
 
@@ -111,11 +127,13 @@
     {% endif %}
 
     <td class="result-row-puzzle">
-        <a class="ps-puzzle-name" href="{{ puzzle_url }}" title="{{ result.puzzleName }}">{{ result.puzzleName }}</a>
+        <a class="ps-puzzle-name" href="{{ puzzle_url }}"{{ opens_card|raw }} title="{{ result.puzzleName }}">{{ result.puzzleName }}</a>
         <div class="ps-puzzle-meta">
             <span class="result-row-maker">{{ include('_pieces_brand.html.twig', {pieces: result.piecesCount, brand: result.manufacturerName}) }}</span>
             {%- if when_short is not null and not added_later -%}
-                <span class="result-row-phone result-row-date"><span aria-hidden="true"> · </span>{{ when_short }}</span>
+                {#- "now" keeps the room of its longest words: without it the day goes to the next line a second later -#}
+                {%- set longest = saved_ago ? relative_time_longest(result.trackedAt) : null -%}
+                <span class="result-row-phone result-row-date"{% if longest %} data-longest="{{ longest }}"{% endif %}><span aria-hidden="true"> · </span>{{ when_short }}</span>
             {%- endif -%}
         </div>
 
@@ -135,7 +153,7 @@
             {% set row_facts %}
                 {%- if result.isUnfinished %}{{ include('_unfinished_result_limit.html.twig', {time_limit: result.timeLimitSeconds}, with_context = false) }}{% endif -%}
                 {%- if rank|default(null) is not null -%}
-                    <span class="result-row-phone result-row-rank">{{ include('_rank_chip.html.twig', {rank: rank.rank, total: rank.totalPlayers}) }}</span>
+                    <span class="result-row-phone result-row-rank">{{ include('_rank_chip.html.twig', {rank: rank.rank, total: rank.totalPlayers, you: mine}) }}</span>
                 {%- endif -%}
                 {%- if prediction_percent is not null -%}
                     <span class="pr-chip pr-chip-prediction{{ prediction_percent < 0 ? ' pr-chip-prediction-ahead' }}" data-testid="prediction-chip">
@@ -145,6 +163,15 @@
                             {{ 'profile.latest_attempt_prediction.slower'|trans({'%percent%': prediction_percent}) }}
                         {%- else -%}
                             {{ 'profile.latest_attempt_prediction.on_target'|trans }}
+                        {%- endif -%}
+                    </span>
+                {%- endif -%}
+                {%- if best is not null -%}
+                    <span class="result-row-best-time" data-testid="best-time">
+                        {{- 'result_row.best'|trans({'%time%': best.seconds|puzzlingTime}) -}}
+                        {%- if best.place is not null %}&nbsp;· <span class="text-nowrap">{{ 'puzzle_times.stats.rank'|trans({'%rank%': best.place.rank|plain_number, '%total%': best.place.totalPlayers|plain_number}) }}</span>
+                            {%- set best_share = rank_share(best.place.rank, best.place.totalPlayers) -%}
+                            {%- if best_share %}&nbsp;· {{ include('_rank_share.html.twig', {share: best_share, you: mine}, with_context = false) }}{% endif -%}
                         {%- endif -%}
                     </span>
                 {%- endif -%}
@@ -160,14 +187,9 @@
             {%- if gallery is not null -%}
                 {{ include('result_photos/_viewer.html.twig', gallery) }}
             {%- endif -%}
-            {%- if pace is not null -%}
-                {#- The last facts, before applause and comments: each only as a whole, and without those only while the line has room
-                    (the results' own window has them) -#}
-                <span class="result-row-phone result-row-spare">
-                    {%- if finish_estimate -%}{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}) }}{%- endif -%}
-                    <span>{{ ppm(pace.seconds, pace.pieces) }} PPM{% if result.players is not null %} ({{ people_count }}× {{ ppm(pace.seconds, pace.pieces, people_count) }}){% endif %}</span>
-                </span>
-            {%- endif -%}
+            {#- The last facts, before applause and comments. One person's PPM stands under the time -#}
+            {%- if finish_estimate -%}<span class="result-row-phone result-row-quiet">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}) }}</span>{%- endif -%}
+            {%- if pace_words is not null and result.players is not null -%}<span class="result-row-phone result-row-quiet">{{ pace_words }}</span>{%- endif -%}
             {%- if relay_total is not null -%}
                 <span class="result-row-phone result-row-relay">{{ relay_total }}</span>
             {%- endif -%}
@@ -194,7 +216,10 @@
     {% if with_place|default(false) %}
         <td class="result-row-place result-row-wide">
             {%- if rank|default(null) is not null -%}
-                {{ 'puzzle_times.stats.rank'|trans({'%rank%': '<b>' ~ rank.rank|plain_number ~ '</b>', '%total%': rank.totalPlayers|plain_number})|replace({'#<b>': '<b>#'})|raw }}
+                <div class="result-row-number">
+                    <span>{{ 'puzzle_times.stats.rank'|trans({'%rank%': '<b>' ~ rank.rank|plain_number ~ '</b>', '%total%': rank.totalPlayers|plain_number})|replace({'#<b>': '<b>#'})|raw }}</span>
+                    {% if share %}<small>{{ include('_rank_share.html.twig', {share: share, you: mine}, with_context = false) }}</small>{% endif %}
+                </div>
             {%- else -%}
                 <span aria-hidden="true">–</span>
             {%- endif -%}
@@ -204,8 +229,10 @@
     {% if not feed and (with_ppm ?? true) %}
     <td class="result-row-ppm result-row-wide"{% if result.isUnfinished and pace is not null %} data-testid="unfinished-result-ppm"{% endif %}>
         {%- if pace is not null -%}
-            {{ ppm(pace.seconds, pace.pieces) }}
-            {%- if result.players is not null %}<small>{{ people_count }}× {{ ppm(pace.seconds, pace.pieces, people_count) }}</small>{% endif -%}
+            <div class="result-row-number">
+                <span>{{ ppm(pace.seconds, pace.pieces)|plain_number(2) }}</span>
+                {% if result.players is not null %}<small>{{ people_count }}× {{ ppm(pace.seconds, pace.pieces, people_count)|plain_number(2) }}</small>{% endif %}
+            </div>
         {%- else -%}
             <span aria-hidden="true">–</span>
         {%- endif -%}
@@ -221,6 +248,7 @@
     </td>
 
     <td class="result-row-time">
+        <div class="result-row-number">
         {# The row's real link to the result detail - a tap anywhere else on the row clicks it. A relay team's
            result is no result of the puzzle (solo-and-relays.md §2): its row links the event's round #}
         {% if result.isRelay %}
@@ -251,12 +279,21 @@
         </a>
         {% endif %}
 
+        {% if pace_words is not null or finish_estimate or my_time is not null %}
+        <div class="result-row-under">
+        {% if pace_words is not null %}
+            {#- On a computer only where the table has no column PPM -#}
+            <small class="result-row-pace{{ result.players is not null ? ' result-row-wide' }}">{{ pace_words }}</small>
+        {% endif %}
         {% if finish_estimate %}
-            <small class="result-row-wide">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}) }}</small>
+            <small>{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}) }}</small>
         {% endif %}
         {% if my_time is not null %}
-            <small class="result-row-wide">{{ 'my_time'|trans }} <span class="tabular-nums">{{ my_time|puzzlingTime }}</span></small>
+            <small>{{ 'my_time'|trans }} <span class="tabular-nums">{{ my_time|puzzlingTime }}</span></small>
         {% endif %}
+        </div>
+        {% endif %}
+        </div>
     </td>
 
     {% if with_menu ?? true %}
@@ -270,7 +307,7 @@
                 note: [result.time is not null ? result.time|puzzlingTime, result.finishedAt is not null ? result_date(result.finishedAt, result.datePrecision, 'compact')]|filter(part => part)|join(' · '),
                 picture: result.puzzleImage,
                 can_delete: result.playerId is same as viewer_id,
-                edit_context: feed ? null : 'profile',
+                edit_context: 'profile',
                 imported: result.importedFromEvent,
                 relay: result.isRelay,
             }) }}

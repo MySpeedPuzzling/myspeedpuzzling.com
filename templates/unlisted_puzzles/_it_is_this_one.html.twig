@@ -9,6 +9,7 @@
       - main (bool, optional): the coral button of the screen; the white one when left out
       - line (bool, optional): a thin line above it, between it and the puzzle before - each button belongs to one puzzle
       - class (string, optional): the room under it
+      - other (optional): the other answer beside it, {form: the id of its own form, words, testid}
 -#}
 <form action="{{ url }}" method="post" class="{{ line|default(false) ? 'border-top mt-3 pt-2 ' }}{{ class|default('mb-0') }}" data-turbo-frame="_top" data-testid="{{ testid }}" data-puzzle-id="{{ catalogue.puzzleId }}">
     <input type="hidden" name="_token" value="{{ csrf }}">
@@ -30,5 +31,12 @@
             under_facts: include('data_import/_catalogue_puzzle_why.html.twig', {puzzle: catalogue, file_pieces: file_pieces}, with_context = false),
         }, with_context = false) }}
     </div>
-    <button type="submit" class="btn btn-{{ main|default(false) ? 'primary' : 'outline-secondary' }} w-100 mt-2" aria-describedby="{{ name_id }}">{{ 'unlisted_puzzles.pair.this_one'|trans }}</button>
+    {% if other is defined %}
+        <div class="two-answers mt-2">
+            <button type="submit" class="btn btn-outline-secondary" aria-describedby="{{ name_id }}">{{ 'unlisted_puzzles.pair.this_one'|trans }}</button>
+            <button type="submit" form="{{ other.form }}" class="btn btn-outline-secondary text-wrap" style="min-height: 44px;" data-testid="{{ other.testid }}">{{ other.words }}</button>
+        </div>
+    {% else %}
+        <button type="submit" class="btn btn-{{ main|default(false) ? 'primary' : 'outline-secondary' }} w-100 lone-button mt-2" aria-describedby="{{ name_id }}">{{ 'unlisted_puzzles.pair.this_one'|trans }}</button>
+    {% endif %}
 </form>

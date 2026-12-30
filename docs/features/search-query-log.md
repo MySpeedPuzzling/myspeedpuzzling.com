@@ -13,7 +13,7 @@ Decision D10 of the myspeedpuzzling/ai repository, approved by Jan on 2026-12-11
 | `query` | the text as the search normalised it, trimmed, cut to 200 characters (`SearchQueryLog::MAX_QUERY_LENGTH`) |
 | `locale` | the page's locale (`en`, `cs`, `de`, `es`, `fr`, `ja`) |
 | `surface` | `site_search` or `puzzle_search` (`Value\SearchSurface`) |
-| `result_count` | site search: the sum of every result group's total (0 = "No matches"); puzzle search: matching puzzles |
+| `result_count` | site search: the sum of every result group's total (0 = "No matches"); puzzle search: matching puzzles. **0 too when a typing mistake was repaired** (the typed text found nothing); the same words found in another order count as found (`site-search.md` "Nothing found as typed") |
 | `signed_in` | whether somebody was signed in - not who |
 | `platform` | `web` / `ios` / `android` (`PlatformDetector`) |
 

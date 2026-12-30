@@ -18,11 +18,14 @@ and My data.
 - **One of a few that is always chosen and always in sight** is the same pill, pale coral with `aria-current` or `aria-pressed`, without
   a × because there is nothing to take away, and with the coral line of 2 px because no × or solid icon says it: the countries of the events page, the years of an archive, the piece counts of Records,
   what a page of achievements shows. The row is `_one_of_few.html.twig`: it wraps, or slides on a phone (`slides`). How many there
-  are stands small behind the words (`.filter-pill-n`). A long value of a player's own wraps inside its pill. Never a dark chip.
+  are stands small behind the words (`.filter-pill-n`), and so it does on a yes/no pill of a player's lists while it is off
+  (`FilterPill::$count`): how many puzzles it would leave. A long value of a player's own wraps inside its pill. Never a dark chip.
 - **A setting that opens a list** ("Estimates for: You" on the lists, "Who's solving? You" in "What should I solve next?") is the
   plain pill with an arrow (`_setting.html.twig`), never coral: it always has a value and takes nothing out of the list. In a `.filter-pills` of its own.
   Where the list has a count it stands beside it (`setting` of `_row_end`, the marketplace), so the first row of the list starts higher;
   no room for it whole (a very small phone, a long name, "Clear all") and it has its own line under the count.
+- **A few pills only** (what an organization has lent out): `filter-place--short` on `_place`. On a computer the count and the order stand at the end
+  of the search's line, the pills under both; on a phone nothing changes.
 - "Filters" counts what is on. The search text is 16 px, or an iPhone zooms in.
 - One filter alone that opens its part (the country above an achievement's holders) stands without "Filters" (`only_pills`).
 - **The one pill with a field in it:** any other number of pieces, at the end of Records' piece counts (`.records-chip-form`). It is
@@ -51,6 +54,7 @@ the page renders them with `include()` and hands them on (`FilterPartsGuardTest`
 | A few choices always in sight (years, countries, piece counts), one of them | `_one_of_few`, `_row_pill` |
 | A setting that opens a list | `_setting` |
 | A list filtered in the browser, all of it | `_list`, `_list_nothing_found` |
+| "Remember my filters", the shapes before its rows | `_remember`, `_remembered_rows` |
 
 ## "Filters": every filter once
 
@@ -58,7 +62,7 @@ the page renders them with `include()` and hands them on (`FilterPartsGuardTest`
 "Filters" opens all of them, a pill only its own part. `filter_sheet_controller.js` drives both; the row and the sheet stand
 together in one place (`_place.html.twig`, `data-controller="filter-sheet"`).
 
-- **A phone, and the apps at every width:** a sheet from the bottom, "Clear all" and "Show 25 puzzles" at its foot. ×, Escape,
+- **A phone, and the apps at every width:** a sheet from the bottom, at most 640 px wide and then in the middle, "Clear all" and "Show 25 puzzles" at its foot. ×, Escape,
   the page behind it, a pull down and Android's Back close it. No keyboard comes up by itself.
 - **A computer (from 992 px):** a small panel under the pill. The panel hangs under its pill, so the pills keep their
   places while it is open; what was chosen moves to the front once it is closed. The cursor stands in the field of a single opened filter. Escape or a click beside it closes it. So does a click on
@@ -110,7 +114,8 @@ together in one place (`_place.html.twig`, `data-controller="filter-sheet"`).
 
 The count of the list and its sort (`_sort.html.twig`) share the line under the row. A line of the sort can be `locked` (for
 members) or stand under a line (`line_above`). The sort's button shows the order's name
-and says "Sort by: ..." to a screen reader; under 360 px only its icon is left. The search can have the barcode scanner (`scanner`).
+at every width and says "Sort by: ..." to a screen reader. Where it does not fit beside the count and "Clear all" (German at 320 px) it
+stands under them, at the right: a name that only a wide screen shows is lost for everybody else. The search can have the barcode scanner (`scanner`).
 
 ## The search goes to the top on a phone
 
@@ -136,13 +141,20 @@ Test: `SearchToTopScriptTest`. The site's own search has a screen of its own and
 
 ## Back brings them again, a fresh visit starts empty
 
-A filter is in the address (`url:` on the Live property, a short name in `UrlMapping`), so Back shows the list as it was left. It
-is never kept anywhere else.
+A filter is in the address (`url:` on the Live property, a short name in `UrlMapping`), so Back shows the list as it was left. Only
+a private one is kept elsewhere, see below. On a list of one's own a fresh visit can bring them too: "Remember my filters".
 
 - **An address can be typed or sent.** A filter for members is dropped in the component before the query, never only hidden in
   the template, and an id that the page does not have is dropped too (`CompetitionParticipants::populate()`,
   `CompetitionParticipantsFilterTest`).
-- Never in the address: what is private (own fields, somebody's collections). On the web Back shows the list without them.
+- **Private filters of a page others open too** (a player's Results: the owner's collections and own fields) are never in the
+  address: it gets copied and sent. The list says them in `data-kept-rows` (`KeptRows::$collection`, `$ownFields`), the browser
+  keeps them for this entry of this tab (`kept_rows.js`, sessionStorage), and only Back's own request, and the one after a save in a
+  window over the list, carries them, in a header. The first answer is therefore filtered already and always fresh. The component
+  takes them before its checks (`openAsItWasLeft()`), so a header can do no more than a tap. No name or value goes along, only ids
+  and codes, and Sentry never sees the header (`AuthorizationHeaderSentryScrubber`). Another list with such a filter does the same.
+- My data, the statistics' own fields and "My list" of the puzzle search stand in the address, as ids and codes, never as text,
+  and mean nothing to anybody else (`docs/features/own-field-filters.md` "The address carries no value text").
 - A picker (TomSelect) needs `""` for "Any", never null: with null no option is chosen, the browser shows the first one and
   Live sends it back as a choice. A LiveProp that changes from null to `""` breaks the pages that are open during the
   deploy: a prop whose type must change takes both for one release.
@@ -151,6 +163,46 @@ is never kept anywhere else.
   row and to every part, so no id stands on the page twice.
 - A choice that says nothing by itself has the filter's name in front (`FilterPill::$named`): "Difficulty: Unknown". A difficulty's
   pill is always `FilterPill::difficulty()`.
+
+## Remember my filters
+
+Jan's pick of 2026-12-29. The last line of the sheet of a list of one's own is a switch, off at first. Switched on, this list opens the way it
+was left: the filters and, where the address has it, the order. One switch per list. So far: every collection of one's own, the
+wishlist, solved and unsolved puzzles, one's offers (`_remember.html.twig`, `assets/remembered_filters.js`), one's results. Still to come:
+the marketplace and the puzzle database for whoever is signed in. Not on somebody else's list, a club's or a shared collection,
+nor on boards, a puzzle's times, events, Insights and the comparison: there a list that is not whole would mislead.
+
+- **Kept in this browser only** (localStorage, `msp-filters:<player>:<list>`). The server is told only where it filters the list (results, below), and stores nothing. Another player or a guest on the
+  same device never reads it, so it stays after signing out. At most 50 lists, the oldest go. Blocked storage: the switch stays off.
+- **Written when the person changes a filter or the order, never because a list was opened.** What was typed is never kept.
+  "Clear all" keeps "no filters" and leaves the switch on. Two tabs: the last change wins.
+- **Used on a fresh visit without a filter in the address.** A link with a filter wins; Back and a reload show the list as it was left:
+  Back with the line about last time where it stood (`saidLastTime()`), or every row would stand higher by it, a reload without.
+  The kept filters go into the address first and are read from there, so a filter that is gone (a brand, a lapsed
+  membership) drops out by itself and the others stay.
+- **It is said:** "Opened with your filters from last time." under the count, until the first change. While filters are on the count
+  of a list of one's own is "12 of 214 puzzles"; a computer shows "12 of 214" (the title says the word), so "Clear all" keeps its place beside
+  the pills. If they hide everything, the empty place says so, with "Clear all".
+- **After a puzzle was added the list opens whole once,** so the new puzzle is in sight, and filtered again the next time. The page tells the
+  day of its newest row and the number of rows (`seen`); only a rise of one of them counts. So removing, Undo and editing are no adding, and
+  a puzzle that keeps its old day when it moves in from another collection still is one. Solved puzzles have no such day, there the number alone counts. Known miss: puzzles
+  removed and no more than that moved in later, with no filter changed in between.
+- **Never all the rows first.** On a full load the rows, the pills and the count wait (`opens-later`, `_remembered_rows.html.twig`): the room is kept, after a second there
+  are grey rows (the Loading Rule), after three seconds without the script the whole list. Where the line about last time will come, its
+  room is kept above them (`opens-told`): one line, also where German takes two. A big collection
+  (`far_rows.js`) uses the same class. Without JavaScript the list is there at once.
+- **One's results are filtered on the server**, so it is handed what was kept (`Value\RememberedResultFilters`) and checks it like a tap:
+  - A visit inside the site brings it with the page's request, in the header Back uses too (`X-Kept-Rows`, `remembered_results.js`), only on the page it was kept on: the first
+    answer is filtered already. The script then writes the public filters into the address.
+  - A page the browser loaded itself has no such header: the rows wait, and the Live component is asked once more (`toOpen`,
+    `remembered_results_controller.js`). A failed answer: the whole list at once; none after five seconds: the whole list.
+  - The collection and the own fields are private: ids and codes only, in the entry and in that request, never in the address, withheld from
+    Sentry. A reload has the address but not them, so it asks for them, without the line about last time.
+  - Solo, Pairs or Teams, the order and every filter are kept, the typed search is not. The line stands while the list is the one that was
+    opened (`$openedList`); changed and changed back it is the person's own.
+- Its shape has a version (`VERSION`): change the shape and the version goes up, older entries are then ignored.
+
+Tests: `RememberedFiltersScriptTest`, `CollectionFilterScriptTest`, `FarRowsScriptTest`, `RememberMyFiltersTest`, `RememberedResultsTest`, `RememberedResultsScriptTest`.
 
 ## Members only
 

@@ -1,11 +1,11 @@
 /* Home-screen quick actions (AppLanguageComponent.swift QuickActions): the key is the English title */
-"Add time" = "Añadir tiempo";
+"Add time" = "Añadir un tiempo";
 "Stopwatch" = "Cronómetro";
 "Scan a puzzle" = "Escanear puzzle";
 "Search puzzles" = "Buscar puzzles";
 
 /* The permission prompts (Info.plist keeps the English default) - native-chrome, generated */
-"NSCameraUsageDescription" = "MySpeedPuzzling usa la cámara para escanear el código de barras de la caja de un puzle, para hacer fotos de tus puzles terminados y, en las competiciones online, para las fotos y el vídeo en directo de tu montaje y cuando estás en el Escenario.";
-"NSPhotoLibraryUsageDescription" = "MySpeedPuzzling te permite adjuntar una foto de tu puzle terminado.";
-"NSPhotoLibraryAddUsageDescription" = "MySpeedPuzzling guarda una imagen en tu fototeca cuando eliges guardarla, por ejemplo la tarjeta de tu resultado o el código QR de un puzle.";
+"NSCameraUsageDescription" = "MySpeedPuzzling usa la cámara para escanear el código de barras de la caja de un puzzle, para hacer fotos de tus puzzles terminados y, en las competiciones online, para las fotos y el vídeo en directo de tu montaje y cuando estás en el Escenario.";
+"NSPhotoLibraryUsageDescription" = "MySpeedPuzzling te permite adjuntar una foto de tu puzzle terminado.";
+"NSPhotoLibraryAddUsageDescription" = "MySpeedPuzzling guarda una imagen en tu fototeca cuando eliges guardarla, por ejemplo la tarjeta de tu resultado o el código QR de un puzzle.";
 "NSMicrophoneUsageDescription" = "MySpeedPuzzling usa el micrófono en las competiciones online cuando hablas en la Sala o en el Escenario o pruebas tu micrófono, y para el sonido de un vídeo que grabes en el selector de fotos.";

@@ -7,7 +7,7 @@
     assets/controllers/online_stage_controller.js from `online_stage_state`; the preview is drawn by the same pure
     layout the compete pages use (assets/online/stage_layout.js).
     Variables: competition, day (LoungeDay|null), days (array<string, LoungeDay>), video (bool - RealtimeKit live video), topic, lounge_topic,
-    broadcast_on (the event's Broadcast switch)
+    broadcast_on (the event's Broadcast switch), clock (null|OnlineStageController::clock() - the round's clock and start)
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -20,7 +20,7 @@
 {% block page_stylesheets %}{{ encore_entry_link_tags('online_rounds') }}{% endblock %}
 
 {% block content %}
-    {#- While the host is on air these links open in a new tab on the web (assets/online/on_air_guard.js); in the apps they ask first -#}
+    {#- While the host is live these links open in a new tab on the web (assets/online/on_air_guard.js); in the apps they ask first -#}
     <div data-on-air-new-tab>
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events.title'|trans, url: path('events')},
@@ -57,8 +57,9 @@
                 <div class="alert alert-info online-rounds-prose small" role="status" data-online-stage-missing="video">{{ 'online_stage.video_unavailable'|trans }}</div>
             {% endif %}
 
-            {#- The apps' own Back asks while the host is on air (bridge `leave-guard`, shell 1.2.1+; on_air_guard.js) #}
+            {#- The apps' own Back asks while the host is live (bridge `leave-guard`, shell 1.2.1+; on_air_guard.js) #}
             {% set native_guard = video and native_bridge_component('leave-guard') %}
+            {{ include('online_stage/_clock.html.twig', {competition_id: competition_id, day: day, clock: clock}, with_context = false) }}
             <div data-controller="online-stage{{ native_guard ? ' native-leave-guard' }}"
                  {% if native_guard %}data-native-leave-guard-held-value="false"{% endif %}
                  data-online-stage-urls-value="{{ {
@@ -75,62 +76,65 @@
                  data-online-stage-csrf-token-value="{{ csrf_token('official_results') }}"
                  data-online-stage-texts-value="{{ include('online_stage/_texts.html.twig')|e('html_attr') }}">
 
-                <div class="online-stage-status" role="status" aria-live="polite">
-                    <span class="online-stage-badge" data-online-stage-target="liveBadge">{{ 'online_stage.off_air_badge'|trans }}</span>
-                    <span class="small" data-online-stage-target="connection"></span>
-                </div>
+                {% if video %}
+                    {#-
+                        The one live sign (venue-parts.md §3 "As built: one live sign", assets/online/live_sign.js): what this
+                        host is now, and beside it the one coral button that is asked for - "Go live", or "Unmute" while live
+                        and muted. The control room has the same sign (online_rounds/control_video.html.twig)
+                    -#}
+                    <div class="live-sign" data-online-stage-target="sign" data-sign="off">
+                        <p class="live-sign__say" role="status">
+                            {{ include('online_stage/_live_sign_mark.html.twig', {}, with_context: false) }}
+                            <strong data-online-stage-target="signWord">{{ 'online_stage.live.not_live'|trans }}</strong>
+                            <span class="live-sign__line" data-online-stage-target="signLine">{{ 'online_stage.live.nobody_hears'|trans }}</span>
+                        </p>
+                        {#- How many may not hear the host: a number, never who - this page is shared on a screen (the names stand in the control room) -#}
+                        <details class="live-sign-hearing" data-online-stage-target="hearing" hidden>
+                            <summary data-online-stage-target="hearingCount"></summary>
+                            <p class="mb-1">{{ 'online_stage.live.why_not_heard'|trans }}</p>
+                            {% if messages_round is not null %}<a href="#online-messages">{{ 'online_stage.live.write_to_everybody'|trans }}</a>{% endif %}
+                        </details>
+                        <div class="live-sign__do">
+                            <button type="button" class="btn btn-primary" data-online-stage-target="start" data-action="online-stage#start">{{ 'online_stage.me.start'|trans }}</button>
+                            <button type="button" class="btn btn-link live-sign__other" data-online-stage-target="startOther" data-action="online-stage#startOther">{{ 'online_stage.me.without_camera'|trans }}</button>
+                            <button type="button" class="btn btn-primary" data-online-stage-target="unmute" data-action="online-stage#toggleMute" hidden>{{ 'online_stage.me.unmute'|trans }}</button>
+                            <button type="button" class="btn btn-link live-sign__other" data-online-stage-target="chooseMic" data-action="online-stage#chooseMicrophone" hidden>{{ 'online_stage.devices.choose_microphone_only'|trans }}</button>
+                            {% if is_web() %}<span class="live-sign__key" data-online-stage-target="holdSpace" hidden>{{ 'online_stage.live.hold_space'|trans }}</span>{% endif %}
+                        </div>
+                        <span class="live-sign__link" data-online-stage-target="connection" role="status"></span>
+                    </div>
+                    {#- "Everyone … sees and hears you" - said before the tap, gone once live #}
+                    <p class="small text-body-secondary mb-2" data-online-stage-target="publicLine">{{ 'online_stage.me.public_line'|trans }}</p>
+                    <p class="small mb-2" data-online-stage-target="startLine" role="status" hidden></p>
+                {% endif %}
+                <p class="small mb-2 online-stage-error" role="alert" data-online-stage-target="error" hidden></p>
                 {#- Counts of the round now (ready, solving, finished - StageHostView::counts(), worded on the server) -#}
                 <p class="small fw-semibold mb-2" data-online-stage-target="counts" data-online-stage-counts>{{ counts }}</p>
 
                 <div class="online-stage-layout">
                     <section class="online-stage-main" aria-labelledby="online-stage-preview-title">
                         <h2 class="h6" id="online-stage-preview-title">{{ 'online_stage.preview'|trans }}</h2>
-                        <div class="online-stage-preview" data-online-stage-target="preview"></div>
+                        <div class="online-stage-preview-box" data-online-stage-target="previewBox">
+                            <div class="online-stage-preview" data-online-stage-target="preview"></div>
+                            <p class="online-stage-self-gone" aria-hidden="true">{{ 'online_stage.live.nobody_sees'|trans }}</p>
+                        </div>
                         <p class="small mb-2" data-online-stage-target="previewLine" role="status"></p>
 
-                        {#- The Broadcast's scenes; the Stage has none (venue-parts.md §3 "As built: A0") #}
-                        {% if stage_kind|default('stage') == 'broadcast' %}{{ include('online_stage/_scenes.html.twig') }}{% endif %}
                         {% if advance_held > 0 %}<p class="small mb-2" data-advance-held="{{ advance_held }}"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_advance.held'|trans({'%count%': advance_held}) }}</p>{% endif %}
 
-                        {#-
-                            One row in the order of the steps (organizer-pages.md rule 2): the own camera and microphone, then
-                            Go live / Off air - one solid button at a time, the next step (online_stage_controller.js render():
-                            nextStep()); one row keeps Mute and Off air on the first screen
-                        #}
+                        {#- A slide shown: back to the call; Back / Next step through the slides #}
                         <div class="online-stage-controls" role="group" aria-label="{{ 'online_stage.controls.label'|trans }}">
-                            {% if video %}
-                                {#- "Start camera and microphone", or after a reload the one big "Go back on air" (stage_memory.js) #}
-                                <button type="button" class="btn btn-primary" data-online-stage-target="start" data-action="online-stage#start">{{ 'online_stage.me.start'|trans }}</button>
-                            {% endif %}
-                            {% if stage_kind|default('stage') == 'broadcast' %}
-                            <button type="button" class="btn {{ video ? 'btn-outline-primary' : 'btn-primary' }}" data-online-stage-target="goLive" data-action="online-stage#goLive">{{ 'online_stage.controls.go_live'|trans }}</button>
-                            <button type="button" class="btn btn-outline-danger" data-online-stage-target="offAir" data-action="online-stage#offAir" hidden>{{ 'online_stage.controls.off_air'|trans }}</button>
-                            {% else %}
-                            {#- The Stage: a slide shown - back to the call (Slide off, venue-parts.md §3 "As built: A0") #}
                             <button type="button" class="btn btn-outline-secondary" data-online-stage-target="slideOff" data-action="online-stage#slideOff" hidden>{{ 'online_stage.controls.slide_off'|trans }}</button>
-                            {% endif %}
                             <button type="button" class="btn btn-outline-secondary" data-online-stage-target="back" data-action="online-stage#back" hidden>{{ 'online_stage.controls.back'|trans }}</button>
                             <button type="button" class="btn btn-outline-secondary" data-online-stage-target="next" data-action="online-stage#next" hidden>{{ 'online_stage.controls.next'|trans }}</button>
                         </div>
 
                         {% if video %}
-                            {%- if stage_kind|default('stage') != 'broadcast' %}
-                            {#- Joining the Stage is going on air (venue-parts.md §3 "As built: A0") - said before the tap, gone once started #}
-                            <p class="small text-muted mb-2" data-online-stage-target="publicLine">{{ 'online_stage.me.public_line'|trans }}</p>
-                            {%- endif %}
-                            <p class="small mb-2" data-online-stage-target="startLine" role="status" hidden></p>
-
                             {#- On the stage without a headset by its name (call_devices.js echoHintWanted()) - until dismissed here #}
                             <div class="online-stage-echo" data-online-stage-target="echoHint" role="status" hidden>
                                 <i class="bi bi-headphones" aria-hidden="true"></i>
                                 <span>{{ 'online_stage.me.echo_hint'|trans }}</span>
                                 <button type="button" class="btn-close" aria-label="{{ 'online_stage.me.echo_hint_dismiss'|trans }}" data-action="online-stage#dismissEcho"></button>
-                            </div>
-
-                            {#- After the bar's Leave: calm, one way back #}
-                            <div class="online-stage-left" data-online-stage-target="leftBox" role="status" hidden>
-                                <p class="mb-2">{{ 'online_stage.me.left_stage'|trans }}</p>
-                                <button type="button" class="btn btn-primary" data-action="online-stage#rejoin">{{ 'online_stage.me.rejoin'|trans }}</button>
                             </div>
 
                             <div class="online-stage-me">
@@ -140,12 +144,15 @@
                                     <span>{{ 'online_stage.me.screen_taken'|trans }}</span>
                                     <button type="button" class="btn btn-sm btn-outline-secondary ms-1" data-action="online-stage#shareInstead">{{ 'online_stage.me.share_instead'|trans }}</button>
                                 </div>
-                                <video class="online-stage-self" data-online-stage-target="selfVideo" muted playsinline autoplay aria-hidden="true" hidden></video>
+                                <div class="online-stage-self-box" data-online-stage-target="selfBox" hidden>
+                                    <video class="online-stage-self" data-online-stage-target="selfVideo" muted playsinline autoplay aria-hidden="true"></video>
+                                    <p class="online-stage-self-gone">{{ 'online_stage.live.nobody_sees'|trans }}</p>
+                                </div>
                                 {{ include('online_stage/_lounge_sound.html.twig', {controller: 'online-stage', label: 'online_stage.lounge.title'}, with_context: false) }}
                                 <div class="online-stage-room" data-online-stage-target="room" hidden></div>
                             </div>
 
-                            {{ include('online_stage/_call_bar.html.twig', {controller: 'online-stage', share: true, hide: true}, with_context: true) }}
+                            {{ include('online_stage/_call_bar.html.twig', {controller: 'online-stage', share: true, hide: true, still: true}, with_context: true) }}
                             {{ include('online_stage/_leave_dialog.html.twig', {controller: 'online-stage'}, with_context: false) }}
                             {#- People on the stage (venue-parts.md §3): who is asked and who stands there, "Thank you" -
                                 asked from the lounge's lists on the moderation page -#}
@@ -156,13 +163,12 @@
                                 <p class="small text-body-secondary mb-0" data-online-stage-target="guestsEmpty">{{ 'online_stage.guests.empty'|trans }}</p>
                             </section>
                         {% endif %}
-                        <p class="small text-danger mb-0 mt-1" role="alert" data-online-stage-target="error" hidden></p>
                     </section>
 
                     <aside class="online-stage-side" aria-labelledby="online-stage-slides-title">
                         {#-
                             The day's round now: its puzzle as its puzzlers see it, from the state (StageHostView `puzzle`) -
-                            beside the preview, so the scenes, Mute and Off air keep their place on the first screen
+                            beside the preview, so the sign and the preview keep their place on the first screen
                         -#}
                         {% if video %}{{ include('online_rounds/_host_puzzle.html.twig', {zone: puzzle_zone, reserved: puzzle_card}, with_context: false) }}{% endif %}
                         <h2 class="h6" id="online-stage-slides-title">{{ 'online_stage.slides.title'|trans }}</h2>

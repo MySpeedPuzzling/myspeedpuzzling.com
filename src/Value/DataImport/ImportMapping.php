@@ -78,6 +78,22 @@ final readonly class ImportMapping
         return null;
     }
 
+    /**
+     * The columns of an export we know that we do not know (KnownExportLayout::column()): the app added or renamed
+     * them. Not one that is only the second of its kind, nor one without a header.
+     *
+     * @return list<MappedColumn>
+     */
+    public function columnsNewInKnownExport(): array
+    {
+        return $this->layout === null ? [] : array_values(array_filter(
+            $this->columns,
+            static fn (MappedColumn $column): bool => $column->certainty === ColumnCertainty::Unknown
+                && $column->reason === MappedColumn::BY_NOTHING
+                && trim($column->header) !== '',
+        ));
+    }
+
     public function needsAnAnswer(): bool
     {
         return $this->questions !== [];

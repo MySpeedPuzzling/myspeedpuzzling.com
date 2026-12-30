@@ -69,7 +69,7 @@
 // The collection form (templates/collections/_form_fields.html.twig)
 .collection-preview {
     border-left: 6px solid var(--collection-color, #d23a3e);
-    background: var(--#{$prefix}body-bg);
+    background: $card;
 }
 
 // Two columns also at 375 px; seven cards fit (the Wishlist comes second, step 1c)
@@ -88,7 +88,7 @@
     padding: .625rem .75rem;
     border: 1px solid var(--#{$prefix}border-color);
     border-radius: .75rem;
-    background: var(--#{$prefix}body-bg);
+    background: $card;
     cursor: pointer;
     line-height: 1.3;
     hyphens: auto; // two columns at 320 px: a long German word breaks where the language breaks it
@@ -138,7 +138,7 @@
 
 .collection-icon-choice {
     border-radius: 12px;
-    background: $gray-200;
+    background: $fill;
     font-size: 1.2rem;
 }
 
@@ -211,7 +211,7 @@
     gap: var(--library-gap);
     min-width: 0;
     padding: .25rem .125rem .25rem .625rem;
-    background: var(--#{$prefix}body-bg);
+    background: $card;
 
     &:hover .library-name {
         color: var(--#{$prefix}primary);
@@ -391,7 +391,7 @@
     width: 2.5rem;
     height: 2.75rem;
     padding: 0;
-    color: var(--#{$prefix}secondary-color, #{$gray-600});
+    color: var(--#{$prefix}secondary-color, #{$quiet});
     font-size: 1.125rem;
 }
 
@@ -411,7 +411,7 @@
 
     &:hover,
     &.show {
-        color: $gray-900;
+        color: $ink;
     }
 
     &:focus-visible {
@@ -557,7 +557,7 @@
 
 .library-collections {
     // For the script: how much of the window the iOS app's tab bar covers (library_order_controller.js)
-    --library-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --library-safe-bottom: var(--page-end);
 }
 
 .library-collections.is-reordering {
@@ -615,6 +615,13 @@
 // The picker's × stands where a refused field has its mark; the red border and the words below say it
 .org-loan-borrower .ts-wrapper.is-invalid.single {
     background-size: 16px 12px, 0 0;
+}
+
+// "Lent 5 times", the way to who had it: a line of words, as high as a finger needs it. The buttons follow at once
+.org-loan-times {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--btn-circle, 44px);
 }
 
 .org-loan-who + .org-loan-actions {

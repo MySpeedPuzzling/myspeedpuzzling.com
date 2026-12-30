@@ -1,5 +1,8 @@
 // The search of a list (templates/filters/_search.html.twig): the glass in front, Clear at the end while something is typed
 
+$search-field-edge: $border-color !default;
+$search-field-glass: min(28px, 2.254ex); // with large letters, beside the words of the field
+
 .search-field {
     position: relative;
     flex: 1 1 100%;
@@ -19,6 +22,15 @@
     height: 44px;
     color: $text-soft;
     pointer-events: none;
+
+    @include any-large-letters {
+        // No higher than the field has room for
+        &.own-icon.bi > svg {
+            width: $search-field-glass;
+            height: $search-field-glass;
+            margin: 0;
+        }
+    }
 }
 
 // 16 px: a smaller text makes an iPhone zoom into the page
@@ -28,8 +40,12 @@
     padding-right: 44px;
     padding-left: 2.375rem;
     border-radius: 12px;
-    background-color: $white;
+    background-color: $field;
     font-size: 1rem;
+
+    @include any-large-letters {
+        padding-left: calc(.875rem + #{$search-field-glass} + 8px);
+    }
 
     // An empty field has no ×: its words may use that room
     &:placeholder-shown {
@@ -38,7 +54,7 @@
 
     // A paler line than a form's field; while somebody types it has the edge of every field
     &:not(:focus) {
-        border-color: $border-color;
+        border-color: $search-field-edge;
     }
 
     &::-webkit-search-cancel-button {
@@ -60,7 +76,7 @@
     border: 0;
     border-radius: $border-radius;
     background: none;
-    color: $gray-600;
+    color: $quiet;
     font-size: .875rem;
 
     // It needs the script
@@ -69,7 +85,7 @@
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 
     &:focus-visible {
@@ -103,7 +119,7 @@
     border: 0;
     border-radius: 12px;
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-size: 1.25rem;
     line-height: 1;
 

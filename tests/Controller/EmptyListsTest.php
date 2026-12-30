@@ -50,7 +50,9 @@ final class EmptyListsTest extends WebTestCase
 
             self::assertSame($title, $list->filter('.nothing-here-title')->text(), $page);
             self::assertSame([$button], $list->filter('.btn-primary')->extract(['href']), $page);
-            self::assertSame('true', $list->filter('.nothing-here-rows')->attr('aria-hidden'), $page);
+            // A small icon and the words, nothing that looks like a row still on its way
+            self::assertSame(['nothing-here-icon', 'nothing-here-words'], $list->children()->extract(['class']), $page);
+            self::assertSame('true', $list->filter('.nothing-here-icon > .own-icon')->attr('aria-hidden'), $page);
 
             if ($text === null) {
                 self::assertCount(0, $list->filter('.nothing-here-text'), $page);
@@ -120,6 +122,11 @@ final class EmptyListsTest extends WebTestCase
             self::assertResponseIsSuccessful($page);
             self::assertSame($titles, $lists->filter('.nothing-here-title')->each(static fn (Crawler $title): string => $title->text()), $page);
             self::assertSame($buttons, $lists->filter('a')->extract(['href']), $page);
+
+            // Every icon has the coral filling: one that is only a line would look like a fault among them
+            foreach ($lists->filter('.nothing-here-icon') as $icon) {
+                self::assertGreaterThan(0, new Crawler($icon)->filter('.own-icon__tone')->count(), $page);
+            }
         }
     }
 
@@ -153,8 +160,8 @@ final class EmptyListsTest extends WebTestCase
     }
 
     /**
-     * A small part of a page (comments, photos, a day, the bell) says one quiet line (templates/_status_line.html.twig): no
-     * faint list, and a way on only where there is none beside it
+     * A small part of a page (comments, photos, a day, the bell) says one quiet line (templates/_status_line.html.twig): not the
+     * icon in the middle, and a way on only where there is none beside it
      */
     public function testASmallPartOfAPageSaysOneQuietLine(): void
     {
@@ -171,7 +178,7 @@ final class EmptyListsTest extends WebTestCase
             '/en/puzzle/' . $puzzle . '/photos' => ['result-photos-empty', 'No photos yet.', []],
             '/en/share-my-photos' => ['photo-wall-preview-empty', 'No photos yet.', []],
             '/en/activity-calendar/' . $id . '?year=2016&month=2' => ['calendar-month-empty', 'No puzzles in the calendar this month.', []],
-            '/en/notifications?filter=you' => ['notifications-empty-filter', 'Nothing about you yet. Applause, comments and messages about your puzzling will be here.', []],
+            '/en/notifications/times' => ['notifications-times-empty', 'No times from people you follow yet. Find puzzlers', ['/en/puzzlers']],
             '/en/notifications-dropdown' => ['bell-empty', 'Your notifications will be here. Follow puzzlers to see their new times here. Find puzzlers', ['/en/puzzlers']],
             ] as $page => [$testId, $words, $links]
         ) {

@@ -8,19 +8,24 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
+use SpeedPuzzling\Web\Exceptions\BoxPictureChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\ManufacturerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Repository\ManufacturerRepository;
+use SpeedPuzzling\Web\Services\PuzzlePictures\PuzzleBoxPicture;
+use SpeedPuzzling\Web\Value\BoxPictureChange;
+use SpeedPuzzling\Web\Value\BoxPictureChoice;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
+use SpeedPuzzling\Web\Value\StoredPicture;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
 use SpeedPuzzling\Web\Value\UploadedImageMetadata;
 
 /**
- * Saves a puzzle's catalogue record - every name with its language, brand, pieces, codes, image and artists. The one
+ * Saves a puzzle's catalogue record - every name with its language, brand, pieces, codes, image, box picture and artists. The one
  * place that does it for a change request approval (ApprovePuzzleChangeRequestHandler), the approval of a new
  * puzzle (ApprovePuzzleHandler) and a moderator's direct edit (EditPuzzleHandler).
  *
@@ -37,6 +42,7 @@ readonly final class PuzzleRecordUpdater
         private ClockInterface $clock,
         private IsPuzzleKeptSecret $isPuzzleKeptSecret,
         private ArtistResolver $artistResolver,
+        private PuzzleBoxPicture $puzzleBoxPicture,
     ) {
     }
 
@@ -48,7 +54,10 @@ readonly final class PuzzleRecordUpdater
      *
      * @return array{before: array<string, null|string|int|bool|list<string>|list<array{name: string, language: null|string}>>, after: array<string, null|string|int|bool|list<string>|list<array{name: string, language: null|string}>>}
      *
+     * @param null|Player $boxPictureAddedBy Whose photo the new box picture is (PuzzleRecordValues::$boxPicture)
+     *
      * @throws PuzzleChangedMeanwhile The record changed after the form was loaded
+     * @throws BoxPictureChangedMeanwhile
      * @throws InvalidPuzzleValues
      * @throws ManufacturerNotFound
      * @param bool $allowSecret an admin's direct edit or change-request approval may correct a secret puzzle
@@ -64,6 +73,7 @@ readonly final class PuzzleRecordUpdater
         // What the proposed picture's file carried when uploaded - it comes along (docs/features/upload-image-metadata.md)
         null|UploadedImageMetadata $proposedImageUploadMetadata = null,
         null|Player $artistsAddedBy = null,
+        null|Player $boxPictureAddedBy = null,
     ): array {
         // A secret competition puzzle is corrected only by an admin before its reveal ($allowSecret) - never approved,
         // never changed through a player's suggestion
@@ -73,6 +83,7 @@ readonly final class PuzzleRecordUpdater
 
         PuzzleRecordVersion::assertUnchanged($puzzle, $values->recordVersion);
 
+        $values = $values->withBoxPhotoAsOnlyPicture($puzzle);
         $name = trim($values->name);
 
         if ($name === '' || $values->piecesCount <= 0) {
@@ -99,12 +110,26 @@ readonly final class PuzzleRecordUpdater
             throw new InvalidPuzzleValues('Leave the EAN empty for a box without a barcode.');
         }
 
+        // A suggestion's codes come next to the ones the puzzle has by now - together they may be too many
+        if ($values->eans->fitsColumn() === false || $values->brandCodes->fitsColumn() === false) {
+            throw new InvalidPuzzleValues('Too many codes for one puzzle - remove some.');
+        }
+
         // Only a growing list can break the cap - a merge may have left more names, editing or removing one must work
         $values->alternativeNames->assertFormLimits(loadedCount: $puzzle->alternativeNames()->count());
 
         // Ids that exist, names not too long, at most Puzzle::MAX_ARTISTS - nothing is created yet
         if ($values->artists !== null) {
             $this->artistResolver->assertResolvable($values->artists);
+        }
+
+        $boxPicture = null;
+        $boxPictureChange = self::boxPictureChange($puzzle, $values, $proposedImage, $proposedImageRatio);
+
+        // Last of the checks: it writes the file, and refuses one that cannot be read
+        if ($boxPictureChange !== null) {
+            $this->puzzleBoxPicture->assertApplicable($puzzle, $boxPictureChange);
+            $boxPicture = $this->puzzleBoxPicture->store($boxPictureChange);
         }
 
         // --- validated, now apply ---
@@ -140,10 +165,48 @@ readonly final class PuzzleRecordUpdater
             $this->puzzleImageStorage->useCopyOf($values->restoredImage, $values->restoredImageRatio, $puzzle);
         }
 
+        $after = self::snapshot($puzzle);
+
+        // Recorded only by a save that changes it - the history leaves out what a snapshot does not name
+        if ($boxPictureChange !== null) {
+            $box = $this->puzzleBoxPicture->apply($puzzle, $boxPicture, $boxPictureAddedBy);
+            $before['boxImage'] = $box['before'];
+            $before['boxImageAddedById'] = $box['beforeAddedById'];
+            $after['boxImage'] = $box['after'];
+        }
+
         return [
             'before' => $before,
-            'after' => self::snapshot($puzzle),
+            'after' => $after,
         ];
+    }
+
+    /**
+     * The box picture to save, with the file it is copied from: the main picture as it is before this save, or the proposed
+     * one. The proposed file itself stays, the change request shows it.
+     */
+    private static function boxPictureChange(Puzzle $puzzle, PuzzleRecordValues $values, null|string $proposedImage, null|float $proposedImageRatio): null|BoxPictureChange
+    {
+        $change = $values->boxPicture;
+
+        if ($change?->choice === BoxPictureChoice::FromMain) {
+            // Else the same picture would stand on the page twice
+            if ($puzzle->image === null || $values->image === PuzzleImageChoice::Keep) {
+                throw new InvalidPuzzleValues('The main picture becomes the box picture only when a new one takes its place.');
+            }
+
+            return BoxPictureChange::copyOf(new StoredPicture($puzzle->image, $puzzle->imageRatio), $change->shown);
+        }
+
+        if ($change?->choice === BoxPictureChoice::FromProposal) {
+            if ($proposedImage === null) {
+                throw new InvalidPuzzleValues('No image was proposed.');
+            }
+
+            return BoxPictureChange::copyOf(new StoredPicture($proposedImage, $proposedImageRatio), $change->shown);
+        }
+
+        return $change;
     }
 
     /**

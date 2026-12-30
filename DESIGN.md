@@ -299,7 +299,7 @@ best times side by side. → [puzzles-and-results.md](docs/design-system/puzzles
 
 **The One Button Rule.** One solid coral button per screen, for what most people came to do; the others are white with a grey line and dark
 words, and a way out that changes nothing is plain words. What deletes is white with `coral-ink` words, never solid red. The label says
-what happens, the ends are round, never a shadow. → [buttons.md](docs/design-system/buttons.md)
+what happens, the ends are round, never a shadow. While it works a ring turns beside its words. → [buttons.md](docs/design-system/buttons.md)
 
 **The Focus Rule.** Who uses the keyboard sees where they are: one dark ring with a white gap, the same for everything that can be
 pressed, never after a tap or a click, and nothing moves. No part draws a ring of its own.
@@ -320,6 +320,14 @@ another way is the switch, right over what it changes; the two never look alike.
 open on hover and on a click, never as a panel from the side, and the open page has its word lit.
 → [top-bar.md](docs/design-system/top-bar.md)
 
+**The Phone Bar Rule.** On a phone the website has the apps' five places at the bottom: Home, Puzzles, Add, Community, Me. The bar never
+moves, only the keyboard takes it away, and what stands at the end of the screen stands above it.
+The ☰ opens the apps' menu in a panel from the left.
+→ [phone-bar.md](docs/design-system/phone-bar.md)
+
+**The Shortcuts Rule.** The places that belong to a tab are one row on its first screen, icon above the word, the most used first; it slides
+sideways. Not where the computer's top bar has them. → [shortcuts.md](docs/design-system/shortcuts.md)
+
 **The Filter Rule.** The same everywhere: search on top, under it one row of pills, "Filters" first, the order at the right of the count.
 A pill with a value is tinted and says it. Kept on Back, empty on a fresh visit. → [filters.md](docs/design-system/filters.md)
 
@@ -339,18 +347,21 @@ real links that keep their place from page to page. → [long-lists.md](docs/des
 view. A window's own stylesheet sets no corners, shadow or place. → [windows.md](docs/design-system/windows.md)
 
 **The Question Rule.** Before something is gone the website asks in its own small window: the question as the title, what happens
-as the text, the button says what it does ("Delete", never "OK"). The apps ask with the system's box.
+as the text, the button says what it does ("Delete", never "OK"). The apps ask with the system's box. "Leave without saving?" is the
+page's own window everywhere, and only over something already saved.
 → [windows.md](docs/design-system/windows.md#questions-before-something-is-gone)
 
 **The Message Rule.** What the site says after you did something stands *at the place* when the thing is on the screen; *floats*, short and
-dark, when it left the screen or can be undone; and is *a notice on the page* when it must be read. Never by colour alone.
+dark, when it left the screen or can be undone; and is *a notice on the page* when it must be read. What floats has a × and goes
+with it, with a swipe, and with a tap when it offers nothing to do. Never by colour alone.
 → [notices-and-messages.md](docs/design-system/notices-and-messages.md#messages-after-you-did-something)
 
 **The Loading Rule.** Nothing for the first second, then still grey shapes in the real rows' places, so nothing jumps; after ten seconds, or
 when it failed, "Try again". Never a spinner in their place, never a made-up chart. → [loading.md](docs/design-system/loading.md)
 
-**The Nothing Here Rule.** An empty list shows a faint, dashed drawing of what it will be, one inviting sentence and one coral button that
-helps. After a filter or a search it is one row with "Clear all". Never the word "empty". → [nothing-here.md](docs/design-system/nothing-here.md)
+**The Nothing Here Rule.** An empty list shows a small two-colour icon, one inviting sentence and one coral button that helps, in the
+middle, no card. Never drawn rows or frames: grey shapes only mean "still loading". After a filter or a search the button is "Clear all".
+Never the word "empty". → [nothing-here.md](docs/design-system/nothing-here.md)
 
 **The One Thing Page Rule.** A private list, a dead link, an error: a big thin icon, what happened, one sentence what it means for you, one
 coral button that helps. No card, no way back. The words blame nobody. → [nothing-here.md](docs/design-system/nothing-here.md#a-page-that-says-one-thing)

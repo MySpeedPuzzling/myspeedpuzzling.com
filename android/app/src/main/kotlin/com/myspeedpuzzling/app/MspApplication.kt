@@ -59,8 +59,14 @@ class MspApplication : Application() {
             BridgeComponentFactory("share", ::ShareComponent),
             BridgeComponentFactory("haptic", ::HapticComponent),
             BridgeComponentFactory("overlay", ::OverlayComponent), // = OverlayComponent.NAME
+            // A window of the page inside a sheet scrolls and closes with Back (OverlayComponent.kt, rc-fixes.md)
+            BridgeComponentFactory("sheet-windows", ::SheetWindowsCapability), // = SheetWindowsCapability.NAME
             // Back asks before typed text is lost (LeaveGuardComponent.kt, native-chrome.md "Back over unsaved text")
             BridgeComponentFactory("leave-guard", ::LeaveGuardComponent), // = LeaveGuardComponent.NAME
+            // The verb on the button of a question of the page (QuestionButton.kt, native-chrome.md)
+            BridgeComponentFactory("question-button", ::QuestionButtonComponent), // = QuestionButtonComponent.NAME
+            // The page's name in the bar once its heading is out of sight (PageName.kt, native-chrome.md)
+            BridgeComponentFactory("page-name", ::PageNameComponent), // = PageNameComponent.NAME
             BridgeComponentFactory("app-settings", ::AppSettingsComponent), // = AppSettingsComponent.NAME
             // Google Play's rating window after a saved result (ReviewPromptComponent.kt, review-prompt.md)
             BridgeComponentFactory("review-prompt", ::ReviewPromptComponent), // = ReviewPromptComponent.NAME
@@ -72,6 +78,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("tab-links", ::TabLinksCapability), // = TabLinksCapability.NAME
             // A long press on a link: Open, Copy link, Share (LinkMenuComponent.kt, native-chrome.md "Link menu")
             BridgeComponentFactory("link-menu", ::LinkMenuComponent), // = LinkMenuComponent.NAME
+            // The lists behind ⋯ as Google's sheet (ActionListComponent.kt, action-lists.md "In the apps")
+            BridgeComponentFactory("action-list", ::ActionListComponent), // = ActionListComponent.NAME
             // A long press on a picture of the site: Share, Save, Copy image (ImageMenuComponent.kt, native-chrome.md "Image menu")
             BridgeComponentFactory("image-menu", ::ImageMenuComponent), // = ImageMenuComponent.NAME
             // A result's share sheet: Copy image, Save image (ImageActionsComponent.kt, native-chrome.md "Image actions")
@@ -86,6 +94,14 @@ class MspApplication : Application() {
         if (BuildConfig.STORE_BILLING) {
             components += BridgeComponentFactory("store-subscription", ::StoreSubscriptionComponent) // = StoreBillingContract.COMPONENT_NAME
         }
+        // The dark look (AppLook.kt), off until the walk is done: its name makes the site dark
+        if (BuildConfig.DARK_LOOK) {
+            components += BridgeComponentFactory(AppearanceComponent.NAME, ::AppearanceComponent)
+        }
+        // The menu under the card (SideMenu.kt), off until Jan has said yes to it on his own phone
+        if (BuildConfig.SIDE_MENU) {
+            components += BridgeComponentFactory(SideMenu.NAME, ::SideMenuCapability)
+        }
         // Push notifications only with a Firebase config in the build (google-services.json) - else no push is offered
         if (PushNotifications.isAvailable(this)) {
             components += BridgeComponentFactory("push", ::PushComponent)
@@ -97,7 +113,9 @@ class MspApplication : Application() {
         // crashing Hotwire (#707)
         Hotwire.registerRouteDecisionHandlers(
             RouteWhenReadyDecisionHandler(
-                listOf(
+                listOfNotNull(
+                    // First: whatever the menu's page wants opens on the tab in front (SideMenu.kt)
+                    if (BuildConfig.SIDE_MENU) SideMenuRouteDecisionHandler() else null,
                     SystemBrowserRouteDecisionHandler(),
                     TabLinksRouteDecisionHandler(),
                     AddFlowRouteDecisionHandler(),

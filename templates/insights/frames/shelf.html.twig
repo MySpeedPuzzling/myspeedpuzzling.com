@@ -37,6 +37,7 @@
                 {% set beaten = pick.fasterThanShare is not null %}
                 {{ include('insights/_result_row.html.twig', {
                     puzzle: puzzle,
+                    card_lines: null,
                     number: beaten ? 'insights.percent'|trans({'%value%': (pick.fasterThanShare * 100)|round}) : '–',
                     note: beaten ? 'insights.shelf.beaten'|trans({'%count%': pick.solverCount}) : null,
                     meta: ['insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}), puzzle.brandName],

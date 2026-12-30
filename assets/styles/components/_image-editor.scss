@@ -9,7 +9,7 @@
 // itself from its container's offsetWidth, which counts padding.
 .image-editor-frame {
     padding: 0.75rem;
-    background-color: $gray-900;
+    background-color: $stays-dark;
     overflow: hidden;
 
     // Below sm the dialog spans the screen (0.5rem margins): 0.5rem + 2.25rem puts the crop box's edge ~45px in, the
@@ -56,12 +56,82 @@
     transition: transform .2s ease;
 }
 
-// What can be done with the chosen photo, next to "Choose file" in a file drop area: Edit, Rotate
+// "Suggest a change": the picture of the puzzle and the one of its box, side by side where both have room
+.suggest-pictures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    column-gap: 2rem;
+}
+
+// The box picture of today, and beside it "This picture is wrong"
+.suggest-box-now {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.suggest-box-picture {
+    flex: none;
+    width: 112px;
+    height: 84px;
+    border-radius: 0.375rem;
+    object-fit: cover;
+}
+
+.suggest-box-beside {
+    flex: 1;
+    min-width: 0;
+}
+
+.suggest-box-wrong {
+    margin-bottom: 0;
+}
+
+// Why one would say so, and once it is ticked what happens then
+.suggest-box-tick:checked ~ .suggest-box-why,
+.suggest-box-tick:not(:checked) ~ [role="status"] .suggest-box-then {
+    display: none;
+}
+
+.suggest-box-instead > .form-text {
+    display: none;
+}
+
+@supports selector(:has(a)) {
+    // A photo is chosen, or kept from a refused submit: only the photo is sent, so the tick gives way to one sentence. The
+    // tick is not there either while the same suggestion of this player waits
+    .suggest-box-field:has(.file-drop-edit-btn, [data-kept-photo-target="note"]) {
+        .suggest-box-wrong,
+        .suggest-box-wrong-error,
+        .suggest-box-together {
+            display: none;
+        }
+
+        .suggest-box-instead > .form-text {
+            display: block;
+        }
+    }
+
+    .suggest-box-field:has(.suggest-box-said) .suggest-box-wrong,
+    .suggest-box-field:not(:has(.suggest-box-tick:checked)) .suggest-box-together,
+    .suggest-box-field:not(:has(.file-drop-edit-btn, [data-kept-photo-target="note"])) .suggest-box-alone {
+        display: none;
+    }
+
+    .suggest-box-field:has(.suggest-box-tick:checked):not(:has(.file-drop-edit-btn, [data-kept-photo-target="note"])) .suggest-box-picture {
+        opacity: 0.45;
+    }
+}
+
+// What can be done with the chosen photo, next to "Choose file" in a file drop area: Edit, Rotate. The space above is for
+// a narrow area, where they stand under it
 .file-drop-edit-btn {
     position: relative;
     z-index: 3;
     display: inline-flex;
     gap: 0.5rem;
+    margin-top: 0.5rem;
     margin-left: 0.5rem;
 }
 

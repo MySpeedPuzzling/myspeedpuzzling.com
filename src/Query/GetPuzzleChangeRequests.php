@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\ModerationBrandOption;
@@ -18,6 +19,9 @@ readonly final class GetPuzzleChangeRequests
 {
     /** Requests on one page of the moderators' list; null page = every request */
     public const int PAGE_SIZE = 50;
+
+    // What the picture review shows: a new picture, or a box picture called wrong
+    private const string SQL_ABOUT_A_PICTURE = '(pcr.proposed_image IS NOT NULL OR pcr.wrong_box_picture IS NOT NULL)';
 
     public function __construct(
         private Connection $database,
@@ -40,9 +44,10 @@ readonly final class GetPuzzleChangeRequests
         $notSecret = $includeSecret ? 'true' : PuzzleSecrecy::sqlNotSecret('p');
         $parameters = ['now' => $this->clock->now()->format('Y-m-d H:i:s')];
         $filterCondition = self::filterCondition($filter, $parameters);
+        $decidable = self::sqlDecidableNow('pcr', 'p');
         $query = <<<SQL
 SELECT
-    COUNT(*) FILTER (WHERE pcr.status = 'pending') as pending,
+    COUNT(*) FILTER (WHERE pcr.status = 'pending' AND {$decidable}) as pending,
     COUNT(*) FILTER (WHERE pcr.status = 'approved') as approved,
     COUNT(*) FILTER (WHERE pcr.status = 'rejected') as rejected,
     COUNT(*) FILTER (WHERE pcr.status = 'outdated') as outdated
@@ -84,6 +89,18 @@ SQL;
     }
 
     /**
+     * The changes waiting for any of the puzzles, newest first - for the review of a merge of them.
+     *
+     * @param list<string> $puzzleIds
+     *
+     * @return list<PuzzleChangeRequestOverview>
+     */
+    public function pendingOfPuzzles(array $puzzleIds, bool $includeSecret = false): array
+    {
+        return $puzzleIds === [] ? [] : $this->byStatus(PuzzleReportStatus::Pending, 'pcr.submitted_at DESC', $includeSecret, puzzleIds: $puzzleIds);
+    }
+
+    /**
      * @return list<PuzzleChangeRequestOverview>
      */
     public function allApproved(bool $includeSecret = false, null|PuzzleChangeRequestFilter $filter = null, null|int $page = null): array
@@ -110,7 +127,7 @@ SQL;
     }
 
     /**
-     * Pending proposals of a new picture for the picture review (docs/features/puzzle-approvals.md "Picture
+     * Pending proposals of a new picture, and box pictures called wrong, for the picture review (docs/features/puzzle-approvals.md "Picture
      * proposals"), the pipeline's surest first: highest confidence first, proposals without one last, then by filing.
      *
      * @return list<PuzzleChangeRequestOverview>
@@ -132,11 +149,43 @@ SQL;
         );
     }
 
+    /**
+     * Which of the puzzles have more than one picture waiting - a card of the picture review says so.
+     *
+     * @param list<string> $puzzleIds
+     *
+     * @return list<string>
+     */
+    public function withSeveralPictures(array $puzzleIds): array
+    {
+        if ($puzzleIds === []) {
+            return [];
+        }
+
+        $ids = $this->database->fetchFirstColumn(
+            <<<SQL
+SELECT puzzle_id
+FROM puzzle_change_request
+WHERE puzzle_id IN (:puzzleIds)
+    AND status = 'pending'
+    AND proposed_image IS NOT NULL
+GROUP BY puzzle_id
+HAVING COUNT(*) > 1
+SQL,
+            ['puzzleIds' => $puzzleIds],
+            ['puzzleIds' => ArrayParameterType::STRING],
+        );
+
+        return array_values(array_filter($ids, is_string(...)));
+    }
+
     public function countPendingPictureProposals(PuzzleChangeRequestFilter $filter, bool $includeSecret = false): int
     {
         $notSecret = $includeSecret ? 'true' : PuzzleSecrecy::sqlNotSecret('p');
         $parameters = ['now' => $this->clock->now()->format('Y-m-d H:i:s')];
         $filterCondition = self::filterCondition($filter, $parameters);
+        $decidable = self::sqlDecidableNow('pcr', 'p');
+        $aboutAPicture = self::SQL_ABOUT_A_PICTURE;
 
         $count = $this->database->fetchOne(
             <<<SQL
@@ -144,8 +193,9 @@ SELECT COUNT(*)
 FROM puzzle_change_request pcr
 JOIN puzzle p ON p.id = pcr.puzzle_id
 WHERE pcr.status = 'pending'
-    AND pcr.proposed_image IS NOT NULL
+    AND {$aboutAPicture}
     AND {$notSecret}
+    AND {$decidable}
     {$filterCondition}
 SQL,
             $parameters,
@@ -189,7 +239,8 @@ SQL);
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ];
         $filterCondition = self::filterCondition(new PuzzleChangeRequestFilter($filter->source, $filter->tag), $parameters);
-        $imageCondition = $onlyWithProposedImage ? 'AND pcr.proposed_image IS NOT NULL' : '';
+        $imageCondition = $onlyWithProposedImage ? 'AND ' . self::SQL_ABOUT_A_PICTURE : '';
+        $decidable = $status === PuzzleReportStatus::Pending ? self::sqlDecidableNow('pcr', 'p') : 'true';
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -199,6 +250,7 @@ WITH listed AS (
     JOIN puzzle p ON p.id = pcr.puzzle_id
     WHERE pcr.status = :status
         AND {$notSecret}
+        AND {$decidable}
         {$filterCondition}
         {$imageCondition}
     GROUP BY p.manufacturer_id
@@ -213,6 +265,16 @@ SQL,
         );
 
         return array_map(ModerationBrandOption::fromDatabaseRow(...), $rows);
+    }
+
+    /**
+     * Whether a waiting request can be decided as it was meant: a picture of the box of a puzzle hidden since then cannot
+     * go where it belongs, and one called wrong is not shown to anybody, so the queue and its counts leave it out until the puzzle is shown (docs/features/puzzle-pictures.md
+     * "What players do"). Uses :now.
+     */
+    public static function sqlDecidableNow(string $requestAlias, string $puzzleAlias): string
+    {
+        return "(({$requestAlias}.proposed_image_place IS DISTINCT FROM 'box' AND {$requestAlias}.wrong_box_picture IS NULL) OR NOT " . PuzzleArtists::sqlHidden($puzzleAlias) . ')';
     }
 
     /**
@@ -304,6 +366,9 @@ SQL,
         // The proposal's artists with their names of now (an artist deleted since by its name then)
         $proposedArtists = ChangeRequestArtists::sql('pcr.proposed_artists');
         $originalArtists = ChangeRequestArtists::sql('pcr.original_artists');
+        // The picture beside the main one, and whether the puzzle may have one now (docs/features/puzzle-pictures.md)
+        $boxPicture = GetPuzzlePictures::sqlBoxPicture('p');
+        $hidden = PuzzleArtists::sqlHidden('p');
         $query = <<<SQL
 SELECT
     pcr.id,
@@ -318,6 +383,8 @@ SELECT
     pcr.proposed_ean,
     pcr.proposed_identification_number,
     pcr.proposed_image,
+    pcr.proposed_image_place,
+    pcr.wrong_box_picture IS NOT NULL AS says_box_picture_wrong,
     pcr.proposed_alternative_names,
     pcr.proposed_name_language,
     pcr.proposed_ean_absent,
@@ -350,6 +417,8 @@ SELECT
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     p.image AS puzzle_record_image,
+    {$boxPicture} AS puzzle_box_picture,
+    {$hidden} AS puzzle_hidden,
     pm.name as puzzle_manufacturer_name,
     reporter.id as reporter_id,
     reporter.name as reporter_name,
@@ -389,6 +458,8 @@ SQL;
     }
 
     /**
+     * @param null|list<string> $puzzleIds only the requests of these puzzles
+     *
      * @return list<PuzzleChangeRequestOverview>
      */
     private function byStatus(
@@ -399,6 +470,7 @@ SQL;
         bool $onlyWithProposedImage = false,
         null|int $limit = null,
         int $offset = 0,
+        null|array $puzzleIds = null,
     ): array {
         // Admins correct a secret competition puzzle before its reveal; moderators never see it (PuzzleSecrecy)
         $notSecret = $includeSecret ? 'true' : PuzzleSecrecy::sqlNotSecret('p');
@@ -407,12 +479,24 @@ SQL;
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ];
         $filterCondition = self::filterCondition($filter, $parameters);
-        $imageCondition = $onlyWithProposedImage ? 'AND pcr.proposed_image IS NOT NULL' : '';
+        $imageCondition = $onlyWithProposedImage ? 'AND ' . self::SQL_ABOUT_A_PICTURE : '';
+        $puzzleCondition = '';
+        // The queue only: beside a merge or another suggestion of the puzzle it is shown
+        $decidable = $status === PuzzleReportStatus::Pending && $puzzleIds === null ? self::sqlDecidableNow('pcr', 'p') : 'true';
+
+        if ($puzzleIds !== null) {
+            $puzzleCondition = 'AND pcr.puzzle_id IN (:puzzleIds)';
+            $parameters['puzzleIds'] = $puzzleIds;
+        }
+
         // The puzzle's artists in order - their ids are part of the record version (PuzzleRecordVersion)
         $artists = PuzzleArtists::sql('p.id');
         // The proposal's artists with their names of now (an artist deleted since by its name then)
         $proposedArtists = ChangeRequestArtists::sql('pcr.proposed_artists');
         $originalArtists = ChangeRequestArtists::sql('pcr.original_artists');
+        // The picture beside the main one, and whether the puzzle may have one now (docs/features/puzzle-pictures.md)
+        $boxPicture = GetPuzzlePictures::sqlBoxPicture('p');
+        $hidden = PuzzleArtists::sqlHidden('p');
         $page = '';
 
         if ($limit !== null) {
@@ -435,6 +519,8 @@ SELECT
     pcr.proposed_ean,
     pcr.proposed_identification_number,
     pcr.proposed_image,
+    pcr.proposed_image_place,
+    pcr.wrong_box_picture IS NOT NULL AS says_box_picture_wrong,
     pcr.proposed_alternative_names,
     pcr.proposed_name_language,
     pcr.proposed_ean_absent,
@@ -467,6 +553,8 @@ SELECT
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
     p.image AS puzzle_record_image,
+    {$boxPicture} AS puzzle_box_picture,
+    {$hidden} AS puzzle_hidden,
     pm.name as puzzle_manufacturer_name,
     reporter.id as reporter_id,
     reporter.name as reporter_name,
@@ -486,13 +574,15 @@ LEFT JOIN manufacturer proposed_m ON proposed_m.id = pcr.proposed_manufacturer_i
 LEFT JOIN manufacturer original_m ON original_m.id = pcr.original_manufacturer_id
 WHERE pcr.status = :status
     AND {$notSecret}
+    AND {$decidable}
     {$filterCondition}
     {$imageCondition}
+    {$puzzleCondition}
 ORDER BY {$orderBy}, pcr.id
 {$page}
 SQL;
 
-        $rows = $this->database->fetchAllAssociative($query, $parameters);
+        $rows = $this->database->fetchAllAssociative($query, $parameters, ['puzzleIds' => ArrayParameterType::STRING]);
 
         return array_map(
             static fn(array $row): PuzzleChangeRequestOverview => PuzzleChangeRequestOverview::fromDatabaseRow($row),

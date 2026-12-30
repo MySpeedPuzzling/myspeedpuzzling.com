@@ -123,6 +123,11 @@ a row that matched before keeps its rank. A text of punctuation only gives no va
 (`SearchHighlighter`), the "Matched: …" line (`SearchText::foldedContains()`), the add-form picker (Tom Select field
 `loose`, `PuzzleChoicesBuilder::FORMAT_VERSION` 2) and the browser filters of the library / sell-swap lists and the
 event-offers picker (`search_fold.js` `holdsLoosely()`, pinned to PHP by `SearchFoldParityTest`) follow the same rule.
+The add-form picker and the three other puzzle pickers built like it (edit, a round's puzzles, report a duplicate) also find
+punctuation typed that the name lacks ("mr." finds "Mr Bean"): `tom_select_punctuation.js`, Tom Select's `score`, below every
+match of the text as typed. Tom Select looks for each word on its own, so words of one letter are not tried ("u.s.a" finds "USA",
+never every name with a u, an s and an a).
+The brand pickers do the same since 2026-12-28 (`BrandChoicesBuilder::SEARCH_FIELDS`, docs/features/brand-duplicates.md).
 Not covered: words (`rock and roll` for "Rock & Roll").
 
 EAN lines (`e:`) hold digits without leading zeros; brand-code lines (`c:`) hold letters and digits only. The tags
@@ -160,8 +165,9 @@ patterns of one), one more OR branch of `condition()` finds a puzzle when
 
 - **every word** is in a name (also the punctuation key), the brand, the piece count, a code (whole, or a part from 5
   letters/digits) or an artist's name, **and**
-- **at least one word** is the brand, the piece count or a code. Words of a name alone, in another order, find nothing
-  more than before ("rome (italy)" is no search for "Romeo (Italy)", "time summer" none for "Summer Time").
+- **at least one word** is the brand, the piece count or a code. Words of a name alone, in another order, are no match
+  here ("rome (italy)" is no search for "Romeo (Italy)"); they are tried only when nothing was found at all ("time summer" →
+  "Summer Time"), and after them typing mistakes: `docs/features/site-search.md` "Nothing found as typed".
 
 Rules of a word: 1-2 letters match the start of a word of a name and a whole word of a brand ("of" is not in "sofa");
 the brand by the start of any of its words or of its name written as one word ("cobblehill"), never by a part inside
@@ -351,7 +357,9 @@ Taken by the delivering agent where the plan left room (2026-10-04 onwards).
 - **Phase 1b - approval queue duplicates** compare barcodes through the search keys (leading zeros aside; junk in the
   EAN column no longer matches junk) and every name against every name; the statement got faster (28-48 → ~19 ms).
 - **Phase 1b - library lists** select `search_names` + `search_codes` in place of `ean` + `identification_number`
-  (nothing else read those two there); lend/borrow lists have no filter and render no `data-search`.
+  (nothing else read those two there); lend/borrow lists have no filter and render no `data-search`. Since 2026-12-29 the
+  brand is a line of the key too, here and in the statistics' own search. A brand and a name typed together ("trefl lake")
+  are looked for only when no row holds the typed text as it is (`brandAndRest`, `PlayerSolvedPuzzles::searchMatcher()`).
 - **Phase 1b - the wishlist list query** reads the two key columns and is ~4 % slower on the heaviest wishlist
   (655 items, 9.7 → 10.1 ms, same plan); accepted - folding the names per item in PHP would cost far more.
 - **Phase 4 - filing in waves, high confidence only:** the research (2026-10-05, production read-only) found 407
@@ -472,10 +480,9 @@ Taken by the delivering agent where the plan left room (2026-10-04 onwards).
 - **Language pickers keep the language readable while focused (2026-12-15):** Tom Select's search input has a 7rem
   minimum, which cut "Italian" to "I." on a phone. In `.language-select` it is only a caret until something is typed; then
   the typed text takes the line (`:placeholder-shown`, so the picker's placeholder is blank and never removed).
-- **Phase 3 review - one proposal per field, names aside** (one proposal at a time until 2026-11-23): a pending change
-  request locks the fields it changes for other proposals, a pending merge request every field ("Suggest a change",
-  the internal API's 409, "Report duplicate" while anything is locked); the names (main title, its language, other
-  names) never lock, so several names proposals may wait at once next to full ones (`GetPendingPuzzleProposals::locks()`,
+- **Phase 3 review - names never hold anybody up**: a pending change request holds the fields it changes for the internal
+  API only (409 - there a pending merge request holds every field too), players suggest any field at any time; the names
+  (main title, its language, other names) hold nobody, so several names proposals may wait at once next to full ones (`GetPendingPuzzleProposals::locks()`,
   docs/features/puzzle-approvals.md "Several proposals at once"; the puzzle page's "pending" badge still shows every
   one). A "Suggest a change" opened before another proposal was filed still files names.
 - **Phase 4 - no free-text note on filings:** neither change requests nor merge requests have a reporter comment, so

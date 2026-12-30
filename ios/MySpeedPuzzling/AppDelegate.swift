@@ -12,8 +12,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // 26+ a tab's web screens set the system's Liquid Glass bar over it (GlassTopBar.swift, the factory below)
         GlassTopBar.applyAppearance()
         UITabBar.appearance().scrollEdgeAppearance = .init()
-        // The brand colour on bar buttons, the tab bar's colours (TabBar.swift; the app is light only - UIUserInterfaceStyle)
-        UIView.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = Brand.primaryUIColor
+        // The brand colour on bar buttons, the tab bar's colours (TabBar.swift)
+        UIView.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = Palette.barTint
         TabBarStyle.applyAppearance()
         configureHotwire()
         // Pictures shared an hour ago or earlier
@@ -139,11 +139,23 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             AppLanguageComponent.self,
             // Back asks before typed text is lost (LeaveGuardComponent.swift, native-chrome.md "Back over unsaved text")
             LeaveGuardComponent.self,
+            // The page's name in the bar once its heading is out of sight (PageName.swift, native-chrome.md)
+            PageNameComponent.self,
+            // The number on the app's icon (IconNumber.swift, push-notifications.md)
+            IconNumberCapability.self,
+            // The lists behind ⋯ as Apple's menu (ActionListComponent.swift, action-lists.md "In the apps")
+            ActionListComponent.self,
         ]
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `MSP_STORE_BILLING=NO`
         // builds without them, and its user agent must not offer them
         if Environment.storeBillingEnabled {
             components.append(StoreSubscriptionComponent.self)
+        }
+        if Environment.darkLookEnabled {
+            components.append(AppearanceComponent.self)
+        }
+        if Environment.sideMenuEnabled {
+            components.append(SideMenuCapability.self)
         }
         Hotwire.registerBridgeComponents(components)
         // Downloads, print sheets and Turbo-less pages go to the system browser (SystemBrowser.swift); the rest as

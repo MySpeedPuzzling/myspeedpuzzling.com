@@ -10,11 +10,22 @@
  * - Whoever listens to a click around the list (row_link_controller.js) hears only presses on its lines.
  * - A tap beside it lands on the shade, never on what lies under it.
  * - The focus moves into the list and comes back to the button.
+ * - A line that opens a window: the page stays dimmed until the window dims it (list_dim.js).
+ * - A line that opens a page, in the iPhone app: the list is gone at once and the page waits for that. The app shows its picture of
+ *   this page on the way back, and in it the list still went down.
  * - A long list where one thing is chosen opens with that line in sight; opened by a key it starts at its first line, which has the focus.
  */
+import { afterClosing } from './after_closing.js';
 import { ignoreSecondClick } from './question.js';
+import { giveFocus } from './give_focus.js';
+import { dropKeptDim, keepDim } from './list_dim.js';
+import { isInApp, visitsWaitUntilDrawn } from './native_way_out.js';
+import { fillRowMenu } from './row_menu.js';
+import { openNativeList } from './native_action_list.js';
+import { isPageAsBefore } from './sheet_pull.js';
 
 const PHONE = '(max-width: 575.98px)';
+const LINK_BUTTON = 'a[role="button"][data-bs-toggle="dropdown"]';
 const LINE = 'a, button, input, select, textarea, label';
 // As long as the list takes to go down (_action-list.scss)
 export const CLOSING_MS = 200;
@@ -30,6 +41,26 @@ export function installActionLists(Dropdown) {
     bootstrapDropdown = Dropdown;
     const phone = window.matchMedia(PHONE);
 
+    // Before it opens: Bootstrap measures it and the arrows walk over its lines
+    document.addEventListener('show.bs.dropdown', (event) => {
+        const menu = event.target.parentElement?.querySelector(':scope > .action-list');
+
+        if (menu && !fillRowMenu(menu)) {
+            event.preventDefault();
+
+            // Its button is a link there: the puzzle's page has every one of these lines
+            if (event.target.href) {
+                window.location.assign(event.target.href);
+            }
+
+            return;
+        }
+
+        // In the apps the phone's own menu or sheet, then nothing opens here
+        if (menu && phone.matches && openNativeList(event.target, menu)) {
+            event.preventDefault();
+        }
+    });
     document.addEventListener('shown.bs.dropdown', (event) => {
         const menu = event.target.parentElement?.querySelector(':scope > .action-list');
 
@@ -42,12 +73,43 @@ export function installActionLists(Dropdown) {
     document.addEventListener('hidden.bs.dropdown', (event) => open?.toggle === event.target && open.left());
     window.addEventListener('pointerdown', () => { byKey = false; }, true);
     window.addEventListener('keydown', () => { byKey = true; }, true);
+    // A ⋯ that is a link where there is no JavaScript is a button here: Space presses it, a finger held on it opens no menu for links
+    document.addEventListener('keydown', (event) => {
+        if (event.key === ' ' && event.target.matches?.(LINK_BUTTON)) {
+            event.preventDefault();
+            event.target.click();
+        }
+    });
+    document.addEventListener('contextmenu', (event) => {
+        if (event.pointerType === 'touch' && event.target.closest?.(LINK_BUTTON)) {
+            event.preventDefault();
+        }
+    });
     phone.addEventListener('change', () => open?.hide());
     // The copy Turbo keeps for Back has no open list in it
     document.addEventListener('turbo:before-cache', () => {
         open?.hide();
         open?.end();
+        dropKeptDim();
     });
+}
+
+/** What a tapped line opens: 'window', 'page', or null for everything else (a question, a frame, a script of its own) */
+export function opens(line) {
+    const sent = line?.matches('button[type="submit"], button:not([type])') ? line.form : null;
+
+    if (!line || line.dataset.turboConfirm !== undefined || sent?.dataset.turboConfirm !== undefined) {
+        return null;
+    }
+
+    const around = line.closest('turbo-frame');
+    const frame = line.dataset.turboFrame ?? sent?.dataset.turboFrame ?? around?.getAttribute('target') ?? around?.id ?? '_top';
+
+    if (line.dataset.bsToggle === 'modal' || (frame === 'modal-frame' && (sent !== null || line.matches('a[href]')))) {
+        return 'window';
+    }
+
+    return frame === '_top' && line.matches('a[href]:not([href^="#"], [target="_blank"], [download], [data-bs-toggle])') ? 'page' : null;
 }
 
 class ActionList {
@@ -56,6 +118,8 @@ class ActionList {
         this.menu = menu;
         this.shade = null;
         this.head = null;
+        this.edge = null;
+        this.tap = null;
         this.listeners = new AbortController();
 
         menu.addEventListener('click', (event) => this.click(event), { signal: this.listeners.signal });
@@ -65,7 +129,7 @@ class ActionList {
         }
 
         menu.tabIndex = -1;
-        ((byKey && lines(menu)[0]) || menu).focus({ preventScroll: true });
+        giveFocus((byKey && lines(menu)[0]) || menu);
 
         // The pages of online events stay as they are until March 2027 (docs/TODO.md)
         if (!byKey && !document.body.classList.contains('links-as-before')) {
@@ -131,6 +195,15 @@ class ActionList {
         this.menu.showPopover();
         this.menu.scrollTop = 0;
         this.menu.toggleAttribute('data-scrolls', this.menu.scrollHeight > this.menu.clientHeight);
+
+        // Safari takes the colour behind its bar from what lies above everything there, and that is the list: the page's own strip
+        // is under it. Only where the page has one, so not on the pages of online events; the apps say it another way
+        // (native_window_strips.js)
+        this.edge = document.documentElement.classList.contains('native-app') ? null : document.querySelector('body > .bottom-edge')?.cloneNode() ?? null;
+
+        if (this.edge !== null) {
+            this.menu.append(this.edge);
+        }
     }
 
     click(event) {
@@ -140,6 +213,8 @@ class ActionList {
         } else if (event.target.closest(LINE) === null || !this.menu.contains(event.target.closest(LINE))) {
             // The name, a gap, a line that is off: nothing happens, in the list or around it
             event.stopPropagation();
+        } else {
+            this.tap = event;
         }
     }
 
@@ -153,7 +228,7 @@ class ActionList {
 
     left() {
         if (this.hadFocus) {
-            this.toggle.focus({ preventScroll: true });
+            giveFocus(this.toggle);
         }
 
         if (this.shade === null) {
@@ -162,15 +237,32 @@ class ActionList {
             return;
         }
 
+        // Somebody on the way up here may have stopped the tap
+        const next = this.tap === null || this.tap.defaultPrevented || isPageAsBefore() ? null : opens(this.tap.target.closest(LINE));
+
+        if (next === 'page' && isInApp()) {
+            this.end();
+            visitsWaitUntilDrawn();
+
+            return;
+        }
+
         this.menu.setAttribute('data-closing', '');
-        this.shade.setAttribute('data-closing', '');
-        this.closing = setTimeout(() => this.end(), CLOSING_MS);
+
+        if (next === 'window' && keepDim(this.shade, CLOSING_MS)) {
+            this.shade = null;
+        } else {
+            this.shade.setAttribute('data-closing', '');
+        }
+
+        this.stopClosing = afterClosing(() => this.end(), CLOSING_MS);
     }
 
     end() {
-        clearTimeout(this.closing);
+        this.stopClosing?.();
         this.listeners.abort();
         this.head?.remove();
+        this.edge?.remove();
         this.shade?.remove();
         // Without the attribute it is a dropdown menu again, closed
         this.menu.removeAttribute('popover');

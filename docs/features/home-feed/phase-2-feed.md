@@ -128,7 +128,7 @@ Since 2026-12-24 (DESIGN.md "The One Notice Rule"). `WhatStandsAboveTheContent` 
 
 The notice (`PlayerNotice`), the first that is true; the next one comes when it is done or closed:
 
-1. E-mails don't reach the player (base.html.twig's banner)
+1. E-mails don't reach the player, or the one to confirm the address was refused (base.html.twig's banner, with the reason)
 2. Results to check
 3. Getting started, open: before the first puzzle
 4. "Confirm your e-mail" (base.html.twig's banner; the page says `page_notice_first` when 2 or 3 stands there)
@@ -1269,7 +1269,8 @@ card.
   (`picture-light` in `_mixins.scss`).
 - **Words:** the headline says what it is, the facts say the numbers behind it ("#1 of 2,000", "1:40 faster than the old
   record" from `record_previous`; a row written before that fact exists just leaves it out). Nothing is said twice and
-  nothing is lost: a milestone is one more fact here.
+  nothing is lost: a milestone is one more fact here. The puzzle's brand stands behind them (2026-12-28: the card has the
+  room, and people find puzzles here), unless a fact has named it ("Ravensburger #50").
 - **"You 00:40:00"** (`_own_time.html.twig`): the viewer's own best as a pill by the time. Never for a guest, never on
   an own finish.
 - **Loading:** on Home's first page a big card among the first two loads its picture at once, the first big one with
@@ -1284,8 +1285,10 @@ card.
   within 64 px (a grey box with a piece when there is none); in the middle **the puzzle's name first**, then who and the
   pieces, a milestone, the pills and facts; right the time, the viewer's own, "15 min ⋯". Under it, from the text's
   edge, what every finish has: comment, event, footer.
-- **Left out:** the brand and an ordinary place ("#90 of 2,000") - the puzzle page says both. A place among the first
-  three of at least ten stays.
+- **Left out:** the brand, and on others' finishes an ordinary place ("#90 of 2,000") - the puzzle page says both. A place among
+  the first three of at least ten stays. **On the viewer's own finish, a pair's or team's too, the place stands** (from three
+  people on, as on a card with photos; not on a row with several times of one puzzle, it has no facts): 2026-12-28, it is what
+  one looks for on one's own result.
 - **Below 360 px** the time, the own time and "15 min ⋯" go under the text.
 - **Other kinds** (photos, groups, listings, "faster than you", questions, round results) keep their card from 460 px.
   Below it the page is white from edge to edge (the grey band is gone) and they are blocks between two hairlines.
@@ -1575,6 +1578,15 @@ during scrolling", with a thin line of the card behind above it.
   `<main>`'s, because the iPhone panned sideways on 2026-12-09, three days after `<main>`'s clip was merged. In the simulator
   either clip alone holds an animated element wider than the page (without any the page pans), so it cannot tell which
   one the phone needs. Guard: `HomeFeedOneClipTest`.
+
+**One puzzle again and again (2026-12-27).** A session (busy card) of one puzzle only is `cards/_same_puzzle.html.twig`: the quiet
+row (`_row.html.twig` with `times`) with "×N" after the name and the times under each other, each opening its own result.
+- **Data:** `FeedCard::isOnePuzzleAgain()`; still the type `busy` with its `feed-busy-` id ("↑ N new" merges sessions by it), but
+  never a lazy frame. `result()` is its fastest result: the row opens it and shows its applause and comments, read in the
+  page's two statements for finishes, never summed.
+- **Names:** the pair or team only when the same people did every one, else the player alone (`sessionPeople()`).
+- **"You 00:22:30"** as on a finish of somebody else (`FeedAssembler::viewerSecondsOfSession()`).
+- **Tests:** `FeedAssemblerTest`, `HomeFeedCanaryTest` (a private or blocked partner), `HomeFeedGroupSocialTest::testOnePuzzleFinishedAgainAndAgainIsOneRowWithItsTimes`.
 
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes

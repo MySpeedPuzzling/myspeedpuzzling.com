@@ -4,10 +4,12 @@
 // Each family keeps its own colour: level = indigo, achievements = amber, competition = teal, karma = rose.
 
 $progression-level: $xp-indigo;
-$progression-achievements: #8a5a12;
-$progression-achievements-bg: #fdf3e1;
-$progression-competition: #1d6f6b;
-$progression-karma: #b4383a;
+$progression-achievements: #8a5a12 !default;
+$progression-achievements-bg: #fdf3e1 !default;
+$progression-competition: #1d6f6b !default;
+$progression-competition-bg: #d9f1f0 !default;
+$progression-karma: #b4383a !default;
+$progression-karma-bg: #fde2e2 !default;
 $progression-muted: $text-soft;
 
 // --- Hub ---------------------------------------------------------------------------------------------------------
@@ -31,12 +33,12 @@ $progression-muted: $text-soft;
     text-decoration: none;
 
     & + & {
-        border-top: 1px solid $gray-300;
+        border-top: 1px solid $line;
     }
 
     &:hover,
     &:focus-visible {
-        background: $gray-200;
+        background: $fill;
         color: inherit;
     }
 
@@ -59,8 +61,8 @@ $progression-muted: $text-soft;
 
 .progression-hub-icon-level { background: rgba($progression-level, .1); color: $progression-level; }
 .progression-hub-icon-achievements { background: $progression-achievements-bg; color: $progression-achievements; }
-.progression-hub-icon-competition { background: #d9f1f0; color: $progression-competition; }
-.progression-hub-icon-karma { background: #fde2e2; color: $progression-karma; }
+.progression-hub-icon-competition { background: $progression-competition-bg; color: $progression-competition; }
+.progression-hub-icon-karma { background: $progression-karma-bg; color: $progression-karma; }
 
 .progression-hub-text {
     display: flex;
@@ -71,7 +73,7 @@ $progression-muted: $text-soft;
 
 .progression-hub-title {
     font-weight: 600;
-    color: $gray-900;
+    color: $ink;
 }
 
 .progression-hub-desc {
@@ -90,7 +92,7 @@ $progression-muted: $text-soft;
     margin-top: 1.5rem;
     padding: .875rem 1rem;
     font-size: .875rem;
-    color: $gray-700;
+    color: $text;
 }
 
 // --- Methodology: difficulty, skill tier and rating in one sentence each ----------------------------------------------
@@ -128,7 +130,7 @@ $progression-muted: $text-soft;
         padding: .875rem 1rem;
 
         & + & {
-            border-top: 1px solid $gray-300;
+            border-top: 1px solid $line;
         }
 
         > p {
@@ -177,7 +179,7 @@ $progression-muted: $text-soft;
     color: $progression-muted;
 
     strong {
-        color: $gray-900;
+        color: $ink;
     }
 }
 
@@ -220,7 +222,7 @@ $progression-muted: $text-soft;
 .xp-history-lines {
     margin: .5rem 0 0;
     padding: .5rem 0 0;
-    border-top: 1px dashed $gray-300;
+    border-top: 1px dashed $line;
     list-style: none;
     font-size: .875rem;
 
@@ -275,13 +277,13 @@ $progression-muted: $text-soft;
 
 // --- Leaderboards tab row (templates/_leaderboards_nav.html.twig) ------------------------------------------------
 // The shared tabs (_tabs.scss), stuck under the site header so the boards
-// stay one tap apart however far down a board you are. White behind them: rows scroll underneath.
+// stay one tap apart however far down a board you are. The page's ground behind them: rows scroll underneath.
 
 .leaderboards-nav {
     position: sticky;
     top: var(--header-height, 97px);
     z-index: $zindex-sticky - 20;
-    background: $white;
+    background: $page;
 
     // The edges and the shadow of a list scrolling underneath
     @include media-breakpoint-up(sm) {
@@ -290,7 +292,7 @@ $progression-muted: $text-soft;
             position: absolute;
             z-index: -1;
             inset: 0 -.75rem;
-            background: $white;
+            background: $page;
         }
     }
 }

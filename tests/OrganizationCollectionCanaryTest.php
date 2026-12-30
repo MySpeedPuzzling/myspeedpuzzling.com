@@ -62,6 +62,11 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
             self::assertStringContainsString(self::SENTINEL, $collection, "No canary: {$who} does not see the collection's puzzles.");
             self::assertStringContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $collection);
             $this->assertNoTeam($collection, "collection page for {$who}");
+            $fetched = CollectionListAnswers::everything($browser, self::COLLECTION_URL, [self::SENTINEL]);
+            self::assertStringContainsString(self::SENTINEL, $fetched, "No canary: {$who} does not get the list.");
+            $this->assertNoTeam($fetched, "what the collection page fetches for {$who}");
+            self::assertStringNotContainsString('collection-added-by', $fetched);
+            self::assertStringNotContainsString('"ownerSolved"', $fetched);
             self::assertStringNotContainsString('collection-added-by', $collection);
             // "My puzzles" is a player's word, never the club's (O21)
             self::assertStringNotContainsString('My puzzles', $collection);
@@ -78,15 +83,17 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
             "INSERT INTO lent_puzzle (id, lent_at, puzzle_id, organization_id, current_holder_name, notes) VALUES (:id, TIMESTAMP '2019-03-07 12:00', :puzzle, :org, 'Wombat Borrower', 'Zebra-striped note')",
             ['id' => Uuid::uuid7()->toString(), 'puzzle' => self::SENTINEL, 'org' => OrganizationFixture::ORGANIZATION_RIVERBEND],
         );
-        $lent = $this->page($browser, self::COLLECTION_URL);
+        $lent = $this->page($browser, self::COLLECTION_URL) . CollectionListAnswers::everything($browser, self::COLLECTION_URL, [self::SENTINEL]);
         self::assertStringContainsString('organization-collection-lent-out', $lent);
         self::assertStringNotContainsString('/ask-to-borrow/' . self::SENTINEL, $lent);
         // Free or lent out is for everybody signed in - who has it, since when and the note are the team's (O24)
         self::assertStringContainsString('data-lent="1"', $lent);
         $this->signIn($browser, null);
-        $guest = $this->page($browser, self::COLLECTION_URL);
+        $guest = $this->page($browser, self::COLLECTION_URL) . CollectionListAnswers::everything($browser, self::COLLECTION_URL, [self::SENTINEL]);
         self::assertStringContainsString('organization-collection-sign-in', $guest);
         self::assertStringNotContainsString('data-lent=', $guest);
+        self::assertStringContainsString('"lent":"', $lent);
+        self::assertStringNotContainsString('"lent"', $guest);
         $this->signIn($browser, self::TEAM);
         $team = $this->page($browser, self::COLLECTION_URL);
 
@@ -181,6 +188,7 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
             $this->signIn($browser, $viewer);
             $browser->request('GET', self::COLLECTION_URL);
             self::assertStringNotContainsString(self::SENTINEL, (string) $browser->getResponse()->getContent(), 'A draft organization\'s collection was shown outside its team.');
+            self::assertSame('', CollectionListAnswers::everything($browser, self::COLLECTION_URL, [self::SENTINEL]));
         }
 
         $this->signIn($browser, self::HOLDER);
@@ -195,6 +203,7 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
             self::assertStringNotContainsString(self::COLLECTION, $this->page($browser, self::ORGANIZATION_URL));
             $browser->request('GET', self::COLLECTION_URL);
             self::assertStringNotContainsString(self::SENTINEL, (string) $browser->getResponse()->getContent());
+            self::assertSame('', CollectionListAnswers::everything($browser, self::COLLECTION_URL, [self::SENTINEL]));
         }
 
         $this->signIn($browser, self::TEAM);
@@ -220,6 +229,10 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
         self::assertStringContainsString('collection-added-by', $page);
         self::assertStringNotContainsString(self::HOLDER_NAME, $page);
         self::assertStringNotContainsString(self::HOLDER, $page);
+        $fetched = CollectionListAnswers::everything($browser, self::COLLECTION_URL, [self::SENTINEL]);
+        self::assertStringContainsString('collection-added-by', $fetched);
+        self::assertStringNotContainsString(self::HOLDER_NAME, $fetched);
+        self::assertStringNotContainsString(self::HOLDER, $fetched);
         self::assertCount(0, $crawler->filter('a[data-testid="collection-organization"]'));
         $library = (new Crawler($this->page($browser, '/en/puzzle-library/' . PlayerFixture::PLAYER_REGULAR)))->filter('[data-testid="library-looked-after"]');
         self::assertStringContainsString(self::COLLECTION_NAME, $library->text());

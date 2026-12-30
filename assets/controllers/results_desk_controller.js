@@ -19,7 +19,7 @@ import {
 import { chooseTranslation } from '../translation_choice.js';
 import { deskEntryFromQuery, deskRecordChips, deskTimeFromQuery, editorOutcome, editorRows, ownTimesLine, pickFormat, puzzleOptions, recordChips, recordText } from '../official_results_desk_puzzles.js';
 import { plannedPuzzle, recordOrPlanned } from '../planned_puzzles.js';
-import { heldRefs, missingAtPublish } from '../official_results_desk_publish.js';
+import { heldRefs, missingAtPublish, revealScope } from '../official_results_desk_publish.js';
 import { convertTyped, MISSING, PLACED, piecesMode, typedPieces } from '../official_results_missing.js';
 import { entryPieces, leagueTimes, looksMissing, shownCount } from '../official_results_desk_unfinished.js';
 import { FIELD as MISSING_PIECES, missingOf, missingPiecesChange, parseMissingPieces, withMissing } from '../official_results_finished_missing.js';
@@ -81,6 +81,8 @@ export default class extends Controller {
         extraTimeIcon: String,
         // The shared label "Extra time" (templates/_label.html.twig, kind extra_time), drawn by the server for a result's row
         extraTimeLabel: String,
+        // "Solved offline" (kind offline), beside the name of whoever recorded the round before it
+        offlineLabel: String,
         onlineTiming: Boolean,
         // Nobody goes on from this round (an online event without steps or a later round of its category - the page)
         nothingGoesOn: Boolean,
@@ -271,7 +273,7 @@ export default class extends Controller {
 
             // An answer or an update that arrives late must not undo a newer result
             if (current !== undefined && current.enteredAt && incoming.enteredAt && Date.parse(incoming.enteredAt) < Date.parse(current.enteredAt)) {
-                merged = { ...incoming, result: current.result, inExtraTime: current.inExtraTime === true, enteredAt: current.enteredAt, enteredBy: current.enteredBy, enteredAutomatically: current.enteredAutomatically === true, ...('puzzles' in current ? { puzzles: current.puzzles } : {}) };
+                merged = { ...incoming, result: current.result, inExtraTime: current.inExtraTime === true, solvedOfflineAt: current.solvedOfflineAt, enteredAt: current.enteredAt, enteredBy: current.enteredBy, enteredAutomatically: current.enteredAutomatically === true, ...('puzzles' in current ? { puzzles: current.puzzles } : {}) };
             }
 
             if (current !== undefined && fromLiveUpdate) {
@@ -586,7 +588,8 @@ export default class extends Controller {
 
         cells.push(`<td class="is-entrant">${this.entrantHtml(entry)}${division}</td>`);
         // "Entered" is a column from 992 px - below it, it stands under the result (real events L1)
-        const entered = this.enteredHtml(this.entries.get(entry.ref));
+        const offline = this.solvedOffline(entry);
+        const entered = offline ? '' : this.enteredHtml(this.entries.get(entry.ref));
         cells.push(`<td class="is-result">
             <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none text-nowrap results-desk-cell results-desk-result" data-action="results-desk#editResult" data-ref="${ref}" data-focus-key="result:${ref}" aria-label="${escapeHtml(this.t('edit_result_label', { name }))}"><span class="results-desk-edit${entry.result === null ? ' is-empty' : ''}">${entry.result === null ? escapeHtml(this.t('add_result')) : this.formatResultHtml(entry.result, this.shown(entry, MISSING_PIECES), this.entryPieces(entry))}</span>${this.extraTimeHtml(entry)}</button>
             ${this.leagueSavedHtml(entry)}
@@ -598,7 +601,7 @@ export default class extends Controller {
             ${this.pending.get(entry.ref, EXTRA_TIME) !== null ? this.cellState(entry, EXTRA_TIME) : ''}
             ${entered !== '' ? `<div class="results-desk-entered">${entered}</div>` : ''}
         </td>`);
-        cells.push(`<td class="is-entered">${entered}</td>`);
+        cells.push(`<td class="is-entered">${offline ? this.offlineHtml(entry) : entered}</td>`);
         cells.push(`<td class="is-qualified" data-qualified-cell${this.showsQualified() ? '' : ' hidden'}>
             <label class="results-desk-check">
                 <span class="results-desk-phone">${escapeHtml(this.t('qualified_yes'))}</span>
@@ -749,7 +752,8 @@ export default class extends Controller {
         // A named pair/team lists its members with their flags - no second set before its name (spws-demo-ux-leftovers.md §7)
         const membersFlagged = entry.kind !== 'person' && entry.name !== null && (entry.members ?? []).length > 0;
         const flags = membersFlagged ? '' : this.flagsHtml(entry.countries ?? []);
-        const lines = [`<div class="results-desk-name">${flags !== '' ? `${flags} ` : ''}${escapeHtml(entry.displayName ?? '')}</div>`];
+        const offline = this.solvedOffline(entry);
+        const lines = [`<div class="results-desk-name">${flags !== '' ? `${flags} ` : ''}${escapeHtml(entry.displayName ?? '')}${offline ? ` ${this.offlineLabelValue}` : ''}</div>`];
 
         if (entry.kind === 'person') {
             if (entry.playerCode) {
@@ -765,7 +769,26 @@ export default class extends Controller {
             lines.push(`<div class="results-desk-partner">${escapeHtml(this.t('partner_missing'))}</div>`);
         }
 
+        if (offline) {
+            // Where the column "Entered" has no room
+            const checked = entry.enteredBy?.name ?? '';
+            const day = this.formatDay(entry.solvedOfflineAt);
+            lines.push(`<div class="results-desk-offline">${escapeHtml(checked === '' ? this.t('offline_solved', { date: day }) : this.t('offline_line', { date: day, name: checked }))}</div>`);
+        }
+
         return lines.join('');
+    }
+
+    /** Recorded with a camera before the round and checked by a host (venue-parts.md §7) - as long as its result stands */
+    solvedOffline(entry) {
+        return typeof entry.solvedOfflineAt === 'string' && rankedResult(this.shown(entry, RESULT));
+    }
+
+    /** "Entered" of a solve recorded offline: its day and who checked it - the moment it came in says nothing */
+    offlineHtml(entry) {
+        const checked = entry.enteredBy?.name ?? '';
+
+        return `${escapeHtml(this.t('offline_solved', { date: this.formatDay(entry.solvedOfflineAt) }))}${checked === '' ? '' : `<small>${escapeHtml(this.t('offline_checked', { name: checked }))}</small>`}`;
     }
 
     /**
@@ -1178,6 +1201,11 @@ export default class extends Controller {
         });
     }
 
+    /** The day alone, in the round's zone: "14 Apr" */
+    formatDay(iso) {
+        return formatDeskMoment(iso, { now: new Date(), zone: this.round.timezone, locale: this.localeValue, dayOnly: true }).replace(/ /g, '\u00a0');
+    }
+
     renderCounts() {
         const ranked = this.rankedEntries();
         const total = ranked.length;
@@ -1412,7 +1440,11 @@ export default class extends Controller {
         this.editorPreview();
         this.renderEditorMeanwhile();
         // The planned puzzle stands there already: the time is what is missing
-        const first = cell.querySelector('[data-puzzle-row]:has([data-planned]) [data-row-at]:not([hidden])') ?? cell.querySelector('[data-editor-input]:not([hidden])');
+        // (Rows with a planned one looked up here: `:has()` in querySelector() ends the script in Safari before 15.4)
+        const first = [...cell.querySelectorAll('[data-puzzle-row]')]
+            .filter((row) => row.querySelector('[data-planned]') !== null)
+            .map((row) => row.querySelector('[data-row-at]:not([hidden])'))
+            .find((field) => field !== null) ?? cell.querySelector('[data-editor-input]:not([hidden])');
         first?.focus();
         first?.select?.();
     }
@@ -3123,10 +3155,10 @@ export default class extends Controller {
         }
 
         const items = puzzles.map((puzzle) => {
-            const scope = this.t(`reveal_scope_${puzzle.scope}`);
-            const until = typeof puzzle.hiddenElsewhereUntil === 'string' ? ` (${this.t('reveal_missed_elsewhere', { time: this.formatTime(puzzle.hiddenElsewhereUntil) })})` : '';
+            const { key, until } = revealScope(puzzle);
+            const scope = this.t(key, until === null ? {} : { time: this.formatTime(until) });
 
-            return `<li data-reveal-missed-item>${escapeHtml(puzzle.name)} – <span class="text-body-secondary">${escapeHtml(scope + until)}</span></li>`;
+            return `<li data-reveal-missed-item>${escapeHtml(puzzle.name)} – <span class="text-body-secondary">${escapeHtml(scope)}</span></li>`;
         });
 
         box.innerHTML = `<div class="form-check mb-1">`

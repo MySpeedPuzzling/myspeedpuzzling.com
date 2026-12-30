@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 
 /**
@@ -32,6 +33,10 @@ readonly final class GuestRegistrationView
         public null|int $waitlistPosition,
         public null|string $claimToken,
         public null|string $onlineToken,
+        // Personal data: only for the page of the person themselves
+        public null|string $phone = null,
+        // To the organiser's own questions: they wait here for the confirmation
+        public RegistrationOwnAnswers $ownAnswers = new RegistrationOwnAnswers(),
     ) {
     }
 

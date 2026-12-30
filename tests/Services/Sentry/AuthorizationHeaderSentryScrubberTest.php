@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Services\Sentry;
 
 use Sentry\Breadcrumb;
 use Sentry\Event;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\Sentry\AuthorizationHeaderSentryScrubber;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -41,6 +42,17 @@ final class AuthorizationHeaderSentryScrubberTest extends KernelTestCase
         $event = Event::createEvent();
         $event->setRequest(['headers' => ['authorization' => 'Bearer ' . self::PAT]]);
         self::assertSame(['authorization' => AuthorizationHeaderSentryScrubber::WITHHELD], (new AuthorizationHeaderSentryScrubber())->scrub($event)->getRequest()['headers']);
+    }
+
+    /**
+     * Back's request names the private filters of the player's own list (assets/kept_rows.js)
+     */
+    public function testTheFiltersBackAsksForAgainAreWithheld(): void
+    {
+        $event = Event::createTransaction();
+        $event->setRequest(['headers' => [RequestedKeptRows::HEADER => ['018d0000-collection']]]);
+
+        self::assertSame([RequestedKeptRows::HEADER => [AuthorizationHeaderSentryScrubber::WITHHELD]], (new AuthorizationHeaderSentryScrubber())->scrub($event)->getRequest()['headers']);
     }
 
     public function testTheConfiguredHooksStripItFromEventsTransactionsAndBreadcrumbs(): void

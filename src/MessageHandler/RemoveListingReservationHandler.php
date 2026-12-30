@@ -7,16 +7,17 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Message\RemoveListingReservation;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
-use SpeedPuzzling\Web\Services\SystemMessageSender;
-use SpeedPuzzling\Web\Value\SystemMessageType;
+use SpeedPuzzling\Web\Services\ListingReservation;
+use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
 readonly final class RemoveListingReservationHandler
 {
     public function __construct(
+        private SellerOffersLock $sellerOffersLock,
         private SellSwapListItemRepository $sellSwapListItemRepository,
-        private SystemMessageSender $systemMessageSender,
+        private ListingReservation $listingReservation,
     ) {
     }
 
@@ -25,7 +26,9 @@ readonly final class RemoveListingReservationHandler
      */
     public function __invoke(RemoveListingReservation $message): void
     {
-        $item = $this->sellSwapListItemRepository->get($message->sellSwapListItemId);
+        $this->sellerOffersLock->lock([$message->playerId]);
+
+        $item = $this->sellSwapListItemRepository->getAsStoredNow($message->sellSwapListItemId);
 
         if ($item->player->id->toString() !== $message->playerId) {
             throw new SellSwapListItemNotFound();
@@ -35,11 +38,6 @@ readonly final class RemoveListingReservationHandler
             return;
         }
 
-        $item->removeReservation();
-
-        $this->systemMessageSender->sendToAllConversations(
-            $item,
-            SystemMessageType::ListingReservationRemoved,
-        );
+        $this->listingReservation->release([$item]);
     }
 }

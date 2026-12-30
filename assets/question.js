@@ -1,13 +1,15 @@
 /**
  * The site's own question before something is done, in place of the browser's OK / Cancel box
  * (templates/_question.html.twig, DESIGN.md "The Question Rule"). On the web only: the apps keep the system's box, and the iOS app
- * finds its red verb by the exact text of `confirm()` (ios/MySpeedPuzzling/FrameGuard.swift ConfirmHints).
+ * finds its red verb by the exact text of `confirm()` (ios/MySpeedPuzzling/FrameGuard.swift ConfirmHints). The Android app is told
+ * the verb from here, just before the box opens: the page stands still while it is open (QuestionButton.kt).
  *
  * A form (or the button pressed) carries `data-turbo-confirm` = the question, `data-native-confirm-button` = the verb and
  * `data-native-confirm-style="destructive"` where something is gone afterwards - the same attributes the iOS app reads.
+ * `data-question-no-words`: what the other button says where "Cancel" could be read as the thing itself ("Keep it").
  * Without the verb the browser's box asks as before, so does a page without the dialog in it.
  * - A form Turbo sends: nothing more, Turbo asks here (installQuestion).
- * - A form with Turbo off: also `onsubmit` with window.askFirst(event), see notifications/_event.html.twig.
+ * - A form with Turbo off: also `onsubmit` with window.askFirst(event), see previously_owned/_delete.html.twig.
  * - A button a script listens to: also `onclick` with window.askFirstOnClick(event), see RoundTableManager.html.twig.
  * - A script: `await ask(question, { yes, danger, opener })`.
  *
@@ -15,7 +17,14 @@
  * A lost connection is said in the question, and the verb sends the form once more.
  */
 
+import { hideRing, showRing } from './button_ring.js';
+import { giveFocus } from './give_focus.js';
+import { hasNativeBridgeComponent, sendToNative } from './native_bridge.js';
+import { whenPageIsReplaced } from './page_replaced.js';
 import { markTapped } from './tapped.js';
+
+// The bridge component of an app that takes the verb for its box
+const APP_BUTTON = 'question-button';
 
 // The second click of a double click: never an answer to a question that opened under it, nor a press on what lies under
 // one that has just closed
@@ -41,15 +50,17 @@ export function splitQuestion(message) {
 
 /**
  * @param {string} message
- * @param {{yes?: string|null, danger?: boolean, opener?: Element|null, form?: HTMLFormElement|null, submitter?: Element|null}} options
+ * @param {{yes?: string|null, no?: string|null, danger?: boolean, opener?: Element|null, form?: HTMLFormElement|null, submitter?: Element|null}} options
  *        `form`: what is sent after "yes" - the question waits for its answer
  * @returns {Promise<boolean>}
  */
-export function ask(message, { yes = null, danger = false, opener = null, form = null, submitter = null } = {}) {
+export function ask(message, { yes = null, no = null, danger = false, opener = null, form = null, submitter = null } = {}) {
     const box = isApp() || !yes ? null : document.getElementById('question');
 
     if (typeof box?.showModal !== 'function') {
-        return Promise.resolve(window.confirm(message));
+        return yes && hasNativeBridgeComponent(APP_BUTTON)
+            ? tellTheApp(message, yes).then(() => window.confirm(message))
+            : Promise.resolve(window.confirm(message));
     }
 
     if (current !== null) {
@@ -57,17 +68,18 @@ export function ask(message, { yes = null, danger = false, opener = null, form =
     }
 
     return new Promise((resolve) => {
-        current = new Question(box, { message, yes, danger, opener: opener ?? document.activeElement, form, submitter, resolve });
+        current = new Question(box, { message, yes, no, danger, opener: opener ?? document.activeElement, form, submitter, resolve });
     });
 }
 
 class Question {
-    constructor(box, { message, yes, danger, opener, form, submitter, resolve }) {
+    constructor(box, { message, yes, no, danger, opener, form, submitter, resolve }) {
         this.box = box;
         this.opener = opener;
         this.form = form;
         this.submitter = submitter;
         this.resolve = resolve;
+        this.noWords = no;
         this.busy = false;
         this.listeners = new AbortController();
         this.part = (name) => box.querySelector(`[data-question-${name}]`);
@@ -108,7 +120,7 @@ class Question {
         // The page goes, or comes back from the browser's memory after the form was sent. `before-cache`: in the copy Turbo
         // keeps for Back an open dialog would come back with nobody listening
         document.addEventListener('turbo:before-cache', () => this.end(), { signal });
-        document.addEventListener('turbo:before-render', () => this.end(), { signal });
+        whenPageIsReplaced(document, () => this.end(), { signal });
         window.addEventListener('pageshow', (event) => event.persisted && this.end(), { signal });
 
         this.openedAt = Date.now();
@@ -215,14 +227,18 @@ class Question {
         this.box.setAttribute('aria-busy', String(busy));
         this.part('yes').disabled = busy;
         this.part('no').disabled = busy;
-        this.part('no').textContent = this.part('no').dataset.questionNo;
+        this.part('no').textContent = this.noWords ?? this.part('no').dataset.questionNo;
 
         if (busy) {
+            // Online events' pages stay as they are until March 2027 (docs/TODO.md)
+            showRing(this.part('yes'), { inMiddle: document.body.classList.contains('links-as-before') });
             this.part('failed').hidden = true;
             this.slow = setTimeout(() => {
                 this.part('no').textContent = this.part('no').dataset.questionClose;
                 this.part('no').disabled = false;
             }, SLOW_MS);
+        } else {
+            hideRing(this.part('yes'));
         }
     }
 
@@ -233,6 +249,7 @@ class Question {
 
         current = null;
         clearTimeout(this.slow);
+        hideRing(this.part('yes'));
         this.listeners.abort();
 
         if (this.box.open) {
@@ -255,7 +272,7 @@ function backTo(opener) {
         ? opener
         : menu?.parentElement?.querySelector('[data-bs-toggle="dropdown"]') ?? opener.closest('details')?.querySelector('summary');
 
-    target?.focus({ preventScroll: true });
+    giveFocus(target);
 }
 
 function isVisible(element) {
@@ -291,6 +308,7 @@ function askForForm(message, form, submitter) {
 
     return ask(message, {
         yes: said('data-native-confirm-button'),
+        no: said('data-question-no-words'),
         danger: said('data-native-confirm-style') === 'destructive',
         opener: submitter,
         form,
@@ -339,6 +357,7 @@ export function askFirstOnClick(event) {
     event.stopImmediatePropagation();
     ask(button.getAttribute('data-turbo-confirm'), {
         yes: button.getAttribute('data-native-confirm-button'),
+        no: button.getAttribute('data-question-no-words'),
         danger: button.getAttribute('data-native-confirm-style') === 'destructive',
         opener: button,
     }).then((yes) => {
@@ -356,11 +375,34 @@ export function askFirstOnClick(event) {
     });
 }
 
+/** Without an answer from the app its box says OK, as before: never a reason not to ask */
+function tellTheApp(question, button) {
+    return sendToNative(APP_BUTTON, 'asks', { question, button }).catch(() => false);
+}
+
+// Turbo asks by itself in the apps, right after the tap: the verb goes first
+function tellTheAppOnTap() {
+    // Here before the first tap: a file still on its way would come after the question
+    import('@hotwired/hotwire-native-bridge').catch(() => {});
+    document.addEventListener('click', (event) => {
+        const tapped = event.target instanceof Element ? event.target : null;
+        // A button can stand outside its form (`form="…"`)
+        const asks = tapped?.closest('[data-turbo-confirm]') ?? tapped?.closest('button, input')?.form?.closest('[data-turbo-confirm]');
+        const button = asks?.getAttribute('data-native-confirm-button');
+
+        if (button) {
+            tellTheApp(asks.getAttribute('data-turbo-confirm'), button);
+        }
+    }, { capture: true, passive: true });
+}
+
 export function installQuestion(Turbo) {
     window.askFirst = askFirst;
     window.askFirstOnClick = askFirstOnClick;
 
     if (!isApp()) {
         Turbo.config.forms.confirm = confirmForTurbo;
+    } else if (hasNativeBridgeComponent(APP_BUTTON)) {
+        tellTheAppOnTap();
     }
 }

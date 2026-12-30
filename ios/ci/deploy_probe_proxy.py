@@ -13,6 +13,9 @@ the number of POSTs of forms since the last hang.
 With a third argument - this checkout's `assets/native_visit_limit.js` - the pages run that file too, for a site whose
 built files do not have it yet.
 
+A site in the dev environment shows Symfony's toolbar at the bottom of every page, over the page's own buttons there (Log
+out, the bar with Discard): it is taken out, no player ever sees it.
+
     python3 ios/ci/deploy_probe_proxy.py [port, default 8123] [site, default localhost:8080]
 
 and build the app with `MSP_BASE_URL = http:/$()/localhost:8123` (ios/Config/Local.xcconfig).
@@ -30,6 +33,7 @@ if len(sys.argv) > 3:
     with open(sys.argv[3]) as file:
         SCRIPT = ('<script type="module">if (!window.mspProbeLimit) { window.mspProbeLimit = true;\n'
                   + file.read().replace("export ", "") + "\ninstallNativeVisitLimit(window.Turbo, window); }</script>")
+TOOLBAR = re.compile(rb"<!-- START of Symfony Web Debug Toolbar -->.*<!-- END of Symfony Web Debug Toolbar -->", re.S)
 HOP_BY_HOP = {"connection", "keep-alive", "transfer-encoding", "content-length", "content-encoding", "upgrade"}
 state = {"version": 1, "down": False, "hang": False, "stuck": False, "trouble": False, "posts": 0, "empty": False, "empties": 0, "otherbar": False, "limited": False}
 
@@ -79,6 +83,7 @@ class Probe(BaseHTTPRequestHandler):
         content = response.read()
         empty = False
         if (response.getheader("Content-Type") or "").startswith("text/html"):
+            content = TOOLBAR.sub(b"", content)
             own = "own-" if self.path.startswith("/en/import") else ""
             tracked = f'<meta name="deploy-probe" content="{own}{state["version"]}" data-turbo-track="reload">'
             if state["otherbar"]:

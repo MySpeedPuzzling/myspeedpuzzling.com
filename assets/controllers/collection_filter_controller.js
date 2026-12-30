@@ -1,8 +1,12 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
-import { ListFilterPills, sayWhyNothing, writeCount } from '../list_filter_pills.js';
+import { ListFilterPills, sayWhyNothing, writeCount, writeCountOf } from '../list_filter_pills.js';
+import { FarRows } from '../far_rows.js';
+import { holdRow } from '../held_row.js';
+import { brandAndRest, choicesOf, inOrder, inRange, searchedIn, stays } from '../list_rows.js';
 import { chosenSort, markSort } from '../list_sort.js';
-import { RowsInSteps } from '../rows_in_steps.js';
+import { RememberedFilters, isLeftHere, saidLastTime, saysLastTime, showRows } from '../remembered_filters.js';
+import { ROWS_IN_A_STEP, RowsInSteps } from '../rows_in_steps.js';
 import { searchKeyMatcher } from '../search_fold.js';
 
 /**
@@ -20,6 +24,15 @@ import { searchKeyMatcher } from '../search_fold.js';
  * Up to 1,754 cards: a filter decides every card first and writes the changed styles after; a sort reads each card's
  * key once, sorts plain values and moves the cards in one go (and not at all when the order stays).
  *
+ * A row may leave the page and still be in the list: whoever takes its card out marks it `data-let-go` first, and what it says
+ * stays here (`away`) until its card is back. A card that goes without the mark has left the list.
+ *
+ * A big collection (`dataUrl`) has only its first rows in the page: far_rows.js knows the others, brings them when they are to be
+ * seen, and decides what stands in the page. Here nothing is different but where the rows come from (`far`).
+ *
+ * A list of the player's own can open the way they left it ("Remember my filters", remembered_filters.js): what was kept goes into
+ * the address before anything is read from it, so the list is the same as by a link, in the page or not.
+ *
  * From 51 puzzles on only the first 50 rows show (rows_in_steps.js, "Show 50 more"): the search, the filters and the sorts work
  * on all of them, and another filter or sort starts at 50 again.
  */
@@ -29,7 +42,7 @@ const RECONCILE_CHUNK = 60;
 export default class extends Controller {
     static targets = [
         "place",             // The search, the pills, the count and the sheet (filters/_list.html.twig)
-        "item",              // Each filterable collection item - data-search holds its stored search keys (names + codes)
+        "item",              // Each filterable collection item - data-search holds its stored search keys (names + codes), its brand and artists
         "search",            // Text search input
         "manufacturer",      // Manufacturer select dropdown
         "artist",            // Artist select - options from the items' data-artists ([{id, name}], docs/features/artists)
@@ -44,14 +57,18 @@ export default class extends Controller {
         "ownerSolvedChip",   // Somebody else's collection page: "" all, "1" / "0" solved by the owner - items carry
                              // data-owner-solved, only for a viewer who may know them (CollectionOwnerSolves)
         "lentChip",          // Collection page, the owner's: "" all, "0" at home, "1" lent out - items carry data-lent
-        "availability",      // Wishlist availability checkboxes - value "offers" / "shipsToMe" / "favorites" keeps items whose
-                             // data-offers / data-ships-to-me / data-favorites is above 0 (docs/features/wishlist-availability.md)
+        "availability",      // Wishlist availability checkboxes - value "offers" / "shipsToMe" / "favorites" / "organizations" keeps items whose
+                             // data-offers / data-ships-to-me / data-favorites / data-organizations is above 0 (docs/features/wishlist-availability.md)
         "listingType",       // Listing type: "" any, "swap", "sell", "free" (sell-swap)
         "priceMin",          // Price min input (sell-swap)
         "priceMax",          // Price max input (sell-swap)
         "visibleCount",      // Counter showing visible items
         "noResults",         // No results message
+        "aboveRows",         // What stands between the count and the rows and is about the rows alone (links, "Display", "Estimates for")
+        "remember",          // "Remember my filters", data-remembers = whose list it is and what it has - on the player's own lists only
+        "rememberedNote",    // "Opened with your filters from last time."
         "end",               // "Show 50 more" under a list of more than 50 (_rows_in_steps.html.twig)
+        "rows", "waits", "outOfDate", // What holds the rows of a big collection, and what stands there while they are waited for (collections/_far_rows.html.twig)
         "box"                // A box with every puzzle in the collection, one card in front of its puzzles' own cards, which it
                              // hides - data-box-puzzles holds their ids, data-name (docs/features/multi-box/README.md)
     ];
@@ -61,6 +78,9 @@ export default class extends Controller {
     static values = {
         // Where the chosen sort is remembered (a collection page: one key per collection); empty = only in the address
         sortKey: String,
+        // A big collection: its list as data, and its rows by their puzzles
+        dataUrl: String,
+        rowsUrl: String,
     };
 
     connect() {
@@ -72,14 +92,30 @@ export default class extends Controller {
         };
         this.element.addEventListener('msp:put-back', this.onPutBack);
 
+        this.away = new Map();
+
         // The page's own order, for "Default order" - by puzzle id, so an item a turbo stream replaced keeps its place
         this.defaultPositions = new Map(this.itemTargets.map((item, index) => [item.dataset.puzzleId, index]));
 
         this.steps = null;
+        this.artistNames = new Map();
         this.pills = this.hasPlaceTarget ? new ListFilterPills(this.placeTarget) : null;
+
+        this.openRemembered();
+
+        if (this.fetchesRows) {
+            this.readAddress();
+            this.far = new FarRows(this, { rows: this.rowsTarget, end: this.endTarget, waits: this.waitsTarget, outOfDate: this.outOfDateTarget }, { data: this.dataUrlValue, rows: this.rowsUrlValue });
+            this.showChosen();
+            this.far.ask();
+
+            return;
+        }
+
         this.initializeFilters();
         this.readAddress();
-        this.filter();
+        this.openBoxesAgain();
+        this.apply();
 
         if (this.sortBy !== '') {
             this.arrange();
@@ -92,14 +128,61 @@ export default class extends Controller {
         }
 
         this.ready = true;
+        showRows(this.element);
+        // A kept filter this list has no use for any more
+        if (this.isAsRemembered) this.writeAddress();
+    }
+
+    get fetchesRows() {
+        return this.hasDataUrlValue;
+    }
+
+    // far_rows.js has the whole list: its brands and artists can be chosen now, also by the address
+    listIsKnown() {
+        this.initializeFilters();
+        this.readChoices(new URLSearchParams(window.location.search));
+        this.ready = true;
+        this.writeAddress();
+        this.apply();
+        if (this.changedEarly) this.keepChosen();
+    }
+
+    /** Whether the page's first rows are not what the person asked for */
+    isAnythingChosen() {
+        const params = new URLSearchParams(window.location.search);
+
+        return this.sortBy !== '' || this.chosen().length > 0 || this.isSearched()
+            || (!this.ready && ['brand', 'artist'].some((name) => (params.get(name) ?? '') !== ''));
+    }
+
+    isSearched() {
+        return this.hasSearchTarget && this.searchTarget.value.trim() !== '';
+    }
+
+    // "Try again"
+    askAgain() {
+        this.far.again();
+    }
+
+    /** The list did not come: its first rows stand in the page's own order, and the button says so. The chosen one is for "Try again" */
+    standsInOrderOfPage() {
+        this.sortWaiting = this.sortBy;
+        this.markSort('');
+    }
+
+    asksForOrder() {
+        if (this.sortWaiting === undefined) return;
+
+        if (this.sortBy === '') this.markSort(this.sortWaiting);
+        this.sortWaiting = undefined;
     }
 
     showMore(event) {
-        this.steps?.more(event);
+        this.far ? this.far.more(event, this.far.steps.limit + ROWS_IN_A_STEP) : this.steps?.more(event);
     }
 
     showAll(event) {
-        this.steps?.all(event);
+        this.far ? this.far.more(event, Infinity) : this.steps?.all(event);
     }
 
     // What the person chose: something else is a new list, the same again (a loan, an opened box) keeps the rows shown
@@ -120,11 +203,46 @@ export default class extends Controller {
         ]);
     }
 
+    // Every row of the list, those without a card in the page last: { id, card, data, hidden }
+    rows() {
+        if (this.far?.known) return this.far.rows();
+
+        return [
+            ...this.itemTargets.map((card) => ({ id: card.dataset.puzzleId, card, data: card.dataset, hidden: card.style.display === 'none' })),
+            ...(this.away?.values() ?? []),
+        ];
+    }
+
+    /** The puzzles that fit the filters and have no card in the page now, for "Select all" (collection_selection_controller.js) */
+    fittingAway() {
+        return (this.far?.known ? this.far.rows() : [...this.away.values()]).filter(({ hidden }) => !hidden).map(({ id }) => id);
+    }
+
+    /** From one ticked row or box to another, also over rows that are not in the page (Shift and a tap); null = every row is */
+    between(id, other) {
+        return this.far?.known ? this.far.between(id, other) : null;
+    }
+
+    isAway(id) {
+        return this.far?.known ? this.far.records.has(id) : this.away.has(id);
+    }
+
+    // The rows and the boxes in the order of the moment
+    ordered(rows, boxes) {
+        return inOrder(
+            rows.map((row) => ({ row, data: row.data, position: this.defaultPositions.get(row.id) ?? Number.MAX_SAFE_INTEGER })),
+            boxes.map((box) => ({ row: { card: box }, puzzles: this.puzzlesOf(box), name: box.dataset.name, isApart: this.isApart(box) })),
+            this.sortBy,
+        );
+    }
+
     // Which rows show and which wait, in the order seen. A closed or opened box is one row with its puzzles
     layRows() {
         const items = this.itemTargets;
 
         if (!this.steps || items.length === 0) return;
+
+        const list = this.rows();
 
         const criteria = this.criteria();
 
@@ -134,18 +252,24 @@ export default class extends Controller {
         }
 
         const container = items[0].parentElement;
-        const puzzles = new Set(items);
+        const rowOfCard = new Map(list.map((row) => [row.card, row]));
         const boxes = new Set(this.boxTargets);
-        const cards = [...container.children].filter((card) => puzzles.has(card) || boxes.has(card));
+        let entries;
 
-        if (cards.some((card) => card.style.order !== '')) {
-            // A sort is painted, the DOM still follows
-            cards.sort((a, b) => Number(a.style.order) - Number(b.style.order));
+        if (this.away.size > 0) {
+            entries = this.ordered(list, [...boxes]);
+        } else {
+            entries = [...container.children].filter((card) => rowOfCard.has(card) || boxes.has(card)).map((card) => rowOfCard.get(card) ?? { card });
+
+            if (entries.some(({ card }) => card.style.order !== '')) {
+                // A sort is painted, the DOM still follows
+                entries.sort((a, b) => Number(a.card.style.order) - Number(b.card.style.order));
+            }
         }
 
         // Apart, a box is hidden and its puzzles stand alone
         const rowOf = new Map();
-        (this.boxesApart() ? [] : boxes).forEach((box) => {
+        [...boxes].filter((box) => !this.isApart(box)).forEach((box) => {
             const row = { cards: [box], puzzles: 0 };
             rowOf.set(box, row);
             this.puzzlesOf(box).forEach((id) => rowOf.set(id, row));
@@ -154,17 +278,19 @@ export default class extends Controller {
         const rows = [];
         const others = [];
 
-        cards.forEach((card) => {
-            if (rowOf.has(card)) {
-                rows.push(rowOf.get(card));
-            } else if (rowOf.has(card.dataset.puzzleId)) {
-                const row = rowOf.get(card.dataset.puzzleId);
-                row.cards.push(card);
+        entries.forEach(({ id, card, hidden }) => {
+            const cards = card === null ? [] : [card];
+
+            if (boxes.has(card)) {
+                rowOf.has(card) ? rows.push(rowOf.get(card)) : others.push(card);
+            } else if (rowOf.has(id)) {
+                const row = rowOf.get(id);
+                row.cards.push(...cards);
                 row.puzzles++;
-            } else if (card.style.display === 'none' || boxes.has(card)) {
-                others.push(card);
+            } else if (hidden) {
+                others.push(...cards);
             } else {
-                rows.push({ cards: [card], puzzles: 1 });
+                rows.push({ cards, puzzles: 1 });
             }
         });
 
@@ -172,11 +298,17 @@ export default class extends Controller {
         container.classList.remove('rows-in-steps');
     }
 
-    itemTargetConnected() {
+    itemTargetConnected(card) {
+        this.away?.delete(card.dataset.puzzleId);
         this.boxesMayHaveChanged();
     }
 
-    itemTargetDisconnected() {
+    itemTargetDisconnected(card) {
+        if (card.dataset.letGo !== undefined && !this.fetchesRows && !this.element.contains(card)) {
+            const { puzzleId: id } = card.dataset;
+            this.away?.set(id, { id, card: null, data: { ...card.dataset }, hidden: card.style.display === 'none' });
+        }
+
         this.boxesMayHaveChanged();
     }
 
@@ -192,27 +324,40 @@ export default class extends Controller {
         this.boxesQueued = true;
         queueMicrotask(() => {
             this.boxesQueued = false;
-            this.syncBoxes();
+
+            if (this.far?.known) {
+                this.far.changed();
+
+                return;
+            }
+
+            if (this.syncBoxes() && this.ready) this.arrange();
             this.layRows();
             if (this.ready) this.showChosen();
         });
     }
 
+    // Every box one card or its puzzles, by what the filters left of it. True when one of them changed
     syncBoxes() {
         const boxes = this.boxTargets;
-        if (boxes.length === 0) return;
+        if (boxes.length === 0) return false;
 
-        const items = new Map(this.itemTargets.map((item) => [item.dataset.puzzleId, item]));
+        const allApart = this.sortsBoxesApart;
+        let changed = false;
+        const rows = new Map(this.rows().map((row) => [row.id, row]));
 
         boxes.forEach((box) => {
             const ids = this.puzzlesOf(box);
-            const members = ids.map((id) => items.get(id)).filter((item) => item !== undefined);
-            const complete = members.length === ids.length;
+            const members = ids.map((id) => rows.get(id)).filter((row) => row !== undefined);
+            // A big list's page may have a box and only some of its puzzles
+            const complete = members.length === ids.length || this.fetchesRows;
             const open = box.classList.contains('is-open');
+            // One card says "all of these": with one of them filtered out the others stand alone
+            const together = complete && !allApart && members.every(({ hidden }) => !hidden);
 
-            members.forEach((item) => {
-                item.classList.toggle('collection-in-box', complete);
-                item.classList.toggle('is-open', complete && open);
+            members.forEach(({ card }) => {
+                card?.classList.toggle('collection-in-box', together);
+                card?.classList.toggle('is-open', together && open);
             });
 
             if (!complete) {
@@ -220,17 +365,41 @@ export default class extends Controller {
                 return;
             }
 
-            // Lent or returned from a puzzle's own menu: only that card is drawn again
-            const lent = box.querySelector('[data-box-lent]');
-
-            if (lent !== null && members.some((item) => item.dataset.lent !== undefined)) {
-                const count = members.filter((item) => item.dataset.lent === '1').length;
-                lent.hidden = count === 0;
-                lent.querySelector('[data-box-lent-count]').textContent = String(count);
+            if (this.isApart(box) === together) {
+                box.classList.toggle('is-apart', !together);
+                changed = true;
             }
+
+            this.writeLent(box, members);
         });
 
-        this.element.classList.toggle('collection-boxes-apart', this.boxesApart());
+        return changed;
+    }
+
+    // Lent or returned from a puzzle's own menu: only that card is drawn again
+    writeLent(box, members) {
+        const lent = box.querySelector('[data-box-lent]');
+
+        if (lent !== null && members.some(({ data }) => data.lent !== undefined)) {
+            const count = members.filter(({ data }) => data.lent === '1').length;
+            const written = lent.querySelector('[data-box-lent-count]');
+            const write = () => {
+                lent.hidden = count === 0;
+                written.textContent = String(count);
+            };
+
+            // "1 lent" can make the card of an open box a line higher, above the row it was lent from
+            this.ready && box.isConnected && (lent.hidden ? 0 : Number(written.textContent)) !== count ? holdRow(this.element, write) : write();
+        }
+    }
+
+    // A box has no difficulty of its own
+    get sortsBoxesApart() {
+        return ['easiest', 'hardest'].includes(this.sortBy);
+    }
+
+    isApart(box) {
+        return box.classList.contains('is-apart');
     }
 
     puzzlesOf(box) {
@@ -245,22 +414,49 @@ export default class extends Controller {
 
     // "Show one by one" / "Show as one box"
     toggleBox(event) {
+        if (this.far?.known) {
+            this.far.toggleBox(event);
+
+            return;
+        }
+
         const box = event.currentTarget.closest('[data-collection-filter-target~="box"]');
         const open = box.classList.toggle('is-open');
 
         event.currentTarget.setAttribute('aria-expanded', open ? 'true' : 'false');
+        this.boxIsOpen(box.dataset.boxId, open);
         this.syncBoxes();
-
-        // Its puzzles right after it, wherever they were added - in the DOM at once: the focus is on this button, and the
-        // rest of a sort waits for it to leave the list
-        const items = new Map(this.itemTargets.map((item) => [item.dataset.puzzleId, item]));
-        box.after(...this.puzzlesOf(box).map((id) => items.get(id)).filter((item) => item !== undefined));
+        this.placeBehind(box);
         this.sort();
     }
 
-    // A filter answers about single puzzles, and a box has no difficulty of its own
-    boxesApart() {
-        return this.filtersActive === true || ['easiest', 'hardest'].includes(this.sortBy);
+    // Its puzzles right after it, wherever they were added - in the DOM at once: the focus is on its button, and the rest of a
+    // sort waits for it to leave the list
+    placeBehind(box) {
+        const items = new Map(this.itemTargets.map((item) => [item.dataset.puzzleId, item]));
+        box.after(...this.puzzlesOf(box).map((id) => items.get(id)).filter((item) => item !== undefined));
+    }
+
+    // Which boxes stand open: the page that loads itself again after a loan opens them again (stay_in_place.js). Back closes them
+    get openBoxes() {
+        return new Set((this.element.dataset.openBoxes ?? '').split(' ').filter((id) => id !== ''));
+    }
+
+    boxIsOpen(id, open) {
+        const { openBoxes } = this;
+
+        open ? openBoxes.add(id) : openBoxes.delete(id);
+        this.element.dataset.openBoxes = [...openBoxes].join(' ');
+    }
+
+    openBoxesAgain() {
+        const { openBoxes } = this;
+
+        this.boxTargets.filter((box) => openBoxes.has(box.dataset.boxId)).forEach((box) => {
+            box.classList.add('is-open');
+            box.querySelector('.collection-box-toggle')?.setAttribute('aria-expanded', 'true');
+            this.placeBehind(box);
+        });
     }
 
     // ---- The address ----
@@ -287,11 +483,7 @@ export default class extends Controller {
 
         if (this.hasSearchTarget && params.has('q')) this.searchTarget.value = params.get('q');
 
-        [[this.tomSelect, 'brand'], [this.artistTomSelect, 'artist']].forEach(([select, name]) => {
-            if (select && params.has(name) && Object.prototype.hasOwnProperty.call(select.options, params.get(name))) {
-                select.setValue(params.get(name), true);
-            }
-        });
+        this.readChoices(params);
 
         const pieces = /^(\d{0,6})(-?)(\d{0,6})$/.exec(params.get('pieces') ?? '');
 
@@ -318,9 +510,16 @@ export default class extends Controller {
         this.markSort(this.rememberedSort() ?? (this.sortKeyValue ? '' : params.get('sort')) ?? '');
     }
 
-    // Only what the person chose, and only the names this page has: a return link in the address stays as it is
-    writeAddress() {
-        const url = new URL(window.location.href);
+    readChoices(params) {
+        [[this.tomSelect, 'brand'], [this.artistTomSelect, 'artist']].forEach(([select, name]) => {
+            if (select && params.has(name) && Object.prototype.hasOwnProperty.call(select.options, params.get(name))) {
+                select.setValue(params.get(name), true);
+            }
+        });
+    }
+
+    // What the person chose, by the names this page has in the address; '' = nothing
+    said() {
         const range = this.getSelectedPiecesRange();
         const price = this.getPriceRange();
         const written = new Map();
@@ -335,6 +534,20 @@ export default class extends Controller {
         if (this.hasPriceMinTarget) written.set('price_min', price.min === null ? '' : String(price.min));
         if (this.hasPriceMaxTarget) written.set('price_max', price.max === null ? '' : String(price.max));
         if (this.hasSortChoiceTarget && !this.sortKeyValue) written.set('sort', this.sortBy);
+
+        return written;
+    }
+
+    // Only the names this page has: a return link in the address stays as it is
+    writeAddress() {
+        // What the address says of brands and artists is not read yet
+        if (this.fetchesRows && !this.far?.known) return;
+
+        this.putInAddress(this.said());
+    }
+
+    putInAddress(written) {
+        const url = new URL(window.location.href);
 
         written.forEach((value, name) => {
             if (value === '') {
@@ -352,6 +565,50 @@ export default class extends Controller {
         } catch (e) {
             // Safari allows only so many in half a minute: the list is right, only the address is behind
         }
+    }
+
+    // ---- "Remember my filters" ----
+
+    openRemembered() {
+        this.isAsRemembered = false;
+        this.changedEarly = false;
+        this.remembered = this.hasRememberTarget ? new RememberedFilters(JSON.parse(this.rememberTarget.dataset.remembers)) : null;
+
+        if (this.remembered === null) return;
+
+        const kept = this.remembered.opens({ address: window.location.search, names: [...this.said().keys()], asLeft: isLeftHere() });
+        this.rememberTarget.checked = this.remembered.isOn;
+
+        if (kept !== null) {
+            this.isAsRemembered = true;
+            this.putInAddress(kept);
+            // After a redirect Turbo puts the page's own address back once the page is there
+            this.onLoad = () => { if (this.isAsRemembered) this.putInAddress(this.ready ? this.said() : kept); };
+            document.addEventListener('turbo:load', this.onLoad, { once: true });
+        } else {
+            this.isAsRemembered = this.remembered.isOn && saidLastTime();
+        }
+
+        saysLastTime(this.isAsRemembered);
+    }
+
+    // The person changed something
+    keepChosen() {
+        this.isAsRemembered = false;
+        if (this.remembered !== null) saysLastTime(false);
+        this.changedEarly = !this.ready;
+
+        // Of a big list nobody knows yet, a kept brand is not in its field
+        if (this.ready) this.remembered?.changed(this.chosenAsAddress());
+    }
+
+    remember(event) {
+        event.currentTarget.checked = this.remembered.turn(event.currentTarget.checked, this.chosenAsAddress());
+        this.changedEarly = !this.ready;
+    }
+
+    chosenAsAddress() {
+        return new URLSearchParams([...this.said()].filter(([, value]) => value !== ''));
     }
 
     // ---- The pills ----
@@ -450,9 +707,18 @@ export default class extends Controller {
         [[this.solvedChipTargets, 'solved'], [this.ownerSolvedChipTargets, 'ownerSolved'], [this.lentChipTargets, 'lent']].forEach(([chips, name]) => {
             if (chips.length === 0) return;
 
-            const answers = new Set(this.itemTargets.map((item) => item.dataset[name]).filter((answer) => answer !== undefined));
+            const answers = new Set(this.rows().map(({ data }) => data[name]).filter((answer) => answer !== undefined));
             this.pills.offer(chips[0].dataset.filterOf, answers.size > 1);
         });
+
+        // The page could not say it: it came with the first rows alone
+        if (this.far?.known) Object.entries(this.narrowing).forEach(([key, narrows]) => this.pills.offer(key, narrows));
+    }
+
+    // "Print the list" opens a page of its own, which knows neither the search nor the order: the puzzles go along. While the list
+    // is not known, and when nothing is chosen, the whole list is printed
+    listToPrint(event) {
+        event.currentTarget.elements.namedItem('puzzles').value = this.far?.known && this.isAnythingChosen() ? this.far.fitting.join(',') || 'none' : '';
     }
 
     // ---- The order ----
@@ -491,33 +757,21 @@ export default class extends Controller {
     }
 
     initializeFilters() {
-        const manufacturerCounts = new Map();
-        const artists = new Map();
-        const pieceCounts = new Set();
+        const { manufacturers, artists, pieces, difficulties } = choicesOf(this.rows().map(({ data }) => data));
 
-        // Collect unique values and counts from items
-        this.itemTargets.forEach(item => {
-            const manufacturer = item.dataset.manufacturer;
-            if (manufacturer) {
-                manufacturerCounts.set(manufacturer, (manufacturerCounts.get(manufacturer) || 0) + 1);
-            }
-            pieceCounts.add(parseInt(item.dataset.piecesCount, 10));
+        const total = this.rows().length;
 
-            this.artistIds(item)?.forEach(({ id, name }) => {
-                const artist = artists.get(id) ?? { name, count: 0 };
-                artist.count++;
-                artists.set(id, artist);
-            });
-        });
-
-        this.artistNames = new Map();
+        // As Value\ListChoices says it of a list that is all in the page
+        this.narrowing = {
+            pieces: pieces.size > 1,
+            brand: manufacturers.size > 1,
+            artist: artists.size > 0 && Math.min(...[...artists.values()].map(({ count }) => count)) < total,
+            difficulty: difficulties.size > 1,
+        };
         this.populateArtists(artists);
-
-        // Populate manufacturer dropdown with counts and Tom Select
-        this.populateManufacturers(manufacturerCounts);
-
+        this.populateManufacturers(manufacturers);
         // Show only relevant piece count options
-        this.updatePiecesChipVisibility(Array.from(pieceCounts));
+        this.updatePiecesChipVisibility(Array.from(pieces));
     }
 
     populateManufacturers(manufacturerCounts) {
@@ -551,22 +805,6 @@ export default class extends Controller {
         this.tomSelect.on('change', () => {
             this.tomSelect.blur();
         });
-    }
-
-    // The item's artists as [{id, name}], null when the item carries no such attribute (re-rendered by a turbo
-    // stream) - such an item is never hidden by the artist filter
-    artistIds(item) {
-        if (item.dataset.artists === undefined) {
-            return null;
-        }
-
-        try {
-            const artists = JSON.parse(item.dataset.artists);
-
-            return Array.isArray(artists) ? artists.filter((artist) => artist && typeof artist.id === 'string') : [];
-        } catch (e) {
-            return [];
-        }
     }
 
     populateArtists(artists) {
@@ -603,12 +841,15 @@ export default class extends Controller {
 
     disconnect() {
         this.element.removeEventListener('msp:put-back', this.onPutBack);
+        document.removeEventListener('turbo:load', this.onLoad);
         this.ready = false;
         window.clearTimeout(this.typing);
         this.cancelReconcile();
         // The rows leave with the page and the brand select loses its value below: nobody chose another list, what the apps
         // keep for Back stays
         this.steps = null;
+        this.far?.leave();
+        this.far = null;
 
         if (this.tomSelect) {
             this.tomSelect.destroy();
@@ -626,7 +867,7 @@ export default class extends Controller {
             const range = this.chipRange(chip);
             if (range.min === null && range.max === null) return; // "All" - always visible
 
-            const hasMatch = pieceCounts.some(count => this.matchesPiecesRange(count, range));
+            const hasMatch = pieceCounts.some(count => inRange(count, range));
 
             const wrapper = chip.closest('.form-option');
             if (wrapper) {
@@ -684,118 +925,70 @@ export default class extends Controller {
             this.writeAddress();
         }
 
+        this.keepChosen();
         this.apply();
     }
 
     apply() {
-        const matchesSearch = searchKeyMatcher(this.hasSearchTarget ? this.searchTarget.value : '');
-        const manufacturer = this.hasManufacturerTarget ? this.manufacturerTarget.value : '';
-        this.artist = this.hasArtistTarget ? this.artistTarget.value : '';
-        const piecesRange = this.getSelectedPiecesRange();
-        const difficultyTiers = this.getSelectedDifficultyTiers();
-        const listingType = this.getSelectedListingType();
-        const priceRange = this.getPriceRange();
-        this.availability = this.availabilityTargets.filter(checkbox => checkbox.checked).map(checkbox => checkbox.value);
-        this.solved = this.checkedChip(this.solvedChipTargets);
-        this.ownerSolved = this.checkedChip(this.ownerSolvedChipTargets);
-        this.lent = this.checkedChip(this.lentChipTargets);
+        if (this.far?.state === 'asking') {
+            this.showChosen();
+            this.far.waitForList();
 
-        // Decide every item first, write afterwards - and only the styles that change
-        const items = this.itemTargets;
-        const visible = items.map(item => this.itemMatchesFilters(item, matchesSearch, manufacturer, piecesRange, difficultyTiers, listingType, priceRange));
+            return;
+        }
 
-        items.forEach((item, index) => {
+        // What a stream or Undo did to the page, before anything is decided on it
+        if (this.far?.known) this.far.adopt();
+
+        const typed = this.hasSearchTarget ? this.searchTarget.value : '';
+        const holdsTyped = searchKeyMatcher(typed);
+        // A name of a box finds every puzzle in it
+        const ofNamedBoxes = new Set(this.boxesToSearch().filter(({ search }) => holdsTyped(search)).flatMap(({ puzzles }) => puzzles));
+        const asTyped = (data) => ofNamedBoxes.has(data.puzzleId) || holdsTyped(searchedIn(data));
+        const chosen = {
+            manufacturer: this.hasManufacturerTarget ? this.manufacturerTarget.value : '',
+            artist: this.hasArtistTarget ? this.artistTarget.value : '',
+            pieces: this.getSelectedPiecesRange(),
+            difficultyTiers: this.getSelectedDifficultyTiers(),
+            listingType: this.getSelectedListingType(),
+            price: this.getPriceRange(),
+            availability: this.availabilityTargets.filter(checkbox => checkbox.checked).map(checkbox => checkbox.value),
+            solved: this.checkedChip(this.solvedChipTargets),
+            ownerSolved: this.checkedChip(this.ownerSolvedChipTargets),
+            lent: this.checkedChip(this.lentChipTargets),
+        };
+
+        // Decide every row first, write afterwards - and only the styles that change
+        const rows = this.rows();
+        const matchesSearch = rows.some(({ data }) => asTyped(data)) ? asTyped : brandAndRest(typed);
+        const visible = rows.map(({ data }) => matchesSearch(data) && stays(data, chosen));
+
+        if (this.far?.known) {
+            rows.forEach((row, index) => { row.hidden = !visible[index]; });
+            this.showChosen();
+            this.far.show();
+
+            return;
+        }
+
+        rows.forEach((row, index) => {
             const display = visible[index] ? '' : 'none';
-            if (item.style.display !== display) item.style.display = display;
+            row.hidden = !visible[index];
+            if (row.card !== null && row.card.style.display !== display) row.card.style.display = display;
         });
-
-        this.filtersActive = [this.hasSearchTarget ? this.searchTarget.value.trim() : '', manufacturer, this.artist, this.solved, this.ownerSolved, this.lent].some((value) => value !== '')
-            || [piecesRange.min, piecesRange.max, priceRange.min, priceRange.max].some((bound) => bound !== null)
-            || difficultyTiers.size > 0 || this.availability.length > 0 || listingType !== '';
 
         this.showChosen();
 
-        // The boxes come apart or together: their puzzles go to their own places or back behind the box
-        if (this.hasBoxTarget && this.element.classList.contains('collection-boxes-apart') !== this.boxesApart()) {
+        // A box comes apart or together: its puzzles go to their own places or back behind it
+        if (this.syncBoxes()) {
             this.arrange();
         }
 
         this.layRows();
     }
 
-    itemMatchesFilters(item, matchesSearch, manufacturer, piecesRange, difficultyTiers, listingType, priceRange) {
-        // Text search - every name of the puzzle, its barcodes and brand codes, folded by the server
-        if (!matchesSearch(item.dataset.search)) {
-            return false;
-        }
-
-        // Manufacturer filter
-        if (manufacturer && item.dataset.manufacturer !== manufacturer) {
-            return false;
-        }
-
-        // Artist filter: one of the puzzle's artists
-        if (this.artist) {
-            const artists = this.artistIds(item);
-
-            if (artists !== null && !artists.some((artist) => artist.id === this.artist)) {
-                return false;
-            }
-        }
-
-        // Pieces count filter
-        if (!this.matchesPiecesRange(parseInt(item.dataset.piecesCount, 10), piecesRange)) {
-            return false;
-        }
-
-        // Difficulty tier filter: "0" = not rated yet, which has its own chip, as on the puzzle database.
-        // An item without the attribute (re-rendered by a turbo stream) is never hidden by it.
-        if (difficultyTiers.size > 0 && item.dataset.difficultyTier !== undefined && !difficultyTiers.has(item.dataset.difficultyTier)) {
-            return false;
-        }
-
-        // Solved / Not solved (the viewer's own), At home / Lent out (the owner's)
-        if (this.solved && item.dataset.solved !== undefined && item.dataset.solved !== this.solved) {
-            return false;
-        }
-
-        // Solved by the owner (somebody else's collection, a viewer who may know it)
-        if (this.ownerSolved && item.dataset.ownerSolved !== undefined && item.dataset.ownerSolved !== this.ownerSolved) {
-            return false;
-        }
-
-        if (this.lent && item.dataset.lent !== undefined && item.dataset.lent !== this.lent) {
-            return false;
-        }
-
-        // Wishlist availability: every ticked one must hold. An item without the attribute is never hidden by it.
-        for (const key of this.availability ?? []) {
-            if (item.dataset[key] !== undefined && !(parseInt(item.dataset[key], 10) > 0)) {
-                return false;
-            }
-        }
-
-        // Listing type filter (sell-swap)
-        if (listingType) {
-            const itemListingType = item.dataset.listingType;
-            // 'both' matches swap and sell filters (but not 'free')
-            if (itemListingType !== listingType && !(itemListingType === 'both' && (listingType === 'swap' || listingType === 'sell'))) {
-                return false;
-            }
-        }
-
-        // Price range filter (sell-swap)
-        if (priceRange.min !== null || priceRange.max !== null) {
-            const price = parseFloat(item.dataset.price) || 0;
-            if (priceRange.min !== null && price < priceRange.min) {
-                return false;
-            }
-            if (priceRange.max !== null && price > priceRange.max) {
-                return false;
-            }
-        }
-
-        return true;
+    boxesToSearch() {
+        return this.far?.known ? [...this.far.boxes.values()] : this.boxTargets.map((box) => ({ search: box.dataset.search, puzzles: this.puzzlesOf(box) }));
     }
 
     // Inclusive bounds, null = unbounded; swapped bounds are put in order
@@ -830,39 +1023,73 @@ export default class extends Controller {
         };
     }
 
-    matchesPiecesRange(count, range) {
-        return (range.min === null || count >= range.min) && (range.max === null || count <= range.max);
-    }
-
     // How many are left, what is chosen, and why nothing is left
     showChosen() {
         const on = this.pills === null ? [] : this.chosen();
-        const found = this.itemTargets.filter((item) => item.style.display !== 'none').length;
+        const left = this.rows().filter(({ hidden }) => !hidden);
+        const found = left.length;
 
-        if (this.hasVisibleCountTarget) writeCount(this.visibleCountTarget, found);
+        // Of a list nobody knows (yet) no number is said, and never "nothing found": the pills alone
+        if (this.fetchesRows && !this.far?.known) {
+            if (this.hasVisibleCountTarget) this.visibleCountTarget.style.visibility = this.isAnythingChosen() ? 'hidden' : '';
+            this.pills?.show(on, { found: null });
 
-        if (this.pills !== null) {
-            this.offerWhatNarrows();
-            this.pills.show(on, { found });
+            return;
         }
 
+        if (this.hasVisibleCountTarget) {
+            this.visibleCountTarget.style.visibility = '';
+            // A loan that has just come back keeps its row for its Undo (organization_lending/_lent_row.html.twig)
+            const counted = (rows) => rows.filter(({ data }) => data.cameBack === undefined).length;
+            on.length > 0 && this.remembered !== null ? writeCountOf(this.visibleCountTarget, counted(left), counted(this.rows())) : writeCount(this.visibleCountTarget, counted(left));
+        }
+
+        if (this.hasRememberedNoteTarget) this.rememberedNoteTarget.hidden = !this.isAsRemembered || on.length === 0 || found === 0;
+
+        if (this.pills !== null) {
+            const criteria = this.criteria();
+            const show = () => {
+                this.offerWhatNarrows();
+                this.pills.show(on, { found });
+            };
+
+            // The first puzzle that is lent brings a choice more to the filters above the list: the row stays, not the pixel.
+            // Whoever chooses a filter gets another list
+            this.shownFor === criteria ? holdRow(this.element, show) : show();
+            this.shownFor = criteria;
+        }
+
+        // A search that finds nothing: the sentence stands above a phone's keyboard, not under it
+        const searchedInVain = found === 0 && this.hasSearchTarget && this.searchTarget.value.trim() !== '';
+        this.aboveRowsTargets.forEach((row) => row.classList.toggle('d-none', searchedInVain));
+
         if (this.hasNoResultsTarget) {
-            const nothing = found === 0 && this.hasItemTarget;
+            const nothing = found === 0 && (this.hasItemTarget || this.away.size > 0 || (this.far?.records.size ?? 0) > 0);
             this.noResultsTarget.classList.toggle('hidden', !nothing);
-            if (nothing) sayWhyNothing(this.noResultsTarget, { filters: on.length, query: this.hasSearchTarget ? this.searchTarget.value.trim() : '' });
+            const query = this.hasSearchTarget ? this.searchTarget.value.trim() : '';
+            if (nothing) sayWhyNothing(this.noResultsTarget, { filters: on.length, query, why: this.isAsRemembered && query === '' ? 'remembered' : null });
         }
     }
 
     // Reorders the items, independent of the filters (they only hide). An item without the sort's value (not rated
     // yet, no EAN, no brand - or re-rendered by a turbo stream without it) goes last either way; equal ones keep the
-    // page's own order (by name first for pieces, brand and EAN). Each card's key is read once, the comparator sees
-    // plain values, the cards move in one go - and not at all when the order stays.
+    // page's own order (by name first for pieces, brand and EAN: list_rows.js). The cards move in one go - and not at all when
+    // the order stays.
     sort(event) {
         // Chosen by the person: remembered for this collection
         if (event) {
             this.markSort(event.currentTarget.dataset.sort);
             this.rememberSort(this.sortBy);
             this.writeAddress();
+            this.keepChosen();
+
+            // An order needs the whole list, and it did not come: the tap asks for it once more
+            if (['failed', 'outOfDate'].includes(this.far?.state)) {
+                this.sortWaiting = undefined;
+                this.far.again();
+
+                return;
+            }
         }
 
         this.arrange();
@@ -870,69 +1097,21 @@ export default class extends Controller {
     }
 
     arrange() {
-        const direction = this.sortBy;
+        if (this.far) {
+            this.apply();
+
+            return;
+        }
+
         const items = this.itemTargets;
         if (items.length < 2) return;
 
         const boxes = this.boxTargets;
-        const apart = this.boxesApart();
-        this.element.classList.toggle('collection-boxes-apart', apart);
-
-        const descending = direction === 'pieces_desc' || direction === 'hardest';
-        // Equal values by name - also a difficulty's: within one score, and the puzzles not rated yet at the end, the page's
-        // own order (most recently added) looked random to a player sorting by difficulty
-        const tieByName = ['pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'].includes(direction);
-        const reversed = direction === 'oldest';
-
-        const rows = items.map((item) => {
-            const data = item.dataset;
-            let primary = null;
-
-            if (direction === 'name') {
-                primary = data.name ?? null;
-            } else if (direction === 'pieces_asc' || direction === 'pieces_desc') {
-                const pieces = parseInt(data.piecesCount, 10);
-                primary = Number.isFinite(pieces) ? pieces : null;
-            } else if (direction === 'brand') {
-                primary = data.brand ? data.brand : null;
-            } else if (direction === 'ean') {
-                primary = data.ean ? data.ean.padStart(14, '0') : null;
-            } else if (direction === 'easiest' || direction === 'hardest') {
-                const score = parseFloat(data.difficultyScore ?? '');
-                primary = Number.isFinite(score) ? score : null;
-            }
-
-            return {
-                item,
-                primary,
-                name: data.name ?? '',
-                position: this.defaultPositions.get(data.puzzleId) ?? Number.MAX_SAFE_INTEGER,
-            };
-        });
-
-        const compare = (a, b) => {
-            if (a.primary !== b.primary) {
-                if (a.primary === null) return 1;
-                if (b.primary === null) return -1;
-                const order = a.primary < b.primary ? -1 : 1;
-                return descending ? -order : order;
-            }
-
-            if (tieByName && a.name !== b.name) {
-                // A card without its name (re-rendered by a stream) after the named ones, like a missing value
-                if (a.name === '') return 1;
-                if (b.name === '') return -1;
-                return a.name < b.name ? -1 : 1;
-            }
-
-            return reversed ? b.position - a.position : a.position - b.position;
-        };
-
-        rows.sort(compare);
+        this.syncBoxes();
 
         this.cancelReconcile();
 
-        const sorted = boxes.length === 0 ? rows.map(row => row.item) : this.withBoxes(rows, boxes, apart, direction, compare);
+        const sorted = this.ordered(this.rows(), boxes).map(({ card }) => card).filter((card) => card !== null);
         const container = items[0].parentElement;
         const current = boxes.length === 0 ? items : [...container.children].filter((child) => boxes.includes(child) || child.matches('[data-collection-filter-target~="item"]'));
 
@@ -1006,52 +1185,6 @@ export default class extends Controller {
         const moved = new Set(sorted);
 
         return [...container.children].find((child) => moved.has(child)) ?? null;
-    }
-
-    // The sorted cards with the boxes among them. Together, a box stands where its first puzzle would (by name: where its own
-    // name belongs) with its puzzles behind it; apart, every puzzle keeps its own place and the hidden box waits at the first one.
-    withBoxes(rows, boxes, apart, direction, compare) {
-        const boxOf = new Map(boxes.flatMap((box) => this.puzzlesOf(box).map((id) => [id, box])));
-        const heads = new Map();
-        const arranged = [];
-
-        rows.forEach((row) => {
-            const box = boxOf.get(row.item.dataset.puzzleId);
-
-            if (box === undefined) {
-                arranged.push({ ...row, cards: [row.item] });
-                return;
-            }
-
-            const head = heads.get(box);
-
-            if (head !== undefined) {
-                if (apart) {
-                    arranged.push({ ...row, cards: [row.item] });
-                } else {
-                    head.cards.push(row.item);
-                }
-
-                return;
-            }
-
-            const name = box.dataset.name ?? row.name;
-            const first = { ...row, ...(apart ? {} : { name, primary: direction === 'name' ? name : row.primary }), cards: [box, row.item] };
-            heads.set(box, first);
-            arranged.push(first);
-        });
-
-        if (apart) {
-            return arranged.flatMap((row) => row.cards);
-        }
-
-        // Behind the box in the order of the box: 1 of 4, 2 of 4
-        heads.forEach((head, box) => {
-            const place = new Map(this.puzzlesOf(box).map((id, index) => [id, index]));
-            head.cards = [box, ...head.cards.slice(1).sort((a, b) => place.get(a.dataset.puzzleId) - place.get(b.dataset.puzzleId))];
-        });
-
-        return arranged.sort(compare).flatMap((row) => row.cards);
     }
 
     scheduleReconcile(step) {

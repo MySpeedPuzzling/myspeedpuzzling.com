@@ -9,7 +9,7 @@
 <input type="hidden" name="context" value="{{ context|default('detail') }}">
 <input type="hidden" name="collection_id" value="{{ collection_id|default('') }}">
 
-{{ include('sell-swap/_offer_fields.html.twig') }}
+{{ include('sell-swap/_offer_fields.html.twig', {keep_note_as: 'new-listing-' ~ puzzle.puzzleId}) }}
 
 {# In the window the end stands in its foot (modal.html.twig) #}
 {% if not in_modal %}

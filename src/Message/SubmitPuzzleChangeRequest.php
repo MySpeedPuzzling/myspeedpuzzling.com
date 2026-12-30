@@ -16,7 +16,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
  * Locked per puzzle like every change of its record: an image pipeline proposal is checked against the puzzle's
- * picture and the proposals filed before it (one per picture and tag, ever) - two at once must not both pass.
+ * picture and the proposals filed before it (one per picture and tag, ever), a player's suggestion against what waits
+ * already - two at once must not both pass.
  */
 readonly final class SubmitPuzzleChangeRequest implements SerializedByLock
 {
@@ -59,6 +60,13 @@ readonly final class SubmitPuzzleChangeRequest implements SerializedByLock
         public null|ArtistChoices $proposedArtists = null,
         // The puzzle's own picture turned is the proposed one - a new photo ($proposedPhoto) goes before it
         public null|PictureTurn $turnCurrentPicture = null,
+        // A picture of the box, to stand beside the main one: always a change request of its own ($boxChangeRequestId), so
+        // each picture gets an answer of its own. Both are filed or none (TooManyWaitingSuggestions)
+        public null|UploadedFile $proposedBoxPhoto = null,
+        public null|string $boxChangeRequestId = null,
+        // "This picture is wrong": the box picture the player saw (PuzzleImageFingerprint), a change request of its own like a
+        // new one. Counts for nothing next to $proposedBoxPhoto, which takes its place anyway
+        public null|string $wrongBoxPictureFingerprint = null,
     ) {
     }
 

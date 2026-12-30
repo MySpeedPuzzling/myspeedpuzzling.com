@@ -4,14 +4,20 @@
    pictures and the viewer's times, more (an advent calendar) are numbers. All of them as one picture stands apart - it is
    a puzzle of its own, never counted.
 
-   box: PuzzleBoxView, puzzle_statuses: UserPuzzleStatuses, my_times: seconds by puzzle id #}
+   box: PuzzleBoxView, puzzle_statuses: UserPuzzleStatuses, my_times: seconds by puzzle id,
+   can_lend: the player has a puzzle of it at home #}
 {% set signed_in = logged_user.profile is not null %}
+{# Like a puzzle's page (docs/features/puzzle-names/README.md "SEO"): crawlers read the name in the page's language too #}
+{% set page_local_name = puzzle_page_local_name(box.alternativeNames, box.name) %}
+{% set said_name = page_local_name is not null
+    ? 'puzzle_detail.meta.name_with_local_name_description'|trans({'%name%': box.name, '%local_name%': page_local_name.name})
+    : box.name %}
 {% set back = {return: app.request.pathInfo, return_title: box.name} %}
 {% set cover = (box.puzzles|merge(box.wholes))|filter(item => item.puzzleImage is not null)|first %}
 
-{% block title %}{{ 'puzzle_box.page.meta_title'|trans({'%name%': box.name}) }}{% endblock %}
+{% block title %}{{ 'puzzle_box.page.meta_title'|trans({'%name%': said_name}) }}{% endblock %}
 {% block native_title %}{{ 'puzzle_box.page.native_title'|trans }}{% endblock %}
-{% block meta_description %}{{ 'puzzle_box.page.meta_description'|trans({'%name%': box.name, '%count%': box.count}) }}{% endblock %}
+{% block meta_description %}{{ 'puzzle_box.page.meta_description'|trans({'%name%': said_name, '%count%': box.count}) }}{% endblock %}
 {% block og_image %}{% if box.image is not null %}{{ absolute_url(box.image|thumbnail('puzzle_large')) }}{% elseif cover %}{{ absolute_url(cover.puzzleImage|thumbnail('puzzle_large')) }}{% else %}{{ parent() }}{% endif %}{% endblock %}
 
 {% block content %}
@@ -26,6 +32,10 @@
                 class: 'btn btn-outline-secondary',
             }, with_context = false) }}
         {% endset %}
+        {% set names -%}
+            <span{% if box.nameLanguage is not null %} lang="{{ box.nameLanguage }}"{% endif %}>{{ box.name }}</span>
+            {{- include('puzzle/_name.html.twig', {name: box.name, alternative_names: box.alternativeNames}, with_context = false) -}}
+        {%- endset %}
         <div class="puzzle-box-page-head">
             {% if box.image is not null %}
                 <div class="gallery flex-shrink-0">
@@ -35,13 +45,26 @@
                 </div>
             {% endif %}
             {{ include('_page_head.html.twig', {
-                title: box.name,
+                title: names,
                 facts: [
                     'puzzle_box.count'|trans({'%count%': box.count}),
                     box.piecesEach is not null ? 'puzzle_box.page.pieces_each'|trans({'%count%': box.piecesEach}) : null,
                     box.brandName,
                 ],
-                buttons: [{html: share}],
+                buttons: [
+                    {html: share},
+                    is_granted('PUZZLE_MODERATION_ACCESS') ? {
+                        label: 'puzzle_box.page.edit'|trans,
+                        icon: ['edit', 'line'],
+                        url: path('admin_puzzle_box_edit', {boxId: box.boxId, return: path('puzzle_box', {boxId: box.boxId}), return_title: box.name}),
+                        attr: {rel: 'nofollow', 'data-testid': 'edit-box'},
+                    } : (signed_in ? {
+                        label: 'puzzle_box.suggest.title'|trans,
+                        icon: ['edit', 'line'],
+                        url: path('puzzle_box_suggest_change', {boxId: box.boxId}),
+                        attr: {rel: 'nofollow', 'data-turbo': 'true', 'data-turbo-frame': 'modal-frame', 'data-testid': 'suggest-box-change'},
+                    } : null),
+                ],
                 class: 'flex-grow-1 min-w-0 mb-0',
             }, with_context = false) }}
         </div>
@@ -54,9 +77,20 @@
         {% endif %}
 
         {% if signed_in and box.count > 1 %}
-            <a href="{{ path('collection_add', {puzzleId: box.puzzles[0].puzzleId, box: box.boxId, context: 'box'}) }}" class="btn btn-primary mt-3" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame" data-testid="add-box">
-                {{ own_icon('list', 'line', 'bi me-1') }}{{ 'puzzle_box.page.add'|trans }}
-            </a>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <a href="{{ path('collection_add', {puzzleId: box.puzzles[0].puzzleId, box: box.boxId, context: 'box'}) }}" class="btn btn-primary" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame" data-testid="add-box">
+                    {{ own_icon('list', 'line', 'bi me-1') }}{{ 'puzzle_box.page.add'|trans }}
+                </a>
+                {% if can_lend and logged_user.profile.activeMembership %}
+                    <a href="{{ path('lend_puzzle', {puzzleId: box.puzzles[0].puzzleId, box: box.boxId, context: 'box'}) }}" class="btn btn-outline-secondary" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame" data-testid="lend-box">
+                        {{ own_icon('lent', 'line', 'bi me-1') }}{{ 'puzzle_box.page.lend'|trans }}
+                    </a>
+                {% elseif can_lend %}
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="lend-box">
+                        {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'puzzle_box.page.lend'|trans }}<span class="visually-hidden"> ({{ 'membership.members_exclusive_short'|trans }})</span>
+                    </button>
+                {% endif %}
+            </div>
         {% endif %}
 
         {% if box.showsPictures %}
@@ -123,5 +157,12 @@
                 {% endif %}
             </a>
         {% endfor %}
+
+        {% if not box.alternativeNames.isEmpty() %}
+            <div class="small mt-4" data-testid="box-other-names">
+                <span class="d-block text-muted">{{ 'puzzle_detail.summary.facts.also_known_as'|trans }}</span>
+                {{ include('puzzle/_other_names.html.twig', {alternative_names: box.alternativeNames}, with_context = false) }}
+            </div>
+        {% endif %}
     </div>
 {% endblock %}

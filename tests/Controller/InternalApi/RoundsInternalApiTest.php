@@ -126,17 +126,37 @@ final class RoundsInternalApiTest extends WebTestCase
         }
     }
 
-    public function testARoundWithoutATimeLimitIsRenamedWithoutOne(): void
+    public function testARoundWithoutATimeLimitIsCreatedAndRenamedWithoutOne(): void
     {
         $browser = self::createClient();
-        $roundId = self::string($this->createRound($browser, ['name' => 'Long ago'])['roundId']);
-        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_round SET minutes_limit = NULL WHERE id = :id', ['id' => $roundId]);
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        // An explicit null = no time limit (a backfilled past event); the key itself stays required
+        $created = $this->createRound($browser, ['name' => 'Long ago', 'minutesLimit' => null]);
+        self::assertNull($created['minutesLimit']);
+        $roundId = self::string($created['roundId']);
+        self::assertNull(self::getContainer()->get(Connection::class)->fetchOne('SELECT minutes_limit FROM competition_round WHERE id = :id', ['id' => $roundId]));
 
         $patched = self::callInternalApi($browser, 'PATCH', '/internal-api/rounds/' . $roundId, ['name' => 'Long, long ago']);
         self::assertResponseIsSuccessful();
         self::assertSame('Long, long ago', $patched['name']);
         self::assertNull($patched['minutesLimit']);
+
+        // An edit takes a limit (EditCompetitionRound) - null is refused there, nothing changes
+        $refused = self::callInternalApi($browser, 'PATCH', '/internal-api/rounds/' . $roundId, ['minutesLimit' => null]);
+        self::assertResponseStatusCodeSame(400);
+        self::assertIsArray($refused['errors']);
+        self::assertArrayHasKey('minutesLimit', $refused['errors']);
+
+        // The round's public page shows it without a limit
+        $browser->request('GET', '/en/events/wjpc-2024/results/' . self::string($patched['slug']));
+        self::assertResponseIsSuccessful();
+
+        $missing = self::callInternalApi($browser, 'POST', '/internal-api/competitions/' . CompetitionFixture::COMPETITION_WJPC_2024 . '/rounds', [
+            'name' => 'No limit key',
+            'startsAt' => '2026-01-10T10:00:00Z',
+        ]);
+        self::assertResponseStatusCodeSame(400);
+        self::assertIsArray($missing['errors']);
+        self::assertArrayHasKey('minutesLimit', $missing['errors']);
     }
 
     public function testAWallClockTimeSkippedByADaylightSavingChangeIsRefused(): void
@@ -666,6 +686,28 @@ final class RoundsInternalApiTest extends WebTestCase
         self::assertSame('event', $revealed[0]['scope']);
         self::assertFalse($revealed[0]['revealedEverywhere']);
         self::assertNull($revealed[0]['stillHiddenElsewhereUntil']);
+    }
+
+    public function testAPuzzleSecretOnTheEventPageOnlyIsNotPutOpenlyOnAnotherRoundOfTheEvent(): void
+    {
+        $browser = self::createClient();
+        $start = TestClock::now()->modify('+30 days')->setTime(10, 0)->getTimestamp();
+        $secretRoundId = self::string($this->createRound($browser, ['name' => 'Public Secret Round', 'startsAt' => self::iso($start)])['roundId']);
+        $this->addSecretly($secretRoundId, PuzzleFixture::PUZZLE_500_03);
+        $roundId = self::string($this->createRound($browser, ['name' => 'Open Round', 'startsAt' => self::iso($start + 86400)])['roundId']);
+
+        $refused = self::callInternalApi($browser, 'PUT', '/internal-api/rounds/' . $roundId . '/puzzles', ['puzzleIds' => [PuzzleFixture::PUZZLE_500_03]]);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertStringContainsString('"Public Secret Round" (' . $secretRoundId . ')', self::string($refused['error']));
+        self::assertStringContainsString('Reveal it there first, or wait until then.', self::string($refused['error']));
+        self::assertSame(0, $this->connection()->fetchOne('SELECT COUNT(*) FROM competition_round_puzzle WHERE round_id = :id', ['id' => $roundId]));
+
+        // Nor on a round made with it: then there is no round either
+        $refused = self::callInternalApi($browser, 'POST', '/internal-api/competitions/' . CompetitionFixture::COMPETITION_WJPC_2024 . '/rounds', ['name' => 'Never Made', 'startsAt' => self::iso($start + 86400), 'minutesLimit' => 60, 'puzzleIds' => [PuzzleFixture::PUZZLE_500_03]]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertStringContainsString('The round was not created', self::string($refused['error']));
+        self::assertSame(0, $this->connection()->fetchOne("SELECT COUNT(*) FROM competition_round WHERE name = 'Never Made'"));
     }
 
     public function testALongerRevealDelayNeedsNoYes(): void

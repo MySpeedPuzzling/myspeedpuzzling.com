@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\MspRating;
 
 use SpeedPuzzling\Web\Results\RatingHistory;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
+use SpeedPuzzling\Web\Value\ChartColour;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
@@ -18,14 +19,13 @@ use Symfony\UX\Chartjs\Model\Chart;
  */
 readonly final class RatingHistoryChartFactory
 {
-    // The site's primary colour ($primary)
-    private const string LINE = '#fe696a';
-    private const string FILL = 'rgba(254, 105, 106, 0.12)';
-    private const string FILL_SMALL = 'rgba(254, 105, 106, 0.14)';
-    private const string INK = '#4b566b';
-    private const string INK_MUTED = '#6b7488';
-    private const string GRID = '#edf1f5';
-    private const string TOOLTIP_BACKGROUND = 'rgba(55, 63, 80, 0.95)';
+    private const string LINE = ChartColour::You->value;
+    private const string FILL = 'rgba(232, 72, 75, 0.12)';
+    private const string FILL_SMALL = 'rgba(232, 72, 75, 0.14)';
+    private const string INK = ChartColour::Ink->value;
+    private const string INK_MUTED = ChartColour::InkSoft->value;
+    private const string GRID = ChartColour::Grid->value;
+    private const string TOOLTIP_BACKGROUND = ChartColour::Hint->value;
 
     public function __construct(
         private ChartBuilderInterface $chartBuilder,

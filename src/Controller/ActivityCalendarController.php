@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
-use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,7 +16,6 @@ final class ActivityCalendarController extends AbstractController
     public function __construct(
         readonly private GetPlayerProfile $getPlayerProfile,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -42,27 +40,13 @@ final class ActivityCalendarController extends AbstractController
             return $this->redirectToRoute('player_profile', ['playerId' => $player->playerId]);
         }
 
-        $now = $this->clock->now();
-        $currentYear = (int) $now->format('Y');
-        $currentMonth = (int) $now->format('m');
-
         // Not getInt(): it answers a malformed value (?year=2025' - vulnerability scanners probe
-        // these) with a 400 logged as an uncaught error. Malformed falls back like out-of-range.
-        $year = $this->intQueryParameter($request, 'year') ?? $currentYear;
-        $month = $this->intQueryParameter($request, 'month') ?? $currentMonth;
-
-        if ($year < 2015 || $year > $currentYear) {
-            $year = $currentYear;
-        }
-
-        if ($month < 1 || $month > 12) {
-            $month = $currentMonth;
-        }
-
+        // these) with a 400 logged as an uncaught error. Malformed or missing is null: the component takes the viewer's
+        // own month for it, as for one out of range
         return $this->render('activity_calendar.html.twig', [
             'player' => $player,
-            'year' => $year,
-            'month' => $month,
+            'year' => $this->intQueryParameter($request, 'year'),
+            'month' => $this->intQueryParameter($request, 'month'),
         ]);
     }
 

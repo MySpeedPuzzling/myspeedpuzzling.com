@@ -362,7 +362,7 @@ final class MyDataEditRowTest extends WebTestCase
 
         $crawler = $browser->request('POST', '/en/my-data/result/' . $timeId, [...$fields, 'minutes' => '75'], [], self::SAME_ORIGIN);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('Enter the time as hours, minutes (0-59) and seconds (0-59).', trim($crawler->filter('[data-testid="my-data-row-time-error"]')->text()));
+        self::assertSame('Enter the time as hours, minutes (0–59) and seconds (0–59).', trim($crawler->filter('[data-testid="my-data-row-time-error"]')->text()));
         // What was typed stays in the form
         self::assertSame('75', $crawler->filter('input[name="minutes"]')->attr('value'));
         self::assertSame('never stored', trim($crawler->filter('textarea[name="comment"]')->text()));
@@ -420,7 +420,7 @@ final class MyDataEditRowTest extends WebTestCase
         self::assertStringStartsWith('text/vnd.turbo-stream.html', (string) $browser->getResponse()->headers->get('Content-Type'));
         $stream = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString('<turbo-stream action="update" target="modal-frame">', $stream);
-        self::assertStringContainsString('<turbo-stream action="refresh">', $stream);
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', $stream);
         self::assertSame('From the modal', $this->stored($timeId)['comment']);
     }
 
@@ -527,12 +527,12 @@ final class MyDataEditRowTest extends WebTestCase
 
         self::assertSame('/en/my-data/cell/result/' . $timeId, $row->attr('data-cell-url'));
         self::assertSame('/en/my-data/result/' . $timeId . '?return=' . $here, rawurldecode((string) $row->attr('data-row-url')));
-        // From the table the sheet opens in the modal, from the phone's list as a page
+        // From the table and from the phone's list the sheet opens in the modal, so the list stays where it is
         self::assertSame($row->attr('data-row-url'), $row->filter('[data-testid="my-data-open-row"]')->attr('href'));
         self::assertSame('modal-frame', $row->filter('[data-testid="my-data-open-row"]')->attr('data-turbo-frame'));
         $item = $crawler->filter('[data-testid="my-data-item"][data-row-id="' . $timeId . '"]');
         self::assertSame($row->attr('data-row-url'), $item->attr('href'));
-        self::assertNull($item->attr('data-turbo-frame'));
+        self::assertSame('modal-frame', $item->attr('data-turbo-frame'));
 
         $cells = [];
 
@@ -671,8 +671,8 @@ final class MyDataEditRowTest extends WebTestCase
 
         foreach (
             [
-                [['column' => 'time', 'from' => '5:00:00', 'value' => 'five hours'], 'Enter the time as hours, minutes (0-59) and seconds (0-59).'],
-                [['column' => 'time', 'from' => '5:00:00', 'value' => '4:75:00'], 'Enter the time as hours, minutes (0-59) and seconds (0-59).'],
+                [['column' => 'time', 'from' => '5:00:00', 'value' => 'five hours'], 'Enter the time as hours, minutes (0–59) and seconds (0–59).'],
+                [['column' => 'time', 'from' => '5:00:00', 'value' => '4:75:00'], 'Enter the time as hours, minutes (0–59) and seconds (0–59).'],
                 [['column' => 'time', 'from' => '5:00:00', 'value' => '0:00:00'], self::trans('forms.time_required')],
                 [['column' => 'date', 'from' => $day, 'value' => ''], 'Date completed is required for speed puzzling.'],
                 [['column' => 'date', 'from' => $day, 'value' => '2024-02-31'], 'This value is not a valid date.'],

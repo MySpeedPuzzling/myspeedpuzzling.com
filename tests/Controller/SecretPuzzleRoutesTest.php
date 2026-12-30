@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\EventCollectionSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Artist;
 use SpeedPuzzling\Web\Entity\Competition;
@@ -49,7 +50,9 @@ use SpeedPuzzling\Web\Tests\ReadsRoundAutomaticReveal;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
+use SpeedPuzzling\Web\Value\PuzzleModerationAction;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
@@ -72,6 +75,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
     public static function guardedRoutes(): iterable
     {
         yield 'puzzle page' => ['/en/puzzle/{id}', true];
+        yield 'the puzzle\'s card' => ['/en/puzzle-card/{id}', true];
         yield 'marketplace puzzle page' => ['/en/marketplace/puzzle/{id}', true];
         yield 'suggest a change' => ['/en/puzzle/{id}/suggest-change', true];
         yield 'same box' => ['/en/puzzle/{id}/same-box', true];
@@ -620,9 +624,31 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         ]);
         self::assertResponseStatusCodeSame(404);
 
-        // "Restore this picture" on its history neither
-        $browser->request('POST', str_replace(['{id}', '{decisionId}'], [$secretPuzzleId, Uuid::uuid7()->toString()], '/admin/puzzles/{id}/history/{decisionId}/restore-image'));
-        self::assertResponseStatusCodeSame(404);
+        // "Restore this picture", "Use as the box picture" and "Put both pictures back" neither, on a line of its history that really has a picture
+        $database = self::getContainer()->get(Connection::class);
+        self::getContainer()->get(Filesystem::class)->write('secret-earlier.jpg', 'an earlier picture');
+        $decisionId = Uuid::uuid7()->toString();
+        $database->insert('puzzle_moderation_decision', [
+            'id' => $decisionId,
+            'action' => PuzzleModerationAction::PuzzleEdited->value,
+            'decided_at' => TestClock::now()->format('Y-m-d H:i:s'),
+            'decided_by_id' => PlayerFixture::PLAYER_ADMIN,
+            'puzzle_id' => $secretPuzzleId,
+            'details' => json_encode(['image' => 'upload', 'before' => ['image' => 'secret-earlier.jpg'], 'after' => ['image' => 'secret-now.jpg']], JSON_THROW_ON_ERROR),
+            'source' => MergeDecisionSource::AdminUi->value,
+        ]);
+        $state = static fn (): array => [
+            $database->fetchOne('SELECT image FROM puzzle WHERE id = ?', [$secretPuzzleId]),
+            $database->fetchOne('SELECT count(*) FROM puzzle_picture'),
+            $database->fetchOne('SELECT count(*) FROM puzzle_moderation_decision WHERE puzzle_id = ?', [$secretPuzzleId]),
+        ];
+        $before = $state();
+
+        foreach (['/admin/puzzles/{id}/history/{decisionId}/restore-image', '/admin/puzzles/{id}/history/{decisionId}/use-as-box-picture', '/admin/puzzles/{id}/history/{decisionId}/put-both-pictures-back'] as $path) {
+            $browser->request('POST', str_replace(['{id}', '{decisionId}'], [$secretPuzzleId, $decisionId], $path));
+            self::assertResponseStatusCodeSame(404, $path);
+            self::assertSame($before, $state(), $path);
+        }
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $browser->request('GET', '/admin/puzzle-change-requests/pictures');
@@ -721,6 +747,29 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         // Image only - the name is public, but a report shows and proposes codes
         $browser->request('POST', str_replace('{id}', $puzzleId, '/en/puzzle/{id}/report-duplicate'), ['duplicate_puzzle_ids' => [PuzzleFixture::PUZZLE_500_05]]);
         self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * "Take it back" of the player's own waiting suggestion, sent before the puzzle became a competition's secret: only the
+     * secret stands in the way, and nothing is taken back.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('hideModes')]
+    public function testASuggestionOfASecretPuzzleIsNotTakenBack(PuzzleHideMode $hideMode): void
+    {
+        $browser = self::createClient();
+        $puzzleId = $this->secretPuzzle($hideMode);
+        $own = $this->pictureProposal($puzzleId, PlayerFixture::PLAYER_PRIVATE);
+        // Another one of theirs, where the page with the button opens: its token is good for both
+        $this->pictureProposal(PuzzleFixture::PUZZLE_500_05, PlayerFixture::PLAYER_PRIVATE);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+        $token = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_05 . '/suggest-change')
+            ->filter('#take-back-forms input[name="_token"]')->attr('value');
+
+        $browser->request('POST', str_replace(['{id}', '{changeRequestId}'], [$puzzleId, $own], '/en/puzzle/{id}/suggest-change/{changeRequestId}/take-back'), ['_token' => $token]);
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertStringNotContainsString(self::SECRET_NAME, (string) $browser->getResponse()->getContent());
+        self::assertSame('pending', self::getContainer()->get(Connection::class)->fetchOne('SELECT status FROM puzzle_change_request WHERE id = ?', [$own]));
     }
 
     /**
@@ -1060,11 +1109,11 @@ final class SecretPuzzleRoutesTest extends WebTestCase
     /**
      * A pending proposal of a new picture (an artwork crop) of the puzzle - nothing is decided with it here.
      */
-    private function pictureProposal(string $puzzleId): string
+    private function pictureProposal(string $puzzleId, string $reporterId = PlayerFixture::PLAYER_ADMIN): string
     {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $puzzle = $entityManager->find(Puzzle::class, $puzzleId);
-        $reporter = $entityManager->find(Player::class, PlayerFixture::PLAYER_ADMIN);
+        $reporter = $entityManager->find(Player::class, $reporterId);
         self::assertNotNull($puzzle);
         self::assertNotNull($reporter);
         $id = Uuid::uuid7();

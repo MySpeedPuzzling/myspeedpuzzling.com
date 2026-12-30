@@ -4,8 +4,9 @@
 // links 7.7:1, muted text 4.9:1 (5.6:1 on the bar), the light coral 5.3:1.
 //
 
-$footer-bg:            $gray-900;
-$footer-bar-bg:        #232a37;
+$footer-bg:            $stays-dark !default;
+$footer-bar-bg:        #232a37 !default;
+$footer-edge:          none !default; // a line on top of both, where the ground alone does not end the page
 $footer-heading-color: $white;
 $footer-link-color:    #c5ccd8;
 $footer-muted-color:   #98a2b3;
@@ -14,7 +15,13 @@ $footer-rule-color:    rgba($white, .12);
 
 .site-footer {
   margin-top: 3rem;
+  // Large letters on a phone (its `em` is the reader's own size): a word wider than its column breaks. A page wider than the
+  // phone would take the bar at its end along. Not at normal letters, where it would also let the columns get narrower
+  @media (max-width: 19.99em) {
+    overflow-wrap: anywhere;
+  }
   background-color: $footer-bg;
+  box-shadow: $footer-edge;
   color: $footer-muted-color;
   font-size: $font-size-sm;
   --focus-ring: #{$white};
@@ -126,6 +133,11 @@ $footer-rule-color:    rgba($white, .12);
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.75rem 1.25rem;
 
+  // "MySpeedPuzzling" is one word: beside another column it would push the page wider than the screen
+  @include any-large-letters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   @include media-breakpoint-up(md) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -144,7 +156,8 @@ $footer-rule-color:    rgba($white, .12);
     text-decoration: none;
   }
 
-  img { width: 40px; height: auto; }
+  // A block also inside the <picture> of a dark page: the words stand where they do on a light one
+  img { display: block; width: 40px; height: auto; }
 }
 
 .footer-tagline {
@@ -258,6 +271,7 @@ $footer-rule-color:    rgba($white, .12);
 // Bottom bar: © + language share the first row on phones, legal links go below them
 .footer-bar {
   background-color: $footer-bar-bg;
+  box-shadow: $footer-edge;
   font-size: $font-size-ms;
 }
 
@@ -304,6 +318,39 @@ $footer-rule-color:    rgba($white, .12);
   justify-self: end;
 }
 
+.footer-language:has(> .footer-appearance) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem .5rem;
+
+  // 44 px to touch, the look stays: more of it above, where the room is, than towards the links below
+  > .footer-language-toggle {
+    position: relative;
+
+    &::before {
+      position: absolute;
+      inset: -.75rem 0 -.125rem;
+      content: "";
+    }
+  }
+}
+
+// Two of them beside the copyright are too much for a phone: they stand on a line of their own, as the first
+.footer-bar-inner:has(.footer-appearance) {
+  @include media-breakpoint-down(md) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "language"
+      "legal"
+      "copy";
+    row-gap: .625rem;
+
+    > .footer-language {
+      justify-self: start;
+    }
+  }
+}
+
 .footer-language-toggle {
   display: inline-flex;
   align-items: center;
@@ -315,6 +362,7 @@ $footer-rule-color:    rgba($white, .12);
   background: transparent;
   color: $footer-link-color;
   font-size: inherit;
+  text-decoration: none;
 
   &:hover {
     border-color: rgba($white, .3);

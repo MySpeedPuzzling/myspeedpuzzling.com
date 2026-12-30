@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Message;
 
+use SpeedPuzzling\Web\Value\NotificationList;
+
 readonly final class MarkNotificationsAsRead
 {
     public function __construct(
         public string $playerId,
-        /** The page's "About you": the finishes it does not list stay unread */
-        public bool $onlyAboutYou = false,
+        /** Null = everything */
+        public null|NotificationList $only = null,
     ) {
     }
 }

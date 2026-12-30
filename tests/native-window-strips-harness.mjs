@@ -1,0 +1,427 @@
+// The strips behind the iPhone app's bars (assets/native_window_strips.js) and the one dim (assets/native_window_dim.js) in
+// jsdom, for tests/NativeWindowStripsScriptTest.php: scenario names on stdin as JSON, one fact object each on stdout. Frames run by hand.
+//
+// By hand: echo '["opens","closes"]' | node tests/native-window-strips-harness.mjs
+
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+import { DIM_AS_BEFORE, installNativeWindowDim } from '../assets/native_window_dim.js';
+import { installNativeWindowStrips } from '../assets/native_window_strips.js';
+import { prepareSnapshot } from '../assets/native_page_cache.js';
+
+const { JSDOM } = createRequire(import.meta.url)('jsdom');
+const DIM = 'rgba(0, 0, 0, 0.5)';
+const EDGE = '<div class="bottom-edge"></div>';
+
+// Timers of the script (the half second after closing) run by hand too
+const timers = new Map();
+let timer = 0;
+let delay = null;
+globalThis.setTimeout = (callback, ms) => { timers.set(++timer, callback); delay = ms; return timer; };
+globalThis.clearTimeout = (id) => timers.delete(id);
+const wait = () => { [...timers].forEach(([id, callback]) => { timers.delete(id); callback(); }); };
+const settle = () => new Promise((resolve) => { setImmediate(resolve); });
+
+function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE, bar = null, ground = null } = {}) {
+    timers.clear();
+    const { window } = new JSDOM(`<!doctype html><html class="native-app"><body>${body}</body></html>`, { url: 'https://example.test/en' });
+    const { document } = window;
+    let frames = [];
+    let state = 'visible';
+    window.nativePlatform = platform;
+    window.CSS = { supports: (feature) => (feature === 'overflow-anchor' ? webkit27 : webkit26) };
+    const looks = new window.EventTarget();
+    window.matchMedia = (query) => (query.includes('color-scheme') ? looks : { matches: true });
+    window.requestAnimationFrame = (callback) => frames.push(callback);
+    window.cancelAnimationFrame = () => { frames = []; };
+    window.console.warn = () => { page.warned = true; };
+    page.warned = false;
+    // Nor whether something is drawn, nor a popover
+    window.HTMLElement.prototype.checkVisibility = function () { return this.closest('[data-hidden-bar]') === null; };
+    window.HTMLElement.prototype.showPopover = function () { this.shown = (this.shown ?? 0) + 1; };
+    // jsdom knows no ::backdrop
+    const { getComputedStyle } = window;
+    window.getComputedStyle = (element, pseudo) => (pseudo === '::backdrop' ? { backgroundColor: DIM } : getComputedStyle(element));
+    Object.defineProperty(document, 'visibilityState', { get: () => state });
+    document.elementsFromPoint = () => [...document.querySelectorAll('.bar')];
+    if (ground !== null) {
+        document.body.style.backgroundColor = ground;
+    }
+    if (bar !== null) {
+        document.body.insertAdjacentHTML('afterbegin', `<header class="bar" style="position: sticky; background-color: ${bar}"></header>`);
+        Object.defineProperty(document.querySelector('.bar'), 'offsetWidth', { value: window.innerWidth });
+    }
+
+    installNativeWindowDim(document);
+    installNativeWindowStrips(window);
+
+    const it = {
+        window,
+        document,
+        // Bootstrap's events come from the window, up to the document
+        say: (type, target = type.includes('.bs.') ? document.body : document) => target.dispatchEvent(new window.Event(type, { bubbles: true })),
+        // Turbo puts the next page in place
+        replace: () => {
+            const detail = { render() {} };
+            document.dispatchEvent(new window.CustomEvent('turbo:before-render', { detail }));
+            detail.render(document.body, null);
+        },
+        frame: () => { const due = frames; frames = []; due.forEach((callback) => callback()); },
+        run: (count = 12) => { for (let i = 0; i < count; i++) { it.frame(); } },
+        moving: () => frames.length > 0,
+        // The phone's look changes; the page's ground with it
+        turn: (color) => { document.body.style.backgroundColor = color; looks.dispatchEvent(new window.Event('change')); },
+        see: (visible) => { state = visible ? 'visible' : 'hidden'; it.say('visibilitychange'); },
+        dim: (opacity, html = '<div class="modal-backdrop"></div>') => {
+            document.body.insertAdjacentHTML('beforeend', html);
+            const dim = document.body.lastElementChild;
+            dim.style.cssText = `background-color: ${DIM}; opacity: ${opacity}`;
+
+            return dim;
+        },
+        strips: () => [...(document.querySelector('.window-strips')?.shadowRoot.children ?? [])],
+        colours: () => it.strips().map((box) => box.style.backgroundColor),
+    };
+
+    return it;
+}
+
+const window_ = (dialog, opacity = 1, ground = '', inside = '') => `<div class="modal show" style="display: block; opacity: ${opacity}"><div class="modal-dialog ${dialog}"><div class="modal-content" style="${ground}">${inside}</div></div></div>`;
+const opened = (options) => {
+    const it = page(options);
+    it.backdrop = it.dim(1);
+    it.say('show.bs.modal');
+    it.run();
+
+    return it;
+};
+
+const scenarios = {
+    opens() {
+        const it = page();
+        const dim = it.dim(0);
+        it.say('show.bs.modal');
+        const seen = [];
+        let before = [];
+        let fresh = true;
+        for (const opacity of [0, .25, .5, 1]) {
+            dim.style.opacity = opacity;
+            it.frame();
+            seen.push(it.colours());
+            fresh &&= it.strips().every((box) => !before.includes(box));
+            before = it.strips();
+        }
+        it.run();
+
+        return { seen, fresh, moving: it.moving(), hidden: it.document.querySelector('.window-strips').getAttribute('aria-hidden') === 'true' && it.strips().every((box) => box.childNodes.length === 0) };
+    },
+    closes() {
+        const it = opened();
+        it.backdrop.style.opacity = .5;
+        it.say('transitionrun', it.backdrop);
+        it.frame();
+        const half = it.colours();
+        it.backdrop.remove();
+        it.say('hidden.bs.modal');
+        it.run();
+        const cleared = it.colours();
+        const stays = delay;
+        wait();
+        const after = it.strips().length;
+        const newer = opened({ webkit27: true });
+        newer.backdrop.remove();
+        newer.say('hidden.bs.modal');
+        newer.run();
+
+        return { half, cleared, stays, after, staysOnIos27: delay };
+    },
+    bar() {
+        const it = opened({ bar: 'rgb(200, 200, 200)' });
+
+        return { open: it.colours() };
+    },
+    windows() {
+        const result = {};
+        for (const [name, html] of Object.entries({
+            question: window_('modal-question'),
+            fromTheBottom: window_(''),
+            comingIn: window_('', .5),
+        })) {
+            result[name] = opened({ body: html + EDGE }).colours()[1];
+        }
+        const card = page({ body: `${EDGE}<div class="players-card-layer is-sheet"><div class="players-card-scrim" style="background-color: ${DIM}; opacity: 1"></div></div>` });
+        card.say('msp:overlay-changed');
+        card.run();
+        [result.cardTop, result.card] = card.colours();
+        card.dim(1);
+        card.say('show.bs.modal');
+        card.run();
+        [, result.windowOverTheCard] = card.colours();
+
+        return result;
+    },
+    // The dark look: every ground is read from the page, none is known to the script
+    dark() {
+        const PAGE = 'rgb(15, 21, 38)';
+        const RAISED = 'background-color: rgb(41, 50, 76)';
+        const HIGHER = 'background-color: rgb(60, 70, 90)';
+        const dim = `background-color: ${DIM}; opacity: 1`;
+        const dark = (body = '', options = {}) => opened({ ground: PAGE, body: body + EDGE, ...options });
+        const sheet = (body) => {
+            const it = page({ ground: PAGE, body: body + EDGE });
+            it.say('msp:overlay-changed');
+            it.run();
+
+            return it.colours();
+        };
+        const question = `<div class="modal show" style="display: block; opacity: 1"><div class="modal-dialog modal-question"><div class="modal-content" style="${HIGHER}; box-shadow: rgba(214, 226, 255, 0.1) 0px 0px 0px 1px, ${DIM} 0px 0px 0px 874px"></div></div></div>`;
+        const facts = {
+            nothing: dark().colours(),
+            bar: dark('', { bar: 'rgb(28, 36, 58)' }).colours(),
+            window: dark(window_('', 1, RAISED)).colours(),
+            comingIn: dark(window_('', .5, RAISED)).colours(),
+            question: dark(window_('modal-question', 1, RAISED)).colours(),
+            questionInside: dark(window_('', 1, RAISED, question)).colours(),
+            windowOverWindow: dark(window_('', 1, RAISED) + window_('', 1, HIGHER)).colours(),
+            seeThrough: dark(window_('', 1, 'background-color: rgba(41, 50, 76, .5)')).colours(),
+            card: sheet(`<div class="players-card-layer is-sheet"><div class="players-card-scrim" style="${dim}"></div><div class="players-card-dialog" style="${RAISED}"></div></div>`),
+            organisersMenu: sheet(`<div class="ev-menu-layer is-sheet"><div class="ev-menu-scrim" style="${dim}"></div><div class="ev-menu-dialog" style="${RAISED}"></div></div>`),
+            scanTray: sheet(`<div class="multiscan-sheet-backdrop" style="${dim}"></div><div class="multiscan-sheet" style="${RAISED}"></div><div class="multiscan-sheet d-none" style="${HIGHER}"></div>`),
+            filters: sheet(`<div class="filter-sheet offcanvas-lg show" style="${RAISED}"></div><div class="offcanvas-backdrop" style="${dim}"></div>`),
+            list: sheet(`<div class="dropdown"><ul class="dropdown-menu action-list" style="${RAISED}"></ul><div class="action-list-shade" style="${dim}"></div></div>`),
+            dialog: sheet(`<dialog class="modal" open style="opacity: 1"><div class="modal-dialog"><div class="modal-content" style="${RAISED}"></div></div></dialog>`),
+            // The light look, as it was: a grey page and a window of any colour count as white
+            greyPage: opened({ ground: 'rgb(242, 242, 247)' }).colours(),
+            lightPageDarkWindow: opened({ body: window_('', 1, RAISED) + EDGE }).colours(),
+        };
+
+        const over = dark('<div class="players-card-layer is-sheet"><div class="players-card-scrim" style="opacity: 0"></div></div>' + window_('', 1, RAISED));
+        facts.windowOverTheCard = over.colours();
+
+        const closing = dark(window_('', 1, RAISED));
+        const seen = new Set();
+        closing.document.querySelector('.modal').remove();
+        for (const opacity of [.75, .5, .25, 0]) {
+            closing.backdrop.style.opacity = opacity;
+            closing.say('transitionrun', closing.backdrop);
+            closing.frame();
+            closing.colours().forEach((colour) => seen.add(colour));
+        }
+        closing.backdrop.remove();
+        closing.say('hidden.bs.modal');
+        closing.run();
+        facts.closed = closing.colours();
+        facts.brightestWhileClosing = Math.max(...[...seen].flatMap((colour) => colour.match(/\d+/g).map(Number)));
+
+        // The phone turns dark, and light again, while a window is open
+        const evening = opened({ ground: 'rgb(255, 255, 255)' });
+        const turned = [evening.colours()];
+        for (const ground of [PAGE, 'rgb(255, 255, 255)']) {
+            evening.turn(ground);
+            evening.run();
+            turned.push(evening.colours());
+        }
+        facts.turned = turned;
+        facts.stillRunning = evening.moving();
+        const quiet = page({ ground: 'rgb(255, 255, 255)' });
+        quiet.turn(PAGE);
+        facts.nothingOpen = [quiet.moving(), quiet.strips().length];
+
+        return facts;
+    },
+    topLayer() {
+        const it = page({ body: `${EDGE}<dialog class="modal" open><div class="modal-dialog"></div></dialog>` });
+        it.say('toggle');
+        it.run();
+        const first = it.document.querySelector('.window-strips');
+        const list = it.document.createElement('div');
+        list.className = 'action-list-shade';
+        list.style.cssText = `background-color: ${DIM}; opacity: 1`;
+        it.document.querySelector('dialog').append(list);
+        it.say('toggle');
+        it.run();
+        const raised = it.document.querySelector('.window-strips') !== first && it.document.querySelector('body > .window-strips').shown === 1;
+        const top = it.colours()[0];
+        list.remove();
+        const count = it.strips().length;
+        it.document.querySelector('dialog').removeAttribute('open');
+        it.say('close');
+        it.run();
+        wait();
+
+        return { raised, top, count, after: it.strips().length };
+    },
+    async photo() {
+        const facts = {};
+        for (const [name, open, close] of [
+            ['viewer', (it) => it.document.documentElement.classList.add('lg-on'), (it) => it.document.documentElement.classList.remove('lg-on')],
+            ['fullSize', (it) => it.document.body.insertAdjacentHTML('beforeend', '<dialog open></dialog>'), (it) => it.document.querySelector('dialog').remove()],
+        ]) {
+            const it = opened();
+            const before = it.strips().length;
+            open(it);
+            await settle();
+            it.run();
+            const during = [it.strips().length, it.moving()];
+            close(it);
+            await settle();
+            it.run();
+            facts[name] = { before, during, after: it.colours() };
+        }
+
+        return facts;
+    },
+    async leftovers() {
+        const after = {};
+        for (const type of ['turbo:before-cache', 'turbo:before-render', 'pagehide']) {
+            const it = page();
+            it.dim(.5);
+            it.say('show.bs.modal');
+            it.frame();
+            ({ pagehide: () => it.window.dispatchEvent(new it.window.Event(type)), 'turbo:before-render': it.replace })[type]?.() ?? it.say(type);
+            after[type] = [it.strips().length, it.moving()];
+        }
+
+        // Away in the middle, and the window has gone meanwhile
+        const away = page();
+        const dim = away.dim(.5);
+        away.say('show.bs.modal');
+        away.frame();
+        away.see(false);
+        after.pausedWhileAway = away.moving();
+        dim.remove();
+        away.see(true);
+        away.run();
+        wait();
+        after.away = [away.strips().length, away.moving()];
+
+        // Closed before it was open
+        const early = page();
+        const short = early.dim(.2);
+        early.say('show.bs.modal');
+        early.frame();
+        short.remove();
+        early.say('hide.bs.modal');
+        early.run();
+        wait();
+        after.closedWhileOpening = [early.strips().length, early.moving()];
+
+        // Taken out by a re-render: no event at all
+        const taken = opened();
+        await settle();
+        taken.run();
+        taken.backdrop.remove();
+        await settle();
+        taken.run();
+        wait();
+        after.takenOut = [taken.strips().length, taken.moving()];
+
+        // Opened again within the half second
+        const again = opened();
+        again.backdrop.remove();
+        again.say('hidden.bs.modal');
+        again.run();
+        again.dim(1);
+        again.say('show.bs.modal');
+        again.run();
+        wait();
+        after.openedAgain = again.colours();
+
+        // A copy of the page for Back made in that half second
+        const copied = opened();
+        copied.document.body.setAttribute('data-msp-fetched-at', '1');
+        copied.backdrop.remove();
+        const copy = copied.document.body.cloneNode(true);
+        after.copy = [copy.querySelectorAll('.window-strips').length, prepareSnapshot(copy), copy.querySelectorAll('.window-strips').length];
+
+        return after;
+    },
+    without() {
+        return {
+            olderIos: opened({ webkit26: false }).strips().length,
+            android: opened({ platform: 'android' }).strips().length,
+            web: opened({ platform: 'web' }).strips().length,
+            ownSheet: opened({ body: '' }).strips().length,
+            hiddenBar: (() => {
+                const it = page({ body: `${EDGE}<div data-hidden-bar><div class="action-list-shade" style="background-color: ${DIM}; opacity: 1"></div></div>` });
+                it.say('toggle');
+                it.run();
+
+                return it.strips().length;
+            })(),
+        };
+    },
+    fails() {
+        const it = page();
+        it.dim(.5);
+        it.say('show.bs.modal');
+        it.frame();
+        const before = it.strips().length;
+        it.window.getComputedStyle = () => { throw new Error('no'); };
+        it.say('transitionrun');
+        it.run();
+
+        return { before, after: it.strips().length, moving: it.moving(), warned: page.warned };
+    },
+    asBefore() {
+        const old = '<div class="modal" data-online-control-target="endDialog"></div>';
+        const it = page({ body: old + EDGE });
+        const dialog = it.document.querySelector('.modal');
+        const marked = () => it.document.documentElement.classList.contains(DIM_AS_BEFORE);
+        const facts = { atRest: marked() };
+        it.say('show.bs.modal', dialog);
+        facts.open = marked();
+        const dim = it.dim(1);
+        it.run();
+        facts.strips = it.strips().length;
+        dim.remove();
+        it.say('hidden.bs.modal', dialog);
+        facts.closed = marked();
+        // Another window of the same page
+        it.dim(1);
+        it.say('show.bs.modal');
+        it.run();
+        facts.another = [marked(), it.strips().length];
+        for (const controller of ['results-desk', 'participants-sheet']) {
+            const desk = page({ body: `<div data-controller="${controller}"></div>${EDGE}` });
+            facts[controller] = desk.document.documentElement.classList.contains(DIM_AS_BEFORE);
+            desk.document.body.innerHTML = EDGE;
+            desk.say('turbo:load');
+            facts[`after ${controller}`] = desk.document.documentElement.classList.contains(DIM_AS_BEFORE);
+        }
+
+        // The page of an online event: the server says it on <body>, and Turbo changes the page in place
+        const online = page({ body: EDGE });
+        const now = () => {
+            const dim = online.dim(1);
+            online.say('show.bs.modal');
+            online.run();
+            const seen = [online.document.documentElement.classList.contains(DIM_AS_BEFORE), online.strips().length];
+            dim.remove();
+            online.say('hidden.bs.modal');
+            online.run();
+            wait();
+
+            return seen;
+        };
+        const goTo = (body) => {
+            online.replace();
+            online.document.body.outerHTML = `<body class="${body}">${EDGE}</body>`;
+            online.say('turbo:render');
+        };
+        facts.ordinary = now();
+        goTo('lang-en links-as-before');
+        facts['online event'] = now();
+        goTo('lang-en');
+        facts['ordinary again'] = now();
+
+        return facts;
+    },
+};
+
+const results = [];
+for (const name of JSON.parse(readFileSync(0, 'utf8'))) {
+    results.push(await scenarios[name]());
+}
+process.stdout.write(JSON.stringify(results));

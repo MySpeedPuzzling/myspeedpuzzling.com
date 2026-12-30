@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\Collection;
+use SpeedPuzzling\Web\Results\LoansTogether;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\ItemContents;
+use SpeedPuzzling\Web\Value\OfferedPuzzle;
 use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
 use Symfony\Contracts\Service\ResetInterface;
 
 final class GetUserPuzzleStatuses implements ResetInterface
@@ -20,6 +25,7 @@ final class GetUserPuzzleStatuses implements ResetInterface
 
     public function __construct(
         private readonly Connection $database,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -44,6 +50,9 @@ final class GetUserPuzzleStatuses implements ResetInterface
         // an EXISTS over json_array_elements() scanned every team time (~230 ms, Sentry WEB-C1).
         // Solved = a solve of it - an unfinished result is none (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('puzzle_solving_time');
+        // For the height the puzzle's card opens at (PuzzleCardLines): a list knows it before the card comes
+        $kindOfTime = PuzzleCardLines::sqlKindOfTime('puzzle_solving_time');
+        $pictureIsSecret = PuzzleCardLines::sqlPictureIsSecret('puzzle_solving_time.puzzle_id');
         // A puzzle on a list of the player's that does not count as owned is in no collection of their own puzzles (and
         // so never "unsolved"), but puzzleCollections names the list
         $owned = OwnedCollectionItem::joinedCondition('c');
@@ -51,38 +60,48 @@ final class GetUserPuzzleStatuses implements ResetInterface
         $open = OpenCollectionItem::joinedCondition('ci', 'c');
         // What a "Remove from X" of its menus has to ask about, null = nothing (puzzle/_dropdown_removals.html.twig)
         $contents = ItemContents::sql('ci');
+        $offeredPuzzles = OfferedPuzzle::pairs();
+        // Loans of one box between the same two people come back together (LoansTogether): the boxes of the puzzle, none of a
+        // puzzle hidden now (a box tells what it is, GetPuzzleBoxes), and who is on the other side
+        $boxesOfLoan = <<<'SQL'
+(SELECT string_agg(place.puzzle_box_id::text, ',') FROM puzzle_box_item place INNER JOIN puzzle boxed ON boxed.id = place.puzzle_id WHERE place.puzzle_id = lp.puzzle_id AND place.whole_as_one = false AND (boxed.hide_until IS NULL OR boxed.hide_until <= :now::timestamp) AND (boxed.hide_image_until IS NULL OR boxed.hide_image_until <= :now::timestamp))
+SQL;
+        $owner = "COALESCE(lp.owner_player_id::text, 'club ' || lp.organization_id::text, 'name ' || NULLIF(LOWER(BTRIM(lp.owner_name)), ''))";
+        $holder = "COALESCE(lp.current_holder_player_id::text, 'name ' || NULLIF(LOWER(BTRIM(lp.current_holder_name)), ''))";
         $query = <<<SQL
-SELECT puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULL::text as contents, 'solved' as status FROM puzzle_solving_time WHERE (player_id = :playerId OR (team IS NOT NULL AND (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID))))) AND {$countsAsSolve}
+SELECT puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULL::text as contents, {$kindOfTime} as kind_of_time, {$pictureIsSecret} as picture_is_secret, NULL::text as loan_with, NULL::text as loan_boxes, 'solved' as status FROM puzzle_solving_time WHERE (player_id = :playerId OR (team IS NOT NULL AND (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID))))) AND {$countsAsSolve}
 UNION ALL
-SELECT puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULL::text as contents, 'wishlist' as status FROM wish_list_item WHERE player_id = :playerId
+SELECT puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULL::text as contents, NULL::text as kind_of_time, NULL::boolean as picture_is_secret, NULL::text as loan_with, NULL::text as loan_boxes, 'wishlist' as status FROM wish_list_item WHERE player_id = :playerId
 UNION ALL
-SELECT ci.puzzle_id, NULL::text as lent_puzzle_id, COALESCE(c.id::text, '__system_collection__') as collection_id, c.name as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, c.type as collection_type, c.icon as collection_icon, c.color as collection_color, c.organization_id IS NOT NULL as of_organization, {$contents} as contents, CASE WHEN {$owned} THEN 'collection' ELSE 'list' END as status
+SELECT ci.puzzle_id, NULL::text as lent_puzzle_id, COALESCE(c.id::text, '__system_collection__') as collection_id, c.name as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, c.type as collection_type, c.icon as collection_icon, c.color as collection_color, c.organization_id IS NOT NULL as of_organization, {$contents} as contents, NULL::text as kind_of_time, NULL::boolean as picture_is_secret, NULL::text as loan_with, NULL::text as loan_boxes, CASE WHEN {$owned} THEN 'collection' ELSE 'list' END as status
 FROM collection_item ci
 LEFT JOIN collection c ON c.id = ci.collection_id
 WHERE ci.player_id = :playerId AND {$open}
 UNION ALL
-SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(NULLIF(BTRIM(owner.name), ''), '#' || UPPER(owner.code), lp.owner_name, lending_club.name, '') as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULLIF(BTRIM(lp.notes), '') as contents, 'borrowed' as status
+SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(NULLIF(BTRIM(owner.name), ''), '#' || UPPER(owner.code), lp.owner_name, lending_club.name, '') as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULLIF(BTRIM(lp.notes), '') as contents, NULL::text as kind_of_time, NULL::boolean as picture_is_secret, {$owner} as loan_with, {$boxesOfLoan} as loan_boxes, 'borrowed' as status
 FROM lent_puzzle lp
 LEFT JOIN player owner ON lp.owner_player_id = owner.id
 LEFT JOIN organization lending_club ON lending_club.id = lp.organization_id
 WHERE lp.current_holder_player_id = :playerId
 AND (lp.owner_player_id IS NULL OR lp.owner_player_id != :playerId)
 UNION ALL
-SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, COALESCE(NULLIF(BTRIM(holder.name), ''), '#' || UPPER(holder.code), lp.current_holder_name, '') as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULLIF(BTRIM(lp.notes), '') as contents, 'lent' as status
+SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, COALESCE(NULLIF(BTRIM(holder.name), ''), '#' || UPPER(holder.code), lp.current_holder_name, '') as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULLIF(BTRIM(lp.notes), '') as contents, NULL::text as kind_of_time, NULL::boolean as picture_is_secret, {$holder} as loan_with, {$boxesOfLoan} as loan_boxes, 'lent' as status
 FROM lent_puzzle lp
 LEFT JOIN player holder ON lp.current_holder_player_id = holder.id
 WHERE lp.owner_player_id = :playerId
 UNION ALL
-SELECT ssli.puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, ssli.id::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(rp.name, '#' || UPPER(rp.code), '') as owner_name, ssli.listing_type, ssli.reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULL::text as contents, 'sell_swap' as status FROM sell_swap_list_item ssli LEFT JOIN player rp ON ssli.reserved_for_player_id = rp.id WHERE ssli.player_id = :playerId
+SELECT offered.puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, ssli.box_name::text as collection_name, ssli.id::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(rp.name, '#' || UPPER(rp.code), '') as owner_name, ssli.listing_type, ssli.reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULL::text as contents, NULL::text as kind_of_time, NULL::boolean as picture_is_secret, NULL::text as loan_with, NULL::text as loan_boxes, CASE WHEN offered.of_box THEN 'sell_swap_box' ELSE 'sell_swap' END as status FROM sell_swap_list_item ssli JOIN {$offeredPuzzles} offered ON offered.listing_id = ssli.id LEFT JOIN player rp ON ssli.reserved_for_player_id = rp.id WHERE ssli.player_id = :playerId
 SQL;
 
-        /** @var array<array{puzzle_id: string, lent_puzzle_id: string|null, collection_id: string|null, collection_name: string|null, sell_swap_item_id: string|null, holder_name: string|null, owner_name: string|null, listing_type: string|null, reserved: bool|null, collection_type: string|null, collection_icon: string|null, collection_color: string|null, of_organization: bool|null, contents: string|null, status: string}> $rows */
+        /** @var array<array{puzzle_id: string, lent_puzzle_id: string|null, collection_id: string|null, collection_name: string|null, sell_swap_item_id: string|null, holder_name: string|null, owner_name: string|null, listing_type: string|null, reserved: bool|null, collection_type: string|null, collection_icon: string|null, collection_color: string|null, of_organization: bool|null, contents: string|null, kind_of_time: string|null, picture_is_secret: bool|null, loan_with: string|null, loan_boxes: string|null, status: string}> $rows */
         $rows = $this->database
-            ->executeQuery($query, ['playerId' => $playerId])
+            ->executeQuery($query, ['playerId' => $playerId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')])
             ->fetchAllAssociative();
 
         // Process results into separate arrays
         $solved = [];
+        /** @var array<string, array<string, true>> $kindsOfTimes */
+        $kindsOfTimes = $secretPictures = [];
         $wishlist = [];
         $collection = [];
         $borrowed = [];
@@ -92,6 +111,10 @@ SQL;
         /** @var array<string, true> $loansWithNote */
         $loansWithNote = [];
         $borrowedPuzzleIds = [];
+        /** @var array<string, array<string, list<string>>> $loansOfBoxes */
+        $loansOfBoxes = [];
+        /** @var array<string, string> $personOfLoan */
+        $personOfLoan = [];
         $sellSwapItemIds = [];
         /** @var array<string, array<string, string>> $puzzleCollections */
         $puzzleCollections = [];
@@ -113,12 +136,27 @@ SQL;
         $sellSwapReserved = [];
         /** @var array<string, string> $sellSwapReservedNames */
         $sellSwapReservedNames = [];
+        $boxOffers = $sellSwapBoxes = [];
 
         foreach ($rows as $row) {
             $puzzleId = $row['puzzle_id'];
+
+            if ($row['lent_puzzle_id'] !== null && $row['loan_with'] !== null && $row['loan_boxes'] !== null) {
+                foreach (explode(',', $row['loan_boxes']) as $boxId) {
+                    $loansOfBoxes["{$row['status']} {$boxId}"][$row['loan_with']][] = $row['lent_puzzle_id'];
+                }
+
+                $personOfLoan[$row['lent_puzzle_id']] = trim(($row['status'] === 'lent' ? $row['holder_name'] : $row['owner_name']) ?? '');
+            }
+
             switch ($row['status']) {
                 case 'solved':
                     $solved[$puzzleId] = true;
+
+                    if ($row['kind_of_time'] !== null) {
+                        $kindsOfTimes[$puzzleId][$row['kind_of_time']] = true;
+                        $secretPictures[$puzzleId] = $row['picture_is_secret'] === true;
+                    }
                     break;
                 case 'wishlist':
                     $wishlist[$puzzleId] = true;
@@ -191,6 +229,30 @@ SQL;
                         }
                     }
                     break;
+                case 'sell_swap_box':
+                    $boxOffers[] = $row;
+                    break;
+            }
+        }
+
+        // The offer of the puzzle alone before one of a box it is in, whichever came first
+        foreach ($boxOffers as $row) {
+            if (isset($sellSwap[$row['puzzle_id']]) || $row['sell_swap_item_id'] === null || $row['listing_type'] === null) {
+                continue;
+            }
+
+            $sellSwap[$row['puzzle_id']] = true;
+            $sellSwapItemIds[$row['puzzle_id']] = $row['sell_swap_item_id'];
+            $sellSwapTypes[$row['puzzle_id']] = $row['listing_type'];
+            // The box's name stands in the column of the collection's
+            $sellSwapBoxes[$row['puzzle_id']] = (string) $row['collection_name'];
+
+            if ($row['reserved'] === true) {
+                $sellSwapReserved[$row['puzzle_id']] = true;
+
+                if ($row['owner_name'] !== null && $row['owner_name'] !== '') {
+                    $sellSwapReservedNames[$row['puzzle_id']] = $row['owner_name'];
+                }
             }
         }
 
@@ -207,6 +269,15 @@ SQL;
             }
         }
 
+        // The database gives them in no fixed order, and every "Remove from …" line follows it: the main collection first,
+        // the others by name, then by id
+        foreach ($puzzleCollections as &$held) {
+            if (count($held) > 1) {
+                uksort($held, static fn (string $a, string $b): int => [$a !== Collection::SYSTEM_ID, mb_strtolower($held[$a]), $a] <=> [$b !== Collection::SYSTEM_ID, mb_strtolower($held[$b]), $b]);
+            }
+        }
+        unset($held);
+
         $result = new UserPuzzleStatuses(
             solved: array_keys($solved),
             wishlist: array_keys($wishlist),
@@ -218,21 +289,61 @@ SQL;
             lentPuzzleIds: $lentPuzzleIds,
             borrowedPuzzleIds: $borrowedPuzzleIds,
             loansWithNote: $loansWithNote,
+            loansTogether: self::together($loansOfBoxes, $loansWithNote, $personOfLoan),
             puzzleCollections: $puzzleCollections,
             sellSwapItemIds: $sellSwapItemIds,
             lentToNames: $lentToNames,
             borrowedFromNames: $borrowedFromNames,
             sellSwapTypes: $sellSwapTypes,
+            sellSwapBoxes: $sellSwapBoxes,
             sellSwapReserved: array_keys($sellSwapReserved),
             sellSwapReservedNames: $sellSwapReservedNames,
             collectionTypes: $collectionTypes,
             organizationCollections: $organizationCollections,
             collectionLooks: $collectionLooks,
             itemContents: $itemContents,
+            puzzleCardLines: array_combine(array_keys($kindsOfTimes), array_map(PuzzleCardLines::of(...), $kindsOfTimes, $secretPictures)),
         );
 
         $this->cache[$playerId] = $result;
 
         return $result;
+    }
+
+    /**
+     * Each loan with the most others it can come back with, when its puzzle is in several boxes
+     *
+     * @param array<string, array<string, list<string>>> $loansOfBoxes the loans of one box, on one side, by the person they are with
+     * @param array<string, true> $loansWithNote
+     * @param array<string, string> $personOfLoan
+     * @return array<string, LoansTogether>
+     */
+    private static function together(array $loansOfBoxes, array $loansWithNote, array $personOfLoan): array
+    {
+        $together = [];
+
+        foreach ($loansOfBoxes as $loansOfBox) {
+            foreach ($loansOfBox as $loanIds) {
+                if (count($loanIds) < 2) {
+                    continue;
+                }
+
+                // A name typed in two ways: the one with capitals comes first
+                $person = min(array_map(static fn (string $loanId): string => $personOfLoan[$loanId] ?? '', $loanIds));
+                $loans = new LoansTogether(
+                    loanIds: $loanIds,
+                    withNote: count(array_intersect_key(array_fill_keys($loanIds, true), $loansWithNote)),
+                    person: count($loansOfBox) > 1 && $person !== '' ? $person : null,
+                );
+
+                foreach ($loanIds as $loanId) {
+                    if ($loans->count() > (($together[$loanId] ?? null)?->count() ?? 0)) {
+                        $together[$loanId] = $loans;
+                    }
+                }
+            }
+        }
+
+        return $together;
     }
 }

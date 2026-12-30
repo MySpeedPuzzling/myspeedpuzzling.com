@@ -13,7 +13,7 @@
     overflow: hidden;
     border: 0;
     border-radius: $window-radius-phone;
-    background: $white;
+    background: $raised;
     box-shadow: $shadow-window;
     // It has the focus while both buttons are off; a double click selects no word of it
     outline: 0;
@@ -24,11 +24,23 @@
     }
 
     &::backdrop {
-        background: rgba($gray-900, $window-dim);
+        background: rgba($dim, $window-dim);
     }
 
     @include media-breakpoint-up(sm) {
         border-radius: $window-radius;
+    }
+
+    // A <dialog> lies above the page's own strip: behind Safari's bar the page goes on dimmed, or the window it was asked over
+    // (_window.scss, up to the same width)
+    @media (max-width: 575.98px) {
+        > .bottom-edge {
+            display: block;
+        }
+
+        body:has(> .modal.show) > & > .bottom-edge {
+            background: mix($dim, $modal-content-bg, $window-dim * 100%);
+        }
     }
 }
 
@@ -49,7 +61,7 @@
     font-size: 1.25rem;
     font-weight: $font-weight-medium;
     line-height: 1.25;
-    color: $gray-900;
+    color: $ink;
     overflow-wrap: anywhere;
 }
 
@@ -57,16 +69,16 @@
 .question-text {
     background:
         // The lines stand 1px inside: a window in the middle may start between two pixels, and the white misses the edge then
-        linear-gradient($white, $white) top / 100% 3px no-repeat local,
-        linear-gradient($white, $white) bottom / 100% 3px no-repeat local,
-        linear-gradient($gray-300, $gray-300) 0 1px / 100% 1px no-repeat scroll,
-        linear-gradient($gray-300, $gray-300) 0 calc(100% - 1px) / 100% 1px no-repeat scroll;
+        linear-gradient($raised, $raised) top / 100% 3px no-repeat local,
+        linear-gradient($raised, $raised) bottom / 100% 3px no-repeat local,
+        linear-gradient($line, $line) 0 1px / 100% 1px no-repeat scroll,
+        linear-gradient($line, $line) 0 calc(100% - 1px) / 100% 1px no-repeat scroll;
     flex: 0 1 auto;
     min-height: 0;
     margin: .5rem 0 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    color: $gray-700;
+    color: $text;
     overflow-wrap: anywhere;
 
     &:empty {
@@ -150,41 +162,12 @@
     --#{$prefix}btn-disabled-opacity: 1;
 }
 
-// On its way: the words give their place to a wheel, so the button keeps its size - only when it takes longer, a quick
-// answer shows nothing
-.question[data-busy] .question-yes {
-    position: relative;
-    animation: question-words 0s linear .4s forwards;
-
-    &::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        width: 1.25rem;
-        height: 1.25rem;
-        margin: auto;
-        border: 2px solid var(--#{$prefix}btn-disabled-color);
-        border-right-color: transparent;
-        border-radius: 50%;
-        opacity: 0;
-        animation: spinner-border .75s linear infinite, question-wheel 0s linear .4s forwards;
-    }
-}
-
 .question[data-busy] .question-no:disabled {
     animation: question-off 0s linear .4s forwards;
 }
 
 @keyframes question-off {
     to { opacity: .5; }
-}
-
-@keyframes question-wheel {
-    to { opacity: 1; }
-}
-
-@keyframes question-words {
-    to { color: transparent; }
 }
 
 // The same card in a Bootstrap window (templates/_question_window.html.twig): in the middle on a phone too, never higher than
@@ -248,5 +231,5 @@
 // Asked inside a window (the time form in the shared window): Bootstrap's dim lies under that window, so the card brings its
 // own, as a shadow - a coloured box at the screen's edge would tint the iOS app's glass bar (_native-app.scss)
 .modal .modal > .modal-question > .modal-content {
-    box-shadow: $shadow-window, 0 0 0 100vmax var(--question-dim, #{rgba($gray-900, $window-dim)});
+    box-shadow: $shadow-window, 0 0 0 100vmax var(--question-dim, #{rgba($dim, $window-dim)});
 }

@@ -155,6 +155,8 @@
 
 {# --- Records (from three solves - PlayerStatisticsReportBuilder::RECORDS_FROM_SOLVES) ---------------------------- #}
 {% set records = report.records %}
+{# Of the viewer, for the most solved puzzle and every best time (docs/features/puzzle-card.md) #}
+{% set card_lines = puzzle_card_lines([records.mostSolvedPuzzleId ?? null, ...report.personalBests|map(best => best.puzzleId)]) %}
 {% set records_card %}
     {% if records is not null %}
         <section class="pstats-card" aria-labelledby="pstats-records-title">
@@ -176,7 +178,7 @@
             {% endif %}
             {% if records.mostSolvedPuzzleId is not null %}
                 {% set most_picture %}<img class="pstats-thumb" src="{{ records.mostSolvedPuzzleImage|puzzle_image('puzzle_small') }}" alt="" width="44" height="44" loading="lazy">{% endset %}
-                {% set most_name %}<a class="numbers__link" href="{{ path('puzzle_detail', {puzzleId: records.mostSolvedPuzzleId}) }}">{{ records.mostSolvedPuzzleName }}</a>{% endset %}
+                {% set most_name %}<a class="numbers__link" href="{{ path('puzzle_detail', {puzzleId: records.mostSolvedPuzzleId}) }}"{{ puzzle_card(records.mostSolvedPuzzleId, records.mostSolvedPuzzleName, records.mostSolvedPieces, records.mostSolvedBrandName, lines: card_lines[records.mostSolvedPuzzleId] ?? null) }}>{{ records.mostSolvedPuzzleName }}</a>{% endset %}
                 {% set numbers = numbers|merge([{
                     label: 'statistics.page.records.most_solved'|trans,
                     value: records.mostSolvedCount ~ '×',
@@ -207,13 +209,13 @@
             {% set bests_title %}{{ 'statistics.page.bests.title'|trans({'%period%': period_words}) }}&nbsp;<span class="part-count">·&nbsp;{{ report.personalBests|length|plain_number }}</span>{% endset %}
             {{ stats.head(bests_title, 'pstats-bests-title', '', filter_note) }}
             <ul class="pstats-bests" role="list">
-                {% for best in lead|slice(0, 5) %}{{ stats.best_row(best) }}{% endfor %}
+                {% for best in lead|slice(0, 5) %}{{ stats.best_row(best, card_lines[best.puzzleId] ?? null) }}{% endfor %}
             </ul>
             {% if lead|length > 5 %}
                 <details class="show-rest-list" data-controller="show-rest">
                     {{ include('_show_rest.html.twig', {count: lead|length - 5, summary: true}, with_context = false) }}
                     <ul class="pstats-bests" role="list" data-show-rest-target="rows">
-                        {% for best in lead|slice(5) %}{{ stats.best_row(best) }}{% endfor %}
+                        {% for best in lead|slice(5) %}{{ stats.best_row(best, card_lines[best.puzzleId] ?? null) }}{% endfor %}
                     </ul>
                 </details>
             {% endif %}
@@ -221,17 +223,14 @@
                 {% embed '_fold.html.twig' with {fold: {title: 'statistics.page.bests.firsts'|trans({'%count%': firsts|length, '%number%': firsts|length|plain_number}), wide: true, class: 'fold--ends-card'}} %}{% block body %}
                     {% import 'player_statistics/_macros.html.twig' as stats %}
                     <ul class="pstats-bests" role="list">
-                        {% for best in firsts %}{{ stats.best_row(best) }}{% endfor %}
+                        {% for best in firsts %}{{ stats.best_row(best, card_lines[best.puzzleId] ?? null) }}{% endfor %}
                     </ul>
                 {% endblock %}{% endembed %}
             {% endif %}
         </section>
-        <div class="pstats-stack">
-            {{ mix_card }}
-            {{ records_card }}
-        </div>
-    {% else %}
-        {{ mix_card }}
-        {{ records_card }}
     {% endif %}
+    {{ mix_card }}
+    {% if report.personalBests is empty %}{{ records_card }}{% endif %}
 </div>
+{# With personal bests under both columns, over the whole width: in the right one it left a hole under them (`recrow`) #}
+{% if report.personalBests is not empty %}{{ records_card }}{% endif %}

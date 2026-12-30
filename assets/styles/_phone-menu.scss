@@ -1,0 +1,103 @@
+// The website's menu on a phone (templates/phone_bar/_menu.html.twig, docs/design-system/phone-bar.md "The menu"). What is in it
+// looks as in the apps: _side-menu.scss. The dialog is as big as the screen and is the dimmed page itself, so the page, the
+// header and the bar darken in one piece and a tap beside the panel is a tap on the dialog.
+
+// The page behind it: in the light as behind every window. In the dark the menu's ground is lighter, the page black (dark.scss)
+$phone-menu-dim: rgba($dim, $window-dim) !default;
+// Its edge towards the page, only in the dark
+$phone-menu-edge: transparent !default;
+
+$phone-menu-slide: .22s cubic-bezier(.2, .7, .2, 1);
+
+.phone-menu {
+    position: fixed;
+    z-index: $zindex-modal;
+    inset: 0;
+    width: auto;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgba($dim, 0);
+    color: $text;
+    overflow: hidden;
+    transition: background-color $phone-menu-slide, display .22s allow-discrete, overlay .22s allow-discrete;
+
+    &::backdrop {
+        background: none;
+    }
+
+    &[open] {
+        background: $phone-menu-dim;
+
+        @starting-style {
+            background: rgba($dim, 0);
+        }
+    }
+
+    > .phone-menu-panel {
+        width: min(80%, 340px);
+        height: 100%;
+        padding-top: calc(env(safe-area-inset-top) + 6px);
+        padding-left: max(.875rem, env(safe-area-inset-left));
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        box-shadow: inset -1px 0 0 $phone-menu-edge;
+        transform: translateX(-100%);
+        transition: transform $phone-menu-slide;
+    }
+
+    &[open] > .phone-menu-panel {
+        transform: none;
+
+        @starting-style {
+            transform: translateX(-100%);
+        }
+    }
+
+    // Nobody waits for it to be gone
+    &:not([open]) {
+        pointer-events: none;
+    }
+}
+
+.phone-menu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    margin: 0 -.5rem .5rem .25rem;
+
+    > .page-title {
+        margin: 0;
+
+        // The script gives it the focus, nobody chose it
+        &:focus {
+            outline: 0;
+        }
+    }
+
+    // 44 px for a finger
+    > .btn-close {
+        flex: none;
+        box-sizing: content-box;
+        width: 1em;
+        height: 1em;
+        padding: calc((44px - 1em) / 2);
+    }
+}
+
+// The page behind holds still (with assets/phone_menu.js)
+:root:has(> body > .phone-menu[open]) {
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .phone-menu,
+    .phone-menu > .phone-menu-panel {
+        transition: none;
+    }
+}

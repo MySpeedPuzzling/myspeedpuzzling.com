@@ -1,0 +1,4 @@
+{#- The attributes of an element that watches the address while the page is open: a refusal comes a second after signing up, the
+    link may be opened on another device (email_confirmation_controller.js). step: what the page shows now -#}
+data-controller="email-confirmation" data-email-confirmation-url-value="{{ path('email_confirmation_status') }}" data-email-confirmation-step-value="{{ step.value }}"
+{#- -#}

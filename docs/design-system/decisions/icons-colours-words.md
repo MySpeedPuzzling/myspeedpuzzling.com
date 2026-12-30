@@ -95,7 +95,18 @@ something:
 - **Not touched:** the apps' menu and the site's top bar (not decided yet), the result pills, leagues, tables embedded on other sites,
   e-mails, the organisers' own parts and the pages of online events (after 28 February).
 
-### The iPhone's tab bar: coral instead of grey (`iosbar`, 27 December, from app 1.3.1)
+### Colours are named by what they are for (28 December, how it is built, no pick)
+
+- **What:** in our styles a ground, a word and a line have names of their own: `$card`, `$ink`, `$line`. In the light nothing
+  changes: every sheet is the same to the byte. Which name is for what: [colours-by-job.md](../colours-by-job.md).
+- **Why:** one grey had three jobs. The grey of a line is also an empty bar and the edge of a tile; white is a card, a window
+  and a word on coral. A dark look has to change a card and leave the word, and nobody can do that while both are called white.
+- **Turned down:** turning the finished colours round by a rule (photos, coral and shadows come out wrong); a second value typed
+  beside every colour (some 1900 places, forgotten in the next new rule); switching while the page runs, with a custom property
+  for each colour (Sass cannot do its sums with them, and the pages of online events use the same file: not before March).
+- **Cost:** a builder has to think what a colour is for. A guard says it, with the name to write.
+
+### The iPhone's tab bar: coral instead of grey (`iosbar`, 27 December, from app 1.4.0)
 
 - **What:** the selected tab lies on our pale coral with a thin soft line around it, and more of the page shines through the
   bar. The picture on Me has a coral ring when it is selected.
@@ -147,6 +158,49 @@ something:
 - **Why this one:** ours: the light red is hard to read in small letters, and the line helps who does not see red well.
 - **Turned down:** dark words with a line everywhere: the calmest, but a page of links gets many lines.
 
+### Which pages stay as they are until March (27 December, live)
+
+- **What:** one class, `OnlineEventPages`, knows the pages of online events, the displays, the projector stopwatch and results entry. The
+  pages themselves ask it, and the apps' path configuration can.
+- **The problem:** the names of these pages were a pattern inside the layout. Nothing else could ask it, and the apps have to know such a
+  page before it is loaded.
+- **Why this one** (ours): the same pages stay as they are for every change of the look, so one list, never a second copy that
+  disagrees one day.
+- **Turned down:** the pattern once more in the path configuration; a mark on each controller: about two hundred, and a new one forgets it.
+
+### Dark: who chooses, and how a page turns (27 December, closed, being built)
+
+- **What:** dark blue. It follows the device by itself; Automatic, Light and Dark are kept on each phone or browser. The
+  server decides per page and links the dark sheet, or does not ([dark-mode.md](../../features/dark-mode.md)).
+- **Why this one:** Jan chose the blue, a clear favourite, that it follows the phone from the first day, and one choice
+  per phone: a guest has it too, and it is known before anybody signs in. The sheet that is there or not is ours: of eight
+  ways tried it was the only one where nothing dark stayed on an online event page, nothing blinked and no typed text was lost.
+- **Turned down:** warm near-black and black with greys; the choice on the account; a sign on the page's root that
+  the styles ask for; a script that turns the page.
+- **Cost:** a full load on the way between a dark page and a light one; with Automatic everybody loads the dark sheet once per
+  release, also who never sees it.
+
+### The colours of a level in the dark (29 December, a repair, no pick)
+
+- **What:** the ring around the picture and its "Lv 46" have values of their own in the dark: a lighter violet and magenta, the rest of
+  the circle stronger, white words as in the light. Levels 40-49 are a black tab with a pale edge and a pale blue ring.
+- **The problem:** both looks had the same colours. The ring of levels 40-49 is almost black: on a dark page it was gone, and the
+  rest of the circle could hardly be seen on any level.
+- **Why this one:** ours. A black belt stays a black belt: on a dark page it is seen by its edge. A bright tab is gold's alone, so
+  level 50 stays the summit. The pale ring is bluer than both silvers of the medals, so it is not read as one.
+- **Turned down:** every tab in the ring's bright colour with dark words: calm to read, but dark words on pink, and gold is one of six
+  bright ones. A black ring between two pale lines: the way to the next level is not seen, and small it is a white ring.
+- **The medal of "Level up"** is white in every look and keeps the colours for white: the pale ring would not be seen on it.
+
+### The menu under the page in the dark (`mdim`, 28 December, being built, from the app version after 1.4.0)
+
+- **What:** the menu's ground and its cards are each one step lighter than on a page, and the page beside it is dimmed more, with a
+  fine line along its round side. In the light only the dimming changes.
+- **The problem:** Jan wanted what lies beside the open menu darker in the light look and easier to tell from it in the dark one. Both were almost black.
+- **Why this one:** ours: in the dark whatever lies nearer is lighter, and the menu is what is used then. Jan's reason not recorded.
+- **Turned down:** only a stronger dimming with today's ground; a page made lighter and bluish instead of darker. Reasons not recorded.
+- **Older apps keep the darker ground:** they paint it themselves behind the clock, another one would show a seam there.
+
 ## Words and numbers
 
 ### No capitals (`caps`, 25 December, live)
@@ -162,8 +216,10 @@ something:
 
 ### Organisers are spoken to like players (`tone`, 26 December, live)
 
-- **What:** informal in Czech and German on every page. E-mails and legal texts stay formal, French stays "vous".
-- **Why this one:** ours: most pages did it already and a few mixed both. **Turned down:** formal for organisers.
+- **What:** informal in Czech and German on every page and, since 28 December, in every e-mail (Jan). Only legal texts stay
+  formal, French stays "vous".
+- **Why this one:** ours: most pages did it already and a few mixed both; the e-mails mixed both too, and the site and
+  its mails are one voice. **Turned down:** formal for organisers, formal in e-mails.
 
 ### Adding what you solved (`wrd` addtime, 26 December, live)
 
@@ -251,3 +307,17 @@ something:
 - **Not here:** organisers' own pages (they work with the stored name: the form, the sheet's tabs, imports), online
   events, displays, standings, embeds, e-mails, the calendar file, exports and the APIs. Leagues' rounds ("Week 3 – place")
   and an imported "Solo - puzzle" have a typed part and are not marked.
+
+### The Revenue page counts what reaches our account (29 December, admins only)
+
+- **What:** every amount is after tax and fees: the MRR, the revenue, its parts, the months. "Players paid CZK …" stands small under
+  the revenue, the only one before them. Full numbers, never "41.3k".
+- **The problem:** the page showed what players paid, with "after fees" as a help line, and left those who won't renew out of the
+  MRR on the card but not on the chart. Nobody could see why the MRR changed or what a month's revenue was made of.
+- **Why this one:** Jan: always calculate with what reaches our account, and somebody who cancelled but is paid up counts until it
+  really ends. Ours: one card never mixes the two kinds of amounts, and parts that add up explain a number without a second page.
+- **The colours of the parts:** New is our indigo, Renewals the dark of words, One time grey (the designer's choice). The signs of web,
+  iPhone and Android are grey there: the designer's choice too, reason not recorded.
+- **Turned down:** price changes as a part of the growth, because no old prices are kept and a guess would look like a fact. The foot
+  of the page says so.
+- **Open again when:** the stores tell exact amounts, or Stripe charges VAT on the web.

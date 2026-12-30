@@ -74,3 +74,64 @@
     }
   }
 }
+
+// The website's window with the reader (_barcode_scanner_window.html.twig). On a phone held sideways the picture is lower than
+// the frame's 160 px: the outline and the hint hung over its lower edge
+.scanner-window .barcode-scanner-viewfinder {
+  min-height: 0;
+}
+
+// The hint stands under the picture, where two
+// lines of it cover nothing. Light and zoom stay on the picture. A screen this low (a phone held sideways) has no room
+// for the line, there it lies over the picture as in every other scanner
+@media (min-height: 400px) {
+  .scanner-window {
+    .barcode-scanner-viewfinder {
+      display: grid;
+      grid-template: auto auto / minmax(0, 1fr);
+      background: none; // the window's own: in the dark a card is darker, and the hint stood in a box
+
+      // All four lines: without its ends an absolute one would reach to the edge of the box
+      video,
+      canvas,
+      .spinner {
+        grid-area: 1 / 1 / 2 / 2;
+      }
+
+      // Its place is the picture's now, no longer the whole box with the hint in it
+      canvas {
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+      }
+    }
+
+    .barcode-scanner-hud {
+      display: contents;
+    }
+
+    .barcode-scanner-pill {
+      z-index: 40;
+      grid-area: 1 / 1;
+      align-self: end;
+      justify-self: center;
+      margin-bottom: 5px;
+    }
+
+    .barcode-scanner-hint {
+      grid-area: 2 / 1;
+      padding: .75rem .75rem 0;
+      background: none;
+      color: $text-soft;
+      font-size: .875rem;
+      text-wrap: balance;
+
+      // Gone once a code reads: its room stays, so the window does not jump
+      &.d-none {
+        display: block !important;
+        visibility: hidden;
+      }
+    }
+  }
+}

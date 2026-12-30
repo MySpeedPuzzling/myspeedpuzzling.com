@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPageSection;
@@ -131,6 +132,23 @@ final class PageSectionsOnPagesTest extends WebTestCase
         if (str_contains($html, 'data-testid="event-offers"')) {
             self::assertSectionsBetween($html, 'data-testid="event-offers"', 'data-live-name-value="CompetitionParticipants"');
         }
+    }
+
+    public function testAGallerysPhotosOpenInTheViewerButNotOnAnOnlineEvent(): void
+    {
+        $browser = self::createClient();
+        $this->add(CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024, null, PageSectionType::Gallery, 'Photos', [
+            'images' => [['path' => 'competition-pages/' . CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024 . '/0199a1b2-0000-7000-8000-000000000001.jpg', 'caption' => 'Finals']],
+        ]);
+
+        $page = $browser->request('GET', self::EVENT_URL);
+        self::assertCount(1, $page->filter('[data-page-section="gallery"] .gallery a.gallery-item[target="_blank"]'));
+
+        // The pages of online events stay as they are until March 2027 (docs/TODO.md)
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition SET is_online = true WHERE id = :id', ['id' => CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024]);
+        $page = $browser->request('GET', self::EVENT_URL);
+        self::assertCount(1, $page->filter('[data-page-section="gallery"] .row > figure > a'));
+        self::assertCount(0, $page->filter('[data-page-section] .gallery, [data-page-section] .gallery-item'));
     }
 
     public function testSeriesSectionsSitBetweenUpcomingAndPast(): void

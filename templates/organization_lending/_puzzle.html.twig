@@ -1,0 +1,21 @@
+{# One puzzle somebody asked for, in the compact row, with what the team should know before it says yes or hands it over: it is
+   out right now, somebody else wants it too. Variables: ask (OrganizationAsk), name_id #}
+{% set has_labels = ask.isOut or ask.openAskers > 1 %}
+{{ include('messaging/_puzzle.html.twig', {
+    puzzle_id: ask.puzzleId,
+    secret: ask.puzzleName is null,
+    name: ask.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans,
+    why: ask.puzzleName is null ? 'organization_collection.lend.secret_why'|trans : null,
+    name_id: name_id,
+    pieces: ask.piecesCount,
+    brand: ask.manufacturerName,
+    image: ask.image,
+    asked: not has_labels,
+}, with_context = false) }}
+{% if has_labels %}
+    {# They belong to the puzzle above them #}
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        {% if ask.isOut %}{{ include('_label.html.twig', {kind: 'lent', label: 'organization_collection.ask.lent_out'|trans}, with_context = false) }}{% endif %}
+        {% if ask.openAskers > 1 %}{{ include('_label.html.twig', {label: 'organization_lending.asked_by'|trans({'%count%': ask.openAskers})}, with_context = false) }}{% endif %}
+    </div>
+{% endif %}

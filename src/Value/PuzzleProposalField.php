@@ -8,9 +8,10 @@ namespace SpeedPuzzling\Web\Value;
  * The one list of what a puzzle change request proposes - a new proposable field is a new case here (and a column
  * pair on PuzzleChangeRequest, a line in PuzzleProposalChanges). The values are the internal API's `selectedFields`.
  *
- * Several change requests of one puzzle may wait at once as long as they change different fields: a field is locked
- * while a pending change request changes it (PuzzleProposalChanges, GetPendingPuzzleProposals::locks()). The names
- * are never locked - they apply as a diff, so several proposals of them may wait next to each other.
+ * Any number of a player's suggestions may wait for one field (docs/features/puzzle-approvals.md "Several proposals at
+ * once"). An automated caller - the internal API - still waits while a pending change request changes the field
+ * (locksWhilePending(), PendingProposalLocks::heldForAutomationAmong()); the names it may always propose, they apply as
+ * a diff.
  */
 enum PuzzleProposalField: string
 {
@@ -22,13 +23,23 @@ enum PuzzleProposalField: string
     case Ean = 'ean';
     case IdentificationNumber = 'identificationNumber';
     case Image = 'image';
+    // The picture of the box beside the main one (ProposedPicturePlace::Box) - always a request of its own
+    case BoxImage = 'boxImage';
+    // "This picture is wrong": the box picture goes away, no new one is sent (PuzzleChangeRequest::$wrongBoxPicture) - always
+    // a request of its own too
+    case BoxImageWrong = 'boxImageWrong';
     // "The box has no barcode (EAN)" - Puzzle::$eanAbsentConfirmedAt
     case EanAbsent = 'eanAbsent';
     // The puzzle's artists, the whole ordered list (docs/features/artists/README.md "Suggest a change")
     case Artists = 'artists';
 
     /**
-     * Whether a pending change request changing it keeps every other proposal from changing it too.
+     * Every formPlace(), in the form's order
+     */
+    public const array FORM_PLACES = ['names', 'manufacturer', 'piecesCount', 'ean', 'identificationNumber', 'artists', 'image', 'boxImage'];
+
+    /**
+     * Whether a pending change request changing it keeps the internal API from proposing it too.
      */
     public function locksWhilePending(): bool
     {
@@ -40,7 +51,7 @@ enum PuzzleProposalField: string
 
     /**
      * The fields locked together with it: the EAN and "no barcode on the box" say the opposite of each other, so a
-     * pending proposal of either keeps both from being proposed.
+     * pending proposal of either keeps the internal API from proposing both.
      *
      * @return list<self>
      */
@@ -61,6 +72,26 @@ enum PuzzleProposalField: string
     }
 
     /**
+     * Where "Suggest a change" shows what waits for it (puzzle-report/_waiting_values.html.twig): the names are one part
+     * of the form, and so are the EAN and "the box has no barcode".
+     *
+     * @return 'names'|'manufacturer'|'piecesCount'|'ean'|'identificationNumber'|'artists'|'image'|'boxImage'
+     */
+    public function formPlace(): string
+    {
+        return match ($this) {
+            self::Name, self::NameLanguage, self::AlternativeNames => 'names',
+            self::Manufacturer => 'manufacturer',
+            self::PiecesCount => 'piecesCount',
+            self::Ean, self::EanAbsent => 'ean',
+            self::IdentificationNumber => 'identificationNumber',
+            self::Artists => 'artists',
+            self::Image => 'image',
+            self::BoxImage, self::BoxImageWrong => 'boxImage',
+        };
+    }
+
+    /**
      * The field's label in the player's form (translation key).
      */
     public function formLabel(): string
@@ -74,6 +105,8 @@ enum PuzzleProposalField: string
             self::Ean => 'puzzle_report.form.ean',
             self::IdentificationNumber => 'puzzle_report.form.identification_number',
             self::Image => 'puzzle_report.form.photo',
+            self::BoxImage => 'puzzle_report.form.box_photo',
+            self::BoxImageWrong => 'puzzle_report.form.box_wrong',
             self::EanAbsent => 'puzzle_report.form.ean_absent',
             self::Artists => 'puzzle_report.form.artists',
         };

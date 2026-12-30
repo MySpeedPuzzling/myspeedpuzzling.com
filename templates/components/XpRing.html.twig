@@ -11,10 +11,18 @@
         {% set ring_label = (this.isOwn ? 'player_progress.ring_label_own' : 'player_progress.ring_label')|trans({'%level%': player.level, '%xp%': player.xpTotal|plain_number}) %}
         {# The target's back button comes back to this player's page (design-spec §3) #}
         {% set ring_return = {return: app.request.requestUri, return_title: player_display_name(player.playerName, player.code)} %}
-        <a class="{{ ring_class }}" style="--xp-progress: {{ this.progress }}" href="{{ this.isOwn ? path('xp_history', ring_return) : path('xp_explainer', ring_return) }}" rel="nofollow" aria-label="{{ ring_label }}" title="{{ ring_label }}">
-            {{ inner }}
-            <span class="xp-level-tab" aria-hidden="true">{{ level_text }}</span>
-        </a>
+        {% set ring_link %}href="{{ this.isOwn ? path('xp_history', ring_return) : path('xp_explainer', ring_return) }}" rel="nofollow" aria-label="{{ ring_label }}" title="{{ ring_label }}"{% endset %}
+        {% if pictureOpens %}
+            <span class="{{ ring_class }}" style="--xp-progress: {{ this.progress }}">
+                {{ inner }}
+                <a class="xp-level-tab" {{ ring_link }}>{{ level_text }}</a>
+            </span>
+        {% else %}
+            <a class="{{ ring_class }}" style="--xp-progress: {{ this.progress }}" {{ ring_link }}>
+                {{ inner }}
+                <span class="xp-level-tab" aria-hidden="true">{{ level_text }}</span>
+            </a>
+        {% endif %}
     {% else %}
         <span class="{{ ring_class }}" style="--xp-progress: {{ this.progress }}">{{ inner }}</span>
     {% endif %}

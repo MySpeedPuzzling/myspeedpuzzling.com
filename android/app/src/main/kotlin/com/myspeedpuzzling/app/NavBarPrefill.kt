@@ -4,7 +4,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.MenuItem
 import androidx.appcompat.widget.Toolbar
-import androidx.core.content.ContextCompat
 import java.util.WeakHashMap
 
 /**
@@ -77,14 +76,14 @@ object NavBarPrefill {
     /** The buttons a new screen of [tab] starts with: the tab's own last ones, else a tab root's of any tab */
     fun buttonsFor(tab: String): List<NavButtons.Button>? = lastByTab[tab] ?: lastRoot ?: lastAny
 
-    fun show(toolbar: Toolbar, tab: String, atTabRoot: Boolean, onTabTap: (String) -> Unit) {
-        val plan = NavButtons.prefill(buttonsFor(tab) ?: return, atTabRoot) ?: return
+    fun show(toolbar: Toolbar, tab: String, atTabRoot: Boolean, onMenuTap: () -> Unit = {}, onTabTap: (String) -> Unit) {
+        val plan = NavButtons.prefill(buttonsFor(tab) ?: return, atTabRoot, inAdd = tab == "add") ?: return
         drop(toolbar)
         val context = toolbar.context
 
         plan.logo?.let { logo ->
             if (toolbar.navigationIcon == null) {
-                toolbar.navigationIcon = ContextCompat.getDrawable(context, R.drawable.bar_logo)
+                toolbar.navigationIcon = Palette.barLogo(context)
                 toolbar.navigationContentDescription = logo.title
                 toolbar.setNavigationOnClickListener { logo.tab?.let(onTabTap) }
             }
@@ -96,7 +95,11 @@ object NavBarPrefill {
         plan.leading?.let { leading ->
             LeadingBar.apply(toolbar, leading) { button ->
                 val tab = button.tab
-                if (tab != null) onTabTap(tab) else state.pendingTap = button.id
+                when {
+                    button.style == NavButtons.SIDE_MENU_STYLE -> onMenuTap()
+                    tab != null -> onTabTap(tab)
+                    else -> state.pendingTap = button.id
+                }
             }
         }
         val items = mutableMapOf<String, MenuItem>()

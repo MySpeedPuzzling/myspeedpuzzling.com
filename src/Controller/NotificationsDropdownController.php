@@ -7,11 +7,12 @@ namespace SpeedPuzzling\Web\Controller;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\MarkNotificationsAsRead;
 use SpeedPuzzling\Web\Query\GetNotifications;
+use SpeedPuzzling\Web\Services\FollowedTimesLineReader;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
 use SpeedPuzzling\Web\Services\NotificationListBuilder;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\NotificationList;
 use SpeedPuzzling\Web\Value\NotificationLook;
-use SpeedPuzzling\Web\Value\NotificationSection;
 use SpeedPuzzling\Web\Value\NotificationsSeen;
 use SpeedPuzzling\Web\Value\PrefetchRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,15 +30,13 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class NotificationsDropdownController extends AbstractController
 {
-    /** Rows shown - one puzzler's folded finishes are one row */
+    /** News about the reader; the line for the followed puzzlers' times comes on top of them */
     public const int SIZE = 8;
-
-    /** Notifications read for them: folding never leaves the list half empty */
-    public const int READ = 20;
 
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetNotifications $getNotifications,
+        readonly private FollowedTimesLineReader $followedTimesLine,
         readonly private MessageBusInterface $bus,
         readonly private ClockInterface $clock,
     ) {
@@ -53,45 +52,31 @@ final class NotificationsDropdownController extends AbstractController
             return $this->redirectToRoute('notifications');
         }
 
-        $now = $this->clock->now();
-        $since = NotificationsSeen::since($request, $now);
+        $since = NotificationsSeen::since($request, $this->clock->now());
         $look = new NotificationLook($since, HomeFeedReader::zoneOf($player));
         $isLook = PrefetchRequest::is($request) === false;
+        // "Show new" goes on with the same look: what it has shown as new before is read already
+        $goesOn = $request->query->getInt('since') === $since->getTimestamp();
+
+        $bell = $this->getNotifications->bellForPlayer($player->playerId);
+        $times = $this->followedTimesLine->read($player->playerId, $look, $goesOn, $bell->finishes);
+        $new = $goesOn ? $this->getNotifications->countNewSince($player->playerId, $since, NotificationList::AboutYou) : $bell->aboutYou;
 
         // A prefetch is not the bell opening: nothing is read yet. Marked first, listed after: a row that arrives in
         // between is in the list and still unread - never read without having been in a list
-        $new = $this->getNotifications->countUnreadForPlayer($player->playerId);
-        if ($isLook && $new > 0) {
+        if ($isLook && $bell->isLit()) {
             $this->bus->dispatch(new MarkNotificationsAsRead($player->playerId));
         }
 
-        // "Show new" goes on with the same look: what it has shown as new before is read already
-        if ($request->query->getInt('since') === $since->getTimestamp()) {
-            $new = $this->getNotifications->countNewSince($player->playerId, $since);
-        }
-
-        $notifications = array_values($this->getNotifications->forPlayer($player->playerId, self::READ, look: $look));
-        $last = $notifications[self::READ - 1] ?? null;
-
-        // A day with so much news about the reader that its seen rows took every place: new finishes are read on their own.
-        // Only when the list ends within "For you" - ending with older news, it has the new finishes already
-        if (
-            $last !== null
-            && $look->isNew($last->readAt) === false
-            && $look->sectionOf($last->isFollowedFinish(), $last->readAt, $last->notifiedAt) === NotificationSection::ForYou
-        ) {
-            $notifications = [...$notifications, ...$this->getNotifications->newFinishesForPlayer($player->playerId, $look, self::SIZE)];
-        }
-
         $sections = NotificationListBuilder::build(
-            $notifications,
+            array_values($this->getNotifications->forPlayer($player->playerId, self::SIZE, look: $look, list: NotificationList::AboutYou)),
             $look,
-            rows: self::SIZE,
         );
 
         $response = $this->render('notifications/_dropdown.html.twig', [
             'sections' => $sections,
             'look' => $look,
+            'times' => $times,
             'new_since' => $isLook ? $since : null,
             'more_new' => max(0, $new - NotificationListBuilder::countNew($sections, $look)),
             'more_new_capped' => $new >= GetNotifications::BADGE_CAP,

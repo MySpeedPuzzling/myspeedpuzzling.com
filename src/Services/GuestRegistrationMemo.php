@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services;
 use Psr\Cache\CacheItemPoolInterface;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Value\GuestRegistrationForm;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -48,7 +49,7 @@ readonly final class GuestRegistrationMemo
     {
         $sent = $this->sent($request, $competitionId);
 
-        return $sent === null ? null : new GuestRegistrationForm(...$sent['form']);
+        return $sent === null ? null : self::form($sent['form']);
     }
 
     public function isAsked(Request $request, string $competitionId): bool
@@ -80,11 +81,11 @@ readonly final class GuestRegistrationMemo
             return null;
         }
 
-        /** @var null|array{event: string, form: array{string, string, string, list<string>, string}} $start */
+        /** @var null|array{event: string, form: array{0: string, 1: string, 2: string, 3: list<string>, 4: string, 5?: bool, 6?: string, 7?: null|array<mixed>}} $start */
         $start = $this->guestRegistrationMemoCache->getItem(self::startKey($key))->get();
         $this->guestRegistrationMemoCache->deleteItem(self::startKey($key));
 
-        return $start !== null && $start['event'] === strtolower($competitionId) ? new GuestRegistrationForm(...$start['form']) : null;
+        return $start !== null && $start['event'] === strtolower($competitionId) ? self::form($start['form']) : null;
     }
 
     /** Everything this browser remembers - with an account the join page is theirs */
@@ -105,7 +106,7 @@ readonly final class GuestRegistrationMemo
     }
 
     /**
-     * @return null|array{form: array{string, string, string, list<string>, string}, asked: bool}
+     * @return null|array{form: array{0: string, 1: string, 2: string, 3: list<string>, 4: string, 5?: bool, 6?: string, 7?: null|array<mixed>}, asked: bool}
      */
     private function sent(Request $request, string $competitionId): null|array
     {
@@ -115,7 +116,7 @@ readonly final class GuestRegistrationMemo
             return null;
         }
 
-        /** @var null|array{form: array{string, string, string, list<string>, string}, asked: bool} $sent */
+        /** @var null|array{form: array{0: string, 1: string, 2: string, 3: list<string>, 4: string, 5?: bool, 6?: string, 7?: null|array<mixed>}, asked: bool} $sent */
         $sent = $this->guestRegistrationMemoCache->getItem(self::sentKey($key, $competitionId))->get();
 
         return $sent;
@@ -145,13 +146,21 @@ readonly final class GuestRegistrationMemo
     }
 
     /**
-     * Plain values, not the object: one kept before a deploy that changes the form is still read
+     * Plain values, not the object, a new one at the end: one kept before a deploy that changes the form is still read
      *
-     * @return array{string, string, string, list<string>, string}
+     * @return array{0: string, 1: string, 2: string, 3: list<string>, 4: string, 5?: bool, 6?: string, 7?: null|array<mixed>}
      */
     private static function typed(GuestRegistrationForm $form): array
     {
-        return [mb_substr($form->name, 0, 200), mb_substr($form->email, 0, 254), mb_substr($form->country, 0, 2), array_slice($form->roundIds, 0, 500), mb_substr($form->divisionId, 0, 36)];
+        return [mb_substr($form->name, 0, 200), mb_substr($form->email, 0, 254), mb_substr($form->country, 0, 2), array_slice($form->roundIds, 0, 500), mb_substr($form->divisionId, 0, 36), $form->privacyTicked, mb_substr($form->phone, 0, 64), $form->ownAnswers->cut()->toStored()];
+    }
+
+    /**
+     * @param array{0: string, 1: string, 2: string, 3: list<string>, 4: string, 5?: bool, 6?: string, 7?: null|array<mixed>} $typed
+     */
+    private static function form(array $typed): GuestRegistrationForm
+    {
+        return new GuestRegistrationForm($typed[0], $typed[1], $typed[2], $typed[3], $typed[4], $typed[5] ?? false, $typed[6] ?? '', RegistrationOwnAnswers::fromStored($typed[7] ?? null));
     }
 
     private function keyOf(Request $request): null|string

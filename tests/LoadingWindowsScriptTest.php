@@ -27,6 +27,7 @@ final class LoadingWindowsScriptTest extends TestCase
         self::assertSame([
             'card' => [$waiting, $waiting, $waiting, null, null],
             'visits' => ['elsewhere', 'error'],
+            'tier' => ['shapes of the tier', '/card/tier', 'loading-place'],
             'sheet' => [
                 ['shapes', '/line-ups', 0],
                 // After a failure the words never stay while it loads again

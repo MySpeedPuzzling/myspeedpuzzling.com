@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\AskToBorrowPuzzles;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -287,6 +288,76 @@ final class OrganizationCollectionLendTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         self::assertCount(0, $lent());
         self::assertCount(1, $browser->getCrawler()->filter('.collection-box'));
+    }
+
+    /**
+     * From the ask to the loan on the request's own page (O25): answered once, the asker filled in, the page drawn again.
+     */
+    public function testAYesIsLentFromTheRequestsPageToWhoeverAsked(): void
+    {
+        $browser = $this->clubCollection();
+        $asker = PlayerFixture::PLAYER_REGULAR;
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AskToBorrowPuzzles(
+            sendId: Uuid::uuid7()->toString(),
+            askerId: $asker,
+            puzzlesByOwner: [],
+            puzzlesByOrganization: [OrganizationFixture::ORGANIZATION_RIVERBEND => [self::PUZZLE]],
+            collections: [self::PUZZLE => self::COLLECTION],
+        ));
+        $requestId = $this->database()->fetchOne('SELECT id FROM borrow_request WHERE organization_id = :org', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
+        self::assertIsString($requestId);
+        $itemId = $this->database()->fetchOne('SELECT id FROM borrow_request_item WHERE request_id = :id', ['id' => $requestId]);
+        self::assertIsString($itemId);
+        $page = '/en/borrow-requests/' . $requestId;
+        $bellButton = static fn (): string => $browser->request('GET', '/en/notifications')->filter('.ntf-row a[href$="' . $page . '"][data-row-link-target]')->text();
+
+        // Two of the team have the ask open; the bell offers to answer it
+        TestingLogin::asPlayer($browser, self::HOLDER);
+        self::assertSame('Answer', $bellButton());
+        $secondForm = $browser->request('GET', $page)->filter('[data-testid="borrow-request-answer-form"]')->form();
+        TestingLogin::asPlayer($browser, self::TEAM);
+        $browser->submit($browser->request('GET', $page)->filter('[data-testid="borrow-request-answer-form"]')->form(), ['answers[' . $itemId . ']' => 'yes']);
+        // Their own thanks are read, before the other one signs in in the same browser
+        self::assertStringContainsString('Thanks - your answers were sent', $browser->followRedirect()->text());
+
+        TestingLogin::asPlayer($browser, self::HOLDER);
+        $browser->submit($secondForm, ['answers[' . $itemId . ']' => 'declined']);
+        self::assertResponseRedirects($page);
+        $crawler = $browser->followRedirect();
+        self::assertStringContainsString('Nothing was saved', $crawler->text());
+        self::assertStringNotContainsString('Thanks - your answers were sent', $crawler->text());
+        self::assertStringContainsString('Answered by ' . PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $crawler->filter('[data-testid="borrow-request-answered-by"]')->text());
+        self::assertSame('Open', $bellButton());
+
+        $crawler = $browser->request('GET', $page);
+        self::assertStringContainsString('A yes opens a chat', $crawler->text());
+        $lend = $crawler->filter('[data-testid="borrow-request-lend"]');
+        self::assertSame('modal-frame', $lend->attr('data-turbo-frame'));
+        $window = $browser->request('GET', (string) $lend->attr('href'));
+        $picked = $window->filter('select[name="lend_puzzle_form[borrowerCode]"] option[selected]');
+        self::assertSame(['#PLAYER1', PlayerFixture::PLAYER_REGULAR_NAME], [$picked->attr('value'), $picked->text()]);
+
+        $form = $window->filter('[data-testid="organization-collection-lend-submit"]')->form();
+        $form->disableValidation();
+        $browser->submit($form, [], [...self::TURBO, 'HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertStringContainsString('<turbo-stream action="refresh"', (string) $browser->getResponse()->getContent());
+        self::assertSame(['player' => $asker, 'name' => null], $this->holder());
+
+        // Lent: nothing more to do here, and the team still reads who said yes
+        $crawler = $browser->request('GET', $page);
+        self::assertCount(0, $crawler->filter('[data-testid="borrow-request-lend"]'));
+        self::assertStringNotContainsString('A yes opens a chat', $crawler->text());
+        self::assertCount(1, $crawler->filter('[data-testid="borrow-request-answered-by"]'));
+        self::assertSame('Lent', $crawler->filter('main .card .label-pill')->text());
+
+        // The asker reads neither, and somebody else's request fills nothing in
+        TestingLogin::asPlayer($browser, $asker);
+        $crawler = $browser->request('GET', $page);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid="borrow-request-answered-by"], [data-testid="borrow-request-lend"]'));
+        self::assertSame('Borrowed', $crawler->filter('main .card .label-pill')->text());
+        TestingLogin::asPlayer($browser, self::TEAM);
+        self::assertCount(0, $browser->request('GET', self::LEND_URL . '?request=' . Uuid::uuid7()->toString())->filter('option[selected][value="#PLAYER1"]'));
     }
 
     private function clubCollection(): KernelBrowser

@@ -111,7 +111,7 @@ final class OnlineStageActController extends AbstractController
             $device = is_string($body['device'] ?? null) ? strtolower($body['device']) : '';
 
             match ($act) {
-                'beat' => $this->stagePresence->beat($competitionId, $date, $playerId, $camera, $screen, $nowMs, $microphone, $tab, $device),
+                'beat' => $this->stagePresence->beat($competitionId, $date, $playerId, $camera, $screen, $nowMs, $microphone, $tab, $device, is_bool($body['muted'] ?? null) ? $body['muted'] : null),
                 'away' => $this->stagePresence->away($competitionId, $date, $playerId, $camera, $screen, $nowMs, $microphone, $tab, $device),
                 default => $this->stagePresence->left($competitionId, $date, $playerId, $nowMs, $tab, $device),
             };

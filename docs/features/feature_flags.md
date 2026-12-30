@@ -488,6 +488,31 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `0`: the section, the card, the guest view and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
+## The website's bar on a phone (`PHONE_BAR_WEB`)
+
+- **Feature:** the five places at the bottom of the website up to 575.98 px, the header that goes with them, the menu behind its ☰ and the page Me
+  (`docs/design-system/phone-bar.md`)
+- **Flag:** env var → parameter `phoneBarWeb` (`config/services.php`, **no `.env` line**) → `PhoneBar::isOn()`, Twig `phone_bar_is_on()`. Values
+  `nobody` | `admins` | `everybody` (`SideMenuAudience`); any other word = `nobody`
+- **Default: `admins`.** Everybody else keeps the header of before, byte for byte. The address of Me answers whoever asks, only the bar links it
+- **Never**, whatever the switch says: the apps, and the pages of `OnlineEventPages::staysLight()`
+- **Kill switch:** `nobody`; the next page has the header of before
+- **Remove when:** a few weeks after on for everybody, with the old header below 576 px
+
+## The apps' menu under the page (`SIDE_MENU_IOS`, `SIDE_MENU_ANDROID`)
+
+- **Feature:** the ☰ on the left of a tab's first page that slides the page aside and shows the menu under it
+  (`docs/features/mobile-apps/side-menu.md`)
+- **Flags:** one env var per phone → parameters `sideMenuIos` / `sideMenuAndroid` (`config/services.php`, **no `.env`
+  line**) → `NativeSideMenu::isOffered()`, Twig `native_side_menu_is_on()`. Values `nobody` | `admins` | `everybody`
+  (`SideMenuAudience`); any other word = `nobody`
+- **Status: everybody** by default, on both phones, guests too. An app without the name `side-menu` in
+  its user agent (1.3.1 and older) keeps the ☰ and the menu of before whatever the switch says. The menu's own addresses answer always, nothing links them
+- **Goes with it:** the shortcuts on Puzzles and Community (`docs/design-system/shortcuts.md`): some pages of the menu of
+  before are only there (`MOVED` in `NativeSideMenuTest`)
+- **Kill switch:** `nobody`; the next page an app opens has today's ☰ again
+- **Remove when:** no supported version of the apps is older than the first one with the menu
+
 ## Times boards: the shared snapshot (`TIMES_BOARD_SNAPSHOT`) and the guest cache (`TIMES_BOARD_GUEST_CACHE`)
 
 - **Feature:** the ladder's Times boards (`GetFastestPlayers` / `GetFastestPairs` / `GetFastestGroups::window()`,
@@ -571,6 +596,27 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   parameter), read by `ScannedBoxesForForm` and `AddFormSameBox`.
 - **Default:** **ON** everywhere - a **kill switch**, because this form must never break: set `BOXES_IN_ADD_FORM=0` (Infisical, then
   a deploy) and the form is what it was before. Multiscan, the box page and the moderators' pages do not ask it.
+- **Remove when:** it has been live a few weeks without trouble.
+
+## "Who can see this puzzle?" in the add form (`ONLY_ME_IN_ADD_FORM`)
+
+- **Feature:** a new puzzle in "Puzzle to Collection" can be kept for the player alone
+  (`docs/features/data-import/unlisted-puzzles.md` "On the add form").
+- **Flag:** env var `ONLY_ME_IN_ADD_FORM` → parameter `onlyMeInAddForm` (`config/services.php`, default `1` as an `env(...)`
+  parameter), read by `AddFormWhoSees`.
+- **Default:** **ON** everywhere - a **kill switch**, because this form must never break: set `ONLY_ME_IN_ADD_FORM=0` (Infisical,
+  then a deploy) and the form is what it was before. A page opened before that still asks for "Only me": it is refused once
+  and says so, never saved for everybody instead. Private puzzles that are there already stay in their collections.
+- **Remove when:** it has been live a few weeks without trouble.
+
+## Back keeps what was typed into the add form (`ADD_FORM_KEEPS_TYPED`)
+
+- **Feature:** a filled add form that was left for another page is there again on Back (`assets/form_set_aside.js`,
+  `.claude/rules/features/add-form.md`).
+- **Flag:** env var `ADD_FORM_KEEPS_TYPED` → parameter `addFormKeepsTyped` (`config/services.php`, default `1` as an `env(...)`
+  parameter), read by `AddFormSetAside`: without it the form has no mark, and the script leaves such a form alone.
+- **Default:** **ON** everywhere - a **kill switch**, because this form must never break: set `ADD_FORM_KEEPS_TYPED=0` (Infisical, then
+  a deploy) and Back shows a fresh form as before.
 - **Remove when:** it has been live a few weeks without trouble.
 
 ## Photos of the player's own copy (`COPY_PHOTOS`)
@@ -715,7 +761,9 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **The privacy policy follows it:** with the switch (or with the own bucket at R2's `eu` endpoint, `ONLINE_MEDIA_PRIMARY_*`) the policy and the
   data deletion page say more (`legal_text_parts`, venue.md §7) - move `PrivacyPolicyController::UPDATED_ON` when you flip it.
   Turning it off must not hide the promises about data that still exists: read venue.md §7 first.
-- **Default:** **OFF** (`.env`, dev, tests, production). The person's own consent stays off by default when it is on.
+- **Default:** **OFF** (`.env`, dev, tests). **On in production since 2026-12-28** (Jan: "i want timelapses to be testable",
+  before the Canadian online event's tests on 24 + 28 Feb 2027; lily.srv `ONLINE_TIMELAPSE=1` + service `timelapse-consumer`),
+  on the sandbox since 2026-12-20. The person's own consent stays off by default when it is on.
 - **Off means:**
   - the state's `participant.timelapseOffered` and `participant.timelapse` are false - the phone takes no pictures,
     even with a consent left on the row (`OnlineRoundState`);
@@ -739,11 +787,51 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `ONLINE_TIMELAPSE=1` on lily. Without the consumer the videos wait in the queue and the panel says "being made".
 - **Remove when:** the time-lapse has run at a real event without trouble - then drop the switch, keep the code.
 
+## The measuring page of the puzzlers' call (`ONLINE_CALL_MEASUREMENT`)
+
+- **Owner:** Jan (online venue, the call while puzzling).
+- **Feature:** `/admin/call` (the filming phone) and `/admin/call/pictures` (a computer of ours that sends made-up moving
+  pictures): how many pictures of others a phone can receive while it films, takes its regular pictures, records the
+  time-lapse and looks for raised hands. Our own tool, linked from nowhere, English only.
+- **Flag:** env var `ONLINE_CALL_MEASUREMENT` (`.env` `0`), read in one place: `CallMeasurementSettings::isOn()` = the
+  switch **and** live video configured.
+- **Default:** **OFF** everywhere. Meant for the sandbox during a walk; a run connects 11 people, billed by the minute.
+- **Off means:** every address of it answers 404, for admins too. Nothing else changes.
+- **Remove when:** the limits of the call are settled and measured - then the switch, the pages and `CallMeasurement*` go.
+
 ## The apps are public (`APP_PUBLIC_SINCE_IOS`, `APP_PUBLIC_SINCE_ANDROID`)
 
 **Where:** `AppLaunch` (`config/services.php`, default empty): `/get-app`, Twig `ios_app_is_public()` / `android_app_is_public()` (footer link, the buttons on the Puzzle Tracker App page, "The Android app is coming soon" there while only iOS is out - web only), the start of every period on `/admin/apps` (the earlier of the two days).
 **Value:** the UTC day (`Y-m-d`) that app became public in its store; empty, invalid or in the future = not public, nothing links to that store. **Set each on its own launch day** on lily, once the store page answers (`docs/features/mobile-apps/store/launch-plan.md`).
 **Remove when:** the apps are out and stay out - keep the day itself, the statistics start from it.
+
+## The dark look (`DARK_MODE`)
+
+- **Feature:** the dark look of the website and of the pages inside the apps, with the choice Automatic / Light / Dark (`docs/features/dark-mode.md`)
+- **Switch:** `PageAppearance::isOffered()` - `DARK_MODE` (`config/services.php`, default `everybody`): `nobody`, `admins` or `everybody`; any other word means `nobody`, every page asks it. On top of it the build must have the sheet `dark` and an app must carry the bridge component `appearance`
+- **Status: everybody**, guests too, since app 1.4.0 came out (Jan, 2026-12-28). The website follows the device from the first page on, with the message "Dark now follows your device." once and the page "Appearance" in Settings and at the foot; in the apps from 1.4.0. An older app gets the same page as before, to the byte
+- **Kill switch:** `DARK_MODE=nobody` on the server; the next page is light, the page "Appearance" and `choose_appearance` answer 404, the apps are told nothing. Only the offline page (`public/offline.html`) does not know the switch and keeps following the device. `admins` keeps it for us alone. One person alone: "Light" on the page "Appearance"
+- **With `everybody`** the privacy policy (section 14) names the cookie `msp_look` by itself, in 6 languages (`legal_text_parts`, passage `dark_look`); `PrivacyPolicyController::UPDATED_ON` is the day it went live
+- **Remove when:** it has been open for everybody for a few weeks; the check for the bridge component goes once `NATIVE_APP_MIN_VERSION_*` is at least 1.4.0
+
+## A big collection's page with a part of its rows (`COLLECTION_WINDOW`)
+
+- **Feature:** the page of a player's **own** collection with 300 puzzles or more comes with its first 50 rows; the list comes as data, the other rows when they are to be seen (`docs/design-system/long-lists.md` "A collection with a part of its rows in the page")
+- **Switch:** `CollectionWindow::rowsOf()` - `COLLECTION_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. Only the owner's own page asks it: a guest, a visitor and an organization's collection have every row in the page whatever it says
+- **Why 300** (`CollectionWindow::FROM`): a row is about 44 elements and 5 KB, so 300 rows are some 13,000 elements and 1.5 MB, and a phone begins to feel it. Below that the page needs no second request, prints whole, and the browser's own search finds every row
+- **Status: admins** (29 December 2026). The two answers it asks (`collection_list_data`, `collection_list_rows` and the main collection's) are there for whoever may open the page, switch or not
+- **Kill switch:** `COLLECTION_WINDOW=nobody`; the next page has every row again
+- **Before `everybody`:** the whole list can be printed, and the search finds the owner's comments and the names of the people a puzzle is lent to (`docs/TODO.md` "Long lists")
+- **Remove when:** it has been open for everybody for a few weeks
+
+## A big list of solved puzzles with a part of its rows (`SOLVED_WINDOW`)
+
+- **Feature:** the same for the page "Solved puzzles" of the player themself, from 300 puzzles on (`docs/design-system/long-lists.md` "The solved puzzles the same way")
+- **Switch:** `SolvedWindow::rowsOf()` - `SOLVED_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. A guest and a visitor have every row in the page whatever it says
+- **Why a switch of its own:** `COLLECTION_WINDOW` goes to everybody first; this page is looked at on production before it follows
+- **Status: admins** (30 December 2026). `solved_list_data` and `solved_list_rows` answer the owner alone, switch or not; `solved_puzzles_print` prints everybody's own list
+- **Kill switch:** `SOLVED_WINDOW=nobody`; the next page has every row again
+- **Remove when:** it has been open for everybody for a few weeks
 
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)
 

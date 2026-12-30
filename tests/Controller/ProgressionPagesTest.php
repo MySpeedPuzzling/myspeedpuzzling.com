@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Tests\TestDouble\FixedXpLaunchReadiness;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -341,7 +342,7 @@ final class ProgressionPagesTest extends WebTestCase
         $sheet = $crawler->filter('#board-filters form');
         self::assertSame('/en/ladder/karma', $sheet->attr('action'));
         self::assertSame(['period' => '12m', 'kind' => 'fixes', 'country' => 'cz', 'favorites' => '1'], $sheet->form()->getValues());
-        self::assertSame(['kind' => 'fixes', 'country' => 'cz', 'favorites' => '1', 'period' => '12m'], $crawler->filter('form.lb-board-filters')->form()->getValues());
+        self::assertSame(['kind' => 'fixes', 'country' => 'cz', 'favorites' => '1', 'period' => '12m'], $crawler->filter('form.lb-board-filters:not([data-turbo])')->form()->getValues());
         // Nobody fits: the one "Clear all" in view stands in the empty list (the sheet has its own), it keeps the period
         $clear = $crawler->filter('main a, main button')->reduce(static fn (Crawler $link): bool => trim($link->text()) === 'Clear all' && $link->closest('#board-filters') === null);
         self::assertCount(1, $clear);
@@ -406,6 +407,20 @@ final class ProgressionPagesTest extends WebTestCase
     public function testXpEstimateForAMemberCountsTheDifficultyIn(): void
     {
         self::assertStringContainsString('A solo solve earns 15 XP', $this->estimateLine(PlayerFixture::PLAYER_WITH_STRIPE), 'tier 6 adds 50 %');
+    }
+
+    /**
+     * A phone has no title to hover: why a repeat earns less stands in the line itself
+     */
+    public function testXpEstimateOfARepeatSaysSoInSight(): void
+    {
+        $browser = self::createClient();
+        // PLAYER_REGULAR has solved it three times
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $estimate = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02)->filter('#xp-puzzle-estimate');
+
+        self::assertMatchesRegularExpression('/^\d+ XP, repeat$/', $estimate->text());
+        self::assertStringContainsString('25% of a first solve', $estimate->attr('title') ?? '');
     }
 
     /**

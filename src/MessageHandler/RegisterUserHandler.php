@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Exceptions\CouldNotGenerateUniqueCode;
 use SpeedPuzzling\Web\Exceptions\EmailAlreadyRegistered;
 use SpeedPuzzling\Web\Message\RecordAuthAuditEvent;
 use SpeedPuzzling\Web\Message\RegisterUser;
+use SpeedPuzzling\Web\Repository\AccountEmailChangeRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Services\AuthAuditRecorder;
@@ -31,6 +32,7 @@ final readonly class RegisterUserHandler
 {
     public function __construct(
         private UserAccountRepository $userAccountRepository,
+        private AccountEmailChangeRepository $accountEmailChangeRepository,
         private PlayerRepository $playerRepository,
         private UserPasswordHasherInterface $passwordHasher,
         private GenerateUniquePlayerCode $generateUniquePlayerCode,
@@ -49,11 +51,15 @@ final readonly class RegisterUserHandler
     {
         $email = UserAccount::canonicalizeEmail($message->email);
 
-        if ($this->userAccountRepository->findByEmail($email) !== null) {
+        $now = $this->clock->now();
+
+        if (
+            $this->userAccountRepository->findByEmail($email) !== null
+            || $this->accountEmailChangeRepository->isHeldForAnotherAccount($email, $now)
+        ) {
             throw new EmailAlreadyRegistered();
         }
 
-        $now = $this->clock->now();
         $name = trim($message->name ?? '');
         // Provider-agnostic by design (README §Auth-method extensibility): the identity
         // string never encodes how the account signs in, so linking a social identity
@@ -70,6 +76,7 @@ final readonly class RegisterUserHandler
             $this->passwordHasher->hashPassword($userAccount, $message->plainPassword),
         );
 
+        $userAccount->expectEmailConfirmation();
         $this->userAccountRepository->save($userAccount);
 
         $player = new Player(

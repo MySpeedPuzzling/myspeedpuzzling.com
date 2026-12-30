@@ -21,10 +21,12 @@ use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserBlockRepository;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
+use SpeedPuzzling\Web\Value\BorrowAnswerOutcome;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -53,6 +55,7 @@ readonly final class AnswerBorrowRequestHandler
         private ClockInterface $clock,
         private CollectionAccess $collectionAccess,
         private PlayerRepository $playerRepository,
+        private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
     }
 
@@ -60,7 +63,7 @@ readonly final class AnswerBorrowRequestHandler
      * @throws BorrowRequestNotFound
      * @throws MessagingMuted
      */
-    public function __invoke(AnswerBorrowRequest $message): void
+    public function __invoke(AnswerBorrowRequest $message): BorrowAnswerOutcome
     {
         $request = $this->borrowRequestRepository->get($message->requestId);
         $asker = $request->asker;
@@ -78,7 +81,8 @@ readonly final class AnswerBorrowRequestHandler
         }
 
         $items = $this->borrowRequestRepository->itemsOf($request);
-        $changed = false;
+        $saved = 0;
+        $tooLate = 0;
         $saidYes = false;
 
         foreach ($items as $item) {
@@ -88,9 +92,12 @@ readonly final class AnswerBorrowRequestHandler
                 continue;
             }
 
-            if ($item->answer($answer, $now)) {
-                $changed = true;
+            if ($item->answer($answer, $owner, $now)) {
+                $saved++;
                 $saidYes = $saidYes || $answer === BorrowRequestItemStatus::Yes;
+            } elseif ($item->status !== $answer || $item->answeredBy?->id->equals($owner->id) !== true) {
+                // Not their own answer sent twice: somebody else was faster, or the asker took it back
+                $tooLate++;
             }
         }
 
@@ -108,11 +115,15 @@ readonly final class AnswerBorrowRequestHandler
             $this->messageBus->dispatch(new RemovePuzzlesFromAllCollections($owner->id->toString(), $leavingCollection));
         }
 
-        if ($blocked) {
-            return;
+        $outcome = new BorrowAnswerOutcome(saved: $saved, tooLate: $tooLate);
+
+        // Between two players a block ends it here, and nobody is told. A club's answer is the organization's: the asker
+        // reads its name alone, so a block between them and whoever happened to answer keeps nothing from them (O25)
+        if ($blocked && $request->organization === null) {
+            return $outcome;
         }
 
-        if ($changed) {
+        if ($saved > 0) {
             $this->notificationRepository->save(new Notification(
                 Uuid::uuid7(),
                 $asker,
@@ -124,9 +135,12 @@ readonly final class AnswerBorrowRequestHandler
             ));
         }
 
-        if (($saidYes && $muted === false) || $message->openChat) {
+        // The chat would be between the two themselves
+        if ($blocked === false && (($saidYes && $muted === false) || $message->openChat)) {
             $this->openChat($request, $owner, $items, $message->locale);
         }
+
+        return $outcome;
     }
 
     /**
@@ -161,10 +175,13 @@ readonly final class AnswerBorrowRequestHandler
         }
 
         $locale = ListmonkNewsletterLists::normalizeLocale($locale ?? $owner->locale);
-        $yes = array_values(array_map(
-            static fn (BorrowRequestItem $item): string => $item->puzzle->name,
-            array_filter($items, static fn (BorrowRequestItem $item): bool => $item->status === BorrowRequestItemStatus::Yes),
-        ));
+        $lendable = array_values(array_filter($items, static fn (BorrowRequestItem $item): bool => $item->status === BorrowRequestItemStatus::Yes));
+        // Both read the message: a puzzle a round has hidden since it was asked for is named to neither
+        $puzzleIds = array_map(static fn (BorrowRequestItem $item): string => $item->puzzle->id->toString(), $lendable);
+        $secret = $this->secretPuzzleAccess->hiddenFromPlayerAmong($puzzleIds, $asker->id->toString())
+            + $this->secretPuzzleAccess->hiddenFromPlayerAmong($puzzleIds, $owner->id->toString());
+        $secretPuzzle = $this->translator->trans('organization_collection.lend.secret_puzzle', locale: $locale);
+        $yes = array_map(static fn (BorrowRequestItem $item): string => isset($secret[$item->puzzle->id->toString()]) ? $secretPuzzle : $item->puzzle->name, $lendable);
         $askerName = PlayerDisplayName::of($asker->name, $asker->code);
         $organizationName = $request->organization?->name;
 

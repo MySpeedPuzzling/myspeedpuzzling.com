@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
+use SpeedPuzzling\Web\Query\GetTimeProposals;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
@@ -120,8 +121,9 @@ readonly final class CompetitionSelfJoin
     /**
      * A self-joined row is the player's own and goes away; an organizer's row stays on their list.
      *
-     * Never removed, only unlinked: a row holding official results, and a row whose phone has joined an online round (an
-     * online entry - its clock, events and any time not yet confirmed stay for the organiser's review). With
+     * Never removed, only unlinked: a row holding official results, a row whose phone has joined an online round (an
+     * online entry - its clock, events and any time not yet confirmed stay for the organiser's review), and a row whose
+     * time, sent to the judge, waits for a yes (a time proposal: the judge's list has no removed people). With
      * $keepRowsInUse (accepting a team request, join-link.md "As built: Stream C") also a row that is entered in a round
      * or holds a personal link - its entries, its team and the link stay as they are. Without it (the claim flows) such
      * a row is the player's duplicate of the row they claim and still goes.
@@ -146,8 +148,13 @@ readonly final class CompetitionSelfJoin
                 $this->roundRegistrations->moveOwnChoices($participant, $keep);
             }
 
-            // A row holding official results or an online round's record is the organiser's - the player only lets go of it
+            // They answered it for the event, not for this row
+            $keep?->takeRegistrationAnswersOf($participant);
+
+            // A row holding official results, an online round's record or a time that waits is the organiser's - the player
+            // only lets go of it
             $inUse = $this->hasOnlineEntry($participantId)
+                || $this->hasWaitingTime($participantId)
                 || ($keepRowsInUse && ($participant->onlineToken !== null || $this->isEntered($participantId)));
 
             if ($inUse === false && $participant->source === ParticipantSource::SelfJoined && $this->officialResultsGuard->participantHasOfficialData($participantId) === false) {
@@ -253,6 +260,16 @@ SQL,
     {
         return (bool) $this->database->fetchOne(
             'SELECT EXISTS (SELECT 1 FROM online_entry oe INNER JOIN competition_participant_round entry ON entry.id = oe.entry_id WHERE entry.participant_id = :id)',
+            ['id' => $participantId],
+        );
+    }
+
+    private function hasWaitingTime(string $participantId): bool
+    {
+        $waits = GetTimeProposals::sqlWaitsForEntry('entry');
+
+        return (bool) $this->database->fetchOne(
+            "SELECT EXISTS (SELECT 1 FROM competition_participant_round entry WHERE entry.participant_id = :id AND {$waits})",
             ['id' => $participantId],
         );
     }

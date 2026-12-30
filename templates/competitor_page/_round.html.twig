@@ -107,6 +107,7 @@
             </div>
             <div class="small {{ state == 'official' ? 'text-success' : 'text-muted' }}">{{ ('competitor_page.result.' ~ state)|trans }}</div>
             {% if entry.result.inExtraTime %}<div>{{ include('_label.html.twig', {icon: 'time', label: 'extra_time.tag'|trans, attributes: {'data-competitor-extra-time': '', title: 'extra_time.tag_title'|trans}}, with_context = false) }}</div>{% endif %}
+            {% if entry.solvedOffline %}<div>{{ include('_label.html.twig', {kind: 'offline', attributes: {'data-competitor-offline': '', title: 'solved_offline.help'|trans}}, with_context = false) }}</div>{% endif %}
             {% if entry.puzzleChips is not empty %}
                 <ol class="official-entry-puzzle-list mt-1" data-competitor-chips>
                     {% for chip in entry.puzzleChips %}

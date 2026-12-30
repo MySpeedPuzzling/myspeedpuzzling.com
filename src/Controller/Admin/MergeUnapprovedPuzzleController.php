@@ -8,6 +8,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzlesReportedAsTheSameAlready;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\ModerationReturn;
@@ -106,6 +107,9 @@ final class MergeUnapprovedPuzzleController extends AbstractController
                 duplicatePuzzleIds: [$targetPuzzleId],
                 reportedNameLanguages: $nameLanguage !== null ? [$puzzleId => $nameLanguage] : [],
             ));
+        } catch (PuzzlesReportedAsTheSameAlready $exception) {
+            // Somebody reported the two already - that is the review to do
+            $mergeRequestId = $exception->waitingMergeRequestId;
         } catch (PuzzleIsStillSecret | PuzzleNotFound) {
             // Became secret meanwhile (either side) - answered like an unknown target
             $this->addFlash('danger', $this->translator->trans('admin.puzzle_approval.merge_target_invalid'));

@@ -1,0 +1,24 @@
+{#
+    Three numbers of everybody's on the puzzle's card: the fastest, the median, how many times solved. Where nobody has a time
+    alone the pairs' (or the teams') fastest one, without any time the number of solves, and nobody at all: it says so.
+    Input: card (PuzzleCard)
+#}
+{%- set items = [] -%}
+{%- if card.fastestSolo is not null -%}
+    {%- set items = [{label: 'puzzle_times.stats.fastest'|trans, value: card.fastestSolo|puzzlingTime}] -%}
+    {%- if card.medianSolo is not null -%}
+        {%- set items = items|merge([{label: 'puzzle_times.stats.median'|trans, value: card.medianSolo|puzzlingTime}]) -%}
+    {%- endif -%}
+{%- elseif card.fastestPair is not null -%}
+    {%- set items = [{label: 'puzzle_card.fastest_pair'|trans, value: card.fastestPair|puzzlingTime}] -%}
+{%- elseif card.fastestTeam is not null -%}
+    {%- set items = [{label: 'puzzle_card.fastest_team'|trans, value: card.fastestTeam|puzzlingTime}] -%}
+{%- endif -%}
+{%- if not card.hasNoNumbers -%}
+    {{- include('_numbers.html.twig', {
+        items: items|merge([{label: 'puzzle_card.solved'|trans, value: card.solvedTimes|plain_number ~ '×'}]),
+        class: 'players-card-numbers puzzle-card-numbers',
+    }, with_context = false) -}}
+{%- else -%}
+    <p class="puzzle-card-numbers is-empty">{{ 'times_list.nobody_yet'|trans }}</p>
+{%- endif -%}

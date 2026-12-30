@@ -81,7 +81,7 @@ readonly final class PuzzleTextSearch
 
         if ($this->query->artistContains !== null) {
             $tests[] = self::artistTest($alias);
-            $tests[] = self::boxTest($alias);
+            $tests[] = $this->boxTest($alias);
         }
 
         if ($this->query->words !== null) {
@@ -170,7 +170,7 @@ readonly final class PuzzleTextSearch
         $hasLowerRank = $this->query->words !== null || $this->query->brandNames !== [];
 
         if ($hasLowerRank && $this->query->artistContains !== null) {
-            $tiers[] = 'WHEN ' . self::artistTest($alias) . ' OR ' . self::boxTest($alias) . ' THEN 0';
+            $tiers[] = 'WHEN ' . self::artistTest($alias) . ' OR ' . $this->boxTest($alias) . ' THEN 0';
         }
 
         if ($this->query->words === null) {
@@ -329,6 +329,10 @@ readonly final class PuzzleTextSearch
             }
         }
 
+        foreach ($this->query->boxContains() as $index => $pattern) {
+            $variants['ptsBoxName' . $index] = $pattern;
+        }
+
         return [...$variants, ...$this->wordParameters(), ...array_filter([
             'ptsNow' => $codesNow,
             'ptsNamesContains' => $this->query->namesContains,
@@ -354,8 +358,8 @@ readonly final class PuzzleTextSearch
 
     /**
      * Every word is in a name, the brand, the piece count, a code or an artist of the puzzle - and at least one of them
-     * is the brand, the piece count or a code. Words that are only in its names in another order find nothing more
-     * than before: "rome (italy)" is no search for "Romeo (Italy)".
+     * is the brand, the piece count or a code. Words that are only in its names in another order are no match:
+     * "rome (italy)" is no search for "Romeo (Italy)". PuzzleSearchFallback tries them when nothing was found at all.
      *
      * The second half asks the brand of the few puzzles left by its primary key, not all the brands once more.
      *
@@ -576,15 +580,17 @@ readonly final class PuzzleTextSearch
     }
 
     /**
-     * The puzzle comes in a box whose name contains the query (docs/features/multi-box/README.md) - "Happy Days No6" finds
+     * The puzzle comes in a box one of whose names contains the query (docs/features/multi-box/README.md) - "Happy Days No6" finds
      * its four puzzles, whatever they are named. The same shape and tier as artistTest(). Said only of what the box page
      * shows: approved puzzles without a secret, and at least two of them.
      */
-    private static function boxTest(string $alias): string
+    private function boxTest(string $alias): string
     {
+        $names = implode(' OR ', array_map(static fn (int $index): string => 'pts_box.name_key LIKE :ptsBoxName' . $index, array_keys($this->query->boxContains())));
+
         return "({$alias}.id = ANY(ARRAY(SELECT pts_item.puzzle_id FROM puzzle_box pts_box"
             . ' INNER JOIN puzzle_box_item pts_item ON pts_item.puzzle_box_id = pts_box.id'
-            . ' WHERE pts_box.name_key LIKE :ptsArtistContains'
+            . " WHERE ({$names})"
             . ' AND (SELECT count(*) FROM puzzle_box_item pts_other INNER JOIN puzzle pts_other_puzzle ON pts_other_puzzle.id = pts_other.puzzle_id'
             . ' WHERE pts_other.puzzle_box_id = pts_box.id AND pts_other_puzzle.approved = true AND ' . self::codesPublic('pts_other_puzzle') . ') > 1))'
             . " AND {$alias}.approved = true AND " . self::codesPublic($alias) . ')';

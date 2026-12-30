@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
+use SpeedPuzzling\Web\Value\PuzzleNames;
 
 /**
  * What the moderators' card and the box editor show: the box with its puzzles in order, ticked or left out.
@@ -30,6 +31,8 @@ readonly final class PuzzleBoxEditor
         public array $leftOut = [],
         public null|string $image = null,
         public array $boxPhotos = [],
+        public PuzzleNames $alternativeNames = new PuzzleNames(),
+        public null|string $nameLanguage = null,
     ) {
     }
 

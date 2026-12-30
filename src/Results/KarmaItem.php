@@ -17,11 +17,14 @@ readonly final class KarmaItem
     public function __construct(
         public KarmaKind $kind,
         public null|DateTimeImmutable $at,
-        /** The puzzle it is about now (a merge moves it) - null when the puzzle is gone */
+        /** The puzzle it is about now (a merge moves it) - null when the puzzle is gone, and for a box (it is several) */
         public null|string $puzzleId,
+        /** Or the name of the box, or of the puzzles in separate boxes */
         public null|string $puzzleName,
-        /** The decision a moderator made (KarmaKind::Decision only) */
+        /** What a moderator decided (null for a kind that says it by itself) */
         public null|PuzzleModerationAction $action,
+        public null|int $piecesCount = null,
+        public null|string $brandName = null,
     ) {
     }
 

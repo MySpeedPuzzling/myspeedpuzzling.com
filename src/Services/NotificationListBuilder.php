@@ -19,16 +19,12 @@ final class NotificationListBuilder
     /** Three or more: 39 % fewer rows on production, and two finishes keep their own applause in sight (Jan 2026-12-17) */
     public const int FOLD_FROM = 3;
 
-    /** Rows of a short list (the dropdown) kept for new finishes: the bell's dot must never open a list without one */
-    private const int ROWS_FOR_NEW_FINISHES = 3;
-
     /**
      * @param array<PlayerNotification> $notifications as GetNotifications::forPlayer() picked them for the same look
      * @param null|PlayerNotification $before the last one of the page before
-     * @param null|int $rows at most so many rows, a folded one counts once
      * @return list<NotificationListSection>
      */
-    public static function build(array $notifications, NotificationLook $look, null|PlayerNotification $before = null, null|int $rows = null): array
+    public static function build(array $notifications, NotificationLook $look, null|PlayerNotification $before = null): array
     {
         $bySection = [];
 
@@ -37,24 +33,15 @@ final class NotificationListBuilder
         }
 
         $continues = $before === null ? null : self::sectionOf($before, $look);
-        $left = $rows ?? PHP_INT_MAX;
         $sections = [];
 
         foreach (NotificationSection::cases() as $section) {
             $groups = self::fold($bySection[$section->value] ?? [], $look);
 
-            if ($section === NotificationSection::ForYou && $rows !== null) {
-                $finishes = count(self::fold($bySection[NotificationSection::NewFinishes->value] ?? [], $look));
-                $groups = self::withoutTheOldestSeen($groups, $look, $rows - min($finishes, self::ROWS_FOR_NEW_FINISHES));
-            }
-
-            $groups = array_slice($groups, 0, $left);
-
             if ($groups === []) {
                 continue;
             }
 
-            $left -= count($groups);
             $sections[] = new NotificationListSection(
                 $section,
                 $groups,
@@ -64,23 +51,6 @@ final class NotificationListBuilder
         }
 
         return $sections;
-    }
-
-    /**
-     * Today's news about the reader that was seen before gives way to new finishes; what is new never does
-     *
-     * @param list<NotificationGroup> $groups
-     * @return list<NotificationGroup>
-     */
-    private static function withoutTheOldestSeen(array $groups, NotificationLook $look, int $rows): array
-    {
-        for ($i = count($groups) - 1; $i >= 0 && count($groups) > $rows; $i--) {
-            if ($look->isNew($groups[$i]->first->readAt) === false) {
-                array_splice($groups, $i, 1);
-            }
-        }
-
-        return $groups;
     }
 
     /**

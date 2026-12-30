@@ -39,6 +39,14 @@ enum PuzzleListSelectionAction: string
         return $list->streamTargets() !== null && ($this === self::Remove || $this === self::Sold);
     }
 
+    public function maxPuzzles(PuzzleList $list): int
+    {
+        return match ($list) {
+            PuzzleList::SellSwap, PuzzleList::LendBorrow => PuzzleSelection::MAX_LOANS_OR_LISTINGS,
+            default => PuzzleSelection::MAX_PUZZLES,
+        };
+    }
+
     // The translation keys of this action on that list: puzzle_selection.<list>.<action>.*
     public function translationPrefix(PuzzleList $list): string
     {

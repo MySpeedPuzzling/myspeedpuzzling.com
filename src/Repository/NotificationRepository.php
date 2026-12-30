@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\PuzzlingTeam;
 use SpeedPuzzling\Web\Services\NotificationCounts\NotificationCountChanges;
+use SpeedPuzzling\Web\Value\NotificationList;
 use SpeedPuzzling\Web\Value\NotificationType;
 
 readonly final class NotificationRepository
@@ -275,7 +276,7 @@ readonly final class NotificationRepository
      * time of none of them and was a quarter of all row updates on production - about 3M a day, 45 % of the WAL,
      * a 20 ms commit per visit (docs in lily.srv: myspeedpuzzling-postgres-tuning-2026-09-30.md).
      */
-    public function markNotificationAsReadForPlayer(string $playerId, bool $onlyAboutYou = false): void
+    public function markNotificationAsReadForPlayer(string $playerId, null|NotificationList $only = null): void
     {
         $qb = $this->entityManager->createQueryBuilder();
 
@@ -286,16 +287,15 @@ readonly final class NotificationRepository
             ->setParameter('time', $this->clock->now())
             ->setParameter('playerId', $playerId);
 
-        if ($onlyAboutYou) {
-            $qb->andWhere('n.type <> :finish')
-                ->setParameter('finish', NotificationType::SubscribedPlayerAddedTime->value);
+        if ($only !== null) {
+            $qb->andWhere($only->sql('n.type'));
         }
 
         if ($qb->getQuery()->execute() === 0) {
             return;
         }
 
-        if ($onlyAboutYou) {
+        if ($only !== null) {
             $this->notificationCountChanges->changed($playerId);
         } else {
             $this->notificationCountChanges->allRead($playerId);

@@ -18,6 +18,10 @@ final class OnlineAdvanceRefused extends ConflictHttpException
     public const string CONSENT_WITHDRAWN = 'consent_withdrawn';
     public const string NOT_YET = 'not_yet';
     public const string ROUND_STARTED = 'round_started';
+    // The days after the round have passed
+    public const string WINDOW_OVER = 'window_over';
+    // After the round: they were in it while it ran
+    public const string TOOK_PART = 'took_part';
     public const string FULL = 'full';
     public const string ONE_TRY = 'one_try';
     public const string HAS_RESULT = 'has_result';

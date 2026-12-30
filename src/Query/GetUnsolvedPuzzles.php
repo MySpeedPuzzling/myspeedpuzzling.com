@@ -8,8 +8,10 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\UnsolvedPuzzleItem;
+use SpeedPuzzling\Web\Services\SecretPuzzlesOnLists;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 /**
  * The player's own puzzles only (OwnedCollectionItem) - what sits on a list of puzzles they do not (necessarily) have is
@@ -27,6 +29,7 @@ readonly final class GetUnsolvedPuzzles
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private SecretPuzzlesOnLists $secretPuzzlesOnLists,
     ) {
     }
 
@@ -38,6 +41,8 @@ readonly final class GetUnsolvedPuzzles
         // Unsolved = no solve of it - an unfinished result is none (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('pst');
         $owned = OwnedCollectionItem::condition('ci');
+        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'ci.puzzle_id');
+        $codes = PuzzleSecrecy::sqlCodes('p', 'search_codes');
 
         $query = <<<SQL
 SELECT
@@ -45,7 +50,7 @@ SELECT
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
     p.search_names,
-    p.search_codes,
+    {$codes},
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
@@ -55,7 +60,7 @@ FROM collection_item ci
 JOIN puzzle p ON ci.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
 WHERE ci.player_id = :playerId
-  AND {$owned}
+  AND {$owned}{$shown}
   AND NOT EXISTS (
     SELECT 1 FROM puzzle_solving_time pst
     WHERE pst.puzzle_id = ci.puzzle_id
@@ -112,12 +117,13 @@ SQL;
         // Unsolved = no solve of it - an unfinished result is none (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('pst');
         $owned = OwnedCollectionItem::condition('ci');
+        $shown = $this->secretPuzzlesOnLists->sqlOnListOf($playerId, 'ci.puzzle_id');
 
         $query = <<<SQL
 SELECT COUNT(DISTINCT ci.puzzle_id) as item_count
 FROM collection_item ci
 WHERE ci.player_id = :playerId
-  AND {$owned}
+  AND {$owned}{$shown}
   AND NOT EXISTS (
     SELECT 1 FROM puzzle_solving_time pst
     WHERE pst.puzzle_id = ci.puzzle_id
@@ -141,6 +147,7 @@ SQL;
         // Unsolved = no solve of it - an unfinished result is none (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('pst');
         $owned = OwnedCollectionItem::condition('ci');
+        $codes = PuzzleSecrecy::sqlCodes('p', 'search_codes');
 
         $query = <<<SQL
 SELECT
@@ -148,7 +155,7 @@ SELECT
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
     p.search_names,
-    p.search_codes,
+    {$codes},
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,

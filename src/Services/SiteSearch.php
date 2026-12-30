@@ -8,11 +8,13 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Query\GetOrganizations;
 use SpeedPuzzling\Web\Query\GetOwnCopiesOfPuzzles;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\SearchBrands;
 use SpeedPuzzling\Web\Query\SearchEvents;
 use SpeedPuzzling\Web\Query\SearchPlayers;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\CompetitionReference;
+use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchEvent;
 use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchOrganizer;
@@ -21,6 +23,7 @@ use SpeedPuzzling\Web\Value\ArtistName;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\EventsTextQuery;
+use SpeedPuzzling\Web\Value\FallbackPuzzleSearch;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchQuery;
@@ -30,7 +33,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 /**
  * The site search (docs/features/site-search.md): the web overlay, the search page and the apps' native search screen
  * all ask this one service. Every group reads through the read side's rules:
- * - puzzles: SearchPuzzle (PuzzleTextSearch - hidden puzzles stay hidden);
+ * - puzzles: SearchPuzzle (PuzzleTextSearch - hidden puzzles stay hidden); the boxes named like the text above them
+ *   (GetPuzzleBoxes::named() - never by, nor with, a puzzle that is hidden);
  * - players: SearchPlayers::fulltext() - blocked players never (HiddenPlayers), a private player only by the exact code
  *   and then masked (PrivateProfileAccess);
  * - organizers: the organizations directory's own rows (IsOrganizationPubliclyVisible) - the events page's text rule;
@@ -41,6 +45,10 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * holding every typed word; equal groups keep SiteSearchResults::DEFAULT_ORDER. An organizer or a brand named exactly as
  * typed outranks even an exact puzzle or player match ("Ravensburger" → the brand's page, not a puzzle of that name) and
  * is the first item of its group.
+ *
+ * When no group has anything, the puzzles are tried once more (PuzzleSearchFallback): the words in any order, then the
+ * text with its typing mistakes repaired - with the brands and artists of the repaired text, never people, organizers or
+ * events. A search for people is answered as typed: a repair would say something about who is here.
  */
 readonly final class SiteSearch
 {
@@ -50,6 +58,8 @@ readonly final class SiteSearch
     public const int BRANDS_LIMIT = 3;
     public const int EVENTS_LIMIT = 5;
     public const int ARTISTS_LIMIT = 3;
+    /** Boxes found by their name, above the puzzles - the puzzles' chip shows up to TYPE_LIMIT of them */
+    public const int BOXES_LIMIT = 3;
     /** A chosen filter chip shows up to this many of its type (puzzles then "Show all N puzzles") */
     public const int TYPE_LIMIT = 30;
 
@@ -75,6 +85,8 @@ readonly final class SiteSearch
         private SiteSearchFolds $folds,
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private GetOwnCopiesOfPuzzles $getOwnCopiesOfPuzzles,
+        private GetPuzzleBoxes $getPuzzleBoxes,
+        private PuzzleSearchFallback $puzzleSearchFallback,
     ) {
     }
 
@@ -97,6 +109,25 @@ readonly final class SiteSearch
             return new SiteSearchResults($query, [], [], [], [], [], [], SiteSearchResults::DEFAULT_ORDER);
         }
 
+        $results = $this->read($query, $textQuery, $locale, $type);
+
+        if ($results->isEmpty() === false || $type === SiteSearchResults::PLAYERS) {
+            return $results;
+        }
+
+        $fallback = $this->puzzleSearchFallback->find($query, $this->searchPuzzle->countEach(...));
+
+        return $fallback === null
+            ? $results
+            : $this->read($query, EventsTextQuery::fromUserInput($fallback->text), $locale, $type, $fallback);
+    }
+
+    private function read(string $typed, EventsTextQuery $textQuery, string $locale, string $type, null|FallbackPuzzleSearch $fallback = null): SiteSearchResults
+    {
+        $query = $fallback->text ?? $typed;
+        $isTyped = $fallback === null;
+        $inAnyOrder = $fallback !== null && $fallback->inAnyOrder;
+
         // The chosen group reads more rows; every other one its usual few. The counts come from the same statements
         $limit = static fn (string $group, int $default): int => $type === $group ? self::TYPE_LIMIT : $default;
 
@@ -113,22 +144,26 @@ readonly final class SiteSearch
                 tag: null,
                 sortBy: PuzzleSearchCriteria::BEST_MATCH,
                 limit: $puzzlesLimit,
+                inAnyOrder: $inAnyOrder,
             );
             $puzzlesCount = count($puzzles) < $puzzlesLimit
                 ? count($puzzles)
-                : $this->searchPuzzle->countByUserInput(brandId: null, search: $query, pieces: PiecesRange::any(), tag: null);
+                : $fallback->puzzlesCount ?? $this->searchPuzzle->countByUserInput(brandId: null, search: $query, pieces: PiecesRange::any(), tag: null);
         }
+
+        // The name of a box finds its puzzles too (PuzzleTextSearch::boxTest()): without a puzzle there is no box to ask for
+        $boxes = $puzzles === [] || $inAnyOrder ? [] : array_slice($this->getPuzzleBoxes->named($query), 0, $limit(SiteSearchResults::PUZZLES, self::BOXES_LIMIT));
 
         // "#PLAYER2" is how a code is shown - the code itself has no "#"
         $playerQuery = ltrim($query, '#');
-        [$players, $playersCount] = $playerQuery === ''
+        [$players, $playersCount] = $playerQuery === '' || $isTyped === false
             ? [[], 0]
             : $this->searchPlayers->fulltextCounted($playerQuery, $limit(SiteSearchResults::PLAYERS, self::PLAYERS_LIMIT));
-        [$artists, $artistsCount] = ArtistName::key($query) === ''
+        [$artists, $artistsCount] = ArtistName::key($query) === '' || $inAnyOrder
             ? [[], 0]
             : $this->getArtists->forFilterCounted($query, $limit(SiteSearchResults::ARTISTS, self::ARTISTS_LIMIT));
         // SearchBrands puts an exact name first by Postgres' fold - the same by SearchText::fold() (apostrophes, ß…)
-        [$brands, $brandsCount] = $this->searchBrands->byName($query, $limit(SiteSearchResults::BRANDS, self::BRANDS_LIMIT));
+        [$brands, $brandsCount] = $inAnyOrder ? [[], 0] : $this->searchBrands->byName($query, $limit(SiteSearchResults::BRANDS, self::BRANDS_LIMIT));
         $exactFirst = static fn ($a, $b): int => (self::tier($query, $textQuery, $b->name) === self::TIER_EXACT) <=> (self::tier($query, $textQuery, $a->name) === self::TIER_EXACT);
         // The mixed view's brands: the statement's first ones, an exact name among them first. With the Brands chip
         // chosen, an exact name further down comes first in the list - but the order of the groups (the chips) is
@@ -136,14 +171,15 @@ readonly final class SiteSearch
         $mixedViewBrands = array_slice($brands, 0, self::BRANDS_LIMIT);
         usort($mixedViewBrands, $exactFirst);
         usort($brands, $exactFirst);
-        [$organizers, $organizersCount] = $this->organizers($query, $textQuery, $locale, $limit(SiteSearchResults::ORGANIZERS, self::ORGANIZERS_LIMIT));
-        [$events, $eventsCount] = $this->events($query, $textQuery, $locale, $limit(SiteSearchResults::EVENTS, self::EVENTS_LIMIT));
+        [$organizers, $organizersCount] = $isTyped === false ? [[], 0] : $this->organizers($query, $textQuery, $locale, $limit(SiteSearchResults::ORGANIZERS, self::ORGANIZERS_LIMIT));
+        [$events, $eventsCount] = $isTyped === false ? [[], 0] : $this->events($query, $textQuery, $locale, $limit(SiteSearchResults::EVENTS, self::EVENTS_LIMIT));
 
         // The order is decided by the rows the mixed view shows - choosing a chip never reorders the chips
         $shownPuzzles = array_slice($puzzles, 0, self::PUZZLES_LIMIT);
+        $shownBoxes = array_slice($boxes, 0, self::BOXES_LIMIT);
         $shownPlayers = array_slice($players, 0, self::PLAYERS_LIMIT);
         $tiers = [
-            SiteSearchResults::PUZZLES => $this->bestTier($query, $textQuery, array_merge(...array_map(self::puzzleNames(...), $shownPuzzles))),
+            SiteSearchResults::PUZZLES => $this->bestTier($query, $textQuery, array_merge(...array_map(self::puzzleNames(...), $shownPuzzles), ...array_map(self::boxNames(...), $shownBoxes))),
             SiteSearchResults::PLAYERS => max(
                 $this->bestTier($query, $textQuery, array_map(static fn ($player): null|string => $player->playerName, $shownPlayers)),
                 $this->bestTier($playerQuery, $textQuery, array_map(static fn ($player): string => $player->playerCode, $shownPlayers)),
@@ -187,7 +223,7 @@ readonly final class SiteSearch
             : [];
 
         return new SiteSearchResults(
-            query: $query,
+            query: $typed,
             puzzles: $puzzles,
             players: $players,
             organizers: $organizers,
@@ -198,6 +234,8 @@ readonly final class SiteSearch
             counts: $counts,
             type: $type,
             ownCopies: $ownCopies,
+            boxes: $boxes,
+            correctedQuery: $fallback?->correctedQuery,
         );
     }
 
@@ -256,6 +294,14 @@ readonly final class SiteSearch
     private static function puzzleNames(PuzzleOverview $puzzle): array
     {
         return [$puzzle->puzzleName, ...array_map(static fn ($name): string => $name->name, $puzzle->puzzleAlternativeNames->all())];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function boxNames(PuzzleBoxView $box): array
+    {
+        return [$box->name, ...array_map(static fn ($name): string => $name->name, $box->alternativeNames->all())];
     }
 
     /**

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { bestOfEachCountry, overallForRound, prefillFromStep, qualificationDiff, seatAdvanced, topN } from '../assets/official_results_qualification.js';
 import { PendingChanges, keepMineInEditor, openEditor, saveEditor, savedMeanwhile } from '../assets/official_results_pending_changes.js';
 import { formatDeskMoment } from '../assets/official_results_desk_moment.js';
-import { heldRefs, missingAtPublish } from '../assets/official_results_desk_publish.js';
+import { heldRefs, missingAtPublish, revealScope } from '../assets/official_results_desk_publish.js';
 
 const cases = JSON.parse(readFileSync(0, 'utf8'));
 
@@ -132,6 +132,8 @@ process.stdout.write(JSON.stringify(cases.map((testCase) => {
 
             return { missing: missing.map((entry) => entry.ref), held, unchecked: unchecked.map((entry) => entry.ref) };
         }
+        case 'revealScope':
+            return revealScope(testCase.puzzle);
         case 'suite':
             return suites.get(testCase.name);
         default:

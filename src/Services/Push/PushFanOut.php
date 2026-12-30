@@ -42,6 +42,8 @@ final readonly class PushFanOut
      * @param null|NotificationType $notificationType null = a chat message
      * @param null|string $notificationId the bell row behind it, when the caller knows it
      *
+     * @return bool false = the burst limit is used up, it was dropped
+     *
      * @throws PlayerNotFound
      */
     public function send(
@@ -50,9 +52,9 @@ final readonly class PushFanOut
         PushMessage $message,
         null|NotificationType $notificationType = null,
         null|string $notificationId = null,
-    ): void {
+    ): bool {
         if ($deviceIds === []) {
-            return;
+            return true;
         }
 
         if ($this->pushPerPlayerLimiter->create($playerId)->consume()->isAccepted() === false) {
@@ -61,7 +63,7 @@ final readonly class PushFanOut
                 'category' => $message->category->value,
             ]);
 
-            return;
+            return false;
         }
 
         $now = $this->clock->now();
@@ -82,5 +84,7 @@ final readonly class PushFanOut
         foreach ($deviceIds as $deviceId) {
             $this->messageBus->dispatch(new DeliverPush($deviceId, $message, $now));
         }
+
+        return true;
     }
 }

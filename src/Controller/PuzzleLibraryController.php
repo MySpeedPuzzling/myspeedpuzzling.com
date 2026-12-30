@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
+use SpeedPuzzling\Web\Services\Unlisted\UnlistedPuzzlesInCollection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -50,6 +51,7 @@ final class PuzzleLibraryController extends AbstractController
         readonly private GetCollectionsSharedWithViewer $getCollectionsSharedWithViewer,
         readonly private GetCollectionViewers $getCollectionViewers,
         readonly private GetCollectionLibrarians $getCollectionLibrarians,
+        readonly private UnlistedPuzzlesInCollection $unlistedPuzzlesInCollection,
     ) {
     }
 
@@ -142,6 +144,8 @@ final class PuzzleLibraryController extends AbstractController
             'shared_with_counts' => $sharedWithCounts,
             'shared_with_me' => $sharedWithMe,
             'looked_after' => $lookedAfter,
+            // Deleting one of these says where the puzzles only the player sees stay
+            'collections_with_unlisted' => $isOwnProfile ? $this->unlistedPuzzlesInCollection->collectionsWithSome() : [],
         ]);
     }
 

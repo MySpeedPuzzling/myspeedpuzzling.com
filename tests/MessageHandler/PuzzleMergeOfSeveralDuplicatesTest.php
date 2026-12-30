@@ -76,6 +76,70 @@ final class PuzzleMergeOfSeveralDuplicatesTest extends KernelTestCase
     }
 
     /**
+     * A typed owner's name is a note of whoever wrote it: two players' "Mum" are two people, and each loan moves along.
+     */
+    public function testLoansFromATypedNameStayWithEachPlayerWhoHoldsThem(): void
+    {
+        self::bootKernel();
+        $connection = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+
+        $anna = $this->seedPlayer('Anna');
+        $ben = $this->seedPlayer('Ben');
+        $cleo = $this->seedPlayer('Cleo');
+        $survivor = $this->seedPuzzle(1000, 'Survivor');
+        $duplicateA = $this->seedPuzzle(1000, 'Duplicate A');
+        $duplicateB = $this->seedPuzzle(1000, 'Duplicate B');
+
+        foreach (
+            [
+                [$survivor, $anna, 'Mum'],
+                // Anna's again, from the same Mum: once is enough
+                [$duplicateA, $anna, 'Mum'],
+                [$duplicateA, $anna, 'Neighbour'],
+                [$duplicateA, $ben, 'Mum'],
+                [$duplicateB, $ben, 'Mum'],
+                [$duplicateB, $cleo, 'Mum'],
+            ] as [$puzzle, $holder, $ownerName]
+        ) {
+            $connection->insert('lent_puzzle', [
+                'id' => Uuid::uuid7()->toString(),
+                'puzzle_id' => $puzzle,
+                'owner_name' => $ownerName,
+                'current_holder_player_id' => $holder,
+                'lent_at' => '2026-09-01 10:00:00',
+            ]);
+        }
+
+        $mergeRequestId = Uuid::uuid7()->toString();
+        $bus->dispatch(new SubmitPuzzleMergeRequest(
+            mergeRequestId: $mergeRequestId,
+            sourcePuzzleId: $survivor,
+            reporterId: PlayerFixture::PLAYER_REGULAR,
+            duplicatePuzzleIds: [$duplicateA, $duplicateB],
+        ));
+        $bus->dispatch(new ApprovePuzzleMergeRequest(
+            mergeRequestId: $mergeRequestId,
+            reviewerId: PlayerFixture::PLAYER_ADMIN,
+            survivorPuzzleId: $survivor,
+            mergedName: 'Survivor',
+            mergedEans: null,
+            mergedBrandCodes: null,
+            mergedPiecesCount: 1000,
+            mergedManufacturerId: null,
+            selectedImagePuzzleId: null,
+        ));
+
+        self::assertSame(
+            ['Anna from Mum', 'Anna from Neighbour', 'Ben from Mum', 'Cleo from Mum'],
+            $connection->fetchFirstColumn(
+                "SELECT concat(p.name, ' from ', l.owner_name) AS loan FROM lent_puzzle l JOIN player p ON p.id = l.current_holder_player_id WHERE l.puzzle_id = :survivor ORDER BY loan",
+                ['survivor' => $survivor],
+            ),
+        );
+    }
+
+    /**
      * The player has all three puzzles in one collection, each item with their own values (docs/features/
      * custom-fields.md "Copy, move, merge, remove"). The item on the survivor keeps what it holds; its gaps are filled
      * from the merged items in the order of the merge request - the first merged puzzle first, the second only where

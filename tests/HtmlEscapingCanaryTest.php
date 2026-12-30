@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Message\AddRegistrationQuestion;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use SpeedPuzzling\Web\Tests\OnlineCompetitions\PairsAndTeams\OnlineTeamSeeding;
+use SpeedPuzzling\Web\Value\RegistrationQuestionDraft;
+use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
+use SpeedPuzzling\Web\Value\RegistrationQuestionOptionDraft;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -42,6 +49,11 @@ use Twig\Environment;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Value\RegistrationEmailRound;
+use SpeedPuzzling\Web\Value\RegistrationQuestions;
+use SpeedPuzzling\Web\Message\ApprovePuzzleBoxChangeRequest;
+use SpeedPuzzling\Web\Message\SubmitPuzzleBoxChangeRequest;
+use SpeedPuzzling\Web\Value\PuzzleBoxNames;
+use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 
 /**
  * Text a person typed must never reach a page or an e-mail as markup. The risky spot is a translation printed with
@@ -123,6 +135,27 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         ]);
 
         self::assertSame('Sent to ' . self::ESCAPED . '@<wbr>example.com.', trim($sentence));
+    }
+
+    /**
+     * The bell row of an approved change of a box: the box's name, and the name that went in inside a translated sentence
+     */
+    public function testBellRowOfAnApprovedChangeOfABox(): void
+    {
+        $browser = self::createClient();
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $places = [new PuzzleBoxPlace(PuzzleFixture::PUZZLE_500_01), new PuzzleBoxPlace(PuzzleFixture::PUZZLE_500_02)];
+        $boxId = PuzzleBoxSeeding::box($bus, $places);
+        $id = Uuid::uuid7();
+        $bus->dispatch(new SubmitPuzzleBoxChangeRequest($id, $boxId, PlayerFixture::PLAYER_WITH_FAVORITES, names: new PuzzleBoxNames('Box ' . self::PAYLOAD), puzzlesCount: 3));
+        $bus->dispatch(new ApprovePuzzleBoxChangeRequest($id->toString(), PlayerFixture::PLAYER_ADMIN, 'Box ' . self::PAYLOAD, $places, 4, [], [PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02]));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        $html = (string) $browser->getResponse()->getContent();
+        $this->assertEscaped($html, 'approved change of a box');
+        self::assertStringContainsString('the name “Box ' . self::ESCAPED, $html);
     }
 
     /**
@@ -412,6 +445,22 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertStringNotContainsString('want this puzzle', $content, 'The reactions row mentions the wants.');
         self::assertStringNotContainsString('wants this puzzle', $content, 'The reactions row mentions the wants.');
 
+        // A time PLAYER_REGULAR (payload-named) added with the reader, and the bell's line with their face
+        foreach (['TimeAddedWithYou', 'SubscribedPlayerAddedTime'] as $type) {
+            $connection->executeStatement(
+                'INSERT INTO notification (id, type, notified_at, player_id, target_solving_time_id) VALUES (:id, :type, ' . TestClock::SQL_NOW . ', :player, :time)',
+                ['id' => Uuid::uuid7()->toString(), 'type' => $type, 'player' => PlayerFixture::PLAYER_WITH_FAVORITES, 'time' => PuzzleSolvingTimeFixture::TIME_01],
+            );
+        }
+        $connection->executeStatement(
+            'UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)',
+            ['name' => 'Puzzle ' . self::PAYLOAD, 'time' => PuzzleSolvingTimeFixture::TIME_01],
+        );
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertCount(1, $crawler->filter('.ntf-row[data-type="TimeAddedWithYou"]'), 'No row of the added time - no canary.');
+        self::assertGreaterThan(0, $crawler->filter('.ntf-times-line .lb-avatar')->count(), 'No line with a face - no canary.');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the added time and the line for the times');
+
         // "Faster than you": PLAYER_REGULAR's (payload-named) finish beats PLAYER_WITH_STRIPE's earlier best
         /** @var string $puzzle */
         $puzzle = $connection->fetchOne('SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) AND p.hide_until IS NULL ORDER BY id LIMIT 1');
@@ -681,7 +730,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $connection = self::getContainer()->get(Connection::class);
-        $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:30:00', stopwatch_stopped_at = '2026-10-14 11:40:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
@@ -733,6 +782,73 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $browser->followRedirect();
         self::assertResponseIsSuccessful();
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'join page "You\'re in"');
+    }
+
+    /**
+     * The organiser's own questions of a registration (registration.md "Own questions"): their words, the round's name in a
+     * ready-made question and what people answered - on the form, a refused one and "Your registration", to change and to read
+     */
+    public function testTheOrganisersOwnQuestionsOfARegistration(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $connection = self::getContainer()->get(Connection::class);
+        $event = CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024;
+        $round = CompetitionRoundFixture::ROUND_CZECH_FINAL;
+        $connection->executeStatement("UPDATE competition SET name = ?, registration_managed = true, registration_opens_at = NULL, registration_closes_at = NULL, date_from = '2026-12-13', date_to = NULL WHERE id = ?", ['Cup ' . self::PAYLOAD, $event]);
+        $connection->executeStatement("UPDATE competition_round SET name = ?, category = 'duo' WHERE id = ?", ['Pairs ' . self::PAYLOAD, $round]);
+        $draft = static fn (string $what): RegistrationQuestionDraft => new RegistrationQuestionDraft($what . ' ' . self::PAYLOAD, 'Help ' . self::PAYLOAD, options: [new RegistrationQuestionOptionDraft('One ' . self::PAYLOAD), new RegistrationQuestionOptionDraft('Two')], maxPeople: 5);
+        $questions = [];
+
+        foreach ([RegistrationQuestionKind::ShortText, RegistrationQuestionKind::LongText, RegistrationQuestionKind::OneOfList, RegistrationQuestionKind::SeveralOfList, RegistrationQuestionKind::People, RegistrationQuestionKind::Number] as $kind) {
+            $questions[$kind->value] = Uuid::uuid7();
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddRegistrationQuestion($event, $questions[$kind->value], $kind, $draft($kind->value)));
+        }
+
+        $questions['pair'] = Uuid::uuid7();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddRegistrationQuestion($event, $questions['pair'], RegistrationQuestionKind::PairOrTeam, new RegistrationQuestionDraft(asksTeamName: true, asksPeople: true, roundIds: [$round])));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $own = [];
+
+        foreach (['short_text', 'long_text', 'people', 'pair'] as $kind) {
+            $own[$questions[$kind]->toString()] = ['asked' => '1', 'text' => 'Typed ' . self::PAYLOAD, 'people' => ['Kim ' . self::PAYLOAD]];
+        }
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/en/join-event/' . $event);
+        self::assertCount(7, $crawler->filter('[data-registration-question]'), 'No questions - no canary');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'join page with own questions');
+
+        $token = $crawler->filter('[data-registration-confirm] input[name="_token"]')->attr('value');
+        $browser->request('POST', '/en/join-event/' . $event, ['self_join' => '1', '_token' => $token, 'own' => [...$own, $questions['number']->toString() => ['asked' => '1', 'text' => self::PAYLOAD]]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('[data-registration-mistakes="1"]');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'join page refused for an own question');
+
+        $browser->request('POST', '/en/join-event/' . $event, ['self_join' => '1', '_token' => $token, 'own' => $own]);
+        self::assertResponseRedirects();
+        $browser->request('GET', '/en/my-registration/' . $event);
+        self::assertSelectorExists('[data-own-answers="answered"] [data-registration-question="pair_or_team"]');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your registration');
+
+        // Whom to write to: the organisation's page, else the event's own address
+        $connection->executeStatement('UPDATE competition SET link = ? WHERE id = ?', ['https://example.com/?' . self::PAYLOAD, $event]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $browser->request('GET', '/en/my-registration/' . $event);
+        self::assertSelectorExists('[data-registration-contact] a[href^="https://example.com/?"]');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your registration with the event\'s address');
+        $connection->executeStatement('UPDATE organization SET name = ? WHERE id = ?', ['Club ' . self::PAYLOAD, OrganizationFixture::ORGANIZATION_RIVERBEND]);
+        $connection->executeStatement('UPDATE competition SET organization_id = ? WHERE id = ?', [OrganizationFixture::ORGANIZATION_RIVERBEND, $event]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $browser->request('GET', '/en/my-registration/' . $event);
+        self::assertSelectorExists('[data-registration-contact] a[href$="' . OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG . '"]');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your registration with an organisation');
+
+        $connection->executeStatement("UPDATE competition SET registration_answers_until = '2026-10-13' WHERE id = ?", [$event]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $browser->request('GET', '/en/my-registration/' . $event);
+        self::assertSelectorExists('.own-answers [data-own-answer="people"]');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'your registration after the last day');
     }
 
     /**
@@ -871,6 +987,32 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         $this->assertEscaped($content, 'ask to an organization');
         self::assertStringContainsString('from Riverbend ' . self::ESCAPED, $content, 'The ask does not name the organization - no canary.');
+    }
+
+    /**
+     * "In the collection of {organization}" on a follower's wishlist (organization-collections.md O29): the name is a link
+     * inside a |raw translation
+     */
+    public function testOrganizationNameOnAFollowersWishlist(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $organization = OrganizationFixture::ORGANIZATION_RIVERBEND;
+        $connection->update('organization', ['name' => 'Riverbend ' . self::PAYLOAD], ['id' => $organization]);
+        $connection->update('collection', ['organization_id' => $organization, 'visibility' => 'public', 'shown_to_followers' => 'true'], ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+        $follower = PlayerFixture::PLAYER_REGULAR;
+        $connection->delete('followed_competition', ['player_id' => $follower]);
+        $connection->insert('followed_competition', ['id' => Uuid::uuid7()->toString(), 'player_id' => $follower, 'organization_id' => $organization, 'created_at' => TestClock::sqlParameter()]);
+        $connection->delete('wish_list_item', ['player_id' => $follower]);
+        $connection->delete('collection_item', ['player_id' => $follower, 'puzzle_id' => PuzzleFixture::PUZZLE_1000_04]);
+        $connection->insert('wish_list_item', ['id' => Uuid::uuid7()->toString(), 'player_id' => $follower, 'puzzle_id' => PuzzleFixture::PUZZLE_1000_04, 'added_at' => TestClock::sqlParameter()]);
+
+        TestingLogin::asPlayer($browser, $follower);
+        $browser->request('GET', '/en/wish-list/' . $follower);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        $this->assertEscaped($content, 'organization on a wishlist');
+        self::assertStringContainsString('In the collection of Riverbend ' . self::ESCAPED . '</span>', $content, 'The wishlist does not name the organization - no canary.');
     }
 
     public function testOrganizationNameOnTheEventsPage(): void
@@ -1145,10 +1287,29 @@ final class HtmlEscapingCanaryTest extends WebTestCase
                     'competitionName' => $payload('competitionName', 'Cup'),
                     'rounds' => [new RegistrationEmailRound($payload('round', 'Evening'), new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
                     'onlyWaiting' => false,
+                    'keepsOthers' => $field !== 'entryFeeText',
                     'withPayment' => true,
                     'eventUrl' => 'https://example.com/event',
                     'entryFeeText' => $payload('entryFeeText', '10 EUR'),
                     'paymentInstructions' => $payload('paymentInstructions', 'At the door'),
+                ]];
+            }
+        }
+
+        // The organiser's own words about the data (registration.md "Who gets my data?"), a link that is none included
+        foreach (['reserved', 'waitlisted', 'rounds'] as $kind) {
+            foreach (['text' => self::PAYLOAD, 'link' => 'https://example.com/' . self::PAYLOAD, 'sentence' => self::PAYLOAD . ' at https://example.com/' . self::PAYLOAD . '.'] as $what => $words) {
+                yield "registration, privacy $what - $kind" => ["emails/competition_registration_$kind.html.twig", [
+                    'competitionName' => 'Cup',
+                    'rounds' => [new RegistrationEmailRound('Evening', new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
+                    'onlyWaiting' => false,
+                    'keepsOthers' => false,
+                    'withPayment' => false,
+                    'waitlistPosition' => null,
+                    'eventUrl' => 'https://example.com/event',
+                    'entryFeeText' => null,
+                    'paymentInstructions' => null,
+                    'privacyQuestions' => new RegistrationQuestions($words),
                 ]];
             }
         }
@@ -1165,11 +1326,14 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             ]];
         }
 
-        yield 'guest registration, already' => ['emails/guest_registration_already.html.twig', [
-            'locale' => 'en',
-            'eventName' => self::PAYLOAD,
-            'linkUrl' => 'https://example.com/registration/x',
-        ]];
+        foreach (['eventName', 'eventName, more rounds', 'round'] as $field) {
+            yield "guest registration, already - $field" => ['emails/guest_registration_already.html.twig', [
+                'locale' => 'en',
+                'eventName' => $field === 'round' ? 'Cup' : self::PAYLOAD,
+                'linkUrl' => 'https://example.com/registration/x',
+                'rounds' => $field === 'eventName' ? [] : [new RegistrationEmailRound($field === 'round' ? self::PAYLOAD : 'Evening', new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
+            ]];
+        }
 
         foreach (['two_factor_on', 'two_factor_off'] as $key) {
             yield $key => ['emails/two_factor_changed.html.twig', [
@@ -1179,6 +1343,20 @@ final class HtmlEscapingCanaryTest extends WebTestCase
                 'manageUrl' => 'https://example.com/settings',
                 'resetPasswordUrl' => 'https://example.com/reset',
             ]];
+        }
+
+        foreach (['email_changed', 'email_changed_back'] as $key) {
+            foreach (['previousEmail', 'newEmail'] as $field) {
+                yield "$key - $field" => ['emails/email_changed.html.twig', [$field => 'x' . self::PAYLOAD . '@example.com'] + [
+                    'key' => $key,
+                    'previousEmail' => 'old@example.com',
+                    'newEmail' => 'new@example.com',
+                    'changedAt' => '01.10.2026 10:00 UTC',
+                    'undoableUntil' => '08.10.2026 10:00 UTC',
+                    'undoUrl' => $key === 'email_changed' ? 'https://example.com/undo' : null,
+                    'contactUrl' => 'https://example.com/contact',
+                ]];
+            }
         }
 
         yield 'account deletion' => ['emails/account_deletion.html.twig', [
@@ -1303,7 +1481,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         // The same event published here as well: asked about on the points page, a candidate of its own on "Who is who?"
         $data->event(self::PAYLOAD, '2026-03-07 10:00:00', [self::PAYLOAD . ' A' => ['seconds' => 1800, 'country' => 'cz']]);
         $ranking = $data->ranking(name: self::PAYLOAD);
-        $data->database->executeStatement('UPDATE league SET description = :text WHERE id = :id', ['text' => self::PAYLOAD, 'id' => $ranking]);
+        $data->database->executeStatement('UPDATE league SET description = :text WHERE id = :id', ['text' => self::PAYLOAD . ' https://example.com/' . self::PAYLOAD, 'id' => $ranking]);
         $line = static fn (string $name, string $event, string $day, null|string $country): RankingImportedLine => new RankingImportedLine($name, $event, $day, 500, place: 1, fieldSize: 3, note: self::PAYLOAD, country: $country);
         $data->import($ranking, [$line(self::PAYLOAD . ' A', self::PAYLOAD, '2026-03-07', 'cz'), $line(self::PAYLOAD . ' A', self::PAYLOAD . ' 2', '2026-06-07', 'pl')]);
         $page = $data->published($ranking);
@@ -1434,5 +1612,25 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $browser->request('GET', BroadcastWatchScene::STATE);
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('<', (string) $browser->getResponse()->getContent(), 'the state is JSON, its text escaped');
+    }
+
+    /**
+     * "We are checking whether this is the same puzzle as …" on both forms of "Suggest a change" (printed with raw)
+     */
+    public function testThePuzzleReportedAsTheSameOneOnTheFormsOfSuggestAChange(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzle SET name = :name WHERE id = :id',
+            ['name' => 'Puzzle ' . self::PAYLOAD, 'id' => PuzzleFixture::PUZZLE_500_01],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/suggest-change');
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, $crawler->filter('[data-testid="reported-same"]'), 'The forms do not name the other puzzle - no canary.');
+        $content = (string) $browser->getResponse()->getContent();
+        $this->assertEscaped($content, 'the forms of "Suggest a change"');
+        self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content);
     }
 }

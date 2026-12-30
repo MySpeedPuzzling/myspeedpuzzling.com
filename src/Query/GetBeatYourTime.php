@@ -113,11 +113,14 @@ SELECT
     actor.country AS actor_country,
     p.id AS puzzle_id,
     p.name AS puzzle_name,
-    CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image
+    CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
+    p.pieces_count,
+    brand.name AS brand_name
 FROM beaten b
 JOIN recent r ON r.id = b.id
 JOIN player actor ON actor.id = r.player_id
 JOIN puzzle p ON p.id = r.puzzle_id
+LEFT JOIN manufacturer brand ON brand.id = p.manufacturer_id
 WHERE actor.ranking_opted_out = false
     AND {$this->privateProfileAccess->sqlIsPublic('actor')}
     AND {$notSecret}
@@ -128,7 +131,7 @@ ORDER BY r.occurred_at DESC, r.id DESC
 LIMIT :limit
 SQL;
 
-        /** @var list<array{feed_event_id: string, occurred_at: string, time_id: string, seconds_to_solve: int|string, viewer_seconds: int|string, actor_id: string, actor_name: null|string, actor_code: string, actor_avatar: null|string, actor_country: null|string, puzzle_id: string, puzzle_name: string, puzzle_image: null|string}> $rows */
+        /** @var list<array{feed_event_id: string, occurred_at: string, time_id: string, seconds_to_solve: int|string, viewer_seconds: int|string, actor_id: string, actor_name: null|string, actor_code: string, actor_avatar: null|string, actor_country: null|string, puzzle_id: string, puzzle_name: string, puzzle_image: null|string, pieces_count: int|string, brand_name: null|string}> $rows */
         $rows = $this->database->executeQuery($sql, [
             'viewerId' => strtolower($viewerId),
             'now' => $now->format('Y-m-d H:i:s'),
@@ -145,6 +148,8 @@ SQL;
             puzzleId: $row['puzzle_id'],
             puzzleName: $row['puzzle_name'],
             puzzleImage: $row['puzzle_image'],
+            piecesCount: (int) $row['pieces_count'],
+            brandName: $row['brand_name'],
             seconds: (int) $row['seconds_to_solve'],
             viewerSeconds: (int) $row['viewer_seconds'],
             occurredAt: new DateTimeImmutable($row['occurred_at'], $utc),

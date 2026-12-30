@@ -37,6 +37,21 @@ final class BrandChoicesBuilderTest extends KernelTestCase
         self::assertArrayHasKey(ManufacturerFixture::MANUFACTURER_TREFL, $choices);
     }
 
+    public function testANameIsSearchedWithoutItsPunctuationToo(): void
+    {
+        self::bootKernel();
+
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist(new Manufacturer(Uuid::uuid7(), 'D-Toys', false, null, TestClock::now()));
+        $entityManager->flush();
+
+        $loose = array_column(self::getContainer()->get(BrandChoicesBuilder::class)->build(), 'loose', 'name');
+
+        self::assertSame("D Toys\nDToys", $loose['D-Toys']);
+        self::assertSame('', $loose['Trefl']);
+    }
+
     public function testTheNameIsEscapedInTheOptionHtml(): void
     {
         self::bootKernel();

@@ -144,7 +144,7 @@ final class OnlineControlRoomControllerTest extends WebTestCase
 
     /**
      * A secret puzzle revealed at the stopwatch start: the tick is the start row's first part, directly before
-     * "Start in 10 s", names the puzzle and starts ticked (B3 of the February plan); "Test start" is a quiet button of
+     * "Start in 10 s" and starts ticked (B3 of the February plan); "Test start" is a quiet button of
      * its own right after "Start in 10 s"; both start buttons carry "(test run)", hidden while the tick is on.
      */
     public function testTheRevealTickStandsBesideStartAndStartsTicked(): void
@@ -173,10 +173,9 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         self::assertSame('revealCheckbox', $tick->attr('data-online-control-target'));
         self::assertNotEmpty($tick->attr('data-reveal-hash'));
         $label = trim($crawler->filter('label[for="online-control-reveal"]')->text());
-        $name = trim($crawler->filter('label[for="online-control-reveal"] strong')->text());
-        self::assertNotSame('', $name);
-        self::assertSame('Reveal ' . $name . ' at GO', $label);
-        self::assertSame('Reveal ' . $name . ' at GO? Once out, it can never be hidden again.', $tick->attr('data-reveal-confirm'));
+        // Never by its name: a host shares or films this page (ControlRoomSecretPuzzleCanaryTest)
+        self::assertSame('Reveal the puzzle at GO', $label);
+        self::assertSame('Reveal the puzzle at GO? Once out, it can never be hidden again.', $tick->attr('data-reveal-confirm'));
         self::assertCount(0, $crawler->filter('.online-control-reveal-test'), 'the "(test run)" on the buttons replaces the amber line');
         // "(test run)" on both start buttons, hidden while the tick is on
         foreach (['[data-action="online-control#startInTen"]', 'form.online-control-start-at button[type="submit"]'] as $button) {
@@ -325,6 +324,8 @@ final class OnlineControlRoomControllerTest extends WebTestCase
             'camera' => ['ok' => true, 'w' => 1920, 'h' => 1080, 'fps' => 30],
             'clock' => ['offsetMs' => -12.5, 'rttMs' => 38],
             'outbox' => ['events' => 0, 'media' => 2],
+            // Whether the page plays the hosts: this one does not say
+            'hosts' => null,
             'startReported' => true,
             'startedAtMs' => $startMs,
             'detector' => null,

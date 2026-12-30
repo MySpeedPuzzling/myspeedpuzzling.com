@@ -6,16 +6,23 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
+use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
+use SpeedPuzzling\Web\Message\ChangeRegistrationPhone;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
+use SpeedPuzzling\Web\Query\GetRegistrationPhones;
+use SpeedPuzzling\Web\Query\GetRegistrationQuestions;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
+use SpeedPuzzling\Web\Results\CompetitionEvent;
+use SpeedPuzzling\Web\Results\RegistrationQuestionForm;
 use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,7 +37,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * "Choose your rounds" (docs/features/competitions-management/registration.md "Per round"): a first registration and
  * every later change of it. The form sends the ticked rounds and the ones it showed as the player's (`had`): added is
- * what is ticked, given back only what it showed and is not ticked - a round the organiser added meanwhile stays.
+ * what is ticked, given back only what it showed and is not ticked - a round the organiser added meanwhile stays. Once
+ * registered, the phone number is changed by a form of its own (`action=phone`).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class ChooseRegistrationRoundsController extends AbstractController
@@ -41,12 +49,14 @@ final class ChooseRegistrationRoundsController extends AbstractController
     public function __construct(
         private readonly GetCompetitionEvents $getCompetitionEvents,
         private readonly GetEventAttendance $getEventAttendance,
+        private readonly GetRegistrationPhones $getRegistrationPhones,
         private readonly IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
         private readonly CompetitionDetailUrl $competitionDetailUrl,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly ParticipantsSheetLiveUpdates $sheetLiveUpdates,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
+        private readonly GetRegistrationQuestions $getRegistrationQuestions,
     ) {
     }
 
@@ -77,13 +87,25 @@ final class ChooseRegistrationRoundsController extends AbstractController
         }
 
         $refusal = null;
+        $missing = [];
+        $phoneError = null;
+        $answers = RegistrationAnswers::fromRequest($request);
+        $changesPhone = $request->isMethod('POST') && $request->request->getString('action') === 'phone';
 
-        if ($request->isMethod('POST')) {
+        if ($changesPhone && $this->isCsrfTokenValid(self::CSRF_PREFIX . $competitionId, $request->request->getString('_token'))) {
+            $phoneError = $this->changePhone($competitionId, $profile->playerId, $request);
+
+            if ($phoneError === null) {
+                return $this->redirectToRoute('choose_registration_rounds', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
+            }
+        } elseif ($changesPhone) {
+            $refusal = 'competition_registration.flash.form_expired';
+        } elseif ($request->isMethod('POST')) {
             $refusal = $this->isCsrfTokenValid(self::CSRF_PREFIX . $competitionId, $request->request->getString('_token'))
-                ? $this->choose($competitionId, $profile->playerId, $request)
+                ? $this->choose($competitionId, $profile->playerId, $request, $answers, $missing)
                 : 'competition_registration.flash.form_expired';
 
-            if ($refusal === null) {
+            if ($refusal === null && $missing === []) {
                 return $this->redirect($competitionUrl . '#registration', Response::HTTP_SEE_OTHER);
             }
         }
@@ -101,9 +123,12 @@ final class ChooseRegistrationRoundsController extends AbstractController
             assert($registration->choice !== null);
         }
 
-        if ($refusal === null && $registration->choice->canChange($registration->isOpen()) === false) {
+        if ($refusal === null && $missing === [] && $phoneError === null && $registration->choice->canChange($registration->isOpen()) === false) {
             return $this->redirect($competitionUrl . '#registration');
         }
+
+        // What was ticked stays ticked after a refusal
+        $ticked = $request->isMethod('POST') && $changesPhone === false ? self::ids($request, 'rounds') : $registration->choice->tickedFirst();
 
         return $this->render('choose_registration_rounds.html.twig', [
             'competition' => $competition,
@@ -112,21 +137,33 @@ final class ChooseRegistrationRoundsController extends AbstractController
             'registration' => $registration,
             'choice' => $registration->choice,
             'refusal' => $refusal,
+            'questions' => $registration->isFirstTime() ? $competition->registrationQuestions : null,
+            'answers' => $answers,
+            'missing' => $missing,
+            'own_phone' => $registration->isFirstTime() ? null : $this->ownPhone($competition, $profile->playerId, $changesPhone ? $request : null, $phoneError),
+            'phone_sent' => $changesPhone,
             'not_on_list' => $notOnTheList,
-            // What was ticked stays ticked after a refusal
-            'ticked' => match (true) {
-                $request->isMethod('POST') => self::ids($request, 'rounds'),
-                default => $registration->choice->tickedFirst(),
-            },
+            'ticked' => $ticked,
+            'own_questions' => $registration->isOpen() ? RegistrationQuestionForm::ofRegistration(
+                $registration->ownQuestions ?? $this->getRegistrationQuestions->forSomebodyNew($competition),
+                $answers->ownAnswers,
+                $missing,
+                $registration->choice->listedIds(),
+                $ticked,
+                choosesRounds: true,
+            ) : null,
             'division_id' => $request->request->getString('division'),
             'csrf_id' => self::CSRF_PREFIX . $competitionId,
-        ], $refusal !== null ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
+        ], $refusal !== null || $missing !== [] || $phoneError !== null ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
     }
 
     /**
-     * @return null|string the translation key of why nothing changed, null when it did
+     * @param array<string, string> $missing
+     * @param-out array<string, string> $missing field => translation key of an answer the organiser asks for: nothing changed
+     *
+     * @return null|string the translation key of why nothing changed, null when it did or an answer is missing
      */
-    private function choose(string $competitionId, string $playerId, Request $request): null|string
+    private function choose(string $competitionId, string $playerId, Request $request, RegistrationAnswers $answers, array &$missing): null|string
     {
         $ticked = self::ids($request, 'rounds');
 
@@ -139,11 +176,16 @@ final class ChooseRegistrationRoundsController extends AbstractController
                 divisionId: $request->request->getString('division'),
                 releasedPayments: $request->request->getBoolean('release_paid') ? self::ids($request, 'paid') : [],
                 notOnTheList: $request->request->getBoolean('not_on_list'),
+                answers: $answers,
             ))->last(HandledStamp::class)?->getResult();
         } catch (RoundRegistrationRefused $refused) {
             return $refused->refusal === RoundRegistrationRefusal::NotByRound
                 ? 'competition_registration.flash.form_expired'
                 : 'round_registration.refusal.' . $refused->refusal->value;
+        } catch (RegistrationAnswersMissing $e) {
+            $missing = $e->messages();
+
+            return null;
         } catch (HandlerFailedException $e) {
             $notOpen = $e->getPrevious();
 
@@ -158,6 +200,46 @@ final class ChooseRegistrationRoundsController extends AbstractController
         $this->addFlash('success', $this->result($plan));
 
         return null;
+    }
+
+    /**
+     * @return null|string the translation key of what is wrong with the number, null when it was saved
+     */
+    private function changePhone(string $competitionId, string $playerId, Request $request): null|string
+    {
+        try {
+            $this->messageBus->dispatch(new ChangeRegistrationPhone(
+                competitionId: $competitionId,
+                playerId: $playerId,
+                phone: $request->request->getString('phone'),
+                shownPhone: $request->request->getString('had_phone'),
+            ));
+        } catch (RegistrationAnswersMissing $e) {
+            return array_first($e->messages());
+        }
+
+        $this->sheetLiveUpdates->changedAfterResponse($competitionId);
+        $this->addFlash('success', $this->translator->trans('registration_phone.saved'));
+
+        return null;
+    }
+
+    /**
+     * The number they gave, or may give now
+     *
+     * @param null|Request $typed what was sent and not saved
+     *
+     * @return null|array{value: string, had: string, error: null|string} null = the event asks for none and has none of theirs
+     */
+    private function ownPhone(CompetitionEvent $competition, string $playerId, null|Request $typed, null|string $error): null|array
+    {
+        $phone = $this->getRegistrationPhones->ofPlayer($competition->id, $playerId);
+
+        return match (true) {
+            $typed !== null => ['value' => $typed->request->getString('phone'), 'had' => $typed->request->getString('had_phone'), 'error' => $error],
+            $phone !== null || $competition->registrationQuestions->asksForPhone() => ['value' => $phone ?? '', 'had' => $phone ?? '', 'error' => null],
+            default => null,
+        };
     }
 
     /** What the person has now, not only what changed */

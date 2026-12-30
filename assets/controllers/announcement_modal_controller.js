@@ -1,14 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { disposeBootstrapInstance } from '../left_page_release.js';
 import * as bootstrap from 'bootstrap';
-
-/** How long the page has to stay in front of the player first. The apps load a page up to three times in 1.5 s at start. */
-export const SETTLED_MS = 2000;
-/** Somebody types or has something open: look again after this */
-export const BUSY_MS = 1000;
-
-const BUSY = '.modal.show, .offcanvas.show, .dropdown-menu.show, .desk-panel.is-open, dialog[open], body.modal-open';
-const TYPING = 'textarea, select, [contenteditable="true"], input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])';
+import { SETTLED_MS, BUSY_MS, hasToWaitItsTurn } from '../quiet_page.js';
 
 /**
  * The marker of an announcement modal this page may show (docs/features/announcement-modals.md). A player gets each modal
@@ -52,9 +45,7 @@ export default class extends Controller {
     }
 
     whenQuiet(callback) {
-        const turboIsLoading = document.documentElement.matches('[data-turbo-preview], [aria-busy="true"]');
-
-        if (turboIsLoading || document.querySelector(BUSY) !== null || document.activeElement?.matches(TYPING)) {
+        if (hasToWaitItsTurn()) {
             this.timer = window.setTimeout(() => this.whenQuiet(callback), BUSY_MS);
 
             return;

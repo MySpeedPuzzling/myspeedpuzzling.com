@@ -1,4 +1,6 @@
 import { StreamActions } from "@hotwired/turbo"
+import { afterWindow, leaveTogether } from "./after_window.js"
+import { setData } from "./row_data.js"
 import { putBack, takeOff } from "./taken_off.js"
 
 // Custom Turbo Stream action to add a CSS class to an element
@@ -21,6 +23,13 @@ StreamActions.remove_class = function() {
     if (element && className) {
         element.classList.remove(className)
     }
+}
+
+// What the search and the filters of a page read of a row (its data attributes), when only a part of the row is drawn anew. A row
+// that does not say it to this person does not begin to. far_rows.js reads the same stream for rows that are not in the page.
+// Usage: <turbo-stream action="set_data" target="library-collection-…" values='{"comment":"…"}'></turbo-stream>
+StreamActions.set_data = function() {
+    setData(document.getElementById(this.getAttribute("target")), JSON.parse(this.getAttribute("values")))
 }
 
 // Custom Turbo Stream action to go to another page of ours after a modal form saved (the modal closes first: a
@@ -48,6 +57,19 @@ StreamActions.render_again = function() {
     if (root !== null) {
         import("@symfony/ux-live-component").then(({ getComponent }) => getComponent(root)).then((component) => component.render())
     }
+}
+
+// The streams in its template, once the window has gone (after_window.js)
+// Usage: <turbo-stream action="after_window"><template><turbo-stream …></turbo-stream>…</template></turbo-stream>
+StreamActions.after_window = function() {
+    const streams = this.templateElement.innerHTML
+    afterWindow(() => window.Turbo.renderStreamMessage(streams))
+}
+
+// Many rows of one list leave in one go
+// Usage: <turbo-stream action="leave_together" rows="library-collection-… library-collection-…"></turbo-stream>
+StreamActions.leave_together = function() {
+    leaveTogether((this.getAttribute('rows') ?? '').split(' ').map((id) => document.getElementById(id)).filter((row) => row !== null))
 }
 
 // Usage: <turbo-stream action="put_back" target="library-wishlist-…" within="wishlist-list-container"></turbo-stream>

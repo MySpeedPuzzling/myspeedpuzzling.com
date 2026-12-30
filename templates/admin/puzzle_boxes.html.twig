@@ -4,13 +4,29 @@
 
 {% block content %}
     <h1 class="h3 mb-1">Boxes</h1>
-    <p class="text-muted mb-4">Puzzles that may come together in one box. Open one, check the pictures, answer.</p>
+    <p class="text-muted mb-4">Puzzles that may come together in one box, and changes players suggest to a box. Open one, check the pictures, answer.</p>
 
-    {% if cards is empty %}
+    {% if cards is empty and changes is empty %}
         <div class="alert alert-info">No boxes are waiting.</div>
     {% else %}
         <div class="card shadow">
             <div class="list-group list-group-flush">
+                {% for change in changes %}
+                    {% set row_escalation = escalations[change.id] ?? null %}
+                    <a href="{{ path('admin_puzzle_box_change', {changeRequestId: change.id}) }}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3" data-testid="box-change">
+                        <span class="puzzle-box-row" aria-hidden="true">
+                            <span class="is-one"{% if change.boxImage is not null %} style="background-image: url('{{ change.boxImage|thumbnail('puzzle_small')|e('css') }}')"{% endif %}>{% if change.boxImage is null %}{{ own_icon('several', 'line', 'bi') }}{% endif %}</span>
+                        </span>
+                        <span class="flex-grow-1 min-w-0">
+                            <span class="d-block fw-semibold text-body text-break">{{ change.boxName }}
+                                {%- if row_escalation is not null and row_escalation.isOpen() %} <span class="badge bg-dark align-middle" data-role="with-the-team-badge">With the team</span>
+                                {%- elseif row_escalation is not null %} <span class="badge bg-info text-dark align-middle">Back from the team</span>{% endif %}
+                                {{- include('admin/_moderation_presence_badge.html.twig', {names: presence[change.id|lower] ?? []}) }}</span>
+                            <span class="d-block small text-muted text-break">Change of a box &bull; {{ change.reporter is not null ? 'Suggested by ' ~ change.reporter : 'Suggested by a player whose account is gone' }} &bull; {{ change.submittedAt|ago }}</span>
+                        </span>
+                        <i class="bi bi-chevron-right text-muted flex-shrink-0" aria-hidden="true"></i>
+                    </a>
+                {% endfor %}
                 {% for card in cards %}
                     {% set shown = card.puzzleIds|filter(id => puzzles[id] is defined)|map(id => puzzles[id]) %}
                     {% set row_escalation = escalations[card.id] ?? null %}
@@ -25,7 +41,7 @@
                                 {%- if row_escalation is not null and row_escalation.isOpen() %} <span class="badge bg-dark align-middle" data-role="with-the-team-badge">With the team</span>
                                 {%- elseif row_escalation is not null %} <span class="badge bg-info text-dark align-middle">Back from the team</span>{% endif %}
                                 {{- include('admin/_moderation_presence_badge.html.twig', {names: presence[card.id|lower] ?? []}) }}</span>
-                            <span class="d-block small text-muted text-break">{{ shown|map(p => p.manufacturerName)|reduce((all, name) => name in all ? all : all|merge([name]), [])|join(', ') }} &bull; {{ card.reasons|join(' &bull; ')|raw }}</span>
+                            <span class="d-block small text-muted text-break">{{ shown|map(p => p.manufacturerName)|reduce((all, name) => name in all ? all : all|merge([name]), [])|join(', ') }}{% for reason in card.reasons %} &bull; {{ reason }}{% endfor %}</span>
                         </span>
                         <i class="bi bi-chevron-right text-muted flex-shrink-0" aria-hidden="true"></i>
                     </a>

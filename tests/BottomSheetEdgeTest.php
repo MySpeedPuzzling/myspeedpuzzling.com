@@ -8,8 +8,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
 /**
- * Every window from the bottom goes on in its own white behind the iPhone app's glass menu (DESIGN.md "The Window Rule",
- * the mixin `sheet-behind-the-menu` in assets/styles/_window.scss). A Bootstrap window has it by itself; a sheet of another
+ * Every window from the bottom goes on in its own white behind the iPhone app's glass menu and Safari's bar (DESIGN.md
+ * "The Window Rule", which page has the strip: Controller\BottomEdgeTest; the mixin `sheet-behind-the-menu` in assets/styles/_window.scss). A Bootstrap window has it by itself; a sheet of another
  * kind includes the mixin with the selector that says it is open. Without it the strip under the menu can stay grey.
  * Something dark over the whole screen says so too, or the strip under it is as white as a window it was opened from.
  */
@@ -58,6 +58,15 @@ final class BottomSheetEdgeTest extends TestCase
         self::assertSame([], $missing, 'A sheet from the bottom without `@include sheet-behind-the-menu(\'<selector of the open sheet>\')`: behind the iPhone app\'s menu it ends in a grey strip');
     }
 
+    /** Safari looks only at what lies on top there (docs/features/mobile-apps/native-chrome.md "Glass tab bar") */
+    public function testTheStripLiesAboveTheFiltersToo(): void
+    {
+        $styles = (string) file_get_contents(self::ROOT . '/assets/styles/_filters.scss');
+
+        self::assertStringContainsString('z-index: $zindex-offcanvas;', $styles);
+        self::assertMatchesRegularExpression('/\.filter-sheet[^{]*> \.bottom-edge \{\s*z-index: \$zindex-offcanvas \+ 1;/', $styles);
+    }
+
     public function testSomethingDarkOverTheWholeScreenIsNeverOverAWhiteStrip(): void
     {
         $dark = [];
@@ -87,9 +96,17 @@ final class BottomSheetEdgeTest extends TestCase
         );
 
         // A <dialog> lies above the page's own edge, so it has one inside
-        foreach (['copy_photos/_section', 'league_manage/puzzle_plan/_grid', 'my_fields/_add_form_area', 'online_stage/_leave_dialog'] as $dialog) {
+        $places = [
+            '_question' => 'has_bottom_edge|default(false)',
+            'copy_photos/_section' => 'not is_android()',
+            'league_manage/puzzle_plan/_grid' => 'not is_android()',
+            'my_fields/_add_form_area' => 'not is_android()',
+            'online_stage/_leave_dialog' => 'is_ios()', // in a browser not before March 2027
+        ];
+
+        foreach ($places as $dialog => $where) {
             self::assertMatchesRegularExpression(
-                '~<div class="bottom-edge" aria-hidden="true"></div>\{% endif %\}\s*</dialog>~',
+                '~\{% if ' . preg_quote($where, '~') . ' %\}\s*<div class="bottom-edge" aria-hidden="true"></div>\s*\{% endif %\}\s*</dialog>~',
                 (string) file_get_contents(self::ROOT . "/templates/{$dialog}.html.twig"),
                 $dialog,
             );
@@ -116,6 +133,49 @@ final class BottomSheetEdgeTest extends TestCase
         ])), 'A window with `data-modal-sheet` covers the whole phone, however little is in it');
     }
 
+    /**
+     * In the iPhone app `vh` counts the part behind the glass bars too: a sheet of `88vh` stood with its × under the top bar.
+     * The mixin `app-sheet-height` (_window.scss) or a `dvh` line right after it says what is really to be seen
+     */
+    public function testNoSheetIsMeasuredByTheScreenBehindTheBars(): void
+    {
+        $lists = [
+            '_action-list.scss' => ['75vh'], // a list beside its button, on a wide screen
+            '_events-organizer.scss' => ['calc(100vh - 24px)'], // the same
+            'players/_card.scss' => ['calc(100vh - 24px)'], // the same
+            '_filters.scss' => ['min(34rem, var(--filter-panel-room, 70vh))'], // the same, its script says the room
+            '_multiscan.scss' => ['45vh', '40vh'], // a picker's list inside the sheet, which scrolls
+        ];
+        $wrong = [];
+        $checked = [];
+
+        foreach (new Finder()->files()->in(self::ROOT . '/assets/styles')->name('*.scss')->contains('@include sheet-behind-the-menu(')->sortByName() as $file) {
+            $name = $file->getRelativePathname();
+            $checked[] = $name;
+            preg_match_all('/max-height: ([^;\n]*\dvh[^;\n]*);[^\n]*\n([^\n]*)/', $file->getContents(), $heights, PREG_SET_ORDER);
+
+            $sheets = [];
+
+            foreach ($heights as [, $height, $next]) {
+                if (preg_match('/max-height: [^;]*\ddvh/', $next) !== 1 && !in_array($height, $lists[$name] ?? [], true)) {
+                    $sheets[] = $height;
+                }
+            }
+
+            // The player card's own is in _sheet.scss, with everything else the apps change on it
+            $styles = $name === 'players/_card.scss' ? (string) file_get_contents(self::ROOT . '/assets/styles/_sheet.scss') : $file->getContents();
+
+            // One for every sheet in the file
+            if (count($sheets) > substr_count($styles, '@include app-sheet-height(')) {
+                $wrong[] = $name . ': ' . implode(', ', $sheets);
+            }
+        }
+
+        self::assertContains('_multiscan.scss', $checked);
+        self::assertContains('players/_card.scss', $checked);
+        self::assertSame([], $wrong, 'A sheet from the bottom as high as a share of the whole screen: `@include app-sheet-height(.88)` beside it, or its top is under the iPhone app\'s bar');
+    }
+
     /** What WebKit needs to take the colour of the edge (docs/features/mobile-apps/native-chrome.md "Glass tab bar") */
     public function testTheEdgeStaysABoxWebKitTakesTheColourFrom(): void
     {
@@ -129,12 +189,22 @@ final class BottomSheetEdgeTest extends TestCase
         self::assertSame(1, preg_match('/ bottom: -(\d+)px;/', $edge[1], $below));
         self::assertStringContainsString('body:where(:has(.modal .modal.show > .modal-question)) > .bottom-edge {', $window, 'A question inside a window dims the strip with it');
         self::assertStringContainsString('    background: rgba($modal-content-bg, .01);', $window, 'dialog.modal: a fully transparent one makes the strip behind the iPhone app\'s clock black');
+        self::assertMatchesRegularExpression(
+            '/^body:has\(> \.window-strips\) \.bottom-edge \{[^}]*\n    mask: linear-gradient\(transparent, transparent\);\n\}/m',
+            $window,
+            'While native_window_strips.js says the colour the edge is not seen: a white line over a window that still fades',
+        );
         self::assertGreaterThan(10, (int) $height[1], 'WebKit passes over a box of 10px and less');
         self::assertGreaterThanOrEqual(5, (int) $height[1] - (int) $below[1], 'WebKit looks 4px above the bottom edge');
 
         self::assertStringContainsString(
-            '{% if is_ios() and not native_modal_page %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}',
+            '{% if has_bottom_edge and not native_modal_page %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}',
             (string) file_get_contents(self::ROOT . '/templates/base.html.twig'),
+        );
+        self::assertMatchesRegularExpression(
+            '/@supports not \(-webkit-touch-callout: none\) \{\s*display: none !important;/',
+            $edge[1],
+            'In a browser only WebKit on the iPhone and the iPad shows it',
         );
     }
 }

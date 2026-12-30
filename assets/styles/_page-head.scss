@@ -33,7 +33,7 @@
 
 .page-title {
     margin: 0;
-    color: $gray-900;
+    color: $ink;
     font-size: $title-size;
     font-weight: $font-weight-medium;
     line-height: $title-line-height;
@@ -89,7 +89,7 @@
 // Words like the page's own, never bigger than its name (not Bootstrap's thin .lead)
 .page-intro {
     margin: 0 0 1.5rem;
-    color: $gray-700;
+    color: $text;
     font-size: 1rem;
     text-wrap: pretty;
 
@@ -216,6 +216,21 @@
     }
 }
 
+// Nothing but the list behind the dots: a row of its own would only push the page down ("Add...")
+.page-head--dots-beside {
+    @include media-breakpoint-down($title-wide-from) {
+        flex-wrap: nowrap;
+
+        > .page-head-text {
+            flex: 1 1 auto;
+        }
+
+        > .page-head-buttons {
+            flex: none;
+        }
+    }
+}
+
 .page-head-beside {
     flex: none;
 
@@ -274,6 +289,15 @@
         flex-shrink: 100000000;
     }
 
+    // `on_computer`: gives way before all others, and has its line behind ⋯ below that
+    &--computer {
+        flex-shrink: 1000000000000;
+
+        @include media-breakpoint-down(lg) {
+            display: none;
+        }
+    }
+
     // The round button stays beside the button before it, or beside the ⋯ when that follows
     &:last-child {
         flex-direction: row-reverse;
@@ -322,6 +346,12 @@
         display: contents;
     }
 
+    .page-head-fold--computer {
+        @include media-breakpoint-down(lg) {
+            display: none;
+        }
+    }
+
     .page-head-fold > .page-head-twin {
         display: none;
     }
@@ -350,7 +380,7 @@
 
 .part-title {
     margin: 0;
-    color: $gray-900;
+    color: $ink;
     font-size: $heading-size;
     font-weight: $font-weight-medium;
     line-height: $heading-line-height;

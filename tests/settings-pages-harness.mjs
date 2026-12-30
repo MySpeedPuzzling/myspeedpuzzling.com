@@ -5,6 +5,7 @@
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -67,6 +68,7 @@ const html = `<!doctype html><html><body>
     <form id="reloading" method="post" action="/en/settings/privacy" data-controller="settings-autosave" data-settings-autosave-reload-value="true">${row('ended', 'v[ended]', true)}</form>
     <div class="ns-toast"><span class="ns-toast-saved" hidden><i></i>Saved</span><span class="ns-toast-failed" hidden><i></i>Failed</span></div>
 </div>
+<div data-controller="native-leave-guard" data-native-leave-guard-windows-value="true"></div>
 <div id="profile" data-controller="profile-form native-leave-guard" data-action="native-leave-guard:back->profile-form#askBeforeNativeBack" data-profile-form-code-value="#EMMA" data-profile-form-refused-value="false">
     <form id="profile-form" data-profile-form-target="form" method="post" action="/en/edit-profile">
         <input id="name" name="p[name]" value="Emma" data-profile-form-target="name">
@@ -89,6 +91,10 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
+// Time moves only when a scenario says so: no wait here ever loses against a slow machine
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
+
 const visits = [];
 // Turbo listens to the browser's Back before any controller does; browsers call the window's listeners in that order
 let heard = 0;
@@ -109,12 +115,15 @@ globalThis.fetch = window.fetch = (url, options) => new Promise((resolve) => {
 const { Application } = await import('@hotwired/stimulus');
 const { Modal } = await import('bootstrap');
 const load = async (name) => (await import(`../assets/controllers/${name}_controller.js`)).default;
-const application = Application.start(window.document.documentElement);
+const application = new Application(window.document.documentElement);
+await application.start();
 for (const name of ['settings_page', 'settings_ask', 'settings_autosave', 'profile_form', 'native_leave_guard']) {
     application.register(name.replaceAll('_', '-'), await load(name));
 }
 
-const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
+const tick = (ms = 5) => clock.advance(ms);
+// More than the two animation frames a closed question leaves the app's picture in (question_gone.js), far less than anybody's patience
+const FRAMES_MS = 50;
 await tick(20);
 
 const $ = (id) => window.document.getElementById(id);
@@ -131,6 +140,11 @@ const helpOf = (id) => [...$(`row-${id}`).querySelectorAll('[data-ns-when]')].fi
 const beforeVisit = () => {
     const event = new window.CustomEvent('turbo:before-visit', { bubbles: true, cancelable: true, detail: { url: 'https://msp.test/en/puzzle' } });
     window.document.dispatchEvent(event);
+
+    // The page stays in this test
+    if (!event.defaultPrevented) {
+        queueMicrotask(() => window.document.dispatchEvent(new window.CustomEvent('turbo:load', { bubbles: true })));
+    }
 
     return !event.defaultPrevented;
 };
@@ -349,6 +363,88 @@ await check('a guess of a script is no change, a change of the player stays one'
     $('stay').click();
 });
 
+await check('the iPhone: "Back is free" goes first, the visit waits for the app\'s answer; never dead, never twice', async () => {
+    const root = document.documentElement;
+    const web = window.Turbo;
+    const asked = [];
+    // The app's adapter has its methods on the prototype; Turbo asks the page first and hands the visit over at once
+    const adapter = Object.create({ visitProposedToLocation: (url, options) => visits.push({ url, ...options }) });
+    window.Turbo = { visit: (url, options) => beforeVisit() && window.Turbo.session.adapter.visitProposedToLocation(url, options), session: { ...web.session, adapter } };
+    window.HotwireNative = { web: { send: (message) => { asked.push(message); shell.push(message); return String(asked.length); }, removeCallbackFor: () => {} } };
+    window.nativePlatform = 'ios';
+    window.isNativeApp = true;
+    root.dataset.bridgeComponents = 'leave-guard image-actions';
+    let withQuestion = 0;
+    const discard = async (name) => {
+        $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: false } }));
+        type('name', name);
+        await tick();
+        beforeVisit();
+        asked.length = 0;
+        $('leave').click();
+        await tick();
+        withQuestion += visits.length;
+        $('leave-dialog').dispatchEvent(new window.CustomEvent('hidden.bs.modal'));
+        await tick(FRAMES_MS);
+
+        return visits.length;
+    };
+
+    try {
+        await discard('Emma M.');
+        if (visits.length !== 0) return 'left before the app answered';
+        if (asked.length !== 1 || asked[0].component !== 'image-actions' || asked[0].data.imageUrl !== undefined) return 'not one harmless question';
+        const question = shell.lastIndexOf(asked[0]);
+        if (shell[question - 1].event !== 'change' || shell[question - 1].held !== false) return 'asked before Back was free';
+        if (shell.slice(question).some(({ held }) => held === true)) return 'held again before the visit';
+        asked[0].callback({ data: { result: 'failed' } });
+        await tick();
+        const [visit] = visits.splice(0);
+        if (visit?.url !== 'https://msp.test/en/puzzle' || visit.action !== 'advance') return 'not the visit that was asked for';
+        await tick(1100);
+        if (visits.length !== 0 || Object.hasOwn(adapter, 'visitProposedToLocation')) return 'left twice, or the app\'s own way is not back';
+
+        await discard('Emma N.');
+        await tick(1100);
+        if (visits.splice(0).length !== 1) return 'an app that does not answer: the link is dead';
+
+        root.dataset.bridgeComponents = 'leave-guard';
+        await discard('Emma O.');
+        if (asked.length !== 0) return 'asked a part the app does not have';
+        await tick(1100);
+        if (visits.splice(0).length !== 1) return 'an app without the answer: the link is dead';
+        root.dataset.bridgeComponents = 'leave-guard image-actions';
+
+        await discard('Emma P.');
+        window.Turbo.visit('https://msp.test/en/hub', { action: 'advance' });
+        asked[0].callback({ data: {} });
+        await tick();
+        if (visits.splice(0).map(({ url }) => url).join() !== 'https://msp.test/en/hub') return 'not the link tapped last';
+
+        window.nativePlatform = 'android';
+        if (await discard('Emma Q.') !== 1 || asked.length !== 0) return 'Android waits';
+        await tick(1100);
+        if (visits.length !== 1) return 'Android left twice';
+        visits.length = 0;
+
+        window.nativePlatform = 'ios';
+        document.body.classList.add('links-as-before');
+        if (await discard('Emma R.') !== 1 || asked.length !== 0) return 'a page of an online event waits';
+        await tick(1100);
+        if (visits.length !== 1) return 'a page of an online event left twice';
+        visits.length = 0;
+        if (withQuestion !== 0) return 'left with the question still in the picture the app keeps';
+    } finally {
+        $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: false } }));
+        document.body.classList.remove('links-as-before');
+        delete root.dataset.bridgeComponents;
+        window.isNativeApp = false;
+        delete window.nativePlatform;
+        delete window.HotwireNative;
+        window.Turbo = web;
+    }
+});
+
 await check('a refused save is still unsaved, a successful one leaves freely', async () => {
     const end = (success) => {
         $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-start', { bubbles: true }));
@@ -368,6 +464,8 @@ await check('an address that moved away goes to its new place', async () => {
     const visit = visits.pop();
     if (visit?.url !== '/en/settings/delete-account' || visit.action !== 'replace') return 'not forwarded';
 });
+
+await check('no timer of a script failed', async () => clock.errors[0]?.message);
 
 process.stdout.write(JSON.stringify({ scenarios }));
 process.exit(0);

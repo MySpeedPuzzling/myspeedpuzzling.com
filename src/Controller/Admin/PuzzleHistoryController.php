@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Admin;
 
-use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
-use SpeedPuzzling\Web\Results\PuzzleRecord;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Query\GetPuzzleHistory;
+use SpeedPuzzling\Web\Query\GetPuzzlePictures;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -27,6 +26,7 @@ final class PuzzleHistoryController extends AbstractController
     public function __construct(
         private readonly GetPuzzleRecord $getPuzzleRecord,
         private readonly GetPuzzleHistory $getPuzzleHistory,
+        private readonly GetPuzzlePictures $getPuzzlePictures,
         private readonly SecretPuzzleAccess $secretPuzzleAccess,
         private readonly ClockInterface $clock,
     ) {
@@ -61,13 +61,9 @@ final class PuzzleHistoryController extends AbstractController
             'puzzle_name' => $puzzle->name ?? ($this->getPuzzleHistory->knownNames([$puzzleId])[$puzzleId] ?? null),
             'entries' => $entries,
             // "Restore this picture" (RestorePuzzleImageController) - never while the puzzle's picture is hidden
-            'can_restore_images' => $puzzle !== null && self::pictureShown($puzzle, $this->clock->now()),
+            'can_restore_images' => $puzzle !== null && $puzzle->isPictureHiddenAt($this->clock->now()) === false,
+            // "Use as the box picture" (UseEarlierPictureAsBoxPictureController) is not offered on the one it has now
+            'box_picture' => $this->getPuzzlePictures->boxPictureForModerators($puzzleId),
         ]);
-    }
-
-    private static function pictureShown(PuzzleRecord $puzzle, DateTimeImmutable $now): bool
-    {
-        return ($puzzle->hideUntil === null || $puzzle->hideUntil <= $now)
-            && ($puzzle->hideImageUntil === null || $puzzle->hideImageUntil <= $now);
     }
 }

@@ -5,8 +5,9 @@
 
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { realMatchesFirst, renderCreateOption } from '../assets/tom_select_create_option.js';
+import { installCreateOptionLabels, realMatchesFirst, renderCreateOption } from '../assets/tom_select_create_option.js';
 import { showListHelp } from '../assets/tom_select_list_help.js';
+import { installPunctuationSearch } from '../assets/tom_select_punctuation.js';
 
 const require = createRequire(import.meta.url);
 const input = JSON.parse(readFileSync(0, 'utf8'));
@@ -20,6 +21,8 @@ for (const name of ['window', 'document', 'navigator', 'HTMLElement', 'Element',
 }
 
 const TomSelect = require('tom-select');
+installPunctuationSearch(dom.window.document);
+installCreateOptionLabels(dom.window.document);
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const KEYS = { Enter: 13, ArrowDown: 40, ArrowUp: 38 };
@@ -42,10 +45,11 @@ function rows(tom) {
         + (row.classList.contains('create') ? '+' + row.querySelector('.create__name')?.textContent : row.textContent.trim()));
 }
 
-async function scenario({ options, create = true, firstMatchFirst = true, typed, wait = true, keys = [], later = null, help = null }) {
+async function scenario({ options, create = true, firstMatchFirst = true, typed, wait = true, keys = [], later = null, help = null, label = null, searchField = ['name'] }) {
     const element = dom.window.document.getElementById('field');
     element.value = '';
     delete element.dataset.listHelp;
+    delete element.dataset.createLabel;
     element.removeAttribute('aria-describedby');
 
     if (help !== null) {
@@ -53,7 +57,12 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
         element.setAttribute('aria-describedby', 'field_help');
     }
 
-    const tom = new TomSelect(element, {
+    if (label !== null) {
+        element.dataset.createLabel = label;
+    }
+
+    let tom;
+    const settings = {
         create,
         persist: false,
         maxItems: 1,
@@ -61,14 +70,25 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
         createOnBlur: true,
         valueField: 'value',
         labelField: 'name',
-        searchField: ['name'],
+        searchField,
         options,
+        // Symfony UX Autocomplete's own for options with HTML (#createAutocompleteWithHtmlContents() in its controller.js)
+        score: (search) => {
+            const scoringFunction = tom?.getScoreFunction(search);
+
+            return (item) => scoringFunction?.({ ...item, text: item.name });
+        },
         render: {
             option: (item, escape) => `<div>${escape(item.name ?? item.value)}</div>`,
             item: (item, escape) => `<div>${escape(item.name ?? item.value)}</div>`,
             option_create: (data, escape) => renderCreateOption('Add as a new puzzle', data.input, escape),
         },
-    });
+    };
+    // As Symfony UX Autocomplete does right before it builds the picker
+    element.dispatchEvent(new dom.window.CustomEvent('autocomplete:pre-connect', { bubbles: true, detail: { options: settings } }));
+    tom = new TomSelect(element, settings);
+    // ... and right after
+    element.dispatchEvent(new dom.window.CustomEvent('autocomplete:connect', { bubbles: true, detail: { tomSelect: tom, options: settings } }));
 
     if (firstMatchFirst) {
         realMatchesFirst(tom);
@@ -92,6 +112,7 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
     }
 
     const shown = rows(tom);
+    const createLabel = tom.dropdown_content.querySelector('.create__label')?.textContent ?? null;
     const lastRowIsCreate = tom.dropdown_content.lastElementChild?.classList.contains('create') ?? false;
 
     for (const key of keys) {
@@ -101,6 +122,7 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
     const value = tom.getValue();
     const result = {
         rows: shown,
+        label: createLabel,
         lastRowIsCreate,
         // The lines under the rows, outside the list box, and what the field a screen reader stands in is described by
         help: Array.from(tom.dropdown.querySelectorAll(':scope > .ts-list-help[aria-hidden="true"]')).map((line) => line.textContent),
@@ -118,7 +140,7 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
 
 // The real person picker (multiscan_picker_controller.js on its own <select>, with suggestions in groups and a player
 // search that answers after `searchTakes` ms) - the lend window of an organization's collection and the multiscan tray
-async function personPicker({ groups, found, searchTakes, typed, keys = [] }) {
+async function personPicker({ groups, found, searchTakes, typed, keys = [], brands = false, collections = false, leave = false }) {
     const { Application } = await import('@hotwired/stimulus');
     const { default: PickerController } = await import('../assets/controllers/multiscan_picker_controller.js');
     const document = dom.window.document;
@@ -132,6 +154,14 @@ async function personPicker({ groups, found, searchTakes, typed, keys = [] }) {
     const select = document.createElement('select');
     select.innerHTML = '<option value=""></option>' + Object.entries(groups).map(([label, people]) => `<optgroup label="${label}">${people.map((person) => `<option value="${person.value}" data-data='${JSON.stringify({ code: person.code ?? null })}'>${person.text}</option>`).join('')}</optgroup>`).join('');
     Object.assign(select.dataset, { controller: 'multiscan-picker', multiscanPickerModeValue: 'person', multiscanPickerSearchUrlValue: 'https://example.test/players', multiscanPickerCreateLabelValue: 'Somebody without an account', multiscanPickerNoResultsLabelValue: 'Nobody' });
+    if (brands) {
+        Object.assign(select.dataset, { multiscanPickerModeValue: 'brand', multiscanPickerOptionsUrlValue: 'https://example.test/brands' });
+    }
+
+    if (collections) {
+        select.dataset.multiscanPickerModeValue = 'collection';
+    }
+
     document.body.append(select);
 
     const application = Application.start(document.documentElement);
@@ -150,6 +180,12 @@ async function personPicker({ groups, found, searchTakes, typed, keys = [] }) {
     await pause(searchTakes + 300);
     const rowsShown = people();
     keys.forEach((key) => press(tom, key));
+
+    if (leave) {
+        // What leaving the field does (createOnBlur) - jsdom fires no blur for a focus it never gave
+        tom.createItem(null);
+    }
+
     const value = select.value;
 
     // A re-render that moves the field: the controller goes off and on again, Tom Select is built anew
@@ -164,10 +200,88 @@ async function personPicker({ groups, found, searchTakes, typed, keys = [] }) {
     return { beforeTyping, whileSearching, rows: rowsShown, value, afterMove };
 }
 
+// How high the list may be (`fitToRoom()`) and where the row the arrows go to ends. jsdom lays nothing out: the boxes are given,
+// rows of 75 px, the card of 64 px on the list's lower edge, a line of `under` px beneath the rows
+async function room({ window: height, top, under = 0, field = 0, bar = 0, fieldsEnd = null, rows = 12, found = 75, resizedTo, downs = 0 }) {
+    const { window } = dom;
+    const document = window.document;
+    const holder = document.createElement('div');
+    holder.innerHTML = `<style>:root { --page-end: ${bar}px; } .create { position: sticky; } .ts-dropdown-content { padding-bottom: 5px; }</style><div class="modal-dialog${fieldsEnd === null ? '' : ' modal-dialog-scrollable'}"><div class="modal-body"><input type="text" id="room"></div></div>`;
+    document.body.append(holder);
+    let windowHeight = height;
+    let reads = 0;
+    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, get: () => windowHeight });
+    holder.querySelector('.modal-body').getBoundingClientRect = () => ({ bottom: fieldsEnd ?? 5000 });
+
+    const tom = new TomSelect(holder.querySelector('#room'), {
+        create: true,
+        maxItems: 1,
+        valueField: 'value',
+        labelField: 'name',
+        searchField: ['name'],
+        options: Array.from({ length: rows }, (_, at) => ({ value: `c${at}`, name: `Cat ${at}` })),
+        render: { option_create: (data, escape) => renderCreateOption('Add as a new puzzle', data.input, escape) },
+    });
+    realMatchesFirst(tom);
+
+    tom.control.getBoundingClientRect = () => ({ top: field });
+    const content = tom.dropdown_content;
+    const heights = () => content.style.getPropertyValue('--ts-list-height');
+    const listHeight = () => Number.parseFloat(heights()) || 200;
+    Object.defineProperty(content, 'clientHeight', { get: listHeight });
+    content.getBoundingClientRect = () => ({ top, bottom: top + listHeight() });
+    tom.dropdown.getBoundingClientRect = () => {
+        reads++;
+
+        return { bottom: top + listHeight() + under };
+    };
+    Object.defineProperty(window.HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('create') ? 64 : (content.querySelector('.create') ? found : 75); } });
+
+    tom.focus();
+    await pause(20);
+    const opened = heights();
+    type(tom, 'cat');
+    await pause(350);
+    const typed = heights();
+    const readsWhileTyping = reads;
+
+    const rowBoxes = () => [...content.querySelectorAll('.option')].map((row, at) => {
+        row.getBoundingClientRect = () => ({ top: top + 5 + at * 75 - content.scrollTop });
+
+        return row;
+    });
+    const rowsThere = rowBoxes();
+    const ends = [];
+
+    for (let down = 1; down <= downs; down++) {
+        press(tom, 'ArrowDown');
+        ends.push(rowsThere[down].getBoundingClientRect().top + 75);
+    }
+
+    let resized = null;
+
+    if (resizedTo !== undefined) {
+        windowHeight = resizedTo;
+        window.dispatchEvent(new window.Event('resize'));
+        resized = heights();
+        tom.close();
+        windowHeight = height;
+        window.dispatchEvent(new window.Event('resize'));
+    }
+
+    const closed = heights();
+    tom.destroy();
+    delete window.HTMLElement.prototype.offsetHeight;
+    delete document.documentElement.clientHeight;
+    holder.remove();
+
+    return { opened, typed, reads: readsWhileTyping, ends, resized, closed };
+}
+
 const results = [];
 
 for (const item of input.scenarios) {
-    results.push(await (item.groups ? personPicker(item) : scenario(item)));
+    results.push(await (item.groups ? personPicker(item) : (item.window ? room(item) : scenario(item))));
 }
 
 process.stdout.write(JSON.stringify(results));

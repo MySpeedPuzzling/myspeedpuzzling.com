@@ -45,6 +45,18 @@ readonly final class SearchText
     }
 
     /**
+     * Texts to search in as one key: each folded, a line each, what is empty left out
+     *
+     * @param array<null|string> $texts
+     */
+    public static function lines(array $texts): string
+    {
+        $lines = array_filter(array_map(static fn (null|string $text): string => self::fold($text ?? ''), $texts), static fn (string $line): bool => $line !== '');
+
+        return $lines === [] ? '' : implode("\n", $lines) . "\n";
+    }
+
+    /**
      * The fold with every apostrophe kept as one plain `'` ("Cat’s" → "cat's") - only to rank a name that holds the
      * typed apostrophe above names that merely fold alike ("Cats"); what matches is decided by fold() alone.
      */
@@ -102,6 +114,17 @@ readonly final class SearchText
         }
 
         return array_values(array_unique($variants));
+    }
+
+    /**
+     * The `loose` field of the pickers' options (puzzles, brands): names without their punctuation, a line each. The names as
+     * written - Tom Select folds case and accents itself, and folding thousands of names would cost a list ~100 ms.
+     *
+     * @param list<string> $names
+     */
+    public static function withoutPunctuation(array $names): string
+    {
+        return implode("\n", array_unique(array_merge(...array_map(self::punctuationVariants(...), $names))));
     }
 
     /**

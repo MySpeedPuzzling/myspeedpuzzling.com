@@ -12,6 +12,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\Compete\ApiVenueController;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\ConfirmVenuePartners;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\LoungeRefused;
@@ -62,9 +63,11 @@ use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
+use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineToken;
+use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundResultField;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
 use SpeedPuzzling\Web\Value\VenueTeam;
@@ -122,6 +125,9 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         self::assertNotNull($later);
         $now = self::getContainer()->get(ClockInterface::class)->now();
         $morning = new CompetitionRound(id: Uuid::fromString(self::MORNING), competition: $later->competition, name: 'Morning', minutesLimit: 60, startsAt: $now->modify('-30 minutes'), category: $later->category);
+        // Over before the test begins: it opened the day's lounge
+        $morning->startStopwatch($now->modify('-30 minutes'));
+        $morning->stopStopwatch($now->modify('-1 minute'));
         $entityManager->persist($morning);
         $entityManager->persist(new OnlineRound(Uuid::uuid7(), $morning, $now->modify('-7 days'), null));
         $entityManager->flush();
@@ -216,7 +222,7 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         $this->database->executeStatement('UPDATE online_round SET video_enabled = true, participants_see_each_other = true WHERE round_id = :round', ['round' => self::MORNING]);
         $sent = function (): array {
             $this->cameras();
-            $olivia = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+            $olivia = $this->oliviaAtTheMorning();
             $people = array_column(self::getContainer()->get(OnlinePeople::class)->forParticipant($olivia)['people'], null, 'id');
             $video = $people[self::ARTHUR]['video'];
             unset($people[self::ARTHUR]['video']);
@@ -315,7 +321,7 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
             "INSERT INTO live_video_voice (id, competition_id, scope, participant_id, custom_participant_id, allowed_at) VALUES (gen_uuid_v7(), :event, :scope, :arthur, :identity, :at)",
             ['event' => self::EVENT, 'scope' => $this->day()->scope, 'arthur' => self::ARTHUR, 'identity' => 'p:' . self::ARTHUR, 'at' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s')],
         );
-        $olivia = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        $olivia = $this->oliviaAtTheMorning();
         $arthur = array_column(self::getContainer()->get(OnlinePeople::class)->forParticipant($olivia)['people'], null, 'id')[self::ARTHUR];
 
         self::assertSame('p:' . self::ARTHUR, $arthur['video']);
@@ -353,6 +359,8 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         $this->database->executeStatement('UPDATE competition SET is_online = true WHERE id = :id', ['id' => $other]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new EnableOnlineRound($other, $round['id'], AdvanceRunScene::HOST));
+        // Not only for whoever has finished, the preset of an event new to online timing
+        $this->database->executeStatement('UPDATE competition SET online_lounge_opens = NULL WHERE id = :id', ['id' => $other]);
         $there = Uuid::uuid7()->toString();
         $this->database->executeStatement("INSERT INTO competition_participant (id, name, competition_id, player_id, source) VALUES (:id, 'Olivia Elsewhere', :event, :player, 'imported')", ['id' => $there, 'event' => $other, 'player' => PlayerFixture::PLAYER_REGULAR]);
         $known = static function () use ($other, $there): array {
@@ -361,7 +369,7 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
 
             return [$row['filmingUntilMs'], self::getContainer()->get(AdvanceCamera::class)->staysOffFor($row) !== null];
         };
-        $this->database->executeStatement("UPDATE competition_round SET starts_at = :now, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL, stopwatch_status = NULL WHERE id = :id", ['now' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'id' => $round['id']]);
+        $this->database->executeStatement("UPDATE competition_round SET starts_at = :now, stopwatch_started_at = :now, stopwatch_stopped_at = :now, stopwatch_status = 'stopped' WHERE id = :id", ['now' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'id' => $round['id']]);
         $this->cameraOn($there, $other, $round['id']);
         $inTheirLounge = function () use ($other, $there, $round): array {
             self::getContainer()->get(OnlinePresence::class)->seen($other, $there, 'laptop-' . $there, $this->scene->nowMs());
@@ -530,7 +538,9 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         self::assertSame(self::MORNING, $olivia->round?->id->toString());
         $people = $container->get(OnlinePeople::class);
         $seen = array_column($people->forParticipant($olivia)['people'], null, 'id');
-        $wall = array_column($container->get(LoungeWall::class)->forViewer($olivia, []), 'id');
+        $loungeDay = $container->get(LoungeDays::class)->ofRound($olivia->round);
+        self::assertNotNull($loungeDay);
+        $wall = array_column($container->get(LoungeWall::class)->forViewer($olivia, $loungeDay, []), 'id');
 
         // On both lists at any time - nobody can tell by one who is missing; without a video id the page has nothing to draw
         foreach ([self::NORA, self::ARTHUR] as $participantId) {
@@ -940,7 +950,7 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         $this->database->executeStatement('UPDATE competition SET is_online = true WHERE id = :id', ['id' => $round['competition_id']]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new EnableOnlineRound($round['competition_id'], $round['id'], AdvanceRunScene::HOST));
-        $this->database->executeStatement('UPDATE competition_round SET starts_at = :now, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL, stopwatch_status = NULL WHERE id = :id', ['now' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'id' => $round['id']]);
+        $this->database->executeStatement("UPDATE competition_round SET starts_at = :now, stopwatch_started_at = :now, stopwatch_stopped_at = :now, stopwatch_status = 'stopped' WHERE id = :id", ['now' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'id' => $round['id']]);
 
         return [strtolower($round['competition_id']), $round['id']];
     }
@@ -1099,6 +1109,31 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         self::getContainer()->get(LoungeSignal::class)->venueChanged($this->day());
 
         return null;
+    }
+
+    /**
+     * Olivia's page while it stays with the Morning round that has just ended - her link alone would open her next round,
+     * and that one is on another day, in another day's lounge
+     */
+    private function oliviaAtTheMorning(): OnlineAccessContext
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $participant = $entityManager->find(CompetitionParticipant::class, self::OLIVIA);
+        $onlineRound = $entityManager->getRepository(OnlineRound::class)->findOneBy(['round' => self::MORNING]);
+        self::assertNotNull($participant);
+        self::assertNotNull($onlineRound);
+        $now = self::getContainer()->get(ClockInterface::class)->now();
+
+        return new OnlineAccessContext(
+            participant: $participant,
+            competition: $participant->competition,
+            round: $onlineRound->round,
+            onlineRound: $onlineRound,
+            entry: null,
+            clock: RoundClock::ofOnlineRound($onlineRound, $now),
+            asOfMs: $this->scene->nowMs(),
+        );
     }
 
     private function access(): LoungeAccess

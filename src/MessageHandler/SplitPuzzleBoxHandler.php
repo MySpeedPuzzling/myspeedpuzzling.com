@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleBoxNotFound;
 use SpeedPuzzling\Web\Message\SplitPuzzleBox;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxChangeRequests;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxContents;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxDecisionLog;
 use SpeedPuzzling\Web\Value\EanList;
@@ -33,6 +34,7 @@ readonly final class SplitPuzzleBoxHandler
         private PlayerRepository $playerRepository,
         private PuzzleBoxDecisionLog $decisionLog,
         private ClockInterface $clock,
+        private PuzzleBoxChangeRequests $changeRequests,
     ) {
     }
 
@@ -88,7 +90,7 @@ readonly final class SplitPuzzleBoxHandler
             $item->change($index + 1, $item->label, $item->wholeAsOne);
         }
 
-        $box->change($box->name, EanList::fromStored($box->ean), self::inside($staying));
+        $box->change(EanList::fromStored($box->ean), self::inside($staying));
         // It showed them all, those of the new box too - whose photo it is, a moderator says anew (the log names the file)
         $box->changePicture(null);
 
@@ -102,6 +104,8 @@ readonly final class SplitPuzzleBoxHandler
                 'before' => $before,
             ],
         );
+        // A suggested change stays with this box, which keeps its address
+        $this->changeRequests->afterBoxChange($box, $staying, $moderator);
     }
 
     /**

@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { giveFocus } from '../give_focus.js';
 
 /**
  * The ⋯ menus of the events page (docs/features/events-page/README.md, "The ⋯ menu"). Sits on the page's menu host
@@ -15,6 +16,8 @@ import { Controller } from '@hotwired/stimulus';
  * The layer lives on <body> (no ancestor can clip or transform it, the rows clone into the calendar) and goes with the
  * page on a Turbo visit. Motion is CSS only, off under prefers-reduced-motion (assets/styles/_events-organizer.scss).
  */
+// The same name as the player card's: the apps' Back closes the menu first (open_overlays.js)
+const CHANGED_EVENT = 'msp:overlay-changed';
 const FRAME_ID = 'event-manage-menu';
 const POPOVER_MEDIA = '(min-width: 576px)';
 const GAP = 4;
@@ -111,12 +114,13 @@ export default class extends Controller {
         this.layer.hidden = false;
         this.place();
         this.resizeObserver?.observe(this.dialog);
-        this.dialog.focus({ preventScroll: true });
+        giveFocus(this.dialog);
 
         document.addEventListener('click', this.onDocumentClick);
         document.addEventListener('keydown', this.onKeydown);
         window.addEventListener('resize', this.onViewportChange);
         window.addEventListener('scroll', this.onScroll, { passive: true, capture: true });
+        document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
     }
 
     close({ restoreFocus = true } = {}) {
@@ -126,6 +130,7 @@ export default class extends Controller {
 
         this.layer.hidden = true;
         this.removeFrame();
+        document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
 
         document.removeEventListener('click', this.onDocumentClick);
         document.removeEventListener('keydown', this.onKeydown);
@@ -147,7 +152,7 @@ export default class extends Controller {
             anchor.setAttribute('aria-expanded', 'false');
 
             if (restoreFocus && anchor.isConnected) {
-                anchor.focus({ preventScroll: true });
+                giveFocus(anchor);
             }
         }
     }
@@ -305,9 +310,9 @@ export default class extends Controller {
         const first = this.focusable().find((element) => element.classList.contains('ev-menu-close') === false);
 
         if (first) {
-            first.focus({ preventScroll: true });
+            giveFocus(first);
         } else {
-            this.dialog.focus({ preventScroll: true });
+            giveFocus(this.dialog);
         }
     }
 

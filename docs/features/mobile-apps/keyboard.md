@@ -318,9 +318,15 @@ web modal with a field low enough was affected, not only this one.
 
 iOS reports the new size as the keyboard starts to move, so sheet and keyboard rise together (video, frame by frame).
 
-**Tried and dropped - do not add again:** scrolling the page back when iOS pans it (the chat does that). Here it fights
+**Tried and dropped - do not add again:** scrolling the page back while the keyboard is up (the chat does that). Here it fights
 iOS's own animated scroll: the sheet swung by up to 144 px instead of 17. With real key taps nothing pans at all;
 XCUITest's `typeText` hides and shows the keyboard and so made the pan up.
+
+**The page behind** (2026-12-28). iOS moves the page behind a sheet up when the field sits low, and leaves it there: after
+"Pieces" in the scanner's "Puzzle not found" the page stood 127 to 208 px further down, the camera's picture mostly out of
+view while people go on scanning (simulator, iOS 27.2; only when the page is long enough to scroll). The place is
+remembered with the first cursor in the sheet (`rememberPageBehind()`) and put back when the keyboard is gone, never
+before (the paragraph above). A page somebody else moved meanwhile stays: the scanner scrolls to the row of a new puzzle.
 
 **WebKit paints nothing `position: fixed` below the layout viewport**, which is where the keyboard is after a full pan
 (a field at the end of a long sheet, 313 px): the white strip is therefore placed on the page (`position: absolute`).
@@ -341,6 +347,19 @@ too tall and ended under the keyboard (list 59-541, 345-362 px visible), "Add as
 `viewport.offsetTop` to client coordinates that already start at the visible part; it asks `visibleClientTop()` now, like
 `keep()`. In the iOS app the words over a picker ("Artist") also stay in view when it goes to the top (`labelAbove()`),
 unless the list would be left with less than 160 px.
+
+**A picker at the end of a short page (2026-12-28, a player's report about the add form's Collection).** In Collection mode the
+page ends soon after the field, so `fit()` could not scroll it to the top: the list stayed under the keyboard, "Add as a new
+collection" with it. In the iOS app such a page now gets the composers' spacer (`ensureRoom()`), only as long as the list is open.
+Once it closes, the spacer shrinks to what holds the page where it is - a choice moves nothing - and the rest goes with the next
+scroll up. When the keyboard goes, the page glides to its own end (a jump with "Reduce Motion"); the composers' page does the same
+now. A page that is left does not glide, and a glide that runs already is stopped on `turbo:visit`: Turbo's jump to the top fell into it
+and the next page slid up its last 37 px (iPhone, iOS 27.2). Never in a copy for Back, not in a sheet, not on Android (its WebView shrinks with the keyboard). When the page cannot be measured it scrolls
+as far as it goes, as before. Measured in desktop Chrome with the app's user agent and a played keyboard at 402x700 (362 px seen)
+and 375x603 (290): Collection was under the keyboard and ends above it now; event, pair, brand and "Move to" need no spacer. Walked in the app on an iPhone (393 pt wide, iOS 27.2): the list ended at
+417 of 343 px before, at 192 now; a choice, a comment, an answer, saving and leaving with the keyboard up move nothing else. On an iPhone SE
+(iOS 26.1): 272 of 265 before, 191 now. There the brand list ended under the keyboard too (344 of 265): 111 px were left beside its help
+line, and `fit()` left a list its own height below 120. On iOS it now takes what is left from 64 px (two rows) on. Tests: `NativeKeyboardKeepScriptTest` (`end-of-page`).
 
 **A tap into a field whose list is open (2026-12-25).** It was noted here as "right after picking a brand, a tap on the
 puzzle field often brings no keyboard" - it is no fault of iOS: once a brand is chosen the form opens the puzzle list by
@@ -380,6 +399,8 @@ behind the keyboard. It is sized and filled like the windows now, and in this ap
 the part under its head scrolls.
 
 **A search whose results open under it** asks for their room with `scroll-margin-bottom` on the field; `reveal()` adds it.
+**A field that is wrong** asks the same way for the sentence under it, up to two lines (`_window.scss`): it went under the buttons, which
+get higher in that moment. In a phone's browser `window_keyboard.js` does the same (`boxWithRoom()`).
 
 **The search above a list** goes to the top of the page at the tap, in the browsers and the apps
 (`docs/design-system/filters.md` "The search goes to the top on a phone"). Measured: WebKit's own focus undoes a scroll of the same
@@ -487,3 +508,14 @@ its place after it.
   finger drags a short window with the keyboard up.
 
 Test: `WindowKeyboardScriptTest`.
+
+## 2026-12-29: the list in "Move to…" ended behind the buttons
+
+Seen in the iPhone app: with the keyboard up one and a half lines of the list, the rest behind the window's buttons. `fit()` measured
+the free room down to the end of the window (`.modal`), and since the buttons stay in a foot of their own, the fields end earlier. It
+now measures against `.modal-body` where only that scrolls, and no longer keeps the web header's height free above a field in a
+window. The buttons step aside while somebody types (`docs/design-system/windows.md` "A list over the keyboard"). Website only, every
+installed app gets it.
+
+Walked in headless Chrome with the apps' user agents and a page (Android) or a visual viewport (iPhone) as low as the keyboard leaves
+it: 390, 320, a phone on its side. Not walked: the simulator, the emulator, a real phone.

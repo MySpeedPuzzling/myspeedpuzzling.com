@@ -89,6 +89,25 @@ SQL,
         return is_numeric($count) ? (int) $count : 0;
     }
 
+    /**
+     * Somebody of the entry was in the round while it ran (LiveOnlineEntry::tookPartCondition())
+     */
+    public function tookPartLive(string $onlineEntryId): bool
+    {
+        $tookPart = LiveOnlineEntry::tookPartCondition('oe', 'r');
+
+        return Uuid::isValid($onlineEntryId) && $this->database->fetchOne(
+            <<<SQL
+SELECT 1
+FROM online_entry oe
+INNER JOIN competition_participant_round cpr ON cpr.id = oe.entry_id
+INNER JOIN competition_round r ON r.id = cpr.round_id
+WHERE oe.id = :onlineEntry AND {$tookPart}
+SQL,
+            ['onlineEntry' => strtolower($onlineEntryId)],
+        ) !== false;
+    }
+
     public function isTeamPermitted(string $roundId, string $teamId): bool
     {
         return $this->database->fetchOne(

@@ -21,7 +21,7 @@
             <p class="mb-2" data-testid="import-photos-offer">{{ (photos.toBring > 0 ? 'data_import.photos.offer' : 'data_import.photos.failed')|trans({'%count%': photos.offered, '%number%': photos.offered|plain_number}) }}</p>
             <form action="{{ path('data_import_photos', {importId: import_id}) }}" method="post" class="mb-0">
                 <input type="hidden" name="_token" value="{{ csrf }}">
-                <button type="submit" class="btn btn-outline-primary w-100 text-wrap" style="min-height: 48px;" data-testid="import-photos-button">{{ (photos.toBring > 0 ? 'data_import.photos.button' : 'data_import.photos.again')|trans }}</button>
+                <button type="submit" class="btn btn-outline-primary w-100 lone-button text-wrap" style="min-height: 48px;" data-testid="import-photos-button">{{ (photos.toBring > 0 ? 'data_import.photos.button' : 'data_import.photos.again')|trans }}</button>
             </form>
         {% endif %}
         {% if photos.forMatch > 0 %}

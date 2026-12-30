@@ -20,8 +20,13 @@
     {%- endif -%}
 {%- endmacro %}
 
-{# A signed share of time saved: +12 % (faster) / −3 % (slower); `change` = 1 − ratio #}
+{# A signed difference of time: −12 % (less time, faster) / +3 % (slower); `change` = ratio − 1 #}
 {% macro signed_percent(change) -%}
     {%- set percent = (change|abs * 100)|round -%}
     {{- 'insights.percent'|trans({'%value%': percent < 1 ? '0' : (change > 0 ? '+' : '−') ~ percent}) -}}
+{%- endmacro %}
+
+{# The way of a horizontal strip or bar: "← faster · slower →" #}
+{% macro direction() -%}
+    <span class="ins-dir">{{ 'insights.direction.sideways'|trans }}</span>
 {%- endmacro %}

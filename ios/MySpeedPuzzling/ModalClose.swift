@@ -8,7 +8,8 @@ import WebKit
 ///
 /// Night 2026-12-04 (native-chrome.md): sheets show the grabber where they can be swiped away, and every render is
 /// posted for the launch cover (LaunchCover.swift). The loading logo and the page's fade-in: LoadingState.swift.
-final class MspWebViewController: HotwireWebViewController {
+final class MspWebViewController: HotwireWebViewController, HasPageLook {
+    private(set) lazy var pageLook = PageLook(self)
     private let loading = LoadingState()
     /// The top bar's buttons put in before the page connected (NavBarPrefill), until NavButtonComponent adopts them
     private var navBarPrefill: NavBarItems?
@@ -59,6 +60,7 @@ final class MspWebViewController: HotwireWebViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        paintGround()
         loading.install(in: visitableView)
 
         guard isSheetRoot else { return }
@@ -75,6 +77,8 @@ final class MspWebViewController: HotwireWebViewController {
         // The template, never the path itself: paths carry tokens
         LostPage.logger.debug("appears \(DiagnosticsScrubber.pathTemplate(of: self.initialVisitableURL), privacy: .public): \(self.holdAtAppear?.rawValue ?? "-", privacy: .public), reason \(String(describing: self.appearReason), privacy: .public)")
         super.viewWillAppear(animated)
+        pageLook.wear()
+        pageLook.coverOldPicture()
         // A sheet's page never runs under its bar (GlassTopBar): the path configuration decided it when the screen was
         // made, this catches a page of the default context shown inside a sheet's stack
         if isPresentedStack, edgesForExtendedLayout.contains(.top) {
@@ -108,6 +112,8 @@ final class MspWebViewController: HotwireWebViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // Again: a Back swipe that was let go had announced the page below
+        pageLook.wear()
         if isSheetRoot, !announcedSheet {
             announcedSheet = true
             CrashReporting.breadcrumb("sheet", "sheet opened \(DiagnosticsScrubber.pathTemplate(of: initialVisitableURL))")
@@ -185,6 +191,7 @@ final class MspWebViewController: HotwireWebViewController {
         super.visitableDidActivateWebView(webView)
         visitStage = .started
         loading.webViewActivated(webView)
+        paintGround(of: webView)
         insetUnderGlassBars()
     }
 
@@ -281,6 +288,9 @@ final class MspWebViewController: HotwireWebViewController {
     override func visitableDidRender() {
         super.visitableDidRender()
         loading.pageRendered(in: visitableView.webView)
+        PageName.rendered(visitableView.webView?.url, on: navigationItem)
+        pageLook.rendered()
+        pageCoversGround()
         NotificationCenter.default.post(name: Self.didRender, object: self)
         stuckWatch.finish()
         lostPage.rendered()
@@ -315,6 +325,7 @@ final class MspWebViewController: HotwireWebViewController {
     // Our loading logo instead of Hotwire's grey spinner (LoadingState)
     override func showVisitableActivityIndicator() {
         loading.loadingStarted()
+        pageLook.loadStarted()
         visitStage = .started
         // Back, a reload: waiting for its page again, like the first time
         stuckWatch.loadStarted()
@@ -340,7 +351,9 @@ final class MspWebViewController: HotwireWebViewController {
         if top === stack {
             return true
         }
-        return stack.presentingViewController == nil && top === stack.tabBarController && stack.tabBarController?.selectedViewController === stack
+        // Nothing is presented: the window's root holds the tab bar controller (RootController)
+        guard let tabBar = stack.tabBarController, tabBar === top || tabBar.parent === top else { return false }
+        return stack.presentingViewController == nil && tabBar.selectedViewController === stack
     }
 
     private func reportStuck(waited: TimeInterval) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Admin;
 
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
+use SpeedPuzzling\Web\Exceptions\PuzzleChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\PuzzleMergeRequestNotFound;
 use SpeedPuzzling\Web\Message\RevertPuzzleMergeRequest;
 use SpeedPuzzling\Web\Query\GetPuzzleMergeRequests;
@@ -62,7 +63,7 @@ final class RevertPuzzleMergeRequestController extends AbstractController
                 survivorPuzzleId: $mergeRequest->finalMergedPuzzleId,
                 note: $note !== '' ? $note : null,
             ));
-        } catch (InvalidPuzzleValues $refusal) {
+        } catch (InvalidPuzzleValues | PuzzleChangedMeanwhile $refusal) {
             $this->addFlash('danger', $refusal->getMessage());
 
             return $this->redirectToRoute('admin_puzzle_merge_request_detail', ['id' => $id]);

@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
+use SpeedPuzzling\Web\Results\CollectionListEntry;
 use SpeedPuzzling\Web\Results\SolvedPuzzleOverview;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\DuplicateResultsFixture;
@@ -495,14 +496,29 @@ final class GetPlayerSolvedPuzzlesTest extends KernelTestCase
     }
 
     /**
+     * The list "Solved puzzles", as every one of its shapes tells it: the rows, some of them, the ids alone and the data
+     *
      * @return list<string>
      */
     private function puzzleIdsOf(string $playerId): array
     {
-        return array_values(array_map(
-            static fn (SolvedPuzzleOverview $puzzle): string => $puzzle->puzzleId,
-            $this->query->allByPlayerId($playerId),
-        ));
+        $rows = array_values($this->query->allByPlayerId($playerId));
+        $ids = array_map(static fn (SolvedPuzzleOverview $puzzle): string => $puzzle->puzzleId, $rows);
+
+        self::assertSame($ids, $this->query->puzzleIdsOf($playerId));
+        $entries = $this->query->entriesOf($playerId);
+        self::assertSame(
+            array_map(static fn (SolvedPuzzleOverview $puzzle): array => [$puzzle->puzzleId, $puzzle->puzzleName, $puzzle->searchNames ?? '', $puzzle->searchCodes ?? '', $puzzle->piecesCount, $puzzle->manufacturerName], $rows),
+            array_map(static fn (CollectionListEntry $entry): array => [$entry->puzzleId, $entry->name, $entry->searchNames, $entry->searchCodes, $entry->piecesCount, $entry->brandName], $entries),
+        );
+
+        // Every other one, asked for the other way round, and one that is not on the list
+        $some = array_values(array_filter($rows, static fn (int $at): bool => $at % 2 === 0, ARRAY_FILTER_USE_KEY));
+        $asked = array_reverse(array_map(static fn (SolvedPuzzleOverview $puzzle): string => $puzzle->puzzleId, $some));
+        self::assertEquals($some, array_values($this->query->allByPlayerId($playerId, [...$asked, Uuid::uuid7()->toString()])));
+        self::assertSame([], $this->query->allByPlayerId($playerId, []));
+
+        return $ids;
     }
 
     /**

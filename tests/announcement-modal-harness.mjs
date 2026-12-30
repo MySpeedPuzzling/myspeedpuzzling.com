@@ -36,7 +36,8 @@ window.setTimeout = (...parameters) => globalThis.setTimeout(...parameters);
 window.clearTimeout = (timer) => globalThis.clearTimeout(timer);
 
 const { Application } = await import(stimulusUrl);
-const { default: AnnouncementModalController, SETTLED_MS, BUSY_MS } = await import('../assets/controllers/announcement_modal_controller.js');
+const { default: AnnouncementModalController } = await import('../assets/controllers/announcement_modal_controller.js');
+const { SETTLED_MS, BUSY_MS } = await import('../assets/quiet_page.js');
 const application = Application.start(document.documentElement);
 application.register('announcement-modal', AnnouncementModalController);
 
@@ -122,6 +123,32 @@ const scenarios = {
         await pass(BUSY_MS);
         assert.equal(asked.length, 1);
         assert.equal(modals(), 1);
+    },
+    async 'after a window that thanked: only when the thank-you is gone, and then it does come'() {
+        await page('<div class="modal show" id="other"></div>');
+        await pass(SETTLED_MS + BUSY_MS);
+        document.querySelector('#other').outerHTML = '<div data-toast-target="message">Thank you!</div>';
+        await pass(BUSY_MS * 6);
+        assert.equal(asked.length, 0, 'not even asked: the server hands it out once ever');
+        document.querySelector('[data-toast-target]').remove();
+        await pass(BUSY_MS);
+        assert.equal(asked.length, 1);
+        assert.equal(modals(), 1);
+    },
+    async 'a message that comes while the server answers: the modal waits for it and is not lost'() {
+        let send;
+        answer = () => new Promise((resolve) => { send = () => resolve(new Response(MODAL, { status: 200 })); });
+        await page('<p id="message"></p>');
+        await pass(SETTLED_MS);
+        document.querySelector('#message').dataset.toastTarget = 'message';
+        send();
+        await flush();
+        await pass(BUSY_MS * 3);
+        assert.equal(modals(), 0);
+        document.querySelector('#message').remove();
+        await pass(BUSY_MS);
+        assert.equal(modals(), 1);
+        assert.equal(asked.length, 1);
     },
     async 'the server says no, fails, is not there, or sends the sign-in page: nothing opens and nobody asks again'() {
         for (const no of [

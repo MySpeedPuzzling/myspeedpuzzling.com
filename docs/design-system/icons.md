@@ -1,6 +1,6 @@
 # Our own icon set
 
-106 icons drawn for MySpeedPuzzling, picked by Jan on 2026-12-23 and 2026-12-25. **One icon has one meaning everywhere**, and the
+111 icons drawn for MySpeedPuzzling, picked by Jan on 2026-12-23 and 2026-12-25. **One icon has one meaning everywhere**, and the
 word stays next to it except for the few everybody knows. As built: the drawings are in `src/Value/OwnIcons.php`, the Twig function
 in `OwnIconTwigExtension`, the colours in `assets/styles/_own-icons.scss`. The player card, the marketplace cards and the
 puzzle rows use the set already; the other pages move to it one meaning at a time, and `OwnIconMeaningsTest` keeps a finished
@@ -27,6 +27,10 @@ share, delete, settings, report, warning, the plain tick and arrows).
   glyph, hand it the glyph's classes without `bi-…` and keep `bi`: the page's own `.bi` rules go on applying, and the drawing is
   as large as the glyph was (1.25em in the place of 1em, `_own-icons.scss`), so nothing around it moves. A new component
   that sets its own size leaves `bi` out.
+- Large letters: the drawing grows with the words, also in the Android app (`ex`, not `em`); in a round button it takes at most 60 % of
+  the circle (`_own-icons.scss`). A box of fixed width around it needs `min-width: max-content` then, or the drawing shrinks in it.
+  One exception on purpose: the Bootstrap glyphs in the apps' menu under the page keep their size, the room there belongs to the
+  words (`_side-menu.scss`).
 - Beside a word in a text or a button it has `me-1` and no blank behind it: `{{ own_icon('edit', 'line', 'bi me-1') }}{{ … }}`, or
   `-}}` at the end of a line. The gap is the same everywhere (`_own-icons.scss`); a flex part with its own `gap` needs no `me-1`.
 - It is decoration (`aria-hidden`). An icon without a word needs its name on the button around it (`aria-label`) or as

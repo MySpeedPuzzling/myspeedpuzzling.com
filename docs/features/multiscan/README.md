@@ -133,6 +133,11 @@ Version 1 — only the puzzle varies, the shared input is natural:
 (`ReturnLentPuzzles`) and one button whose label follows the rows. Rows can belong to different
 borrowers; the recap groups them ("3 from Anna, 1 from Petr").
 
+**A typed owner's name belongs to whoever wrote it** (single and several, 2026-12-29): two players' "Mum" are two people.
+Borrowing from a typed name continues a loan only when the borrower holds that very one now
+(`LentPuzzleRepository::findByOwnerNameHeldBy()`); otherwise it is a loan of its own, the other player's stays with them
+and they hear nothing. Merging duplicate puzzles follows the same rule.
+
 Move takes each puzzle out of the collection it is in (`MultiscanEligibility`, report `sources`): the only one holding
 it besides the target; of several, the one the player picked on its row (`pickSource`, LiveProp `moveSources`), else
 the page's collection when it is one of them, else the row asks with buttons of only its own collections (reason
@@ -217,7 +222,11 @@ Paths, in order:
   like on the add form (changed 2026-09-28: the optional photo let 16 image-less puzzles in within four
   days). `AddPuzzle::$puzzlePhoto` is non-nullable and `PuzzleBoxPhoto::constraint()` is the one rule for
   both places; quick-add answers "take a photo of the box first" / "not a usable photo" inline and keeps
-  everything typed. See "Quick-add photo and never losing the tray" below. Lands unapproved but usable immediately, like the
+  everything typed. The sheet scrolls inside, so a refusal brings its line into sight and a missing photo its field
+  (`showInSheet()` in `multiscan_controller.js`, `MultiscanRefusalScriptTest`). The explanation what to do with an
+  unknown barcode stands above the search only: with the form open it took the room of a field. The sheet opens at its top,
+  the form after "Add as a new puzzle" too (`startSheet()`): `autofocus` on the search had scrolled the explanation away with
+  very large letters. The search takes the cursor only where there is a mouse. See "Quick-add photo and never losing the tray" below. Lands unapproved but usable immediately, like the
   add form today. A "Open the full form" link leads to `puzzle_add?ean=…` in a new tab for the rare
   case someone wants everything (identification number, alternative name). The brand is **one searchable
   picker** (2026-11-04, a player's feedback: a native select of 2,000+ brands is a long scroll on a phone):

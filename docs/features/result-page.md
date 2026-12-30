@@ -101,9 +101,15 @@ Cards are the site's white card (`@include white-card`): its hairline and shadow
   what this result added. "5th puzzle" and the ring only when this result is the month's newest.
 - **Where you stand**: MSP Rating on a scale and the skill tier with its icon (the leaderboards' one) and as seven stairs, 500 pieces only, members only. "Top 24 %" is
   said in the upper half only.
+- **Large letters**: what to do next stands under each other, all words from one edge; so do the rating and the skill tier. The dots
+  have "18 later" in a line above the time (how many they are, says the heading or the link below) and every second mark of the axis.
 - **One lock**, not three: without membership one teaser names the prediction, the tries and the rating
   (the members-only lock, membership-page.md "How a lock looks").
 - **Unfinished**: how many pieces were left, every square a piece (`_squares.html.twig`, above 1,000 pieces a square is more of them).
+
+- **"The barcode is missing. Got the box? Scan it"** under "What next", in a row of its own on a wide screen: the puzzle page's line,
+  only for whoever saved the result and only for two days (`puzzles-needing-improvement.md` "After a saved result"). Not on the
+  first screen, not beside Share, no button: the result comes first. It is gone after the scan and leaves no room behind.
 
 Not taken from the drawing, on purpose: the name badge on the picture and the picture cut to the width (Jan 2026-12-16), a
 larger time on phones (Jan), "+50 XP" on the first screen (XP is counted a moment after the save: the level tile shows it), faces standing in the chart (the list under it names the same people), the place in the round of an unfinished
@@ -133,7 +139,7 @@ there within 1.2 s, never over the player's own photo, never with reduced motion
 ## Tests
 
 `ResultPageTest`, `RecapHeroBuilderTest`, `RecapBoardBuilderTest`, `RecapFieldBuilderTest`, `RecapTriesBuilderTest`,
-`GetPlayerMonthSoFarTest`, `ResultPageScriptTest`,
+`GetPlayerMonthSoFarTest`, `ResultPageScriptTest`, `ResultBarcodeLineTest`,
 `AddedTimeRecapControllerTest`, `RecapProgressCardTest`.
 
 ## The button

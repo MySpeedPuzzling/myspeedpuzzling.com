@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetModerationEscalations;
 use SpeedPuzzling\Web\Query\GetOAuth2ClientRequests;
 use SpeedPuzzling\Web\Query\GetOrganizations;
 use SpeedPuzzling\Web\Query\GetPuzzleApprovals;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxChanges;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxSuggestions;
 use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
 use SpeedPuzzling\Web\Query\GetPuzzleMergeReviewQueue;
@@ -179,7 +180,7 @@ final class GetAdminQueueCountsTest extends WebTestCase
             changeRequests: $container->get(GetPuzzleChangeRequests::class)->countByStatus(includeSecret: $isAdmin)['pending'],
             mergeRequests: $container->get(GetPuzzleMergeReviewQueue::class)->countPending(),
             puzzleApprovals: $container->get(GetPuzzleApprovals::class)->countPending(),
-            puzzleBoxes: $container->get(GetPuzzleBoxSuggestions::class)->countPending(),
+            puzzleBoxes: $container->get(GetPuzzleBoxSuggestions::class)->countPending() + $container->get(GetPuzzleBoxChanges::class)->countPending(),
             timeVerification: $container->get(GetSuspiciousTimeQueue::class)->countPending($isAdmin),
             competitionApprovals: $isAdmin ? $competitionApprovals : null,
             oauth2Requests: $isAdmin ? $oauth2Requests : null,

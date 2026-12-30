@@ -15,36 +15,6 @@
       - marks: true in a form that marks its fields (form/_fill_in.html.twig): own fields are optional
 #}
 {% set input_name = constant('SpeedPuzzling\\Web\\Results\\CustomFieldsForm::INPUT') %}
-{% if my_fields.fields|filter(field => field.type.value == 'rating')|length > 0 %}
-    <style>
-        .my-fields-rating .my-fields-star {
-            min-width: 44px;
-            min-height: 44px;
-            --cz-btn-active-bg: #fff4d6;
-            --cz-btn-active-border-color: #e0a100;
-            --cz-btn-active-color: #7a5200;
-            --cz-btn-hover-bg: #fffaeb;
-            --cz-btn-hover-border-color: #e0a100;
-            --cz-btn-hover-color: #7a5200;
-        }
-        /* The chosen star: said here, not left to the theme's rule for a checked button */
-        .my-fields-rating .my-fields-star-input:checked + .my-fields-star {
-            background-color: #fff4d6;
-            border-color: #e0a100;
-            color: #7a5200;
-        }
-        /* The stars before it - a rule of its own: a browser without :has() drops it and keeps the one above */
-        .my-fields-rating .my-fields-star:has(~ .my-fields-star-input:checked) {
-            background-color: #fff4d6;
-            border-color: #e0a100;
-            color: #7a5200;
-        }
-        .my-fields-rating .my-fields-star-input:focus-visible + .my-fields-star {
-            outline: 2px solid #7a5200;
-            outline-offset: 2px;
-        }
-    </style>
-{% endif %}
 {% for field in my_fields.fields %}
     {% set input_id = id_prefix ~ '-' ~ field.fieldId %}
     {% set value = my_fields.input(field) %}

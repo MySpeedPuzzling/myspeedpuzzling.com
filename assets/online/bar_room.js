@@ -35,7 +35,8 @@ export function keepRoomForBar(bar, win = window) {
         }
     };
     const observer = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(measure) : null;
-    observer?.observe(bar);
+    // With its padding: a phone turned round changes the room over the home indicator alone, never the bar's content
+    observer?.observe(bar, { box: 'border-box' });
     // `hidden` toggled: no size change of a box that is not drawn reaches the observer
     const hiding = typeof win.MutationObserver === 'function' ? new win.MutationObserver(measure) : null;
     hiding?.observe(bar, { attributes: true, attributeFilter: ['hidden', 'class'] });

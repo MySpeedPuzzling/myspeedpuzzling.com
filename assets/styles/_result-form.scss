@@ -27,6 +27,7 @@
     padding: 0;
     border: 0;
     border-radius: 0;
+    background: none;
     box-shadow: none;
   }
 }
@@ -113,6 +114,72 @@
 
   .result-form:has([data-puzzle-add-form-target='collectionSection'].d-none) & {
     display: inline;
+  }
+}
+
+// "Who can see this puzzle?" (puzzle_add/_who_sees.html.twig): one quiet line, small question and small answers. The words of
+// both answers take the same place, so nothing below moves
+.who-sees-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+
+  .field-label {
+    font-size: $font-size-sm;
+  }
+}
+
+.who-sees-switch {
+  font-size: $font-size-sm;
+}
+
+.who-words {
+  display: grid;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.who-words-me,
+.result-form[data-puzzle-for='me'] .who-words-all {
+  visibility: hidden;
+}
+
+// The two names of a field, each with its mark: the shorter one stands right above the field
+.who-names {
+  align-items: end;
+
+  :is(.field-star, .field-optional) {
+    display: inline;
+  }
+
+  .field-optional {
+    margin-left: .25rem;
+  }
+}
+
+.result-form[data-puzzle-for='me'] {
+  .who-words-me {
+    visibility: visible;
+  }
+
+  // Not needed for oneself
+  .field:has([data-who-sees-puzzle-target='needed']) > .field-label {
+    > .field-label-text > .field-star {
+      display: none;
+    }
+
+    > .field-optional {
+      display: inline;
+    }
+  }
+
+  // What a private puzzle has no room for: what was typed stays for the other answer
+  [data-who-sees-puzzle-target='off'] {
+    opacity: .45;
   }
 }
 
@@ -231,5 +298,43 @@
 
   .own-icon {
     color: $primary;
+  }
+}
+
+// The stars of an own field (my_fields/_inputs.html.twig), their own gold
+$own-stars-ground: #fff4d6 !default;
+$own-stars-hover: #fffaeb !default;
+$own-stars-edge: #e0a100 !default;
+$own-stars-word: #7a5200 !default;
+
+.my-fields-rating {
+  .my-fields-star {
+    min-width: 44px;
+    min-height: 44px;
+    --#{$prefix}btn-active-bg: #{$own-stars-ground};
+    --#{$prefix}btn-active-border-color: #{$own-stars-edge};
+    --#{$prefix}btn-active-color: #{$own-stars-word};
+    --#{$prefix}btn-hover-bg: #{$own-stars-hover};
+    --#{$prefix}btn-hover-border-color: #{$own-stars-edge};
+    --#{$prefix}btn-hover-color: #{$own-stars-word};
+  }
+
+  // The chosen star: said here, not left to the theme's rule for a checked button
+  .my-fields-star-input:checked + .my-fields-star {
+    border-color: $own-stars-edge;
+    background-color: $own-stars-ground;
+    color: $own-stars-word;
+  }
+
+  // The stars before it - a rule of its own: a browser without :has() drops it and keeps the one above
+  .my-fields-star:has(~ .my-fields-star-input:checked) {
+    border-color: $own-stars-edge;
+    background-color: $own-stars-ground;
+    color: $own-stars-word;
+  }
+
+  .my-fields-star-input:focus-visible + .my-fields-star {
+    outline: 2px solid $own-stars-word;
+    outline-offset: 2px;
   }
 }

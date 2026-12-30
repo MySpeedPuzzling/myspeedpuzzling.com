@@ -70,6 +70,27 @@ SQL,
             ['p' => $playerId],
         );
 
+        // What they answered to an organiser's own questions, while the rows still say whose they are - from an organiser's row
+        // too. And their name where somebody else picked them: it came from this profile. An answer that named nobody else and
+        // says nothing more goes as well - no answer is no row
+        $conn->executeStatement(
+            'DELETE FROM competition_registration_answer WHERE participant_id IN (SELECT id FROM competition_participant WHERE player_id = :p)',
+            ['p' => $playerId],
+        );
+        $conn->executeStatement(
+            <<<SQL
+DELETE FROM competition_registration_answer answer
+WHERE answer.id IN (SELECT named.answer_id FROM competition_registration_named_puzzler named WHERE named.player_id = :p)
+    AND answer.text IS NULL
+    AND NOT EXISTS (
+        SELECT 1 FROM competition_registration_named_puzzler other
+        WHERE other.answer_id = answer.id AND other.player_id IS DISTINCT FROM :p
+    )
+SQL,
+            ['p' => $playerId],
+        );
+        $conn->executeStatement('DELETE FROM competition_registration_named_puzzler WHERE player_id = :p', ['p' => $playerId]);
+
         $holdsOfficialData = OfficialResultsGuard::sqlParticipantHoldsOfficialData('cp');
 
         /** @var list<string> $erasedIds */
@@ -106,9 +127,9 @@ SQL,
 
         // A claim link the account used goes with the link (R6, CompetitionParticipant::disconnect()) - set before
         // connected_via is cleared in the same statement (Postgres reads the old row on the right-hand side); the
-        // person's time-lapse consent (venue.md §5) goes with the account
+        // person's time-lapse consent (venue.md §5) and what they answered when they registered go with the account
         $conn->executeStatement(
-            'UPDATE competition_participant SET claim_token = CASE WHEN connected_via = :claimLink THEN NULL ELSE claim_token END, player_id = NULL, connected_at = NULL, connected_via = NULL, online_link_confirmed_at = NULL, online_timelapse_consent_at = NULL WHERE player_id = :p',
+            'UPDATE competition_participant SET claim_token = CASE WHEN connected_via = :claimLink THEN NULL ELSE claim_token END, player_id = NULL, connected_at = NULL, connected_via = NULL, online_link_confirmed_at = NULL, online_timelapse_consent_at = NULL, privacy_ticked_at = NULL, phone = NULL WHERE player_id = :p',
             ['p' => $playerId, 'claimLink' => ParticipantLinkMethod::ClaimLink->value],
         );
 

@@ -24,6 +24,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Events\SeriesEditionsChanged;
 use SpeedPuzzling\Web\Exceptions\OrganizationOnEdition;
 use SpeedPuzzling\Web\Query\EventIsOnline;
+use SpeedPuzzling\Web\Value\LoungeOpens;
 use SpeedPuzzling\Web\Value\CompetitorPageSettings;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
 use SpeedPuzzling\Web\Value\EventTypes;
@@ -34,6 +35,8 @@ use SpeedPuzzling\Web\Value\ParticipantNamesShown;
 use SpeedPuzzling\Web\Value\QrTagMode;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
+use SpeedPuzzling\Web\Value\RegistrationPhoneQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\VenueDoorPolicy;
 
@@ -86,6 +89,37 @@ class Competition implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(options: ['default' => false])]
     public bool $registrationWithoutAccount = false;
+
+    /**
+     * The organiser's own words about what they do with the data, or the address of a page with them (registration.md
+     * "Who gets my data?") - null = only the site's own lines are shown
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::TEXT, nullable: true)]
+    public null|string $registrationPrivacyText = null;
+
+    /** Whoever registers ticks that they have read it - only together with a text (RegistrationQuestions) */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $registrationPrivacyTick = false;
+
+    /** "Phone number" (registration.md) */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 10, enumType: RegistrationPhoneQuestion::class, options: ['default' => 'off'])]
+    public RegistrationPhoneQuestion $registrationPhoneQuestion = RegistrationPhoneQuestion::Off;
+
+    /**
+     * The registration has questions of the organiser's own, asked or put aside (registration.md "Own questions"): without
+     * it nothing looks for a question or an answer. Kept by the handlers that add, delete and copy them.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $registrationHasOwnQuestions = false;
+
+    /** The last day people can change their answers to them - null: until the event begins */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $registrationAnswersUntil = null;
 
     /**
      * Competitor pages & QR (docs/features/competitions-management/toolkit/B-qr-competitor-page.md §2) - the defaults
@@ -150,6 +184,14 @@ class Competition implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(name: 'online_door', type: Types::JSONB, nullable: true)]
     public null|array $onlineDoorSettings = null;
+
+    /**
+     * When the lounge of its online days opens (docs/features/online-competitions/venue-parts.md §4 "As built: when it
+     * opens") - null = never chosen: with the first round's start. Read through loungeOpens().
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 16, nullable: true, enumType: LoungeOpens::class)]
+    public null|LoungeOpens $onlineLoungeOpens = null;
 
     /**
      * @param Collection<int, Player> $maintainers
@@ -525,6 +567,50 @@ class Competition implements EntityWithEvents
         return $this->registrationManaged && $this->registrationWithoutAccount && $this->endsAt() !== null;
     }
 
+    public function changeRegistrationQuestions(RegistrationQuestions $questions): void
+    {
+        $this->registrationPrivacyText = $questions->privacyText;
+        $this->registrationPrivacyTick = $questions->privacyTick;
+        $this->registrationPhoneQuestion = $questions->phoneQuestion;
+        $this->registrationAnswersUntil = $questions->answersUntil;
+    }
+
+    /** Moved with the dates of a copy (DuplicateCompetition) */
+    public function changeRegistrationAnswersUntil(null|DateTimeImmutable $day): void
+    {
+        $this->registrationAnswersUntil = $day;
+    }
+
+    public function changeHasOwnRegistrationQuestions(bool $has): void
+    {
+        $this->registrationHasOwnQuestions = $has;
+    }
+
+    /**
+     * Not before the event has a date: the answers are deleted 60 days after its last day (EraseParticipantEmails), as the
+     * phone number
+     */
+    public function asksOwnRegistrationQuestions(): bool
+    {
+        return $this->registrationHasOwnQuestions && $this->endsAt() !== null;
+    }
+
+    public function takesChangedRegistrationAnswers(DateTimeImmutable $now): bool
+    {
+        return $this->registrationQuestions()->takesChangedAnswers($now, $this->dateFrom, $this->dateTo, $this->registrationZone());
+    }
+
+    public function registrationQuestions(): RegistrationQuestions
+    {
+        return new RegistrationQuestions(
+            $this->registrationPrivacyText,
+            $this->registrationPrivacyTick,
+            $this->registrationPhoneQuestion,
+            hasEventDate: $this->dateFrom !== null || $this->dateTo !== null,
+            answersUntil: $this->registrationAnswersUntil,
+        );
+    }
+
     /**
      * The registration window moves with the event's first day (EditCompetition `moveRoundsWithDate`): by the shift's
      * days, each moment keeping its wall-clock time in the registration's zone - the rule of a copy (DuplicateCompetition)
@@ -533,6 +619,7 @@ class Competition implements EntityWithEvents
     {
         $this->registrationOpensAt = $shift->apply($this->registrationOpensAt, $this->registrationZone());
         $this->registrationClosesAt = $shift->apply($this->registrationClosesAt, $this->registrationZone());
+        $this->registrationAnswersUntil = $shift->apply($this->registrationAnswersUntil);
     }
 
     public function changeCompetitorPageSettings(CompetitorPageSettings $settings): void
@@ -589,6 +676,16 @@ class Competition implements EntityWithEvents
     public function changeOnlineDoor(null|VenueDoorPolicy $door): void
     {
         $this->onlineDoorSettings = $door?->toArray();
+    }
+
+    public function loungeOpens(): LoungeOpens
+    {
+        return $this->onlineLoungeOpens ?? LoungeOpens::FirstStart;
+    }
+
+    public function changeLoungeOpens(null|LoungeOpens $opens): void
+    {
+        $this->onlineLoungeOpens = $opens;
     }
 
     public function changeParticipantNames(null|ParticipantNamesShown $shown, ParticipantNameOrder $order): void

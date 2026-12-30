@@ -1,6 +1,9 @@
 // Player card (stream S1): templates/players/_card.html.twig in the layer of players_card_controller.js - a popover
 // from 576 px up, a bottom sheet below - and on the card's own page.
 
+$players-card-scrim: rgba(31, 38, 51, .42) !default;
+$players-card-bar: $primary-on-dark !default;
+
 // The layer covers the viewport without catching clicks; only the card (and the sheet's scrim) does. Under the
 // Bootstrap modal (1050+), so the members modal opened from the card sits on top of it.
 .players-card-layer {
@@ -20,7 +23,7 @@
     display: none;
     position: absolute;
     inset: 0;
-    background: rgba(31, 38, 51, .42);
+    background: $players-card-scrim;
     pointer-events: auto;
 
     .is-sheet & {
@@ -30,13 +33,13 @@
 
 .players-card-dialog {
     position: fixed;
-    width: 340px;
+    width: 360px;
     max-width: calc(100vw - 24px);
     max-height: calc(100vh - 24px);
     overflow-y: auto;
     overscroll-behavior: contain;
     border-radius: .875rem;
-    background: $white;
+    background: $raised;
     box-shadow: $shadow-window;
     pointer-events: auto;
 
@@ -48,7 +51,7 @@
         @include focus-ring;
     }
 
-    // Phones: the full width at the bottom. In the apps with a grab handle instead of the ×
+    // Phones: the full width at the bottom. In the apps with a handle instead of the × (_sheet.scss)
     .is-sheet & {
         top: auto;
         right: 0;
@@ -64,16 +67,6 @@
 
     .native-app .is-sheet & {
         border-radius: 28px 28px 0 0;
-
-        &::before {
-            content: "";
-            display: block;
-            width: 36px;
-            height: 5px;
-            margin: .65rem auto 0;
-            border-radius: 9px;
-            background: $edge;
-        }
     }
 }
 
@@ -110,16 +103,26 @@
     }
 }
 
+// Large letters: the width under which three times do not fit side by side
+$card-large-letters: 15.5rem;
+// … and four words not under their circles, on both cards ("Bibliothèque", "Chronomètre"). Just less than the card has on a
+// phone of 320 px
+$card-large-letters-buttons: 17.9rem;
+
 // The card itself
 .players-card {
     position: relative;
     padding: 1rem 1rem 1.25rem;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
     line-height: 1.45;
 
+    // The card's own width decides, not the screen's: it is a popover on a computer
+    container-type: inline-size;
+
+    // Right under the handle (_sheet.scss)
     .native-app .is-sheet & {
-        padding-top: .75rem;
+        padding-top: 0;
     }
 
     .is-sheet &.is-ios {
@@ -132,6 +135,21 @@
     display: flex;
     flex-direction: column;
     min-height: 29rem;
+
+    // In the apps' sheet, under its handle: a card with one line ("6 puzzles for sale"), each line more or less is 44px
+    .native-app .is-sheet & {
+        min-height: 25rem;
+    }
+
+    // A guest has no line "puzzles you've both solved", and few players sell something: a card without a line
+    .native-app .is-sheet &.is-guest {
+        min-height: 22.25rem;
+    }
+
+    // The MSP Rating card with its chart
+    .native-app .is-sheet .is-rating & {
+        min-height: 30rem;
+    }
 
     > .ls,
     .ls-shapes {
@@ -156,6 +174,100 @@
         position: absolute;
         top: 1rem;
         right: 1rem;
+    }
+}
+
+// The cards of the line under a profile's tabs: a title and no face (players/_standing_card_head.html.twig)
+.standing-card-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: .75rem;
+}
+
+.standing-card-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.standing-card-note {
+    margin: .125rem 0 0;
+    color: $text-soft;
+    font-size: .8125rem;
+}
+
+.standing-card-body {
+    margin-bottom: .875rem;
+
+    // The number belongs to the title, and stands on the window's ground
+    .standing-tier {
+        margin-top: -.375rem;
+        // A long tier name goes under the number, with room before the way on
+        margin-bottom: .875rem;
+    }
+
+    .numbers__grid,
+    .numbers__grid > div {
+        padding-inline: 0;
+        background: $raised;
+    }
+
+    // The tier's sign beside it in the narrow window of a computer too
+    .numbers--bare {
+        flex-basis: 10rem;
+        margin-inline: 0;
+    }
+
+    .players-card-tier {
+        font-size: 1rem;
+    }
+}
+
+// "Durchschnittszeit" in letters of 200 % on the narrowest phone
+.standing-card .players-card-line > span {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+}
+
+.standing-card .players-card-lines:last-child {
+    margin-bottom: 0;
+    border-bottom: 0;
+}
+
+// "Meilleure, 18 nov." beside a place of five digits takes two lines, not the air at the card's edge. Only side by side: in
+// lines (large letters) all three numbers end at one edge
+.standing-card .numbers__grid--3 > div:last-child:not(.numbers__own) {
+    @container (min-width: #{$card-large-letters + .01rem}) {
+        padding-right: .5rem;
+    }
+}
+
+// Under "20 puzzles count": one line between the two groups, not two
+.standing-card .players-card-lines + .players-card-lines {
+    margin-top: -.75rem;
+    border-top: 0;
+}
+
+.players-card-waiting--standing {
+    min-height: 21rem;
+
+    .native-app .is-sheet & {
+        min-height: 20rem;
+    }
+
+    .is-rating & {
+        min-height: 29rem;
+
+        @media (max-width: 575.98px) {
+            min-height: 31rem;
+        }
+    }
+
+    .native-app .is-sheet .is-rating & {
+        min-height: 30rem;
     }
 }
 
@@ -212,7 +324,7 @@
     overflow-wrap: anywhere;
 
     a {
-        color: $gray-900;
+        color: $ink;
         text-decoration: none;
 
         &:hover {
@@ -221,11 +333,27 @@
 
         .bi {
             margin-left: .3rem;
-            color: $gray-600;
+            color: $quiet;
             font-size: 13px;
             line-height: 1;
+
+            // A letter of the last word, not a box after it: the arrow never stands alone on a line
+            &,
+            &::before {
+                @include large-letters($card-large-letters) {
+                    display: inline;
+                }
+            }
         }
     }
+}
+
+// Telling two people of one name apart, and what one types to find them
+.players-card-code {
+    color: $text-soft;
+    font-size: .8125rem;
+    font-weight: 400;
+    white-space: nowrap;
 }
 
 .players-card-facts {
@@ -247,7 +375,7 @@
 
 // The colour of the tier on its icon, a darker one on the word - the light tiers would not be readable
 .players-card-tier {
-    color: color-mix(in srgb, var(--tier-color) 70%, $gray-900);
+    color: color-mix(in srgb, var(--tier-color) 70%, $ink);
     font-weight: 500;
 
     .rank-icon {
@@ -267,7 +395,7 @@
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 }
 
@@ -281,7 +409,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: $gray-700;
+    color: $text;
     font-size: 20px;
     line-height: 1;
 
@@ -290,8 +418,32 @@
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
+}
+
+// Large letters: the round buttons are a list, a line each: the circle, its word, an arrow where another page opens
+@mixin card-button-line {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: .25rem 0;
+    font-size: .9375rem;
+    line-height: 1.35;
+    text-align: left;
+}
+
+@mixin card-button-chevron {
+    content: "\F285"; // bi-chevron-right
+    margin-left: auto;
+    color: $quiet;
+    font-family: bootstrap-icons;
+    font-size: 14px;
+    line-height: 1;
 }
 
 // Three numbers (_numbers.html.twig)
@@ -302,6 +454,12 @@
     .hf-when {
         color: inherit;
         font-size: inherit;
+    }
+}
+
+.players-card-numbers .numbers__grid {
+    @include large-letters($card-large-letters) {
+        @include numbers-as-lines;
     }
 }
 
@@ -317,7 +475,7 @@
         display: block;
         min-height: 2px;
         border-radius: 3px 3px 0 0;
-        background: $primary-on-dark;
+        background: $players-card-bar;
     }
 }
 
@@ -357,7 +515,7 @@
     padding: .3rem .75rem;
     border: 0;
     border-radius: 99px;
-    background: $white;
+    background: $raised;
     box-shadow: $shadow-pill;
     color: $text-soft;
     font-size: .8125rem;
@@ -371,7 +529,7 @@
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 
     .own-icon {
@@ -385,23 +543,24 @@
 .players-card-lines {
     margin-bottom: .75rem;
     font-size: .9375rem;
-    border-bottom: 1px solid $gray-300;
+    border-bottom: 1px solid $line;
 }
 
 .players-card-line {
     display: grid;
-    grid-template-columns: 20px minmax(0, 1fr) 14px;
+    // The arrow grows with the letters: it ends where those below it do
+    grid-template-columns: minmax(20px, auto) minmax(0, 1fr) minmax(14px, auto);
     align-items: center;
     gap: .625rem;
     min-height: 44px;
     padding: .25rem 0;
-    border-top: 1px solid $gray-300;
-    color: $gray-700;
+    border-top: 1px solid $line;
+    color: $text;
     line-height: 1.35;
     text-decoration: none;
 
     strong {
-        color: $gray-900;
+        color: $ink;
         font-weight: 500;
     }
 
@@ -411,13 +570,13 @@
     }
 
     > .bi {
-        color: $gray-600;
+        color: $quiet;
         font-size: 14px;
         line-height: 1;
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 }
 
@@ -438,7 +597,7 @@
         align-content: start;
         gap: .25rem;
         min-width: 60px;
-        color: $gray-900;
+        color: $ink;
         font-size: .75rem;
         line-height: 1.35;
         text-align: center;
@@ -448,17 +607,39 @@
             color: $primary-ink;
         }
     }
+
+    @include large-letters($card-large-letters-buttons) {
+        display: block;
+
+        a {
+            @include card-button-line;
+
+            &:not(:first-child) {
+                border-top: 1px solid $line;
+            }
+
+            &::after {
+                @include card-button-chevron;
+            }
+        }
+
+        // With the letters in a browser, as on the puzzle's card. Only here: on a computer a rem is 18 px
+        .players-card-shortcut-icon {
+            font-size: 1.1875rem;
+        }
+    }
 }
 
 .players-card-shortcut-icon {
     display: flex;
+    flex: none;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: $gray-200;
-    color: $gray-900;
+    background: $fill;
+    color: $ink;
     font-size: 19px;
     line-height: 1;
 }
@@ -491,6 +672,13 @@
         padding: 0;
         font-size: 20px;
     }
+
+    // Large letters: "Vergleichen" and its icon need the room beside them
+    @include large-letters($card-large-letters) {
+        .players-card-action:not(.players-card-action-icon) {
+            padding-inline: .375rem;
+        }
+    }
 }
 
 // The little pills of the partner finder's rows (partner_finder/_listing_row.html.twig)
@@ -501,16 +689,16 @@
     padding: .125rem .5rem;
     border: 0;
     border-radius: 999px;
-    background: $gray-200;
-    color: $gray-700;
+    background: $fill;
+    color: $text;
     font-family: inherit;
     font-size: .75rem;
     line-height: 1.5;
 }
 
 .players-card-chip-tier {
-    background: color-mix(in srgb, var(--chip-color) 14%, $white);
-    color: $gray-900;
+    background: color-mix(in srgb, var(--chip-color) 14%, $card);
+    color: $ink;
 
     .rank-icon {
         color: var(--chip-color);
@@ -519,11 +707,11 @@
 
 .players-card-chip-locked {
     border: 1px dashed $edge;
-    background: $white;
+    background: $button;
     color: $text-soft;
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 }
 

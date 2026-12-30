@@ -1,6 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
+import { giveFocus } from '../give_focus.js';
 
 /**
  * The web's line-up sheet (templates/insights/line_up/_sheet.html.twig, docs/features/pair-team-predictions/README.md):
@@ -61,7 +62,7 @@ export default class extends Controller {
         this.anchor(sheet);
         sheet.addEventListener('hidden.bs.modal', () => {
             if (this.element.isConnected) {
-                this.element.focus();
+                giveFocus(this.element);
             }
         }, { once: true });
         Modal.getOrCreateInstance(sheet).show(this.element);

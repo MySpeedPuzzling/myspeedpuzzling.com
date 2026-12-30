@@ -28,20 +28,25 @@ use SpeedPuzzling\Web\Repository\CompetitionDisplayRepository;
 use SpeedPuzzling\Web\Repository\CompetitionDivisionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionAdvancementStepRepository;
 use SpeedPuzzling\Web\Repository\CompetitionPageSectionRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRegistrationQuestionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundDivisionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
+use SpeedPuzzling\Web\Repository\OnlineLoungeRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
+use SpeedPuzzling\Web\Services\CompetitionToolkit\DisplayDesignForAnotherEvent;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\DisplayImages;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationApprovalPolicy;
 use SpeedPuzzling\Web\Services\Stage\OnlineSlideFiles;
 use SpeedPuzzling\Web\Services\EventDateShift;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\PageSectionOwner;
 use SpeedPuzzling\Web\Value\PageSectionType;
@@ -62,7 +67,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * settings are event settings and copied as they are. Divisions are copied with each round's subset (copyDivisions()).
  * A round using online timing is copied with its settings (OnlineRound::copyTo()) - never with a link, an entry or media.
  * The stage's slide deck comes along with files of its own (copySlides()), never the stage itself. The Stage and
- * Broadcast switches come along (copyStageSwitches()) - never the program link, the seats or the YouTube link.
+ * Broadcast switches come along (copyStageSwitches()) - never the program link, the seats or the YouTube link. The event's
+ * own door of the online venue is copied as it is, the lounge's switches day by day (copyLounges()).
+ * Whatever hangs on an event is decided in DuplicatedEventDecisionsTest: copied, or named on the page before duplicating.
  */
 #[AsMessageHandler]
 readonly final class DuplicateCompetitionHandler
@@ -87,6 +94,9 @@ readonly final class DuplicateCompetitionHandler
         private OnlineRoundRepository $onlineRoundRepository,
         private OnlineSlideRepository $onlineSlideRepository,
         private OnlineStageSettingsRepository $onlineStageSettingsRepository,
+        private LoungeDays $loungeDays,
+        private OnlineLoungeRepository $onlineLoungeRepository,
+        private CompetitionRegistrationQuestionRepository $registrationQuestionRepository,
     ) {
     }
 
@@ -149,8 +159,17 @@ readonly final class DuplicateCompetitionHandler
         // How public pages show names (participant-names-privacy.md) - a copy keeps the organiser's choice
         $copy->changeParticipantNames($source->participantNames, $source->participantNamesSetting()->order);
 
+        // The event's own door of the online venue (venue.md §3 "As built: the door") - null stays the venue's: a stricter
+        // door never becomes a looser one by copying
+        $copy->changeOnlineDoor($source->onlineDoor());
+        // Never chosen stays never chosen: the copy opens its lounge as the first did (its online rounds are copied, so
+        // OnlineRoundSetUp::presetEvent() is not asked)
+        $copy->changeLoungeOpens($source->onlineLoungeOpens);
+
         $copy->changeRegistrationByRound($source->registrationByRound, $source->registrationDivisionQuestion);
         $copy->changeRegistrationWithoutAccount($source->registrationWithoutAccount);
+        $copy->changeRegistrationQuestions($source->registrationQuestions());
+        $copy->changeRegistrationAnswersUntil($shift->apply($source->registrationAnswersUntil));
 
         if ($source->registrationTimezone !== null) {
             $copy->changeRegistrationSettings(
@@ -186,13 +205,15 @@ readonly final class DuplicateCompetitionHandler
             }
         }
 
+        $this->copyRegistrationQuestions($source, $copy, $roundIdMap, $now);
         $this->copyPageSections($source, $copy, $now);
         $this->copySlides($source, $copy, $now, $actor);
         $this->copyStageSwitches($source, $copy, $now, $actor);
+        $this->copyLounges($source, $copy, $roundIdMap, $now);
         // Divisions first - a standing limited to one gets the copy's division (real events L2a)
         $divisionCopies = $this->copyDivisions($source, $copy, $roundIdMap, $now);
-        $this->copyStandings($source, $copy, $roundIdMap, $divisionCopies, $now);
-        $this->copyDisplays($source, $copy, $roundIdMap, $actor, $now);
+        $standingIdMap = $this->copyStandings($source, $copy, $roundIdMap, $divisionCopies, $now);
+        $this->copyDisplays($source, $copy, $roundIdMap, $divisionCopies, $standingIdMap, $actor, $now);
         $this->copyAdvancementSteps($source, $copy, $roundIdMap, $now);
 
         $this->organizationApprovalPolicy->approveIfUnderTrustedOrganization($copy, $actor, $now);
@@ -216,6 +237,36 @@ readonly final class DuplicateCompetitionHandler
             }
 
             $copy->maintainers->add($member);
+        }
+    }
+
+    /**
+     * The organiser's own questions of the registration (registration.md "Own questions") that are asked, in the copies of
+     * their rounds - never the ones put aside, nor any answer
+     *
+     * @param array<string, string> $roundIdMap source round id => its copy's id
+     */
+    private function copyRegistrationQuestions(Competition $source, Competition $copy, array $roundIdMap, DateTimeImmutable $now): void
+    {
+        if ($source->registrationHasOwnQuestions === false) {
+            return;
+        }
+
+        foreach ($this->registrationQuestionRepository->ofCompetition($source->id->toString()) as $question) {
+            if ($question->isAside()) {
+                continue;
+            }
+
+            $rounds = [];
+
+            foreach ($question->question()->roundIds as $roundId) {
+                if (isset($roundIdMap[$roundId])) {
+                    $rounds[] = $this->roundRepository->get($roundIdMap[$roundId]);
+                }
+            }
+
+            $this->registrationQuestionRepository->save($question->copyTo(Uuid::uuid7(), $copy, $rounds, $now));
+            $copy->changeHasOwnRegistrationQuestions(true);
         }
     }
 
@@ -268,12 +319,18 @@ readonly final class DuplicateCompetitionHandler
      *
      * @param array<string, string> $roundIdMap source round id => its copy's id
      * @param array<string, CompetitionDivision> $divisionCopies source division id => its copy
+     * @return array<string, string> source standing id => its copy's id
      */
-    private function copyStandings(Competition $source, Competition $copy, array $roundIdMap, array $divisionCopies, DateTimeImmutable $now): void
+    private function copyStandings(Competition $source, Competition $copy, array $roundIdMap, array $divisionCopies, DateTimeImmutable $now): array
     {
+        $standingIdMap = [];
+
         foreach ($this->standingRepository->ofCompetition($source) as $standing) {
+            $standingCopyId = Uuid::uuid7();
+            $standingIdMap[$standing->id->toString()] = $standingCopyId->toString();
+
             $this->standingRepository->save(new CompetitionStanding(
-                id: Uuid::uuid7(),
+                id: $standingCopyId,
                 competition: $copy,
                 category: $standing->category,
                 name: $standing->name,
@@ -295,6 +352,8 @@ readonly final class DuplicateCompetitionHandler
                 dropTiming: $standing->dropTiming,
             ));
         }
+
+        return $standingIdMap;
     }
 
     /**
@@ -302,11 +361,14 @@ readonly final class DuplicateCompetitionHandler
      * design, language and round to follow - a pinned round and the followed rounds remapped onto the copied rounds (an id
      * that is not a round of the source any more is left out; no followed round left = every round, as the display
      * treats it). Pictures are copied to the copy's own prefix - the sanitizer accepts only the event's own uploads -
-     * and a picture missing from the storage is left out of the copy.
+     * and a picture missing from the storage is left out of the copy. A division or a standing an element shows becomes the
+     * copy's own; a standing the source has no more stays as it is (it shows nothing, never another one).
      *
      * @param array<string, string> $roundIdMap source round id => its copy's id
+     * @param array<string, CompetitionDivision> $divisionCopies source division id => its copy
+     * @param array<string, string> $standingIdMap source standing id => its copy's id
      */
-    private function copyDisplays(Competition $source, Competition $copy, array $roundIdMap, Player $actor, DateTimeImmutable $now): void
+    private function copyDisplays(Competition $source, Competition $copy, array $roundIdMap, array $divisionCopies, array $standingIdMap, Player $actor, DateTimeImmutable $now): void
     {
         $displays = $this->displayRepository->ofCompetition($source);
 
@@ -319,8 +381,8 @@ readonly final class DuplicateCompetitionHandler
         /** @var array<string, null|string> $copiedPictures source path => the copy's path (null = could not be copied) */
         $copiedPictures = [];
 
-        $copyPicture = function (mixed $path) use ($sourcePrefix, $copyPrefix, &$copiedPictures): null|string {
-            if (!is_string($path) || !str_starts_with($path, $sourcePrefix)) {
+        $copyPicture = function (string $path) use ($sourcePrefix, $copyPrefix, &$copiedPictures): null|string {
+            if (!str_starts_with($path, $sourcePrefix)) {
                 return null;
             }
 
@@ -361,7 +423,12 @@ readonly final class DuplicateCompetitionHandler
                 name: $display->name,
                 token: OnlineToken::generate(),
                 locale: $display->locale,
-                design: self::designWithPictures($display->design, $copyPicture),
+                design: DisplayDesignForAnotherEvent::of(
+                    $display->design,
+                    picture: $copyPicture,
+                    division: static fn (string $id): null|string => isset($divisionCopies[$id]) ? $divisionCopies[$id]->id->toString() : null,
+                    standing: static fn (string $id): string => $standingIdMap[$id] ?? $id,
+                ),
                 createdAt: $now,
                 createdBy: $actor,
                 updatedAt: $now,
@@ -373,57 +440,6 @@ readonly final class DuplicateCompetitionHandler
                 usesResults: $display->usesResults,
             ));
         }
-    }
-
-    /**
-     * The design with every picture (background, image elements, rotator images - DisplayDesignSanitizer::imagePaths())
-     * pointing at its copy; a picture without a copy is dropped the way the sanitizer drops a missing one.
-     *
-     * @param array<string, mixed> $design a normalised design
-     * @param callable(mixed): (null|string) $copyPicture
-     * @return array<string, mixed>
-     */
-    private static function designWithPictures(array $design, callable $copyPicture): array
-    {
-        if (is_array($design['canvas'] ?? null) && is_array($design['canvas']['background'] ?? null) && is_array($design['canvas']['background']['image'] ?? null)) {
-            $path = $copyPicture($design['canvas']['background']['image']['path'] ?? null);
-            $image = $design['canvas']['background']['image'];
-            $image['path'] = $path;
-            $design['canvas']['background']['image'] = $path !== null ? $image : null;
-        }
-
-        if (is_array($design['elements'] ?? null)) {
-            foreach ($design['elements'] as $index => $element) {
-                if (!is_array($element) || !is_array($element['props'] ?? null)) {
-                    continue;
-                }
-
-                $props = $element['props'];
-
-                if (($element['type'] ?? null) === 'image' && ($props['path'] ?? null) !== null) {
-                    $props['path'] = $copyPicture($props['path']);
-                }
-
-                if (($element['type'] ?? null) === 'rotator' && is_array($props['images'] ?? null)) {
-                    $images = [];
-
-                    foreach ($props['images'] as $image) {
-                        $path = is_array($image) ? $copyPicture($image['path'] ?? null) : null;
-
-                        if ($path !== null) {
-                            $images[] = ['path' => $path];
-                        }
-                    }
-
-                    $props['images'] = $images;
-                }
-
-                $element['props'] = $props;
-                $design['elements'][$index] = $element;
-            }
-        }
-
-        return $design;
     }
 
     /**
@@ -567,13 +583,6 @@ readonly final class DuplicateCompetitionHandler
     }
 
     /**
-     * The stage's slide deck belongs to the event (venue-parts.md §3 "Showing something to everybody"): every slide in its
-     * order and held back as it was, its picture copied to the copy's own folder (OnlineSlideFiles::DIRECTORY), so either
-     * event's retention deletes its own files only. Nothing of the stage itself (online_stage: what was on air) comes
-     * along. A slide whose picture is gone from the storage stays behind. The copy is new and not committed: nobody else
-     * writes its deck meanwhile, so no StageLock.
-     */
-    /**
      * The three switches of the "Stage and spectators" card (venue-parts.md §3 "As built: A0") - the copy's Broadcast
      * counts as on from now (its wall rule), with no program link of its own until a host makes one
      */
@@ -590,6 +599,39 @@ readonly final class DuplicateCompetitionHandler
         $this->onlineStageSettingsRepository->save($settings);
     }
 
+    /**
+     * The lounge's switches (venue-parts.md §4 "Moderation"): each event day's go to the day its rounds moved to. A lounge
+     * closed before the event began stays closed in the copy; closed later it was the end of that evening, and the
+     * page before duplicating says that the copy's is open again. The copy is new and not committed: no LoungeLock.
+     *
+     * @param array<string, string> $roundIdMap source round id => its copy's id
+     */
+    private function copyLounges(Competition $source, Competition $copy, array $roundIdMap, DateTimeImmutable $now): void
+    {
+        foreach ($this->loungeDays->allOf($source->id->toString()) as $day) {
+            $roundCopyId = $roundIdMap[$day->firstRound()->id->toString()] ?? null;
+
+            if ($day->lounge === null || $roundCopyId === null) {
+                continue;
+            }
+
+            // The copied round is persisted, not flushed yet - get() finds it in the unit of work
+            $scope = LiveVideoScope::hall($this->roundRepository->get($roundCopyId))->value;
+            $loungeCopy = $day->lounge->copyTo(Uuid::uuid7(), $copy, $scope, $day->wasClosedBeforehand(), $now);
+
+            if ($loungeCopy !== null) {
+                $this->onlineLoungeRepository->save($loungeCopy);
+            }
+        }
+    }
+
+    /**
+     * The stage's slide deck belongs to the event (venue-parts.md §3 "Showing something to everybody"): every slide in its
+     * order and held back as it was, its picture copied to the copy's own folder (OnlineSlideFiles::DIRECTORY), so either
+     * event's retention deletes its own files only. Nothing of the stage itself (online_stage: what was on air) comes
+     * along. A slide whose picture is gone from the storage stays behind. The copy is new and not committed: nobody else
+     * writes its deck meanwhile, so no StageLock.
+     */
     private function copySlides(Competition $source, Competition $copy, DateTimeImmutable $now, Player $actor): void
     {
         $position = 0;

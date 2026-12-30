@@ -77,6 +77,8 @@ readonly final class RoundResultEntry implements \JsonSerializable
         public null|int $divisionRank = null,
         // Who played a pair's/team's result (official-results.md "Who played") - null = everyone
         public null|RoundEntryLineUp $lineUp = null,
+        // Solved offline, recorded with a camera and checked by a host (venue-parts.md §7): when that solve began
+        public null|DateTimeImmutable $solvedOfflineAt = null,
     ) {
     }
 
@@ -127,6 +129,7 @@ readonly final class RoundResultEntry implements \JsonSerializable
             division: $this->division,
             divisionRank: $this->divisionRank,
             lineUp: $this->lineUp,
+            solvedOfflineAt: $this->solvedOfflineAt,
         );
     }
 
@@ -190,6 +193,8 @@ readonly final class RoundResultEntry implements \JsonSerializable
             ...($this->missingPieces !== null ? ['missingPieces' => $this->missingPieces] : []),
             // Only when the result was in extra time (extra-time.md) - its own field, the result's wire format stays one key
             ...($this->result->inExtraTime ? ['inExtraTime' => true] : []),
+            // Only when it was solved offline - every other entry keeps its shape
+            ...($this->solvedOfflineAt !== null ? ['solvedOfflineAt' => $this->solvedOfflineAt->format(DateTimeImmutable::ATOM)] : []),
             // Only when a pair/team played with somebody missing or with a substitute - every other entry keeps its shape
             ...($this->lineUp !== null ? ['lineUp' => $this->lineUp->value] : []),
             // Only for an entry of a `pick` round - every other entry's JSON stays as it was (R-review-and-plan.md §1.8)

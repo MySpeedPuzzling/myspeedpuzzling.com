@@ -8,6 +8,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
@@ -39,6 +40,7 @@ final class LeaveCompetitionController extends AbstractController
 
     public function __construct(
         private readonly GetCompetitionEvents $getCompetitionEvents,
+        private readonly GetCompetitionParticipants $getCompetitionParticipants,
         private readonly CompetitionRepository $competitionRepository,
         private readonly CompetitionDetailUrl $competitionDetailUrl,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -103,6 +105,13 @@ final class LeaveCompetitionController extends AbstractController
 
             // The organiser's open participants sheets learn about it (participant-linking.md §5.8)
             $this->sheetLiveUpdates->changedAfterResponse($competitionId);
+
+            if ($this->getCompetitionParticipants->getPlayerConnections($competitionId, $profile->playerId) !== []) {
+                // A round of theirs began meanwhile
+                $this->addFlash('success', $this->translator->trans('round_registration.flash.began_stays'));
+
+                return $this->redirect($competitionUrl);
+            }
 
             // "Not me" of an event that is over: nobody leaves it any more
             $this->addFlash('success', $this->translator->trans($request->request->getBoolean('is_past') ? 'flashes.competition_not_on_list_success' : 'flashes.competition_leave_success'));

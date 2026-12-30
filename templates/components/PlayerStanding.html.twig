@@ -1,8 +1,13 @@
 {#
-    The line under the profile's tabs (src/Component/PlayerStanding.php, docs/features/player-header.md): the skill tier is the big one,
-    the place on the MSP Rating ladder and karma stand quiet beside it. Without a tier to show, the first of what is there takes its place.
-    Every part leads to the page that explains it, with the way back here.
+    The card under the profile's tabs (src/Component/PlayerStanding.php, docs/features/player-header.md): the skill tier is the big
+    part, the place on the MSP Rating leaderboard and karma stand quiet beside it. Without a tier to show, the first of what is
+    there takes its place. A small arrow says that each opens something: the tier its details and the place the MSP Rating card, both in
+    the window of the shared card (players_card_controller.js); karma its page. All are links for a new tab and without JavaScript.
+
+    A part is always built of the same pieces - `sign`, `words` (value, arrow, line under it) and, for oneself, `way` - and
+    _player-standing.scss alone says where they stand.
 #}
+{% from 'puzzle_intelligence/_macros.html.twig' import own_share %}
 {% macro number(part) %}
     {%- if part.medal|default(null) -%}
         <span class="lb-rank-podium lb-rank-podium-{{ part.medal }}"><span class="visually-hidden">#</span>{{ part.medal }}</span>
@@ -14,34 +19,95 @@
         <span class="player-chip-move {{ up ? 'lb-move-up' : 'lb-move-down' }}"><span aria-hidden="true">{{ up ? '▲' : '▼' }}&nbsp;{{ part.gained|abs|plain_number }}</span><span class="visually-hidden"> {{ ('msp_rating.move.' ~ (up ? 'up' : 'down') ~ '_title')|trans({'%count%': part.gained|abs, '%since%': part.since|events_date('MMMd')}) }}</span></span>
     {%- endif -%}
 {% endmacro %}
+{# The arrow never stands alone on a line: it stays with the last word before it #}
+{% macro arrow() %}<i class="bi bi-chevron-right player-standing-arrow" aria-hidden="true"></i>{% endmacro %}
+{% macro sign(part) %}
+    <span class="player-standing-sign player-standing-sign--{{ part.key }}"{% if part.rank|default(null) %} style="--player-standing-color: var(--rank-{{ part.rank }})"{% endif %}>
+        {%- if part.rank|default(null) -%}
+            <svg class="rank-icon" width="22" height="22" aria-hidden="true"><use href="/rank-icons-sprite.svg#rank-{{ part.rank }}"/></svg>
+        {%- else -%}
+            {{ own_icon(part.icon, 'line', 'bi') }}
+        {%- endif -%}
+    </span>
+{% endmacro %}
+{# How far the next tier is: the bar ends at its sign, so nobody takes it for the share beside it #}
+{% macro way(way) %}
+    {%- from 'puzzle_intelligence/_macros.html.twig' import skill_icon -%}
+    <span class="player-standing-way" data-testid="tier-way">
+        {{ include('_progress.html.twig', {percent: way.percent, you: true, small: true}, with_context = false) }}
+        {%- if way.next|default(null) -%}
+            {{ skill_icon(way.next, 14) }}
+            <span class="visually-hidden">{{ 'player_header.way_to_tier'|trans({'%percent%': (way.percent / 100)|format_percent_number({max_fraction_digit: 0}), '%tier%': ('puzzle_intelligence.skill.tiers.' ~ way.next)|trans}) }}</span>
+        {%- endif -%}
+    </span>
+{% endmacro %}
+{% macro words(part) %}
+    {# A long name ("Fortgeschritten") a little smaller, its arrow behind the line under it: the row holds at 390 px #}
+    {% set long = part.rank|default(null) and not part.quiet|default(false) and part.under is not null and part.value|length > 12 %}
+    <span class="player-standing-words{{ long ? ' is-long' }}">
+        <span class="player-standing-value{{ part.infinite|default(false) ? ' karma-infinite' }}">
+            {%- if part.quiet|default(false) -%}
+                {%- set value_words = part.value|split(' ') -%}
+                {%- if value_words|length > 1 -%}
+                    {{ value_words|slice(0, -1)|join(' ') }} <span class="text-nowrap">{{ value_words|last }}{{ _self.arrow() }}</span>
+                {%- else -%}
+                    {# Japanese has no spaces and may break anywhere, only not before the arrow (a word joiner) #}
+                    {{ part.value }}&#8288;{{ _self.arrow() }}
+                {%- endif -%}
+            {%- else -%}
+                {{ _self.number(part) }}{% if not long %}{{ _self.arrow() }}{% endif %}
+            {%- endif -%}
+        </span>
+        {% if part.under is not null %}<span class="player-standing-under">{{ part.under }}{% if long %}{{ _self.arrow() }}{% endif %}</span>{% endif %}
+        {% if part.way|default(null) %}{{ _self.way(part.way) }}{% endif %}
+    </span>
+{% endmacro %}
+{% macro part(part, big, player_id) %}
+    {%- set tag = part.url is null ? 'button' : 'a' -%}
+    <{{ tag }} class="player-standing-part{{ big ? ' player-standing-part--big' }}{{ part.quiet|default(false) ? ' is-quiet' }}{{ part.under is not null ? ' has-under' }}" data-testid="standing-{{ part.key }}" title="{{ part.title }}"
+        {%- if part.url is null %} type="button" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"{% else %} href="{{ part.url }}" rel="nofollow"{% endif %}{% if part.card|default(null) == 'tier' %}{{ tier_card(player_id) }}{% elseif part.card|default(null) == 'place' %}{{ place_card(player_id) }}{% endif %}>
+        {% if big %}{{ _self.sign(part) }}{% endif %}
+        {{ _self.words(part) }}
+        {{ _self.arrow() }}
+    </{{ tag }}>
+{% endmacro %}
 
 {%- if not this.isHidden -%}
     {% set back = {return: path('player_profile', {playerId: player.playerId}), return_title: player_display_name(player.playerName, player.code)} %}
     {% set pieces = constant('SpeedPuzzling\\Web\\Component\\PlayerHeader::TIER_PIECES_COUNT') %}
+    {% set to_tier = this.hasResults ? path('player_statistics', {playerId: player.playerId}) ~ '#how-fast' : path('methodology', back) ~ '#skill-tier' %}
+    {% set state = this.tier is null ? null : this.tier.state.name %}
+    {# Without any result there is nothing behind it: to what a tier is #}
+    {% set tier_opens = this.tier is not null and this.tier.hasDetails and this.hasResults ? 'tier' : null %}
     {% set parts = [] %}
 
-    {% if this.tier == 'tier' %}
-        {% set tier_name = player.skillTier.name|lower %}
-        {# "Among the top 15%": what the tier stands for, true for everybody in it - never the player's own share #}
+    {% if state == 'Tier' %}
+        {% set tier_name = this.tier.tier.name|lower %}
+        {% set way = this.isOwnProfile ? this.tier.wayToNextTier : null %}
         {% set parts = parts|merge([{
             key: 'tier',
             rank: tier_name,
             value: ('puzzle_intelligence.skill.tiers.' ~ tier_name)|trans,
-            under: this.tierTopPercent is null ? null : 'player_header.tier_among'|trans({'%percent%': (this.tierTopPercent / 100)|format_percent_number}),
-            url: path('methodology', back) ~ '#skill-tier',
+            under: this.tier.percentile is null ? null : own_share(this.tier.percentile),
+            way: way is null ? null : {percent: way, next: this.tier.nextTier.name|lower},
+            url: to_tier,
+            card: tier_opens,
             title: 'player_header.tier_title'|trans({'%pieces%': pieces}),
         }]) %}
-    {% elseif this.tier == 'no_tier_yet' %}
+    {% elseif state == 'NotYet' %}
+        {% set counting = this.countingPuzzles %}
         {% set parts = parts|merge([{
             key: 'tier',
             rank: 'unknown',
             value: 'player_header.no_tier_yet'|trans,
-            under: null,
+            under: counting is null ? null : (counting >= this.neededPuzzles ? 'player_header.tier_soon'|trans : 'player_header.tier_counting'|trans({'%count%': counting, '%needed%': this.neededPuzzles})),
+            way: counting is null or counting >= this.neededPuzzles ? null : {percent: counting / this.neededPuzzles * 100},
             quiet: true,
-            url: path('methodology', back) ~ '#skill-tier',
+            url: to_tier,
+            card: tier_opens,
             title: 'player_header.no_tier_yet_title'|trans({'%pieces%': pieces}),
         }]) %}
-    {% elseif this.tier == 'locked' %}
+    {% elseif state == 'Locked' %}
         {% set parts = parts|merge([{
             key: 'tier',
             rank: 'locked',
@@ -62,7 +128,8 @@
             gained: this.mspRatingPlacesGained,
             since: this.mspRatingMoveSince,
             under: 'ladder.board.msp_rating'|trans,
-            url: path('msp_rating_ladder', back),
+            url: path('msp_rating_card', {playerId: player.playerId}),
+            card: 'place',
             title: 'player_progress.msp_chip_title'|trans({'%rank%': this.mspRatingRank, '%pieces%': pieces}),
         }]) %}
     {% endif %}
@@ -82,26 +149,16 @@
 
     {% if parts is not empty %}
         <div class="player-standing" data-testid="player-standing">
-            {% for part in parts %}
-                {% set tag = part.url is null ? 'button' : 'a' %}
-                <{{ tag }} class="player-standing-part{{ loop.first ? ' player-standing-part--big' }}{{ part.quiet|default(false) ? ' is-quiet' }}" data-testid="standing-{{ part.key }}" title="{{ part.title }}"
-                    {%- if part.url is null %} type="button" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"{% else %} href="{{ part.url }}" rel="nofollow"{% endif %}>
-                    {% if loop.first %}
-                        <span class="player-standing-sign player-standing-sign--{{ part.key }}"{% if part.rank|default(null) %} style="--player-standing-color: var(--rank-{{ part.rank }})"{% endif %}>
-                            {%- if part.rank|default(null) -%}
-                                <svg class="rank-icon" width="22" height="22" aria-hidden="true"><use href="/rank-icons-sprite.svg#rank-{{ part.rank }}"/></svg>
-                            {%- else -%}
-                                {{ own_icon(part.icon, 'line', 'bi') }}
-                            {%- endif -%}
-                        </span>
-                    {% endif %}
-                    <span class="player-standing-words">
-                        <span class="player-standing-value{{ part.infinite|default(false) ? ' karma-infinite' }}">{{ _self.number(part) }}</span>
-                        {% if part.under is not null %}<span class="player-standing-under">{{ part.under }}</span>{% endif %}
-                    </span>
-                </{{ tag }}>
-            {% endfor %}
+            {{ _self.part(parts|first, true, player.playerId) }}
+            {% if parts|length > 1 %}
+                <div class="player-standing-rest">
+                    {% for part in parts|slice(1) %}{{ _self.part(part, false, player.playerId) }}{% endfor %}
+                </div>
+            {% endif %}
         </div>
+        {% if tier_opens is not null or this.mspRatingRank is not null %}
+            <template id="standing-card-waiting">{{ include('players/_standing_card_waiting.html.twig', with_context = false) }}</template>
+        {% endif %}
     {% endif %}
 
     {# The signs hardly anybody has: the team or a moderator (docs/features/community-moderators.md), and who looks after artist pages #}

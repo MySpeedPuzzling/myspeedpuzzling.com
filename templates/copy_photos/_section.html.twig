@@ -72,7 +72,7 @@
                 </button>
                 <button type="button" class="copy-photos-lightbox-button copy-photos-lightbox-next" data-copy-photos-target="lightboxNext" data-action="copy-photos#next" aria-label="{{ 'copy_photos.lightbox.next'|trans }}">
                     <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                </button>{% if is_ios() %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}
+                </button>{% if not is_android() %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}
             </dialog>
         </div>
     {% endif %}

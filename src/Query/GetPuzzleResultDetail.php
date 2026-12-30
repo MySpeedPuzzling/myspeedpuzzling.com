@@ -175,6 +175,17 @@ SELECT
         SELECT json_agg(rp.path ORDER BY rp.position) FROM result_photo rp WHERE rp.puzzle_solving_time_id = pst.id
     ) END AS extra_photos,
     (pst.created_via = :eventImport) AS imported_from_event,
+    -- The official result of its round was solved offline (online-competitions/venue-parts.md §7) - public once published
+    EXISTS (
+        SELECT 1
+        FROM competition_participant_round offline_entry
+        INNER JOIN competition_round offline_round ON offline_round.id = offline_entry.round_id AND offline_round.results_published_at IS NOT NULL
+        INNER JOIN competition_participant offline_person ON offline_person.id = offline_entry.participant_id AND offline_person.deleted_at IS NULL
+        LEFT JOIN competition_team offline_team ON offline_team.id = offline_entry.team_id
+        WHERE offline_entry.round_id = pst.competition_round_id
+            AND offline_person.player_id = pst.player_id
+            AND COALESCE(offline_team.result_solved_offline_at, offline_entry.result_solved_offline_at) IS NOT NULL
+    ) AS solved_offline,
     competition.id AS competition_id,
     competition.shortcut AS competition_shortcut,
     competition.name AS competition_name,
@@ -284,6 +295,7 @@ SQL;
          *     finished_puzzle_photo: null|string,
          *     extra_photos: null|string,
          *     imported_from_event: null|bool,
+         *     solved_offline: bool,
          *     competition_id: null|string,
          *     competition_shortcut: null|string,
          *     competition_name: null|string,
@@ -377,6 +389,7 @@ SQL;
                 roundChoices: self::roundChoices($row['round_choices']),
                 timeLimitSeconds: $row['time_limit_seconds'],
                 keptGoingSeconds: $row['kept_going_seconds'],
+                solvedOffline: $row['solved_offline'],
             );
         }
 
@@ -590,8 +603,8 @@ SQL;
     }
 
     /**
-     * Marks the best attempt and computes each timed attempt's change against the timed attempt before it. A time
-     * that waits for verification is compared with nothing, and nothing is compared with it. Attempts come newest first.
+     * Marks the best attempt and computes each timed attempt's change against the timed attempt before it, and how far
+     * behind the best it is. A time that waits for verification is compared with nothing, and nothing is compared with it. Attempts come newest first.
      *
      * @param non-empty-list<PuzzleResultAttempt> $attempts
      * @return array{list<PuzzleResultAttempt>, null|PuzzleResultAttempt}
@@ -643,9 +656,13 @@ SQL;
                 }
             }
 
+            $deltaToPrevious = $previousTime !== null ? $attempt->time - $previousTime : null;
+            $behindBest = $best !== null ? $attempt->time - $best->time : 0;
+
             $compared[] = $attempt->withComparison(
                 isBest: $isBest,
-                deltaToPrevious: $previousTime !== null ? $attempt->time - $previousTime : null,
+                deltaToPrevious: $deltaToPrevious,
+                behindBest: $behindBest > 0 && $behindBest !== $deltaToPrevious ? $behindBest : null,
             );
         }
 

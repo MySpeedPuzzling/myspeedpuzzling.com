@@ -33,6 +33,7 @@ readonly final class AllowSolvingInAdvanceHandler
             $message->access,
             $message->from === null ? null : new DateTimeImmutable($message->from),
             $message->limit,
+            $message->afterDays,
         );
     }
 }

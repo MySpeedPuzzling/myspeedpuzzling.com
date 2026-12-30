@@ -2,10 +2,10 @@
 // use which and an example of each: docs/features/organizer-pages.md; the markup: templates/organizer/. Every class is
 // `mng-`. White cards with a border AND the soft shadow, dark neutral text, coral only on the one primary action.
 
-$mng-ink: $gray-900;
+$mng-ink: $ink;
 $mng-muted: $text-soft;
-$mng-line: $gray-300;
-$mng-sunken: $gray-100;
+$mng-line: $line;
+$mng-sunken: $fill-old;
 // The site's one coral: $primary for fillings, lines and icons, these two for words and for pale backgrounds
 $mng-coral-ink: $primary-ink;
 $mng-coral-soft: $primary-tint;
@@ -16,12 +16,15 @@ $mng-warn-soft: $warning-tint;
 $mng-info: $info-ink;
 $mng-info-soft: $info-tint;
 $mng-danger: $danger-ink;
-$mng-danger-soft: #fdeaee;
+$mng-danger-soft: #fdeaee !default;
 $mng-radius: .875rem;
 // A card you choose or tap (the wizard's kinds and ways) and what floats over the page: a darker edge, a soft shadow below
-$mng-edge: $gray-400;
-$mng-shadow: 0 1px 2px rgba($gray-900, .06), 0 .375rem 1.125rem -.25rem rgba($gray-900, .12);
+$mng-edge: $line-old;
+$mng-shadow: 0 1px 2px rgba($shadow-tone, .06), 0 .375rem 1.125rem -.25rem rgba($shadow-tone, .12);
 $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
+// What has just been saved or added, for a moment; the shadow of a column that stays over the ones that pass under it
+$mng-landed: #fff3dc !default;
+$mng-under: rgba(33, 37, 41, .14) !default;
 
 // ---- Page --------------------------------------------------------------------------------------------------------
 
@@ -99,8 +102,8 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     // The two quiet buttons look here as on the whole site (components/_buttons.scss). Under the mouse the line of the grey
     // one gets darker, and the one with the coral icon gets a pale coral instead of the full one
     .btn-outline-secondary {
-        --#{$prefix}btn-hover-border-color: #{$gray-500};
-        --#{$prefix}btn-active-border-color: #{$gray-500};
+        --#{$prefix}btn-hover-border-color: #{$pale};
+        --#{$prefix}btn-active-border-color: #{$pale};
     }
 
     .btn-outline-primary {
@@ -156,7 +159,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     border: 0;
     border-radius: .5rem;
     background: none;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
     font-weight: 500;
     text-decoration: none;
@@ -164,7 +167,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
 
     &:hover,
     &:focus-visible {
-        background: $gray-200;
+        background: $fill;
         color: $mng-ink;
     }
 
@@ -240,7 +243,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
         &::before {
             position: absolute;
             left: .5rem;
-            color: $gray-500;
+            color: $pale;
             content: '·';
         }
     }
@@ -265,7 +268,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
 // An action among the facts ("Set the day"): a 44px tap target that keeps the line of text it sits in
 .mng-fact-action > .mng-quiet {
     min-height: 0;
-    margin: -.75rem 0;
+    margin: -.75rem -.25rem;
     padding: .75rem .25rem;
 }
 
@@ -518,6 +521,26 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     @include media-breakpoint-up(md) {
         margin-right: -.625rem;
     }
+
+    // Its pencil hangs in the corner like the one that opens in place
+    &:has(.mng-edit-icon) {
+        @include media-breakpoint-down(md) {
+            position: absolute;
+            top: .25rem;
+            right: .375rem;
+
+            > .mng-quiet {
+                min-width: 2.75rem;
+                justify-content: center;
+            }
+        }
+    }
+}
+
+.mng-row:has(> .mng-row-aside--edit .mng-edit-icon) {
+    @include media-breakpoint-down(md) {
+        padding-right: 3.5rem;
+    }
 }
 
 // A button too long to stand beside names on a phone: a line of its own under them
@@ -623,7 +646,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     overflow: hidden;
     border: 1px solid $mng-line;
     border-radius: .625rem;
-    background: $white;
+    background: $card;
     line-height: 1.2;
     text-align: center;
     white-space: nowrap;
@@ -636,8 +659,8 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
 
 .mng-day-name {
     padding: .125rem 0;
-    background: $gray-200;
-    color: $gray-700;
+    background: $fill;
+    color: $text;
     font-size: .6875rem;
     font-weight: 500;
 }
@@ -710,8 +733,8 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     align-items: center;
     padding: .125rem .5rem;
     border-radius: .375rem;
-    background: $gray-200;
-    color: $gray-700;
+    background: $fill;
+    color: $text;
     font-size: .8125rem;
     font-weight: 500;
     line-height: 1.5;
@@ -720,8 +743,8 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
 
 // In a card's head
 .mng-card-head .mng-pill--plain {
-    background: $white;
-    box-shadow: inset 0 0 0 1px $gray-400;
+    background: $card;
+    box-shadow: inset 0 0 0 1px $line-old;
 }
 
 // "1 person is waiting at check-in" (online_venue/_waiting_now.html.twig): the same box with and without somebody waiting,
@@ -867,7 +890,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     p,
     ul {
         margin: .125rem 0 0;
-        color: $gray-700;
+        color: $text;
         font-size: .9375rem;
     }
 }
@@ -879,7 +902,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     flex-direction: column;
     gap: .25rem;
     min-width: 7.5rem;
-    color: $gray-700;
+    color: $text;
     font-size: .8125rem;
     font-variant-numeric: tabular-nums;
 }
@@ -890,7 +913,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     height: .3125rem;
     overflow: hidden;
     border-radius: 1rem;
-    background: $gray-300;
+    background: $track;
 
     > span {
         display: block;
@@ -1064,6 +1087,20 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     max-width: 36rem;
 }
 
+// Phone: Cancel is plain words, so the air inside it is part of the panel's - as much below the word as above the first field
+@include media-breakpoint-down(md) {
+    .mng-edit-panel .mng-panel-end:has(> .form-end-cancel:last-child) {
+        margin-bottom: -.75rem;
+    }
+}
+
+// In one row it is a drawn button again (_field.scss)
+@media (min-width: 576px) and (max-width: 767.98px) {
+    .mng-edit-panel .mng-panel-end#{$form-end-on-a-page}:has(> .form-end-cancel:last-child) {
+        margin-bottom: 0;
+    }
+}
+
 // Selects side by side reach as far as they need, and the end with them
 @include media-breakpoint-up(md) {
     .mng-edit-panel:has(> .mng-row-choices) {
@@ -1077,6 +1114,15 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     }
 }
 
+@mixin mng-move-in-words {
+    padding-inline: .375rem;
+    font-size: .875rem;
+    --#{$prefix}btn-border-color: transparent;
+    --#{$prefix}btn-bg: transparent;
+    --#{$prefix}btn-disabled-border-color: transparent;
+    --#{$prefix}btn-disabled-bg: transparent;
+}
+
 .mng-panel-move {
     display: flex;
     flex-wrap: wrap;
@@ -1084,33 +1130,47 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     justify-content: center;
 
     // Plain words, both on one line of a 320px phone, in German too
-    @include media-breakpoint-down(md) {
+    @media (max-width: 575.98px) {
         > .btn {
-            padding-inline: .375rem;
-            font-size: .875rem;
-            --#{$prefix}btn-border-color: transparent;
-            --#{$prefix}btn-bg: transparent;
-            --#{$prefix}btn-disabled-border-color: transparent;
-            --#{$prefix}btn-disabled-bg: transparent;
+            @include mng-move-in-words;
+        }
+    }
+
+    @media (min-width: 576px) and (max-width: 767.98px) {
+        &:where(#{$form-end-later}) > .btn {
+            @include mng-move-in-words;
         }
     }
 }
 
 // Beside "Remove" there is room for the arrows only, their words are read aloud and stand in the title
-@include media-breakpoint-up(md) {
-    .mng-panel-end > .form-end-delete {
+@mixin mng-move-in-arrows($where: '') {
+    .mng-panel-end#{$where} > .form-end-delete {
         display: flex;
         flex-direction: row-reverse;
         gap: .5rem;
         align-items: center;
     }
 
-    .mng-panel-move {
+    .mng-panel-move#{$where} {
         gap: .5rem;
 
         > .btn > span {
             @include visually-hidden;
         }
+    }
+}
+
+@include media-breakpoint-up(md) {
+    @include mng-move-in-arrows;
+}
+
+// In the row that a page has from 576px (_field.scss)
+@media (min-width: 576px) and (max-width: 767.98px) {
+    @include mng-move-in-arrows($form-end-on-a-page);
+
+    .mng-panel-move#{$form-end-on-a-page} > .btn {
+        @include btn-circle;
     }
 }
 
@@ -1238,9 +1298,9 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     align-items: center;
     min-height: 2.75rem;
     padding: .25rem .875rem .25rem .75rem;
-    border: 1px solid $gray-400;
+    border: 1px solid $line-old;
     border-radius: .5rem;
-    background: $white;
+    background: $card;
     color: $mng-ink;
     font-size: .9375rem;
     cursor: pointer;
@@ -1316,12 +1376,12 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 .mng-option {
     position: relative;
     display: block;
-    border: 1px solid $gray-400;
+    border: 1px solid $line-old;
     border-radius: .625rem;
-    background: $white;
+    background: $card;
 
     &:hover {
-        border-color: $gray-500;
+        border-color: $pale;
     }
 
     &:has(> .mng-option-label > input:checked) {
@@ -1358,7 +1418,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 
 .mng-option-text {
     display: block;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
 }
 
@@ -1482,10 +1542,10 @@ fieldset.field:has(> .field-choice) + fieldset.field {
         justify-content: center;
         width: 2.75rem;
         height: 2.75rem;
-        border: 1px solid $gray-400;
+        border: 1px solid $line-old;
         border-radius: 50%;
-        background: $white;
-        color: $gray-700;
+        background: $card;
+        color: $text;
         font-size: 1.25rem;
         list-style: none;
         cursor: pointer;
@@ -1495,7 +1555,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
         }
 
         &:hover {
-            background: $gray-200;
+            background: $fill;
             color: $mng-ink;
         }
 
@@ -1520,11 +1580,11 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     border-radius: $action-list-radius;
     // A shade at the edge behind which more items are: the white ones go with the items and cover it at the list's ends
     background:
-        linear-gradient($white 40%, rgba($white, 0)) top / 100% 2.5rem no-repeat local,
-        linear-gradient(rgba($white, 0), $white 60%) bottom / 100% 2.5rem no-repeat local,
-        linear-gradient(rgba($gray-900, .16), rgba($gray-900, 0)) top / 100% 1rem no-repeat scroll,
-        linear-gradient(rgba($gray-900, 0), rgba($gray-900, .16)) bottom / 100% 1rem no-repeat scroll,
-        $white;
+        linear-gradient($raised 40%, rgba($raised, 0)) top / 100% 2.5rem no-repeat local,
+        linear-gradient(rgba($raised, 0), $raised 60%) bottom / 100% 2.5rem no-repeat local,
+        linear-gradient(rgba($shadow-tone, .16), rgba($shadow-tone, 0)) top / 100% 1rem no-repeat scroll,
+        linear-gradient(rgba($shadow-tone, 0), rgba($shadow-tone, .16)) bottom / 100% 1rem no-repeat scroll,
+        $raised;
     box-shadow: $shadow-action-list;
     list-style: none;
     scroll-margin: 1rem;
@@ -1551,7 +1611,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     > li:not(:has(.mng-menu-item--danger)) + li:not([hidden]):has(.mng-menu-item--danger) {
         margin-top: .3rem;
         padding-top: .3rem;
-        background: linear-gradient($gray-300, $gray-300) .9rem 0 / calc(100% - 1.8rem) 1px no-repeat;
+        background: linear-gradient($line, $line) .9rem 0 / calc(100% - 1.8rem) 1px no-repeat;
     }
 }
 
@@ -1582,7 +1642,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     &:hover,
     &:focus-visible,
     &:active {
-        background: $gray-200;
+        background: $fill;
         color: $mng-ink;
     }
 
@@ -1593,7 +1653,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     .bi {
         flex: none;
         width: 24px;
-        color: $gray-700;
+        color: $text;
         font-size: 18px;
         line-height: 1;
         text-align: center;
@@ -1659,7 +1719,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 .mng-empty-text {
     max-width: 32rem;
     margin: 0 auto 1rem;
-    color: $gray-700;
+    color: $text;
 }
 
 .mng-empty .mng-add[open] {
@@ -1729,12 +1789,12 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     .is-dirty & {
         position: sticky;
         z-index: 1010;
-        bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
+        bottom: calc(.75rem + var(--page-end));
         padding: .625rem .75rem;
         border: 1px solid $mng-edge;
         border-radius: $mng-radius;
-        background: $white;
-        box-shadow: 0 .25rem 1.5rem rgba($gray-900, .2);
+        background: $raised;
+        box-shadow: 0 .25rem 1.5rem rgba($shadow-tone, .2);
     }
 }
 
@@ -1839,7 +1899,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 
 // A field reached by the keyboard never ends up behind the bar
 html:has(.has-bar) {
-    scroll-padding-bottom: 6rem;
+    scroll-padding-bottom: calc(6rem + var(--page-bar));
 }
 
 // What a save has just changed, or a link jumped to (organizer_landing_controller.js): a soft background that fades -
@@ -1872,7 +1932,7 @@ html:has(.has-bar) {
 @keyframes mng-landed {
     0%,
     40% {
-        background-color: #fff3dc;
+        background-color: $mng-landed;
     }
 }
 
@@ -1881,7 +1941,7 @@ html:has(.has-bar) {
 .mng-thumb {
     flex: none;
     border-radius: .5rem;
-    background: $gray-200;
+    background: $fill;
     object-fit: contain;
 }
 
@@ -1965,7 +2025,7 @@ html:has(.has-bar) {
         margin: -.5rem 0;
         padding: 0 .375rem;
         border-radius: .5rem;
-        color: $gray-700;
+        color: $text;
         font-size: .875rem;
         font-weight: 500;
         list-style: none;
@@ -2024,7 +2084,7 @@ html:has(.has-bar) {
         min-height: 2.75rem;
         color: $mng-ink;
         text-decoration: underline;
-        text-decoration-color: $gray-500;
+        text-decoration-color: $pale;
         text-underline-offset: 4px;
 
         &:hover {
@@ -2108,9 +2168,9 @@ html:has(.has-bar) {
     align-items: center;
     min-height: 2.5rem;
     padding: 0 .75rem;
-    border: 1px solid $gray-400;
+    border: 1px solid $line-old;
     border-radius: 2rem;
-    background: $white;
+    background: $card;
     color: $mng-ink;
     font-size: .875rem;
     text-decoration: none;
@@ -2121,7 +2181,7 @@ html:has(.has-bar) {
     }
 
     &:hover {
-        background: $gray-200;
+        background: $fill;
     }
 
     &[aria-pressed='true'],
@@ -2129,7 +2189,7 @@ html:has(.has-bar) {
     &:has(:checked) {
         border-color: $mng-ink;
         background: $mng-ink;
-        color: $white;
+        color: $on-ink;
     }
 }
 
@@ -2144,7 +2204,7 @@ html:has(.has-bar) {
     margin-top: 1rem;
     padding-top: .75rem;
     border-top: 1px solid $mng-line;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
 
     p {
@@ -2174,7 +2234,7 @@ html:has(.has-bar) {
 // "Now Week 2"
 .mng-moved:not(:empty) {
     padding: 0 .5rem;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
 }
 
@@ -2204,7 +2264,7 @@ html:has(.has-bar) {
 .mng-plain-list {
     margin: 0;
     padding-left: 1.25rem;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
 
     // Each line starts with its own number
@@ -2362,7 +2422,7 @@ html:has(.has-bar) {
     .is-total {
         position: sticky;
         right: 0;
-        background: $white;
+        background: $card;
     }
 
     td.is-total {
@@ -2437,7 +2497,7 @@ html:has(.has-bar) {
 
         .is-week {
             order: 1;
-            color: $gray-700;
+            color: $text;
             font-size: .875rem;
             text-align: left;
 
@@ -2544,7 +2604,7 @@ html:has(.has-bar) {
                 right: 100%;
                 bottom: 0;
                 width: .75rem;
-                background: linear-gradient(to left, rgba(33, 37, 41, .14), rgba(33, 37, 41, 0));
+                background: linear-gradient(to left, $mng-under, rgba($mng-under, 0));
                 opacity: 0;
                 transition: opacity .15s ease-out;
                 pointer-events: none;
@@ -2588,7 +2648,7 @@ html:has(.has-bar) {
     margin: 0;
     padding: .75rem 1rem;
     border-top: 1px solid $mng-line;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
 
     @include media-breakpoint-up(md) {
@@ -2675,7 +2735,7 @@ html:has(.has-bar) {
 .mng-row-sub {
     display: block;
     margin: 0;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
     font-weight: 400;
     overflow-wrap: anywhere;
@@ -2687,7 +2747,7 @@ html:has(.has-bar) {
 }
 
 .mng-line-fact {
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
 }
 
@@ -2817,7 +2877,7 @@ html:has(.has-bar) {
 }
 
 .mng-setting-name {
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
 
     @include media-breakpoint-up(md) {
@@ -2835,7 +2895,7 @@ html:has(.has-bar) {
 
 .mng-panel-help {
     margin-bottom: .75rem;
-    color: $gray-700;
+    color: $text;
 }
 
 // The only choice there is (a rule with one way to do it): its fields, no card around them
@@ -2862,7 +2922,7 @@ html:has(.has-bar) {
 }
 
 .mng-option-more .form-control {
-    background: $white;
+    background: $card;
 }
 
 // What several settings mean together
@@ -3010,7 +3070,7 @@ html:has(.has-bar) {
 }
 
 .mng-choice-of {
-    color: $gray-700;
+    color: $text;
     overflow-wrap: anywhere;
 
     @include media-breakpoint-up(lg) {
@@ -3062,13 +3122,13 @@ html:has(.has-bar) {
         width: 1.125rem;
         height: 1.125rem;
         border-radius: 50%;
-        background: $white;
+        background: $stays-white;
         transition: transform .15s;
         content: '';
     }
 
     &[aria-checked="true"]::before {
-        background: $success-ink;
+        background: $success-ground;
     }
 
     &[aria-checked="true"]::after {
@@ -3268,6 +3328,12 @@ html:has(.has-bar) {
     color: $mng-warn;
 }
 
+// "Copy these puzzles to other nights": what would happen to a night's own puzzles, and once it is ticked, what will
+.mng-copy-night:not(:has(input:checked)) .mng-copy-will,
+.mng-copy-night:has(input:checked) .mng-copy-would {
+    display: none;
+}
+
 // A choice still to be made - its colour goes as soon as something is chosen
 .mng-select--warn:has(option[value=""]:checked) {
     border-color: $mng-warn;
@@ -3340,13 +3406,13 @@ html:has(.has-bar) {
 .mng-card--list:has(.mng-row-tick > :checked) > .mng-bulk {
     position: sticky;
     z-index: 5;
-    bottom: 0;
+    bottom: var(--page-bar);
     border-radius: 0 0 calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px);
-    background: $white;
-    box-shadow: 0 -.25rem .75rem rgba($gray-900, .08);
+    background: $card;
+    box-shadow: 0 -.25rem .75rem rgba($shadow-tone, .08);
 
     .has-bar & {
-        bottom: calc(var(--mng-bar-height, 0px) + 1.25rem);
+        bottom: calc(var(--mng-bar-height, 0px) + 1.25rem + var(--page-bar));
     }
 }
 
@@ -3427,7 +3493,7 @@ html:has(.has-bar) {
         height: .75rem;
         border-radius: .25rem;
         background: var(--round-color);
-        box-shadow: inset 0 0 0 1px rgba($gray-900, .15);
+        box-shadow: inset 0 0 0 1px rgba($shadow-tone, .15);
         content: '';
     }
 }
@@ -3440,7 +3506,7 @@ html:has(.has-bar) {
 .mng-facts > * > a {
     color: inherit;
     text-decoration: underline;
-    text-decoration-color: $gray-400;
+    text-decoration-color: $line-old;
     text-underline-offset: 3px;
 
     &:hover {
@@ -3501,14 +3567,14 @@ html:has(.has-bar) {
             background: transparent;
 
             &:hover {
-                border-color: $gray-400;
-                background: $gray-200;
+                border-color: $line-old;
+                background: $fill;
             }
         }
 
         &[open] > summary {
-            border-color: $gray-400;
-            background: $white;
+            border-color: $line-old;
+            background: $card;
         }
     }
 }
@@ -3555,8 +3621,8 @@ html:has(.has-bar) {
     width: 2.25rem;
     height: 2.25rem;
     border-radius: .625rem;
-    background: $gray-200;
-    color: $gray-700;
+    background: $fill;
+    color: $text;
     font-size: 1.0625rem;
 }
 
@@ -3582,8 +3648,8 @@ html:has(.has-bar) {
     width: 1.75rem;
     height: 1.75rem;
     border-radius: 50%;
-    background: $gray-200;
-    color: $gray-700;
+    background: $fill;
+    color: $text;
 
     .mng-ready--done & {
         background: $mng-ok-soft;
@@ -3616,7 +3682,7 @@ html:has(.has-bar) {
     }
 
     .mng-row-title {
-        color: $gray-700;
+        color: $text;
         font-weight: 400;
     }
 }
@@ -3632,9 +3698,171 @@ html:has(.has-bar) {
     code {
         padding: .25rem .5rem;
         border-radius: .375rem;
-        background: $gray-200;
+        background: $fill;
         color: $mng-ink;
         font-size: .875rem;
+    }
+}
+
+// The host's two cards on an online event's Overview: the control room and the join link, side by side from 768 px
+.mng-host {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    > .mng-card {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 0;
+    }
+}
+
+.mng-host-when {
+    margin: .25rem 0 0;
+    color: $mng-ink;
+    font-size: 1.75rem;
+    font-weight: 500;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.mng-host-facts,
+.mng-host-also {
+    margin: .25rem 0 0;
+    overflow-wrap: anywhere;
+}
+
+.mng-host-also {
+    color: $mng-muted;
+    font-size: .875rem;
+
+    > a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        margin-right: .75rem;
+
+        @include media-breakpoint-up(md) {
+            min-height: 0;
+        }
+    }
+
+    // The room its links need for a finger is not a gap
+    @include media-breakpoint-down(md) {
+        margin: -.375rem 0 -.5rem;
+    }
+}
+
+// The one thing to do, at the bottom of the card however long the other one is
+.mng-host-go {
+    margin-top: auto;
+    padding-top: 1rem;
+
+    > .btn {
+        @include media-breakpoint-down(md) {
+            width: 100%;
+        }
+    }
+}
+
+// The join link to hand out: who came, the address, its buttons and the QR code
+.mng-join-head {
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+    justify-content: space-between;
+
+    // Its round button is higher than the line: the card starts where the one beside it does
+    > .mng-menu {
+        margin: -.5rem 0;
+    }
+
+    // On a phone the line under it reaches below the button
+    @include media-breakpoint-down(md) {
+        margin-bottom: .25rem;
+    }
+}
+
+.mng-join-line {
+    margin: .25rem 0 0;
+}
+
+.mng-join-body {
+    @include media-breakpoint-up(md) {
+        display: flex;
+        flex-direction: row-reverse;
+        gap: 1rem;
+        align-items: flex-start;
+        margin-top: .5rem;
+    }
+}
+
+.mng-join-main {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.mng-join-address {
+    display: block;
+    margin-top: .5rem;
+    padding: .5rem .75rem;
+    border-radius: .5rem;
+    background: $fill;
+    color: $mng-ink;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+}
+
+.mng-join-ways {
+    display: flex;
+    flex-wrap: wrap;
+    margin: .25rem -.5rem 0;
+
+    // All three in one line on the narrowest phone, in German too
+    > .mng-quiet {
+        padding-inline: .5rem;
+    }
+
+    @include media-breakpoint-up(md) {
+        gap: 0 .5rem;
+    }
+}
+
+.mng-join-qr {
+    flex: none;
+    width: 11.25rem;
+
+    > svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid $mng-line;
+        border-radius: .75rem;
+    }
+
+    @include media-breakpoint-up(md) {
+        width: 8.25rem;
+
+        // A computer has the room: always open, its button is a phone's
+        &.collapse:not(.show) {
+            display: block;
+        }
+    }
+}
+
+.mng-join-qr-toggle {
+    @include media-breakpoint-up(md) {
+        display: none;
+    }
+
+    &.collapsed > .mng-join-qr-hide,
+    &:not(.collapsed) > .mng-join-qr-show {
+        display: none;
     }
 }
 
@@ -3734,14 +3962,14 @@ html:has(.has-bar) {
 
 .mng .mng-danger-outline {
     gap: .5rem;
-    border: 1px solid $gray-400;
-    background: $white;
+    border: 1px solid $line-old;
+    background: $card;
     color: $mng-danger;
 
     &:hover,
     &:focus-visible {
         border-color: $mng-danger;
-        background: $white;
+        background: $card;
         color: $mng-danger;
     }
 }
@@ -3822,9 +4050,9 @@ html:has(.has-bar) {
             min-height: 2.75rem;
             margin: 0;
             padding: .375rem .75rem;
-            border: 1px solid $gray-400;
+            border: 1px solid $line-old;
             border-radius: $border-radius;
-            background: $white;
+            background: $card;
             font-size: 1.0625rem;
             line-height: 1.3;
 
@@ -3833,7 +4061,7 @@ html:has(.has-bar) {
                 width: .5rem;
                 height: .5rem;
                 margin-top: -.25rem;
-                border: solid $gray-700;
+                border: solid $text;
                 border-width: 0 2px 2px 0;
                 content: "";
                 transform: rotate(45deg);
@@ -3995,7 +4223,7 @@ html:has(.has-bar) {
     flex: none;
     min-width: 1.75rem;
     max-width: 6rem;
-    color: $gray-700;
+    color: $text;
     font-weight: 600;
     text-align: center;
     overflow-wrap: anywhere;
@@ -4005,8 +4233,22 @@ html:has(.has-bar) {
     display: flex;
     gap: .5rem;
     margin: .25rem 0 0;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
+}
+
+// The secret puzzles above the start in the control room, inside the clock's card: its own padding, a line under each
+.online-control-secrets {
+    margin-bottom: 1rem;
+
+    > .mng-row {
+        padding: .625rem 0;
+        border-bottom: 1px solid $mng-line;
+
+        + .mng-row {
+            border-top: 0;
+        }
+    }
 }
 
 // What is true of the thing now, above what can be changed about it
@@ -4033,7 +4275,7 @@ html:has(.has-bar) {
     flex-wrap: nowrap;
     gap: .625rem;
     align-items: baseline;
-    color: $gray-700;
+    color: $text;
     font-size: .9375rem;
 
     p {
@@ -4057,7 +4299,7 @@ html:has(.has-bar) {
         padding: .5rem .625rem;
         border: 1px solid $mng-line;
         border-radius: .625rem;
-        background: $white;
+        background: $card;
 
         @include media-breakpoint-up(md) {
             grid-template-columns: 2rem minmax(0, 1fr) 12rem auto;
@@ -4079,7 +4321,7 @@ html:has(.has-bar) {
 
 .mng-arrange-number {
     display: none;
-    color: $gray-700;
+    color: $text;
     font-weight: 600;
     text-align: center;
 
@@ -4226,9 +4468,9 @@ html:has(.has-bar) {
     align-items: flex-start;
     height: 100%;
     padding: .75rem .875rem;
-    border: 1px solid $gray-400;
+    border: 1px solid $line-old;
     border-radius: .625rem;
-    background: $white;
+    background: $card;
     text-decoration: none;
 
     > .bi {
@@ -4239,8 +4481,8 @@ html:has(.has-bar) {
     }
 
     &:hover {
-        border-color: $gray-600;
-        background: $gray-100;
+        border-color: $quiet;
+        background: $fill-old;
     }
 }
 
@@ -4274,7 +4516,7 @@ html:has(.has-bar) {
 .mng-list-empty {
     margin: 0;
     padding: 1.125rem 1.25rem;
-    color: $gray-700;
+    color: $text;
 }
 
 // A row that opens what it names: anywhere on it; its button stands only where there is room for it
@@ -4312,7 +4554,7 @@ html:has(.has-bar) {
 .mng .ql-toolbar.ql-snow {
     border-color: $field-edge;
     border-radius: .5rem .5rem 0 0;
-    background: $gray-100;
+    background: $fill-old;
 
     // A finger's targets
     @media (hover: none) and (pointer: coarse) {
@@ -4765,7 +5007,7 @@ html:has(.has-bar) {
         margin: .25rem;
         border-color: $mng-ok;
         background: $mng-ok;
-        color: $white;
+        color: $on-ink;
     }
 }
 
@@ -4802,7 +5044,7 @@ html:has(.has-bar) {
     min-width: 0;
 
     .tables-icon:hover {
-        background: $white;
+        background: $card;
     }
 }
 
@@ -4860,7 +5102,7 @@ html:has(.has-bar) {
     color: $mng-muted;
 
     &:hover {
-        background: $gray-100;
+        background: $fill-old;
         color: $mng-danger;
     }
 }

@@ -50,8 +50,10 @@ final readonly class PushComposer
         // "New community photos at …" stays in the app's list: no push in v1 (docs/features/galleries.md §4.8, Q 9) -
         // every Notification records NotificationCreated, and no composition is how a type says "no push"
         // "<Kate> found your answer helpful" too - a thank-you is no reason to buzz a phone (phase-5-puzzle-qa.md)
+        // A suggestion closed because the puzzle has it already too - nobody judged it (puzzle-approvals.md "Outdated requests")
+        // ... and one about a box that has it, or that is gone (multi-box/README.md "part 8")
         // A recording to check too: a secret of the hosts stays off a lock screen (venue-parts.md §7)
-        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleAnswerHelpful) {
+        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::PuzzleChangeRequestAlreadyApplied || $type === NotificationType::PuzzleBoxChangeClosed) {
             return null;
         }
 
@@ -74,16 +76,32 @@ final readonly class PushComposer
 
     /**
      * $playerName and $playerCode are both null for a private player - "a puzzler"
+     *
+     * @param bool $withThem the reader is one of the pair/team: the row is in the bell, not in the list of followed times
      */
-    public function forFollowedTime(null|string $playerName, null|string $playerCode, string $puzzleName, null|string $locale): PushMessage
+    public function forFollowedTime(null|string $playerName, null|string $playerCode, string $puzzleName, null|string $locale, bool $withThem = false): PushMessage
     {
         return $this->localeSwitcher->runWithLocale(self::locale($locale), fn (): PushMessage => new PushMessage(
             category: PushCategory::Followed,
             title: $this->trans('native_app.push.title.followed'),
             body: self::shorten($this->trans('native_app.push.followed_time', ['%player%' => $this->nameOrCode($playerName, $playerCode), '%puzzle%' => $puzzleName])),
-            path: $this->path('notifications'),
+            path: $this->path($withThem ? 'notifications' : 'notifications_followed_times'),
             // One slot on the lock screen for all of them - a busy evening of followed players is one push, replaced
             threadId: 'followed-times',
+        ));
+    }
+
+    /**
+     * Several suggestions of the player decided one after another
+     */
+    public function forCatalogueDecisions(int $count, bool $allApproved, null|string $locale): PushMessage
+    {
+        return $this->localeSwitcher->runWithLocale(self::locale($locale), fn (): PushMessage => new PushMessage(
+            category: PushCategory::Catalogue,
+            title: $this->trans('native_app.push.title.catalogue'),
+            body: $this->trans($allApproved ? 'native_app.push.suggestions_approved' : 'native_app.push.suggestions_decided', ['%count%' => $count]),
+            path: $this->path('notifications'),
+            threadId: 'catalogue-decisions',
         ));
     }
 
@@ -93,9 +111,10 @@ final readonly class PushComposer
         $notifications = $this->path('notifications');
 
         [$body, $path] = match ($type) {
-            NotificationType::SubscribedPlayerAddedTime => [
+            NotificationType::SubscribedPlayerAddedTime,
+            NotificationType::TimeAddedWithYou => [
                 $this->trans('native_app.push.followed_time', ['%player%' => $actor, '%puzzle%' => $n->puzzleName ?? '']),
-                $notifications,
+                $this->path($type === NotificationType::TimeAddedWithYou ? 'notifications' : 'notifications_followed_times'),
             ],
             NotificationType::GroupSolvingTimeEdited => [
                 $actor . ' ' . $this->trans('notifications.group_time_edited') . ' ' . ($n->puzzleName ?? ''),
@@ -112,9 +131,20 @@ final readonly class PushComposer
                 $n->lendingPuzzleId !== null ? $this->path('puzzle_detail', ['puzzleId' => $n->lendingPuzzleId]) : $notifications,
             ],
             NotificationType::PuzzleChangeRequestApproved,
+            NotificationType::PuzzleChangeRequestPictureIsBox,
             NotificationType::PuzzleChangeRequestRejected => [
-                $this->trans($type === NotificationType::PuzzleChangeRequestApproved ? 'notifications.puzzle_report.change_approved' : 'notifications.puzzle_report.change_rejected')
+                $this->trans(match (true) {
+                    $type === NotificationType::PuzzleChangeRequestApproved => 'notifications.puzzle_report.change_approved',
+                    $type === NotificationType::PuzzleChangeRequestPictureIsBox => 'notifications.puzzle_report.change_picture_is_box',
+                    $n->lostToAnotherSuggestion() => 'notifications.puzzle_report.change_lost_to_another',
+                    default => 'notifications.puzzle_report.change_rejected',
+                })
                     . ' - ' . ($n->changeRequestPuzzleName ?? ''),
+                $n->changeRequestPuzzleId !== null ? $this->path('puzzle_detail', ['puzzleId' => $n->changeRequestPuzzleId]) : $notifications,
+            ],
+            // Never pushed (forNotification() answers null first) - the text the list shows, should that ever change
+            NotificationType::PuzzleChangeRequestAlreadyApplied => [
+                $this->trans('notifications.puzzle_report.change_already_applied') . ' - ' . ($n->changeRequestPuzzleName ?? ''),
                 $n->changeRequestPuzzleId !== null ? $this->path('puzzle_detail', ['puzzleId' => $n->changeRequestPuzzleId]) : $notifications,
             ],
             NotificationType::PuzzleMergeRequestApproved,
@@ -122,6 +152,12 @@ final readonly class PushComposer
                 $this->trans($type === NotificationType::PuzzleMergeRequestApproved ? 'notifications.puzzle_report.merge_approved' : 'notifications.puzzle_report.merge_rejected')
                     . ' - ' . ($n->mergeRequestPuzzleName ?? ''),
                 $n->mergeRequestPuzzleId !== null ? $this->path('puzzle_detail', ['puzzleId' => $n->mergeRequestPuzzleId]) : $notifications,
+            ],
+            NotificationType::PuzzleBoxChangeApproved,
+            NotificationType::PuzzleBoxChangeDeclined,
+            NotificationType::PuzzleBoxChangeClosed => [
+                $this->trans('notifications.puzzle_box_change.' . ($n->boxChange?->outcome($type) ?? 'approved')) . ' - ' . ($n->boxChange->name ?? ''),
+                $n->boxChange?->boxId !== null ? $this->path('puzzle_box', ['boxId' => $n->boxChange->boxId]) : $notifications,
             ],
             NotificationType::RateYourTransaction => [
                 $this->trans('native_app.push.rate_transaction', [

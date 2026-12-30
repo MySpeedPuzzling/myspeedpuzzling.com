@@ -855,8 +855,8 @@ opening it; old rows nothing); the attendance and Online timing pages carry one 
 untouched): accounts only = a guest is asked to sign in (`OnlineJoinRefusal::AccountRequired`, a state page with "Sign in
 with MySpeedPuzzling" back to the link), only my list = nobody joins by it (`ListOnly`, also a signed-in player);
 Balanced and Most convenient = as ever. `JoinOnlineRoundHandler` decides (`VenueDoor::joinLinkRefusal()`, the event's
-own door first) before it writes anything; the join page only spares the form. The join-link row on Online timing and
-the card in the round's settings say why (`online_rounds.join_link.door_list` / `door_account`). Who joined before keeps
+own door first) before it writes anything; the join page only spares the form. The join-link card (Overview, Online
+timing) and the one in the round's settings say why (`online_rounds.join_link.door_list` / `door_account`). Who joined before keeps
 their "You're in".
 
 **Invariants, every preset.** `OnlineVenueDoorTest`'s data provider: a typed name never opens a place linked to an
@@ -1381,11 +1381,11 @@ off nothing of the time-lapse shows or runs - no panel or texts on the page, `pa
   events' limits; the `compete_` route is redacted by `OnlineTokenRedactor` like every participant API). State:
   `participant.timelapse`. Switched off after it was on = the pictures taken so far go after the commit
   (`DeleteOnlineMediaOfParticipant(timelapseOnly: true)`, only `….mjpeg` leftovers). The page: the panel
-  `assets/online/timelapse_panel.js` (venue-parts.md §0 seam) on the Get ready screen (`checklist`) and the lobby
-  (`waiting`), camera rounds only, never in a preview, texts `online_timelapse.switch.*` ("You can change it until the round starts" -
+  `assets/online/timelapse_panel.js` (venue-parts.md §0 seam) in the lobby's "Change my settings" (`waiting`); Get ready asks
+  for it as one of its short things since 2026-12-29 (venue-parts.md §2, one owner of the answer: `timelapse_consent.js`),
+  camera rounds only, never in a preview, texts `online_timelapse.switch.*` ("You can change it until the round starts" -
   it is not on the running screen); after an answer it asks the state again (`context.refresh()`, new in the panel
-  context) and holds the answer for 15 s against a state fetched before it. Part D's Get ready layout can move it into its "While I
-  puzzle" column.
+  context) and holds the answer for 15 s against a state fetched before it.
 - **Capture** `assets/online/timelapse.js` (`TimelapseCapture`, `timelapseCapturing()`): one picture every 3 s
   (`FrameGrabber.timelapse()` = at most 1280 × 720, a portrait camera 720 × 1280, JPEG 0.7, never upscaled - the size
   follows the camera, so a run's frames may differ when the phone turns: rendering scales every frame to one size) while the screen is `running` on the

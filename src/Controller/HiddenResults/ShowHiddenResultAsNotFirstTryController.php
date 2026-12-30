@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\HiddenResults;
 
 use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
 use SpeedPuzzling\Web\Message\ShowHiddenResultAsNotFirstTry;
+use SpeedPuzzling\Web\Services\HiddenResults\HiddenResultReturn;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\HiddenResultReleaseOutcome;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,6 +29,7 @@ final class ShowHiddenResultAsNotFirstTryController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private HiddenResultReturn $hiddenResultReturn,
     ) {
     }
 
@@ -45,7 +47,7 @@ final class ShowHiddenResultAsNotFirstTryController extends AbstractController
         if ($this->isCsrfTokenValid('hidden_results', $request->request->getString('_token')) === false) {
             $this->addFlash('danger', $this->translator->trans('hidden_results.flash.invalid'));
 
-            return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results'], Response::HTTP_SEE_OTHER);
+            return $this->hiddenResultReturn->redirect($request);
         }
 
         // HiddenResultNotFound (somebody else's, gone) bubbles as 404
@@ -63,6 +65,6 @@ final class ShowHiddenResultAsNotFirstTryController extends AbstractController
             default => $this->addFlash('success', $this->translator->trans('hidden_results.flash.not_first_try')),
         };
 
-        return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results'], Response::HTTP_SEE_OTHER);
+        return $this->hiddenResultReturn->redirect($request);
     }
 }

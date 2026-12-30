@@ -9,7 +9,9 @@ use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\PreviouslyOwnedPuzzle;
+use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\SoldSwappedItem;
+use SpeedPuzzling\Web\Entity\WishListItem;
 use SpeedPuzzling\Web\Repository\CollectionItemRepository;
 use SpeedPuzzling\Web\Repository\CopyPhotoRepository;
 use SpeedPuzzling\Web\Repository\PreviouslyOwnedPuzzleRepository;
@@ -17,13 +19,17 @@ use SpeedPuzzling\Web\Repository\WishListItemRepository;
 use SpeedPuzzling\Web\Results\PreviouslyOwned\SaleAtHome;
 use SpeedPuzzling\Web\Value\CustomValues;
 use SpeedPuzzling\Web\Value\HowPuzzleLeft;
+use SpeedPuzzling\Web\Value\SoldOffer;
 
 /**
  * The one place that decides what a sale does to the seller's collections (docs/features/collections/home-collection/
  * README.md "Selling and swapping", D4 + D5). Called by MarkPuzzleAsSoldOrSwappedHandler::removeEverywhere() - for one
- * listing from the sold dialog and for each listing of the bulk action - AFTER the sale is recorded.
+ * listing from the sold dialog and for all listings of the bulk action together - AFTER the sale is recorded.
  *
  * Only the items that count as owned (OwnedCollectionItem): the puzzle stays on the player's other lists, untouched.
+ * A whole box sold is one sale and every puzzle of it leaves home by itself, by the same rules: a "Previously owned" entry
+ * each, all on the one sale. With the switch off nothing of the box leaves, no copy of a puzzle owned more often either. A puzzle that left with one sale of the call does not leave again with another.
+ *
  * How many copies the player owns = the largest `copies` over those items of the puzzle:
  *
  * - more than one: every item holding that largest number keeps the puzzle with one copy less (items below it are not
@@ -49,44 +55,97 @@ readonly final class SoldCopyLeavesHome
     ) {
     }
 
-    public function afterSale(SoldSwappedItem $sale, HowPuzzleLeft $how, bool $keepInCollection = false): SaleAtHome
+    /**
+     * @param list<SoldOffer> $sales of one seller
+     * @param null|HowPuzzleLeft $howForBoth of a listing "for sale or swap": which of the two it was
+     * @return list<SaleAtHome> in the order of the sales, one for a whole box
+     */
+    public function afterSales(array $sales, null|HowPuzzleLeft $howForBoth, bool $keepInCollection = false): array
     {
-        $player = $sale->seller;
+        $player = $sales === [] ? null : $sales[0]->sale->seller;
 
         if ($player === null) {
-            return new SaleAtHome(SaleAtHome::NOT_OWNED);
+            return array_map(static fn (SoldOffer $sold): SaleAtHome => new SaleAtHome(SaleAtHome::NOT_OWNED), $sales);
         }
 
-        $items = self::inOrder($this->collectionItemRepository->findOwnedByPlayerAndPuzzle(
-            $player->id->toString(),
-            $sale->puzzle->id->toString(),
-        ));
+        $puzzleIds = [];
 
-        if ($items === []) {
-            $this->removeFromWishList($sale);
-
-            return new SaleAtHome(SaleAtHome::NOT_OWNED);
+        foreach ($sales as $sold) {
+            foreach ($sold->puzzles as $puzzle) {
+                $puzzleIds[$puzzle->id->toString()] = $puzzle->id->toString();
+            }
         }
 
-        $owned = max(array_map(static fn (CollectionItem $item): int => $item->copies, $items));
+        $puzzleIds = array_values($puzzleIds);
+        $items = [];
 
-        if ($owned > 1) {
-            return $this->oneCopyLess($sale, $how, $items, $owned);
+        foreach ($this->collectionItemRepository->findOwnedByPlayerAndPuzzles($player, $puzzleIds) as $item) {
+            $items[$item->puzzle->id->toString()][] = $item;
         }
 
-        if ($keepInCollection) {
-            return new SaleAtHome(SaleAtHome::KEPT, 1, self::copiesOf($items));
+        $wishes = $this->wishListItemRepository->findByPlayerAndPuzzles($player, $puzzleIds);
+        $answers = [];
+        /** @var list<array{SoldSwappedItem, Puzzle, non-empty-list<CollectionItem>}> $leaving */
+        $leaving = [];
+
+        foreach ($sales as $sold) {
+            $ofPuzzles = [];
+
+            foreach ($sold->puzzles as $puzzle) {
+                $puzzleId = $puzzle->id->toString();
+                $atHome = self::inOrder($items[$puzzleId] ?? []);
+                $wish = $wishes[$puzzleId] ?? null;
+
+                if ($atHome === []) {
+                    $this->removeFromWishList($wish);
+                    $ofPuzzles[] = new SaleAtHome(SaleAtHome::NOT_OWNED);
+
+                    continue;
+                }
+
+                $owned = max(array_map(static fn (CollectionItem $item): int => $item->copies, $atHome));
+
+                // Of a box the switch is about all its puzzles: off, and none of them leaves
+                if ($owned > 1 && ($keepInCollection === false || $sold->sale->boxName === null)) {
+                    $ofPuzzles[] = $this->oneCopyLess($sold->sale, $puzzle, HowPuzzleLeft::fromListing($sold->sale->listingType, $howForBoth), $atHome, $owned);
+
+                    continue;
+                }
+
+                if ($keepInCollection) {
+                    $ofPuzzles[] = new SaleAtHome(SaleAtHome::KEPT, $owned, self::copiesOf($atHome));
+
+                    continue;
+                }
+
+                $leaving[] = [$sold->sale, $puzzle, $atHome];
+                unset($items[$puzzleId]);
+                $this->removeFromWishList($wish);
+                $ofPuzzles[] = new SaleAtHome(SaleAtHome::REMOVED);
+            }
+
+            $answers[] = $sold->sale->boxName === null ? $ofPuzzles[0] : SaleAtHome::ofBox($ofPuzzles);
         }
 
-        $this->lastCopyLeaves($sale, $how, $items);
+        $photos = [];
 
-        return new SaleAtHome(SaleAtHome::REMOVED);
+        foreach ($this->copyPhotoRepository->ofCollectionItems(array_merge(...array_column($leaving, 2))) as $photo) {
+            if ($photo->collectionItem !== null) {
+                $photos[$photo->collectionItem->id->toString()][] = $photo;
+            }
+        }
+
+        foreach ($leaving as [$sale, $puzzle, $atHome]) {
+            $this->lastCopyLeaves($sale, $puzzle, HowPuzzleLeft::fromListing($sale->listingType, $howForBoth), $atHome, $photos);
+        }
+
+        return $answers;
     }
 
     /**
      * @param non-empty-list<CollectionItem> $items in order
      */
-    private function oneCopyLess(SoldSwappedItem $sale, HowPuzzleLeft $how, array $items, int $owned): SaleAtHome
+    private function oneCopyLess(SoldSwappedItem $sale, Puzzle $puzzle, HowPuzzleLeft $how, array $items, int $owned): SaleAtHome
     {
         $holdingMost = array_values(array_filter($items, static fn (CollectionItem $item): bool => $item->copies === $owned));
         // The largest number is held by one item at least
@@ -96,7 +155,7 @@ readonly final class SoldCopyLeavesHome
         $entry = new PreviouslyOwnedPuzzle(
             id: Uuid::uuid7(),
             player: $sale->seller,
-            puzzle: $sale->puzzle,
+            puzzle: $puzzle,
             soldSwappedItem: $sale,
             copies: 1,
             comment: $source->comment,
@@ -118,8 +177,9 @@ readonly final class SoldCopyLeavesHome
 
     /**
      * @param non-empty-list<CollectionItem> $items in order
+     * @param array<string, list<CopyPhoto>> $photosOf item id => its photos
      */
-    private function lastCopyLeaves(SoldSwappedItem $sale, HowPuzzleLeft $how, array $items): void
+    private function lastCopyLeaves(SoldSwappedItem $sale, Puzzle $puzzle, HowPuzzleLeft $how, array $items, array $photosOf): void
     {
         assert($sale->seller !== null);
         $values = new CustomValues();
@@ -134,7 +194,7 @@ readonly final class SoldCopyLeavesHome
         $entry = new PreviouslyOwnedPuzzle(
             id: Uuid::uuid7(),
             player: $sale->seller,
-            puzzle: $sale->puzzle,
+            puzzle: $puzzle,
             soldSwappedItem: $sale,
             copies: 1,
             comment: $comment,
@@ -149,22 +209,7 @@ readonly final class SoldCopyLeavesHome
 
         // Every photo moves to the entry - BEFORE the items are deleted. A copied item has its own rows on the same
         // objects: one row per object moves, the other rows go with their item.
-        $order = [];
-        foreach ($items as $index => $item) {
-            $order[spl_object_id($item)] = $index;
-        }
-
-        $photos = $this->copyPhotoRepository->ofCollectionItems($items);
-        usort($photos, static fn (CopyPhoto $a, CopyPhoto $b): int => [
-            $a->collectionItem !== null ? ($order[spl_object_id($a->collectionItem)] ?? PHP_INT_MAX) : PHP_INT_MAX,
-            $a->position,
-            $a->id->toString(),
-        ] <=> [
-            $b->collectionItem !== null ? ($order[spl_object_id($b->collectionItem)] ?? PHP_INT_MAX) : PHP_INT_MAX,
-            $b->position,
-            $b->id->toString(),
-        ]);
-
+        $photos = array_merge(...array_map(static fn (CollectionItem $item): array => $photosOf[$item->id->toString()] ?? [], $items));
         $moved = [];
         $position = 0;
 
@@ -181,20 +226,12 @@ readonly final class SoldCopyLeavesHome
         foreach ($items as $item) {
             $this->collectionItemRepository->delete($item);
         }
-
-        $this->removeFromWishList($sale);
     }
 
-    private function removeFromWishList(SoldSwappedItem $sale): void
+    private function removeFromWishList(null|WishListItem $wish): void
     {
-        if ($sale->seller === null) {
-            return;
-        }
-
-        $wishListItem = $this->wishListItemRepository->findByPlayerAndPuzzle($sale->seller, $sale->puzzle);
-
-        if ($wishListItem !== null) {
-            $this->wishListItemRepository->delete($wishListItem);
+        if ($wish !== null) {
+            $this->wishListItemRepository->delete($wish);
         }
     }
 

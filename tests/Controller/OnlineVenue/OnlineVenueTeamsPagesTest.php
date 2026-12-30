@@ -850,8 +850,19 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
             self::assertSame(2, $reads($name), 'Their own check-in is in the first answer');
 
             foreach (array_slice($names, 0, $i) as $earlier) {
-                self::assertSame(0, $reads($earlier), 'The others take that one');
-                self::assertSame(0, $reads($earlier, 'state'), 'and so does the state of their page');
+                foreach (['partners' => 'The others take that one', 'state' => 'and so does the state of their page'] as $endpoint => $why) {
+                    // It is kept for 3 real seconds (PartnersOfEvent::TTL_SECONDS), which a slow machine may pass between two
+                    // reads: built anew for somebody else right before, three times at most
+                    $try = 0;
+
+                    do {
+                        self::getContainer()->get(PartnersOfEvent::class)->forget(OnlineVenueScene::COMPETITION);
+                        self::assertSame(2, $reads($name));
+                        $statements = $reads($earlier, $endpoint);
+                    } while ($statements > 0 && ++$try < 3);
+
+                    self::assertSame(0, $statements, $why);
+                }
             }
         }
     }

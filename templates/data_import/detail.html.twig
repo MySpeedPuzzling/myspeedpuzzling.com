@@ -148,7 +148,7 @@
 
             {% if import_flow.primary is not null %}
                 {% set primary = import_flow.primary %}
-                <a href="{{ path(primary.route, primary.parameters) }}" class="btn btn-primary btn-lg w-100 text-wrap d-flex align-items-center justify-content-center" style="min-height: 52px;"
+                <a href="{{ path(primary.route, primary.parameters) }}" class="btn btn-primary btn-lg w-100 lone-button text-wrap d-flex align-items-center justify-content-center" style="min-height: 52px;"
                    data-testid="import-flow-primary" data-route="{{ primary.route }}">
                     {{- include('data_import/_flow_text.html.twig', {text: primary.label}, with_context = false) -}}
                 </a>

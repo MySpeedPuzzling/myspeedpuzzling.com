@@ -76,10 +76,10 @@ final class OnlineLinksControllerTest extends WebTestCase
 
         // The round uses online timing; the CSV and the QR sheet are one click away
         self::assertSame('on', $crawler->filter('[data-online-round="' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '"]')->attr('data-online'));
-        // ...and it is started from here: "Start timer" opens the round's stopwatch page
+        // ...and it is started from here: "Start timer" opens the control room
         $start = $crawler->filter('[data-online-round="' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '"] [data-online-round-start-timer]');
         self::assertSame('Start timer', $start->text());
-        self::assertSame('/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, parse_url((string) $start->attr('href'), PHP_URL_PATH));
+        self::assertSame('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control', parse_url((string) $start->attr('href'), PHP_URL_PATH));
         self::assertSame(self::LINKS . '.csv', $crawler->filter('[data-online-links-csv]')->attr('href'));
         self::assertSame(self::LINKS . '/qr-sheet', $crawler->filter('[data-online-links-qr-sheet]')->attr('href'));
 
@@ -109,7 +109,7 @@ final class OnlineLinksControllerTest extends WebTestCase
         $row = $crawler->filter('[data-online-round="' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '"]');
 
         self::assertSame('due', $row->attr('data-online-phase'));
-        self::assertCount(1, $crawler->filter('[data-online-links-page] .btn-primary'));
+        self::assertCount(1, self::mainButtons($crawler));
         self::assertCount(1, $row->filter('a.btn-primary[data-online-round-start-timer]'));
         self::assertSame('1 person going is not entered in this round yet', $row->filter('[data-online-round-not-entered] a')->text());
         self::assertStringContainsString('filter=out:' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, urldecode((string) $row->filter('[data-online-round-not-entered] a')->attr('href')));
@@ -185,27 +185,38 @@ final class OnlineLinksControllerTest extends WebTestCase
     }
 
     /**
-     * Nobody is going: getting people in is the solid button, the start stays possible. And the event's join link is named
-     * here, with the way to where it is changed
+     * Nobody is going: getting people in is the solid button, the start stays possible. And the event's join link is the
+     * Overview's card: turned on and off here, its settings behind ⋯
      */
     public function testWithNobodyGoingThePeopleComeFirstAndTheJoinLinkIsNamed(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
         $connection = $this->connection($browser);
-        $row = $browser->request('GET', self::LINKS)->filter('[data-online-join-link-row]');
-        self::assertSame('Join link Off', $row->filter('.mng-setting')->text());
-        self::assertStringEndsWith('#online-join-link', (string) $row->filter('a')->attr('href'));
+        $card = $browser->request('GET', self::LINKS)->filter('#online-join-link');
+        self::assertSame('off', $card->attr('data-online-join-link'));
+        self::assertStringStartsWith('Join link Off. Turn it on', $card->text());
+        $browser->submit($card->selectButton('Turn on')->form());
+        // Back on this page, at the card
+        self::assertResponseRedirects(self::LINKS . '#online-join-link', 303);
+        $card = $browser->followRedirect()->filter('#online-join-link');
+        self::assertSame('on', $card->attr('data-online-join-link'));
+        self::assertCount(1, $card->filter('#online-join-link-qr > svg'));
+        $settings = (string) $card->filter('[data-join-link-settings]')->attr('href');
+        self::assertStringStartsWith('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/settings?', $settings);
+        self::assertStringEndsWith('#online-join-link', $settings);
+        self::assertCount(2, $card->filter('[data-mng-confirm]'), 'New link and Turn off ask first');
 
         $connection->executeStatement("UPDATE competition SET online_join_token = 'JoinTokenOfTheLinksTest1' WHERE id = :id", ['id' => self::COMPETITION]);
         $connection->executeStatement("UPDATE competition_participant SET source = 'join_link' WHERE id = :id", ['id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
         $connection->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '5 hours' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $crawler = $browser->request('GET', self::LINKS);
-        self::assertStringContainsString('1 person joined through the link.', $crawler->filter('[data-online-join-link-row]')->text());
+        self::assertStringContainsString('1 person joined through the link.', $crawler->filter('#online-join-link')->text());
+        self::assertStringEndsWith('/join/JoinTokenOfTheLinksTest1', $crawler->filter('#online-join-link [data-join-link-url]')->text());
         self::assertCount(0, $crawler->filter('[data-online-round-empty]'));
 
         $connection->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE competition_id = :id', ['id' => self::COMPETITION]);
         $crawler = $browser->request('GET', self::LINKS);
-        self::assertSame(['Open the participants sheet'], $crawler->filter('[data-online-links-page] .btn-primary')->each(static fn (Crawler $button): string => trim($button->text())));
+        self::assertSame(['Open the participants sheet'], self::mainButtons($crawler)->each(static fn (Crawler $button): string => trim($button->text())));
         self::assertCount(1, $crawler->filter('a.btn-outline-primary[data-online-round-start-timer]'));
         $empty = $crawler->filter('[data-online-round-empty] a');
         self::assertSame('Nobody is in this round yet', $empty->text());
@@ -332,6 +343,40 @@ final class OnlineLinksControllerTest extends WebTestCase
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR);
         $browser->request('POST', $settings, ['_token' => 'csrf-token', 'switch' => 'broadcast', 'on' => '0']);
         self::assertResponseStatusCodeSame(403);
+    }
+
+    /**
+     * "The lounge opens" (venue-parts.md §4 "As built: when it opens"): an event that never chose shows the rule it goes
+     * by; a choice is kept and shown, an expired form, an unknown word and a stranger change nothing
+     */
+    public function testTheCardSaysWhenTheLoungeOpens(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $row = $browser->request('GET', self::LINKS)->filter('[data-online-stage-card] [data-online-lounge-opens]');
+        self::assertSame('When the first round startsPeople meet there by voice, camera and chat.', $row->filter('.mng-setting-value')->text(normalizeWhitespace: false));
+        self::assertSame(['finished', 'first_start', 'nobody'], $row->filter('input[name="opens"]')->extract(['value']));
+        self::assertSame(['first_start'], $row->filter('input[name="opens"][checked]')->extract(['value']));
+        $address = '/en/online-competitions/' . self::COMPETITION . '/lounge/opens';
+        self::assertSame($address, $row->filter('form')->attr('action'));
+
+        foreach ([['forged', 'nobody'], ['csrf-token', 'whenever'], ['csrf-token', 'finished']] as [$token, $opens]) {
+            self::assertNull($this->loungeOpens($browser));
+            $browser->request('POST', $address, ['_token' => $token, 'opens' => $opens]);
+            self::assertResponseStatusCodeSame(303);
+            self::assertStringEndsWith('#online-stage-card', (string) $browser->getResponse()->headers->get('Location'));
+        }
+
+        self::assertSame('finished', $this->loungeOpens($browser));
+        $crawler = $browser->request('GET', self::LINKS);
+        self::assertSame('finished', $crawler->filter('[data-online-lounge-opens]')->attr('data-online-lounge-opens'));
+        self::assertSame(['finished'], $crawler->filter('input[name="opens"][checked]')->extract(['value']));
+        self::assertStringContainsString('Saved. You can still close it by hand during the event.', $crawler->filter('body')->text());
+
+        self::ensureKernelShutdown();
+        $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR);
+        $browser->request('POST', $address, ['_token' => 'csrf-token', 'opens' => 'nobody']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('finished', $this->loungeOpens($browser));
     }
 
     public function testOnlyTheEventsOrganisersSeeTheLinks(): void
@@ -654,5 +699,20 @@ final class OnlineLinksControllerTest extends WebTestCase
         $connection = $browser->getContainer()->get(Connection::class);
 
         return $connection;
+    }
+
+    private function loungeOpens(KernelBrowser $browser): null|string
+    {
+        $opens = $this->connection($browser)->fetchOne('SELECT online_lounge_opens FROM competition WHERE id = :id', ['id' => self::COMPETITION]);
+
+        return is_string($opens) ? $opens : null;
+    }
+
+    /**
+     * The solid buttons the page opens with - not the Save inside a row's closed "Edit"
+     */
+    private static function mainButtons(Crawler $crawler): Crawler
+    {
+        return $crawler->filter('[data-online-links-page] .btn-primary')->reduce(static fn (Crawler $button): bool => $button->closest('details:not([open])') === null);
     }
 }

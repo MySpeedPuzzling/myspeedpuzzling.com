@@ -138,6 +138,23 @@ readonly final class PuzzleSearchQuery
     }
 
     /**
+     * LIKE patterns, any of them finds a box by its names (PuzzleSearchKeys::boxNames()): the typed text as it is and without its
+     * punctuation. Empty for one or two letters, like an artist's.
+     *
+     * @return list<string>
+     */
+    public function boxContains(): array
+    {
+        if ($this->artistContains === null) {
+            return [];
+        }
+
+        $variants = array_map(static fn (NameLinePatterns $patterns): string => $patterns->contains, [...$this->looseVariants, ...$this->nameVariants]);
+
+        return array_values(array_unique([$this->artistContains, ...$variants]));
+    }
+
+    /**
      * @param list<string> $texts
      * @return list<NameLinePatterns>
      */

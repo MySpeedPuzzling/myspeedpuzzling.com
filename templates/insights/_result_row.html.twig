@@ -1,16 +1,20 @@
 {#
     One puzzle in an Insights list: the shared row in its compact size (puzzle/_row_compact.html.twig, its inputs number, note,
     bar, meta, facts, lead, under_name, under_facts, href and position pass through). Goes into a <ul class="puzzle-rows-compact">.
-    A puzzle the hydrate did not return (a secret one) is never listed.
+    A puzzle the hydrate did not return (a secret one) is never listed. A tap opens the puzzle's card (docs/features/puzzle-card.md).
 
     Variables: puzzle (InsightsPuzzle or InsightsPuzzleRef), and optional: situations (list<InsightsSituation>) - why it may
-               have gone so, after the other facts; day_ordinal (int): which result of its day, for "n-th puzzle that day"
+               have gone so, after the other facts; day_ordinal (int): which result of its day, for "n-th puzzle that day";
+               card_lines (null|PuzzleCardLines): the player's times on it. Left out: they solved it alone, as nearly every
+               list here says, so the page asks nothing for it
 #}
+{% set lines = card_lines is defined ? card_lines : enum('SpeedPuzzling\\Web\\Value\\PuzzleCardLines').TwoWithPredictions %}
+{% set brand = puzzle.manufacturerName ?? puzzle.brandName ?? null %}
 {% set why = situations|default([])|slice(0, 4)|map(situation => ('insights.why.' ~ situation.value)|trans({'%count%': day_ordinal|default(2)})) %}
 <li>{{ include('puzzle/_row_compact.html.twig', {
     puzzle_id: puzzle.puzzleId, name: puzzle.name, image: puzzle.image, ratio: puzzle.imageRatio ?? null,
-    brand: puzzle.manufacturerName ?? puzzle.brandName ?? null, names: puzzle.alternativeNames ?? null,
-    href: href|default(null), number: number, note: note|default(null), bar: bar|default(null),
+    brand: brand, names: puzzle.alternativeNames ?? null,
+    href: href|default(null), opens_card: puzzle_card(puzzle.puzzleId, puzzle.name, puzzle.piecesCount, brand, lines: lines), number: number, note: note|default(null), bar: bar|default(null),
     meta: meta|default([]), facts: facts|default([])|merge(why), meta_testid: meta_testid|default(null),
     lead: lead|default(null), under_name: under_name|default(null), under_facts: under_facts|default(null), position: position|default(999),
 }, with_context = false) }}</li>

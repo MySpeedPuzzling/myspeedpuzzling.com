@@ -1,13 +1,17 @@
 {#
     One sell/swap list item: the collection-filter wrapper + the card.
-    Shared by the list page and the reserve / remove-reservation streams.
+    Shared by the list page and the streams that put it there again (sell-swap/_item_stream.html.twig).
 
-    Parameters: item, settings, isOwnProfile, logged_user (optional), sellSwapReturnUrl / sellSwapReturnTitle (optional),
-    puzzle_insights + insights_with_difficulty (optional, see _puzzle_library_item.html.twig - absent on streams)
+    Parameters: item, settings, isOwnProfile, logged_user, sellSwapReturnUrl / sellSwapReturnTitle, puzzle_insights +
+    insights_with_difficulty (see _puzzle_library_item.html.twig), seller_id (for a visitor)
 #}
-{% set show_insights = puzzle_insights is defined %}
-{% set with_difficulty = show_insights and insights_with_difficulty|default(false) %}
-{% set insight = show_insights ? (puzzle_insights[item.puzzleId] ?? null) : null %}
+{% set with_difficulty = insights_with_difficulty|default(false) %}
+{# A box has no difficulty, solves or artists of its own #}
+{% set insight = item.box is null ? (puzzle_insights[item.puzzleId] ?? null) : null %}
+{# What the browser filters by, a box by every puzzle it shows (assets/list_rows.js) #}
+{% set values = offer_row_values(item, puzzle_insights) %}
+{# Of a box the first puzzle may be one nobody is told of: only its seller, whose actions go by it, gets its id #}
+{% set row_id = item.box is null or isOwnProfile ? item.puzzleId : item.sellSwapListItemId %}
 {# Members select several listings at once (docs/features/collections/bulk-actions.md "Other lists") #}
 {% set selectable = isOwnProfile and logged_user.profile is not null and logged_user.profile.activeMembership %}
 {# A signed-in visitor asks for several listings at once (docs/features/marketplace/12-listing-requests.md) - not one
@@ -16,21 +20,20 @@
 {% set buyer_selectable = not isOwnProfile and viewer_profile is not null
     and (not item.reserved or (item.reservedForPlayerId is not null and item.reservedForPlayerId == viewer_profile.playerId)) %}
 <div class="col"
-     id="library-sell-swap-{{ item.puzzleId }}"
-     data-puzzle-id="{{ item.puzzleId }}"
+     id="library-sell-swap-{{ row_id }}"
+     data-puzzle-id="{{ row_id }}"
      data-collection-filter-target="item"
      {% if buyer_selectable %}data-listing-selection-card{% endif %}
-     data-pieces-count="{{ item.piecesCount }}"
+     data-pieces-count="{{ values.pieces|join(' ') }}"
      {% if with_difficulty %}
-     data-difficulty-tier="{{ insight is not null and insight.difficultyTier is not null ? insight.difficultyTier.value : 0 }}"
-     data-difficulty-score="{{ insight is not null and insight.difficultyScore is not null ? insight.difficultyScore|number_format(4, '.', '') : '' }}"
+     data-difficulty-tier="{{ values.difficulties|join(' ') }}"
+     data-difficulty-score="{{ values.easiest is not null ? values.easiest|number_format(4, '.', '') : '' }}"
+     {% if values.hardest != values.easiest %}data-difficulty-score-hardest="{{ values.hardest|number_format(4, '.', '') }}"{% endif %}
      {% endif %}
-     data-search="{{ item.searchNames ~ item.searchCodes ~ (insight is not null ? insight.artists.searchLines : '') }}"
-     {# The artist filter's values (collection_filter_controller.js) - a secret puzzle's are masked; absent on streams #}
-     {% if insight is not null %}
-     data-artists="{{ insight.artists.idsAndNames|json_encode }}"
-     {% endif %}
-     data-manufacturer="{{ item.manufacturerName ?? '' }}"
+     data-search="{{ item.searchNames ~ item.searchCodes ~ values.brands|map(brand => brand|search_fold ~ "\n")|join ~ values.artists.searchLines }}"
+     {# The artist filter's values (collection_filter_controller.js) - a secret puzzle's are masked #}
+     data-artists="{{ values.artists.idsAndNames|json_encode }}"
+     data-manufacturer="{{ values.brands|join("\n") }}"
      data-listing-type="{{ item.listingType.value }}"
      data-price="{{ item.price ?? '' }}">
     {% include 'sell-swap/_item_card.html.twig' with {
@@ -40,7 +43,6 @@
         logged_user: logged_user|default(null),
         sellSwapReturnUrl: sellSwapReturnUrl|default(null),
         sellSwapReturnTitle: sellSwapReturnTitle|default(null),
-        show_insights: show_insights,
         with_difficulty: with_difficulty,
         insight: insight,
         selectable: selectable,

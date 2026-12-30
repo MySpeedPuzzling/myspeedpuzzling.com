@@ -28,6 +28,14 @@ val releaseImagesUrl = (findProperty("msp.releaseImagesUrl") as String?) ?: "htt
 // no component is registered (so the user agent does not advertise it) and nothing creates a BillingClient.
 val storeBilling = ((findProperty("msp.storeBilling") as String?) ?: "true").toBoolean()
 
+// The menu under the card (SideMenu.kt), from 1.4.0; the site's switch SIDE_MENU_ANDROID decides who sees it.
+// -Pmsp.sideMenu=false builds without it: the app then does not name `side-menu` to the site and makes no sixth WebView
+val sideMenu = ((findProperty("msp.sideMenu") as String?) ?: "true").toBoolean()
+
+// The dark look (AppLook.kt, dark-mode.md), from 1.4.0; the site's switch DARK_MODE decides who sees it. -Pmsp.darkLook=false
+// builds without it: the app then does not name `appearance` to the site, so no page turns dark, and it stays light
+val darkLook = ((findProperty("msp.darkLook") as String?) ?: "true").toBoolean()
+
 // Crash reporting (docs/features/mobile-apps/crash-reporting.md). A DSN only lets a build send events (it is inside
 // every binary, not a secret): release builds carry the android project's key, debug builds none - they send nothing.
 // -Pmsp.sentryDsn=<dsn> points any build at a DSN for a test (empty: a release build that sends nothing).
@@ -83,10 +91,12 @@ android {
         // CI passes -Pmsp.versionCode=<run number>; every Play upload needs a higher one
         versionCode = ((findProperty("msp.versionCode") as String?) ?: "1").toInt()
         // The same number as iOS (ios/project.yml) and the newest heading of docs/features/mobile-apps/CHANGELOG.md
-        versionName = (findProperty("msp.versionName") as String?) ?: "1.3.1"
+        versionName = (findProperty("msp.versionName") as String?) ?: "1.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         firebaseResources.forEach { (name, value) -> resValue("string", name, value) }
         buildConfigField("boolean", "STORE_BILLING", "$storeBilling")
+        buildConfigField("boolean", "SIDE_MENU", "$sideMenu")
+        buildConfigField("boolean", "DARK_LOOK", "$darkLook")
         buildConfigField("boolean", "SENTRY_TEST_HOOKS", "$sentryTestHooks")
         buildConfigField("boolean", "STORE_SHOTS", "$storeShots")
     }
@@ -156,7 +166,11 @@ android {
     }
 
     sourceSets {
-        named("main") { java { srcDirs("src/main/kotlin") } }
+        named("main") {
+            java { srcDirs("src/main/kotlin") }
+            // The dark start picture: chosen by the phone's own look, so only a build with the dark look may carry it
+            if (darkLook) res { srcDirs("src/main/res", "src/darkLook/res") }
+        }
         named("test") { java { srcDirs("src/test/kotlin") } }
         named("androidTest") { java { srcDirs("src/androidTest/kotlin") } }
     }
@@ -164,6 +178,19 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+}
+
+val hotwireLibrary: Configuration by configurations.creating { isTransitive = false }
+
+// Some unit tests read the site's styles and the iPhone app's sources: a change there runs them again. Without this Gradle
+// answers from its cache and a test that no longer fits stays green
+tasks.withType<Test>().configureEach {
+    inputs.dir(rootProject.file("../assets/styles")).withPropertyName("siteStyles").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootProject.file("../ios/MySpeedPuzzling")).withPropertyName("iosSources").withPathSensitivity(PathSensitivity.RELATIVE)
+    // Hotwire's library as it is packed: AnswerStaysInPageTest reads the script we add to
+    val library = hotwireLibrary
+    inputs.files(library).withPropertyName("hotwireLibrary").withPathSensitivity(PathSensitivity.NAME_ONLY)
+    doFirst { systemProperty("hotwire.library", library.singleFile.path) }
 }
 
 kotlin {
@@ -205,6 +232,7 @@ configurations.configureEach {
 dependencies {
     implementation("dev.hotwire:core:1.4.1")
     implementation("dev.hotwire:navigation-fragments:1.4.1")
+    hotwireLibrary("dev.hotwire:core:1.4.1@aar")
     // The version Hotwire brings; the error screen asks whether it is being pulled down (ErrorScreen.kt)
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     // Auth Tab for social sign-in (docs/features/mobile-apps/social-sign-in.md)

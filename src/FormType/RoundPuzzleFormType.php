@@ -64,8 +64,7 @@ final class RoundPuzzleFormType extends AbstractType
                 'options' => $brandChoices,
                 'closeAfterSelect' => true,
                 'createOnBlur' => true,
-                // Never `text`: that one is markup, so typing "img" or a puzzle count matched brands
-                'searchField' => ['name', 'eanPrefix'],
+                'searchField' => BrandChoicesBuilder::SEARCH_FIELDS,
             ],
             'attr' => [
                 // The competition's own secret puzzles are listed for its organiser (PuzzleByBrandAutocompleteController)
@@ -136,7 +135,7 @@ final class RoundPuzzleFormType extends AbstractType
      * The brands every picker of this form offers (BrandChoicesBuilder) - also the wizard's Puzzles grid, once per page.
      * Null = an event that does not exist yet: no secret puzzles of its own to count.
      *
-     * @return array<array{value: string, text: string, name: string, eanPrefix: string}>
+     * @return array<array{value: string, text: string, name: string, eanPrefix: string, loose: string}>
      */
     public function brandChoices(null|string $competitionId): array
     {

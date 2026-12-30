@@ -29,7 +29,9 @@ class AppLanguageComponent(
         }
 
         val activity = delegate.destination.fragment.activity as? MainActivity ?: return
-        if (activity.reportCounts(delegate.destination.navigator)) AppLanguage.accept(language)
+        // The menu's page is no tab, but the language is chosen there
+        val navigator = delegate.destination.navigator
+        if (navigator.configuration.name == SideMenu.NAME || activity.reportCounts(navigator)) AppLanguage.accept(language)
     }
 
     companion object {

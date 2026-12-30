@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\ArtistName;
+use SpeedPuzzling\Web\Value\BoxPictureChoice;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleImageChoice;
@@ -49,7 +50,9 @@ readonly final class PuzzleChangeRequestOutcome
         $imageChoice = PuzzleImageChoice::tryFrom(is_string($details['image'] ?? null) ? $details['image'] : '');
 
         if ($request->status !== PuzzleReportStatus::Rejected && $before !== null && $after !== null) {
-            return self::fromSnapshots($request, $before, $after, $imageChoice);
+            $asBoxPicture = ($details['boxPicture'] ?? null) === BoxPictureChoice::FromProposal->value;
+
+            return self::fromSnapshots($request, $before, $after, $imageChoice, $asBoxPicture);
         }
 
         if ($request->status === PuzzleReportStatus::Rejected) {
@@ -125,6 +128,7 @@ readonly final class PuzzleChangeRequestOutcome
         array $before,
         array $after,
         null|PuzzleImageChoice $imageChoice,
+        bool $asBoxPicture,
     ): self {
         $names = [];
         $afterNames = PuzzleNames::fromArray(is_array($after['alternativeNames'] ?? null) ? $after['alternativeNames'] : []);
@@ -186,32 +190,45 @@ readonly final class PuzzleChangeRequestOutcome
                 'piecesCount' => self::judge($proposed, self::text($before['piecesCount'] ?? null), self::text($after['piecesCount'] ?? null)),
                 'ean' => self::judgeCodes(
                     EanList::fromStored($request->proposedEan)->display(),
+                    EanList::fromStored(self::text($before['ean'] ?? null))
+                        ->withChangeOf(EanList::fromStored($request->originalEan), EanList::fromStored($request->proposedEan))->display(),
                     EanList::fromStored(self::text($before['ean'] ?? null))->display(),
                     EanList::fromStored(self::text($after['ean'] ?? null))->display(),
                 ),
                 'identificationNumber' => self::judgeCodes(
                     BrandCodeList::fromStored($request->proposedIdentificationNumber)->display(),
+                    BrandCodeList::fromStored(self::text($before['identificationNumber'] ?? null))
+                        ->withChangeOf(BrandCodeList::fromStored($request->originalIdentificationNumber), BrandCodeList::fromStored($request->proposedIdentificationNumber))->display(),
                     BrandCodeList::fromStored(self::text($before['identificationNumber'] ?? null))->display(),
                     BrandCodeList::fromStored(self::text($after['identificationNumber'] ?? null))->display(),
                 ),
                 'artists' => self::judgeArtists($request, $before, $after),
                 // The proposed image is moved into the puzzle when applied - shown from where it is now
-                'image' => match ($imageChoice) {
-                    PuzzleImageChoice::Proposed => [ProposedChangeResult::Applied, null],
-                    PuzzleImageChoice::Upload => [ProposedChangeResult::Altered, self::text($after['image'] ?? null)],
+                'image', 'boxImage' => match (true) {
+                    $asBoxPicture, $imageChoice === PuzzleImageChoice::Proposed => [ProposedChangeResult::Applied, null],
+                    $imageChoice === PuzzleImageChoice::Upload => [ProposedChangeResult::Altered, self::text($after['image'] ?? null)],
                     default => [ProposedChangeResult::NotApplied, null],
                 },
+                // An approval always takes it away
+                'boxImageWrong' => [ProposedChangeResult::Applied, null],
                 default => [null, null],
             };
 
-            if ($field === 'image' && $result === ProposedChangeResult::Applied) {
+            if ($isImage && $asBoxPicture) {
+                // It went beside the main picture: the line says so, and is not a second time among the reviewer's changes
+                $label = PuzzleHistoryChange::label('boxImage');
+                $original = self::text($before['boxImage'] ?? null);
+                $proposed = self::text($after['boxImage'] ?? null) ?? $proposed;
+            } elseif ($isImage && $result === ProposedChangeResult::Applied) {
+                $label = PuzzleHistoryChange::label('image');
+                $original = $request->originalImage;
                 $proposed = self::text($after['image'] ?? null) ?? $proposed;
             }
 
             $fields[] = new ProposedChangeOutcome($label, $original, $proposed, $result, $saved, image: $isImage);
         }
 
-        return new self($names, $fields, self::reviewerChanges($request, $before, $after), recorded: true);
+        return new self($names, $fields, self::reviewerChanges($request, $before, $after, $asBoxPicture, $imageChoice === PuzzleImageChoice::Proposed), recorded: true);
     }
 
     /**
@@ -223,9 +240,17 @@ readonly final class PuzzleChangeRequestOutcome
      *
      * @return list<PuzzleHistoryChange>
      */
-    private static function reviewerChanges(PuzzleChangeRequestOverview $request, array $before, array $after): array
+    private static function reviewerChanges(PuzzleChangeRequestOverview $request, array $before, array $after, bool $asBoxPicture, bool $asMainPicture): array
     {
         $proposedLabels = array_map(PuzzleHistoryChange::label(...), array_keys(self::proposedFields($request)));
+
+        if ($asBoxPicture || $request->saysBoxPictureWrong) {
+            $proposedLabels[] = PuzzleHistoryChange::label('boxImage');
+        }
+
+        if ($asMainPicture) {
+            $proposedLabels[] = PuzzleHistoryChange::label('image');
+        }
 
         if ($request->hasNameChange()) {
             $proposedLabels[] = PuzzleHistoryChange::label('name');
@@ -306,7 +331,13 @@ readonly final class PuzzleChangeRequestOutcome
         }
 
         if ($request->hasImageChange()) {
-            $fields['image'] = [PuzzleHistoryChange::label('image'), $request->originalImage, $request->proposedImage, true];
+            $fields[$request->proposesBoxPicture() ? 'boxImage' : 'image'] = $request->proposesBoxPicture()
+                ? [PuzzleHistoryChange::label('boxImage'), null, $request->proposedImage, true]
+                : [PuzzleHistoryChange::label('image'), $request->originalImage, $request->proposedImage, true];
+        }
+
+        if ($request->saysBoxPictureWrong) {
+            $fields['boxImageWrong'] = [PuzzleHistoryChange::label('boxImage'), null, 'This picture is wrong', false];
         }
 
         return $fields;
@@ -327,16 +358,20 @@ readonly final class PuzzleChangeRequestOutcome
     }
 
     /**
+     * Applied: the proposal's change added to the codes there were - or, as approvals did until 2026-12, its whole list
+     * in their place.
+     *
      * @param list<string> $proposed
+     * @param list<string> $expected
      * @param list<string> $before
      * @param list<string> $after
      *
      * @return array{ProposedChangeResult, null|string}
      */
-    private static function judgeCodes(array $proposed, array $before, array $after): array
+    private static function judgeCodes(array $proposed, array $expected, array $before, array $after): array
     {
         return match (true) {
-            $after === $proposed => [ProposedChangeResult::Applied, null],
+            $after === $expected, $after === $proposed => [ProposedChangeResult::Applied, null],
             $after === $before => [ProposedChangeResult::NotApplied, null],
             default => [ProposedChangeResult::Altered, implode(', ', $after)],
         };

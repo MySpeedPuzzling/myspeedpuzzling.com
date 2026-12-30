@@ -22,11 +22,15 @@
         {# ?team=<id>&category=duo|group opens the list narrowed to one pair/team - what a team page links to. No kind named:
            the component opens the first one with results #}
         {% set team_filter = app.request.query.get('team') %}
+        {# The own list can open the way they left it (docs/design-system/filters.md "Remember my filters") #}
+        <div{% if is_own_profile %} data-controller="remembered-results"{% endif %}>
         <twig:PlayerSolvedPuzzles
             playerId="{{ player.playerId }}"
             team="{{ team_filter }}"
             category="{{ team_filter ? (app.request.query.get('category') == 'group' ? 'group' : 'duo') : '' }}"
             :predictionsOptedOut="player.timePredictionsOptedOut"
         />
+        </div>
     {% endif %}
+    {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
 {% endblock %}

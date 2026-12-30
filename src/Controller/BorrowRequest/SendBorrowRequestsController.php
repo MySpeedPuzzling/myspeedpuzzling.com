@@ -121,7 +121,7 @@ final class SendBorrowRequestsController extends AbstractController
         $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
         return new Response(
-            $this->renderView('_modal_close_stream.html.twig') . '<turbo-stream action="refresh"></turbo-stream>',
+            $this->renderView('_refresh_in_place_stream.html.twig'),
             headers: ['Content-Type' => TurboBundle::STREAM_MEDIA_TYPE],
         );
     }

@@ -1,4 +1,5 @@
-{# The fields of an offer, the same when it is added (page and window) and when it is edited. Variables: those of the two parts below, form #}
+{# The fields of an offer, the same when it is added (page and window) and when it is edited. Variables: those of the two parts
+   below, form, keep_note_as (a new offer only: the name its note is kept under on the device until it is sent, assets/kept_words.js) #}
 {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
 
 <div data-controller="conditional-field" data-conditional-field-trigger-value="swap,free" data-conditional-field-hide-on-value="true">
@@ -11,7 +12,11 @@
 
 {{ form_row(form.condition) }}
 
-{{ form_row(form.comment) }}
+{{ form_row(form.comment, keep_note_as|default(null) is null ? {} : {attr: form.comment.vars.attr|merge({
+    'data-controller': 'kept-words',
+    'data-kept-words-player-value': logged_user.profile.playerId,
+    'data-kept-words-place-value': keep_note_as,
+})}) }}
 
 {{ form_row(form.publishedOnMarketplace) }}
 

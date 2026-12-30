@@ -111,12 +111,13 @@ final class PuzzleAddFormType extends AbstractType
                     : $this->brandChoicesBuilder->build(),
                 'closeAfterSelect' => true,
                 'createOnBlur' => true,
-                // Never `text`: that one is markup, so typing "img" or a puzzle count matched brands
-                'searchField' => ['name', 'eanPrefix'],
+                'searchField' => BrandChoicesBuilder::SEARCH_FIELDS,
             ],
             'attr' => [
                 'data-fetch-url' => $this->urlGenerator->generate('puzzle_by_brand_autocomplete'),
                 'data-list-help' => $this->translator->trans('forms.brand_list_help'),
+                // A new brand equal to exactly one there but for its punctuation is that one. The organisers' forms only find it
+                'data-takes-same-brand' => 'true',
             ] + ($this->listsAfterPage ? [
                 'data-brand-options-url' => $this->urlGenerator->generate('add_form_brands'),
                 // A brand the browser restored into the field is shown with this while the list cannot be had
@@ -147,6 +148,9 @@ final class PuzzleAddFormType extends AbstractType
             'attr' => [
                 'data-choose-brand-placeholder' => $this->translator->trans('forms.puzzle_choose_brand_placeholder'),
                 'data-choose-puzzle-placeholder' => $this->translator->trans('forms.puzzle_choose_placeholder'),
+                'data-list-failed' => $this->translator->trans('forms.puzzle_list_failed'),
+                'data-list-again' => $this->translator->trans('loading_place.again'),
+                'data-list-loading' => $this->translator->trans('loading_place.loading'),
                 'data-list-help' => $this->translator->trans('forms.puzzle_list_help'),
             ],
         ]);
@@ -261,7 +265,10 @@ final class PuzzleAddFormType extends AbstractType
                 'closeAfterSelect' => true,
                 'createOnBlur' => false,
             ],
-            'attr' => $this->listsAfterPage ? ['data-competition-options-url' => $this->urlGenerator->generate('add_form_competitions')] : [],
+            'attr' => [
+                'data-list-nothing-found' => $this->translator->trans('nothing_here.found.title'),
+                ...($this->listsAfterPage ? ['data-competition-options-url' => $this->urlGenerator->generate('add_form_competitions')] : []),
+            ],
         ]);
 
         UnfinishedResultFields::add($builder);
@@ -382,8 +389,10 @@ final class PuzzleAddFormType extends AbstractType
 
         /** @var bool $unfinishedEnabled */
         $unfinishedEnabled = $options['unfinished_enabled'] ?? true;
+        /** @var bool $onlyForMe */
+        $onlyForMe = $options['only_for_me'] ?? false;
 
-        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event) use ($competitionChoices, $unfinishedEnabled, $hasActiveMembership): void {
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event) use ($competitionChoices, $unfinishedEnabled, $hasActiveMembership, $onlyForMe): void {
             $form = $event->getForm();
             $data = $event->getData();
             assert($data instanceof PuzzleAddFormData);
@@ -394,7 +403,7 @@ final class PuzzleAddFormType extends AbstractType
                 $data->unfinished = false;
             }
 
-            $this->applyDynamicRules($form, $data, $competitionChoices, $hasActiveMembership);
+            $this->applyDynamicRules($form, $data, $competitionChoices, $hasActiveMembership, $onlyForMe);
         });
     }
 
@@ -413,6 +422,9 @@ final class PuzzleAddFormType extends AbstractType
             'submitted_competition_pick' => null,
             // "I didn't finish within the time limit" (UNFINISHED_RESULTS_FORM) - off: a posted switch is ignored
             'unfinished_enabled' => true,
+            // "Who can see this puzzle?" answered with "Only me" (AddFormWhoSees): a new puzzle needs neither its
+            // pieces nor a photo
+            'only_for_me' => false,
         ]);
 
         $resolver->setAllowedTypes('collections', 'array');
@@ -421,6 +433,7 @@ final class PuzzleAddFormType extends AbstractType
         $resolver->setAllowedTypes('current_competition_pick', ['null', CompetitionPick::class]);
         $resolver->setAllowedTypes('submitted_competition_pick', ['null', CompetitionPick::class]);
         $resolver->setAllowedTypes('unfinished_enabled', 'bool');
+        $resolver->setAllowedTypes('only_for_me', 'bool');
     }
 
     /**
@@ -431,6 +444,7 @@ final class PuzzleAddFormType extends AbstractType
         PuzzleAddFormData $data,
         CompetitionChoices $competitionChoices,
         bool $hasActiveMembership,
+        bool $onlyForMe,
     ): void {
         $mode = $data->mode;
 
@@ -450,18 +464,20 @@ final class PuzzleAddFormType extends AbstractType
                 $form->get('brand')->addError(new FormError($this->translator->trans('forms.required_field')));
             }
 
-            if ($data->puzzlePiecesCount === null) {
+            // Nobody has to count the pieces of a puzzle only the player sees, nor show a picture of it. With a time such a
+            // save is refused for that alone (AddFormWhoSees)
+            if ($onlyForMe === false && $data->puzzlePiecesCount === null) {
                 $form->get('puzzlePiecesCount')->addError(new FormError($this->translator->trans('forms.pieces_required')));
             }
 
             // Collection: only puzzlePhoto required (no fallback to finishedPuzzlesPhoto)
             // Speed/Relax: puzzlePhoto OR finishedPuzzlesPhoto
             if ($mode === PuzzleAddMode::Collection) {
-                if ($data->puzzlePhoto === null) {
+                if ($onlyForMe === false && $data->puzzlePhoto === null) {
                     $form->get('puzzlePhoto')->addError(new FormError($this->translator->trans('forms.puzzle_photo_is_required')));
                 }
             } else {
-                if ($data->puzzlePhoto === null && $data->finishedPuzzlesPhoto === null) {
+                if ($onlyForMe === false && $data->puzzlePhoto === null && $data->finishedPuzzlesPhoto === null) {
                     $form->get('puzzlePhoto')->addError(new FormError($this->translator->trans('forms.puzzle_photo_is_required')));
                 }
             }

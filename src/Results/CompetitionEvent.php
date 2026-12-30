@@ -9,7 +9,10 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\EventTypes;
+use SpeedPuzzling\Web\Value\ParticipantNamesShown;
 use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
+use SpeedPuzzling\Web\Value\RegistrationPhoneQuestion;
+use SpeedPuzzling\Web\Value\RegistrationQuestions;
 
 /**
  * @phpstan-type CompetitionEventDatabaseRow array{
@@ -41,6 +44,12 @@ use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
  *     registration_by_round?: bool|string,
  *     registration_division_question?: null|string,
  *     registration_without_account?: null|bool|string,
+ *     participant_names?: null|string,
+ *     registration_privacy_text?: null|string,
+ *     registration_privacy_tick?: null|bool|string,
+ *     registration_phone_question?: null|string,
+ *     registration_answers_until?: null|string,
+ *     registration_has_own_questions?: null|bool|string,
  *     capacity?: null|int|string,
  *     registration_opens_at?: null|string,
  *     registration_closes_at?: null|string,
@@ -117,6 +126,12 @@ readonly final class CompetitionEvent
         public RegistrationDivisionQuestion $registrationDivisionQuestion = RegistrationDivisionQuestion::Off,
         // "Allow registration without an account" - only while registration is managed
         public bool $registrationWithoutAccount = false,
+        // What the registration asks and says (registration.md "Who gets my data?") - as saved
+        public RegistrationQuestions $registrationQuestions = new RegistrationQuestions(),
+        // The organiser wrote questions of their own (GetRegistrationQuestions) - only while registration is managed
+        public bool $registrationHasOwnQuestions = false,
+        // How the event's public pages show names - null = in full
+        public null|ParticipantNamesShown $participantNames = null,
         // An organiser-written section shows on the page (GetCompetitionPageSections) - only GetCompetitionEvents::byId()
         // reads it, so the event and edition pages query sections only when there is one to show
         public bool $hasPageSections = false,
@@ -207,6 +222,15 @@ readonly final class CompetitionEvent
             registrationByRound: self::parseBool($row['registration_managed'] ?? false) && self::parseBool($row['registration_by_round'] ?? false),
             registrationDivisionQuestion: RegistrationDivisionQuestion::tryFrom((string) ($row['registration_division_question'] ?? '')) ?? RegistrationDivisionQuestion::Off,
             registrationWithoutAccount: self::parseBool($row['registration_managed'] ?? false) && self::parseBool($row['registration_without_account'] ?? false),
+            registrationQuestions: new RegistrationQuestions(
+                $row['registration_privacy_text'] ?? null,
+                self::parseBool($row['registration_privacy_tick'] ?? false),
+                RegistrationPhoneQuestion::tryFrom($row['registration_phone_question'] ?? '') ?? RegistrationPhoneQuestion::Off,
+                hasEventDate: $row['date_from'] !== null || $row['date_to'] !== null,
+                answersUntil: isset($row['registration_answers_until']) ? new DateTimeImmutable($row['registration_answers_until']) : null,
+            ),
+            registrationHasOwnQuestions: self::parseBool($row['registration_managed'] ?? false) && self::parseBool($row['registration_has_own_questions'] ?? false),
+            participantNames: ParticipantNamesShown::tryFrom($row['participant_names'] ?? ''),
             hasPageSections: self::parseBool($row['has_page_sections'] ?? false),
             hasPublishedOfficialResults: self::parseBool($row['has_published_official_results'] ?? false),
             organization: OrganizationRef::fromRow($row, 'organization_ref_'),
@@ -222,6 +246,12 @@ readonly final class CompetitionEvent
             hasGiveaways: self::parseBool($row['has_giveaways'] ?? false),
             effectiveLogo: EventLogo::fromRow($row['effective_logo'] ?? null, $row['effective_logo_source'] ?? null),
         );
+    }
+
+    /** Competition::asksOwnRegistrationQuestions(): without a day there would be none to count the deleting from */
+    public function asksOwnRegistrationQuestions(): bool
+    {
+        return $this->registrationHasOwnQuestions && ($this->dateFrom !== null || $this->dateTo !== null);
     }
 
     /**

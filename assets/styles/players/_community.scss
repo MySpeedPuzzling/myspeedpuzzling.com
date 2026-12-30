@@ -7,6 +7,7 @@
 $community-muted: $text-soft;
 // Links in small text: $primary (#fe696a) has 2.9:1 on white, this darker coral 5.6:1
 $community-link: $primary-ink;
+$community-check: mix($primary, $black, 35%) !default;
 $community-card-radius: .75rem;
 
 // The sections sit a little closer than the old Players page's: the header, the switch and the facts read as one
@@ -34,6 +35,11 @@ $community-card-radius: .75rem;
     .page-title {
         flex: 0 0 auto;
         max-width: 100%;
+    }
+
+    // The apps' button: with the phone's largest letters a long country ends in dots, it does not leave the page
+    > .filter-pills {
+        min-width: 0;
     }
 }
 
@@ -76,8 +82,6 @@ $community-card-radius: .75rem;
     padding: .375rem 1rem .5rem;
 }
 
-// Android: M3 filter chips under the title, one tap each, "More" opens the scope sheet. The row wraps rather than
-// scrolls, so "More" and the selected chip are never off-screen (the 16 dp row gap keeps the 48 dp targets apart)
 // ---- search --------------------------------------------------------------------------------------------------------
 
 // iOS (and Android shells without top-bar): a field-shaped row that opens the native search screen
@@ -90,13 +94,13 @@ $community-card-radius: .75rem;
     border-radius: 10px;
     background: rgba(118, 118, 128, .12);
     // 4.5:1 on the grey field
-    color: $gray-700;
+    color: $text;
     font-size: 1rem;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 }
 
@@ -105,7 +109,7 @@ $community-card-radius: .75rem;
     min-height: 48px;
     padding-inline: 1rem;
     border-radius: 28px;
-    background: $gray-200;
+    background: $fill;
 }
 
 .community-search-clear {
@@ -250,7 +254,7 @@ $community-card-radius: .75rem;
 .community-fact-value {
     min-width: 0;
     overflow: hidden;
-    color: $gray-900;
+    color: $ink;
     // Shrinks on a 320 px phone, where a card is 116 px wide ("514.768" in German, "514,8 tis." in Czech)
     font-size: clamp(1.25rem, 6.8vw, 1.625rem);
     font-weight: $font-weight-semibold;
@@ -284,7 +288,7 @@ $community-card-radius: .75rem;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
-    color: $gray-700;
+    color: $text;
     font-size: .8125rem;
     line-height: 1.35;
 }
@@ -296,7 +300,7 @@ $community-card-radius: .75rem;
     min-height: 6.75rem;
     margin: 0;
     padding: 1rem;
-    color: $gray-700;
+    color: $text;
     font-size: .9375rem;
 }
 
@@ -308,7 +312,7 @@ $community-card-radius: .75rem;
 
     strong {
         font-weight: 500;
-        color: $gray-900;
+        color: $ink;
     }
 }
 
@@ -359,7 +363,7 @@ ol.community-most-active-list {
     }
 
     > li + li {
-        border-top: 1px solid $gray-300;
+        border-top: 1px solid $line;
     }
 }
 
@@ -391,7 +395,7 @@ ol.community-most-active-list {
 
 // The count is what the list is about - it reads first after the name
 .community-most-active-list .players-person-value {
-    color: $gray-900;
+    color: $ink;
     font-weight: $font-weight-medium;
 }
 
@@ -476,11 +480,11 @@ ol.community-most-active-list {
     padding: 0;
     list-style: none;
     border-radius: $community-card-radius;
-    background: $gray-200;
+    background: $fill;
     overflow: hidden;
 
     li + li .community-sheet-row {
-        border-top: 1px solid $gray-300;
+        border-top: 1px solid $line;
     }
 }
 
@@ -490,7 +494,7 @@ ol.community-most-active-list {
     gap: .75rem;
     min-height: 48px;
     padding: .5rem 1rem;
-    color: $gray-900;
+    color: $ink;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
 
@@ -518,14 +522,14 @@ ol.community-most-active-list {
 .community-sheet-count {
     flex: none;
     // 4.5:1 on the sheet's grey list
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
     font-variant-numeric: tabular-nums;
 }
 
 .community-sheet-check {
     flex: none;
-    color: mix($primary, $black, 35%);
+    color: $community-check;
     font-size: 1.125rem;
 }
 

@@ -18,7 +18,7 @@ and its body is the message text, like any messenger (no "says:").
 | `together` | partner finder, guest links, pair/team renamed, group time edited | on |
 | `events` | official results, event result claims, participant linking, spreadsheet imports, unlisted puzzles found, "Your time-lapse is ready" (`OnlineTimelapseReady`) | on |
 | `catalogue` | change/merge request decided, moderator role / invitation | on |
-| `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications) | **off** |
+| `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications; opens the list of times) and "added your shared result" for a partner who follows them (`TimeAddedWithYou`, the same words and switch; opens the bell) | **off** |
 
 The switches live in the "On this phone" section of **Notification settings** (`push_notification_settings`,
 `/en/notification-settings` since 2026-12-12 - the old `/en/push-notifications` answers 301; reached from the ⚙ on the
@@ -56,8 +56,23 @@ newsletters, anything promotional.
    for every phone - those are `Refused` (warning, a person looks).
 
 **Bursts**: a per-player limiter (`push_per_player`, 20 per 10 min, sliding window) drops the rest - the bell still has
-them. Pushes collapse per thread: a conversation's messages replace each other on the lock screen (APNs
+them. Several notifications of one kind for one player in one save (somebody lends them a hundred puzzles) are one job, which stops
+once the limit is used up: the same first twenty pushes, without a hundred jobs in front of the sign-in e-mails. The job writes its
+`sent_push` rows and its `DeliverPush` messages in one transaction, so a worker that dies in the middle has sent nothing; one that
+dies after the commit leaves the job to come again, and rows of it pushed already (`SentPushRepository::isAnyPushed()`) end it. Pushes collapse per thread: a conversation's messages replace each other on the lock screen (APNs
 `apns-collapse-id` + `thread-id`, FCM `tag`), followed-player times share one slot.
+
+**Decisions come together** (Jan, 2026-12-30: "for many to be just grouped notification"): a moderator goes through many
+suggestions in a row, each its own save, and every one buzzed the phone (30 days before: 57 times 10 or more within an hour for
+one player, 293 the most). For the types of `NotificationType::isCatalogueDecision()` (a change, a duplicate report or a box
+approved or declined) `PushOnNotificationCreated` pushes nothing itself: it queues `PushCatalogueDecisions`, delayed by 10
+minutes. When it comes and something was decided for the player since, it ends - the later one tells of both. The last one pushes
+for all unread ones since the player's previous push about decisions (24 hours at most): one = the text and the page of its bell
+row, several = "12 of your suggestions were approved" ("… were reviewed" once one was declined), opening the notifications. So a
+single decision comes 10 minutes later than before - nobody waits for it. The bell keeps a row for each. Turned down: a limiter
+that drops the rest (as for reactions) - the player would hear of the first one only.
+
+A decision on one's own suggestion creates no notification at all: the internal API files and approves in the reviewer's name.
 
 **Logging**: never a token. Logs carry the device id (our uuid), platform and the provider's reason. Failed deliveries
 are `info` (routine: uninstalled apps); a configuration error (403 from APNs, 401/403 from FCM, missing key) is
@@ -74,6 +89,27 @@ are `info` (routine: uninstalled apps); a configuration error (403 from APNs, 40
   the message and breadcrumbs.
 - Guarded by `PushTokensNeverLoggedTest`: a real HttpClient against a real local server (`php -S`) with a real
   Monolog logger - and a control case showing a client with the framework logger *does* log the token.
+
+## The number on the icon (iPhone, Jan 2026-12-28)
+
+Every push to an iPhone says how much is waiting: `aps.badge` = unread messages + news about the player, the same two
+counts as in the app's bar (`GetConversations::countUnreadForPlayer()`, the bell's `aboutYou`; `/native/unread-counts`).
+Never the times of people one follows: they are the bell's dot.
+
+- **Counted when the push goes out** (`IconNumber`, called by `DeliverPushHandler`): after the message is saved, so it is in the
+  number, and again on every retry. Nothing rides in the queued `DeliverPush`. A worker has no viewer, so the bell is
+  asked with the reader's own blocks (`bellForReader()`). 0 is sent too: it takes the number away.
+- **Only to an app that can take the number away again**: the phone's stored `appVersion` is 1.4.0 or higher
+  (`IconNumber::FIRST_APP_VERSION`, `version_compare`, so 1.10 is newer than 1.4). An older app would keep the number for
+  ever, and nobody could clear it but the next push. A version that is not plain numbers is unknown and gets none. After an
+  update the phone registers again on its first page (the version is part of what the page remembers of the registration), so
+  the number starts there.
+- The app sets it as well whenever it learns new counts, and to 0 on sign-out (its component `icon-number`, a name without
+  messages).
+- **Known and accepted**: who reads on the computer keeps the old number on the phone until the next push or until the app is
+  opened.
+- **Android gets nothing**: the phone puts its own dot on the icon.
+- Tests: `IconNumberTest`; `PushNotificationsHandlersTest` pins the payload of an older app byte by byte.
 
 ## Opens (AI-93, 2026-12-12)
 
@@ -139,7 +175,7 @@ Stimulus `native-push` (`assets/controllers/native_push_controller.js`, lazy), i
 
 - the **"Get notified on this phone" offer** (`push/_card.html.twig`, mode `card`) on the notifications page only, and
   only while the phone is not registered (`push_device_registered()` - a registered phone gets no element at all). It
-  stays `hidden` until the shell answers `status` (no flash; `turbo:before-cache` hides it again, so a copy kept for Back never shows it before the fresh answer) and shows **only while the permission is `undetermined`
+  stays `hidden` until the shell answers `status` (no flash) and shows **only while the permission is `undetermined`
   and "Not now" was never tapped on this installation** (localStorage `msp-push-offer-dismissed`, `offerAllowed()` in
   `assets/push_soft_ask.js`; Not now also stamps the soft ask's 30-day snooze). Granted, denied or dismissed = nothing
   on the page (Android tester 2026-12-12: the old card was a permanent status banner in every state, could not be
@@ -147,6 +183,9 @@ Stimulus `native-push` (`assets/controllers/native_push_controller.js`, lazy), i
   Why localStorage, not the server: the choice belongs to the phone (another phone of the same player may want the
   offer), it needs no endpoint, the soft ask works the same way, and the element is hidden until the shell answers, so
   reading it costs no blip. Nothing is asked at first launch.
+  Coming back within a sitting it stands there from the first picture on, as the page was left (2026-12-28,
+  `notifications_place_controller.js`; the copy for Back keeps it too): coming with the answer, it pushed the list by its
+  182 px, on a slow line seconds later. An answer that comes when the reader is further down changes nothing before the next visit.
 - the **state row on Notification settings** (mode `settings`): "Phone notifications" with Allowed / Turn on (the
   system prompt) / Open phone settings (the `push` component's existing `settings` message - the app's page in the system settings), the
   denied line "Phone notifications are off. You'll still see everything in the bell, with the count on it.", the
@@ -241,6 +280,17 @@ registration exactly like the card) and **Not now**.
 - Turbo never caches the page with the sheet open (`turbo:before-cache` closes it at once).
 - Texts: `native_app.push.ask.*`, 6 locales. Tests: `PushSoftAskTest` (markup only for push apps, only at the
   moments; the followed switch), `PushSoftAskScriptTest` (the 30-day rule). Server/web only - **no new app build**.
+
+## The number on the iPhone's icon (Jan's pick, 2026-12-28, from 1.4.0)
+
+Unread messages plus news about you, the two counts of the top bar - never the times of people you follow.
+
+- The server adds `aps.badge` to every push for an iPhone whose stored app version is 1.4.0 or higher. Older versions cannot
+  take a number away again, so they never get one.
+- The app (`IconNumber.swift`) sets it at every report of the counts, also an unchanged one (a push may have changed the
+  icon meanwhile), and to 0 as soon as a page says signed out. Component `icon-number`, only a name.
+- Known: who reads on the computer keeps the old number on the phone until the next push or until the app is opened.
+- Whoever said no to notifications gets no number and no new question. Android: the phone puts its own dot on the icon.
 
 ## Delivery providers (no SDK on the server, no bundle)
 

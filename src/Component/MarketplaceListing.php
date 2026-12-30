@@ -652,7 +652,7 @@ final class MarketplaceListing
         if ($this->difficultyTiersResolved === false) {
             $this->cachedDifficultyTiers = $this->resolveDifficultyTiers->forViewer(
                 $this->retrieveLoggedUserProfile->getProfile(),
-                array_map(static fn (MarketplaceListingItem $item): string => $item->puzzleId, $this->getItems()),
+                $this->puzzlesOfferedAlone(),
             );
             $this->difficultyTiersResolved = true;
         }
@@ -669,12 +669,24 @@ final class MarketplaceListing
         if ($this->estimatesResolved === false) {
             $this->cachedEstimates = $this->resolveListEstimates->forViewer(
                 $this->retrieveLoggedUserProfile->getProfile(),
-                array_map(static fn (MarketplaceListingItem $item): string => $item->puzzleId, $this->getItems()),
+                $this->puzzlesOfferedAlone(),
             );
             $this->estimatesResolved = true;
         }
 
         return $this->cachedEstimates;
+    }
+
+    /**
+     * A whole box says neither a difficulty nor a time, and its first puzzle can be a hidden one
+     *
+     * @return list<string>
+     */
+    private function puzzlesOfferedAlone(): array
+    {
+        $alone = array_filter($this->getItems(), static fn (MarketplaceListingItem $item): bool => $item->box === null);
+
+        return array_values(array_map(static fn (MarketplaceListingItem $item): string => $item->puzzleId, $alone));
     }
 
     /**

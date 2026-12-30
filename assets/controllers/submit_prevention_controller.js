@@ -15,6 +15,7 @@ import { addNoticeActions, createNotice } from '../notice.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { progressLine } from '../progress_line.js';
 import { showDropIcon } from '../photo_drop_area.js';
+import { onlySetAside } from '../form_set_aside.js';
 
 /**
  * Locks a form's submit button while it saves, shrinks photos in the browser, and - where the form opts in with an
@@ -77,10 +78,11 @@ export default class extends Controller {
 
     connect() {
         this.isSubmittingValue = false;
-        this.processedFiles = new WeakSet();
+        // Kept from before when the form was only set aside (form_set_aside.js)
+        this.processedFiles ??= new WeakSet();
         this.originalLabelHtml = null;
         // input → {file, upload} of the photo it holds (background uploads)
-        this.uploads = new Map();
+        this.uploads ??= new Map();
         this.disabledInputs = new Set();
         this.prepared = false;
         this.autoRetried = false;
@@ -121,7 +123,13 @@ export default class extends Controller {
         this.element.removeEventListener('result-photos:changed', this.boundResultPhotosChanged);
         window.clearTimeout(this.stillSavingTimer);
 
-        // The form is gone (saved, or replaced by the refused one - whose photos the server kept)
+        if (!onlySetAside(this.element, () => this.forgetUploads())) {
+            this.forgetUploads();
+        }
+    }
+
+    /** The form is gone (saved, or replaced by the refused one - whose photos the server kept) */
+    forgetUploads() {
         for (const { upload } of this.uploads.values()) {
             upload.abort();
         }
@@ -145,7 +153,10 @@ export default class extends Controller {
 
         const file = input.files && input.files[0];
 
+        // Emptied by the browser (its file window cancelled): nothing of the photo is sent, not even as the token of a save
+        // that died
         if (!file) {
+            this.forgetUploadedToken(input);
             this.renderUploadStatus(input, null);
             return;
         }

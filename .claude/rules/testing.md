@@ -59,6 +59,14 @@ slowest classes running first. A class can never finish faster than its own dura
 floor of its shard. Data sets of one class stay on that one worker. **Split a class that grows past ~60 s into
 several classes** (per locale group, per area of the walk), and the work then runs in parallel.
 
+## Counting statements
+
+- **An answer kept for 1-3 seconds is no warm cache.** The test's pool drops it by the real clock (`SharedAnswers`,
+  `OnlineBoard` 2 s, `PartnersOfEvent` 3 s, the studio's state 2 s), so on a slow machine one view finds it and the other
+  builds it again: "20 is identical to 18". Two views are compared with that answer built anew by both
+  (`OnlineBoard::forget()` right before the counted request); a test of the kept answer itself gives it up to three reads,
+  or puts the pool in memory on the test's clock (`LoungeVenueQueryCountTest`).
+
 ## Script tests (node + jsdom)
 
 - **No real waits.** Use a controllable clock or the module's injectable timeout. An 11-second `bodyDelayMs` costs

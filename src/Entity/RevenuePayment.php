@@ -59,7 +59,7 @@ class RevenuePayment
         /** Haléře (CZK × 100), negative for money back */
         #[Column]
         public int $amountCzk,
-        /** Stripe's fee, or the store's estimated cut - haléře */
+        /** Stripe's fee, or the store's estimated share - haléře */
         #[Column]
         public int $feeCzk,
         /** `month` / `year` for a subscription payment, null otherwise */
@@ -76,6 +76,12 @@ class RevenuePayment
         public null|Player $player,
         #[Column]
         public DateTimeImmutable $recordedAt,
+        /** The tax inside the amount that never reaches us, haléře: net = amount - tax - fee (StoreVat, for now an estimate) */
+        #[Column(options: ['default' => 0])]
+        public int $taxCzk = 0,
+        /** Where it was paid, two letters - the stores tell it, Stripe's rows have none */
+        #[Column(length: 2, nullable: true)]
+        public null|string $country = null,
     ) {
     }
 }

@@ -37,7 +37,17 @@ import dev.hotwire.navigation.fragments.HotwireWebFragment
  * The layout is Material 3's search view (← , the bare input, trailing clear and scan icons, a divider), not our own.
  */
 @HotwireDestinationDeepLink(uri = "hotwire://fragment/search")
-class MspSearchFragment : HotwireWebFragment() {
+class MspSearchFragment : HotwireWebFragment(), HasPageLook {
+    override val pageLook = PageLook(activity = { activity as? MainActivity }, location = { location })
+
+    override fun onCreateView(inflater: android.view.LayoutInflater, container: android.view.ViewGroup?, savedInstanceState: Bundle?): View? {
+        (activity as? MainActivity)?.appLook?.screenComes(this, navigator)
+        return super.onCreateView(inflater, container, savedInstanceState)
+    }
+
+    /** Never open while the choice changes: made anew each time */
+    override fun repaint(context: Context) = Unit
+
     private var field: EditText? = null
     private var scanLock: ImageView? = null
     private var scanButton: ImageButton? = null
@@ -85,8 +95,8 @@ class MspSearchFragment : HotwireWebFragment() {
         val input = EditText(context).apply {
             id = R.id.search_field
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            setTextColor(TEXT_COLOR)
-            setHintTextColor(ContextCompat.getColor(context, R.color.msp_text_secondary))
+            setTextColor(Palette.color(context, R.attr.mspInk))
+            setHintTextColor(Palette.color(context, R.attr.mspSearchHint))
             background = null
             setPadding(0, 0, dp(context, 4), 0)
             isSingleLine = true
@@ -154,6 +164,7 @@ class MspSearchFragment : HotwireWebFragment() {
 
     override fun onWebViewAttached(webView: HotwireWebView) {
         super.onWebViewAttached(webView)
+        (activity as? MainActivity)?.appLook?.tell(webView)
         KeyboardFocus.attach(webView)
         PageLoading.settle(webView)
     }
@@ -193,12 +204,14 @@ class MspSearchFragment : HotwireWebFragment() {
         firstPageLimit.stop()
         progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
         super.onVisitRendered(location)
+        pageLook.rendered()
         errorState.rendered()
     }
 
     override fun onVisitStarted(location: String) {
         HeldBack.releaseFor(this)
         super.onVisitStarted(location)
+        pageLook.loadStarted()
         errorState.started()
         firstPageLimit.start()
     }
@@ -231,6 +244,7 @@ class MspSearchFragment : HotwireWebFragment() {
         scanButton = null
         clearButton = null
         component = null
+        pageLook.gone()
         super.onDestroyView()
     }
 
@@ -274,11 +288,6 @@ class MspSearchFragment : HotwireWebFragment() {
     private fun hideKeyboard(view: View) {
         val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.hideSoftInputFromWindow(view.windowToken, 0)
-    }
-
-    private companion object {
-        // The site's text colour ($gray-900)
-        val TEXT_COLOR = android.graphics.Color.rgb(0x2B, 0x34, 0x45)
     }
 
     /** A borderless icon button with the system's ripple, as in Material's search view */

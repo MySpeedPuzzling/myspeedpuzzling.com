@@ -9,6 +9,7 @@ import { ParticipantVideo } from '../assets/online/compete_video_runtime.js';
 import { createPanelHost, createRegistry } from '../assets/online/panels.js';
 import { createStagePanel } from '../assets/online/stage_panel.js';
 import { createLoungeTalkPanel } from '../assets/online/lounge_talk_panel.js';
+import { HostsVoice } from '../assets/online/hosts_voice.js';
 import { hostPerson, isCall } from '../assets/online/host_voices.js';
 
 const ANNA = 'h:0a1b2c3d4e5f6071';
@@ -16,6 +17,7 @@ const ANNA_CALLS = `${ANNA}call`;
 const BEN = 'h:1a1b2c3d4e5f6072';
 const BEN_CALLS = `${BEN}call`;
 const VERA = 'p:2a1b2c3d4e5f6073';
+const OLGA = 'p:3a1b2c3d4e5f6074';
 
 async function flush() {
     for (let i = 0; i < 30; i++) {
@@ -71,14 +73,15 @@ function microphone(isMuted = false) {
 }
 
 const host = (identity, mic) => ({ identity, name: identity.startsWith(ANNA) ? 'Anna' : 'Ben', kind: 'moderator', id: identity.slice(2), camera: null, microphone: mic, screen: null });
-const person = (identity, mic) => ({ identity, name: 'Vera', kind: 'participant', id: identity, camera: null, microphone: mic, screen: null });
+const person = (identity, mic) => ({ identity, name: identity === VERA ? 'Vera' : 'Olga', kind: 'participant', id: identity, camera: null, microphone: mic, screen: null });
 const heard = (mic) => mic.isDesired && !mic.isMuted && mic.track.volume > 0;
 
 /**
  * Somebody's page in the hall, on one screen. `answers`: what the server says - changed by a test, read again with
- * signal(); `silent`: no answer of the stage yet
+ * signal(); `silent`: no answer of the stage yet; `silenced`: "Sound off" was tapped (hosts_voice.js); `byTap`: a simple
+ * timer before "Hear the hosts"
  */
-async function listener({ screen, hearTalk = null, live = false, voices = ['h:*'], silent = false, stageVoices = null }) {
+async function listener({ screen, silenced = false, byTap = false, live = false, voices = ['h:*'], silent = false, stageVoices = null }) {
     let tell = null;
     const told = [];
     const session = {
@@ -121,17 +124,34 @@ async function listener({ screen, hearTalk = null, live = false, voices = ['h:*'
     };
     // Waits are skipped: a signal reads at once
     const readerOptions = { timers: { set: (task, ms) => { ms < 5000 && Promise.resolve().then(task); return 1; }, clear() {} }, random: () => 0, now: (() => { let t = 0; return () => (t += 60_000); })() };
-    const storage = { getItem: () => hearTalk };
     const noTimers = { set: () => 1, clear() {} };
     const registry = createRegistry();
     registry.register(createStagePanel({ fetch: fetchStage, timers: noTimers, readerOptions: readerOptions }));
-    registry.register(createLoungeTalkPanel({ storage, fetch: fetchStage, readerOptions: readerOptions }));
+    registry.register(createLoungeTalkPanel({ fetch: fetchStage, readerOptions: readerOptions }));
+    // What compete_video_page.js adds for the panels: the person's own word about the hosts (hosts_voice.js)
+    const hosts = new HostsVoice();
+    hosts.round('round');
+    silenced && hosts.silence();
+    let changed = () => {};
+    const page = new Proxy(video, {
+        get: (target, name) => ({
+            hostsWish: () => hosts.wish(byTap),
+            onHosts: (told) => { changed = told; return () => { changed = () => {}; }; },
+            stageAir: (on) => { world.air = on; },
+        }[name] ?? (typeof target[name] === 'function' ? target[name].bind(target) : target[name])),
+    });
+    const tap = async (what) => {
+        hosts[what]();
+        changed();
+        video.apply({ ...video.plan, hostsSilenced: hosts.silenced });
+        await flush();
+    };
     const panels = createPanelHost({
         registry,
         element: () => { const mount = element(); mount.setAttribute('data-compete-stage-url', '/stage'); return mount; },
         context: () => ({
             t: (key) => key,
-            video: () => video,
+            video: () => page,
             device: () => ({ sound: true, look: 'full' }),
             streamLive: () => true,
             clock: { serverNow: () => 0 },
@@ -141,7 +161,7 @@ async function listener({ screen, hearTalk = null, live = false, voices = ['h:*'
         report: (error) => { throw error; },
     });
 
-    video.apply({ hall: 'camera', publish: false, camera: null, strip: false, hostVideo: false, studio: false, voiceVolume: 1 });
+    video.apply({ hall: 'camera', publish: false, camera: null, strip: false, hostVideo: false, studio: false, voiceVolume: 1, hostsSilenced: silenced });
     await flush();
     // Everybody who is there before any answer is
     const there = (list) => tell(list);
@@ -156,16 +176,16 @@ async function listener({ screen, hearTalk = null, live = false, voices = ['h:*'
     };
     const signal = async (type = 'online.stage') => { panels.received({ type }); await flush(); };
 
-    return { video, world, told, there, show, signal, start: async () => { show(screen); await flush(); } };
+    return { video, world, told, there, show, signal, tap, start: async () => { show(screen); await flush(); } };
 }
 
 const LISTENERS = {
-    'solving, Hear the talk off': { screen: 'running' },
-    'solving, Hear the talk on': { screen: 'running', hearTalk: 'on' },
+    'solving, silenced': { screen: 'running', silenced: true },
+    solving: { screen: 'running' },
     finished: { screen: 'finished' },
     waiting: { screen: 'waiting' },
     'waiting, no answer yet': { screen: 'waiting', silent: true },
-    'solving, on, no answer yet': { screen: 'running', hearTalk: 'on', silent: true },
+    'solving, no answer yet': { screen: 'running', silent: true },
 };
 
 // Who speaks → [the stage is on air, who has an open microphone, who of them is heard by each listener above]
@@ -173,8 +193,8 @@ const SPEAKERS = {
     'the stage\'s host, on air': [true, [ANNA], [0, 1, 1, 1, 0, 0]],
     // Their own page closes the microphone too; here it did not (yet)
     'the stage\'s host, off air': [false, [ANNA], [0, 0, 0, 0, 0, 0]],
-    'push-to-talk from the control room': [false, [ANNA_CALLS], [1, 1, 1, 1, 1, 1]],
-    'push-to-talk, another host is on air': [true, [BEN_CALLS], [1, 1, 1, 1, 1, 1]],
+    'push-to-talk from the control room': [false, [ANNA_CALLS], [0, 1, 1, 1, 1, 1]],
+    'push-to-talk, another host is on air': [true, [BEN_CALLS], [0, 1, 1, 1, 1, 1]],
 };
 
 const scenarios = {
@@ -193,7 +213,7 @@ const scenarios = {
         }
     },
 
-    async 'a lounge voice: never while solving - "Hear the stage" plays the stage alone'() {
+    async 'a lounge voice: never while solving - the stage alone plays there'() {
         const expected = [false, false, true, true, true, false];
 
         for (const [index, [name, options]] of Object.entries(LISTENERS).entries()) {
@@ -208,7 +228,7 @@ const scenarios = {
     },
 
     async 'a guest standing on the stage: heard with the stage by every page that has it, the Lounge closed or not listed'() {
-        // Solving with "Hear the stage" too (its voices only); without the switch, a solver hears nobody of the stage
+        // Solving too, unless silenced
         const expected = [false, true, true, true, false, false];
 
         for (const [index, [name, options]] of Object.entries(LISTENERS).entries()) {
@@ -236,8 +256,8 @@ const scenarios = {
         }
     },
 
-    async '"Hear the stage" reads the stage as a listener (?hear=1) and never the Lounge'() {
-        const page = await listener({ screen: 'running', hearTalk: 'on', live: true, stageVoices: [ANNA] });
+    async 'a solver who hears the hosts reads the stage as a listener (?hear=1) and never the Lounge'() {
+        const page = await listener({ screen: 'running', live: true, stageVoices: [ANNA] });
         await page.start();
         assert.ok(page.world.asked.length > 0);
         assert.ok(page.world.asked.every((url) => url === '/stage?hear=1'), JSON.stringify(page.world.asked));
@@ -272,38 +292,52 @@ const scenarios = {
         assert.deepEqual([stage.isDesired, heard(call)], [false, true]);
     },
 
-    async 'two hosts: one is on air, the other calls - both are heard, a solver hears the call alone'() {
-        for (const [screen, expected] of [['waiting', [true, true]], ['running', [false, true]]]) {
-            const page = await listener({ screen, live: true });
+    async 'two hosts: one is on air, the other calls - both are heard, also while solving'() {
+        for (const screen of ['waiting', 'running']) {
+            const page = await listener({ screen, live: true, stageVoices: [ANNA] });
             await page.start();
             const [stage, call] = [microphone(), microphone()];
             page.there([host(ANNA, stage), host(BEN_CALLS, call)]);
-            assert.deepEqual([heard(stage), heard(call)], expected, screen);
-            assert.deepEqual(page.video.snapshot().speaking, expected[0] ? ['Anna', 'Ben'] : ['Ben'], 'the page names only whom it plays');
+            assert.deepEqual([heard(stage), heard(call)], [true, true], screen);
+            assert.deepEqual(page.video.snapshot().speaking, ['Anna', 'Ben']);
         }
     },
 
-    async 'the round starts: the stage is gone in the same moment, also with Hear the talk until the server says it is on air'() {
-        for (const hearTalk of [null, 'on']) {
-            const page = await listener({ screen: 'waiting', live: true, hearTalk });
-            await page.start();
-            const [stage, call] = [microphone(), microphone()];
-            page.there([host(ANNA, stage), host(BEN_CALLS, call)]);
-            assert.equal(heard(stage), true);
-            page.show('running');
-            assert.deepEqual([stage.isDesired, heard(call)], [false, true]);
-            stage.asked = false;
+    async 'the round starts: the voices go on without a gap, and at Done the stage is read again'() {
+        const page = await listener({ screen: 'waiting', live: true, stageVoices: [ANNA, VERA] });
+        await page.start();
+        const [stage, guest] = [microphone(), microphone()];
+        page.there([host(ANNA, stage), person(VERA, guest)]);
+        assert.deepEqual([heard(stage), heard(guest)], [true, true]);
+
+        for (const next of ['countdown', 'running']) {
+            page.show(next);
+            assert.deepEqual([heard(stage), heard(guest)], [true, true], `${next}: before any answer`);
             await flush();
-            assert.equal(stage.asked, hearTalk === 'on');
-            page.show('finished');
-            assert.equal(stage.isDesired, false, 'and until the stage is read again');
-            await flush();
-            assert.equal(heard(stage), true);
+            assert.deepEqual([heard(stage), heard(guest)], [true, true], next);
         }
+
+        page.show('finished');
+        assert.equal(stage.isDesired, false, 'until the stage is read again');
+        await flush();
+        assert.equal(heard(stage), true);
     },
 
-    async 'solving with Hear the talk: the stage follows on and off air, a lounge that is closed changes nothing'() {
-        const page = await listener({ screen: 'running', hearTalk: 'on', live: false });
+    async 'the hosts went off air in the lobby: nothing of before plays at the countdown'() {
+        const page = await listener({ screen: 'waiting', live: true, stageVoices: [ANNA] });
+        await page.start();
+        const stage = microphone();
+        page.there([host(ANNA, stage)]);
+        page.world.live = false;
+        await page.signal();
+        page.show('countdown');
+        assert.equal(stage.isDesired, false);
+        await flush();
+        assert.equal(stage.isDesired, false);
+    },
+
+    async 'solving: the voices follow on and off air, a lounge that is closed changes nothing'() {
+        const page = await listener({ screen: 'running', live: false });
         await page.start();
         const stage = microphone();
         page.there([host(ANNA, stage)]);
@@ -316,15 +350,62 @@ const scenarios = {
         assert.equal(stage.isDesired, false);
     },
 
-    async 'solving without Hear the talk nobody is asked anything'() {
-        const page = await listener({ screen: 'running', live: true });
+    async 'only who is on the stage: a host with a page in the hall is not heard by a solver'() {
+        const page = await listener({ screen: 'running', live: true, stageVoices: [ANNA, VERA] });
         await page.start();
-        await page.signal();
-        assert.equal(page.world.reads, 0);
+        const [anna, vera, ben] = [microphone(), microphone(), microphone()];
+        page.there([host(ANNA, anna), person(VERA, vera), host(BEN, ben)]);
+        await flush();
+        assert.deepEqual([heard(anna), heard(vera), heard(ben), ben.asked], [true, true, false, false]);
     },
 
-    async 'a microphone between two answers: a host who joins and speaks at once is not heard by a solver for a moment'() {
-        const page = await listener({ screen: 'running', live: true });
+    async '"Sound off" while solving: nobody of the hosts is received and nothing is read; "Sound on" brings them at once'() {
+        const page = await listener({ screen: 'running', live: true, stageVoices: [ANNA, VERA] });
+        await page.start();
+        const [stage, guest, call] = [microphone(), microphone(), microphone()];
+        page.there([host(ANNA, stage), person(VERA, guest), host(BEN_CALLS, call)]);
+        await flush();
+        assert.deepEqual([stage, guest, call].map(heard), [true, true, true]);
+        await page.tap('silence');
+        assert.deepEqual([stage, guest, call].map((mic) => mic.isDesired), [false, false, false]);
+        const reads = page.world.reads;
+        await page.signal();
+        assert.equal(page.world.reads, reads, 'nothing is read for a page that plays nothing');
+        await page.tap('hear');
+        assert.equal(page.world.reads, reads + 1, 'read by the tap');
+        assert.deepEqual([stage, guest, call].map(heard), [true, true, true]);
+        assert.deepEqual([stage, guest, call].map((mic) => mic.track.volume), [1, 1, 1]);
+    },
+
+    async '"Sound off" beside the stage\'s picture: the voices are received at volume 0 - received and how loud are two things'() {
+        for (const screen of ['waiting', 'finished']) {
+            const page = await listener({ screen, live: true, voices: ['h:*', OLGA], stageVoices: [ANNA, VERA] });
+            await page.start();
+            const [stage, guest, lounge] = [microphone(), microphone(), microphone()];
+            page.there([host(ANNA, stage), person(VERA, guest), person(OLGA, lounge)]);
+            await flush();
+            await page.tap('silence');
+            assert.deepEqual([stage, guest].map((mic) => [mic.isDesired, mic.track.volume]), [[true, 0], [true, 0]], screen);
+            assert.equal(heard(lounge), true, `${screen}: the Lounge has its own switch`);
+            await page.tap('hear');
+            assert.deepEqual([stage, guest].map(heard), [true, true], screen);
+        }
+    },
+
+    async 'a simple timer before "Hear the hosts": the page learns the hosts are live, is counted by nobody, plays nothing'() {
+        const page = await listener({ screen: 'running', byTap: true, live: true, stageVoices: [ANNA] });
+        await page.start();
+        const stage = microphone();
+        page.there([host(ANNA, stage)]);
+        await flush();
+        assert.deepEqual([page.world.air, stage.asked, [...new Set(page.world.asked)]], [true, false, ['/stage']]);
+        await page.tap('hear');
+        assert.equal(heard(stage), true);
+        assert.equal(page.world.asked.at(-1), '/stage?hear=1');
+    },
+
+    async 'a microphone between two answers: a host who joins and speaks at once is not heard for a moment by whoever silenced them'() {
+        const page = await listener({ screen: 'running', silenced: true, live: true });
         await page.start();
         const stage = microphone();
 

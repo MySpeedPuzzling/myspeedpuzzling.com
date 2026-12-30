@@ -519,6 +519,7 @@ final class OwnIconMeaningsTest extends TestCase
             'words' => '~\blend(?!_borrow\.return)|\bborrow|\blent\b~i',
             'allowed' => [
                 'templates/organization_collection/_return_button.html.twig' => 'giving a puzzle back: the arrow stays',
+                'templates/lend-borrow/_return_box.html.twig' => 'giving a puzzle back: the arrow stays',
                 'src/Value/MultiscanAction.php' => 'giving a puzzle back: the arrow stays',
             ],
             'instead' => "own_icon('lent') or own_icon('borrowed')",

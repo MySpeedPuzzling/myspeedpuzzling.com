@@ -18,6 +18,10 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   | from 560 px | gaps and time in columns, under them the facts, applause and comments, the date |
   | from 835 px | everything in its column, one line per person; the names of the columns stay under the menu while you scroll |
 
+- **Large letters on a phone** (from 165 % at 390 px, 130 % at 360 px, 115 % at 320 px) make two storeys of a row, as in a player's
+  results: the place, the puzzle's picture and the time on top; under them the names, each on lines of its own and whole, the puzzle, the
+  date, facts and gaps; applause and comments always at the end on the right. The boards of players: place and number on top, the name
+  under them. The results of a round keep their rows, names wrap there anyway.
 - On a phone it runs from edge to edge (`list-edge-room`); on a wider screen it is a white card. In our iPhone app the lines
   between the rows start at the face.
 - **Behind**: the crown = behind the fastest, the arrow up = behind the one above, on every list the same
@@ -103,14 +107,26 @@ logged), `_challenge_table.html.twig`, `_unofficial.html.twig`; the list is `.ti
 - **Gaps** (`TimeGap`): only between times finished within the limit. None for pieces placed, none in the extra time
   (`extra-time.md`), none from one group to the next. They are counted from the rows the viewer sees: somebody they blocked leaves
   no trace, whoever comes next is "behind nobody" (`BlocklistCanaryTest`). The ranking of one puzzle counts by that puzzle's own time.
+- **The date** stands only in an online event's rows. Where the page says the round's day above the list (`round_day_above`), only a time
+  of another day has it, so that the odd one stands out (`EditionRoundDetail::saysDayOf()`): on the round's page, and on the page of an
+  event that lasts one day with its round on it. A day earlier or later has none: that is the same day in another time zone. Known only to
+  the month or year, or a round whose day is not known: the date stays. On the page of an event of several days and in "Latest
+  results" every row keeps its date, because nothing above the list says which day the round was.
+- **A row of one line** (a winner has no gap; no date, no fact) is 44 px high in a list under 560 px, its line in the middle: a finger
+  has to hit it.
+- **Who is not in the organiser's results** (their own time for the same round, `RoundResult::$addedBesideOrganizer`) stands after all
+  of them, also after "Over the time limit", under "Added by puzzlers, not in the organiser's results": a faster one would stand
+  above the winner without a place. No place and no gaps, among themselves in the usual order (finished by time, unfinished, over the
+  limit) without lines of their own. "Latest results" (the top 3) leaves them out, also when the organiser has fewer than three. A
+  round without the organiser's results has no such line.
 - The order is the query's, never sorted again in a template.
 - **The two signs are explained once** on a phone, above the first list with a gap. On a computer every division has its head, in
   "Latest results" only the first (`follows`).
 - From place 11 "#17 of 23" and "My row" stand above the list - of everybody the ranking counts, whoever the viewer may see.
 - Names have one weight, with a profile here or without: only the colour and the link differ. The flag stands level with the name.
 - Pieces placed stand where the time would, what is missing, the estimate and the PPM are facts, in this order. A list under 560 px says
-  "850 / 1000" (the words stay for screen readers) and leaves out the PPM of an unfinished result: everybody in the round had
-  the same time, so it says the same as the pieces.
+  "850 / 1000" (the words stay for screen readers); the PPM stands there too. Only the lists of online events leave it out until
+  28 February 2027 (`is-not-narrow`).
 - Not here: the organiser's preview of an import, standings, displays, embeds and prints.
 
 ## Participants of an event

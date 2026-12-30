@@ -1,10 +1,10 @@
 // Events page (docs/features/events-page/implementation-plan.md) - owner: workstream C - organiser tools and follow.
 // Every class is prefixed `ev-`. Colours from the prototype, mapped to the theme's grays; text colours keep 4.5:1.
 
-$evo-ink: $gray-900;
+$evo-ink: $ink;
 $evo-muted: $text-soft;
-$evo-line: $gray-300;
-$evo-sunken: $gray-200;
+$evo-line: $line;
+$evo-sunken: $fill;
 $evo-coral-ink: $primary-ink;
 
 // --- Actions: the ⋯ menu --------------------------------------------------------------------------------------------
@@ -76,11 +76,11 @@ $evo-coral-ink: $primary-ink;
     display: none;
     position: absolute;
     inset: 0;
-    background: rgba($gray-900, $window-dim);
+    background: rgba($dim, $window-dim);
     pointer-events: auto;
 
     html.native-app & {
-        background: rgba($black, .5);
+        background: var(--window-dim);
     }
 
     .is-sheet & {
@@ -97,7 +97,7 @@ $evo-coral-ink: $primary-ink;
     overscroll-behavior: contain;
     border: 0;
     border-radius: $action-list-radius;
-    background: $white;
+    background: $raised;
     box-shadow: $shadow-action-list;
     pointer-events: auto;
 
@@ -224,7 +224,7 @@ $evo-coral-ink: $primary-ink;
         z-index: 1;
         padding: 1rem 3.5rem .5rem 1rem;
         border-bottom: 0;
-        background: $white;
+        background: $raised;
     }
 
     // Beside its button the name stands in the row next to it

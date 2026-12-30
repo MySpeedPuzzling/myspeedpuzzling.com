@@ -179,7 +179,10 @@ guest_registration:
         preheader: "Votre lien pour voir, modifier ou annuler votre inscription."
         title: "Vous avez déjà une inscription"
         content: "<p>Quelqu'un - vous, nous l'espérons - a de nouveau demandé à s'inscrire à <strong>%event%</strong>. Vous avez déjà une inscription, rien n'a donc changé.</p>"
+        content_rounds: "<p>Quelqu'un - vous, nous l'espérons - a de nouveau demandé à s'inscrire à <strong>%event%</strong>. Vous avez déjà une inscription. Elle ne comprend pas encore :</p>"
+        how_to_add: "Le bouton ouvre votre inscription avec ce choix déjà coché. Rien n'est ajouté tant que vous n'y appuyez pas sur « Enregistrer »."
         button: "Voir ou modifier mon inscription"
+        button_rounds: "Ajouter ou modifier des manches"
         not_you: "Ce n'était pas vous ? Alors vous n'avez rien à faire."
     privacy: "Comment nous traitons vos données : <a href=\"%privacyUrl%\">notre politique de confidentialité</a>."
     keep: "Gardez cet e-mail : son bouton vous permet de modifier ou d'annuler."
@@ -188,11 +191,14 @@ competition_registration:
     entry_fee: "Droit d'inscription (fixé par l'organisateur) :"
     payment_instructions: "Comment payer - instructions de l'organisateur :"
     no_payment_processing: "MySpeedPuzzling ne traite pas les paiements. Vous payez directement l'organisateur, selon ses indications - adressez-vous à lui pour toute question concernant le droit d'inscription."
+    privacy_text: "De la part des organisateurs de cet événement, au sujet de vos données :"
     event_page_button: "Ouvrir la page de l'événement"
     your_registration_button: "Voir ou modifier mon inscription"
     rounds:
         preheader: "Vos manches à %competitionName%."
         chosen: "<p>Voici ce que vous avez maintenant à <strong>%competitionName%</strong> :</p>"
+        added: "<p>Vous avez ajouté à votre inscription à <strong>%competitionName%</strong> :</p>"
+        others_stay: "Vos autres manches n'ont pas changé. Le bouton ci-dessous vous les montre toutes."
         promoted: "<p>Bonne nouvelle ! L'organisateur de <strong>%competitionName%</strong> vous a donné une place :</p>"
         paid: "<p>L'organisateur de <strong>%competitionName%</strong> a confirmé votre paiement pour :</p>"
     reserved:
@@ -301,14 +307,16 @@ sign_in_link:
     not_requested: "Vous n'êtes pas à l'origine de cette demande ? Vous pouvez ignorer cet e-mail sans crainte — personne ne peut se connecter sans le code ou le lien."
 
 verify_email:
-    subject: "Confirmez votre adresse e-mail pour MySpeedPuzzling.com"
-    preheader: "Un clic pour confirmer votre adresse e-mail – et tout est prêt."
+    subject: "%code% est votre code de confirmation MySpeedPuzzling"
+    preheader: "Saisissez %code% sur MySpeedPuzzling ou confirmez en un geste."
     title: "Confirmez votre adresse e-mail"
     content: |
         <p>Bienvenue sur MySpeedPuzzling ! Vous êtes en bonne compagnie : nous sommes déjà plus de 10000 puzzleurs.</p>
         <p>Il ne reste qu'à confirmer votre adresse e-mail et tout est prêt : chronométrez vos puzzles, comparez vos résultats avec la communauté et regardez tomber vos records personnels.</p>
     button: "Confirmer mon adresse e-mail"
-    expires: "Le lien est valable %hours% heures."
+    enter_code: "Saisissez ce code sur MySpeedPuzzling :"
+    or_link: "Ou confirmez en un geste :"
+    expires: "Le code et le lien sont valables %hours% heures."
     not_requested: "Vous n'avez pas créé ce compte ? Vous pouvez ignorer cet e-mail sans crainte."
 
 password_reset:
@@ -369,6 +377,28 @@ free_trial_ending:
         <p>Votre essai gratuit de l'adhésion se termine le <b>%trialEndsAt%</b>. Vous n'avez rien à faire - il se termine tout seul et rien ne vous sera facturé.</p>
         <p>S'il vous a été utile, vous pouvez devenir membre sur la <a href="%membershipUrl%">page d'adhésion</a>. Abonnez-vous avant la fin de l'essai et les jours restants vous restent acquis - votre premier paiement n'interviendra qu'après.</p>
         <p>Quelle que soit votre décision - merci d'avoir essayé, et bons puzzles !</p>
+
+email_changed:
+    subject: "L'adresse e-mail de votre compte MySpeedPuzzling a été changée"
+    preheader: "Ce n'était pas vous ? Vous pouvez rétablir votre adresse pendant 7 jours."
+    title: "Votre adresse e-mail a été changée"
+    content: |
+        <p>L'adresse e-mail de votre compte MySpeedPuzzling a été changée de <strong>%old%</strong> en <strong>%new%</strong> (%changedAt%). Nous écrivons désormais à la nouvelle.</p>
+        <p>Si c'était vous, vous n'avez rien d'autre à faire.</p>
+    not_you_title: "Ce n'était pas vous ?"
+    not_you: |
+        <p>Quelqu'un d'autre est peut-être dans votre compte. Rétablissez votre adresse : nous déconnectons tous les appareils, et l'accès ne revient qu'à vous. Le bouton fonctionne jusqu'au <strong>%until%</strong>.</p>
+    button: "Rétablir mon adresse"
+
+email_changed_back:
+    subject: "L'adresse e-mail de votre compte MySpeedPuzzling a été rétablie"
+    preheader: "Ce n'était pas vous ? Écrivez-nous et nous réglerons cela."
+    title: "Votre ancienne adresse e-mail a été rétablie"
+    content: |
+        <p>L'adresse e-mail de votre compte MySpeedPuzzling est repassée de <strong>%old%</strong> à <strong>%new%</strong> (%changedAt%), avec le lien que nous avions envoyé à cette adresse. Tous les appareils sont déconnectés.</p>
+        <p>Si c'était vous, vous n'avez rien d'autre à faire.</p>
+    not_you: |
+        <p>Dans ce cas, <a href="%contactUrl%">écrivez-nous</a>. Nous allons regarder cela et le régler avec vous.</p>
 
 oauth_identity_linked:
     subject: "La connexion avec %provider% a été associée à votre compte MySpeedPuzzling"
@@ -609,7 +639,7 @@ listing_request:
         both: "à vendre ou à échanger"
         free: "gratuit"
     offers: "%buyer% propose en échange :"
-    how_to_answer: "Répondez pour chaque puzzle : oui, vous ne l’avez plus, ou pas cette fois. Un oui réserve le puzzle et ouvre une discussion pour convenir du paiement et de la livraison."
+    how_to_answer: "Répondez pour chaque offre : oui, vous ne l’avez plus, ou pas cette fois. Un oui la réserve et ouvre une discussion pour convenir du paiement et de la livraison."
     answer: "Répondre"
     no_addresses: "Nous ne partageons jamais les adresses e-mail : vous répondez directement dans MySpeedPuzzling."
     opt_out: "Vous recevez cet e-mail parce que vous avez des puzzles sur votre liste vente/échange. <a href=\"%settingsUrl%\">Paramètres e-mail</a> · <a href=\"%unsubscribeUrl%\">Ne plus recevoir ces e-mails</a>"
@@ -718,6 +748,7 @@ online_join_link:
     title: "Vous êtes inscrit(e) : %event%"
     greeting: "Bonjour %name%,"
     intro: "Vous êtes inscrit(e) à %round%, qui commence le %time%. Ouvrez votre lien personnel sur l'appareil avec lequel vous ferez le puzzle."
+    intro_started: "Vous êtes inscrit(e) à %round%. Ouvrez votre lien personnel sur l'appareil avec lequel vous ferez le puzzle."
     button: "Ouvrir ma page de compétition"
     keep_private: "Ce lien n'appartient qu'à vous – toute personne qui l'a peut concourir à votre place, ne le partagez donc pas."
     why: "Vous recevez cet e-mail parce que vous avez indiqué cette adresse en vous inscrivant à %event%."

@@ -8,7 +8,7 @@
     padding: 0.375rem 1rem;
 
     & + & {
-        border-top: 1px solid $gray-300;
+        border-top: 1px solid $line;
     }
 
     &.is-swap-source {
@@ -31,7 +31,7 @@
     justify-content: center;
     width: 1.75rem;
     min-height: 44px;
-    color: $gray-500;
+    color: $pale;
     cursor: grab;
     touch-action: none;
     flex-shrink: 0;
@@ -102,7 +102,7 @@
 .seating-code,
 .seating-members,
 .seating-hint {
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
 }
 
@@ -148,7 +148,7 @@
     flex: 1 0 100%;
     flex-wrap: wrap;
     gap: .25rem .75rem;
-    color: $gray-900;
+    color: $ink;
     font-weight: 500;
 }
 
@@ -162,7 +162,7 @@
 
 .seating-status {
     margin-left: auto;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
     font-weight: 400;
     line-height: 1.5rem;
@@ -191,7 +191,7 @@
     .is-dragging &:empty,
     .is-dragging &.seating-list-unseated {
         min-height: 3.5rem;
-        border: 2px dashed $gray-400;
+        border: 2px dashed $line-old;
         border-radius: $border-radius;
     }
 
@@ -199,7 +199,7 @@
         content: attr(data-drop-label);
         display: block;
         padding: 1rem;
-        color: $gray-600;
+        color: $quiet;
         font-size: 0.875rem;
         text-align: center;
     }
@@ -228,14 +228,14 @@
     thead th {
         position: sticky;
         top: 0;
-        background-color: $white;
+        background-color: $card;
     }
 }
 
 .seating-toast-region {
     position: fixed;
     left: 50%;
-    bottom: 1rem;
+    bottom: calc(1rem + var(--page-bar));
     transform: translateX(-50%);
     z-index: 1080;
     width: max-content;
@@ -248,7 +248,7 @@
     gap: 0.75rem;
     padding: 0.625rem 0.75rem 0.625rem 1rem;
     border-radius: $border-radius-lg;
-    background-color: $gray-900;
+    background-color: $toast;
     color: $white;
 }
 

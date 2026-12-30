@@ -65,7 +65,7 @@ paths:
 
 # Home feed (Home as the catch-up feed)
 
-Loaded when you touch the feed's code, templates, assets or docs. Design of record:
+Design of record:
 `docs/features/home-feed/phase-2-feed.md` (plan, decisions D1-D22 and the design decisions, "As built"); the All
 chip's ranking `docs/features/home-feed/ranking.md`; master plan `docs/features/home-feed/README.md`. Update them when
 behaviour changes.
@@ -101,7 +101,7 @@ behaviour changes.
   time order, every finish shown; `FeedPlanner` only groups (one player's session of 3+ = busy card, one puzzle's 3+ results (never a pair's members) = puzzle
   group, counted and stacked by results, gaps < 45 min), a group at its newest row; facts only decorate. No lift, no score, no "N more".
 - **Pages**: `GetHomeFeedRows::candidates()` (the window's narrow rows, same `conditions()`) + `GetFeedViewerSets`
-  (the viewer's best solo time per puzzle; live) → groups → `pageRead()` of the page's time range only. The window is
+  (the viewer's own times; live) → groups → `pageRead()` of the page's time range only. The window is
   anchored at the page mark (uuid7, `fe.id <= mark`); the cursor = the last card's moment + first row id + mark
   (`FeedCursor::$pageMark`), 25 cards or 150 rows a page: no card twice or skipped. Infinite scroll: the sentinel
   `.hf-next` is observed 1.5 screens ahead, `fetchText()` loads the fragment (missing until 2026-12-09 - scrolling never
@@ -139,7 +139,7 @@ behaviour changes.
   pill (`_own_time.html.twig`).
 - **Look** (Jan 2026-12-09): the site's primary + `rgba($primary, .12)` only, no darkened reds; selected = tint + primary icon (row chips a primary edge, the desktop list none), dark text; **an ordinary finish
   is a row without a card** (`cards/_row.html.twig`, `.hf-card-row`, 2026-12-23: the puzzle's name first, no brand, a place only
-  in the top 3 of ≥ 10; "Today" above the list on All, by `data-hf-chip`); `.hf-row-card` = with photos and the other
+  in the top 3 of ≥ 10, one's own from 3; "Today" above the list on All, by `data-hf-chip`); `.hf-row-card` = with photos and the other
   kinds; below 460 px those are edge-to-edge blocks between hairlines on the white page; group cards end in a "Show all N …" row; names, puzzles, brands and pieces wrap, never cut, no " · " anywhere (`_meta.html.twig`);
   every card action in ⋯ (the beat card's too); members see the difficulty corner on puzzle pictures and the skill tier
   icon beside names (`HomeFeedTiers`, two statements a page, `home_feed_tiers()` in `_cards.html.twig`; none for
@@ -147,10 +147,10 @@ behaviour changes.
   (pill = `btn btn-primary btn-sm rounded-pill`, toggles = `btn-check` + `btn-outline-secondary`); cards =
   card border + `$box-shadow-sm`. Group rows: puzzle picture + name + muted
   "who · pieces" + time, one block per player (`FeedCard::byPlayer()`), one row per puzzle with all its times
-  (`FeedCard::byPuzzle()`, "×N" on the cover); a puzzle group opens fastest first (`rowsFastestFirst()`, relax last), its
+  (`byPuzzle()`, "×N" on the cover); a puzzle's picture and name open its card (`_opens_card.html.twig`), never on an offer; a session of one puzzle = the quiet row, all times on it (`_same_puzzle.html.twig`); a puzzle group opens fastest first (`rowsFastestFirst()`, relax last), its
   title bolds only the puzzle's name (sentence split around a marker, no `|raw`); under a full-width photo caption,
   event and post footer start at the photo's edge. Customize in the site modal: actions in the
-  fixed `.modal-footer`. Phone-web chips bar = `position: fixed` under `--header-height` in a `.hf-chips-slot` of its height (the puzzle page's compact-bar approach; sticky spiked on iOS - Jan 2026-12-09); the apps keep sticky.
+  fixed `.modal-footer`. Phone-web chips bar = `position: fixed` under `--header-height` in a `.hf-chips-slot` of its height (sticky spiked on iOS); the apps keep sticky.
 - **Platforms**: one template set (`templates/home_feed/`), branches by `is_web()` / `is_ios()` / `is_android()`. Apps:
   `#home-feed` is the held block of the class B route (`data-live-ignore` - the morph keeps chips, pages and scroll; new
   rows only via "↑ N new"), Customize is `NativePathConfiguration::FEED_SETTINGS_ROUTES` (modal, default detent, no

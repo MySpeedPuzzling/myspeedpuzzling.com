@@ -193,6 +193,25 @@ final readonly class LeaguePuzzlePlan
     }
 
     /**
+     * What the page calls a puzzle: its name, a secret one its letter (letters, where the divisions' sets differ).
+     */
+    public function labelOf(string $puzzleId): null|string
+    {
+        $labels = [];
+
+        foreach ([...array_values($this->sets), ...array_values($this->otherSets)] as $set) {
+            $puzzle = $set->puzzle($puzzleId);
+
+            if ($puzzle !== null) {
+                $label = $puzzle->secret ? $puzzle->letter : (string) $puzzle->name;
+                $labels[$label] = $label;
+            }
+        }
+
+        return $labels !== [] ? implode(' / ', $labels) : null;
+    }
+
+    /**
      * @param callable(LeaguePuzzlePlanCell): bool $matches
      */
     private function count(callable $matches): int

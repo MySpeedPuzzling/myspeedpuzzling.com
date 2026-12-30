@@ -6,12 +6,16 @@
 {# The first screen after signing up (docs/features/getting-started-guide.md): one
    question, a few big answers. Anything longer than this gets skipped, so the
    explaining is left to the guide and to the "Getting started" card on the Hub. #}
+{# The code stands on the page itself #}
+{% set hide_account_notices = true %}
+
 {% block content %}
     {# The sign-up forms send the browser's time zone; should it not have arrived, the welcome screen sends it once (fills an empty value only - docs/features/player-timezone.md) #}
     {% if logged_user.profile is not null and logged_user.profile.timezone is null %}
         <span hidden {{ stimulus_controller('timezone-detect', {url: path('detect_timezone')}) }}></span>
     {% endif %}
 
+    {% set return_path = safe_return_url(app.request.query.get('return')) %}
     <div class="onboarding-welcome mx-auto pb-4">
         <div class="text-center">
             <img class="onboarding-welcome-puzzlie" src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949">
@@ -24,12 +28,26 @@
                 {% endif %}
             </h1>
 
-            <p class="mb-3">{{ 'onboarding.welcome.question'|trans }}</p>
+            {% if confirmation is null %}<p class="mb-3">{{ 'onboarding.welcome.question'|trans }}</p>{% endif %}
         </div>
+
+        {# The code of the e-mail that is on its way, for whoever has it at hand; everything below works without it. A wrong
+           address is refused within a second or two: the page is loaded again and leads to correcting it #}
+        {% if confirmation is not null %}
+            <section class="onboarding-code" aria-labelledby="onboarding-code-title" data-testid="welcome-code" {{ include('email_confirmation/_watch.html.twig', {step: confirmation.step}, with_context = false) }}>
+                <h2 class="onboarding-code-title" id="onboarding-code-title">{{ 'email_confirmation.title'|trans }}</h2>
+                {% if confirmation.notAccepted %}
+                    <p role="status">{{ include('email_confirmation/_reason.html.twig', {reason: confirmation.reason, provider: confirmation.provider}, with_context = false) }} <a href="{{ path('confirm_email', {return: path('registration_welcome')}) }}">{{ 'email_confirmation.what_to_do'|trans }}</a></p>
+                {% else %}
+                    <p>{{ include('_text_with_email.html.twig', {text: 'email_confirmation.sent_code_to'|trans, email: confirmation.email}, with_context = false) }}</p>
+                    {{ include('email_confirmation/_code_form.html.twig', {return_path: path('registration_welcome', return_path is null ? {} : {return: return_path}), failure: null, main: false, focus: false}, with_context = false) }}
+                {% endif %}
+            </section>
+            <p class="text-center mb-3">{{ 'onboarding.welcome.question'|trans }}</p>
+        {% endif %}
 
         {# "Import your data from elsewhere" is one of the choices (docs/features/data-import/entry-points.md). Signed up
            from the import's guide (a valid ?return= to the import): it comes first and is the highlighted one #}
-        {% set return_path = safe_return_url(app.request.query.get('return')) %}
         {% set continues_to_import = return_path is not null and return_path matches '#^/(en|cs|de|es|fr|ja)/import$#' %}
         {% set import_choice %}
             <a class="btn {{ continues_to_import ? 'btn-primary' : 'btn-outline-primary' }} btn-lg onboarding-choice" href="{{ continues_to_import ? return_path : path('data_imports') }}" data-testid="welcome-import">
@@ -54,7 +72,7 @@
                 <span>{{ 'onboarding.welcome.start_stopwatch'|trans }}</span>
             </a>
 
-            <a class="btn btn-outline-primary btn-lg onboarding-choice" href="{{ path('finish_profile') }}">
+            <a class="btn btn-outline-primary btn-lg onboarding-choice" href="{{ path('finish_profile', is_native_app() ? {from: 'welcome'} : {}) }}">
                 {{ own_icon('one', 'line', 'bi') }}
                 <span>
                     {{ 'onboarding.welcome.finish_profile'|trans }}
@@ -70,12 +88,6 @@
             <br>
             <a class="d-inline-block py-2 text-muted" href="{{ path('hub') }}">{{ 'onboarding.welcome.skip'|trans }}</a>
         </div>
-
-        {% if not email_verified %}
-            <p class="fs-sm text-muted text-center mt-3 mb-2">
-                {{ own_icon('mail', 'line', 'bi me-1') }}{{ 'auth.welcome.verification_sent'|trans({'%email%': email}) }}
-            </p>
-        {% endif %}
 
         <p class="fs-sm text-muted text-center mb-0">
             {{ own_icon('book', 'line', 'bi me-1') }}{{ 'onboarding.find_later'|trans }}

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\FormData;
 
 use SpeedPuzzling\Web\FormType\LeagueRulesFormType;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
+use SpeedPuzzling\Web\Value\League\LeaguePointsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
@@ -25,7 +26,7 @@ use SpeedPuzzling\Web\Value\StandingOrder;
  *   (LeagueRulesValidator) - a refusal names `family.param`, which fieldPath() turns into the field to mark.
  * - Points per division (moving-divisions.md Part 2): `scoring.perDivision` + `scoring.divisions.<id>.<key>.<param>` -
  *   a division's fields start at its stored params, else the league's (so "Each division has its own" starts from the
- *   table the league has now); `same` stores none.
+ *   table the league has now); `same` stores none, `whole` stores `pointsFrom` instead.
  */
 final readonly class LeagueRulesFormData
 {
@@ -56,7 +57,7 @@ final readonly class LeagueRulesFormData
             $data[$family] = ['key' => $chosen, 'params' => $params];
 
             if ($family === LeagueRules::SCORING && count($divisionIds) >= 2) {
-                $data[$family]['perDivision'] = $rules->divisionScoring !== [] && $stored->key === $chosen ? LeagueRulesFormType::OWN_PER_DIVISION : LeagueRulesFormType::SAME_FOR_EVERY_DIVISION;
+                $data[$family]['perDivision'] = $stored->key === $chosen ? self::divisionPoints($rules) : LeagueRulesFormType::SAME_FOR_EVERY_DIVISION;
                 $data[$family]['divisions'] = [];
 
                 foreach ($divisionIds as $divisionId) {
@@ -110,6 +111,18 @@ final readonly class LeagueRulesFormData
     }
 
     /**
+     * The stored answer to "Points for each division" (`scoring.perDivision`)
+     */
+    public static function divisionPoints(LeagueRules $rules): string
+    {
+        return match (true) {
+            $rules->pointsFrom === LeaguePointsFrom::WholeRound => LeagueRulesFormType::WHOLE_ROUND,
+            $rules->divisionScoring !== [] => LeagueRulesFormType::OWN_PER_DIVISION,
+            default => LeagueRulesFormType::SAME_FOR_EVERY_DIVISION,
+        };
+    }
+
+    /**
      * @param array<mixed> $data the submitted form data
      */
     public static function toRules(array $data, LeagueRules $current, LeagueRuleFamilies $families): LeagueRules
@@ -150,7 +163,9 @@ final readonly class LeagueRulesFormData
                     }
                 }
 
-                $rules = $rules->withDivisionScoring($divisionScoring);
+                $rules = $rules
+                    ->withDivisionScoring($divisionScoring)
+                    ->withPointsFrom($familyData['perDivision'] === LeagueRulesFormType::WHOLE_ROUND ? LeaguePointsFrom::WholeRound : LeaguePointsFrom::Division);
             }
         }
 
@@ -201,6 +216,7 @@ final readonly class LeagueRulesFormData
             seasonWord: $seasonWord instanceof LeagueSeasonWord ? $seasonWord : $current->seasonWord,
             sideTables: $sideTables instanceof LeagueSideTables ? $sideTables : $current->sideTables,
             everybody: $rules->everybody,
+            pointsFrom: $rules->pointsFrom,
         );
     }
 
@@ -220,6 +236,10 @@ final readonly class LeagueRulesFormData
 
         if (in_array($family, ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'order', LeagueRules::SEASON_WORD, LeagueRules::SIDE_TABLES], true)) {
             return [$family];
+        }
+
+        if ($family === LeagueRules::POINTS_FROM) {
+            return [LeagueRules::SCORING, 'perDivision'];
         }
 
         // `divisionScoring.<division id>.<param>` - the division's field of the chosen mode

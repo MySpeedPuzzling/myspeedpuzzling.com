@@ -1,16 +1,19 @@
 //
 // Personal time estimates, option C (docs/features/insights/estimates.md, design of record: docs/features/insights/
 // prototype.html "Image prediction"): the puzzle page card, the one-line list estimate, the sheet and the tier chip.
-// The range and its bar: _range-bar.scss. Mobile first: the list line never wraps at 320 px in any locale - the chip's label goes first, the time
-// never does. Estimated vs measured is never colour alone: dashed outline + "?" + "estimated" in the accessible name.
+// The range and its bar: _range-bar.scss. Mobile first: a list line too narrow for the time and the level in words takes a second line for the
+// level - on every device both are said, neither is cut. Estimated vs measured is never colour alone: dashed outline + "?" + "estimated" in the accessible name.
 //
 
-$est-ink: $gray-900;
+$est-ink: $ink;
 $est-muted: $text-soft;
 $est-ref: $accent;
-$est-grid: $gray-300;
+$est-grid: $line;
 $est-mint: $success;
 $est-mint-text: $success-ink;
+$est-question-ground: $stays-dark !default; // under the white "?" at a guessed level
+// Somebody without a picture: ground and word
+$est-faces: ((#e4e6fb, #3a3f9e), (#fde6ea, #a12a45), ($success-tint, #1d6b4f), (#fff1d6, #8a5a00)) !default;
 
 // --- Tier chip ----------------------------------------------------------------------------------------------------------
 
@@ -21,7 +24,7 @@ $est-mint-text: $success-ink;
     align-items: center;
     gap: 3px;
     min-width: 18px;
-    height: 18px;
+    min-height: 18px; // grows with large letters
     padding: 0 6px 0 3px;
     overflow: hidden;
     border: 1px solid var(--est-chip-color);
@@ -63,7 +66,7 @@ $est-mint-text: $success-ink;
     container-type: inline-size;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: .25rem 6px;
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -105,26 +108,30 @@ $est-mint-text: $success-ink;
     }
 }
 
-// The chip shrinks to its icon before the time ever does: no label once the line is narrower than the longest time +
-// tier label needs - measured in all 6 locales (2026-10-19: 206-216 px, German 240 px; docs/features/insights/
-// estimates.md "One line"). The chip clips its label as the last guard, never the time.
-@mixin est-icon-only {
-    .est-line .est-chip {
-        padding: 0 2px;
-    }
+// Only a line that says the level takes a second one: a trophy or a pair stays beside its time
+.est-line:has(> .est-chip) {
+    flex-wrap: wrap;
+}
 
-    .est-line .est-chip__label {
-        display: none;
+// The level's word breaks only where a whole line is too narrow for it (large letters)
+.est-line .est-chip {
+    border-radius: .75rem;
+
+    &__label {
+        overflow: visible;
+        line-height: 1.2;
+        hyphens: auto;
+        overflow-wrap: anywhere;
+        white-space: normal;
     }
 }
 
-@container (max-width: 14.5rem) {
-    @include est-icon-only;
-}
-
-@container (max-width: 16.5rem) {
-    :lang(de) {
-        @include est-icon-only;
+// Large letters: a range too long for its line takes two
+.est-line .range-chip {
+    @include large-letters(14.5rem) {
+        flex-shrink: 1;
+        border-radius: .75rem;
+        white-space: normal;
     }
 }
 
@@ -139,7 +146,7 @@ $est-mint-text: $success-ink;
     // Never colour alone: an estimated or rough time has a dashed outline
     &--estimated {
         border-radius: $card-border-radius;
-        outline: 1px dashed $gray-500;
+        outline: 1px dashed $pale;
         outline-offset: -1px;
     }
 
@@ -220,6 +227,31 @@ $est-mint-text: $success-ink;
             color: $est-mint-text;
             font-weight: 600;
         }
+
+        // Large letters: the time has the whole width, the place stands under the words, without the bolt (decoration)
+        @include any-large-letters {
+            flex-direction: column;
+            align-items: stretch;
+            gap: .25rem;
+
+            > .own-icon {
+                display: none;
+            }
+
+            // A time is never cut: "01:05:00" fits the box of the narrowest phone
+            b {
+                font-size: min(1.25rem, 10.5vw);
+            }
+
+            > .est-card__own-place {
+                align-items: flex-start;
+
+                .rank-share-bar {
+                    right: auto;
+                    left: 0;
+                }
+            }
+        }
     }
 
     &__own-time {
@@ -236,6 +268,21 @@ $est-mint-text: $success-ink;
         color: inherit;
         line-height: 1.5;
         text-decoration: none;
+
+        // Ends with the words, at the right edge
+        .rank-share-bar {
+            right: 0;
+            left: auto;
+        }
+
+        // Two short lines, one of them only sometimes: room for a finger around them, nothing to see
+        &:is(a) {
+            @include button-hit-area;
+
+            :where(html.platform-android) & {
+                --btn-circle: 48px;
+            }
+        }
 
         &:is(a):hover {
             color: inherit;
@@ -394,21 +441,21 @@ $est-mint-text: $success-ink;
     justify-content: center;
     width: 24px;
     height: 24px;
-    border: 2px solid $white;
+    border: 2px solid $behind;
     border-radius: 50%;
-    background: $gray-200;
+    background: $fill;
     color: $est-ink;
     font-size: .6875rem;
     font-weight: 600;
     object-fit: cover;
     line-height: 1;
 
-    &--c0 { background: #e4e6fb; color: #3a3f9e; }
-    &--c1 { background: #fde6ea; color: #a12a45; }
-    &--c2 { background: $success-tint; color: #1d6b4f; }
-    &--c3 { background: #fff1d6; color: #8a5a00; }
-    &--guest { background: $gray-200; color: $est-muted; border-style: dashed; border-color: $edge; }
-    &--masked { background: $gray-200; color: $est-muted; }
+    @each $ground, $word in $est-faces {
+        &--c#{index($est-faces, ($ground, $word)) - 1} { background: $ground; color: $word; }
+    }
+
+    &--guest { background: $fill; color: $est-muted; border-style: dashed; border-color: $edge; }
+    &--masked { background: $fill; color: $est-muted; }
     &--self { background: rgba($primary, .1); color: $primary; }
     &--add { background: rgba($primary, .1); color: $primary; }
 }
@@ -469,7 +516,7 @@ $est-mint-text: $success-ink;
     // iOS: the inset grouped list of a sheet (HIG)
     &--ios .lu-list {
         border-radius: .75rem;
-        background: $white;
+        background: $card;
         box-shadow: $shadow-card;
     }
 }
@@ -634,7 +681,7 @@ $est-mint-text: $success-ink;
 
 .lu-people {
     // What stays behind the button at the bottom: the sheet's white on the web, the page's own in the apps
-    --lu-surface: #{$white};
+    --lu-surface: #{$raised};
 
     &__back {
         display: inline-flex;
@@ -711,7 +758,7 @@ $est-mint-text: $success-ink;
 }
 
 .lu-chooser--page .lu-people {
-    --lu-surface: var(--#{$prefix}body-bg, #{$white});
+    --lu-surface: var(--#{$prefix}body-bg, #{$page});
 }
 
 // The web's line-up sheet: Bootstrap's bottom sheet below 576 px (.est-sheet), a popover anchored to its trigger above
@@ -761,7 +808,7 @@ $est-mint-text: $success-ink;
         width: 13px;
         height: 13px;
         border-radius: 50%;
-        background: $est-ink;
+        background: $est-question-ground;
         color: $white;
         font-size: 9px;
         font-weight: 700;

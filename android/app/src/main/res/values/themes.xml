@@ -1,30 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Brand red of the site ($primary in assets/styles/_variables.scss) -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Brand red for what the system draws outside our theme: notifications. The app itself takes mspCoral (palette.xml) -->
     <color name="msp_primary">#FE696A</color>
-    <!-- The selected tab's pill in the bottom bar: a light tint of the brand red instead of Material You lilac -->
-    <color name="msp_primary_container">#FFE1E1</color>
-    <!-- The site's secondary text grey: the top bar's search field placeholder -->
-    <color name="msp_text_secondary">#7D879C</color>
 
-    <!-- Light only (the site has no dark mode): a phone in dark mode still gets light bars around the light page -->
-    <style name="MspTheme" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">@color/msp_primary</item>
-        <item name="colorSecondary">@color/msp_primary</item>
-        <item name="colorOnPrimary">@android:color/white</item>
-        <item name="colorSecondaryContainer">@color/msp_primary_container</item>
+    <!-- Light, whatever the phone says. MspDarkLook is laid over it while the page in front is dark (AppLook.kt) -->
+    <style name="MspTheme" parent="MspPalette">
+        <item name="colorPrimary">?attr/mspCoral</item>
+        <item name="colorSecondary">?attr/mspCoral</item>
+        <item name="colorOnPrimary">?attr/mspOnCoral</item>
+        <item name="colorSecondaryContainer">?attr/mspTabTile</item>
         <!-- White surfaces like the page (R2-1, Night 2026-12-04, native-chrome.md): Material 3's baseline tints them
              lilac (#FEF7FF) - the status bar and top bar (colorSurface), the window and progress screen before a page
              paints (colorBackground / windowBackground), sheets (SurfaceContainerLow), dialogs (High), menus -->
-        <item name="android:colorBackground">@android:color/white</item>
-        <item name="android:windowBackground">@android:color/white</item>
-        <item name="colorSurface">@android:color/white</item>
-        <item name="colorSurfaceBright">@android:color/white</item>
-        <item name="colorSurfaceContainerLowest">@android:color/white</item>
-        <item name="colorSurfaceContainerLow">@android:color/white</item>
-        <item name="colorSurfaceContainer">@android:color/white</item>
-        <item name="colorSurfaceContainerHigh">@android:color/white</item>
-        <item name="colorSurfaceContainerHighest">@android:color/white</item>
+        <item name="android:colorBackground">?attr/mspPage</item>
+        <item name="android:windowBackground">?attr/mspPage</item>
+        <item name="colorSurface">?attr/mspPage</item>
+        <item name="colorSurfaceBright">?attr/mspPage</item>
+        <item name="colorSurfaceContainerLowest">?attr/mspPage</item>
+        <item name="colorSurfaceContainerLow">?attr/mspPage</item>
+        <item name="colorSurfaceContainer">?attr/mspPage</item>
+        <item name="colorSurfaceContainerHigh">?attr/mspPage</item>
+        <item name="colorSurfaceContainerHighest">?attr/mspPage</item>
         <!-- No elevation tint either: Material 3 mixes the surface tint (= colorPrimary, our coral) into raised
              surfaces - the sign-in sheet came out pink (#FEF7F7) -->
         <item name="elevationOverlayEnabled">false</item>
@@ -33,12 +29,99 @@
         <!-- A text button in the top bar ("Sign in" for a guest) in the page's own casing, as on iOS - not CAPS -->
         <item name="actionMenuTextAppearance">@style/MspTheme.ActionMenuText</item>
         <item name="android:actionMenuTextAppearance">@style/MspTheme.ActionMenuText</item>
+        <!-- Android's own windows: a page's choice list, date and time. Without these a chosen line has Android's green dot, and
+             the buttons are words in the light brand coral (2.8:1 on white) -->
+        <item name="android:alertDialogTheme">@style/MspTheme.AndroidDialog</item>
+        <item name="android:datePickerDialogTheme">@style/MspTheme.AndroidPicker</item>
+        <item name="android:timePickerDialogTheme">@style/MspTheme.AndroidPicker</item>
+    </style>
+
+    <!-- A choice list, a date with time: the chosen dot is brand coral, the buttons under it the coral for words -->
+    <style name="MspTheme.AndroidDialog" parent="ThemeOverlay.MaterialComponents.Light.Dialog.Alert.Framework">
+        <item name="android:colorBackgroundFloating">?attr/mspPage</item>
+        <item name="android:colorAccent">?attr/mspCoral</item>
+        <item name="android:textColorPrimary">@color/msp_words</item>
+        <item name="android:textColorSecondary">@color/msp_words_second</item>
+        <item name="android:textColorAlertDialogListItem">@color/msp_words</item>
+        <item name="android:buttonBarButtonStyle">@style/MspTheme.AndroidButton</item>
+    </style>
+
+    <style name="MspTheme.AndroidButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog.Flush">
+        <item name="android:textColor">?attr/mspCoralWords</item>
+    </style>
+
+    <!-- The windows of a date and of a time: the head, the chosen day's circle and the clock's hand are brand coral with white on
+         them (white on coral stays). Android has one colour for the circle and for today's number, so today is brand coral
+         too, 2.8:1 on white. Only the buttons can take the coral for words -->
+    <style name="MspTheme.AndroidPicker" parent="android:ThemeOverlay.Material.Dialog">
+        <item name="android:colorBackground">?attr/mspPage</item>
+        <item name="android:colorAccent">?attr/mspCoral</item>
+        <item name="android:colorControlActivated">?attr/mspCoral</item>
+        <item name="android:buttonBarButtonStyle">@style/MspTheme.AndroidPickerButton</item>
+    </style>
+
+    <!-- The button these two windows take from the app's theme by themselves, only its colour is ours. The one above writes in
+         capitals, and here it says "Clear", "Cancel", "Set" -->
+    <style name="MspTheme.AndroidPickerButton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">?attr/mspCoralWords</item>
+    </style>
+
+    <!-- What turns with the look besides our own names: the web view answers the page by isLightTheme, Material's words and
+         lines on dialogs, menus and sheets, and their raised grounds -->
+    <style name="MspDarkLook" parent="MspPaletteDark">
+        <item name="isLightTheme">false</item>
+        <item name="android:isLightTheme" tools:targetApi="29">false</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="colorOnSurface">?attr/mspInk</item>
+        <item name="colorOnBackground">?attr/mspInk</item>
+        <item name="colorOnSurfaceVariant">?attr/mspBarIcon</item>
+        <item name="colorOutline">?attr/mspQuiet</item>
+        <item name="colorOutlineVariant">?attr/mspLine</item>
+        <!-- Sheets from the bottom: on the page's own colour their edge would not be seen -->
+        <item name="colorSurfaceContainerLow">?attr/mspBarLift</item>
+        <item name="colorSurfaceContainer">?attr/mspBarLift</item>
+        <item name="colorSurfaceContainerHigh">?attr/mspBarLift</item>
+        <item name="colorSurfaceContainerHighest">?attr/mspBarLift</item>
+        <!-- Android's own windows (a page's date, time and choice list) and our long-press menu take these, not the names
+             above: without them the days are black on dark blue, and a time is on white. The list is ThemeOverlay.Material3.Dark's, less its "Inverse" names: they are the
+             words on coral, which stay white -->
+        <item name="android:colorBackgroundFloating">?attr/mspBarLift</item>
+        <item name="android:textColorPrimary">@color/msp_words</item>
+        <item name="android:textColorPrimaryDisableOnly">@color/msp_words</item>
+        <item name="android:textColorSecondary">@color/msp_words_second</item>
+        <item name="android:textColorTertiary">@color/msp_words_second</item>
+        <item name="android:textColorAlertDialogListItem">@color/msp_words</item>
+        <item name="android:textColorHint">?attr/mspQuiet</item>
+        <item name="android:alertDialogTheme">@style/MspDarkLook.AndroidDialog</item>
+        <item name="android:datePickerDialogTheme">@style/MspDarkLook.AndroidPicker</item>
+        <item name="android:timePickerDialogTheme">@style/MspDarkLook.AndroidPicker</item>
+        <item name="android:timePickerStyle">@style/MspDarkLook.AndroidClock</item>
+    </style>
+
+    <!-- The windows of a date and of a time: Android lays a theme of its own over ours for each -->
+    <style name="MspDarkLook.AndroidPicker" parent="android:ThemeOverlay.Material.Dialog">
+        <item name="android:colorBackground">?attr/mspBarLift</item>
+    </style>
+
+    <!-- The clock in a time's window. Android's light one has a face of a fixed light grey (#EEEEEE), whatever the words are -->
+    <style name="MspDarkLook.AndroidClock" parent="android:Widget.Material.Light.TimePicker">
+        <item name="android:numbersBackgroundColor">?attr/mspLine</item>
+    </style>
+
+    <!-- Android's own dialog (date with time, a page's choice list): a theme of its own, light with our light parent -->
+    <style name="MspDarkLook.AndroidDialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert.Framework">
+        <item name="android:colorBackgroundFloating">?attr/mspBarLift</item>
+        <item name="android:colorAccent">?attr/mspCoral</item>
+        <item name="android:textColorPrimary">@color/msp_words</item>
+        <item name="android:textColorSecondary">@color/msp_words_second</item>
+        <item name="android:textColorAlertDialogListItem">@color/msp_words</item>
     </style>
 
     <style name="MspTheme.ActionMenuText" parent="TextAppearance.Material3.LabelLarge">
         <item name="textAllCaps">false</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">@color/msp_primary</item>
+        <item name="android:textColor">?attr/mspBarTint</item>
     </style>
 
     <!-- Launch splash: the logo on the splash ground (tools/store-assets/icon/build_splash.py), then MspTheme -->
@@ -52,7 +135,7 @@
     <style name="MspVerifyDialog" parent="MspTheme">
         <item name="android:windowIsFloating">false</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowBackground">?attr/mspPage</item>
     </style>
 
     <!-- A row of the link menu (msp_link_menu.xml): a Material 3 list item - 56dp, a 24dp leading icon, 16dp to the text -->

@@ -1,0 +1,188 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+
+/**
+ * The strips behind the iPhone app's glass bars dim and clear together with the page (assets/native_window_strips.js), and
+ * the list of what keeps the dim from before until the online events of February 2027 are over (assets/native_window_dim.js).
+ * Whether WebKit follows is seen on a simulator only (docs/features/mobile-apps/native-chrome.md "The strips and the dim");
+ * here: the right colour in every frame, and never a box left behind.
+ */
+final class NativeWindowStripsScriptTest extends TestCase
+{
+    private const string WHITE = 'rgb(255, 255, 255)';
+    private const string DIMMED = 'rgb(128, 128, 128)';
+    private const string HALF = 'rgb(191, 191, 191)';
+
+    public function testTheStripsHaveThePagesColourInEveryFrame(): void
+    {
+        [$opens, $closes, $bar, $windows, $topLayer] = $this->scenarios(['opens', 'closes', 'bar', 'windows', 'topLayer']);
+
+        self::assertSame([
+            [self::WHITE, self::WHITE],
+            ['rgb(223, 223, 223)', 'rgb(223, 223, 223)'],
+            [self::HALF, self::HALF],
+            [self::DIMMED, self::DIMMED],
+        ], $opens['seen']);
+        self::assertTrue($opens['fresh'], 'WebKit looks only when a fixed box comes: the same box with another colour changes nothing');
+        self::assertFalse($opens['moving'], 'Nothing runs once the dim stands still');
+        self::assertTrue($opens['hidden'], 'A screen reader finds the boxes');
+
+        self::assertSame(['half' => [self::HALF, self::HALF], 'cleared' => [self::WHITE], 'stays' => 500, 'after' => 0, 'staysOnIos27' => 0], $closes, 'Then the page\'s own content is behind the menu again');
+        self::assertSame(['rgb(100, 100, 100)', self::DIMMED], $bar['open'], 'A bar at the top of the page (its grey is 200): the strip above goes dark with it');
+
+        self::assertSame([
+            'question' => self::DIMMED,
+            'fromTheBottom' => self::WHITE,
+            'comingIn' => self::HALF,
+            'cardTop' => self::DIMMED,
+            'card' => self::WHITE,
+            'windowOverTheCard' => self::DIMMED,
+        ], $windows, 'Behind the menu a window from the bottom goes on in its white, a question leaves the dimmed page there, and a window that comes over a card dims the card there too');
+
+        self::assertSame(['raised' => true, 'top' => 'rgb(64, 64, 64)', 'count' => 2, 'after' => 0], $topLayer, 'A list opened over a <dialog>: the boxes have to be shown after it to lie above it');
+    }
+
+    /**
+     * The dark look (docs/features/dark-mode.md): the strips were grey above and white below a dark page as soon as a window was
+     * open. The page here has the ground 15 21 38 and its window 41 50 76, and the script reads both.
+     */
+    public function testInTheDarkLookTheStripsHaveThePagesOwnGround(): void
+    {
+        [$dark] = $this->scenarios(['dark']);
+        $page = 'rgb(8, 11, 19)';
+        $window = 'rgb(41, 50, 76)';
+
+        self::assertSame([
+            'nothing' => [$page, $page],
+            'bar' => ['rgb(14, 18, 29)', $page],
+            'window' => [$page, $window],
+            'comingIn' => [$page, 'rgb(24, 30, 48)'],
+            'question' => [$page, $page],
+            'questionInside' => ['rgb(4, 5, 10)', 'rgb(21, 25, 38)'],
+            'windowOverWindow' => [$page, 'rgb(60, 70, 90)'],
+            'seeThrough' => [$page, $page],
+            'card' => [$page, $window],
+            'organisersMenu' => [$page, $window],
+            'scanTray' => [$page, $window],
+            'filters' => [$page, $window],
+            'list' => [$page, $window],
+            'dialog' => [$page, $window],
+            'greyPage' => [self::DIMMED, self::DIMMED],
+            'lightPageDarkWindow' => [self::DIMMED, self::WHITE],
+            'windowOverTheCard' => [$page, $window],
+            'closed' => ['rgb(15, 21, 38)'],
+            'brightestWhileClosing' => 38,
+            'turned' => [[self::DIMMED, self::DIMMED], [$page, $page], [self::DIMMED, self::DIMMED]],
+            'stillRunning' => false,
+            'nothingOpen' => [false, 0],
+        ], $dark);
+    }
+
+    public function testNoBoxIsEverLeftBehind(): void
+    {
+        [$leftovers] = $this->scenarios(['leftovers']);
+
+        foreach (['turbo:before-cache', 'turbo:before-render', 'pagehide', 'away', 'closedWhileOpening', 'takenOut'] as $way) {
+            self::assertSame([0, false], $leftovers[$way], $way . ': [boxes, still running]');
+        }
+
+        self::assertFalse($leftovers['pausedWhileAway'], 'It goes on in the background');
+        self::assertSame([self::DIMMED, self::DIMMED], $leftovers['openedAgain'], 'The end of the window before took the next one\'s boxes');
+        self::assertSame([1, true, 0], $leftovers['copy'], 'The copy of a page for Back carries the boxes');
+    }
+
+    public function testAPhotoOverAWindowKeepsItsBlack(): void
+    {
+        [$photo] = $this->scenarios(['photo']);
+        $facts = ['before' => 2, 'during' => [0, false], 'after' => [self::DIMMED, self::DIMMED]];
+
+        self::assertSame(['viewer' => $facts, 'fullSize' => $facts], $photo, 'The boxes lie above everything: over a photo they would be white');
+    }
+
+    public function testWithoutItTheStripsAreAsBefore(): void
+    {
+        [$without, $fails] = $this->scenarios(['without', 'fails']);
+
+        self::assertSame(['olderIos' => 0, 'android' => 0, 'web' => 0, 'ownSheet' => 0, 'hiddenBar' => 0], $without, 'hiddenBar: a list in a bar that hides is in the page and not drawn');
+        self::assertSame(['before' => 2, 'after' => 0, 'moving' => false, 'warned' => true], $fails, 'An error takes the boxes away and stops nothing');
+    }
+
+    /**
+     * The pages of online events, "End the round" and the desks. Goes after 28 Feb 2027 (docs/TODO.md)
+     */
+    public function testWhatStaysAsBeforeKeepsItsDim(): void
+    {
+        [$facts] = $this->scenarios(['asBefore']);
+
+        self::assertSame([
+            'atRest' => false,
+            'open' => true,
+            'strips' => 0,
+            'closed' => false,
+            'another' => [false, 2],
+            'results-desk' => true,
+            'after results-desk' => false,
+            'participants-sheet' => true,
+            'after participants-sheet' => false,
+            'ordinary' => [false, 2],
+            'online event' => [true, 0],
+            'ordinary again' => [false, 2],
+        ], $facts);
+
+        // Theirs gets darker with a second window, as it did
+        $apps = (string) file_get_contents(__DIR__ . '/../assets/styles/_native-app.scss');
+        self::assertSame(3, preg_match_all('/^    (?<selectors>[^\n{}]*(?:backdrop|scrim)[^{}]*) \{\s+opacity: 0;/m', $apps, $once));
+
+        foreach (explode(",\n", implode(",\n", $once['selectors'])) as $selector) {
+            self::assertStringStartsWith('&:not(.dim-as-before) ', ltrim($selector));
+        }
+
+        self::assertStringContainsString("links_as_before ? ' links-as-before'", (string) file_get_contents(__DIR__ . '/../templates/base.html.twig'));
+
+        foreach (['online_rounds/control' => 'data-online-control-target="endDialog"', 'official_results/_advance_dialog' => 'data-advance-qualified-target="modal"', 'official_results/results_desk' => 'data-controller="results-desk"', 'participants_sheet/page' => 'data-controller="participants-sheet"'] as $template => $mark) {
+            self::assertStringContainsString($mark, (string) file_get_contents(__DIR__ . "/../templates/{$template}.html.twig"), 'The list in assets/native_window_dim.js no longer finds it');
+        }
+    }
+
+    /**
+     * What the simulator showed (iOS 26.1 and 27.2, 2026-12-27)
+     */
+    public function testTheBoxesAreHiddenFromPeopleAndNotFromWebKit(): void
+    {
+        $window = (string) file_get_contents(__DIR__ . '/../assets/styles/_window.scss');
+
+        self::assertSame(1, preg_match('/^\.window-strips::part\(strip\) \{(.*?)^\}/ms', $window, $box));
+        self::assertStringContainsString('position: fixed;', $box[1]);
+        self::assertStringContainsString('pointer-events: none;', $box[1]);
+        self::assertStringContainsString("popover = 'manual'", (string) file_get_contents(__DIR__ . '/../assets/native_window_strips.js'), 'Under a window or behind a list WebKit does not find them');
+        self::assertStringContainsString('    mask: linear-gradient(transparent, transparent);', $box[1]);
+        self::assertDoesNotMatchRegularExpression('/opacity|clip-path|visibility|display|background/', $box[1], 'iOS 27.2 passes over a box that is transparent or clipped');
+    }
+
+    /**
+     * @param list<string> $scenarios
+     * @return list<array<string, mixed>>
+     */
+    private function scenarios(array $scenarios): array
+    {
+        $node = new ExecutableFinder()->find('node');
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/native-window-strips-harness.mjs']);
+        $process->setInput(json_encode($scenarios, JSON_THROW_ON_ERROR));
+        $process->setTimeout(60);
+        $process->mustRun();
+
+        /** @var list<array<string, mixed>> $facts */
+        $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+
+        return $facts;
+    }
+}

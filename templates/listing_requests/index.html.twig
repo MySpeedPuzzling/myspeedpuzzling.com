@@ -17,7 +17,7 @@
 
         {% if requests is empty %}
             {{ include('_nothing_here.html.twig', {
-                rows: 'puzzles',
+                icon: 'offer',
                 title: ('nothing_here.offer_' ~ (tab == 'received' ? 'received' : 'asked'))|trans,
                 button: tab == 'received' ? null : {url: path('marketplace'), label: 'listing_request.list.go_to_marketplace'|trans, icon: 'offer'},
             }, with_context = false) }}
@@ -36,7 +36,7 @@
                         <div class="d-flex flex-wrap gap-1">
                             {% for item in request_overview.items %}
                                 <span class="d-inline-flex align-items-center gap-1 fs-sm me-2">
-                                    {{ item.puzzleName }}
+                                    {{ item.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans }}
                                     {{ include('listing_requests/_status_badge.html.twig', {status: item.status, buyer_name: tab == 'received' ? request_overview.counterpartDisplayName : null}) }}
                                 </span>
                             {% endfor %}

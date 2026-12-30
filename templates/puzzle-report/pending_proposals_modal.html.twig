@@ -15,9 +15,9 @@
                         <small class="text-muted">{{ proposal.submittedAt|format_date('medium') }}</small>
                     </div>
                     <p class="mb-1"><strong>{{ proposal.summary }}</strong></p>
-                    {% if proposal.reporterName %}
+                    {% if proposal.reporterIsMasked or proposal.reporterName %}
                         <small class="text-muted">
-                            {{ 'pending_proposals.reported_by'|trans }}: {{ proposal.reporterName }}
+                            {{ 'pending_proposals.reported_by'|trans }}: {{ proposal.reporterIsMasked ? 'secret_puzzler_name'|trans : proposal.reporterName }}
                         </small>
                     {% endif %}
 

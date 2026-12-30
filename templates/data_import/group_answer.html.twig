@@ -75,10 +75,10 @@
             <p class="fs-sm text-muted" data-testid="import-group-answer-holds">{{ 'data_import.once.holds'|trans }}</p>
         {% endif %}
         <div class="d-flex flex-column gap-2 mb-3">
-            <a href="{{ path('data_import_add', {importId: import.importId}) }}" class="btn btn-primary text-wrap d-flex align-items-center justify-content-center" style="min-height: 48px;" data-testid="import-group-answer-review">
+            <a href="{{ path('data_import_add', {importId: import.importId}) }}" class="btn btn-primary lone-button text-wrap d-flex align-items-center justify-content-center" style="min-height: 48px;" data-testid="import-group-answer-review">
                 <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'data_import.add.ready.review'|trans }}
             </a>
-            <a href="{{ path('data_import_not_added', {importId: import.importId}) }}" class="btn btn-outline-primary text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;">
+            <a href="{{ path('data_import_not_added', {importId: import.importId}) }}" class="btn btn-outline-primary lone-button text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;">
                 {{ 'data_import.not_added.title'|trans }}
             </a>
         </div>

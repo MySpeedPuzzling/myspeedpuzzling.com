@@ -29,7 +29,6 @@ use SpeedPuzzling\Web\Message\LendPuzzlesToPlayer;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Message\MarkPuzzlesSolved;
 use SpeedPuzzling\Web\Message\ReturnLentPuzzles;
-use SpeedPuzzling\Web\Query\FindPuzzlesByBrandCodeInEan;
 use SpeedPuzzling\Web\Query\FindPuzzlesByExactEan;
 use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
 use SpeedPuzzling\Web\Query\GetFavoritePlayers;
@@ -43,6 +42,7 @@ use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Results\LendBorrowCounterparty;
+use SpeedPuzzling\Web\Results\MissedScanSuggestion;
 use SpeedPuzzling\Web\Results\MultiscanEligibilityReport;
 use SpeedPuzzling\Web\Results\MultiscanRow;
 use SpeedPuzzling\Web\Results\PlayerIdentification;
@@ -51,6 +51,7 @@ use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\BrowserImageSummary;
 use SpeedPuzzling\Web\Services\LendBorrowParticipantParser;
+use SpeedPuzzling\Web\Services\MissedScanSuggestions;
 use SpeedPuzzling\Web\Services\MultiscanEligibility;
 use SpeedPuzzling\Web\Services\RemovalWords;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -340,7 +341,7 @@ final class MultiscanTray
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private GetCurrentPuzzleIds $getCurrentPuzzleIds,
         readonly private PhotoStash $photoStash,
-        readonly private FindPuzzlesByBrandCodeInEan $findPuzzlesByBrandCodeInEan,
+        readonly private MissedScanSuggestions $missedScanSuggestions,
         readonly private EanScanMissRecorder $eanScanMissRecorder,
         readonly private ClockInterface $clock,
         readonly private GetScannedBarcodeMeaning $getScannedBarcodeMeaning,
@@ -459,6 +460,16 @@ final class MultiscanTray
         }
 
         return self::nullForSystem($this->collectionId);
+    }
+
+    /**
+     * The latest year "When?" of Mark as solved offers - already the new one on a far-east New Year's morning
+     */
+    public function getLatestSolveYear(): int
+    {
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+
+        return (int) SolveDate::latestDayOf($this->clock->now(), $profile?->timezone, $profile?->country)->format('Y');
     }
 
     /** Move without a chosen target: Apply waits, the bar says so */
@@ -1290,7 +1301,7 @@ final class MultiscanTray
                     $year,
                     $month,
                     $month === '' ? '' : $this->solvedDay,
-                    SolveDate::todayOf($this->clock->now(), $profile->timezone),
+                    SolveDate::latestDayOf($this->clock->now(), $profile->timezone, $profile->country),
                 );
             } catch (InvalidSolveDate $invalid) {
                 $this->error = 'mark_solved.when.error.' . $invalid->reason;
@@ -2091,10 +2102,11 @@ final class MultiscanTray
     }
 
     /**
-     * "Is it this one?" (docs/features/barcode-scanner/missed-scan-suggestions.md): puzzles of the code's brand without
-     * an EAN whose brand code the scanned code carries - linked with the same `link` action as a search result.
+     * "Is it this one?" (docs/features/barcode-scanner/missed-scan-suggestions.md): puzzles another player picked for the
+     * code, or of its brand without an EAN whose brand code it carries - linked with the same `link` action as a search
+     * result.
      *
-     * @return list<PuzzleOverview>
+     * @return list<MissedScanSuggestion>
      */
     public function resolveSuggestions(): array
     {
@@ -2103,8 +2115,8 @@ final class MultiscanTray
         }
 
         return array_values(array_filter(
-            $this->findPuzzlesByBrandCodeInEan->byScannedCode($this->resolvingEan),
-            fn (PuzzleOverview $p): bool => !in_array($p->puzzleId, $this->rejectedIds, true),
+            $this->missedScanSuggestions->forCode($this->resolvingEan, $this->retrieveLoggedUserProfile->getProfile()?->playerId),
+            fn (MissedScanSuggestion $s): bool => !in_array($s->puzzle->puzzleId, $this->rejectedIds, true),
         ));
     }
 

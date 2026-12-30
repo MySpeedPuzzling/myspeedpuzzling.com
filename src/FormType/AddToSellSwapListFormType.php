@@ -48,6 +48,7 @@ final class AddToSellSwapListFormType extends AbstractType
             'attr' => [
                 'min' => 0,
                 'step' => 'any',
+                'inputmode' => 'decimal',
             ],
         ]);
 

@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Message\EditPuzzleBox;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxAnswers;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxChangeRequests;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxContents;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxDecisionLog;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxSuggestions;
@@ -37,6 +38,7 @@ readonly final class EditPuzzleBoxHandler
         private PuzzleBoxDecisionLog $decisionLog,
         private PuzzleBoxSuggestions $suggestions,
         private GetPuzzleBoxAnswers $getPuzzleBoxAnswers,
+        private PuzzleBoxChangeRequests $changeRequests,
     ) {
     }
 
@@ -67,13 +69,15 @@ readonly final class EditPuzzleBoxHandler
 
         $this->suggestions->assertNotWithTheTeam($inBox, array_values(array_diff($inBox, $known)), $moderator);
         $this->contents->lock($box, array_map(static fn (PuzzleBoxPlace $place): string => $place->puzzleId, $message->places));
-        $content = $this->contents->check($message->name, $message->places, $message->puzzlesCount, $message->eans);
+        $content = $this->contents->check($message->name, $message->places, $message->puzzlesCount, $message->eans, $message->alternativeNames, $message->nameLanguage);
         $itemsBefore = $this->puzzleBoxRepository->itemsOf($box);
         $before = PuzzleBoxDecisionLog::snapshot($box, $itemsBefore);
 
         // --- validated, now apply ---
 
-        $box->change($content->name, $content->eans, $content->puzzlesCount);
+        $isNamed = $content->alternativeNames !== null;
+        $box->changeNames($content->name, $isNamed ? $content->nameLanguage : $box->nameLanguage, $content->alternativeNames ?? $box->alternativeNames());
+        $box->change($content->eans, $content->puzzlesCount);
         $left = [];
 
         foreach ($itemsBefore as $item) {
@@ -110,7 +114,8 @@ readonly final class EditPuzzleBoxHandler
             PuzzleModerationAction::BoxEdited,
             $moderator,
             PuzzleBoxDecisionLog::idsOf(array_map(static fn (PuzzleBoxItem $item) => $item->puzzle, [...$items, ...array_values($left)])),
-            [...$after, 'before' => $before],
+            [...$after, 'before' => $before, ...($message->changeRequestId !== null ? ['changeRequestId' => $message->changeRequestId] : [])],
         );
+        $this->changeRequests->afterBoxChange($box, $items, $moderator, $message->changeRequestId);
     }
 }

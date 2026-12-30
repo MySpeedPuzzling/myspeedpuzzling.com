@@ -31,6 +31,14 @@ on our side after the e-mail is built.
    player's token finds nothing), re-encodes it with `ImageOptimizer::toJpeg()` and attaches the bytes as an inline
    `DataPart` named `screenshot-N.jpg` (`cid:` in `emails/feedback.html.twig`), then discards the stash entries.
 
+## Words not sent yet
+
+The message keeps its words on the device until it is sent (since 2026-12-28, `_feedback_message.html.twig`,
+`kept_words_controller.js`, like a comment; [phase-4-comments.md](home-feed/phase-4-comments.md)): one draft per player,
+the same in the window and on the page. The address the feedback is about belongs to the words - opened again from another
+page, it still names the page it was written on. The pictures do not come back; if there were some, one quiet line asks to
+add them again (`had_screenshots`, read by the browser only).
+
 ## Safety
 
 - **Re-encoding is the protection**: decoding is the real type check (extension and declared type do not matter), and
@@ -44,4 +52,4 @@ on our side after the e-mail is built.
   "N screenshot(s) could not be read" - **the message itself always goes.**
 - The form says that only our team sees the pictures and that they may show personal details.
 
-Tests: `tests/Controller/FeedbackControllerTest.php`.
+Tests: `tests/Controller/FeedbackControllerTest.php`, words not sent yet: `KeptWordsTest`, `KeptWordsScriptTest`.

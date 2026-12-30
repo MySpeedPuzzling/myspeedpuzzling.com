@@ -9,12 +9,23 @@
 {%- set solved_social_return = path('player_results', {playerId: this.playerId}) %}
 {#- A visitor's own best times on these puzzles: one statement for every row shown -#}
 {%- set my_times = this.myBestTimes -%}
+{%- set card_lines = this.cardLines -%}
 {%- set columns = this.filledColumns %}
 {% if solved_puzzles is empty %}
     <div class="result-rows-empty">
-        {% if this.searchQuery is not empty or this.activeFiltersCount > 0 %}
+        {% if this.asLastTime and this.searchQuery is empty and this.activeFiltersCount > 0 %}
+            {# Nobody touched the filters today, so the sentence says where they come from #}
+            {% set all = this.allResultsCount %}
+            {{ include('_nothing_here.html.twig', {
+                icon: 'puzzle',
+                title: 'filters.remembered.all_hidden'|trans({'%list%': 'player_results.count'|trans({'%count%': all, '%number%': all|plain_number}), '%count%': this.activeFiltersCount}),
+                text: 'filters.remembered.still_on'|trans({'%count%': this.activeFiltersCount}),
+                button: {label: 'puzzle_search.filters.clear_all'|trans, attributes: {'data-clears-filters': '', 'data-action': 'live#action', 'data-live-action-param': 'resetFilters'}},
+                test_id: 'nothing-found',
+            }, with_context = false) }}
+        {% elseif this.searchQuery is not empty or this.activeFiltersCount > 0 %}
             {{ include('_nothing_found.html.twig', {
-                rows: 'results',
+                icon: 'puzzle',
                 filters: this.activeFiltersCount,
                 query: this.searchQuery,
                 clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'resetFilters'}},
@@ -24,7 +35,7 @@
                 },
             }, with_context = false) }}
         {% else %}
-            {{ include('_nothing_here.html.twig', {rows: 'results', short: true, title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
+            {{ include('_nothing_here.html.twig', {icon: 'puzzle', title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
         {% endif %}
     </div>
 {% else %}
@@ -39,6 +50,7 @@
                     result: puzzle,
                     attempts: solved_puzzle|length,
                     position: loop.index,
+                    card_lines: card_lines[puzzle.puzzleId] ?? null,
                     puzzle_url: puzzle_path_from_result(puzzle.puzzleId, category),
                     with_difficulty: this.withDifficulty,
                     tier: this.withDifficulty ? this.difficultyTiers[puzzle.puzzleId] ?? null : null,
@@ -48,6 +60,7 @@
                     my_time: puzzle.time is not null ? my_times[puzzle.puzzleId]|default(null) : null,
                     rank: this.placeOf(puzzle),
                     personal_best: this.personalBest(puzzle),
+                    best: this.bestOf(puzzle, solved_puzzle),
                     prediction_percent: puzzle.players is null and this.predictionSort ? this.latestAttemptPredictionPercent(solved_puzzle) : null,
                     rx: solved_social.rx[puzzle.timeId|lower]|default(null),
                     rc: solved_social.rc[puzzle.timeId|lower]|default(null),

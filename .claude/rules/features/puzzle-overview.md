@@ -26,6 +26,8 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
 (Jan's decisions, ranking rules, secret rule, caching, "UI (as built)"). Filters, search and the card:
 `.claude/rules/features/catalogue.md` "Puzzle database filters".
 
+- **The tab's places** (`_shortcuts.html.twig`, `docs/design-system/shortcuts.md`): one sliding row under the title in the apps and
+  wherever the computer's top bar does not stand; there the head has its three buttons instead. `ShortcutsTest`
 - **Popular now** (PR 1, 2026-12-07): with no term and no filter `PuzzleSearch` opens on the strips **Trending**, then
   **At events this week**, then "Popular" with the switch **This week | This month | All time** (10 rows + "Show more"
   20 at a time from the cached top 100, then "Browse all puzzles" → All time), then the catalogue-browse section -
@@ -82,8 +84,9 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   `puzzle/_row_mark_stream.html.twig` beside the badges. Scope a change of `.diff-corner` to `.puzzle-row` - the feed and
   the marketplace share it.
 - **The library's cards are rows too** (`_puzzle_library_item.html.twig`): facts from `ResolvePuzzleListInsights::forRows()`, one call
-  per page (viewer's best times + statuses); a card replaced by a stream asks for its one puzzle (`puzzle_row_insights()`) - a new
-  page passes `forRows()`, never a loop over the function. `puzzle_statuses` there is the owner's: the mark takes `viewer_statuses`. The own
+  per page (viewer's best times + statuses); a card replaced by a stream gets all its page would give it from `ResolveReplacedRow` (`replaced_row()`):
+  **what a page newly gives its rows goes in there too** (`ReplacedRowTest` compares the two). It is for one row: a page
+  passes `forRows()` once, never a loop over it. `puzzle_statuses` there is the owner's: the mark takes `viewer_statuses`. The own
   best time once per row (My times / Practice / an estimate led by it win). `LibraryRowsTest`.
 - **Rows**: ids `puzzle-list-item-<puzzleId>` (statuses span `puzzle-badges-<id>` = the streams' target); Trending cards `popular-trending-<puzzleId>`,
   event cards `popular-event-<kind>-<id>` (`RefreshedPageRowIdsTest`). Strips are `data-live-ignore` (a switch never

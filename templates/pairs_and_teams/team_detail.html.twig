@@ -54,6 +54,8 @@
     {% endif %}
 </p>
 
+{# The viewer's own times, once for both lists #}
+{% set card_lines = times|reduce((lines, time) => lines|merge({(time.puzzleId): time.cardLines}), {}) %}
 <div class="mb-4" data-testid="team-stats">
     {{ include('_part_head.html.twig', {title: 'puzzling_team.stats_title'|trans}, with_context = false) }}
 
@@ -88,7 +90,7 @@
                         <li{% if loop.last %} class="mb-0"{% endif %}>
                             <span class="text-muted">{{ 'pieces_count'|trans({'%count%': pieces})|raw }}:</span>
                             <strong>{{ best.time|puzzlingTime }}</strong>
-                            – <a class="name-link" href="{{ puzzle_path_from_result(best.puzzleId, team.isPair ? 'duo' : 'team') }}">{{ best.manufacturerName }} {{ best.puzzleName }}</a>
+                            – <a class="name-link" href="{{ puzzle_path_from_result(best.puzzleId, team.isPair ? 'duo' : 'team') }}"{{ puzzle_card(best.puzzleId, best.puzzleName, best.piecesCount, best.manufacturerName, lines: card_lines[best.puzzleId] ?? null) }}>{{ best.manufacturerName }} {{ best.puzzleName }}</a>
                         </li>
                     {% endfor %}
                 </ul>
@@ -110,7 +112,8 @@
 {% if times is empty %}
     <p class="text-muted">{{ 'pairs_and_teams.not_used_yet'|trans }}</p>
 {% else %}
-    {{ include('pairs_and_teams/_results.html.twig', {results: times, testid: 'team-times', category: team.isPair ? 'duo' : 'team'}, with_context = false) }}
+    {{ include('pairs_and_teams/_results.html.twig', {results: times, testid: 'team-times', category: team.isPair ? 'duo' : 'team', card_lines: card_lines}, with_context = false) }}
+    {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
 {% endif %}
 
 {% if related_teams is not empty %}

@@ -15,14 +15,17 @@
             <row>
                 <columns>
                     {# The event's name is typed by its organiser - escaped before it goes into the translation's markup #}
-                    {{ 'competition_registration.rounds.chosen'|trans({'%competitionName%': competitionName|e})|raw }}
+                    {{ ('competition_registration.rounds.' ~ (keepsOthers ? 'added' : 'chosen'))|trans({'%competitionName%': competitionName|e})|raw }}
                     {{ include('emails/_competition_registration_rounds.html.twig') }}
+                    {% if keepsOthers %}<p>{{ 'competition_registration.rounds.others_stay'|trans }}</p>{% endif %}
                     {% if rounds|filter(round => round.waitlistPosition) is not empty %}<p>{{ 'competition_registration.waitlisted.next'|trans }}</p>{% endif %}
                     {% if withPayment %}{{ include('emails/_competition_registration_payment.html.twig') }}{% endif %}
 
                     <spacer size-sm="8"></spacer>
                     <button href="{{ eventUrl }}">{{ ('competition_registration.' ~ (guest|default(false) ? 'your_registration_button' : 'event_page_button'))|trans }}</button>
                     {{ include('emails/_guest_registration_keep.html.twig') }}
+                    {{ include('emails/_my_registration.html.twig') }}
+                    {% if not keepsOthers %}{{ include('emails/_registration_privacy.html.twig') }}{% endif %}
                 </columns>
             </row>
 

@@ -75,8 +75,18 @@
     }
 }
 
+// The button stands beside the words while they keep the width of a long word, else under them: by the room, whatever the language
+.ep-card-main {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+    min-width: 0;
+}
+
 .ep-card-text {
-    // The text wraps, the button keeps its line - never past the card's edge on a phone
+    flex: 1 1 8.5rem;
     min-width: 0;
 }
 
@@ -131,9 +141,9 @@
     gap: .5rem .75rem;
     margin: 0;
     padding: 1rem;
-    border: 2px dashed $gray-300;
+    border: 2px dashed $line;
     border-radius: $border-radius-lg;
-    background: $white;
+    background: $card;
     cursor: pointer;
     text-align: center;
 
@@ -189,7 +199,7 @@
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: $border-radius;
-    background: $gray-200;
+    background: $fill;
 
     img {
         width: 100%;
@@ -202,7 +212,7 @@
     display: block;
     margin-top: 2px;
     overflow-wrap: anywhere;
-    color: $gray-700;
+    color: $text;
 }
 
 // A player's upload on the Community tab (E3): the credit and its ⋯ menu on one line under the square - the credit is cut
@@ -225,13 +235,13 @@
     margin-top: 2px;
     padding: 0;
     border: 0;
-    color: $gray-600;
+    color: $quiet;
     font-size: .875rem;
     line-height: 1;
 
     &:hover,
     &:focus-visible {
-        color: $gray-900;
+        color: $ink;
     }
 }
 

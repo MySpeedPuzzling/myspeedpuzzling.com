@@ -215,6 +215,16 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(BOXES_IN_ADD_FORM)', '1');
     $parameters->set('boxesInAddForm', '%env(bool:BOXES_IN_ADD_FORM)%');
 
+    // "Who can see this puzzle?" of a new puzzle in the add form (docs/features/data-import/unlisted-puzzles.md "On the add
+    // form") - 0 = not asked, every new puzzle is for everybody as before
+    $parameters->set('env(ONLY_ME_IN_ADD_FORM)', '1');
+    $parameters->set('onlyMeInAddForm', '%env(bool:ONLY_ME_IN_ADD_FORM)%');
+
+    // Kill switch of "Back to the add form finds what was typed" (assets/form_set_aside.js,
+    // .claude/rules/features/add-form.md): 0 = Back shows a fresh form, as before
+    $parameters->set('env(ADD_FORM_KEEPS_TYPED)', '1');
+    $parameters->set('addFormKeepsTyped', '%env(bool:ADD_FORM_KEEPS_TYPED)%');
+
     // The day each app became public in its store (docs/features/feature_flags.md): Y-m-d, empty = not yet - nothing links
     // to that store; with both empty the app statistics show the test period. Defaults here: the footer reads it on every page
     $parameters->set('env(APP_PUBLIC_SINCE_IOS)', '');
@@ -234,6 +244,31 @@ return static function (ContainerConfigurator $configurator): void {
     // dark, admins always, and while dark only admins are routed to (PuzzleQaFeature). No .env line.
     $parameters->set('env(FEED_QA)', '0');
     $parameters->set('feedQa', '%env(bool:FEED_QA)%');
+
+    // The dark look (docs/features/feature_flags.md "DARK_MODE"): nobody | admins | everybody, any other word = nobody
+    $parameters->set('env(DARK_MODE)', 'everybody');
+    $parameters->set('darkMode', '%env(string:DARK_MODE)%');
+
+    // A big collection's page with a part of its rows (docs/features/feature_flags.md "COLLECTION_WINDOW"): nobody | admins |
+    // everybody, any other word = nobody
+    $parameters->set('env(COLLECTION_WINDOW)', 'admins');
+    $parameters->set('collectionWindow', '%env(string:COLLECTION_WINDOW)%');
+
+    // The same for "Solved puzzles" (docs/features/feature_flags.md "SOLVED_WINDOW")
+    $parameters->set('env(SOLVED_WINDOW)', 'admins');
+    $parameters->set('solvedWindow', '%env(string:SOLVED_WINDOW)%');
+
+    // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per
+    // phone: nobody | admins | everybody, any other word = nobody
+    $parameters->set('env(SIDE_MENU_IOS)', 'everybody');
+    $parameters->set('sideMenuIos', '%env(string:SIDE_MENU_IOS)%');
+    $parameters->set('env(SIDE_MENU_ANDROID)', 'everybody');
+    $parameters->set('sideMenuAndroid', '%env(string:SIDE_MENU_ANDROID)%');
+
+    // The website's bar with the five places on a phone (docs/features/feature_flags.md "PHONE_BAR_WEB"): nobody | admins |
+    // everybody, any other word = nobody
+    $parameters->set('env(PHONE_BAR_WEB)', 'admins');
+    $parameters->set('phoneBarWeb', '%env(string:PHONE_BAR_WEB)%');
 
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
@@ -288,6 +323,12 @@ return static function (ContainerConfigurator $configurator): void {
         // Puzzled 2026 share cards (PuzzledCardRenderer): the personality emblems, drawn from public/ like the web uses them
         ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/personality')
         ->bind('$feedQa', '%feedQa%')
+        ->bind('$darkMode', '%darkMode%')
+        ->bind('$collectionWindowAudience', '%collectionWindow%')
+        ->bind('$solvedWindowAudience', '%solvedWindow%')
+        ->bind('$sideMenuIos', '%sideMenuIos%')
+        ->bind('$sideMenuAndroid', '%sideMenuAndroid%')
+        ->bind('$phoneBarWeb', '%phoneBarWeb%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\CompetitionToolkit\TimeProposals;
 
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
@@ -102,6 +103,59 @@ final class PickingAnotherNameKeepsTheTimeTest extends KernelTestCase
         $this->takeOver($way);
 
         self::assertSame(2, self::db()->fetchOne('SELECT COUNT(*) FROM competition_participant_round entry INNER JOIN competition_participant person ON person.id = entry.participant_id WHERE entry.team_id = ? AND person.deleted_at IS NULL', [self::OWN_PAIR]));
+    }
+
+    /**
+     * @return iterable<string, array{string, DateTimeImmutable}>
+     */
+    public static function waysWhereRoundsAreChosen(): iterable
+    {
+        foreach (self::ways() as $name => [$way]) {
+            yield $name . ', the round began as planned' => [$way, TestClock::now()->modify('-10 minutes')];
+            // The stopwatch says that a round has begun, not the plan
+            yield $name . ', the round began before its planned start' => [$way, TestClock::now()->modify('+30 minutes')];
+        }
+    }
+
+    /**
+     * Where people choose their rounds themselves: the round still ahead is given back, the one with the time is not
+     */
+    #[DataProvider('waysWhereRoundsAreChosen')]
+    public function testOnlyTheRoundStillAheadIsGivenBack(string $way, DateTimeImmutable $plannedStart): void
+    {
+        self::db()->executeStatement('UPDATE competition SET registration_managed = true, registration_by_round = true WHERE id = ?', [OfficialResultsFixture::COMPETITION_RESULTS_CUP]);
+        self::db()->executeStatement('UPDATE competition_round SET starts_at = ? WHERE id = ?', [$plannedStart->format('Y-m-d H:i:s'), OfficialResultsFixture::ROUND_FINAL]);
+        self::db()->executeStatement('UPDATE competition_round SET starts_at = ? WHERE id = ?', [TestClock::now()->modify('+1 day')->format('Y-m-d H:i:s'), OfficialResultsFixture::ROUND_GROUP_B]);
+        self::db()->update('competition_participant', ['registration_status' => 'reserved'], ['id' => self::OWN_ROW]);
+        self::db()->insert('competition_participant_round', ['id' => Uuid::uuid7()->toString(), 'participant_id' => self::OWN_ROW, 'round_id' => OfficialResultsFixture::ROUND_GROUP_B]);
+
+        foreach ([OfficialResultsFixture::ROUND_FINAL, OfficialResultsFixture::ROUND_GROUP_B] as $roundId) {
+            self::db()->insert('competition_round_registration', [
+                'id' => Uuid::uuid7()->toString(),
+                'participant_id' => self::OWN_ROW,
+                'round_id' => $roundId,
+                'registered_at' => TestClock::now()->modify('-1 day')->format('Y-m-d H:i:s'),
+            ]);
+        }
+
+        $entry = 'participant_round:' . self::OWN_ENTRY;
+        $answer = self::propose($entry, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertSame(TimeProposalAnswer::PROPOSED, $answer->status);
+
+        $this->takeOver($way);
+
+        self::assertSame(PlayerFixture::PLAYER_WITH_FAVORITES, $this->playerOf(OfficialResultsFixture::PARTICIPANT_BEN));
+        self::assertNull($this->playerOf(self::OWN_ROW));
+        self::assertSame([OfficialResultsFixture::ROUND_FINAL], self::db()->fetchFirstColumn('SELECT round_id FROM competition_participant_round WHERE participant_id = ?', [self::OWN_ROW]));
+        self::assertSame(
+            [OfficialResultsFixture::ROUND_FINAL],
+            self::db()->fetchFirstColumn('SELECT round_id FROM competition_round_registration WHERE participant_id = ? AND registered_at IS NOT NULL', [self::OWN_ROW]),
+        );
+
+        self::assertContains($entry, $this->entriesOfTheFinal());
+        self::assertSame('pending', self::proposalRow((string) $answer->proposalId)['status']);
+        self::record([self::resultChange($entry, null, ['seconds' => 598], $answer->proposalId)]);
+        self::assertSame(598, self::db()->fetchOne('SELECT result_seconds FROM competition_participant_round WHERE id = ?', [self::OWN_ENTRY]));
     }
 
     /**

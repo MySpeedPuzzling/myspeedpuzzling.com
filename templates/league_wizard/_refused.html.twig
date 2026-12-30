@@ -1,0 +1,6 @@
+{#
+    A step that came back refused says so first; what is missing stands at its field. `form` (the step's form)
+#}
+{% if form.vars.submitted and not form.vars.valid %}
+    {{ include('organizer/_notice.html.twig', {tone: 'error', title: 'league_wizard.places.check_answers'|trans, attr: 'data-league-wizard-check'}, with_context = false) }}
+{% endif %}

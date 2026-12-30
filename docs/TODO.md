@@ -4474,13 +4474,15 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 
 ## Event and league wizards (`docs/features/competitions-management/creation-wizard.md`, 2026-12-17)
 - [ ] "An event that already happened" takes a day in the future without a word - ask back as Basics does for a past day.
-- [ ] Country in the events' "Where" card and on league step 2: a line of its own, as on league step 1 (three and two lines at 1280 now).
+- [ ] Country in the events' "Where" card: a line of its own, as in the league wizard (three lines at 1280 now).
 - [ ] "All set" of a league kept as a draft says "Publish it when it is ready" without a button for it; the events' page has "Review and publish".
 - [ ] Review on a phone: "Edit" falls under the name and leaves an empty line in the card's head.
 - [ ] "7 rounds created." / "4 dates added" above the breadcrumb push the page down - put them under the title.
 - [ ] "All set" on a phone: the long name stands in the breadcrumb and again in the card - drop it from the breadcrumb as on the steps.
 - [ ] "Save and back to review" wraps on a phone - "Save to review" would fit.
 - [ ] One word for one thing: "Continue" / "Save & continue", "Keep as draft" / "Keep it as a draft", "Check and publish" / "Review and publish".
+- [ ] `event_wizard/_puzzle_search.html.twig` line 8 and `own` in `_puzzle_picker.html.twig`: nobody asks for the old name any more, so `own` can go.
+- [ ] The names of a puzzle for moderators (`puzzle/_names_editor.html.twig`, lines 55-109) keep the old names above the fields: move them with the moderators' pages.
 - [ ] British spelling: "Organization" on the events' Basics, "Organisation" in the league wizard.
 - [ ] German: "Awards night" is English in the league's review; "* Required" is English on the whole site.
 - [ ] Structure and Challenges: "Top N of each round go on" and "Challenges back to back" wrap, the labels of one row are of unequal height.

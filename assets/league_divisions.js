@@ -17,10 +17,18 @@ export function tableOfStep(container, step) {
 }
 
 export function listIsOpen(container) {
-    return container.querySelector('[data-league-choice-button][aria-expanded="true"]') !== null;
+    return container.querySelector('.lg-choice-row [data-bs-toggle="dropdown"][aria-expanded="true"]') !== null;
+}
+
+/** What a closed list leaves behind (Popper's place): the live update compares the part as text */
+function tidyLists(container) {
+    if (!listIsOpen(container)) {
+        container.querySelectorAll('.lg-choice-row .dropdown-menu').forEach((list) => list.removeAttribute('style'));
+    }
 }
 
 export function followDivision(container) {
+    tidyLists(container);
     const part = container.querySelector('[data-league-choices]');
     const chosen = tabsOf(container).find((tab) => tab.checked);
 
@@ -64,9 +72,4 @@ export function followDivision(container) {
         arrow.setAttribute('aria-disabled', next === undefined ? 'true' : 'false');
         arrow.classList.toggle('disabled', next === undefined);
     });
-
-    if (!listIsOpen(container)) {
-        // What an open list leaves behind (Popper's place)
-        part.querySelector('.dropdown-menu').removeAttribute('style');
-    }
 }

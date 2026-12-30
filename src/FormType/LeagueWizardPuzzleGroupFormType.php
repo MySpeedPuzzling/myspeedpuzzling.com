@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\FormData\LeagueWizardPuzzleGroupFormData;
+use SpeedPuzzling\Web\Value\FieldMark;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -27,6 +28,8 @@ final class LeagueWizardPuzzleGroupFormType extends AbstractType
 
         $builder->add('mode', ChoiceType::class, [
             'label' => 'league_wizard.puzzles.mode',
+            // It always has an answer: every field of the page may stay empty
+            'field_mark' => FieldMark::None,
             'expanded' => true,
             'choices' => [
                 'league_wizard.puzzles.mode_keep' => LeagueWizardPuzzleGroupFormData::KEEP,

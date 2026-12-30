@@ -21749,6 +21749,8 @@ league_manage:
 league_public:
     parts:
         label: "Tabulky ligy"
+        previous: "Předchozí tabulka"
+        next: "Další tabulka"
         everybody: "Všichni"
         divisions: "Podle divizí"
         league: "Tabulka ligy"

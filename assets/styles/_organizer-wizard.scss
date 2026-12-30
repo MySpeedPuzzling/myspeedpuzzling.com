@@ -53,6 +53,7 @@
     .wz-fields > * > .field,
     .wz-part > .field,
     .wz-line-fields .field,
+    .wz-place-fields .field,
     .wz-more-days,
     .field-inside {
         margin-bottom: 0;
@@ -83,14 +84,6 @@
     max-width: 39rem;
 
     @include media-breakpoint-up(xl) {
-        .wz-q:not(.wz-q--wide) {
-            display: block;
-
-            > .wz-q-head {
-                margin-bottom: .875rem;
-            }
-        }
-
         // Five answers on a line: the rounds, the stages, the challenges
         &:has(.wz-table--rounds, .wz-q--table) {
             @include table-wider-than-column(':is(.wz-q--table, :has(.wz-table--rounds))');
@@ -311,64 +304,6 @@ a.wz-step-line {
     overflow-wrap: anywhere;
 }
 
-// ---- A question: what is asked, and its answer --------------------------------------------------------------------------
-
-.wz-q {
-    min-width: 0;
-    margin: 0 0 1rem;
-
-    @include media-breakpoint-up(xl) {
-        &:not(.wz-q--wide) {
-            display: grid;
-            grid-template-columns: 14.5rem minmax(0, 1fr);
-            gap: 0 2rem;
-            align-items: start;
-        }
-    }
-}
-
-.wz-q-head {
-    margin-bottom: .875rem;
-
-    @include media-breakpoint-up(xl) {
-        .wz-q:not(.wz-q--wide) > & {
-            margin-bottom: 0;
-        }
-    }
-}
-
-.wz-q-title {
-    margin: 0;
-    color: $mng-ink;
-    font-size: 1.125rem;
-    font-weight: 600;
-    line-height: 1.35;
-
-    // The shared mark shows only in a field's label by itself (components/_field.scss)
-    > .field-optional {
-        display: inline;
-    }
-}
-
-.wz-q-help {
-    margin: .25rem 0 0;
-    color: $mng-muted;
-    font-size: .875rem;
-}
-
-.wz-q-body {
-    min-width: 0;
-
-    > :last-child,
-    > .mng-fields > * > :last-child {
-        margin-bottom: 0;
-    }
-
-    > .form-control {
-        max-width: 42rem;
-    }
-}
-
 // "What kind of event": its ticks, beside each other where two fit
 .wz-types {
     display: grid;
@@ -387,11 +322,6 @@ a.wz-step-line {
         min-width: 0;
         margin: 0 !important;
     }
-}
-
-.wz-q-body > * + .wz-fields,
-.wz-q-body > * + .wz-part {
-    margin-top: 1rem;
 }
 
 // A part that a choice above opened
@@ -479,7 +409,7 @@ a.wz-step-line {
 }
 
 // Narrow cards beside each other: the line under the title over the whole card, not in a column of a word
-.wz-choices .mng-option-label:has(> .wz-icon):has(.mng-option-text) {
+.wz-choices:not(.wz-choices--column) .mng-option-label:has(> .wz-icon):has(.mng-option-text) {
     @include media-breakpoint-up(md) {
         display: grid;
         grid-template-columns: auto auto minmax(0, 1fr);
@@ -499,6 +429,11 @@ a.wz-step-line {
             margin-top: 0;
         }
     }
+}
+
+// Three or more: one under another, two columns would leave a hole
+.wz-choices--column {
+    grid-template-columns: minmax(0, 1fr);
 }
 
 // A word or two each
@@ -931,14 +866,6 @@ html:has(.wz-bar) {
     }
 }
 
-// The question is a field's own label
-.mng .wz-q-title > label {
-    margin: 0;
-    color: inherit;
-    font-size: inherit;
-    font-weight: inherit;
-}
-
 .wz-link {
     color: $mng-ink;
     text-decoration: underline;
@@ -977,10 +904,6 @@ html:has(.wz-bar) {
     align-items: end;
 }
 
-.wz-fields--few {
-    max-width: 42rem;
-}
-
 // "* Required" goes to the next line whole
 .wz .form-label.required::after {
     display: inline-block;
@@ -1002,7 +925,8 @@ html:has(.wz-bar) {
 
 // A round on Puzzles: its day under its name, its rare settings after a line at the end
 .wz-round {
-    > .field-group-title {
+    // Its facts stand close under the name
+    &:not(.wz-round--choices) > .field-group-title {
         margin-bottom: .125rem;
     }
 
@@ -1512,39 +1436,17 @@ html.platform-android .wz-main--form {
 }
 
 .wz-slot {
-    margin-bottom: 1rem;
-    padding-bottom: .75rem;
-    border-bottom: 1px solid $mng-line;
+    &:not(:last-child) {
+        margin-bottom: 1rem;
+        padding-bottom: .75rem;
+        border-bottom: 1px solid $mng-line;
+    }
 }
 
 .wz-slot-label {
     margin-bottom: .25rem;
     font-size: 1rem;
     font-weight: 600;
-}
-
-// A puzzle the nights have already, ticked: a finger's height per row
-.wz-check {
-    display: flex;
-    gap: .625rem;
-    align-items: center;
-    min-height: 2.75rem;
-    margin: 0;
-    padding: 0;
-
-    .form-check-input {
-        flex: none;
-        float: none;
-        width: 1.25rem;
-        height: 1.25rem;
-        margin: 0;
-    }
-
-    .form-check-label {
-        flex: 1;
-        padding: .625rem 0;
-        overflow-wrap: anywhere;
-    }
 }
 
 // The category beside the search on a computer, so a few puzzles and "Another puzzle" stay in sight
@@ -1796,34 +1698,15 @@ html.platform-android .wz-main--form {
 .wz-place-fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .75rem;
+    gap: 1rem;
     align-items: start;
-
-    @include media-breakpoint-up(lg) {
-        grid-template-columns: 4fr 3fr 2.5fr 4fr;
-    }
-}
-
-.wz-place-name,
-.wz-place-side {
-    grid-column: 1 / -1;
-
-    @include media-breakpoint-up(lg) {
-        grid-column: auto;
-    }
-}
-
-.wz-place-side {
-    @include media-breakpoint-up(lg) {
-        grid-column: 1 / span 2;
-    }
 }
 
 // "America/Chicago" does not fit into half of a phone
+.wz-place-name,
+.wz-place-side,
 .wz-place-zone {
-    @include media-breakpoint-down(md) {
-        grid-column: 1 / -1;
-    }
+    grid-column: 1 / -1;
 }
 
 .wz-division {

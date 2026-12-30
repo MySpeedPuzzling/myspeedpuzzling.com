@@ -113,7 +113,8 @@ final class FieldMarkExtension extends AbstractTypeExtension
         $wrong = [];
 
         foreach ($fields as $field) {
-            $mark = $field->vars['field_mark'] ?? null;
+            // The answers of a choice are no fields of their own: the choice says whether one is needed
+            $mark = array_key_exists('expanded', $field->parent->vars ?? []) ? null : $field->vars['field_mark'] ?? null;
             $needed += in_array($mark, [FieldMark::Needed->value, FieldMark::Changes->value], true) ? 1 : 0;
             $optional += in_array($mark, [FieldMark::Optional->value, FieldMark::Changes->value], true) ? 1 : 0;
 

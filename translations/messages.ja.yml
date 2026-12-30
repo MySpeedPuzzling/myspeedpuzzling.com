@@ -21742,6 +21742,8 @@ league_manage:
 league_public:
     parts:
         label: "リーグの表"
+        previous: "前の表"
+        next: "次の表"
         everybody: "全員"
         divisions: "ディビジョン別"
         league: "リーグ表"

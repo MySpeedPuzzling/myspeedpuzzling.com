@@ -93,6 +93,37 @@ final class LeaguePartsPagesTest extends WebTestCase
     }
 
     /**
+     * Names too long for the switch: one button with the list, as for divisions. The embed keeps them in lines.
+     */
+    public function testLongNamesOfSidesAreOneButtonWithAList(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        LeagueReaderPartsTest::sidesByVenue($connection);
+        $connection->executeStatement("UPDATE league_group SET name = name || ' of the River Valley' WHERE league_id = :league", ['league' => LeagueFixture::LEAGUE_PAIRS]);
+        $names = ['All towns', 'North of the River Valley', 'South of the River Valley'];
+
+        $parts = $browser->request('GET', self::PAGE)->filter('[data-league-part]');
+        self::assertCount(0, $parts->filter('.seg-switch, .lg-part:not(.lg-part--date)'));
+        self::assertSame($names, self::texts($parts, '.action-list .action-list-words'));
+        self::assertStringContainsString('All towns', $parts->filter('[data-league-part-button]')->text());
+        self::assertSame(['true', 'false'], $parts->filter('[data-league-part-step]')->each(static fn (Crawler $arrow): string => (string) $arrow->attr('aria-disabled')));
+        self::assertGreaterThan(0, $parts->filter('.lg-part--date')->count(), 'the dates stay pills');
+
+        // Every row and arrow is a link of its own that changes only the table
+        $second = $parts->filter('[data-league-part-link]')->eq(1);
+        self::assertSame($second->attr('href'), $parts->filter('[data-league-part-step="1"]')->attr('href'));
+        self::assertSame(['standing-table'], array_values(array_unique($parts->filter('.lg-choice-row a')->each(static fn (Crawler $link): string => (string) $link->attr('data-turbo-frame')))));
+        $north = $browser->request('GET', (string) $second->attr('href'))->filter('[data-league-part]');
+        self::assertStringContainsString($names[1], $north->filter('[data-league-part-button]')->text());
+        self::assertSame($names[1], $north->filter('[data-league-part-link][aria-current]')->filter('.action-list-words')->text());
+
+        $embed = $browser->request('GET', self::EMBED);
+        self::assertCount(0, $embed->filter('.lg-choice-row'));
+        self::assertSame($names, self::texts($embed, '.lg-parts-list > [data-league-part-link]'));
+    }
+
+    /**
      * The heading of a part's table shows where the switches above it do not say all of it: one division has no switch.
      */
     public function testAPartWithOneDivisionNamesItAndTheEmbedKeepsItsHeadings(): void

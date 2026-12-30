@@ -192,7 +192,8 @@ fieldset.field {
   font-weight: $font-weight-medium;
 }
 
-.required > .field-label-text > .field-star {
+.required > .field-label-text > .field-star,
+.field-group-title > .field-star {
   display: inline;
 }
 

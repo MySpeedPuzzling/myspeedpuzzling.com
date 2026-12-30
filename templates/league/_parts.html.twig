@@ -4,7 +4,8 @@
     `?table=` / `?round=`, so they work without JavaScript and can be sent to somebody. On the page a click changes only the
     live frame (`data-turbo-frame`) and league_table_controller.js moves the address and the live updates along; in the
     embed (no Turbo) it is a link inside the iframe. On the page two to four short names are the shared switch
-    (`names_fit_the_switch`), else and in the embed pills; the dates are always pills. Nothing for a league without parts.
+    (`names_fit_the_switch`), else one button with the list, as for divisions (_choice_button.html.twig); in the embed pills. The
+    dates are always pills. Nothing for a league without parts.
 
     Variables: league (LeagueView), week_days (week id => its day, null = not known), links ({route, params, table_url (null in the embed)}), season_word, prefix.
 #}
@@ -27,6 +28,26 @@
             href: path(links.route, links.params|merge({table: other.key})),
             attributes: {'data-turbo-frame': 'standing-table', 'data-league-part-link': other.key},
         }),
+    }, with_context = false) }}
+    {% elseif frame and league.parts|length > 1 %}
+    {%- set at = 0 -%}
+    {%- for other in league.parts %}{% if other.key == part.key %}{% set at = loop.index0 %}{% endif %}{% endfor -%}
+    {{ include('league/_choice_button.html.twig', {
+        label: 'league_public.parts.label'|trans,
+        at: at,
+        rows: league.parts|map(other => {
+            name: names[other.key],
+            href: path(links.route, links.params|merge({table: other.key})),
+            line: 'league_public.parts.label'|trans,
+            attributes: {'data-turbo-frame': 'standing-table', 'data-league-part-link': other.key},
+        }),
+        previous: 'league_public.parts.previous'|trans,
+        next: 'league_public.parts.next'|trans,
+        attributes: {
+            step_back: {'data-turbo-frame': 'standing-table', 'data-league-part-step': '-1'},
+            step_on: {'data-turbo-frame': 'standing-table', 'data-league-part-step': '1'},
+            button: {'data-league-part-button': ''},
+        },
     }, with_context = false) }}
     {% else %}
     <nav class="lg-parts-list" aria-label="{{ 'league_public.parts.label'|trans }}">

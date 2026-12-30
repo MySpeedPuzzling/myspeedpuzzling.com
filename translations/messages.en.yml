@@ -22006,6 +22006,8 @@ league_manage:
 league_public:
     parts:
         label: "Tables of the league"
+        previous: "Previous table"
+        next: "Next table"
         everybody: "Everybody"
         divisions: "By division"
         league: "League table"

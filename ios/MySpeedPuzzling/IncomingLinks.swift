@@ -5,7 +5,8 @@ import UIKit
 /// (docs/features/mobile-apps/links-and-quick-actions.md).
 ///
 /// Which links reach the app is decided by the server's apple-app-site-association (a short allow-list: a puzzle, a
-/// result, a player profile, the e-mailed sign-in, address confirmation, password reset and account deletion links).
+/// result, a player profile, "Your registration" of an event, the e-mailed sign-in, address confirmation, password reset
+/// and account deletion links).
 /// The app opens one on its own site, in the tab the path configuration names for it (property `tab`, NativePathConfiguration on the server) - a URL without that property
 /// is not a link the app routes and goes to Safari instead. Quick actions open locale-free `/native/shortcut/{name}`
 /// redirects the same way.

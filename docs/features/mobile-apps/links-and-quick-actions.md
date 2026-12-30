@@ -14,7 +14,9 @@ Related: [social-sign-in.md](social-sign-in.md) (the verified https callback use
   (`password_reset`) and account deletion (`confirm_account_deletion`, 2026-12-07) - see
   [E-mailed account links](#e-mailed-account-links-2026-12-06), and the Home tab itself (`/app/home` = `app_home_link`,
   one redirect to the Hub or a guest's welcome page - the App Store's in-app event "Puzzled 2026" links there,
-  2026-12-19; Android from 1.3.0, iPhone every version through the server's AASA). Every other link keeps opening in the
+  2026-12-19; Android from 1.3.0, iPhone every version through the server's AASA), and "Your registration" of an event
+  (`my_registration`, linked by the registration e-mails; Android from 1.4.1, iPhone every version; the personal link of
+  somebody without an account stays in the browser, its address is the secret). Every other link keeps opening in the
   browser.
 - **Quick actions** (long press on the app icon): Add time, Stopwatch, Scan, Search. The **quick-add widget** triggers
   the first three the same way (widget.md "Quick-add widget", 2026-12-15).

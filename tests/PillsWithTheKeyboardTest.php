@@ -37,7 +37,7 @@ final class PillsWithTheKeyboardTest extends TestCase
         $styles = file_get_contents(__DIR__ . '/../assets/styles/_comparison-entry.scss');
         self::assertIsString($styles);
         self::assertSame(1, preg_match('/@mixin with-the-keyboard \{\n(.*?) \{\n/s', $styles, $found));
-        $selectors = array_map(trim(...), explode(',', $found[1] ?? ''));
+        $selectors = array_map(trim(...), explode(',', $found[1]));
 
         self::assertSame([
             'html.native-keyboard-up body:not(.links-as-before) &',

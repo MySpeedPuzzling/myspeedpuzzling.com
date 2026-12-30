@@ -182,7 +182,10 @@ message alone left people there, so the line turns into a card (`puzzle-report/_
   Not "Yes, report it": it sounds like an accusation, and the words stay true if "yes" does something else one day.
 - **"No, a different one"** stores nothing: the card goes, the sentence stays with "Scan again" (a phone or a tablet; a
   computer has no scanner here, and "Add it" would read as this barcode).
-- Every answer goes through `same_puzzle_controller.js`. The card takes the focus once the scanner's window is closed.
+- Every answer goes through `same_puzzle_controller.js`. Once the scanner's window has really gone (`modal-open` off the body:
+  while it fades out it has no `.show` any more), the card comes into sight whole, above the apps' tab bar, and takes the focus.
+- An answer that comes while that window still slides in closes it once it stands: Bootstrap ignores `hide()` before
+  (`improvement_scan_controller.js` `close()`, for every way it closes; `tests/same-puzzle-harness.mjs`).
 - **Several puzzles** have the barcode: each row (six at most) is an answer and opens the report with it, "No, none of these" under
   them.
 - **Only what everybody may see** (`OtherPuzzlesWithBarcode`): a puzzle that is hidden, or whose picture is, gets no card and is not

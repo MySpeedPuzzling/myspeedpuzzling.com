@@ -675,6 +675,9 @@ $puzzle-head-gap: .75rem;
 .same-puzzle {
     > .card {
         margin-top: .5rem;
+        // Brought into sight whole (same_puzzle_controller.js): below the header, above the tab bar of the apps, which the
+        // page does not know the height of
+        scroll-margin: calc(var(--header-height, 101px) + .5rem) 0 max(6rem, calc(var(--page-end) + .5rem));
 
         // It takes the focus for a screen reader, nothing to press
         &:focus {

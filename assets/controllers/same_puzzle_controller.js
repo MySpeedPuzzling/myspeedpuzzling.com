@@ -9,15 +9,35 @@ export default class extends Controller {
     static targets = ['card', 'after'];
 
     connect() {
-        // The scanner's window still covers the page, and holds the focus until it is closed
-        const scanner = document.querySelector('.modal.show');
-
-        if (scanner) {
-            scanner.addEventListener('hidden.bs.modal', () => this.cardTarget.focus(), { once: true });
-        } else {
-            this.cardTarget.focus();
-        }
+        document.addEventListener('hidden.bs.modal', this.comeIntoSight);
+        this.comeIntoSight();
     }
+
+    disconnect() {
+        document.removeEventListener('hidden.bs.modal', this.comeIntoSight);
+    }
+
+    // Once the scanner's window has gone. While it fades out it has no `.show` any more, but still covers the page and holds
+    // the focus: Bootstrap takes `modal-open` off the body at the very end, right before `hidden.bs.modal`
+    comeIntoSight = () => {
+        if (document.body.classList.contains('modal-open')) {
+            return;
+        }
+
+        document.removeEventListener('hidden.bs.modal', this.comeIntoSight);
+
+        if (!this.hasCardTarget) {
+            return;
+        }
+
+        const card = this.cardTarget;
+        const { scrollMarginTop, scrollMarginBottom } = window.getComputedStyle(card);
+        const room = window.innerHeight - (parseFloat(scrollMarginTop) || 0) - (parseFloat(scrollMarginBottom) || 0);
+
+        // Whole, and at once: a glide is cancelled by what the closing window still does to the page
+        card.scrollIntoView({ block: card.getBoundingClientRect().height <= room ? 'nearest' : 'start', behavior: 'instant' });
+        card.focus({ preventScroll: true });
+    };
 
     answer({ params }) {
         // The link itself opens the report of a duplicate with that puzzle picked; sending it takes the card away

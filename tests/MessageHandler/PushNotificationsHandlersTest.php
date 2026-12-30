@@ -193,7 +193,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         self::assertCount(1, $pushes);
         self::assertSame($deviceId, $pushes[0]->deviceId);
         self::assertSame(PushCategory::Catalogue, $pushes[0]->message->category);
-        self::assertSame('Puzzle catalogue', $pushes[0]->message->title);
+        self::assertSame('Puzzle database', $pushes[0]->message->title);
         self::assertStringStartsWith('You are invited to become a community moderator!', $pushes[0]->message->body);
         self::assertMatchesRegularExpression('~^/en/moderator-guide\?pushed=[0-9a-f-]{36}$~', $pushes[0]->message->path);
         self::assertSame('puzzles', $pushes[0]->message->tab());
@@ -204,7 +204,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
 
         $pushes = $this->queuedPushes();
         self::assertCount(1, $pushes);
-        self::assertSame('Katalog puzzlí', $pushes[0]->message->title);
+        self::assertSame('Databáze puzzlí', $pushes[0]->message->title);
         self::assertStringStartsWith('/notifikace', $pushes[0]->message->path);
     }
 

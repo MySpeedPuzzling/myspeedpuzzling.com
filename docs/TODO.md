@@ -348,6 +348,8 @@ On both phones with an app 1.4.0:
   participants (`wjpc2024.best`) becomes "Fastest"; pieces placed get the language's one word, Spanish "piezas" instead of "pzs"
   (`official_results.result.pieces_placed`, `…pieces_placed_of`, `competition_toolkit.round_page.pieces_placed`), French "pièces"
   instead of "pcs" (the last of the three)
+- [ ] After 28 February: the settings of an online round say "puzzle database" instead of "catalogue" in six languages
+  (`online_rounds.settings.reference.catalogue`, `….flash.removed`), then both leave the list in `PuzzleDatabaseWordTest`
 - [ ] After 28 February: Spanish says "Reportar" for reporting everywhere but in the lounge of online events and its moderation
   (`compete.lounge.report`, `already_reported`, `online_moderation.*`: "Denunciar", "Denuncias"). Same word there.
 

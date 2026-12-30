@@ -96,6 +96,8 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
   [links-and-quick-actions.md](links-and-quick-actions.md)
 - A tap on the top bar or the clock while a card is open no longer scrolls the page behind it: the place in the list was lost *(iOS)* -
   [native-chrome.md](native-chrome.md) "Back closes what is open"
+- "Puzzle database" instead of "Puzzle catalogue" for the notification channel, in six languages, as the website calls the place. Its id
+  stays, so everybody keeps their own settings of the channel *(Android)* - [push-notifications.md](push-notifications.md)
 - French says "vous" in the last texts that still said "tu": the widgets and the messages of a purchase that failed *(both)*
 
 ## 1.4.0 - public 2026-12-29 in both stores: App Store build 1842, Google Play build 2158

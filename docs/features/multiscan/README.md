@@ -216,7 +216,7 @@ The person is holding the box at that moment — the only place name and pieces 
 
 Paths, in order:
 
-- **Find it in the catalogue** — search prefiltered by the detected brand, results with cover
+- **Find it in the puzzle database** — search prefiltered by the detected brand, results with cover
   images. Picking one **links the EAN** to that puzzle (permanent: the next person scans clean).
 - **Add new puzzle** — brand and EAN prefilled, name + pieces typed, and a **photo of the box, required**
   like on the add form (changed 2026-09-28: the optional photo let 16 image-less puzzles in within four

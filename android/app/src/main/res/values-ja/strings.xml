@@ -9,7 +9,7 @@
     <string name="push_channel_marketplace">マーケットと貸し借り</string>
     <string name="push_channel_together">一緒にパズル</string>
     <string name="push_channel_events">イベントと結果</string>
-    <string name="push_channel_catalogue">パズルカタログ</string>
+    <string name="push_channel_catalogue">パズルデータベース</string>
     <string name="push_channel_followed">フォロー中の人</string>
     <string name="push_channel_messages_description">新しいメッセージと会話リクエスト</string>
     <string name="push_channel_marketplace_description">あなたのパズルへのリクエスト、あなたのリクエストへの返答、貸し出し・返却されたパズル、評価</string>

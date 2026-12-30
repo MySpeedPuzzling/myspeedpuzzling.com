@@ -8,8 +8,10 @@
     - `tiles` - the apps' menu sheet, "Your account": a compact tile, the short label `short` (a translation key) when
       the item has one. Items of the group `learn` (pages to read) are left out there…
     - `chips` - …and drawn as chips in the sheet's "Learn and take part" instead.
+    - `me-…` - the Me page (native/you.html.twig): the item is drawn only at its own place `me`, as one of the four
+      shortcuts on top or as a line of a group.
 
-    Item: {href, icon, label (translated), active (bool), group ('account' default | 'learn'), short (key), short_label
+    Item: {me (its place on the Me page), me_icon (its icon there), href, icon, label (translated), active (bool), group ('account' default | 'learn'), short (key), short_label
     (a short label that is no translation key - a brand name), testid, rel (bool), rel_first (bool), nested (bool),
     spacer (bool), no_turbo (bool: `data-turbo="false"` in the dropdown - a standalone page with its own assets)}
 #}
@@ -22,6 +24,14 @@
 {{ i.spacer|default(false) ? pad ~ '       ' ~ '
 ' }}{{ pad }}    </a>
 {{ pad }}</li>
+        {%- elseif mode starts with 'me-' -%}
+            {%- if mode == 'me-' ~ i.me -%}
+                {%- if i.me in ['library', 'statistics', 'insights', 'galleries'] -%}
+<li><a class="me-shortcut" href="{{ i.href }}" data-account-menu-item>{{ include('_icon_named.html.twig', {name: i.me_icon, look: 'off'}, with_context = false) }}<span>{{ i.label }}</span>{% if i.new|default(false) %}{{ include('_label.html.twig', {kind: 'new'}, with_context = false) }}{% endif %}</a></li>
+                {%- else -%}
+                    {{- include('native/_menu_line.html.twig', {href: i.href, icon: i.me_icon, label: i.label, value: i.new|default(false) ? include('_label.html.twig', {kind: 'new'}, with_context = false) : null, attributes: {'data-account-menu-item': ''}|merge(i.no_turbo|default(false) ? {'data-turbo': 'false'} : {})}, with_context = false) -}}
+                {%- endif -%}
+            {%- endif -%}
         {%- elseif mode == (i.group|default('account') == 'learn' ? 'chips' : 'tiles') -%}
             {%- import _self as account_menu -%}
             {%- set label = i.short_label|default(null) ?: (i.short|default(null) ? i.short|trans : i.label) -%}
@@ -38,10 +48,9 @@
     {%- if mode == 'dropdown' -%}<li><hr class="dropdown-divider"></li>{%- endif -%}
 {%- endmacro %}
 
-{# The apps' menu sheet (native/more.html.twig): a compact tile of a two-column grid - icon and
-   label. `pill`: a word about it under the label, "Trial" #}
-{% macro tile(href, icon, label, attributes = {}, new = false, pill = null) -%}
-    <li><a class="native-menu-tile" href="{{ href }}"{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}>{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}<span>{{ label }}{% if new %} {{ include('_label.html.twig', {kind: 'new'}, with_context = false) }}{% endif %}{% if pill is not null %}<span class="native-menu-tile-pill">{{ include('_label.html.twig', {label: pill}, with_context = false) }}</span>{% endif %}</span></a></li>
+{# The apps' menu sheet (native/more.html.twig): a compact tile of a two-column grid - icon and label #}
+{% macro tile(href, icon, label, attributes = {}, new = false) -%}
+    <li><a class="native-menu-tile" href="{{ href }}"{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}>{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}<span>{{ label }}{% if new %} {{ include('_label.html.twig', {kind: 'new'}, with_context = false) }}{% endif %}</span></a></li>
 {%- endmacro %}
 
 {# …and a chip: a page to read rather than a place to use #}

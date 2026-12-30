@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 
-// A tile of today's menu and of the Me page, icon beside the word: a long word is hyphenated there (_native-app.scss)
-const TILES = '.native-menu-tile, .side-menu-shortcut';
+// A tile of the older menu and a shortcut of the Me page (_me-page.scss): a long word is hyphenated there
+const TILES = '.native-menu-tile, .me-shortcut, .side-menu-shortcut';
 // A shortcut of the menu under the page, icon above the word (native/side_menu.html.twig)
 const SHORTCUTS = '.side-menu-shortcut';
 const CJK = /[\u3000-\u9fff\uff00-\uffef]/;
@@ -10,7 +10,7 @@ const MAX_LAYOUT_TRIES = 10;
 
 /**
  * The apps' menu (native/more.html.twig, docs/features/mobile-apps/native-chrome.md "Menu sheet") and the Profile tab's
- * "You" page (native/you.html.twig): one column of tiles with large letters.
+ * "You" page (native/you.html.twig): one column of tiles or shortcuts with large letters.
  *
  * The CSS minimum of 9.5em per column covers iOS only: its text size (PageTextSize, `-webkit-text-size-adjust`) scales
  * `em`, while Android's WebView `textZoom` does not (Blink resolves `em` from the specified size) - but there the computed
@@ -19,7 +19,7 @@ const MAX_LAYOUT_TRIES = 10;
  * - in the menu under the page, any word of a shortcut (Japanese breaks anywhere and is left out) is wider than its line.
  * A tile keeps two columns whatever its words: one too long for its line is hyphenated (CSS `hyphens`, the page's `lang`).
  * Measured with the label's computed font, which includes both text sizes.
- * The menu under the page has lines beside its shortcuts: their letters say it on both phones, and with large ones it gets
+ * The menu under the page and the Me page have lines beside their shortcuts: their letters say it on both phones, and with large ones it gets
  * `has-large-letters` as well (no arrows, their room is the words').
  * A sheet that is not laid out yet (width 0 - every word would count as too wide) is measured again on the next
  * animation frame, at most MAX_LAYOUT_TRIES times. And again whenever the menu's width changes: on iOS a tab's first
@@ -138,7 +138,7 @@ export default class extends Controller {
         }
     }
 
-    /** Only the menu under the page has these lines (.menu-line-words, 15 px in _side-menu.scss) */
+    /** Only the menu under the page and the Me page have these lines (.menu-line-words, 15 px in _side-menu.scss) */
     linesAreLarge() {
         const words = this.element.querySelector('.menu-line-words');
 

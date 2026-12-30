@@ -1,0 +1,169 @@
+// The page "Me" (native/you.html.twig, docs/design-system/phone-bar.md "Me"): the player's card with three numbers, four shortcuts,
+// and under them the lines of the apps' menu (_side-menu.scss)
+
+.me-card {
+    display: block;
+    @include white-card;
+    border-radius: $card-border-radius-big;
+    color: $ink;
+    text-decoration: none;
+
+    &:active {
+        background: $fill;
+
+        .numbers__grid > div {
+            background: $fill;
+        }
+    }
+
+    // The word goes on beside the numbers: only their thin lines
+    > .me-numbers {
+        margin-inline: .125rem;
+        border-top: 1px solid $track;
+        border-radius: 0 0 $card-border-radius-big $card-border-radius-big;
+
+        .numbers__grid > div {
+            padding-block: .625rem;
+        }
+
+        .numbers__value {
+            font-size: 1.125rem;
+        }
+    }
+}
+
+// Large letters: under each other, the word on the left and its number on the right
+.me-numbers .numbers__grid {
+    @include large-letters(17.4rem) {
+        @include numbers-as-lines;
+    }
+}
+
+// The row of a player in the older apps' menu, here without a card of its own (_native-app.scss, as heavy as there)
+html:root .me-card > .native-menu-me {
+    border: 0;
+    background: none;
+    box-shadow: none;
+
+    // A name is never cut
+    .native-menu-me-name {
+        overflow: visible;
+        white-space: normal;
+        @include long-name-wraps;
+    }
+}
+
+@mixin icon-beside-the-word {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-content: center;
+    gap: 0 .625rem;
+    min-height: 3.25rem;
+    text-align: start;
+
+    > .own-icon {
+        grid-row: 1 / span 2;
+    }
+
+    > .label-pill {
+        grid-column: 2;
+        margin-top: .125rem;
+    }
+}
+
+// Four beside each other, icon above the word; two by two where the words have no room (a phone under 375 px), one below the other
+// with large letters (native_menu_controller.js)
+.me-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .375rem;
+    margin: .75rem 0 0;
+    padding: 0;
+    list-style: none;
+
+    @media (max-width: 374.98px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .5rem;
+    }
+
+    .is-large-text & {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .5rem;
+    }
+}
+
+.me-shortcut {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .375rem;
+    height: 100%;
+    min-height: 4.75rem;
+    padding: .75rem .125rem .5rem;
+    @include white-card;
+    color: $ink;
+    font-size: .75rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+
+    // The icon beside the word again, "New" under it: beside it a word would break
+    @media (max-width: 374.98px) {
+        @include icon-beside-the-word;
+        padding: .5rem;
+        font-size: .875rem;
+    }
+
+    .is-large-text & {
+        @include icon-beside-the-word;
+        padding: .5rem .875rem;
+        font-size: .9375rem;
+    }
+
+    // The narrowest phone with the browser's largest letters: a word needs the whole line
+    @media (max-width: 12rem) {
+        .is-large-text & {
+            display: flex;
+            align-items: flex-start;
+            gap: .25rem;
+            padding: .5rem;
+        }
+    }
+
+    &:active {
+        background: $fill;
+        color: $ink;
+    }
+
+    &:focus-visible {
+        @include focus-ring;
+    }
+
+    > .own-icon {
+        flex: none;
+        margin: 0;
+        color: $text;
+
+        > svg {
+            display: block;
+            margin: 0;
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+    }
+
+    // A word longer than its line breaks at a syllable: "Puzzle-bibliothek"
+    > span:first-of-type {
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+        hyphenate-limit-chars: 12 4 4;
+        -webkit-hyphenate-limit-before: 4;
+        -webkit-hyphenate-limit-after: 4;
+        line-break: strict;
+        word-break: auto-phrase;
+    }
+}

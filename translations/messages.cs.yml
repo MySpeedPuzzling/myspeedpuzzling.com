@@ -65,6 +65,14 @@
   "next": "Co dál?"
   "referrals": "Doporučení"
 
+# The page "Me" (native/you.html.twig): the numbers on the player's card, a group of its list
+"me_page":
+  "solved": "Složeno"
+  "this_month": "Tento měsíc"
+  "this_year": "Letos"
+  "last_year": "Loni"
+  "data": "Tvoje data"
+
 "footer":
   "created_with_love": "Vytvořili s láskou k puzzlím a zdrojovému kódu %simona% a %jan%"
   "tagline": "MySpeedPuzzling je největší speed puzzling platforma na světě a tracker časů skládání puzzle."

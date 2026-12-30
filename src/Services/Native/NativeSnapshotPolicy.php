@@ -115,7 +115,7 @@ final readonly class NativeSnapshotPolicy
      * "Fresh when shown again"). Route => why its morph is safe; every other page gets only its account notices then.
      */
     public const array REVISIT_ROUTES = [
-        'native_you' => 'the Profile tab\'s root ("You"): the player row (name, picture, Member pill), the account tiles and the e-mail banners - static links, a sign-out form with hidden fields only, no Live Component; kept fresh on Back by being C',
+        'native_you' => 'the Profile tab\'s root ("You"): the card of the player (name, picture, Member pill, three numbers), the shortcuts and lines and the e-mail banners - static links, a sign-out form with hidden fields only, no Live Component; kept fresh on Back by being C',
         'puzzle_result_detail' => 'a result opened as a page (from a notification): its reactions rows (👏 / ♡ counts and the viewer\'s own state) move with other players - a reacted state never comes back stale (docs/features/home-feed/phase-3-reactions-share.md "Fresh counts"); the page holds no typed text (the round choice is a select posted at once), no clock, nothing marked read',
     ];
 

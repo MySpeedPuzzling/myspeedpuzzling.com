@@ -186,15 +186,16 @@ final class PhoneBarTest extends WebTestCase
         $tiles = $browser->request('GET', '/en/me')->filter('[data-testid="native-you-account"]');
 
         self::assertCount(1, $tiles->filter('a[href="/en/membership"]'));
-        self::assertCount(0, $tiles->filter('.native-menu-tile-pill'));
+        self::assertSame('Membership', $tiles->filter('a[href="/en/membership"]')->text());
         self::assertContains('affiliate_dashboard', $this->routes($tiles->filter('a')));
         self::assertCount(0, $tiles->filter('.dropdown-item'));
 
         $app = $browser->request('GET', '/native/en/you', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')]);
-        self::assertCount(0, $app->filter('[data-testid="native-you-account"] a[href="/en/membership"], .native-menu-tile-pill, .xp-avatar-ring'));
+        self::assertCount(0, $app->filter('[data-testid="native-you-account"] a[href="/en/membership"]'));
+        self::assertCount(1, $app->filter('.native-menu-me .xp-avatar-ring .lb-avatar'), 'the level ring, as on the website');
 
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new StartFreeTrial(PlayerFixture::PLAYER_REGULAR, FreeTrialSource::MembershipPage));
-        self::assertSame('Trial', $browser->request('GET', '/en/me')->filter('[data-testid="native-you-account"] a[href="/en/membership"] .native-menu-tile-pill')->text());
+        self::assertSame('Trial', $browser->request('GET', '/en/me')->filter('[data-testid="native-you-account"] a[href="/en/membership"] .menu-line-value')->text());
 
         // On trial a player is a member: the app shows the page of the membership, without a word about the trial
         $app = $browser->request('GET', '/native/en/you', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')]);

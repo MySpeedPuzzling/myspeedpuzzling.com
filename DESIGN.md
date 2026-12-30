@@ -142,7 +142,7 @@ organisers' pages and the online events. A page that waits moves here when we wo
 states, the exceptions and what each platform does stand there, not here. The arrow at the end of a rule leads to it, all pages are in
 [docs/design-system/README.md](docs/design-system/README.md). Why, and what was turned down: [decisions.md](docs/design-system/decisions.md).
 
-**Not decided yet:** the menu, the Me page, the top and bottom bar, and [a few more](docs/design-system/decisions.md#not-decided-yet).
+**Not decided yet:** the menu, the top and bottom bar, and [a few more](docs/design-system/decisions.md#not-decided-yet).
 Nothing below decides them; they keep today's look.
 
 **The Familiar Rule.** People know our pages by heart. The names, the order and the places of the main things stay, unless

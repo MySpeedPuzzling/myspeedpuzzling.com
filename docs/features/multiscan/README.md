@@ -238,6 +238,8 @@ Paths, in order:
   (the one the EAN prefix detected) is rendered, `MultiscanTray::selectedBrand()`. A typed name that is left without choosing
   "Add as a new brand" is added too (`createOnBlur`), as in the add form (decided 2026-12-30): without it a whole new name would be gone
   without a word, and a half-typed one is rare - the field shows "+ name", a moderator sees it.
+  Its rows are the ones of the add form (2026-12-30, `assets/pick_row.js`, `docs/design-system/forms.md` "The list under a field"): the
+  number of puzzles comes as a number and gets its words here, so the answer is the same in every language.
 - **On a phone** (2026-12-30) the brand field comes to the top of the sheet's own part and its list ends above the keyboard, as on the
   add form (`LISTS_TO_KEYBOARD`, `bringUpInSheet()` in `assets/search_to_top.js`). Safari moved the page behind the sheet for its fields and
   left it there: once they are left it stands where it was (`onSheetField()` in `multiscan_controller.js`, for everybody, not in the apps).

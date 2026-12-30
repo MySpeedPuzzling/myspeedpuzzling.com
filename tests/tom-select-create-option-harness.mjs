@@ -155,7 +155,7 @@ async function personPicker({ groups, found, searchTakes, typed, keys = [], bran
     select.innerHTML = '<option value=""></option>' + Object.entries(groups).map(([label, people]) => `<optgroup label="${label}">${people.map((person) => `<option value="${person.value}" data-data='${JSON.stringify({ code: person.code ?? null })}'>${person.text}</option>`).join('')}</optgroup>`).join('');
     Object.assign(select.dataset, { controller: 'multiscan-picker', multiscanPickerModeValue: 'person', multiscanPickerSearchUrlValue: 'https://example.test/players', multiscanPickerCreateLabelValue: 'Somebody without an account', multiscanPickerNoResultsLabelValue: 'Nobody' });
     if (brands) {
-        Object.assign(select.dataset, { multiscanPickerModeValue: 'brand', multiscanPickerOptionsUrlValue: 'https://example.test/brands' });
+        Object.assign(select.dataset, { multiscanPickerModeValue: 'brand', multiscanPickerOptionsUrlValue: 'https://example.test/brands', multiscanPickerCountValue: JSON.stringify({ message: '{1}%count% puzzle|[0,Inf[%count% puzzles', locale: 'en' }) });
     }
 
     if (collections) {
@@ -171,14 +171,17 @@ async function personPicker({ groups, found, searchTakes, typed, keys = [], bran
     const tom = select.tomselect;
     tom.focus();
     await pause(20);
+    // A brand has the row of the add form (assets/pick_row.js)
+    const nameOf = brands ? '.pick-row__name' : '.text-truncate';
     const people = () => Array.from(tom.dropdown_content.querySelectorAll('[data-selectable]')).map((row) => (row.classList.contains('active') ? '*' : '')
-        + (row.classList.contains('create') ? '+' + row.querySelector('.create__name').textContent : row.querySelector('.text-truncate').textContent));
+        + (row.classList.contains('create') ? '+' + row.querySelector('.create__name').textContent : row.querySelector(nameOf).textContent));
     const beforeTyping = people();
     type(tom, typed);
     await pause(350);
     const whileSearching = people();
     await pause(searchTakes + 300);
     const rowsShown = people();
+    const markup = Array.from(tom.dropdown_content.querySelectorAll('.option')).map((row) => row.innerHTML);
     keys.forEach((key) => press(tom, key));
 
     if (leave) {
@@ -188,30 +191,32 @@ async function personPicker({ groups, found, searchTakes, typed, keys = [], bran
 
     const value = select.value;
 
+    const field = tom.control.querySelector('.item')?.innerHTML ?? null;
+
     // A re-render that moves the field: the controller goes off and on again, Tom Select is built anew
     select.remove();
     await pause(20);
     document.body.append(select);
     await pause(20);
-    const afterMove = { rebuilt: select.tomselect !== tom, value: select.value, shown: select.tomselect.control.querySelector('.item .text-truncate')?.textContent ?? null };
+    const afterMove = { rebuilt: select.tomselect !== tom, value: select.value, shown: select.tomselect.control.querySelector(`.item ${nameOf}`)?.textContent ?? null };
     application.stop();
     select.remove();
 
-    return { beforeTyping, whileSearching, rows: rowsShown, value, afterMove };
+    return { beforeTyping, whileSearching, rows: rowsShown, markup, value, field, afterMove };
 }
 
 // How high the list may be (`fitToRoom()`) and where the row the arrows go to ends. jsdom lays nothing out: the boxes are given,
 // rows of 75 px, the card of 64 px on the list's lower edge, a line of `under` px beneath the rows
-async function room({ window: height, top, under = 0, field = 0, bar = 0, fieldsEnd = null, rows = 12, found = 75, resizedTo, downs = 0 }) {
+async function room({ window: height, top, under = 0, field = 0, bar = 0, fieldsEnd = null, scanner = false, rows = 12, found = 75, resizedTo, downs = 0 }) {
     const { window } = dom;
     const document = window.document;
     const holder = document.createElement('div');
-    holder.innerHTML = `<style>:root { --page-end: ${bar}px; } .create { position: sticky; } .ts-dropdown-content { padding-bottom: 5px; }</style><div class="modal-dialog${fieldsEnd === null ? '' : ' modal-dialog-scrollable'}"><div class="modal-body"><input type="text" id="room"></div></div>`;
+    holder.innerHTML = `<style>:root { --page-end: ${bar}px; } .create { position: sticky; } .ts-dropdown-content { padding-bottom: 5px; }</style><div class="modal-dialog${fieldsEnd === null || scanner ? '' : ' modal-dialog-scrollable'}"><div class="${scanner ? 'multiscan-sheet-body' : 'modal-body'}"><input type="text" id="room"></div></div>`;
     document.body.append(holder);
     let windowHeight = height;
     let reads = 0;
     Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, get: () => windowHeight });
-    holder.querySelector('.modal-body').getBoundingClientRect = () => ({ bottom: fieldsEnd ?? 5000 });
+    holder.querySelector('.modal-body, .multiscan-sheet-body').getBoundingClientRect = () => ({ bottom: fieldsEnd ?? 5000 });
 
     const tom = new TomSelect(holder.querySelector('#room'), {
         create: true,

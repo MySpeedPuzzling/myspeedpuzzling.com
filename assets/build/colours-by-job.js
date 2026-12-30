@@ -43,7 +43,7 @@ const EXCEPTIONS = {
     '_home-collection.scss': [['.listing-photo-picker-state', 'white', 'stays-white']],
     '_homepage.scss': [['.homepage-locale-banner', 'white', 'raised']],
     '_moderators.scss': [['.moderators-page .btn-warning', 'gray-900', 'stays-dark']],
-    '_multiscan.scss': [['.multiscan-flash &.is-read', 'white', 'stays-white'], ['.multiscan-brand-logo', 'white', 'logo-ground']],
+    '_multiscan.scss': [['.multiscan-flash &.is-read', 'white', 'stays-white']],
     '_my-data.scss': [['.my-data .my-data-cell-note', 'white', 'raised']],
     '_notification-settings.scss': [
         ['.ns-ios .ns-switch .form-check-input &::after', 'white', 'stays-white'],

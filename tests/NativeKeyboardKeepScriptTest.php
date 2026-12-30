@@ -151,6 +151,8 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertStringContainsString("    .modal,\n    .sheet-person.is-modal {\n        top: var(--native-viewport-top, 0);", $rules, 'and a person of the participants sheet on a phone');
         self::assertStringContainsString('top: var(--native-viewport-page-bottom, 100%)', $rules);
         self::assertMatchesRegularExpression('/\n    \.multiscan-sheet \{[^}]*translateY\(-100%\)/', $rules, 'the scanner\'s own sheets sit on the keyboard (no Bootstrap modal)');
+        self::assertStringContainsString('@include only-the-main-button;', $rules);
+        self::assertStringContainsString("html.native-app.platform-android.is-typing .multiscan-sheet {\n    @include only-the-main-button;", $styles, 'Skip and Remove step aside on Android too, with the class of assets/phone_bar.js');
     }
 
     /**

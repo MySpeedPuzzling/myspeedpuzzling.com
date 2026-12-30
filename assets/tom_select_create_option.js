@@ -1,3 +1,4 @@
+import { WINDOW_FIELDS } from './list_end.js';
 import { ownIconHtml } from './own_icon.js';
 
 // The "add it as new" row of every picker that can add something, Tom Select's `option_create`. A card of its own - it used to
@@ -97,8 +98,8 @@ const fitToRoom = (tomSelect) => {
     };
     const measure = () => {
         const { control, dropdown, dropdown_content: content } = tomSelect;
-        // In a window whose buttons stay in view the list ends where the fields end
-        const fields = dropdown.closest('.modal-dialog-scrollable .modal-body');
+        // In a window whose buttons stay in view, and in the scanner's sheet, the list ends where the fields end
+        const fields = dropdown.closest(WINDOW_FIELDS);
         // A narrow window has the site's bar at its end (_phone-bar.scss), a window over the page lies over it
         const bar = dropdown.closest('.modal') ? 0 : Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--page-end')) || 0;
         const end = Math.min(document.documentElement.clientHeight - bar, fields?.getBoundingClientRect().bottom ?? Infinity);

@@ -91,15 +91,38 @@ SQL,
 
     private function answersOf(string $participantId): RegistrationOwnAnswers
     {
-        /** @var list<array{question_id: string, text: null|string, option_ids: string, people: string}> $rows */
+        return $this->answers('a.participant_id = :participantId', ['participantId' => $participantId])[strtolower($participantId)] ?? new RegistrationOwnAnswers();
+    }
+
+    /**
+     * For the event's organisers only (RegistrationAnswersForOrganisers)
+     *
+     * @return array<string, RegistrationOwnAnswers> participant id => theirs, whoever answered something
+     */
+    public function answersAt(string $competitionId, null|string $participantId = null): array
+    {
+        return $this->answers(
+            'a.question_id IN (SELECT q.id FROM competition_registration_question q WHERE q.competition_id = :competitionId)' . ($participantId !== null ? ' AND a.participant_id = :participantId' : ''),
+            ['competitionId' => $competitionId, ...($participantId !== null ? ['participantId' => $participantId] : [])],
+        );
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     *
+     * @return array<string, RegistrationOwnAnswers> by participant id
+     */
+    private function answers(string $condition, array $parameters): array
+    {
+        /** @var list<array{participant_id: string, question_id: string, text: null|string, option_ids: string, people: string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT a.question_id, a.text, a.option_ids,
+SELECT a.participant_id, a.question_id, a.text, a.option_ids,
     (SELECT COALESCE(json_agg(np.name ORDER BY np.position), '[]') FROM competition_registration_named_puzzler np WHERE np.answer_id = a.id) AS people
 FROM competition_registration_answer a
-WHERE a.participant_id = :participantId
+WHERE {$condition}
 SQL,
-            ['participantId' => $participantId],
+            $parameters,
         );
 
         $answers = [];
@@ -111,10 +134,10 @@ SQL,
             $people = json_decode($row['people'], true, flags: JSON_THROW_ON_ERROR);
             $answer = new RegistrationOwnAnswer($row['text'] ?? '', $optionIds, $people);
             // As CompetitionRegistrationAnswer::answer()
-            $answers[$row['question_id']] = $answer->isOpen() ? new RegistrationOwnAnswer(isNotKnownYet: true) : $answer;
+            $answers[$row['participant_id']][$row['question_id']] = $answer->isOpen() ? new RegistrationOwnAnswer(isNotKnownYet: true) : $answer;
         }
 
-        return new RegistrationOwnAnswers($answers);
+        return array_map(static fn (array $theirs): RegistrationOwnAnswers => new RegistrationOwnAnswers($theirs), $answers);
     }
 
     /**

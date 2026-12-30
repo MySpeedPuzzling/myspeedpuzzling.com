@@ -11,6 +11,8 @@ paths:
   - "src/**/DisplayDesign*"
   - "src/**/*DisplayToEvent*"
   - "src/**/*OtherEvents*"
+  - "src/**/*EventsForADisplay*"
+  - "src/**/*DisplayAtAnotherEvent*"
   - "src/**/*RoundSpotlight*"
   - "src/**/AnalyticsStudioSignals.php"
   - "src/**/*WarmAnalyticsStudioPredictions*"
@@ -80,6 +82,7 @@ The as-built summary of the toolkit's v2 packages (record: `docs/features/compet
   never a shared design; results before publishing off unless ticked. `CopyCompetitionDisplayToEvent` (outside a
   transaction, copies the pictures) → `AddCopiedCompetitionDisplay` (displays lock); `DisplayDesignForAnotherEvent` is the
   one place that knows what in a design belongs to one event - a new element naming something of its event goes there.
+  The same copy from the display's side: "Use at another event" in ⋯ (`competition_display_to_event`).
 - **Displays editor** (`displays.md` "Editor"): multi-select via `EditorState.selectedIds` (`selectedId` = one id or
   null - single-element code never acts on one of several); group maths in pure `assets/displays/arrange.js`; sibling
   snapping in `geometry.js` `options.lines`; one undo step per gesture.

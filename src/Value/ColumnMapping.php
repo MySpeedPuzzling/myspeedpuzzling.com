@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use SpeedPuzzling\Web\Services\CompetitionParticipantExporter;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -160,7 +161,8 @@ readonly final class ColumnMapping
         foreach ($headers as $index => $header) {
             $key = self::normaliseHeader($header);
 
-            if ($key === '') {
+            // An answer of the export ("question: Player 1 name") is never a column of the list, whatever the question says
+            if ($key === '' || self::isAnswer($header)) {
                 continue;
             }
 
@@ -912,6 +914,12 @@ readonly final class ColumnMapping
         $header = (string) preg_replace('/\s*:\s*/u', ': ', $header);
 
         return trim((string) preg_replace('/\s+/u', ' ', $header));
+    }
+
+    /** An answer to one of the organiser's own registration questions, as the export writes it: known, never read back */
+    public static function isAnswer(string $header): bool
+    {
+        return str_starts_with(self::normaliseHeader($header), CompetitionParticipantExporter::QUESTION_COLUMN_PREFIX);
     }
 
     /**

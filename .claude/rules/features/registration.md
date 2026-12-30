@@ -110,4 +110,6 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   Every form shows them by `RegistrationQuestionForm` + `_registration_questions.html.twig` and catches `RegistrationAnswersMissing` with
   `messages()` (its `refusals` alone leave the own questions out). A field always sends `own[<id>][asked]`. A refused form, an expired token
   too, answers 422 with everything typed. What the page and the handler ask is one rule, `RegistrationQuestion::isAsked()`.
+  The organisers read them through `RegistrationAnswersForOrganisers` only (sheet, export): four cases, the three states and "not about this person"
+  (`RegistrationAnswersOfEvent::of()`). What it adds to the sheet's state or version stays away at an event without questions.
 - A new form that registers somebody: its path into `RegistrationSentryScrubber`, its message into `GenericObjectSerializer`.

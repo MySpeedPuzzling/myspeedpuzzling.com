@@ -18,7 +18,7 @@ use SpeedPuzzling\Web\Value\DisplayKind;
  */
 readonly final class GetCompetitionDisplays
 {
-    private const string COLUMNS = 'id, competition_id, kind, name, token, locale, follow_mode, pinned_round_id, follow_round_ids, design_version, updated_at';
+    private const string COLUMNS = 'id, competition_id, kind, name, token, locale, follow_mode, pinned_round_id, follow_round_ids, design_version, updated_at, uses_live_results';
 
     public function __construct(
         private Connection $database,
@@ -81,6 +81,7 @@ readonly final class GetCompetitionDisplays
          *     follow_round_ids: null|string,
          *     design_version: int,
          *     updated_at: string,
+         *     uses_live_results: bool,
          * } $row
          */
         $followRoundIds = null;
@@ -102,6 +103,7 @@ readonly final class GetCompetitionDisplays
             followRoundIds: $followRoundIds,
             designVersion: $row['design_version'],
             updatedAt: new DateTimeImmutable($row['updated_at']),
+            usesLiveResults: $row['uses_live_results'],
         );
     }
 }

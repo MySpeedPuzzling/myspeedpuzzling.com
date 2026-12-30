@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\OwnRegistrationAnswers;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\OrganisersContactUrl;
+use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -56,6 +57,7 @@ final class MyRegistrationController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
+        private readonly ParticipantsSheetLiveUpdates $sheetLiveUpdates,
     ) {
     }
 
@@ -97,6 +99,7 @@ final class MyRegistrationController extends AbstractController
                 : ['form' => 'competition_registration.flash.form_expired'];
 
             if ($errors === []) {
+                $this->sheetLiveUpdates->changedAfterResponse($competitionId);
                 $this->addFlash('success', $this->translator->trans('registration_answers.saved'));
 
                 return $this->redirectToRoute('my_registration', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);

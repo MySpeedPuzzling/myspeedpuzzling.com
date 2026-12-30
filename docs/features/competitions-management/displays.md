@@ -91,6 +91,7 @@ display as D §3.1 planned.
 | `competition_displays` | GET `/en/manage-displays/{competitionId}` | list page |
 | `add_competition_display` | POST `…/{competitionId}/add` | 303 → the editor; limit/invalid → back / 422 |
 | `use_display_from_another_event` | POST `…/{competitionId}/from-another-event` (cs `/z-jine-udalosti`) | 303 → the editor; limit / storage → back |
+| `competition_display_to_event` | GET `/display-editor/{displayId}/another-event` (cs `/editor-obrazovky/…/jina-udalost`) | the organiser's coming events, each with "Copy there" |
 | `edit_competition_display` | GET `/en/display-editor/{displayId}` | the editor |
 | `save_competition_display` | POST/PUT `…/{displayId}/save` | JSON, below |
 | `upload_competition_display_image` | POST `…/{displayId}/image` | multipart, below |
@@ -388,6 +389,11 @@ can be deleted without the other.
   this copy; nothing to check = "Display added.". On the web the form goes without Turbo: the displays page keeps the light
   look, the editor does not, and Turbo's reload between the two would lose the notice.
 - The button opens its list under the whole row (Bootstrap collapse), so what was pressed does not move.
+- **The other way round:** "Use at another event" in a display's ⋯ (`competition_display_to_event`, GET), only for who may edit
+  another event. A page with the events that are not over (`GetEventsForADisplay`: the same series, the same organization, the
+  others, each the nearest first and those without a date last, at most 50; a full one says so), each with "Copy there": one form with one tick for results before publishing, the
+  button names the event. It posts to the same `use_display_from_another_event` of that event (`from_display`) and leads to the
+  copy's editor - another event's now, so the notice names it, and so does a refusal, which keeps the tick.
 
 ## Duplicate event, convert to series
 

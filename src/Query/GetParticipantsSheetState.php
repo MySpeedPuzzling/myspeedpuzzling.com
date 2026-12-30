@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetRound;
 use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetState;
 use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetTeam;
 use SpeedPuzzling\Web\Results\PersonsRounds;
+use SpeedPuzzling\Web\Results\RegistrationAnswersOfEvent;
 use SpeedPuzzling\Web\Results\RoundDivision;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\RoundPuzzleFormats;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\PlannedRoundPuzzles;
@@ -28,6 +29,7 @@ use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\RegistrationAnswersForOrganisers;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
@@ -56,7 +58,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * times of their own (the results guard the sheet shows), and the pending link requests (GetParticipantLinkRequests,
  * participant-linking.md §7.1 - the claimant's snapshot, never the profile). An event with a `pick` round (competition toolkit A4) pays
  * RoundPuzzleFormats' two statements more for those rounds' `puzzleFormat`; its entries carry their `puzzles` - and one more
- * when it is "pick 1" (PlannedRoundPuzzles: a league night's puzzle plan, `plannedPuzzles`).
+ * when it is "pick 1" (PlannedRoundPuzzles: a league night's puzzle plan, `plannedPuzzles`). An event with questions of its
+ * organiser pays three more for them and the answers (RegistrationAnswersForOrganisers).
  */
 readonly final class GetParticipantsSheetState
 {
@@ -73,6 +76,7 @@ readonly final class GetParticipantsSheetState
         private RoundPuzzleFormats $roundPuzzleFormats,
         private GetParticipantLinkRequests $getParticipantLinkRequests,
         private PlannedRoundPuzzles $plannedRoundPuzzles,
+        private RegistrationAnswersForOrganisers $registrationAnswers,
     ) {
     }
 
@@ -112,7 +116,8 @@ readonly final class GetParticipantsSheetState
             }
         }
 
-        $people = $this->people($competitionId, null, $event['registration_managed'], $viewerPlayerId);
+        $answers = $event['registration_has_own_questions'] ? $this->registrationAnswers->atEvent($competitionId) : null;
+        $people = $this->people($competitionId, null, $event['registration_managed'], $viewerPlayerId, $answers);
         $claimPolicy = GetParticipantClaimPolicy::fromRow($event['participant_claims'], $event['competitor_pages'], $event['time_proposals'], $event['is_online_by_series']);
 
         return new ParticipantsSheetState(
@@ -134,6 +139,7 @@ readonly final class GetParticipantsSheetState
                 claimPolicy: $claimPolicy['policy']->value,
                 claimPolicyChosen: $claimPolicy['stored']?->value,
                 registrationByRound: $event['registration_managed'] && $event['registration_by_round'],
+                questions: $answers->questions ?? [],
             ),
             rounds: $rounds,
             people: $people,
@@ -164,7 +170,7 @@ readonly final class GetParticipantsSheetState
     }
 
     /**
-     * @return array{name: string, slug: null|string, is_online: bool, registration_managed: bool, registration_by_round: bool, capacity: null|int, location_country_code: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, participant_claims: null|string, competitor_pages: bool, time_proposals: bool, is_online_by_series: bool}
+     * @return array{name: string, slug: null|string, is_online: bool, registration_managed: bool, registration_by_round: bool, registration_has_own_questions: bool, capacity: null|int, location_country_code: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, participant_claims: null|string, competitor_pages: bool, time_proposals: bool, is_online_by_series: bool}
      * @throws CompetitionNotFound
      */
     private function competitionRow(string $competitionId): array
@@ -178,6 +184,7 @@ SELECT
     c.is_online,
     c.registration_managed,
     c.registration_by_round,
+    c.registration_has_own_questions,
     c.capacity,
     c.location_country_code,
     cs.name AS series_name,
@@ -198,7 +205,7 @@ SQL,
             throw new CompetitionNotFound();
         }
 
-        /** @var array{name: string, slug: null|string, is_online: bool, registration_managed: bool, registration_by_round: bool, capacity: null|int, location_country_code: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, participant_claims: null|string, competitor_pages: bool, time_proposals: bool, is_online_by_series: bool} $row */
+        /** @var array{name: string, slug: null|string, is_online: bool, registration_managed: bool, registration_by_round: bool, registration_has_own_questions: bool, capacity: null|int, location_country_code: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, participant_claims: null|string, competitor_pages: bool, time_proposals: bool, is_online_by_series: bool} $row */
         return $row;
     }
 
@@ -332,7 +339,7 @@ SQL,
      *
      * @return list<ParticipantsSheetPerson>
      */
-    private function people(string $competitionId, null|string $participantId, null|bool $registrationManaged, null|string $viewerPlayerId): array
+    private function people(string $competitionId, null|string $participantId, null|bool $registrationManaged, null|string $viewerPlayerId, null|RegistrationAnswersOfEvent $answers = null): array
     {
         $onlyOne = $participantId !== null ? 'WHERE sheet_person.id = :participantId' : '';
         $parameters = ['competitionId' => $competitionId];
@@ -375,6 +382,7 @@ FROM (
         ) END AS waitlist_position,
         c.registration_managed,
         c.registration_by_round,
+        c.registration_has_own_questions,
         p.id AS player_id,
         p.name AS player_name,
         p.code AS player_code,
@@ -416,13 +424,16 @@ SQL,
         }
 
         // One statement more, only where people choose their rounds (registration.md "Per round")
-        /** @var array{registration_managed: bool, registration_by_round: bool}|null $first */
+        /** @var array{registration_managed: bool, registration_by_round: bool, registration_has_own_questions: bool}|null $first */
         $first = $rows[0] ?? null;
         $places = match (true) {
             $first === null || $first['registration_managed'] === false || $first['registration_by_round'] === false => null,
             $participantId !== null => [strtolower($participantId) => $this->getRoundRegistrations->ofParticipant($competitionId, $participantId)],
             default => $this->getRoundRegistrations->ofCompetition($competitionId),
         };
+
+        // The answers of the one asked for - of everybody they come along
+        $answers ??= $participantId !== null && $first !== null && $first['registration_has_own_questions'] ? $this->registrationAnswers->atEvent($competitionId, $participantId) : null;
 
         $resultRounds = $this->playerResultRounds($competitionId, $playerIds, $participantId !== null);
         $viewerPlayerId = $viewerPlayerId !== null ? strtolower($viewerPlayerId) : null;
@@ -478,6 +489,7 @@ SQL,
                 guestEmail: $row['guest_email'],
                 phone: $row['phone'],
                 hasPhones: $row['has_phones'],
+                answers: $answers?->of(strtolower($row['id']), array_keys($places[strtolower($row['id'])]->rounds ?? [])),
             );
         }
 

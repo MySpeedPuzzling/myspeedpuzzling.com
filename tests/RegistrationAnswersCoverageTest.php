@@ -57,12 +57,19 @@ final class RegistrationAnswersCoverageTest extends TestCase
         'src/Results/OwnRegistrationAnswers.php' => 'the answers on "Your registration" and on the personal link',
         'src/Results/RegistrationQuestionForm.php' => 'what a form shows again',
         'src/Results/RegistrationQuestionField.php' => 'what a field shows again',
+        'src/Services/RegistrationAnswersForOrganisers.php' => 'for the organisers\' sheet and its export',
+        'src/Results/RegistrationAnswersOfEvent.php' => 'the same, by person',
+        'src/Results/ParticipantsSheet/ParticipantsSheetAnswer.php' => 'the organisers\' sheet',
+        'src/Query/GetParticipantsSheetState.php' => 'the organisers\' sheet',
+        'src/Query/GetParticipantsSheetVersion.php' => 'the organisers\' sheet: a hash of it',
+        'src/Services/CompetitionParticipantExporter.php' => 'the organisers\' export',
+        'src/Value/RegistrationAnswerState.php' => 'whether there is one',
         'src/Value/GuestRegistrationForm.php' => 'what the form without an account sent',
         'src/Services/GuestRegistrationChecks.php' => 'checks them before anything is sent',
         'src/Services/GuestRegistrationMemo.php' => 'the form as it was, for the page after it, until the link dies',
     ];
 
-    private const string TOUCHES = '/competition_registration_answer|competition_registration_named_puzzler|\bown_answers\b|CompetitionRegistrationAnswer\b|CompetitionRegistrationNamedPuzzler\b|own(?:Registration)?Answers?(?:Of|To)?\b/i';
+    private const string TOUCHES = '/RegistrationAnswers(?:ForOrganisers|OfEvent)|ParticipantsSheetAnswer|->answersAt\(|competition_registration_answer|competition_registration_named_puzzler|\bown_answers\b|CompetitionRegistrationAnswer\b|CompetitionRegistrationNamedPuzzler\b|own(?:Registration)?Answers?(?:Of|To)?\b/i';
 
     public function testOnlyTheListedFilesTouchAnAnswer(): void
     {

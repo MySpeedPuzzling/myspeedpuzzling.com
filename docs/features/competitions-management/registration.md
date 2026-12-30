@@ -515,7 +515,7 @@ be filled in". `RegistrationPhoneQuestion`, `Competition::$registrationPhoneQues
 ## Own questions
 
 An organiser adds questions of their own to the registration: a T-shirt size, a pair's or team's name, who comes along. **Built so far:
-the tables, the rules, the messages, and the pages of the people who register. No organiser can add a question yet, so no event asks
+the tables, the rules, the messages, the pages of the people who register, and the organisers' sheet with its export. No organiser can add a question yet, so no event asks
 anything** (docs/TODO.md "Own questions in the registration").
 
 - **Kinds** (`RegistrationQuestionKind`): short text, long text, number, one of a list, several of a list, yes or no, people (names, up to
@@ -575,6 +575,14 @@ anything** (docs/TODO.md "Own questions in the registration").
 - **The answers on it:** what is still open first, then what they answered. The page sends along what it showed (`had_own`), and only what differs is
   written. A question still open holds nothing back. After the last day the same as plain lines, always what is kept; nothing once they are deleted. The card
   counts what is open while it can be answered.
+- **The participants sheet** (`RegistrationAnswersForOrganisers`, `registration_answers.js`) has a read-only column per question on the People tab, those
+  put aside switched off at first; a select that filters by "Answered", "Not known yet" and "Not answered yet" with counts, together with every
+  other filter; and all of a person's answers in their panel. On a phone the cards say the answer the list is filtered by. A question that is not about
+  somebody (none of its rounds) leaves the cell empty and counts them nowhere, as on their own page; nobody is waited for once the answers are deleted.
+  Names of others are text: whose account they belong to is not in the page's data. **An event without questions has the state, the version and the
+  export it always had** (`RegistrationAnswersForOrganisersTest`).
+- **The export** has a column `question: <the question>` for each, after all others, as text. `(not known yet)`, `(not answered yet)`, and an empty cell where
+  it was not asked. The import knows the columns by the word before the colon and reads nothing from them.
 - **The e-mails** of a registration hold a link to that page, also after the last day, never an answer.
 - **"Who gets my data?"** lists the questions, also with an account.
 - `competition.registration_has_own_questions` is true while the event has any question, put aside or not: without it registering and leaving

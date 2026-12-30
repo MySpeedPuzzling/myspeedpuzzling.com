@@ -257,6 +257,8 @@ On both phones with an app 1.4.0:
   and `together()` in `native_leave_guard_controller.js` go, the panels' own guards with them (`options_panel.js`, `result_panel.js`)
 - [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
   configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
+- [ ] After 28 February: the editor of a display (`edit_competition_display`, `add_competition_display` in the same list) gets its dark colours:
+  about 25 light ones are typed in `display_editor.scss`. The stage in it is the display itself and never changes with the look
 - [ ] After 28 February: the organisers' empty place (`organizer/_empty.html.twig`, a white card with an icon) gets the look of `_nothing_here.html.twig`:
   no card. Pages of online events use it too
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
@@ -3106,7 +3108,10 @@ Built: tables, rules, messages, the forms with "I don't know yet" and "Your regi
 - [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
 - [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
 - [ ] The organiser's settings: add, change, order, put aside, delete; the last day for changes; "See the form as people see it"
-- [ ] The participants sheet, its export and the summary per question; an event without questions stays the same to the byte
+- [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
+- [ ] The organiser corrects an answer in the sheet: before the settings make questions visible
+- [ ] The summary per question (how many of which size)
+- [ ] The sheet: "Not asked" as hidden words in the empty cell of a question that is not about the person
 - [ ] "Put together" for pairs and teams from the names people gave
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser

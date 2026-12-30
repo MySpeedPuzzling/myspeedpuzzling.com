@@ -6304,6 +6304,15 @@ registration_question:
         placeholder: "Prénom et nom"
         number: "Personne %number%"
         more: "Ajouter d'autres personnes"
+    # The organisers' participants sheet
+    sheet:
+        answered: "Répondu"
+        not_known_yet: "Pas encore connu"
+        not_answered: "Pas encore de réponse"
+        filter_label: "Filtrer par réponses"
+        filter_any: "Toutes les réponses"
+        aside: "%question% (n'est plus posée)"
+        title: "Réponses à vos questions"
     refusal:
         missing: "Veuillez répondre à cette question."
         missing_or_not_known: "Répondez à cette question ou cochez « Je ne sais pas encore »."
@@ -18062,6 +18071,16 @@ competition_display:
             division: "Cet événement n'a pas de division du même nom : toute la manche est affichée."
             results: "Il affiche les résultats une fois publiés."
             pictures: "Une image est introuvable et a été laissée de côté."
+    to_event:
+        open: "Utiliser pour un autre événement"
+        title: "Utiliser « %name% » pour un autre événement"
+        none_title: "Aucun autre événement à venir"
+        none: "Vos événements à venir s'affichent ici."
+        copy: "Copier là-bas"
+        live_there: "Y afficher aussi les résultats avant leur publication"
+        added: "« %name% » est maintenant aussi dans %event%."
+        limit_reached: "%event% a déjà %max% affichages. Un événement ne peut pas en avoir plus."
+        full: "Les %max% affichages sont utilisés."
     preset:
         group_any: "Écran ou incrustation"
         blank: "Vierge"

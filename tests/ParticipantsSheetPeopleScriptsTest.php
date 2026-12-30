@@ -23,7 +23,8 @@ use Symfony\Component\Process\Process;
  * - view (jsdom, the real model, grid and preview dialog): review E's reproductions (a paste on the selection column,
  *   the editor's round switch after another organiser's change, the event changing under the view, the NITs) and the
  *   business review's People items - names pasted into a solo round, doubtful names unticked, renames previewed,
- *   sortable headers, bulk Mark paid / Check in sent one by one, `?filter=`, refusals shown through `context.notify`.
+ *   sortable headers, bulk Mark paid / Check in sent one by one, `?filter=`, refusals shown through `context.notify`;
+ * - answers: the organiser's own registration questions - columns, the filter by answered / not known yet / not answered.
  */
 final class ParticipantsSheetPeopleScriptsTest extends TestCase
 {
@@ -32,7 +33,7 @@ final class ParticipantsSheetPeopleScriptsTest extends TestCase
      */
     public static function suites(): iterable
     {
-        foreach (['paste', 'registration', 'filters', 'view', 'claim-links', 'link-suggestions', 'claim-invitations'] as $suite) {
+        foreach (['paste', 'registration', 'filters', 'view', 'claim-links', 'link-suggestions', 'claim-invitations', 'answers'] as $suite) {
             yield $suite => [$suite];
         }
     }

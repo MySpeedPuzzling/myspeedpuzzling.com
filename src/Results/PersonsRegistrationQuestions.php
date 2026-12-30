@@ -56,9 +56,19 @@ readonly final class PersonsRegistrationQuestions
      */
     public function theirs(): array
     {
+        return array_filter($this->theirsWithThosePutAside(), static fn (RegistrationQuestionAsked $asked): bool => $asked->question->isAside === false);
+    }
+
+    /**
+     * For the organisers, who keep what was answered before a question was put aside
+     *
+     * @return array<string, RegistrationQuestionAsked>
+     */
+    public function theirsWithThosePutAside(): array
+    {
         return $this->isFirstTime ? [] : array_filter(
             $this->questions,
-            fn (RegistrationQuestionAsked $asked): bool => $asked->question->isAside === false && $asked->question->isAbout($this->roundIds, $this->choosesRounds),
+            fn (RegistrationQuestionAsked $asked): bool => $asked->question->isAbout($this->roundIds, $this->choosesRounds),
         );
     }
 

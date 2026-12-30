@@ -11,7 +11,7 @@
     <string name="push_channel_marketplace">Marketplace and lending</string>
     <string name="push_channel_together">Puzzling together</string>
     <string name="push_channel_events">Events and results</string>
-    <string name="push_channel_catalogue">Puzzle catalogue</string>
+    <string name="push_channel_catalogue">Puzzle database</string>
     <string name="push_channel_followed">People you follow</string>
     <string name="push_channel_messages_description">New messages and conversation requests</string>
     <string name="push_channel_marketplace_description">Requests for your puzzles, answers to yours, lent and returned puzzles, ratings</string>

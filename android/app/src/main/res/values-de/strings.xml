@@ -9,7 +9,7 @@
     <string name="push_channel_marketplace">Marktplatz und Verleih</string>
     <string name="push_channel_together">Gemeinsam puzzeln</string>
     <string name="push_channel_events">Events und Ergebnisse</string>
-    <string name="push_channel_catalogue">Puzzle-Katalog</string>
+    <string name="push_channel_catalogue">Puzzle-Datenbank</string>
     <string name="push_channel_followed">Leute, denen du folgst</string>
     <string name="push_channel_messages_description">Neue Nachrichten und Gesprächsanfragen</string>
     <string name="push_channel_marketplace_description">Anfragen zu deinen Puzzles, Antworten auf deine, verliehene und zurückgegebene Puzzles, Bewertungen</string>

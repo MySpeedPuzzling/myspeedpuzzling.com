@@ -522,7 +522,7 @@ a.wz-step-line {
     }
 
     > input:checked ~ .wz-way-card-head > .wz-way-card-icon {
-        color: $primary;
+        color: $icon-on;
     }
 
     > input:checked ~ .wz-answer-tick {

@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { getComponent } from '@symfony/ux-live-component';
 import { announce } from '../live_region.js';
 
 /* stimulusFetch: 'lazy' */
@@ -9,8 +10,8 @@ const HOLD = 'data-msp-refresh-hold';
 const RENDER_WAIT_MS = 10000;
 
 /**
- * A full Times board (templates/components/LadderTable.html.twig): "Show more" and the gap row bring only their new rows
- * (LadderRowsController, Turbo Stream).
+ * A full Times board (templates/components/LadderTable.html.twig) and one puzzle's times (PuzzleTimes.html.twig): "Show more" and
+ * the gap row bring only their new rows (LadderRowsController, PuzzleTimesRowsController, Turbo Stream).
  *  - One reveal at a time: while an answer is on its way the board's other reveal buttons are disabled and any further
  *    submit of them is stopped, so a slower answer can never ask again for rows another one already brought.
  *  - Focus: the tapped button takes it when the tap starts (iOS gives a tapped button no focus). Turbo puts focus
@@ -20,6 +21,11 @@ const RENDER_WAIT_MS = 10000;
  *    (Turbo disables it while the request runs, which drops the focus) and, for the 204, the live region says so.
  *  - A board that changed since the page loaded can send a row that is already on screen (somebody new above shifted
  *    the positions by one) - its copy is dropped before the rows go in, so no row shows twice and no id is doubled.
+ *
+ * One puzzle's times stand in a component that draws them anew: another tab, filter or chart. The Live library keeps whatever
+ * did not come from it, so the rows a tap brought would stay between those of the new list - the box around the list
+ * (`data-times-board-box`) is emptied right before such a render, in the same moment, and filled by it. An answer that comes
+ * later finds nothing to go into: the ids it names end with the list's mark (PuzzleTimes::getListMark()).
  *
  * In the apps the full board is a class B page (docs/features/mobile-apps/native-chrome.md "Times boards as B"): Back
  * shows the copy Turbo kept and native_page_refresh.js refreshes it in place. The rows a reveal brings are this script's,
@@ -39,7 +45,10 @@ export default class extends Controller {
     };
 
     connect() {
-        this.board = this.element.closest('[data-live-name-value="LadderTable"]') ?? this.element.parentElement;
+        this.board = this.element.closest('[data-live-name-value="LadderTable"], [data-live-name-value="PuzzleTimes"]') ?? this.element.parentElement;
+        this.box = this.element.closest('[data-times-board-box]');
+        this.brought = false;
+        this.watchRenders();
         this.inFlight = false;
         this.markedNow = false;
         this.waiting = null;
@@ -58,9 +67,31 @@ export default class extends Controller {
 
     disconnect() {
         this.waiting?.();
+        this.component?.off('render:started', this.onRender);
+        this.component = null;
         this.board?.removeEventListener('submit', this.onSubmit, true);
         document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
         document.removeEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
+    }
+
+    async watchRenders() {
+        if (this.box === null) {
+            return;
+        }
+
+        const component = await getComponent(this.board);
+
+        if (!this.element.isConnected || this.component) {
+            return;
+        }
+
+        this.onRender = () => {
+            if (this.brought || this.inFlight) {
+                this.box.replaceChildren();
+            }
+        };
+        this.component = component;
+        component.on('render:started', this.onRender);
     }
 
     isRevealForm(form) {
@@ -114,6 +145,7 @@ export default class extends Controller {
                 // Kept focusable (a disabled button loses focus): looks and announces disabled, a second submit is stopped above
                 button.setAttribute('aria-disabled', 'true');
                 button.classList.add('disabled');
+                button.querySelector('[data-show-more-wheel]')?.classList.remove('d-none');
             } else {
                 button.disabled = true;
             }
@@ -126,6 +158,7 @@ export default class extends Controller {
             button.disabled = false;
             button.removeAttribute('aria-disabled');
             button.classList.remove('disabled');
+            button.querySelector('[data-show-more-wheel]')?.classList.add('d-none');
         });
     }
 
@@ -139,7 +172,8 @@ export default class extends Controller {
         const mark = document.createElement('span');
         mark.hidden = true;
         mark.setAttribute(HOLD, '1');
-        this.board.appendChild(mark);
+        // In the box it goes with the rows it stands for
+        (this.box ?? this.board).appendChild(mark);
         this.markedNow = true;
     }
 
@@ -238,6 +272,8 @@ export default class extends Controller {
         if (!template) {
             return;
         }
+
+        this.brought = true;
 
         template.content.querySelectorAll('tr[id]').forEach((row) => {
             if (document.getElementById(row.id)) {

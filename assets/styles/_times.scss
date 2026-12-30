@@ -636,6 +636,22 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     }
 }
 
+// "Show ranks 26–75", on the leaderboards and among one puzzle's times: the ground of "139 more", across the whole list
+.times-table .lb-gap-row,
+.times-table .lb-gap-row > td {
+    display: block;
+}
+
+.times-table .lb-gap-row > td {
+    border-block: 1px solid $border-color;
+    background: $fill;
+    font-size: .875rem;
+}
+
+.times-table .lb-gap-row + .times-row {
+    background-image: none;
+}
+
 .times-section {
     display: block;
     padding: .75rem var(--times-side) .35rem;
@@ -1272,22 +1288,6 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     .lb-rank-podium {
         width: $times-name;
         height: $times-name;
-    }
-
-    // "Show ranks 26–75": the ground of "139 more", across the whole list
-    .lb-gap-row,
-    .lb-gap-row > td {
-        display: block;
-    }
-
-    .lb-gap-row > td {
-        border-block: 1px solid $border-color;
-        background: $fill;
-        font-size: .875rem;
-    }
-
-    .lb-gap-row + .times-row {
-        background-image: none;
     }
 }
 

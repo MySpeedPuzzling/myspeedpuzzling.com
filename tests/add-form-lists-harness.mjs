@@ -755,6 +755,16 @@ async function scenario(item) {
     }
 
     await wait(item.autocompleteAfterMs ?? 0);
+    // The pickers stand above the screen: how often the page was held still while they were built (keep_place.js)
+    let held = 0;
+    const { getBoundingClientRect } = window.Element.prototype;
+    const { elementFromPoint } = window.document;
+
+    if (item.pickersAbove) {
+        window.Element.prototype.getBoundingClientRect = function () { return this.matches('.ts-wrapper') ? { top: -60, bottom: -10 } : getBoundingClientRect.call(this); };
+        window.document.elementFromPoint = () => { held++; return null; };
+    }
+
     application.register('symfony--ux-autocomplete--autocomplete', FakeAutocompleteController);
     await settle();
 
@@ -783,7 +793,12 @@ async function scenario(item) {
     }
 
     const competitionTom = competitionInput.tomselect;
-    const facts = { name: item.name };
+    const facts = { name: item.name, held };
+
+    if (item.pickersAbove) {
+        window.Element.prototype.getBoundingClientRect = getBoundingClientRect;
+        window.document.elementFromPoint = elementFromPoint;
+    }
 
     facts.brandOptionsAtStart = Object.keys(brandTom.options).length;
     // The polite live region the suggestion appears in: in the page and empty before anything is suggested

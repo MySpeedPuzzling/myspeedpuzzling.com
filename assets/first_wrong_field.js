@@ -120,9 +120,13 @@ export function showField(id, link) {
  * so that no keyboard comes up over the other mistakes, null = only moved. The focus stays where the page itself has put it.
  */
 export function showTopmostMistake(root, { about = [], focus = null } = {}) {
-    for (const mistake of topmostFirst([...problemsIn(root), ...about])) {
+    const fields = problemsIn(root);
+    // A field may read its sentence out by itself (`role="alert"`)
+    const whole = about.filter(sentence => !fields.some(field => field.contains(sentence) || sentence.contains(field)));
+
+    for (const mistake of topmostFirst([...fields, ...whole])) {
         openFoldsOf(mistake);
-        const found = about.includes(mistake) ? (isSeen(mistake) ? { field: null, place: mistake } : null) : seenPlaceOf(mistake);
+        const found = whole.includes(mistake) ? (isSeen(mistake) ? { field: null, place: mistake } : null) : seenPlaceOf(mistake);
 
         if (found) {
             isInSight(found.place) || moveTo(found);

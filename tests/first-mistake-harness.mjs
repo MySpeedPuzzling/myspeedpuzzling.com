@@ -127,6 +127,14 @@ const scenarios = {
         await pageBack(onPage(always + fine));
         assert.deepEqual(moved, []);
     },
+    async 'a field that reads its sentence out by itself is a field all the same'() {
+        await open(onPage(fine));
+        await pageBack(onPage('<div class="field" id="loud-place" data-y="900"><input id="loud" class="is-invalid"><p class="invalid-feedback" role="alert" id="sentence">Enter it.</p></div>'));
+        assert.deepEqual([moved, given], [['loud-place'], ['loud']]);
+        await open(onPage(fine));
+        await pageBack(onPage('<div class="field" id="loud-place" data-y="900"><input id="loud"><p class="invalid-feedback" role="alert" id="sentence">Enter it.</p></div>'));
+        assert.deepEqual([moved, given], [['loud-place'], ['loud']]);
+    },
     async 'a closed fold with the topmost mistake opens, another one stays shut'() {
         await open(onPage(fine));
         await pageBack(onPage(`<details id="lower" data-y="1900"><summary>More</summary>${wrong('low', 1950)}</details><details id="upper" data-y="800"><summary>More</summary>${wrong('high', 850)}</details>`));

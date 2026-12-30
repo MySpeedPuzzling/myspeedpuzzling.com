@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import * as bootstrap from 'bootstrap';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 import { holdStill } from '../keep_place.js';
-import { hideListFailed, showListFailed } from '../tom_select_list_failed.js';
+import { hideListFailed, isListFailedShown, showListFailed } from '../tom_select_list_failed.js';
 import { showListHelp } from '../tom_select_list_help.js';
 import { sayNothingFoundInList } from '../tom_select_nothing_found.js';
 import { ownIcon, ownIconHtml } from '../own_icon.js';
@@ -926,8 +926,15 @@ export default class extends Controller {
             return;
         }
 
+        const isFailed = this._puzzlesFailed && !this.uuidRegex.test(puzzleTom.getValue());
+
+        // Nothing comes and nothing goes: a page held still while the picker is only being built moves when it is done
+        if (!isFailed && !isListFailedShown(puzzleTom)) {
+            return;
+        }
+
         holdStill(puzzleTom.wrapper, () => {
-            if (this._puzzlesFailed && !this.uuidRegex.test(puzzleTom.getValue())) {
+            if (isFailed) {
                 showListFailed(puzzleTom, () => this._tryPuzzlesAgain(), busy);
             } else {
                 hideListFailed(puzzleTom);

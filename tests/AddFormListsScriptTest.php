@@ -871,6 +871,22 @@ final class AddFormListsScriptTest extends TestCase
         }
     }
 
+    /**
+     * A refused form comes back with its puzzle and is scrolled to the mistake below it. Its picker is built empty first: the
+     * page held still then moved 46 px off the mistake as soon as the puzzle's picture was in
+     */
+    public function testAPickerThatIsBuiltHoldsNoPageStill(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'built-above',
+            'pickersAbove' => true,
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE],
+        ]);
+
+        self::assertSame(self::PUZZLE, $facts['puzzleValueAtStart']);
+        self::assertSame(0, $facts['held']);
+    }
+
     public function testTheEventListArrivesBesideTheChosenEventAndIsKept(): void
     {
         $facts = $this->scenario([

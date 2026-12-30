@@ -102,7 +102,7 @@ final class PuzzleByBrandAutocompleteControllerTest extends WebTestCase
             self::assertSame("\"><svg onload=alert(4)>\n<script>alert(3)</script>", $option['codes']);
         }
 
-        self::assertStringContainsString('&lt;img src=x onerror=alert(1)&gt; <small lang="cs">(&lt;b onmouseover=alert(2)&gt;Kočky&lt;/b&gt;)</small>', $option['text']);
+        self::assertStringContainsString('&lt;img src=x onerror=alert(1)&gt;</span><span class="pick-row__facts"><span><span lang="cs">&lt;b onmouseover=alert(2)&gt;Kočky&lt;/b&gt;</span>', $option['text']);
         // "pieces" in the page language
         self::assertStringContainsString('500<span class="no-highlight">&nbsp;dílků</span>', $option['text']);
     }
@@ -121,17 +121,17 @@ final class PuzzleByBrandAutocompleteControllerTest extends WebTestCase
             return self::option($browser, PuzzleFixture::PUZZLE_1000_02)['text'];
         };
 
-        self::assertStringContainsString('<span class="h6">Puzzle 7</span>', $label('/en/'), 'an English page for a guest');
-        self::assertStringContainsString('<span class="h6">Puzzle 7 <small lang="cs">(Kouzelná zahrada)</small></span>', $label('/cs/'));
-        self::assertStringContainsString('<span class="h6">Puzzle 7 <small lang="de">(Zauberhafter Garten)</small></span>', $label('/de/'));
+        self::assertStringContainsString('<span class="pick-row__name">Puzzle 7</span><span class="pick-row__facts"><span><span class="no-highlight">', $label('/en/'), 'an English page for a guest');
+        self::assertStringContainsString('<span class="pick-row__name">Puzzle 7</span><span class="pick-row__facts"><span><span lang="cs">Kouzelná zahrada</span></span></span>', $label('/cs/'));
+        self::assertStringContainsString('<span class="pick-row__name">Puzzle 7</span><span class="pick-row__facts"><span><span lang="de">Zauberhafter Garten</span></span></span>', $label('/de/'));
 
         // A Czech player on an English page reads the Czech box
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        self::assertStringContainsString('<span class="h6">Puzzle 7 <small lang="cs">(Kouzelná zahrada)</small></span>', $label('/en/'));
+        self::assertStringContainsString('<span class="pick-row__name">Puzzle 7</span><span class="pick-row__facts"><span><span lang="cs">Kouzelná zahrada</span></span></span>', $label('/en/'));
 
         // A player from the United Kingdom has the English main title only
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        self::assertStringContainsString('<span class="h6">Puzzle 7</span>', $label('/en/'));
+        self::assertStringContainsString('<span class="pick-row__name">Puzzle 7</span><span class="pick-row__facts"><span><span class="no-highlight">', $label('/en/'));
     }
 
     public function testSecretPuzzleIsNotListed(): void
@@ -337,7 +337,7 @@ final class PuzzleByBrandAutocompleteControllerTest extends WebTestCase
         // The English guest's copy is never confirmed for the Czech player on the same URL
         $browser->request('GET', '/en/puzzle-by-brand-autocomplete/?brand=' . ManufacturerFixture::MANUFACTURER_TREFL, server: ['HTTP_IF_NONE_MATCH' => $englishGuest]);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('(Kouzelná zahrada)', self::option($browser, PuzzleFixture::PUZZLE_1000_02)['text']);
+        self::assertStringContainsString('>Kouzelná zahrada<', self::option($browser, PuzzleFixture::PUZZLE_1000_02)['text']);
     }
 
     public function testAnotherBrandsEtagIsNotAccepted(): void

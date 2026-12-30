@@ -19984,6 +19984,7 @@ artists:
         no_results: "Todavía no hay ningún artista con ese nombre: escribe el nombre completo para añadirlo"
         full: "Como máximo %count% artistas"
         remove: "Quitar"
+        also: "También: %name%"
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "Artista"

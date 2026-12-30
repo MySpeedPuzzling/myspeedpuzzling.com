@@ -48,8 +48,8 @@ const EVENT = '018d0041-0000-0000-0000-000000000021';
 const CARDS = {
     events: [{ name: 'Teams 1000', rounds: [{ id: ROUND_A, label: 'Teams · Sat 12 Dec, 13:00' }, { id: ROUND_B, label: 'Final · Sat 12 Dec, 15:00' }] }],
     options: [
-        { value: ROUND_A, text: '<div class="competition-option"><span class="h6">Teams</span> <small>Sat 12 Dec, 13:00</small><div class="description">Teams 1000 · Canadian Speed Puzzlers</div></div>', label: 'Teams 1000 – Teams · Sat 12 Dec, 13:00', keywords: 'Teams Teams 1000 Canadian Speed Puzzlers CSP', optgroup: EVENT },
-        { value: ROUND_B, text: '<div class="competition-option"><span class="h6">Final</span></div>', label: 'Teams 1000 – Final · Sat 12 Dec, 15:00', keywords: 'Final Teams 1000 Canadian Speed Puzzlers CSP', optgroup: EVENT },
+        { value: ROUND_A, text: '<div class="pick-row--event"><span class="pick-row__name">Teams</span> <small>Sat 12 Dec, 13:00</small><div class="pick-row__facts">Teams 1000 · Canadian Speed Puzzlers</div></div>', label: 'Teams 1000 – Teams · Sat 12 Dec, 13:00', keywords: 'Teams Teams 1000 Canadian Speed Puzzlers CSP', optgroup: EVENT },
+        { value: ROUND_B, text: '<div class="pick-row--event"><span class="pick-row__name">Final</span></div>', label: 'Teams 1000 – Final · Sat 12 Dec, 15:00', keywords: 'Final Teams 1000 Canadian Speed Puzzlers CSP', optgroup: EVENT },
     ],
     optgroups: [{ value: EVENT, label: 'Teams 1000', logo: '/logo.png' }],
 };
@@ -122,10 +122,10 @@ async function run(scenario) {
         ts.open();
         await wait(5);
         facts.header = document.querySelector('.ts-dropdown .optgroup-header')?.innerHTML ?? null;
-        facts.rows = [...document.querySelectorAll('.ts-dropdown .option')].map((row) => row.querySelector('.h6')?.textContent ?? row.textContent);
+        facts.rows = [...document.querySelectorAll('.ts-dropdown .option')].map((row) => row.querySelector('.pick-row__name')?.textContent ?? row.textContent);
         ts.setValue(ROUND_A);
         await wait(5);
-        facts.shown = document.querySelector('.ts-control .item .h6')?.textContent ?? null;
+        facts.shown = document.querySelector('.ts-control .item .pick-row__name')?.textContent ?? null;
         facts.posted = posted();
         facts.isOpen = ts.isOpen;
     }
@@ -187,7 +187,7 @@ async function run(scenario) {
         facts.picker = tomSelect() !== null;
         facts.wrappers = document.querySelectorAll('.ts-wrapper').length;
         facts.valueAfter = tomSelect()?.getValue() ?? null;
-        facts.shownAfter = document.querySelector('.ts-control .item .h6')?.textContent ?? null;
+        facts.shownAfter = document.querySelector('.ts-control .item .pick-row__name')?.textContent ?? null;
         facts.posted = posted();
     }
 

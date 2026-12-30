@@ -19973,6 +19973,7 @@ artists:
         no_results: "その名前のアーティストはまだいません。追加するにはフルネームを入力してください"
         full: "アーティストは最大 %count% 人まで"
         remove: "削除"
+        also: "別名: %name%"
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "アーティスト"

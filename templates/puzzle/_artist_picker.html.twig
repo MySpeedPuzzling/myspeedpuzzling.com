@@ -1,6 +1,6 @@
 {#
     A puzzle's artists (docs/features/artists/README.md "Picker", artist_picker_controller.js): a multiple <select>
-    turned into a TomSelect that loads "Name (count)" options from artist_autocomplete and can add a typed new name.
+    turned into a TomSelect that loads its rows (name, number of puzzles) from artist_autocomplete and can add a typed new name.
     Each posted value is an artist's id or `new:<name>` (ArtistChoices) - read back with ArtistChoices::fromSubmitted().
 
     Variables:
@@ -22,6 +22,8 @@
          noResults: 'artists.picker.no_results'|trans,
          full: 'artists.picker.full'|trans({'%count%': max}),
          remove: 'artists.picker.remove'|trans,
+         count: browser_translation('puzzle_box.count'),
+         also: 'artists.picker.also'|trans,
      }|json_encode }}">
     <select multiple
             name="{{ name }}[]"

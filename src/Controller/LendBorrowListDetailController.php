@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -60,7 +59,7 @@ final class LendBorrowListDetailController extends AbstractController
         $visibility = $player->lendBorrowListVisibility;
 
         // Check visibility permissions - if private and not own profile, show private page
-        if ($visibility !== CollectionVisibility::Public && !$isOwnProfile) {
+        if ($player->showsLendBorrowListTo($loggedPlayerProfile?->playerId) === false) {
             return $this->render('lend-borrow/private.html.twig', [
                 'player' => $player,
                 'collectionName' => $this->translator->trans('lend_borrow.name'),
@@ -70,8 +69,8 @@ final class LendBorrowListDetailController extends AbstractController
         // For non-members viewing their own profile (but with borrowed items), show limited view
         $hasMembership = $loggedPlayerProfile !== null && $loggedPlayerProfile->activeMembership;
 
-        $lentPuzzles = $this->getLentPuzzles->byOwnerId($player->playerId);
-        $borrowedPuzzles = $this->getBorrowedPuzzles->byHolderId($player->playerId);
+        $lentPuzzles = $this->getLentPuzzles->byOwnerId($player->playerId, toThemselves: $isOwnProfile);
+        $borrowedPuzzles = $this->getBorrowedPuzzles->byHolderId($player->playerId, toThemselves: $isOwnProfile);
 
         return $this->render('lend-borrow/detail.html.twig', [
             'lentPuzzles' => $lentPuzzles,
@@ -80,7 +79,7 @@ final class LendBorrowListDetailController extends AbstractController
             'isOwnProfile' => $isOwnProfile,
             'hasMembership' => $hasMembership,
             'visibility' => $visibility,
-            'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($playerId),
+            'puzzle_statuses' => $this->getUserPuzzleStatuses->ofOwnerFor($player, $loggedPlayerProfile?->playerId),
             ...$this->resolvePuzzleListInsights->forRows($loggedPlayerProfile, [...array_column($lentPuzzles, 'puzzleId'), ...array_column($borrowedPuzzles, 'puzzleId')])->templateParameters(),
         ]);
     }

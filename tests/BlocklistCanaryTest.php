@@ -4674,4 +4674,45 @@ final class BlocklistCanaryTest extends WebTestCase
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new GrantModeratorRole(self::BLOCKER));
         self::assertSame(2, substr_count($ask(self::BLOCKER, $list, $window), self::BLOCKED_NAME), 'A moderator does not see who sent it.');
     }
+
+    /**
+     * Whom a player lent a puzzle to and borrowed one from (docs/features/collections/loan-names.md), read by somebody with a block
+     * to that person: the puzzle stays, the name goes. The player whose loans they are reads them as ever (bilateral history)
+     */
+    public function testSomebodyElsesLoansNameNobodyAcrossABlock(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $lender = PlayerFixture::PLAYER_REGULAR;
+        $database->update('player', ['lend_borrow_list_visibility' => 'public'], ['id' => $lender]);
+        $database->update('collection', ['visibility' => 'public'], ['id' => CollectionFixture::COLLECTION_PRIVATE]);
+        $pages = [
+            '/en/collection/' . CollectionFixture::COLLECTION_PRIVATE => ['Lent to ' . self::BLOCKED_NAME],
+            '/en/lend-borrow-list/' . $lender => ['Lent to ' . self::BLOCKED_NAME, 'From ' . self::BLOCKED_NAME],
+        ];
+
+        foreach ([[self::BLOCKER, self::BLOCKED], [self::BLOCKED, self::BLOCKER]] as [$blocks, $isBlocked]) {
+            $this->blockBetween($blocks, $isBlocked);
+
+            foreach ($pages as $url => $labels) {
+                foreach ([self::BYSTANDER, $lender] as $viewer) {
+                    TestingLogin::asPlayer($browser, $viewer);
+                    $browser->request('GET', $url);
+                    self::assertResponseIsSuccessful();
+
+                    foreach ($labels as $label) {
+                        self::assertStringContainsString($label, (string) $browser->getResponse()->getContent(), 'No canary: ' . $url);
+                    }
+                }
+
+                TestingLogin::asPlayer($browser, self::BLOCKER);
+                $page = $browser->request('GET', $url);
+                self::assertResponseIsSuccessful();
+                $content = (string) $browser->getResponse()->getContent();
+                self::assertStringNotContainsString(self::BLOCKED_NAME, $content, $url);
+                self::assertStringNotContainsString(self::BLOCKED, $content, $url);
+                self::assertContains('Lent', $page->filter('[data-puzzle-id="' . PuzzleFixture::PUZZLE_1500_02 . '"] .label-pill')->each(static fn (Crawler $label): string => $label->text()), $url);
+            }
+        }
+    }
 }

@@ -72,8 +72,8 @@ sees "Hidden Puzzler" somewhere is a bug report; a stranger who sees a name is a
 - Share image drew the name (above). Solved-puzzle notifications showed a private *tracker's* avatar.
 
 Left as is, deliberately (the player acts in public or bilaterally): marketplace seller / reserved
-for, transaction ratings, feature-request author, conversations, lending counterparties, organiser
-tooling, own data export.
+for, transaction ratings, feature-request author, conversations, one's own lendings, organiser
+tooling, own data export. Somebody else's lendings name nobody the viewer may not see (`collections/loan-names.md`).
 The picture beside such a name is the site's shared one (`messaging/_avatar.html.twig`: photo, else the whole flag, else the
 first letter). A feature request never told a private author's country, so its queries leave it out: photo, else letter.
 **A message nobody answered is not a conversation yet** (2026-12-25): the "New message" page and window show a

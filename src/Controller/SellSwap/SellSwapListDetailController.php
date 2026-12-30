@@ -87,7 +87,7 @@ final class SellSwapListDetailController extends AbstractController
             'events_hint_state' => $eventsHintState,
             // "Requests (2 waiting)" - only on the owner's own list (docs/features/marketplace/12-listing-requests.md)
             'waiting_listing_requests' => $isOwnProfile ? $this->getListingRequests->waitingCountFor($loggedPlayerProfile->playerId) : 0,
-            'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($player->playerId),
+            'puzzle_statuses' => $this->getUserPuzzleStatuses->ofOwnerFor($player, $loggedPlayerProfile?->playerId),
             ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, array_merge(...array_map(OfferRowValues::puzzleIds(...), $items)))->templateParameters(),
         ]);
     }

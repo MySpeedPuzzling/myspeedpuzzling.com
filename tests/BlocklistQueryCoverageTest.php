@@ -17,6 +17,7 @@ final class BlocklistQueryCoverageTest extends TestCase
     private const string ADMIN = 'Admin or moderation tooling - sees everyone by design.';
     private const string ORGANISER = 'Organiser tooling behind COMPETITION_EDIT - blocking must not make a participant unassignable.';
     private const string BILATERAL = 'Bilateral history (lending, sales, an open conversation) stays readable after a block.';
+    private const string LOANS = self::BILATERAL . ' That is the player\'s own view of their loans; to anybody else LoanNames (HiddenPlayers inside) leaves the person out - docs/features/collections/loan-names.md, BlocklistCanaryTest.';
     private const string BACKGROUND = 'Background / write-side lookup with no viewer (cron, sync, notification fan-out).';
     private const string OWN_COLLECTIONS = 'The collections of the signed-in player or token owner, or of a player loaded by GetPlayerProfile::byId() (a block is a 404 there). `player` is joined only for where the owner put their main collection (CollectionOrder) - no player is returned.';
     private const string AGGREGATE = 'Aggregate without player identity - out of scope.';
@@ -66,7 +67,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetImportBatches' => self::ADMIN,
         'GetAllVouchers' => self::ADMIN,
         'GetAdminApiUsage' => self::ADMIN,
-        'GetBorrowedPuzzles' => self::BILATERAL,
+        'GetBorrowedPuzzles' => self::LOANS,
         'GetCollectionDisplayMode' => self::OWN_DATA,
         'GetPlayerEmailSuppression' => 'The internal API\'s read of one player\'s e-mail suppression (no viewer) - the player is named by id, no listing.',
         'GetFinishedPhotoAnalyses' => 'The image pipeline\'s read of finished-photo analyses (internal API, no viewer) - joins the player only to leave private players\' photos out; returns no player identity.',
@@ -119,7 +120,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetOrganizationCollectionLoans' => 'An organization\'s own loans, shown only to its team and the librarians of its collections (docs/features/collections/organization-collections.md O7): the borrower is who the team lent to - bilateral history like the lend/borrow lists; a librarian, who is not on the team, does not read a borrower with a block between the two (shownTo()); it names no player to anybody else.',
         'GetOrganizationLoanHistory' => 'The same loans once they are over (organization-collections.md O28), for the same people: the team reads whom it lent to; a librarian does not read a borrower with a block between the two, nor a private one.',
         'GetLentPuzzleIds' => self::BILATERAL,
-        'GetLentPuzzles' => self::BILATERAL,
+        'GetLentPuzzles' => self::LOANS,
         'GetMessages' => self::BILATERAL,
         'GetModerationActions' => self::ADMIN,
         'GetModerators' => 'Public list of a site role, like the team page.',
@@ -179,7 +180,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetUserBlocks' => 'The blocklist itself.',
         'GetYearRecapFacts' => 'Puzzled (docs/features/puzzled-2026.md): reads only the player\'s own streak opt-out from `player`; the co-puzzlers it stores are raw ids of a stored payload, resolved per viewer by GetYearRecap (HiddenPlayers + PrivateProfileAccess) - never shown from here.',
         'YearRecapPersonResults' => 'Puzzled (docs/features/puzzled-2026.md): the SQL source of the stored facts - joins `player` only so a deleted member id of a team snapshot is nobody; returns person ids for the community distributions and one player\'s own results, never shown (GetYearRecap resolves people per viewer).',
-        'GetUserPuzzleStatuses' => self::BILATERAL,
+        'GetUserPuzzleStatuses' => self::LOANS,
         'GetUserSolvedPuzzles' => self::OWN_DATA,
         'GetXpLaunchVerification' => self::AGGREGATE,
         'GetXpProfile' => self::OWN_DATA,

@@ -37,7 +37,7 @@ final readonly class PlayerLendBorrowResponseProvider implements ProviderInterfa
         $profile = $this->getPlayerProfile->byId($playerId);
 
         $items = $this->visibility->isVisibleToTokenOwner($profile, $profile->lendBorrowListVisibility)
-            ? $this->itemsFactory->lendBorrow($playerId)
+            ? $this->itemsFactory->lendBorrow($playerId, toThemselves: $this->visibility->isOwnedByTokenOwner($profile))
             : [];
 
         return new LendBorrowResponse(

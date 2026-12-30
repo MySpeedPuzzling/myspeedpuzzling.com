@@ -1061,11 +1061,13 @@ export default class extends Controller {
 
         // Tom Select starts an input without options from a stand-in showing its value as is - the bare id of a puzzle
         // picked before a refused save, until fetchPuzzleOptions() brings the brand's list (seconds on a big brand). The
-        // page's option for exactly that value takes the stand-in's place; the list's row replaces it when it comes.
-        // Anything else (a typed new puzzle, a value the browser restored) starts as before
-        const chosen = this.chosenPuzzleValue;
+        // page's option for exactly that value takes the stand-in's place (the edit form's is its result's own puzzle);
+        // the list's row replaces it when it comes. Anything else (a typed new puzzle, a value the browser restored)
+        // starts as before
+        const chosen = [this.chosenPuzzleValue, this.ownPuzzleValue.option]
+            .find((option) => option?.value && option.value === this.puzzleTarget.value);
 
-        if (chosen.value && chosen.value === this.puzzleTarget.value) {
+        if (chosen) {
             const options = event.detail.options.options;
 
             if (options === undefined) {
@@ -1165,6 +1167,11 @@ export default class extends Controller {
             this.toggleNewPuzzle(false);
             // No puzzle selected - clear pieces count
             this.dispatchPiecesCountEvent(null);
+
+            // Taken out by the player: the name the form came back with does not return with the brand's list
+            if (!this._brandChanging) {
+                this.initialPuzzleValue = '';
+            }
         }
 
         const askedForName = this._sharedCodePuzzleChanged(value);
@@ -1256,6 +1263,10 @@ export default class extends Controller {
                                 this.puzzleTarget.tomselect.createItem(existingValue);
                             }
 
+                            if (this.initialPuzzleValue && !this.puzzleTarget.tomselect.options[this.initialPuzzleValue] && !this.uuidRegex.test(this.initialPuzzleValue)) {
+                                this.puzzleTarget.tomselect.createItem(this.initialPuzzleValue);
+                            }
+
                             const free = () => { wrapper.style.minHeight = ''; };
 
                             // Not in the list: the picker stays empty and gets lower now, once
@@ -1264,10 +1275,6 @@ export default class extends Controller {
                             } else {
                                 free();
                             }
-                        }
-
-                        if (this.initialPuzzleValue && !this.puzzleTarget.tomselect.options[this.initialPuzzleValue] && !this.uuidRegex.test(this.initialPuzzleValue)) {
-                            this.puzzleTarget.tomselect.createItem(this.initialPuzzleValue);
                         }
 
                         this.initialPuzzleValue = '';
@@ -1325,17 +1332,19 @@ export default class extends Controller {
     }
 
     /**
-     * The chosen puzzle is in the brand's list: only the options around it change, the puzzle itself is never taken out
-     * and put back. The list comes on its own (after a refused save a moment after the page, on a slow line much later),
-     * and an iPhone drops the tap of a finger that is down while the picker's shown puzzle is swapped: the date or the
-     * hours did not open. False = nothing done: no puzzle, a typed one, one the list does not have
+     * The chosen puzzle is in the brand's list, or it is a new one typed by its name: only the options around it change,
+     * the puzzle itself is never taken out and put back. The list comes on its own (after a refused save a moment after
+     * the page, on a slow line much later), and an iPhone drops the tap of a finger that is down while the picker's shown
+     * puzzle is swapped: the date or the hours did not open. False = nothing done: no puzzle, one the list does not have
      */
     _keepPuzzleInList(value, data) {
         const puzzleTom = this.puzzleTarget.tomselect;
+        const typed = !this.uuidRegex.test(value);
         const refused = this._sharedCode?.rejected && this._sharedCode.puzzles.some((puzzle) => puzzle.id === value);
-        const row = data.results.find((option) => option.value === value);
+        const row = typed ? puzzleTom.options[value] : data.results.find((option) => option.value === value);
 
-        if (!this.uuidRegex.test(value) || refused || !row) {
+        // A form that takes no new names (edit) drops a typed one, as Tom Select does
+        if (!row || refused || (typed && !puzzleTom.settings.create)) {
             return false;
         }
 
@@ -1349,13 +1358,21 @@ export default class extends Controller {
             puzzleTom.clearActiveOption();
         }
 
-        puzzleTom.addOptions(data);
+        puzzleTom.addOptions(data.results);
+
+        if (typed) {
+            // After the brand's puzzles in a closed list, untouched in an open one. Marked as typed: taken out by its
+            // cross, it leaves the list as well
+            puzzleTom.addOption({ ...row, $order: undefined });
+            puzzleTom.userOptions[value] = true;
+        }
+
         this._fitListToSharedCode();
 
         // A stand-in (the bare id of a puzzle the browser restored) gets the name of the list's row
         if (row.text !== shown) {
             puzzleTom.updateOption(value, row);
-        } else {
+        } else if (!typed) {
             Object.assign(puzzleTom.options[value], row);
         }
 
@@ -1364,8 +1381,12 @@ export default class extends Controller {
 
         // Heard as before by the form's checks and hints: the page's start is silent, this is where they learn its pieces
         this._listJoinsPuzzle = true;
-        puzzleTom.trigger('change', value);
-        this._listJoinsPuzzle = false;
+
+        try {
+            puzzleTom.trigger('change', value);
+        } finally {
+            this._listJoinsPuzzle = false;
+        }
 
         return true;
     }

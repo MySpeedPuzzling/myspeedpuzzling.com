@@ -191,18 +191,18 @@ nor on boards, a puzzle's times, events, Insights and the comparison: there a li
   are grey rows (the Loading Rule), after three seconds without the script the whole list. Where the line about last time will come, its
   room is kept above them (`opens-told`): one line, also where German takes two. A big collection
   (`far_rows.js`) uses the same class. Without JavaScript the list is there at once.
-- **One's results are filtered on the server**, so it is handed what was kept (`Value\RememberedResultFilters`) and checks it like a tap:
-  - A visit inside the site brings it with the page's request, in the header Back uses too (`X-Kept-Rows`, `remembered_results.js`), only on the page it was kept on: the first
+- **One's results are filtered on the server**, so it is handed what was kept (`Value\RememberedFilters`) and checks it like a tap:
+  - A visit inside the site brings it with the page's request, in the header Back uses too (`X-Kept-Rows`, `remembered_lists.js`), only on the page it was kept on: the first
     answer is filtered already. The script then writes the public filters into the address.
   - A page the browser loaded itself has no such header: the rows wait, and the Live component is asked once more (`toOpen`,
-    `remembered_results_controller.js`). A failed answer: the whole list at once; none after five seconds: the whole list.
+    `remembered_list_controller.js`). A failed answer: the whole list at once; none after five seconds: the whole list.
   - The collection and the own fields are private: ids and codes only, in the entry and in that request, never in the address, withheld from
     Sentry. A reload has the address but not them, so it asks for them, without the line about last time.
   - Solo, Pairs or Teams, the order and every filter are kept, the typed search is not. The line stands while the list is the one that was
     opened (`$openedList`); changed and changed back it is the person's own.
 - Its shape has a version (`VERSION`): change the shape and the version goes up, older entries are then ignored.
 
-Tests: `RememberedFiltersScriptTest`, `CollectionFilterScriptTest`, `FarRowsScriptTest`, `RememberMyFiltersTest`, `RememberedResultsTest`, `RememberedResultsScriptTest`.
+Tests: `RememberedFiltersScriptTest`, `CollectionFilterScriptTest`, `FarRowsScriptTest`, `RememberMyFiltersTest`, `RememberedResultsTest`, `RememberedListsScriptTest`.
 
 ## Members only
 

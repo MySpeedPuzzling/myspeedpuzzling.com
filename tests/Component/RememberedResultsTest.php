@@ -19,7 +19,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * "Remember my filters" on one's own results (docs/design-system/filters.md): the server filters this list, so the browser hands it what
- * it kept - with the page's request, or from a page it loaded itself. The browser's part is RememberedResultsScriptTest's.
+ * it kept - with the page's request, or from a page it loaded itself. The browser's part is RememberedListsScriptTest's.
  *
  * @phpstan-type State array{chosen: string, private: null|array{collection: null|string, own: array<string, string>}, opened: bool}
  */
@@ -242,7 +242,7 @@ final class RememberedResultsTest extends WebTestCase
         self::assertSame($all, $this->rows($asked));
     }
 
-    // As remembered_results.js sends it
+    // As remembered_lists.js sends it
     private function visit(mixed $entry = null): Crawler
     {
         $page = $this->client->request('GET', self::URL, server: $entry === null ? [] : [
@@ -302,7 +302,7 @@ final class RememberedResultsTest extends WebTestCase
     private function state(Crawler $list): array
     {
         /** @var State $state */
-        $state = json_decode((string) $list->filter('[data-remembered-results-target="state"]')->attr('data-state'), true, flags: JSON_THROW_ON_ERROR);
+        $state = json_decode((string) $list->filter('[data-remembered-list-target="state"]')->attr('data-state'), true, flags: JSON_THROW_ON_ERROR);
 
         return $state;
     }

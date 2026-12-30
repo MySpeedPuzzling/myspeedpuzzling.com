@@ -79,7 +79,7 @@ export class RememberedFilters {
 
     /**
      * The person changed a filter or the order. A switch turned off meanwhile, in another tab too, stays off.
-     * more: what a list the server filters keeps besides (remembered_results.js): its path, and the private filters, null = none
+     * more: what a list the server filters keeps besides (remembered_lists.js): its path, and the private filters, null = none
      */
     changed(params, more = {}) {
         const entry = this.read();

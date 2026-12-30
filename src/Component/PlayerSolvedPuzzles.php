@@ -29,7 +29,7 @@ use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleCardLines;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
-use SpeedPuzzling\Web\Value\RememberedResultFilters;
+use SpeedPuzzling\Web\Value\RememberedFilters;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\SearchText;
 use SpeedPuzzling\Web\Value\ShowAll;
@@ -220,7 +220,7 @@ final class PlayerSolvedPuzzles
 
     /**
      * "Remember my filters" (docs/design-system/filters.md): what the owner's browser kept, handed over once by a page it loaded itself
-     * (remembered_results_controller.js) and emptied as soon as it is read. A visit inside the site has it in the page's request
+     * (remembered_list_controller.js) and emptied as soon as it is read. A visit inside the site has it in the page's request
      */
     #[LiveProp(writable: true)]
     public string $toOpen = '';
@@ -229,7 +229,7 @@ final class PlayerSolvedPuzzles
     #[LiveProp]
     public string $openedList = '';
 
-    private null|RememberedResultFilters $remembered = null;
+    private null|RememberedFilters $remembered = null;
 
     /** The owner's fields offered as filters, null until "My fields" is opened (or for anybody but the owner) */
     public null|OwnFieldFilterSetup $ownSetup = null;
@@ -699,7 +699,7 @@ final class PlayerSolvedPuzzles
      */
     private function takeWhatWasRemembered(): bool
     {
-        $kept = $this->remembered ?? ($this->toOpen === '' ? null : RememberedResultFilters::fromJson($this->toOpen));
+        $kept = $this->remembered ?? ($this->toOpen === '' ? null : RememberedFilters::fromJson($this->toOpen));
         $this->remembered = null;
         $this->toOpen = '';
         $remember = $this->getRemember();

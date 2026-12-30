@@ -10,12 +10,12 @@ use Symfony\Component\Process\Process;
 
 /**
  * "Remember my filters" on one's own results (docs/design-system/filters.md): what the browser says of them, to whom and when, and what it
- * writes (assets/remembered_results.js, remembered_results_controller.js in tests/remembered-results-harness.mjs). The server's part
+ * writes (assets/remembered_lists.js, remembered_list_controller.js in tests/remembered-lists-harness.mjs). The server's part
  * is Component\RememberedResultsTest's.
  *
  * @phpstan-type Look array{waits: bool, sent: list<mixed>, search: string, on: bool, kept?: array{chosen: string, private: mixed, rows: int}}
  */
-final class RememberedResultsScriptTest extends TestCase
+final class RememberedListsScriptTest extends TestCase
 {
     private const array OF_THE_OWNER = ['collection' => 'none', 'own' => []];
     private const array SEEN = ['newest' => '2026-12-20T10:00:00', 'rows' => 40];
@@ -34,7 +34,7 @@ final class RememberedResultsScriptTest extends TestCase
         $node = new ExecutableFinder()->find('node');
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
-        $process = new Process([$node, __DIR__ . '/remembered-results-harness.mjs']);
+        $process = new Process([$node, __DIR__ . '/remembered-lists-harness.mjs']);
         $process->mustRun();
 
         // @phpstan-ignore assign.propertyType

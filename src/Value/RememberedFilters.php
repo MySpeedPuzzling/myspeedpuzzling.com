@@ -8,7 +8,7 @@ namespace SpeedPuzzling\Web\Value;
  * "Remember my filters" on one's own results (docs/design-system/filters.md): what the browser kept of the list and hands over for
  * this visit, in the header of the page's request (Services\RequestedKeptRows) or to the component. The list checks it like a tap.
  */
-final readonly class RememberedResultFilters
+final readonly class RememberedFilters
 {
     private const int LONGEST = 4000;
 

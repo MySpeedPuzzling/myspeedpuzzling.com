@@ -2,14 +2,14 @@
 import { Controller } from '@hotwired/stimulus';
 import { QUIET_RENDER } from '../native_page_refresh.js';
 import { RememberedFilters, isLeftHere, isLoadedAgain, showRows } from '../remembered_filters.js';
-import { filtersIn, forTheServer, withFilters } from '../remembered_results.js';
+import { filtersIn, forTheServer, withFilters } from '../remembered_lists.js';
 
 // Not a word from the server: the whole list, as without the switch
 const NO_ANSWER_AFTER = 5000;
 
 /**
  * "Remember my filters" on the player's own results (docs/design-system/filters.md), around their Live component. On a visit inside
- * the site the page's own request said what was kept (remembered_results.js), so the list is here as it was left. A page the
+ * the site the page's own request said what was kept (remembered_lists.js), so the list is here as it was left. A page the
  * browser loaded itself has the whole list: its rows wait (_remembered_rows.html.twig) and the component is told now.
  */
 export default class extends Controller {

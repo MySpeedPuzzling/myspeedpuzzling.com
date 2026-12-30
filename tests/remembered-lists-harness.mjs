@@ -1,5 +1,5 @@
-// "Remember my filters" on the player's own results: assets/remembered_results.js and its controller with the real Stimulus in jsdom,
-// for tests/RememberedResultsScriptTest.php. Turbo's visit and the Live component are faked. Prints the observed facts as JSON.
+// "Remember my filters" on the player's own results: assets/remembered_lists.js and its controller with the real Stimulus in jsdom,
+// for tests/RememberedListsScriptTest.php. Turbo's visit and the Live component are faked. Prints the observed facts as JSON.
 
 import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
@@ -30,8 +30,8 @@ for (const key of ['window', 'document', 'Element', 'HTMLElement', 'Node', 'Muta
 
 const { session } = await import('@hotwired/turbo');
 const { Application } = await import('@hotwired/stimulus');
-const { installRememberedResults, withFilters } = await import('../assets/remembered_results.js');
-const { default: RememberedResults } = await import('../assets/controllers/remembered_results_controller.js');
+const { installRememberedLists, withFilters } = await import('../assets/remembered_lists.js');
+const { default: RememberedList } = await import('../assets/controllers/remembered_list_controller.js');
 
 let loadedAs = 'navigate';
 w.performance.getEntriesByType = () => [{ type: loadedAs }];
@@ -55,10 +55,10 @@ const state = (chosen = '', opened = false, ofTheOwner = null) => ({ chosen, pri
 
 const facts = {};
 const application = Application.start(w.document.documentElement);
-application.register('remembered-results', RememberedResults);
+application.register('remembered-list', RememberedList);
 
 // --- The request of the page
-installRememberedResults(session, w);
+installRememberedLists(session, w);
 const asks = (visit, { url = `https://msp.test${PATH}`, target = w.document.documentElement } = {}) => {
     session.navigator.currentVisit = visit;
     const fetchOptions = { headers: {} };
@@ -89,8 +89,8 @@ facts.address = withFilters(`https://msp.test${PATH}?return=%2Fen%2Fhome&brand=O
 
 // --- The list
 const remembers = (rows) => JSON.stringify({ player: PLAYER, list: 'results', seen: seen(rows) }).replaceAll('"', '&quot;');
-const inside = (said, rows = 40) => `<span data-remembered-results-target="state" data-state="${JSON.stringify(said).replaceAll('"', '&quot;')}"></span>
-    <input type="checkbox" data-remembered-results-target="switch" data-action="change->remembered-results#remember" data-remembers="${remembers(rows)}">`;
+const inside = (said, rows = 40) => `<span data-remembered-list-target="state" data-state="${JSON.stringify(said).replaceAll('"', '&quot;')}"></span>
+    <input type="checkbox" data-remembered-list-target="switch" data-action="change->remembered-list#remember" data-remembers="${remembers(rows)}">`;
 const component = () => {
     const hooks = {};
 
@@ -110,7 +110,7 @@ const opens = async (said, { visit = link, type = 'navigate', search = '', rows 
     loadedAs = type;
     timers.length = 0;
     w.history.replaceState(null, '', PATH + search);
-    w.document.body.innerHTML = `<div data-controller="remembered-results"${visit === null ? ' class="opens-later"' : ''}><div data-controller="live">${inside(said, rows)}</div></div>`;
+    w.document.body.innerHTML = `<div data-controller="remembered-list"${visit === null ? ' class="opens-later"' : ''}><div data-controller="live">${inside(said, rows)}</div></div>`;
     await settle();
     const live = component();
     list().firstElementChild.dispatchEvent(new w.CustomEvent('live:connect', { bubbles: true, detail: { component: live } }));

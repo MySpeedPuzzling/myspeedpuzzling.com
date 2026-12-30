@@ -4,7 +4,7 @@ import { RememberedFilters } from './remembered_filters.js';
 /**
  * "Remember my filters" on the player's own results (docs/design-system/filters.md). The server filters that list, so a visit inside
  * the site hands it what was kept, in the header Back uses too (kept_rows.js): the first answer is filtered already. Never in
- * the address - some of it is private. The list itself: remembered_results_controller.js.
+ * the address - some of it is private. The list itself: remembered_list_controller.js.
  */
 const NAMES = ['category', 'first_try', 'unboxed', 'sort', 'placing', 'brand', 'artist', 'pieces', 'team', 'search', 'relax', 'from', 'to', 'speed', 'than', 'unit', 'difficulty'];
 const PLAYER = /\/([0-9a-f]{8}-[0-9a-f-]{27})$/i;
@@ -21,10 +21,10 @@ export function withFilters(href, chosen) {
     return url.href;
 }
 
-/** What the server is told of an entry (Value\RememberedResultFilters) */
+/** What the server is told of an entry (Value\RememberedFilters) */
 export const forTheServer = ({ chosen, seen, private: ofTheOwner = null }) => ({ chosen, private: ofTheOwner, seen });
 
-export function installRememberedResults({ navigator }, win = window) {
+export function installRememberedLists({ navigator }, win = window) {
     win.document.addEventListener('turbo:before-fetch-request', ({ target, detail }) => {
         const visit = navigator.currentVisit;
 

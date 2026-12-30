@@ -24,7 +24,7 @@ use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 
 /**
  * What somebody answered to an organiser's own question - personal data only the person and the event's organisers see
- * (registration.md "Own questions", RegistrationAnswersCoverageTest). There is no empty one: no answer is no row. Written
+ * (registration.md "Own questions", RegistrationAnswersCoverageTest). No answer is no row; a row without content is "I don't know yet". Written
  * through CompetitionParticipant::answerOwnQuestion().
  */
 #[Entity]
@@ -107,10 +107,12 @@ class CompetitionRegistrationAnswer
 
     public function answer(): RegistrationOwnAnswer
     {
-        return new RegistrationOwnAnswer(
+        $answer = new RegistrationOwnAnswer(
             $this->text ?? '',
             $this->optionIds,
             array_values($this->namedPuzzlers->map(static fn (CompetitionRegistrationNamedPuzzler $named): string => $named->name)->toArray()),
         );
+
+        return $answer->isOpen() ? new RegistrationOwnAnswer(isNotKnownYet: true) : $answer;
     }
 }

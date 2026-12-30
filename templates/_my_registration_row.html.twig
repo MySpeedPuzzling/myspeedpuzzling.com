@@ -1,0 +1,10 @@
+{#
+    The way to "Your registration" on the registration card (EventRegistration::hasPageOfItsOwn()). What is open is
+    counted while it can still be answered.
+
+    - competition_id, registration (EventRegistration)
+#}
+{% if registration.hasPageOfItsOwn %}
+    {% set open = registration.openAnswers %}
+    <a href="{{ path('my_registration', {competitionId: competition_id}) }}" class="d-flex align-items-center gap-2 text-reset text-decoration-none mb-2 own-answers-row" data-my-registration="{{ open }}"><span class="fw-semibold">{{ 'guest_registration.link.title'|trans }}</span>{% if open > 0 %}<span class="ms-auto small text-muted">{{ 'registration_answers.still_open'|trans({'%count%': open}) }}</span>{% endif %}<i class="bi bi-chevron-right{{ open > 0 ? '' : ' ms-auto' }}" aria-hidden="true"></i></a>
+{% endif %}

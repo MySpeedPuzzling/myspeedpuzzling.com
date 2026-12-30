@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Value\EventsScope;
 use SpeedPuzzling\Web\Value\FollowTarget;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
 use SpeedPuzzling\Web\Value\OccurrenceRound;
+use SpeedPuzzling\Web\Value\RegistrationStep;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -468,14 +469,17 @@ final class EventsPageBuilderTest extends TestCase
         $seriesNext = $this->edition('s1', 'Session 1', '2026-11-05', series: 'Harbor Nights');
         $seriesLater = $this->edition('s1', 'Session 2', '2026-11-12', series: 'Harbor Nights');
         $seriesLaterGoing = $this->edition('s1', 'Session 3', '2026-12-12', series: 'Harbor Nights');
+        $waiting = $this->event('Waiting Cup', '2026-11-21');
 
         $page = $this->build(
-            [$going, $followedTba, $followedOngoing, $followedAndGoing, $followedPast, $seriesNext, $seriesLater, $seriesLaterGoing],
+            [$going, $waiting, $followedTba, $followedOngoing, $followedAndGoing, $followedPast, $seriesNext, $seriesLater, $seriesLaterGoing],
             [$this->series('s1', 'Harbor Nights')],
             viewer: new EventsViewerData(
                 goingCompetitionIds: [$going->competitionId, $followedAndGoing->competitionId, $seriesLaterGoing->competitionId],
                 followedCompetitionIds: [$followedTba->competitionId, $followedOngoing->competitionId, $followedAndGoing->competitionId, $followedPast->competitionId],
                 followedSeriesIds: ['s1'],
+                registrationSteps: [$going->competitionId => RegistrationStep::Registered, $waiting->competitionId => RegistrationStep::Waitlisted],
+                registrationPageCompetitionIds: [$waiting->competitionId],
             ),
         );
 
@@ -484,6 +488,7 @@ final class EventsPageBuilderTest extends TestCase
                 ['Both Cup', YourEvent::MARK_GOING],
                 ['Harbor Nights', YourEvent::MARK_FOLLOWING],
                 ['Going Cup', YourEvent::MARK_GOING],
+                ['Waiting Cup', YourEvent::MARK_WAITING],
                 ['Harbor Nights', YourEvent::MARK_GOING],
                 ['Followed Relay', YourEvent::MARK_FOLLOWING],
                 ['Followed TBA', YourEvent::MARK_FOLLOWING],
@@ -491,7 +496,9 @@ final class EventsPageBuilderTest extends TestCase
             array_map(static fn (YourEvent $event): array => [$event->row->title, $event->mark], $page->yourEvents),
         );
         self::assertSame('Session 1', $page->yourEvents[1]->row->editionName);
-        self::assertSame('Session 3', $page->yourEvents[3]->row->editionName);
+        self::assertSame('Session 3', $page->yourEvents[4]->row->editionName);
+        self::assertSame([null, null, null], [$page->yourEvents[0]->registrationUrl, $page->yourEvents[2]->registrationUrl, $page->yourEvents[4]->registrationUrl]);
+        self::assertNotNull($page->yourEvents[3]->registrationUrl);
         self::assertTrue($page->yourEvents[1]->row->following);
     }
 

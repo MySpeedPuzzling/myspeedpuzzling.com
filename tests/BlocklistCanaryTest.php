@@ -32,6 +32,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
@@ -142,6 +143,49 @@ final class BlocklistCanaryTest extends WebTestCase
         if (array_key_exists($url, self::SOCIAL_PAGES)) {
             self::assertStringContainsString(self::SOCIAL_PAGES[$url], $content, 'The rows carry no applause + comments control - the canary does not cover it.');
         }
+    }
+
+    /**
+     * "Your registration" (competitions-management/registration.md) names whom somebody plays with: their own pair or team
+     * is whole, also with somebody they blocked. The event's page hides that person from them as ever
+     */
+    public function testOnesOwnTeamIsWholeOnYourRegistrationAndTheEventPageStaysWithoutTheBlocked(): void
+    {
+        $browser = self::createClient();
+        $event = CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024;
+        $round = CompetitionRoundFixture::ROUND_CZECH_FINAL;
+        $team = '018d0005-0000-0000-0000-0000000000d3';
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE competition SET registration_managed = true, date_from = '2026-12-13', date_to = NULL WHERE id = ?", [$event]);
+        $database->executeStatement('INSERT INTO competition_team (id, round_id, name) VALUES (?, ?, ?)', [$team, $round, 'Team of ' . self::BLOCKED_NAME]);
+
+        foreach ([self::BLOCKER => 'Blocker', self::BYSTANDER => 'Bystander', self::BLOCKED => self::BLOCKED_NAME] as $playerId => $name) {
+            $participant = Uuid::uuid7()->toString();
+            $database->executeStatement(
+                "INSERT INTO competition_participant (id, competition_id, player_id, name, source, registration_status, connected_at) VALUES (?, ?, ?, ?, 'self_joined', 'reserved', " . TestClock::SQL_NOW . ')',
+                [$participant, $event, $playerId, $name],
+            );
+            $database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id, team_id) VALUES (?, ?, ?, ?)', [Uuid::uuid7()->toString(), $participant, $round, $team]);
+        }
+
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (?, ?, ?, " . TestClock::SQL_NOW . ", 'self')",
+            [Uuid::uuid7()->toString(), self::BLOCKER, self::BLOCKED],
+        );
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', '/en/events/czech-nationals-2024');
+        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'No canary: the event page does not list them.');
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', '/en/events/czech-nationals-2024');
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::BLOCKED, $content);
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
+
+        $browser->request('GET', '/en/my-registration/' . $event);
+        self::assertSelectorTextContains('[data-my-team]', self::BLOCKED_NAME);
+        self::assertStringNotContainsString(self::BLOCKED, (string) $browser->getResponse()->getContent());
     }
 
     /**

@@ -6174,6 +6174,9 @@ registration_privacy:
         site_account_phone: "<strong>MySpeedPuzzling</strong> guarda tu inscripción y envía los correos sobre ella. Quitamos tu número de teléfono 60 días después del evento, o de inmediato si cancelas. Las copias de los correos se guardan 90 días."
         contact: "Si quieres cambiar o borrar algo, escribe a la organización o a %email%."
         policy: "Más en nuestra política de privacidad"
+        own_questions: "La organización de este evento también pregunta:"
+        own_questions_seen: "Solo ella ve las respuestas. Las borramos 60 días después del evento, o de inmediato si cancelas."
+        own_questions_people: "La organización también ve a las personas que nombras."
         own_text: "De la organización de este evento:"
     tick: "He leído lo que la organización de este evento hace con mis datos"
     read_it: "Léelo:"
@@ -6205,11 +6208,81 @@ registration_phone:
         paste_change: "Teléfono %from% → %to%"
         reason_invalid: "\"%phone%\" no es un número de teléfono."
 
+registration_question:
+    title: "Preguntas de la organización"
+    who_sees: "Solo la organización ve tus respuestas."
+    'yes': "Sí"
+    'no': "No"
+    choose: "Elige…"
+    take_back: "Quitar mi respuesta"
+    not_known_yet: "Todavía no lo sé"
+    added: "{1}Hay 1 pregunta más abajo|[0,Inf[Hay %count% preguntas más abajo"
+    for_rounds: "Para: %rounds%."
+    preset:
+        shirt_size: "Talla de camiseta"
+    pair:
+        heading: "Tu pareja en «%round%»"
+        add_name: "Añadir un nombre para la pareja"
+        name: "Nombre de la pareja"
+    team:
+        heading: "Tu equipo en «%round%»"
+        name: "Nombre del equipo"
+    leave_empty: "Déjalo vacío si aún no lo sabes."
+    with_whom: "¿Con quién armas?"
+    holds_no_place: "Esto no les reserva plaza. Cada persona se inscribe por su cuenta."
+    people:
+        placeholder: "Nombre y apellidos"
+        number: "Persona %number%"
+        more: "Añadir más personas"
+    refusal:
+        missing: "Responde a esta pregunta."
+        missing_or_not_known: "Responde a esta pregunta o marca «Todavía no lo sé»."
+        text_invalid: "Algunos caracteres de la respuesta no se pueden guardar. Escríbela de nuevo."
+        text_too_long: "La respuesta es demasiado larga. Acórtala."
+        number_invalid: "Escribe un número entero."
+        choose_again: "Elige de nuevo en la lista."
+        too_many_people: "Son más personas de las que se pueden nombrar aquí."
+        person_name_too_long: "Uno de los nombres es demasiado largo."
+
+leave_part:
+    title: "Otra parte aún no está guardada"
+    text: "Se perderían tus cambios en «%part%»."
+    save: "Guardar sin ellos"
+
+registration_answers:
+    only_organisers: "Solo la organización puede cambiar esta ronda."
+    to_cancel: "Para cancelar, %write%."
+    change_per_round: "Puedes cambiar cada ronda hasta que empiece."
+    change_until: "Puedes cambiarlo hasta: %date%."
+    registration_closed: "Tu inscripción ya no se puede cambiar aquí."
+    round_began: "Una ronda que ya ha empezado no se puede cambiar."
+    together_with: "con %names%"
+    title: "Tus respuestas"
+    still_open: "{1}1 sin responder|[0,Inf[%count% sin responder"
+    until_day: "Puedes cambiar tus respuestas hasta el %date%."
+    until_event: "Puedes cambiar tus respuestas hasta que empiece el evento."
+    who_sees_them: "Solo la organización las ve."
+    open: "Aún sin responder"
+    answered: "Lo que respondiste"
+    not_answered: "Sin responder"
+    not_known_yet: "Todavía no se sabe"
+    save: "Guardar"
+    saved: "Tus respuestas están guardadas."
+    closed_day: "El último día para hacer cambios fue el %date%."
+    closed_event: "Las respuestas ya no se pueden cambiar."
+    closed_then: "Para cambiar algo, %write%."
+    write_to_organisers: "escribe a la organización"
+    a_question: "¿Tienes una pregunta sobre el evento?"
+    write_to_them: "Escribe a la organización"
+    closed_meanwhile: "El último día para hacer cambios ya pasó. No se cambió nada."
+
 round_registration:
     category:
         duo: "Parejas - cada persona se inscribe"
         team: "Equipos - cada miembro se inscribe"
     state:
+        was_waiting: "Estabas en la lista de espera"
+        was_yours: "Tenías plaza"
         waiting: "Lista de espera n.º %position%"
         paid: "Pagado"
         yours: "Tienes plaza"
@@ -6242,6 +6315,7 @@ round_registration:
         release_paid_rounds: "Pagaste por %rounds%. La plaza queda libre; pregunta al organizador por el reembolso."
         release_paid_event: "Ya pagaste, y sin ninguna ronda tu inscripción termina. Pregunta al organizador por el reembolso."
     flash:
+        began_stays: "La ronda que ya ha empezado sigue siendo tuya. Las rondas que faltaban quedan liberadas."
         saved: "Guardado."
         saved_places: "{1}Guardado. Tienes plaza en 1 ronda.|[0,Inf[Guardado. Tienes plaza en %count% rondas."
         saved_waits: "{1}Guardado. Esperas plaza en 1 ronda.|[0,Inf[Guardado. Esperas plaza en %count% rondas."
@@ -6272,6 +6346,10 @@ round_registration:
         to_pay: "Por pagar: %rounds%"
         earlier: "{1}1 ronda anterior|[0,Inf[%count% rondas anteriores"
         leave:
+            began: "Renuncias a todas las rondas que aún no han empezado. La que ya ha empezado sigue siendo tuya."
+            began_paid: "Renuncias a todas las rondas que aún no han empezado, también a lo que pagaste por ellas. La que ya ha empezado sigue siendo tuya. MySpeedPuzzling no gestiona pagos: pregunta al organizador por el reembolso."
+            button_began: "Sí, renunciar a ellas"
+            includes: "Eso incluye tu pareja o equipo: %rounds%. Quien juega contigo conserva su plaza."
             reserved: "Devuelves todas tus rondas a la vez: tus plazas pasan a otra persona y pierdes tu turno en las listas de espera. Si vuelves a inscribirte, empiezas de nuevo."
             paid: "Devuelves todas tus rondas a la vez, también lo que pagaste. MySpeedPuzzling no gestiona pagos: pregunta al organizador por el reembolso. Si vuelves a inscribirte, empiezas de nuevo."
             waitlisted: "Sales de las listas de espera de todas tus rondas y pierdes tu turno."
@@ -6416,6 +6494,7 @@ competition_registration:
       closed: "La inscripción está cerrada."
       not_public: "La inscripción se abre cuando el evento sea aprobado."
     leave_confirm:
+      keep: "Mantener mi inscripción"
       reserved: "Tu plaza se libera para otra persona. Si te vuelves a inscribir más tarde, empiezas de cero: en la lista de espera si para entonces el evento está completo."
       paid: "Pagaste esta plaza. Al cancelar, se libera para otra persona. MySpeedPuzzling no procesa pagos: el organizador guarda el registro de tu pago, así que pregúntale por un reembolso. Si te vuelves a inscribir más tarde, empiezas de cero: en la lista de espera si para entonces el evento está completo."
       waitlisted: "Sales de la lista de espera y pierdes tu puesto en ella."

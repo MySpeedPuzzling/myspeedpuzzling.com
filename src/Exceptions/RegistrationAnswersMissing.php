@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Exceptions;
 
+use LogicException;
 use SpeedPuzzling\Web\Value\RegistrationAnswerRefusal;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RegistrationQuestionRefusal;
@@ -27,6 +28,33 @@ final class RegistrationAnswersMissing extends ConflictHttpException
             ...array_map(static fn (RegistrationAnswerRefusal $refusal): string => $refusal->value, $refusals),
             ...array_map(static fn (RegistrationQuestionRefusal $refusal): string => 'own question ' . $refusal->value, array_values($ownRefusals)),
         ]));
+    }
+
+    /**
+     * Everything that is wrong, for the page - never only $refusals: with nothing but an own question open that list is empty
+     *
+     * @return non-empty-array<string, string> field => translation key
+     */
+    public function messages(): array
+    {
+        return self::messagesOf($this->refusals, $this->ownRefusals) ?: throw new LogicException('Refused without a reason');
+    }
+
+    /**
+     * @param list<RegistrationAnswerRefusal> $refusals
+     * @param array<string, RegistrationQuestionRefusal> $ownRefusals
+     *
+     * @return array<string, string> field => translation key
+     */
+    public static function messagesOf(array $refusals, array $ownRefusals): array
+    {
+        $messages = RegistrationAnswerRefusal::messages($refusals);
+
+        foreach ($ownRefusals as $questionId => $refusal) {
+            $messages[RegistrationQuestionRefusal::fieldOf($questionId)] = $refusal->message();
+        }
+
+        return $messages;
     }
 
     /**

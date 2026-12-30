@@ -60,7 +60,7 @@
             {% if head.description %}
                 <div class="lg-about{{ long_description ? ' lg-about--long' }}" data-league-description>
                     {% if long_description %}<input type="checkbox" class="lg-about-toggle" id="league-about-more">{% endif %}
-                    <p class="lg-about-text mb-0">{{ head.description|nl2br }}</p>
+                    <p class="lg-about-text mb-0 text-break">{{ head.description|chat_links|nl2br }}</p>
                     {% if long_description %}<label class="lg-about-more" for="league-about-more" data-league-more><span class="lg-about-more-open">{{ 'league_public.more'|trans }}</span><span class="lg-about-more-close">{{ 'league_public.less'|trans }}</span></label>{% endif %}
                 </div>
             {% endif %}

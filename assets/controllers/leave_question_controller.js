@@ -11,6 +11,9 @@ import { isPageAsBefore } from '../sheet_pull.js';
 
 const TOUCHES = ['pointerdown', 'keydown', 'focusin', 'dragenter'];
 
+// Every guard of the page: one with several forms leaves with one question
+const guards = new Set();
+
 /**
  * "Leave without saving?" for a form over something already saved, on its page or in the shared window
  * (templates/_leave_question.html.twig, docs/design-system/windows.md "Leaving with something not saved"). Edit profile asks
@@ -21,10 +24,12 @@ const TOUCHES = ['pointerdown', 'keydown', 'focusin', 'dragenter'];
  * - Asked at: a link, the browser's Back, the form's window closing in any way, the apps' own Back. A reload and the closing
  *   of the tab: the browser's own box.
  * - Not asked while a form of the page is on its way (this one, or Delete, which has a question of its own).
+ * - A page whose parts have a Save each marks these forms `data-saves-part`: the Save of another part loads the page anew, so
+ *   it asks first, in words of its own (the target `partQuestion`).
  * - "Keep editing", Back or a tap beside it: everything stays. "Discard" does what the tap would have done.
  */
 export default class extends Controller {
-    static targets = ['question'];
+    static targets = ['question', 'partQuestion'];
     static values = { refused: Boolean };
 
     connect() {
@@ -47,6 +52,9 @@ export default class extends Controller {
         listen(this.element, 'click', () => setTimeout(() => this.holdNativeBack()));
         listen(this.element, 'result-photos:changed', () => this.holdNativeBack(), true);
 
+        guards.add(this);
+        // Before Turbo and everybody else who sends
+        listen(document, 'submit', (event) => this.askBeforeOtherPart(event), true);
         listen(document, 'turbo:submit-start', (event) => this.sent(event));
         listen(document, 'turbo:submit-end', (event) => this.answered(event));
         listen(this.element, 'submit', (event) => this.sentWithoutTurbo(event));
@@ -67,6 +75,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        guards.delete(this);
         this.listeners.abort();
         this.stopAskingBack?.();
         const question = this.asking;
@@ -108,6 +117,18 @@ export default class extends Controller {
         }
     }
 
+    askBeforeOtherPart(event) {
+        const { target: form, submitter } = event;
+
+        if (event.defaultPrevented || !form.hasAttribute('data-saves-part') || this.element.contains(form) || !this.hasPartQuestionTarget || !this.isUnsaved()) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.ask(() => onceGone(this.asking, () => form.requestSubmit(submitter)), { words: this.partQuestionTarget, leavesPage: false });
+    }
+
     askBeforeVisit(event) {
         const to = event.detail.url;
 
@@ -143,7 +164,7 @@ export default class extends Controller {
         }
 
         event.preventDefault();
-        this.ask(() => Modal.getInstance(shared)?.hide());
+        this.ask(() => Modal.getInstance(shared)?.hide(), { leavesPage: false });
     }
 
     // The address has changed already: it comes back first, Turbo never hears of it
@@ -174,15 +195,16 @@ export default class extends Controller {
         this.ask(() => detail.leave());
     }
 
-    ask(leave) {
+    ask(leave, { words = this.questionTarget, leavesPage = true } = {}) {
         this.leave = leave;
+        this.leavesPage = leavesPage;
 
         // Escape is heard twice in a window
         if (this.asking) {
             return;
         }
 
-        const question = this.questionTarget.content.firstElementChild.cloneNode(true);
+        const question = words.content.firstElementChild.cloneNode(true);
         const opener = document.activeElement;
         this.asking = question;
 
@@ -208,10 +230,14 @@ export default class extends Controller {
     discard() {
         const { leave } = this;
         this.leave = null;
-        this.discarded = true;
-        this.holdNativeBack();
+        (this.leavesPage ? [...guards] : [this]).forEach((guard) => guard.letGo());
         Modal.getInstance(this.asking)?.hide();
         leave?.();
+    }
+
+    letGo() {
+        this.discarded = true;
+        this.holdNativeBack();
     }
 }
 

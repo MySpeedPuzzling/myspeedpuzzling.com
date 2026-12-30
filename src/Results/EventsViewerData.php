@@ -26,6 +26,7 @@ readonly final class EventsViewerData
      * @param array<string, array{name: string, slug: string}> $organizationLinks organization id => its name and slug, for the viewer's organizations
      * @param list<string> $refereedCompetitionIds the published events the viewer is a referee of
      * @param array<string, RegistrationStep> $registrationSteps competition id with managed registration => where the viewer stands, once they did something
+     * @param list<string> $registrationPageCompetitionIds where "Your registration" is a page of its own
      */
     public function __construct(
         public array $goingCompetitionIds = [],
@@ -40,7 +41,19 @@ readonly final class EventsViewerData
         public bool $organizesLeagues = false,
         public array $refereedCompetitionIds = [],
         public array $registrationSteps = [],
+        public array $registrationPageCompetitionIds = [],
     ) {
+    }
+
+    /** Registered and on the event's waitlist */
+    public function isWaiting(string $competitionId): bool
+    {
+        return $this->isGoing($competitionId) === false && $this->registrationStep($competitionId) === RegistrationStep::Waitlisted;
+    }
+
+    public function hasRegistrationPage(string $competitionId): bool
+    {
+        return in_array(strtolower($competitionId), $this->registrationPageCompetitionIds, true);
     }
 
     public function isGoing(string $competitionId): bool

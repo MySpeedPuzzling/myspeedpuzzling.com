@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 
 /**
@@ -42,6 +43,33 @@ readonly final class RegistrationQuestions
     public function needsPhone(): bool
     {
         return $this->phoneQuestion === RegistrationPhoneQuestion::Required && $this->hasEventDate;
+    }
+
+    /**
+     * People can change their answers to the organiser's own questions to the end of the last day for it, else until the event's
+     * first day - and never after the event. Null = an event without a date.
+     */
+    public function takesChangedAnswers(DateTimeImmutable $now, null|DateTimeImmutable $dateFrom, null|DateTimeImmutable $dateTo, string $timezone): bool
+    {
+        $closesAt = $this->answersCloseAt($dateFrom, $dateTo, $timezone);
+
+        return $closesAt !== null && $now < $closesAt;
+    }
+
+    private function answersCloseAt(null|DateTimeImmutable $dateFrom, null|DateTimeImmutable $dateTo, string $timezone): null|DateTimeImmutable
+    {
+        $endsAt = RegistrationAvailability::eventEndsAt($dateFrom, $dateTo, $timezone);
+        $firstDay = $dateFrom ?? $dateTo;
+
+        if ($endsAt === null || $firstDay === null) {
+            return null;
+        }
+
+        $closesAt = $this->answersUntil !== null
+            ? RegistrationAvailability::eventEndsAt($this->answersUntil, null, $timezone)
+            : new DateTimeImmutable($firstDay->format('Y-m-d') . ' 00:00:00', new DateTimeZone($timezone));
+
+        return min($closesAt, $endsAt);
     }
 
     /** Something somebody may forget or mistype: the page says it at its place, not the browser */

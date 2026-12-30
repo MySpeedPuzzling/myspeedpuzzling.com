@@ -169,7 +169,7 @@ system's box. Whether to ask at all or to offer Undo: [undo.md](../features/undo
 A form that starts empty keeps its words quietly (`assets/kept_words.js`) and asks nothing. A form that changes something already
 saved asks "Leave without saving?" (`_leave_question.html.twig`, `leave_question_controller.js`): editing a result, a hidden result,
 an offer, the offers' settings, an artist's page, the rounds of a registration (with and without an account; the first choice asks
-nothing). Edit profile asks the same with its own script. A form that sends instead of saving gives the window its own words,
+nothing), the answers to an organiser's own questions. Edit profile asks the same with its own script. A form that sends instead of saving gives the window its own words,
 `window({title, text, stay, leave})`: "Leave without sending?" in "Suggest a change" of a box.
 
 - "Keep editing" is the coral one, "Discard" white with red words. Back and a tap beside it keep editing. The same window in the
@@ -177,5 +177,8 @@ nothing). Edit profile asks the same with its own script. A form that sends inst
 - **Leaving with changes asks, only a button that says Discard does not.** So Cancel asks too, and in a window its ×, Escape and
   a tap beside it. Nothing changed (or changed back): nobody is asked.
 - Never at Save, nor after Delete, which has a question of its own. A form that came back refused is not saved: it asks.
+- **A page whose parts have a Save each** (the personal link of a guest: rounds, answers, name; "Choose your rounds": rounds, phone number): the Save of one part loads the page
+  anew, so it asks "Another part is not saved yet" before it loses what is typed in another (`data-saves-part` on the forms,
+  `window(part: …)`). The way out of a registration has a question of its own and does not ask that. Leaving asks once for all parts.
 - It stands over the form's window, which stays as it is under it. Closing the tab and a reload ask in the browser's own words.
 - What it does not catch: a second tap on the same tab of the apps, a push message, the app closed by the phone.

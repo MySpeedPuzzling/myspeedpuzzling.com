@@ -285,7 +285,7 @@ class CompetitionParticipant
         $this->takeOwnAnswersOf($before);
     }
 
-    /** To the organiser's own questions: the ones given on this row win, the others fill the gaps */
+    /** To the organiser's own questions: the ones given on this row win, the others fill the gaps - what was not known yet, too */
     public function takeOwnAnswersOf(self $before): void
     {
         $this->takeOwnAnswers($before->competition->registrationHasOwnQuestions ? $before->ownRegistrationAnswers->toArray() : []);
@@ -299,7 +299,13 @@ class CompetitionParticipant
     public function takeOwnAnswers(array $answers, array $forgotten = []): void
     {
         foreach ($answers as $answer) {
-            if ($this->ownAnswerTo($answer->question)->isEmpty() === false) {
+            $given = $this->findOwnAnswerTo($answer->question);
+
+            if ($given !== null) {
+                if ($given->answer()->isOpen()) {
+                    $given->becomeSameAs($answer);
+                }
+
                 continue;
             }
 

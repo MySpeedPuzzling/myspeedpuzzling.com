@@ -6253,6 +6253,9 @@ registration_privacy:
         site_account_phone: "<strong>MySpeedPuzzling</strong> ukládá tvou registraci a posílá e-maily, které se jí týkají. Tvoje telefonní číslo odebereme 60 dní po události, nebo hned, když registraci zrušíš. Kopie e-mailů uchováváme 90 dní."
         contact: "Když chceš něco změnit nebo smazat, napiš organizátorům nebo na %email%."
         policy: "Více v našich zásadách ochrany osobních údajů"
+        own_questions: "Organizátoři této události se ptají také na:"
+        own_questions_seen: "Odpovědi vidí jen oni. Smažeme je 60 dní po události, nebo hned, když registraci zrušíš."
+        own_questions_people: "Organizátoři uvidí i lidi, které uvedeš."
         own_text: "Od organizátorů této události:"
     tick: "Mám přečtené, co organizátoři této události dělají s mými údaji"
     read_it: "Přečti si:"
@@ -6284,11 +6287,81 @@ registration_phone:
         paste_change: "Telefon %from% → %to%"
         reason_invalid: "„%phone%“ není telefonní číslo."
 
+registration_question:
+    title: "Otázky od organizátorů"
+    who_sees: "Tvoje odpovědi vidí jen organizátoři."
+    'yes': "Ano"
+    'no': "Ne"
+    choose: "Vyber…"
+    take_back: "Vzít odpověď zpět"
+    not_known_yet: "Ještě nevím"
+    added: "{1}Níže je 1 další otázka|[2,4]Níže jsou %count% další otázky|[0,Inf[Níže je %count% dalších otázek"
+    for_rounds: "Týká se: %rounds%."
+    preset:
+        shirt_size: "Velikost trička"
+    pair:
+        heading: "Tvoje dvojice v kole „%round%“"
+        add_name: "Přidat název dvojice"
+        name: "Název vaší dvojice"
+    team:
+        heading: "Tvůj tým v kole „%round%“"
+        name: "Název vašeho týmu"
+    leave_empty: "Pokud to ještě nevíš, nech to prázdné."
+    with_whom: "S kým budeš skládat?"
+    holds_no_place: "Místo jim to nedrží. Každý se registruje sám."
+    people:
+        placeholder: "Jméno a příjmení"
+        number: "Osoba %number%"
+        more: "Přidat další lidi"
+    refusal:
+        missing: "Odpověz prosím na tuto otázku."
+        missing_or_not_known: "Odpověz prosím, nebo zaškrtni „Ještě nevím“."
+        text_invalid: "Některé znaky v odpovědi nejde uložit. Napiš ji prosím znovu."
+        text_too_long: "Odpověď je moc dlouhá. Zkrať ji prosím."
+        number_invalid: "Napiš prosím celé číslo."
+        choose_again: "Vyber prosím znovu ze seznamu."
+        too_many_people: "Tolik lidí tu uvést nejde."
+        person_name_too_long: "Jedno ze jmen je moc dlouhé."
+
+leave_part:
+    title: "Jiná část ještě není uložená"
+    text: "Změny v části „%part%“ by se ztratily."
+    save: "Uložit bez nich"
+
+registration_answers:
+    only_organisers: "Tohle kolo můžou změnit jen pořadatelé."
+    to_cancel: "Pokud chceš registraci zrušit, %write%."
+    change_per_round: "Každé kolo můžeš změnit, dokud nezačne."
+    change_until: "Změnit to můžeš do %date%."
+    registration_closed: "Tvoji registraci už tu nejde změnit."
+    round_began: "Kolo, které už začalo, nejde změnit."
+    together_with: "s: %names%"
+    title: "Tvoje odpovědi"
+    still_open: "{1}1 čeká na odpověď|[2,4]%count% čekají na odpověď|[0,Inf[%count% čeká na odpověď"
+    until_day: "Odpovědi můžeš změnit do: %date%."
+    until_event: "Odpovědi můžeš změnit, dokud událost nezačne."
+    who_sees_them: "Vidí je jen organizátoři."
+    open: "Zatím bez odpovědi"
+    answered: "Už zodpovězené"
+    not_answered: "Bez odpovědi"
+    not_known_yet: "Zatím se neví"
+    save: "Uložit"
+    saved: "Tvoje odpovědi jsou uložené."
+    closed_day: "Poslední den pro změny: %date%."
+    closed_event: "Odpovědi už nejde měnit."
+    closed_then: "Když chceš něco změnit, %write%."
+    write_to_organisers: "napiš organizátorům"
+    a_question: "Máš k akci dotaz?"
+    write_to_them: "Napiš organizátorům"
+    closed_meanwhile: "Poslední den pro změny už uplynul. Nic se nezměnilo."
+
 round_registration:
     category:
         duo: "Dvojice - registruje se každý sám"
         team: "Týmy - registruje se každý sám"
     state:
+        was_waiting: "Na čekací listině"
+        was_yours: "Místo bylo tvoje"
         waiting: "Čekací listina #%position%"
         paid: "Zaplaceno"
         yours: "Máš místo"
@@ -6321,6 +6394,7 @@ round_registration:
         release_paid_rounds: "Máš zaplaceno: %rounds%. Místo se uvolní; na vrácení peněz se zeptej organizátora."
         release_paid_event: "Máš už zaplaceno a bez kola tvoje registrace skončí. Na vrácení peněz se zeptej organizátora."
     flash:
+        began_stays: "Kolo, které už začalo, ti zůstává. Místa v ostatních kolech jsou uvolněná."
         saved: "Uloženo."
         saved_places: "{1}Uloženo. Máš místo v 1 kole.|[0,Inf[Uloženo. Máš místo v %count% kolech."
         saved_waits: "{1}Uloženo. Čekáš na místo v 1 kole.|[0,Inf[Uloženo. Čekáš na místo v %count% kolech."
@@ -6351,6 +6425,10 @@ round_registration:
         to_pay: "K zaplacení: %rounds%"
         earlier: "{1}1 dřívější kolo|[2,4]%count% dřívější kola|[0,Inf[%count% dřívějších kol"
         leave:
+            began: "Vzdáš se všech kol, která ještě nezačala. Kolo, které už začalo, ti zůstane."
+            began_paid: "Vzdáš se všech kol, která ještě nezačala, i toho, co v nich máš zaplacené. Kolo, které už začalo, ti zůstane. MySpeedPuzzling platby nezpracovává - na vrácení peněz se zeptej organizátora."
+            button_began: "Ano, uvolnit místa"
+            includes: "Přijdeš i o místo ve dvojici nebo týmu: %rounds%. Kdo hraje s tebou, o místo nepřijde."
             reserved: "Vracíš všechna kola najednou: místa dostane někdo jiný a přijdeš o pořadí na čekacích listinách. Když se později zaregistruješ znovu, začínáš od začátku."
             paid: "Vracíš všechna kola najednou, i to, co máš zaplacené. MySpeedPuzzling platby nezpracovává - na vrácení peněz se zeptej organizátora. Když se později zaregistruješ znovu, začínáš od začátku."
             waitlisted: "Odejdeš z čekacích listin všech svých kol a přijdeš o pořadí na nich."
@@ -6495,6 +6573,7 @@ competition_registration:
       closed: "Registrace je uzavřena."
       not_public: "Registrace se otevře, jakmile bude událost schválena."
     leave_confirm:
+      keep: "Nechat registraci"
       reserved: "Tvoje místo se uvolní pro někoho jiného. Pokud se později zaregistruješ znovu, začínáš od začátku - na čekací listině, pokud bude událost do té doby plná."
       paid: "Toto místo máš zaplacené. Zrušením se uvolní pro někoho jiného. MySpeedPuzzling nezpracovává platby - záznam o tvojí platbě vede organizátor, ptej se ho proto na vrácení peněz. Pokud se později zaregistruješ znovu, začínáš od začátku - na čekací listině, pokud bude událost do té doby plná."
       waitlisted: "Odejdeš z čekací listiny a ztratíš na ní své pořadí."

@@ -1,0 +1,15 @@
+{#
+    Where somebody registered for the whole event stands, and how to pay: on the registration card ("Your registration":
+    _registration_whole_event.html.twig).
+    With rounds to choose: _registration_rounds_status.html.twig.
+
+    - registration: SpeedPuzzling\Web\Results\EventRegistration
+#}
+{% if registration.isWaitlisted %}
+    <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', inside: true, text: 'competition_registration.card.you_are_waitlisted'|trans({'%position%': registration.playerWaitlistPosition ?? 1})}, with_context = false) }}</div>
+{% elseif registration.isPaid %}
+    <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: 'competition_registration.card.you_are_paid'|trans}, with_context = false) }}</div>
+{% else %}
+    <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: 'competition_registration.card.you_are_reserved'|trans}, with_context = false) }}</div>
+    {{ include('_registration_to_pay.html.twig', {registration: registration}, with_context: false) }}
+{% endif %}

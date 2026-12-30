@@ -6,11 +6,12 @@ import { createRequire } from 'node:module';
 
 const { JSDOM } = createRequire(import.meta.url)('jsdom');
 
-async function browser({ app = false, bar = true } = {}) {
+async function browser({ app = null, bar = true } = {}) {
     const { window } = new JSDOM(`<body class="${bar ? 'has-phone-bar' : ''}"><input id="name"><input id="tick" type="checkbox"><textarea id="note"></textarea></body>`, { url: 'https://msp.test/' });
     const viewport = Object.assign(new window.EventTarget(), { height: 695, offsetTop: 0, scale: 1 });
     Object.defineProperties(window, { visualViewport: { value: viewport }, innerHeight: { value: 695, writable: true } });
-    window.isNativeApp = app;
+    window.nativePlatform = app ?? 'web';
+    window.isNativeApp = app !== null;
     globalThis.window = window;
     globalThis.document = window.document;
     const { installPhoneBar } = await import('../assets/phone_bar.js');
@@ -68,8 +69,19 @@ const scenarios = {
         see(300, 0, 2);
         assert.equal(typing(), false);
     },
-    async 'nothing on a page without it, nothing in the apps'() {
-        for (const kind of [{ bar: false }, { app: true }]) {
+    async 'in the Android app without the bar, for the pills'() {
+        const { window, focus, see, typing } = await browser({ app: 'android', bar: false });
+        focus('note');
+        assert.equal(typing(), false);
+        window.innerHeight = 447;
+        see(447);
+        assert.equal(typing(), true, 'its web view becomes lower with the keyboard');
+        window.innerHeight = 695;
+        see(695);
+        assert.equal(typing(), false, 'Back closes the keyboard, the field keeps the focus');
+    },
+    async 'nothing on a page without it, nothing in the iPhone app'() {
+        for (const kind of [{ bar: false }, { app: 'ios' }]) {
             const { focus, see, typing } = await browser(kind);
             focus('name');
             see(365);

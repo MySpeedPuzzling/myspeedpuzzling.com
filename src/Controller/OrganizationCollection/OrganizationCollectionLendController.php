@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetBorrowRequests;
 use SpeedPuzzling\Web\Query\GetFavoritePlayers;
 use SpeedPuzzling\Web\Query\GetOrganizationBorrowers;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
+use SpeedPuzzling\Web\Query\GetOrganizationLoanHistory;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Results\BorrowRequestItemOverview;
@@ -50,6 +51,7 @@ final class OrganizationCollectionLendController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
+        readonly private GetOrganizationLoanHistory $getOrganizationLoanHistory,
         readonly private GetOrganizationBorrowers $getOrganizationBorrowers,
         readonly private GetBorrowRequests $getBorrowRequests,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
@@ -164,6 +166,8 @@ final class OrganizationCollectionLendController extends AbstractController
                         'puzzle_name' => $puzzle->puzzleName,
                         'collection_id' => $collection->id->toString(),
                         'loan' => $loan,
+                        'times' => $this->getOrganizationLoanHistory->times($organizationId, $librarianId)[$puzzle->puzzleId] ?? 0,
+                        'slug' => $organization->slug,
                         'message' => $message,
                         'type' => 'success',
                     ]);

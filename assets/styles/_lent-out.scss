@@ -67,6 +67,26 @@
     margin-top: .75rem;
 }
 
+// Only a ⋯ and no button: it stands beside the words, not on a line of its own
+@include media-breakpoint-down(md) {
+    .lent-out-row--menu {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: .75rem;
+
+        > :not(.lent-out-actions) {
+            grid-column: 1;
+        }
+
+        > .lent-out-actions {
+            grid-row: 1 / span 2;
+            grid-column: 2;
+            align-self: center;
+            margin-top: 0;
+        }
+    }
+}
+
 @include media-breakpoint-up(md) {
     .lent-out-row {
         display: grid;

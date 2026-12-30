@@ -293,6 +293,17 @@ SQL;
     }
 
     /**
+     * How many of its loans are open, of a librarian theirs - as many as everyOpen() lists.
+     */
+    public function countOpen(string $organizationId, null|string $librarianId): int
+    {
+        [$isTheirs] = $this->shownTo($librarianId);
+        $count = $this->database->executeQuery("SELECT COUNT(*) FROM lent_puzzle lp WHERE lp.organization_id = :organizationId AND {$isTheirs}", ['organizationId' => $organizationId])->fetchOne();
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
+
+    /**
      * Who has a puzzle of this collection the organization has lent out - null: it is at home, or not in the collection.
      * For whoever may lend it, like open(): `$librarianId` = asked by a librarian.
      */

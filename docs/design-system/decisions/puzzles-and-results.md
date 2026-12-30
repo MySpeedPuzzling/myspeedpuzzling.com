@@ -257,6 +257,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** a card for each loan like the requests beside it (those are answered one by one, here somebody looks through 50 rows); red for a long loan (the club sets no term, and it would blame somebody); the row going away at once, with an Undo in the floating
   message (the next return takes the message's place, so the one before could not be taken back any more).
 
+### Who had a puzzle of an organization (30 December)
+
+- **What:** a third tab, "History": the rows of "Lent out" without its button, the latest first. On a card "Lent 5 times" is a quiet
+  underlined line and opens the same list for its puzzle. A day nobody wrote down is said: "3 Dec, return not recorded".
+- **The problem:** a return deletes the loan, so nobody on the team could say who had a box when a piece turned out to be missing.
+- **Turned down:** the table of a player's own lending history (a line for every hand-over, two for one loan; a club asks who had it
+  and from when to when); an end we would have to guess; red for "Lent 5 times" (on every card, louder than what can be done); a bin on
+  each row (removing a name is rare and has no way back: behind ⋯, with a question).
+
 ### A box's names in other languages (28 December, ours)
 
 - **What:** the same as on a puzzle: the name in the reader's language small under the main one, all names under "Also known as"

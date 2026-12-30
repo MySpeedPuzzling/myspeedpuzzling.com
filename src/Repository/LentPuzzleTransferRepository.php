@@ -83,6 +83,27 @@ readonly final class LentPuzzleTransferRepository
             ->findOneBy(['organization' => $organization, 'puzzle' => $puzzle], ['transferredAt' => 'DESC', 'id' => 'DESC']);
     }
 
+    /**
+     * The hand-overs of an organization to or from somebody without an account, known by the typed name alone.
+     *
+     * @return list<LentPuzzleTransfer>
+     */
+    public function ofTypedBorrower(Organization $organization, string $name): array
+    {
+        /** @var list<LentPuzzleTransfer> $transfers */
+        $transfers = $this->entityManager->createQueryBuilder()
+            ->select('transfer')
+            ->from(LentPuzzleTransfer::class, 'transfer')
+            ->where('transfer.organization = :organization')
+            ->andWhere('(transfer.toPlayer IS NULL AND TRIM(transfer.toPlayerName) = :name) OR (transfer.fromPlayer IS NULL AND TRIM(transfer.fromPlayerName) = :name)')
+            ->setParameter('organization', $organization)
+            ->setParameter('name', $name)
+            ->getQuery()
+            ->getResult();
+
+        return $transfers;
+    }
+
     public function save(LentPuzzleTransfer $transfer): void
     {
         $this->entityManager->persist($transfer);

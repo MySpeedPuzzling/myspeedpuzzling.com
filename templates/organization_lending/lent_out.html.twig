@@ -3,7 +3,7 @@
 {# What an organization has lent out, over all its collections (OrganizationLentOutController, organization-collections.md O27).
    Every row is in the page: collection_filter_controller.js searches, sorts and shows 50 at a time.
    Variables: organization (OrganizationDetail), desk (LoansDesk), chosen (null|OrganizationCollectionLink), lent_out
-   (list<LentOutPuzzle>, the longest out first), waiting, total (int, the numbers on the team's tabs) #}
+   (list<LentOutPuzzle>, the longest out first), waiting, total (int, the numbers on the tabs) #}
 
 {% block title %}{{ 'organization_collection.lend.lent_out'|trans }} – {{ organization.name }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
@@ -13,27 +13,11 @@
     <div class="row pb-4">
         {# Three columns need the room #}
         <div class="col-xl-10">
-            {# A librarian comes from the collection they look after #}
-            {% set from = desk.isTeam ? null : chosen ?? desk.collections|first %}
-            {{ include('_back_button.html.twig', from is null
-                ? {url: path('organization_detail', {slug: organization.slug}), title: organization.name}
-                : {url: path('collection_detail', {collectionId: from.id}), title: from.name}, with_context = false) }}
-            {{ include('_page_head.html.twig', {title: (desk.isTeam ? 'organization_lending.title' : 'organization_collection.lend.lent_out')|trans, facts: [organization.name]}, with_context = false) }}
-            {% if desk.isTeam %}
-                {{ include('organization_lending/_lending_tabs.html.twig', {slug: organization.slug, tab: 'lent_out', waiting: waiting, total: total}, with_context = false) }}
-            {% endif %}
+            {{ include('organization_lending/_top.html.twig', {organization: organization, desk: desk, chosen: chosen, tab: 'lent_out', waiting: waiting, total: total}, with_context = false) }}
 
-            {% set collections = null %}
-            {% if desk.collections|length > 1 and (total > 0 or lent_out is not empty) %}
-                {% set pills = [{words: 'organization_lending.every_collection'|trans, url: path('organization_lent_out', {slug: organization.slug}), chosen: chosen is null}] %}
-                {% for collection in desk.collections %}
-                    {% set pills = pills|merge([{words: collection.name, url: path('organization_lent_out', {slug: organization.slug, collection: collection.id}), chosen: chosen is not null and chosen.id == collection.id}]) %}
-                {% endfor %}
-                {% set collections = include('filters/_one_of_few.html.twig', {pills: pills, slides: true, attributes: {'aria-label': 'organization_lending.collections'|trans, 'data-testid': 'lent-out-collections'}}, with_context = false) %}
-            {% endif %}
-
+            {% set collections = total > 0 ? include('organization_lending/_collections.html.twig', {slug: organization.slug, desk: desk, chosen: chosen, route: 'organization_lent_out'}, with_context = false) : '' %}
             {% if lent_out is empty %}
-                {% if collections is not null %}{{ include('filters/_place.html.twig', {bar: collections, attributes: {'data-controller': null}, class: 'mb-3'}, with_context = false) }}{% endif %}
+                {% if collections is not empty %}{{ include('filters/_place.html.twig', {bar: collections, attributes: {'data-controller': null}, class: 'mb-3'}, with_context = false) }}{% endif %}
                 {{ include('_nothing_here.html.twig', {
                     icon: 'lent',
                     title: 'organization_lending.nothing_out'|trans,
@@ -60,8 +44,8 @@
                             after: include('filters/_sort.html.twig', {chosen: 'organization_lending.order.longest'|trans, choices: orders, id: 'lent-out-sort'}, with_context = false),
                         }, with_context = false) %}
                     {% endif %}
-                    {% if many or collections is not null %}
-                        {{ include('filters/_place.html.twig', {search: search, bar: collections, end: end, attributes: {'data-controller': null}, class: 'filter-place--short mb-3'}, with_context = false) }}
+                    {% if many or collections is not empty %}
+                        {{ include('filters/_place.html.twig', {search: search, bar: collections ?: null, end: end, attributes: {'data-controller': null}, class: 'filter-place--short mb-3'}, with_context = false) }}
                     {% endif %}
                     {# What just happened to a loan is read out from here (organization_loan_controller.js) #}
                     <div id="organization-collection-status" class="visually-hidden" role="status"></div>

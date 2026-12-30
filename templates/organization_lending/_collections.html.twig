@@ -1,0 +1,9 @@
+{# "All" and the organization's collections as pills, on the tabs "Lent out" and "History": from two collections on, else nothing. Of a
+   librarian their own. Variables: slug, desk (LoansDesk), chosen (null|OrganizationCollectionLink), route #}
+{%- if desk.collections|length > 1 -%}
+    {%- set pills = [{words: 'organization_lending.every_collection'|trans, url: path(route, {slug: slug}), chosen: chosen is null}] -%}
+    {%- for collection in desk.collections -%}
+        {%- set pills = pills|merge([{words: collection.name, url: path(route, {slug: slug, collection: collection.id}), chosen: chosen is not null and chosen.id == collection.id}]) -%}
+    {%- endfor -%}
+    {{- include('filters/_one_of_few.html.twig', {pills: pills, slides: true, attributes: {'aria-label': 'organization_lending.collections'|trans, 'data-testid': 'lending-collections'}}, with_context = false) -}}
+{%- endif -%}

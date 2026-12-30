@@ -69,7 +69,7 @@ final class OrganizationLentOutTest extends WebTestCase
         // The first day needs no number
         self::assertStringNotContainsString('days)', $this->row($page, $young)->text());
         self::assertSame('Brings it on Friday', $this->row($page, $young)->filter('[data-testid="lent-out-note"]')->text());
-        self::assertSame(['Requests', 'Lent out 2'], $page->filter('#lending-tabs .page-tab')->each(static fn (Crawler $tab): string => $tab->text()));
+        self::assertSame(['Requests', 'Lent out 2', 'History'], $page->filter('#lending-tabs .page-tab')->each(static fn (Crawler $tab): string => $tab->text()));
 
         // One collection of the two; the number on the tab stays the organization's
         $one = $this->browser->request('GET', self::PAGE . '?collection=' . self::OTHER_COLLECTION);
@@ -207,7 +207,9 @@ final class OrganizationLentOutTest extends WebTestCase
 
         $page = $this->pageOf(self::LIBRARIAN);
         self::assertSame([$theirs], $this->rows($page));
-        self::assertCount(0, $page->filter('#lending-tabs, [data-testid="lent-out-collections"]'));
+        // The requests are the team's
+        self::assertSame(['Lent out 1', 'History'], $page->filter('#lending-tabs .page-tab')->each(static fn (Crawler $tab): string => $tab->text()));
+        self::assertCount(0, $page->filter('[data-testid="lending-collections"]'));
         $html = $page->filter('main')->html();
         self::assertStringNotContainsString('Jane Smith', $html);
         self::assertStringNotContainsString('Kept at the office', $html);

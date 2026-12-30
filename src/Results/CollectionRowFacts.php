@@ -16,6 +16,7 @@ readonly final class CollectionRowFacts
      * @param null|non-empty-array<string, PlayerPuzzleTimes> $practiceTimes
      * @param array<string, ClubLoan> $clubLoans
      * @param list<string> $clubLent
+     * @param array<string, int> $clubTimes
      */
     public function __construct(
         public bool $isOwn,
@@ -40,6 +41,8 @@ readonly final class CollectionRowFacts
         public array $clubLoans,
         // What the club has lent out now: shown as lent out, not askable (O14)
         public array $clubLent,
+        // How often the club gave each puzzle to somebody, for whoever lends (O28)
+        public array $clubTimes,
     ) {
     }
 

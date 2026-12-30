@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{# Who had which puzzle of an organization (OrganizationLoanHistoryController, organization-collections.md O28), the latest first, 60 a
+   page. The same rows as on the tab "Lent out" (_lent-out.scss), the one ⋯ at the right.
+   Variables: organization (OrganizationDetail), desk (LoansDesk), chosen (null|OrganizationCollectionLink), history (PastLoans),
+   page, pages, waiting, total (int, the numbers on the other tabs) #}
+
+{% block title %}{{ 'organization_lending.history.title'|trans }} – {{ organization.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="row pb-4">
+        <div class="col-xl-10">
+            {{ include('organization_lending/_top.html.twig', {organization: organization, desk: desk, chosen: chosen, tab: 'history', waiting: waiting, total: total}, with_context = false) }}
+            {% set collections = history.total > 0 or chosen is not null ? include('organization_lending/_collections.html.twig', {slug: organization.slug, desk: desk, chosen: chosen, route: 'organization_loan_history'}, with_context = false) : '' %}
+            {% if collections is not empty %}{{ include('filters/_place.html.twig', {bar: collections, attributes: {'data-controller': null}, class: 'mb-3'}, with_context = false) }}{% endif %}
+
+            {% if history.loans is empty %}
+                {{ include('_nothing_here.html.twig', {
+                    icon: 'period',
+                    title: 'organization_lending.history.nothing'|trans,
+                    text: 'organization_lending.history.nothing_text'|trans,
+                }, with_context = false) }}
+            {% else %}
+                <ul class="lent-out" data-testid="loan-history">
+                    {% for loan in history.loans %}
+                        {% set is_secret = loan.puzzleName is null %}
+                        {% set name_id = 'loan-history-puzzle-' ~ loop.index %}
+                        <li data-testid="loan-history-row">
+                            <div class="lent-out-row lent-out-row--menu">
+                                {{ include('messaging/_puzzle.html.twig', {
+                                    puzzle_id: loan.puzzleId,
+                                    secret: is_secret,
+                                    name: loan.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans,
+                                    why: is_secret ? 'organization_collection.lend.secret_why'|trans : null,
+                                    name_id: name_id,
+                                    pieces: loan.piecesCount,
+                                    brand: loan.manufacturerName,
+                                    image: loan.image,
+                                }, with_context = false) }}
+                                <div class="facts-line" style="min-width: 0;">
+                                    <span>{{ include('organization_lending/_history_who.html.twig', {loan: loan}, with_context = false) }}</span>
+                                    <span class="fs-sm text-muted">{{ include('organization_lending/_history_when.html.twig', {loan: loan}, with_context = false) }}</span>
+                                </div>
+                                {# The name of somebody without an account goes on their wish; a deleted account took its own along #}
+                                {% if loan.isTyped and desk.isTeam %}
+                                    <div class="lent-out-actions">
+                                        <div class="dropdown">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary btn-icon btn-hit" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}" aria-describedby="{{ name_id }}">{{ include('_more_icon.html.twig', with_context = false) }}</button>
+                                            <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: loan.borrowerName}, with_context = false) }}>
+                                                <li>
+                                                    <form action="{{ path('organization_loan_history_remove_name', {slug: organization.slug}) }}" method="post" data-turbo-confirm="{{ 'organization_lending.history.remove_question'|trans({'%name%': loan.borrowerName}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'organization_lending.history.remove_button'|trans }}">
+                                                        <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
+                                                        <input type="hidden" name="name" value="{{ loan.borrowerName }}">
+                                                        {% if chosen is not null %}<input type="hidden" name="collection" value="{{ chosen.id }}">{% endif %}
+                                                        <input type="hidden" name="page" value="{{ page }}">
+                                                        <button type="submit" class="dropdown-item action-list-danger" data-testid="loan-history-remove-name">
+                                                            {{- include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'organization_lending.history.remove_name'|trans}, with_context = false) -}}
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {{ include('_page_numbers.html.twig', {page: page, pages: pages, route: 'organization_loan_history', parameters: {slug: organization.slug}|merge(chosen is not null ? {collection: chosen.id} : {}), nofollow: true, class: 'mt-3'}, with_context = false) }}
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

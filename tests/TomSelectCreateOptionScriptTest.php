@@ -134,18 +134,6 @@ final class TomSelectCreateOptionScriptTest extends TestCase
         self::assertSame('246px', $lower['typed'], 'by the rows that are found, not by those the list began with');
     }
 
-    /**
-     * The picture has its room before it is loaded: rows of 63 px became 75 px under the mouse. The style knows it by the size the
-     * list's HTML gives it
-     */
-    public function testThePictureOfAPuzzleHasItsRoomFromTheStart(): void
-    {
-        $size = 'max-width: 60px';
-
-        self::assertStringContainsString('style="' . $size . '; max-height: 60px;"', (string) file_get_contents(__DIR__ . '/../src/Services/PuzzleChoicesBuilder.php'));
-        self::assertStringContainsString('.option .icon > img[style*="' . $size . '"]', (string) file_get_contents(__DIR__ . '/../assets/styles/_tom-select.scss'));
-    }
-
     public function testTheRowTheArrowsGoToIsNeverUnderTheCard(): void
     {
         [$tall, $low] = $this->rooms([['window' => 862, 'top' => 359, 'downs' => 11], ['window' => 600, 'top' => 500, 'downs' => 11]]);

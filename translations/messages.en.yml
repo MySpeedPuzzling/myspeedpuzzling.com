@@ -2018,6 +2018,15 @@ puzzle_detail:
         check:
             text: "Is this the right picture?"
             go: "Check it"
+        same:
+            taken: "This barcode already belongs to another puzzle."
+            taken_several: "This barcode already belongs to other puzzles."
+            ask: "Is it the same puzzle?"
+            ask_several: "Is it one of these?"
+            yes: "Yes, the same"
+            no: "No, a different one"
+            no_several: "No, none of these"
+            scan_again: "Scan again"
     moderation:
         heading: "Moderation"
         edit: "Edit puzzle"
@@ -20227,6 +20236,7 @@ artists:
         no_results: "No artist of that name yet - type the whole name to add it"
         full: "At most %count% artists"
         remove: "Remove"
+        also: "Also: %name%"
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "Artist"

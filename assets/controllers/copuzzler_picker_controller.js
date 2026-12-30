@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { pickRow } from '../pick_row.js';
 import { Modal } from 'bootstrap';
 import { renderCreateOption } from '../tom_select_create_option.js';
 import { ownIconHtml } from '../own_icon.js';
@@ -1359,7 +1360,16 @@ export default class extends Controller {
                         .catch(() => callback());
                 },
                 render: {
-                    option: person => `<div class="d-flex align-items-center">${this.avatarElement(person).outerHTML}<span>${escapeHtml(person.label)}</span>${person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : ''}${person.code && person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : ''}${person.guest ? `<small class="text-muted ms-1">${escapeHtml(texts.guest)}</small>` : ''}</div>`,
+                    option: person => `<div>${pickRow({
+                        kind: 'player',
+                        picture: this.avatarElement(person).outerHTML,
+                        name: escapeHtml(person.label),
+                        after: person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : '',
+                        lines: [[
+                            person.code && person.label !== `#${person.code}` ? `#${escapeHtml(person.code)}` : '',
+                            person.guest ? escapeHtml(texts.guest) : '',
+                        ]],
+                    })}</div>`,
                     item: person => `<div>${escapeHtml(person.label)}</div>`,
                     option_create: data => {
                         const people = this.typedPeople(data.input);

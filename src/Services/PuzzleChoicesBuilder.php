@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\BrandCodeCheckDigit;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\PickRow;
 use SpeedPuzzling\Web\Value\PuzzleName;
 use SpeedPuzzling\Web\Value\SearchText;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -28,7 +29,7 @@ readonly final class PuzzleChoicesBuilder
      * differently for the same puzzles - a browser holding an older answer would otherwise get a 304 for it until
      * the next deploy changes the release in the ETag (on dev and in tests nothing else would).
      */
-    public const int FORMAT_VERSION = 3;
+    public const int FORMAT_VERSION = 4;
 
     /**
      * Tom Select's `searchField` for these options, weighted. Its scoring (@orchidjs/sifter) adds up, per field,
@@ -105,40 +106,23 @@ readonly final class PuzzleChoicesBuilder
                 : '/img/placeholder-puzzle.jpg');
             $name = self::escape($puzzle->puzzleName);
 
-            // The main title first, the name in the viewer's language after it, as in every list
+            // The name in the viewer's language on a line of its own, as in every list
             $localName = $puzzle->puzzleAlternativeNames->shownUnder($puzzle->puzzleName, $viewerLanguage);
-
-            if ($localName !== null) {
-                $name .= ' <small lang="' . self::escape((string) $localName->language) . '">(' . self::escape($localName->name) . ')</small>';
-            }
-
             // Each code as printed on the box - a UPC with its 12th digit (EanList::display())
             $eans = implode(', ', EanList::fromStored($puzzle->puzzleEan)->display());
             $brandCodes = implode(', ', BrandCodeList::fromStored($puzzle->puzzleIdentificationNumber)->display());
-            $identificationNumber = self::escape($brandCodes);
-            $ean = $eans !== ''
-                ? '<wbr><small class="text-muted ms-2">EAN: ' . self::escape($eans) . '</small>'
-                : '';
 
-            // A search across brands says whose puzzle it is. The dot stays with the pieces: no line starts with it
-            $brand = $withBrand && $puzzle instanceof PuzzleOverview
-                ? "\u{00A0}· " . '<span data-puzzle-option-brand>' . self::escape($puzzle->manufacturerName) . '</span>'
-                : '';
-
-            // The EAN stands without a space before it: <wbr> lets a narrow field break there, not in a word
             // "no-highlight" keeps Tom Select from marking a typed "pieces" in the label
-            $text = <<<HTML
-<div class="py-1 d-flex low-line-height">
-    <div class="icon me-2"><img alt="Puzzle image" class="img-fluid rounded-2" style="max-width: 60px; max-height: 60px;" src="{$image}"></div>
-    <div class="pe-1">
-        <div class="mb-1">
-            <span class="h6">{$name}</span>
-            <small class="text-muted">{$identificationNumber}</small>
-        </div>
-        <div class="description"><small><span class="no-highlight">{$piecesLabelBefore}</span>{$puzzle->piecesCount}<span class="no-highlight">{$piecesLabelAfter}</span>{$brand}</small>{$ean}</div>
-    </div>
-</div>
-HTML;
+            $text = PickRow::html('puzzle', PickRow::picture($image), $name, [
+                [$localName !== null ? '<span lang="' . self::escape((string) $localName->language) . '">' . self::escape($localName->name) . '</span>' : ''],
+                [
+                    '<span class="no-highlight">' . $piecesLabelBefore . '</span>' . $puzzle->piecesCount . '<span class="no-highlight">' . $piecesLabelAfter . '</span>',
+                    // A search across brands says whose puzzle it is
+                    $withBrand && $puzzle instanceof PuzzleOverview ? self::escape($puzzle->manufacturerName) : '',
+                    self::escape($brandCodes),
+                    $eans !== '' ? '<span class="no-highlight pick-row__ean">EAN</span> ' . self::escape($eans) : '',
+                ],
+            ]);
 
             $options[] = [
                 'value' => $puzzle->puzzleId,

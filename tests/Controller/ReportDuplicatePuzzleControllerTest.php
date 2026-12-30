@@ -105,6 +105,34 @@ final class ReportDuplicatePuzzleControllerTest extends WebTestCase
         self::assertSame(PuzzleFixture::PUZZLE_1000_05, $option['value']);
     }
 
+    /**
+     * `?ean=…&other=…` ("Is it the same puzzle?" after a scanned barcode): the other puzzle is picked, its option along - only a
+     * puzzle that has the barcode, never the page's own.
+     */
+    public function testTheWindowOpensWithThePuzzleOfTheScannedBarcode(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $field = static fn (string $puzzleId, string $ean, string $other): Crawler => $browser
+            ->request('GET', "/en/puzzle/{$puzzleId}/suggest-change?tab=report&ean={$ean}&other={$other}")
+            ->filter('input[name="report_duplicate_puzzle_form[selectedPuzzleId]"]');
+
+        $picked = $field(PuzzleFixture::PUZZLE_1000_04, PuzzleFixture::EAN_SHARED_4000_5000, PuzzleFixture::PUZZLE_5000);
+        self::assertSame(PuzzleFixture::PUZZLE_5000, $picked->attr('value'));
+        self::assertStringContainsString('"value":"' . PuzzleFixture::PUZZLE_5000 . '"', (string) $picked->attr('data-selected-option'));
+
+        foreach (
+            [
+            'its own barcode' => [PuzzleFixture::PUZZLE_300, PuzzleFixture::EAN_PUZZLE_300, PuzzleFixture::PUZZLE_300],
+            'another barcode' => [PuzzleFixture::PUZZLE_1000_04, PuzzleFixture::EAN_PUZZLE_300, PuzzleFixture::PUZZLE_5000],
+            'no barcode' => [PuzzleFixture::PUZZLE_1000_04, 'no%20barcode', PuzzleFixture::PUZZLE_300],
+            'no puzzle' => [PuzzleFixture::PUZZLE_1000_04, PuzzleFixture::EAN_PUZZLE_300, ''],
+            ] as $case => [$puzzleId, $ean, $other]
+        ) {
+            self::assertSame('', (string) $field($puzzleId, $ean, $other)->attr('value'), $case);
+        }
+    }
+
     public function testAReportIsTakenWhileAChangeWaits(): void
     {
         $browser = self::createClient();

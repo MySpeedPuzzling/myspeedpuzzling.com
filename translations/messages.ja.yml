@@ -1922,6 +1922,15 @@ competition_referees:
     "check":
       "text": "この画像で合っていますか？"
       "go": "確認する"
+    "same":
+      "taken": "このバーコードは別のパズルに登録済みです。"
+      "taken_several": "このバーコードは他の複数のパズルに登録済みです。"
+      "ask": "同じパズルですか？"
+      "ask_several": "この中にありますか？"
+      "yes": "はい、同じです"
+      "no": "いいえ、別のパズルです"
+      "no_several": "いいえ、この中にはありません"
+      "scan_again": "もう一度スキャンする"
   "moderation":
     "heading": "モデレーション"
     "edit": "パズルを編集"
@@ -19964,6 +19973,7 @@ artists:
         no_results: "その名前のアーティストはまだいません。追加するにはフルネームを入力してください"
         full: "アーティストは最大 %count% 人まで"
         remove: "削除"
+        also: "別名: %name%"
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "アーティスト"

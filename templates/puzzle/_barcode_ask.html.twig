@@ -1,0 +1,8 @@
+{#
+    The way to a puzzle's missing barcode at the end of a .puzzle-misses line: a phone scans the box, a computer opens "Suggest a
+    change" at the field. Inside the improvement-scan controller (puzzle/_improvement_hint.html.twig).
+    Inputs: puzzle_id, puzzle_name, scan (the words of the scan), on_computer (bool, optional, default true): false = no link there,
+    only the scanner's "Type the number instead" follows it
+#}
+<button type="button" class="link-button link-button--quiet d-lg-none" data-puzzle-id="{{ puzzle_id }}" data-puzzle-name="{{ puzzle_name }}" {{ stimulus_action('improvement-scan', 'open') }}>{{ scan }}</button>
+<a class="link-button link-button--quiet d-none{{ (on_computer ?? true) ? ' d-lg-inline' }}" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle_id, field: 'ean'}) }}" rel="nofollow" data-turbo-frame="modal-frame" data-improvement-scan-target="typeLink">{{ 'puzzle_detail.improvement_hint.barcode.go'|trans }}</a>

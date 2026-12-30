@@ -1564,6 +1564,15 @@ competition_referees:
     "check":
       "text": "Est-ce la bonne image ?"
       "go": "Vérifier"
+    "same":
+      "taken": "Ce code-barres appartient déjà à un autre puzzle."
+      "taken_several": "Ce code-barres appartient déjà à d’autres puzzles."
+      "ask": "Est-ce le même puzzle ?"
+      "ask_several": "Est-ce l’un de ceux-ci ?"
+      "yes": "Oui, le même"
+      "no": "Non, un autre"
+      "no_several": "Non, aucun d’eux"
+      "scan_again": "Scanner à nouveau"
   "moderation":
     "heading": "Modération"
     "edit": "Modifier le puzzle"
@@ -19968,6 +19977,7 @@ artists:
         no_results: "Aucun artiste de ce nom pour l'instant - saisissez le nom complet pour l'ajouter"
         full: "%count% artistes au maximum"
         remove: "Retirer"
+        also: "Aussi : %name%"
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "Artiste"

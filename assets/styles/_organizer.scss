@@ -708,10 +708,10 @@ $mng-under: rgba(33, 37, 41, .14) !default;
 }
 
 .mng-day--today {
-    border-color: $primary;
+    border-color: $primary-fill;
 
     .mng-day-name {
-        background: $primary;
+        background: $primary-fill;
         color: $white;
     }
 }
@@ -795,15 +795,15 @@ $mng-under: rgba(33, 37, 41, .14) !default;
 
 // On now: the word has a dot before it
 .mng-pill--live {
-    background: $mng-coral-soft;
-    color: $mng-coral-ink;
+    background: $stays-coral-tint;
+    color: $stays-coral-ink;
 
     &::before {
         flex: none;
         width: .5rem;
         height: .5rem;
         border-radius: 50%;
-        background: $primary;
+        background: $stays-coral;
         content: '';
     }
 }
@@ -1311,7 +1311,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 
     &:has(:checked) {
         border-color: $primary;
-        background: $mng-coral-soft;
+        background: $chosen-ground;
     }
 
     &:has(:focus-visible) {
@@ -1386,7 +1386,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 
     &:has(> .mng-option-label > input:checked) {
         border-color: $primary;
-        background: $mng-coral-soft;
+        background: $chosen-ground;
         box-shadow: 0 0 0 1px $primary;
     }
 
@@ -1677,7 +1677,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 .mng-menu-item--danger:hover,
 .mng-menu-item--danger:focus-visible,
 .mng-menu-item--danger .bi {
-    color: $primary-ink;
+    color: $stays-coral-ink;
 }
 
 // Cannot be done now, and why
@@ -1706,7 +1706,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     margin-bottom: .75rem;
     border-radius: 50%;
     background: $mng-coral-soft;
-    color: $primary;
+    color: $icon-quiet;
     font-size: 1.5rem;
 }
 
@@ -4407,8 +4407,8 @@ html:has(.has-bar) {
 
         &:checked {
             background-position: right center;
-            background-color: $primary;
-            border-color: $primary;
+            background-color: $primary-fill;
+            border-color: $primary-fill;
         }
 
         @include transition($form-switch-transition, border-color $switch-slide);
@@ -4475,7 +4475,7 @@ html:has(.has-bar) {
 
     > .bi {
         margin-top: .0625rem;
-        color: $primary;
+        color: $icon-quiet;
         font-size: 1.125rem;
         line-height: 1.3;
     }
@@ -5153,7 +5153,7 @@ html:has(.has-bar) {
     margin-top: .25rem;
 
     > [data-import-action='skipped'] {
-        color: $primary-ink;
+        color: $stays-coral-ink;
     }
 }
 

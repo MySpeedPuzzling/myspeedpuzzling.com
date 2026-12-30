@@ -7,10 +7,9 @@
 #}
 {% if hint is not null and not hint.isEmpty() %}
     {% set asks = hint.eanMissing ? 'barcode' : (hint.wrongPicture ? 'check' : 'picture') %}
-    {% set suggest = path('puzzle_suggest_change', {puzzleId: puzzle_id, field: asks == 'barcode' ? 'ean' : 'photo'}) %}
     {# The scanner's window stays when the line goes: it is still closing then #}
     <div {% if asks == 'barcode' %}{{ stimulus_controller('improvement-scan', {
-        url: path('link_scanned_barcode', {puzzleId: '__PUZZLE__'}),
+        url: path('link_scanned_barcode', {puzzleId: '__PUZZLE__', card: 1}),
         token: csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LinkScannedBarcodeController::CSRF_TOKEN_ID')),
     }) }} data-action="barcode-scanner:scanned->improvement-scan#scanned"{% endif %}>
         <p class="puzzle-misses" id="improvement-hint-{{ puzzle_id }}" data-nosnippet data-testid="improvement-hint">
@@ -21,9 +20,11 @@
                 <span class="puzzle-misses__ask">
                 {%- if asks == 'barcode' -%}
                     {{ 'puzzle_detail.improvement_hint.barcode.ask'|trans }}
-                    <button type="button" class="link-button link-button--quiet d-lg-none" data-puzzle-id="{{ puzzle_id }}" data-puzzle-name="{{ puzzle_name }}" {{ stimulus_action('improvement-scan', 'open') }}>{{ 'puzzle_detail.improvement_hint.barcode.scan'|trans }}</button>
-                {% endif -%}
-                <a class="link-button link-button--quiet{{ asks == 'barcode' ? ' d-none d-lg-inline' }}" href="{{ suggest }}" rel="nofollow" data-turbo-frame="modal-frame"{% if asks == 'barcode' %} data-improvement-scan-target="typeLink"{% endif %}>{{ ('puzzle_detail.improvement_hint.' ~ asks ~ '.go')|trans }}</a></span>
+                    {{ include('puzzle/_barcode_ask.html.twig', {puzzle_id: puzzle_id, puzzle_name: puzzle_name, scan: 'puzzle_detail.improvement_hint.barcode.scan'|trans}, with_context = false) }}
+                {%- else -%}
+                    <a class="link-button link-button--quiet" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle_id, field: 'photo'}) }}" rel="nofollow" data-turbo-frame="modal-frame">{{ ('puzzle_detail.improvement_hint.' ~ asks ~ '.go')|trans }}</a>
+                {%- endif -%}
+                </span>
             </span>
         </p>
         {% if asks == 'barcode' %}

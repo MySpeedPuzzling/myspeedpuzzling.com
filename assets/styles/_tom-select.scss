@@ -528,20 +528,6 @@
     :where(html:not(.native-app) body:not(.links-as-before)) .ts-create-last .ts-dropdown-content {
         max-height: var(--ts-list-height, 200px);
     }
-
-    // The picture of a puzzle (PuzzleChoicesBuilder, "max-width: 60px") has its room before it is here: the rows do not grow under the
-    // mouse. Tall and square ones are whole in it, and no row is higher for its picture
-    :where(html:not(.native-app) body:not(.links-as-before)) .ts-create-last .option .icon:has(> img[style*="max-width: 60px"]) {
-        display: flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        width: 60px;
-        height: 48px;
-    }
-    :where(html:not(.native-app) body:not(.links-as-before)) .ts-create-last .option .icon > img[style*="max-width: 60px"] {
-        max-height: 48px !important; // over the 60 px written in the HTML
-    }
 }
 // One match: it is never half under the card, however low the list is
 .ts-create-last .ts-dropdown-content:not(:has(.option ~ .option)) > .create.create--new {
@@ -552,6 +538,22 @@
     .ts-create-last .ts-dropdown [data-selectable].option {
         min-height: 44px;
         align-content: center;
+    }
+
+    // 49 px, room for a finger on both systems
+    .ts-create-last .create.create--new {
+        padding-block: 0.35rem;
+    }
+
+    // Of the list's 200 px the third row gets some: a phone shows no scroll bar, and two whole rows above the card look like all there
+    // are, so a puzzle that is third is added a second time. The white and the line around the card go to both edges
+    .ts-create-last .ts-dropdown-content:has(.option ~ .option) {
+        padding-block: 0 2px;
+
+        > .create.create--new {
+            margin-block: 5px 0;
+            box-shadow: -4px 0 0 4px $raised, 4px 0 0 4px $raised, -4px 0 0 5px $line, 4px 0 0 5px $line;
+        }
     }
 }
 // A low window (the keyboard is up on a small phone or one on its side, _window.scss): the card is lower and comes after the last

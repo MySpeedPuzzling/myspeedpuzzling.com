@@ -1,0 +1,60 @@
+{#
+    The scanned barcode is on another puzzle already: that puzzle, "Is it the same puzzle?" and the two answers, in the place (and
+    with the id) of the line that asked for the barcode (puzzle/_improvement_hint.html.twig). Several puzzles: each row is an
+    answer. What an answer does is in one place, same_puzzle_controller.js.
+
+    Inputs: puzzle_id, puzzle_name (the page's), code (as scanned), others (list<PuzzleOverview>, at least one)
+#}
+{% set several = others|length > 1 %}
+{% set taken = (several ? 'puzzle_detail.improvement_hint.same.taken_several' : 'puzzle_detail.improvement_hint.same.taken')|trans %}
+{% set no %}<button type="button" class="btn btn-outline-secondary" data-action="same-puzzle#answer" data-same-puzzle-answer-param="no">{{ (several ? 'puzzle_detail.improvement_hint.same.no_several' : 'puzzle_detail.improvement_hint.same.no')|trans }}</button>{% endset %}
+<div class="same-puzzle" id="improvement-hint-{{ puzzle_id }}" data-controller="same-puzzle" data-nosnippet data-testid="improvement-same">
+    <div class="card" role="group" aria-label="{{ taken }}" tabindex="-1" data-same-puzzle-target="card">
+        <div class="card-body p-3">
+            <p class="mb-3">{{ taken }}</p>
+            {% if several %}
+                <p class="fw-medium mb-2">{{ 'puzzle_detail.improvement_hint.same.ask_several'|trans }}</p>
+                <ul class="puzzle-rows-compact puzzle-rows-compact-alone mt-0 mb-2" data-action="click->same-puzzle#answer" data-same-puzzle-answer-param="yes">
+                    {% for other in others|slice(0, 6) %}
+                        {% set count %}{{ 'pieces_count'|trans({'%count%': other.piecesCount})|raw }}{% endset %}
+                        {% set arrow %}<i class="bi bi-chevron-right" aria-hidden="true"></i>{% endset %}
+                        <li>{{ include('puzzle/_row_compact.html.twig', {
+                            puzzle_id: other.puzzleId,
+                            href: path('puzzle_suggest_change', {puzzleId: puzzle_id, tab: 'report', ean: code, other: other.puzzleId}),
+                            frame: 'modal-frame',
+                            name: other.puzzleName,
+                            image: other.puzzleImage,
+                            ratio: other.puzzleImageRatio,
+                            brand: other.manufacturerName,
+                            meta: [count, other.manufacturerName],
+                            number: arrow,
+                            position: loop.index,
+                        }, with_context = false) }}</li>
+                    {% endfor %}
+                </ul>
+                <div class="two-answers">{{ no }}</div>
+            {% else %}
+                {% set other = others|first %}
+                {{ include('puzzle/_row_alone.html.twig', {
+                    puzzle_id: other.puzzleId,
+                    link: false,
+                    name: other.puzzleName,
+                    pieces: other.piecesCount,
+                    brand: other.manufacturerName,
+                    image: other.puzzleImage,
+                    ratio: other.puzzleImageRatio,
+                }, with_context = false) }}
+                <p class="fw-medium mt-2 mb-2">{{ 'puzzle_detail.improvement_hint.same.ask'|trans }}</p>
+                <div class="two-answers">
+                    <a class="btn btn-outline-secondary" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle_id, tab: 'report', ean: code, other: other.puzzleId}) }}" rel="nofollow" data-turbo-frame="modal-frame" data-action="same-puzzle#answer" data-same-puzzle-answer-param="yes">{{ 'puzzle_detail.improvement_hint.same.yes'|trans }}</a>
+                    {{ no }}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    {# After "No" the card is gone: the sentence stays, and a way to scan the right box #}
+    <p class="puzzle-misses" tabindex="-1" data-same-puzzle-target="after" hidden>
+        <i class="bi bi-upc-scan" aria-hidden="true"></i>
+        <span>{{ taken }} <span class="puzzle-misses__ask">{{ include('puzzle/_barcode_ask.html.twig', {puzzle_id: puzzle_id, puzzle_name: puzzle_name, scan: 'puzzle_detail.improvement_hint.same.scan_again'|trans, on_computer: false}, with_context = false) }}</span></span>
+    </p>
+</div>

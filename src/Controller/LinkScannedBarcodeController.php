@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\InvalidEan;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
+use SpeedPuzzling\Web\Services\OtherPuzzlesWithBarcode;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EanList;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,7 +29,8 @@ use Symfony\UX\Turbo\TurboBundle;
  * (LinkEanToPuzzle - written at once and self-approved while the puzzle has no code, karma included; a pending
  * proposal when a code appeared meanwhile; refused when another puzzle carries it). Every signed-in player - the box
  * in hand is the proof, the members-only part of multiscan is the batch, not the link. Answers a Turbo stream for the
- * page's scan controller (improvement_scan_controller.js); never a page of its own.
+ * page's scan controller (improvement_scan_controller.js); never a page of its own. From the puzzle's own page (`?card=1`)
+ * a barcode another puzzle has is answered with that puzzle and "Is it the same puzzle?" in the place of the line.
  */
 final class LinkScannedBarcodeController extends AbstractController
 {
@@ -39,6 +41,7 @@ final class LinkScannedBarcodeController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private TranslatorInterface $translator,
+        readonly private OtherPuzzlesWithBarcode $otherPuzzlesWithBarcode,
     ) {
     }
 
@@ -71,11 +74,29 @@ final class LinkScannedBarcodeController extends AbstractController
 
         // The handler writes the code at once only while the puzzle has none (LinkEanToPuzzleHandler) - read before,
         // so the answer says which of the two happened
-        $hadCode = EanList::fromStored($this->getPuzzleOverview->byId($puzzleId)->puzzleEan)->isEmpty() === false;
+        $puzzle = $this->getPuzzleOverview->byId($puzzleId);
+        $hadCode = EanList::fromStored($puzzle->puzzleEan)->isEmpty() === false;
 
         try {
             $this->messageBus->dispatch(new LinkEanToPuzzle($puzzleId, $profile->playerId, $code));
         } catch (HandlerFailedException $e) {
+            // Nothing of a puzzle not everybody may see: then it stays at the message
+            if ($e->getPrevious() instanceof EanAlreadyAssigned && $request->query->getBoolean('card')) {
+                $others = $this->otherPuzzlesWithBarcode->than($puzzleId, $code);
+
+                if ($others !== []) {
+                    $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+
+                    return $this->render('puzzle-report/_barcode_scanned_stream.html.twig', [
+                        'puzzle_id' => $puzzleId,
+                        'puzzle_name' => $puzzle->puzzleName,
+                        'outcome' => 'taken',
+                        'code' => $code,
+                        'others' => $others,
+                    ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+                }
+            }
+
             return $this->failed($request, $puzzleId, match (true) {
                 $e->getPrevious() instanceof EanAlreadyAssigned => 'puzzles_needing_improvement.scan.already_assigned',
                 $e->getPrevious() instanceof InvalidEan => 'puzzles_needing_improvement.scan.invalid',

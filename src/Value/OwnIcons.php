@@ -153,4 +153,16 @@ final class OwnIcons
             $drawing,
         );
     }
+
+    /**
+     * The drawing once for a page, for rows of which a list holds thousands: `<use href="#own-icon-brand"/>` (PickRow::sign())
+     */
+    public static function symbol(string $name): string
+    {
+        return str_replace(
+            ['<svg width="1em" height="1em"', ' style="vertical-align:-.125em" focusable="false"'],
+            ['<symbol id="own-icon-' . $name . '"', ''],
+            self::SVG,
+        ) . self::DRAWINGS[$name] . '</symbol>';
+    }
 }

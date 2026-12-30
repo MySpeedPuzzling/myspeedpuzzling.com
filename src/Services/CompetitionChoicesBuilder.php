@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Value\CompetitionChoices;
 use SpeedPuzzling\Web\Value\CompetitionPick;
 use SpeedPuzzling\Web\Value\CompetitionPickKind;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\PickRow;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -144,7 +145,7 @@ readonly final class CompetitionChoicesBuilder
             'text' => $this->card(
                 $edition->logo,
                 $edition->name,
-                $edition->dayFrom !== null ? self::escape($this->dates->format($edition->dayFrom, $edition->dayTo)) : '',
+                [$edition->dayFrom !== null ? self::escape($this->dates->format($edition->dayFrom, $edition->dayTo)) : ''],
                 $edition->isLiveOn($this->clock->now()),
                 $parts,
             ),
@@ -180,7 +181,7 @@ readonly final class CompetitionChoicesBuilder
 
         return [
             'value' => $round->roundId,
-            'text' => $this->card($round->logo, $roundName, self::escape($startLabel), false, $parts),
+            'text' => $this->card($round->logo, $roundName, [self::escape($startLabel)], false, $parts),
             'keywords' => self::joinKeywords([
                 $roundName,
                 // Also as it was typed or first written
@@ -249,11 +250,11 @@ readonly final class CompetitionChoicesBuilder
             $descriptionParts[] = $location;
         }
 
-        return $this->card($competition->logo, $competition->name, self::escape($date), $competition->eventStatus === 'live', $descriptionParts);
+        return $this->card($competition->logo, $competition->name, [self::escape($date)], $competition->eventStatus === 'live', $descriptionParts);
     }
 
     /**
-     * A series: logo, name, its next or last date and how many dates it has ("Next: Tue, 13 Oct · 169 dates" - "No
+     * A series: logo, name, its next or last date and how many dates it has ("Next: Tue, 13 Oct • 169 dates" - "No
      * dates yet" without any), a live badge while an edition is live, "Online" or its place
      */
     private function renderSeriesCard(SelectableCompetition $series): string
@@ -265,55 +266,34 @@ readonly final class CompetitionChoicesBuilder
             default => $this->translator->trans('series_picker.no_dates'),
         };
 
+        $count = '';
+
         if ($series->datedEditionCount > 0) {
             $count = $this->translator->trans('series_picker.dates_count', ['%count%' => $series->datedEditionCount]);
-            $date = $date !== '' ? $date . ' · ' . $count : $count;
         }
 
         $description = $series->isOnline
             ? self::escape($this->translator->trans('series_picker.online'))
             : $this->location($series->locationCountryCode, $series->location);
 
-        return $this->card($series->logo, $series->name, self::escape($date), $series->eventStatus === 'live', $description !== '' ? [$description] : [], 'sp-series-option');
+        return $this->card($series->logo, $series->name, [self::escape($date), self::escape($count)], $series->eventStatus === 'live', [$description]);
     }
 
     /**
-     * @param list<string> $descriptionParts already escaped HTML
+     * @param list<string> $when already escaped HTML
+     * @param list<string> $where already escaped HTML
      */
-    private function card(null|string $logo, string $name, string $escapedDate, bool $live, array $descriptionParts, string $extraClass = ''): string
+    private function card(null|string $logo, string $name, array $when, bool $live, array $where): string
     {
-        $img = '';
-
-        if ($logo !== null) {
-            $logoUrl = self::escape($this->imageThumbnail->thumbnailUrl($logo, 'puzzle_small'));
-
-            $img = <<<HTML
-<img alt="" class="img-fluid rounded-2 competition-option-logo" src="{$logoUrl}" loading="lazy" decoding="async" width="48" height="48">
-HTML;
-        }
-
-        $liveBadge = '';
-
-        if ($live) {
-            $liveBadge = '<span class="badge bg-success ms-1">' . self::escape($this->translator->trans('forms.competition_live_badge')) . '</span>';
-        }
-
-        $description = implode(' · ', $descriptionParts);
-        $escapedName = self::escape($name);
-        $classes = trim('py-1 d-flex low-line-height competition-option ' . $extraClass);
-
-        return <<<HTML
-<div class="{$classes}">
-    <div class="icon me-2">{$img}</div>
-    <div class="pe-1">
-        <div class="mb-1">
-            <span class="h6">{$escapedName}</span>
-            <small class="text-muted">{$escapedDate}</small>{$liveBadge}
-        </div>
-        <div class="description"><small>{$description}</small></div>
-    </div>
-</div>
-HTML;
+        return PickRow::html(
+            'event',
+            $logo !== null
+                ? PickRow::picture(self::escape($this->imageThumbnail->thumbnailUrl($logo, 'puzzle_small')), lazy: true)
+                : PickRow::sign('event'),
+            self::escape($name),
+            [$when, $where],
+            $live ? ' <span class="badge bg-success pick-row__live">' . self::escape($this->translator->trans('forms.competition_live_badge')) . '</span>' : '',
+        );
     }
 
     private function location(null|CountryCode $countryCode, null|string $location): string

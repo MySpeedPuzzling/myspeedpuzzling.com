@@ -74,8 +74,8 @@ $menu-card-lifted-pressed: $fill !default;
 
     // The page one is on, on the website: marked as the lit place of its bar, and a little bolder
     &[aria-current] {
-        background: $primary-tint;
-        color: $primary-ink;
+        background: $chosen-ground;
+        color: $chosen-word;
         @include line-of-this-page($font-weight-medium);
 
         > .own-icon,
@@ -307,8 +307,8 @@ $menu-card-lifted-pressed: $fill !default;
     }
 
     &[aria-current] {
-        background: $primary-tint;
-        color: $primary-ink;
+        background: $chosen-ground;
+        color: $chosen-word;
         @include line-of-this-page($font-weight-semibold);
     }
 

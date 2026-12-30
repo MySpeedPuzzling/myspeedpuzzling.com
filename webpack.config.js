@@ -52,6 +52,8 @@ Encore
 
     // The dark look, a sheet that lies over app.css (docs/design-system/dark.md)
     .addStyleEntry('dark', './assets/styles/dark.scss')
+    // The same in coral, for apps whose bars are still coral
+    .addStyleEntry('dark-coral', './assets/styles/dark-coral.scss')
 
     // enables the Symfony UX Stimulus bridge (used in assets/bootstrap.js)
     .enableStimulusBridge('./assets/controllers.json')
@@ -62,7 +64,7 @@ Encore
     // sharing no split chunk with `app` - the site's pages keep exactly the script tags they had, and each of these is
     // complete in itself
     .configureSplitChunks((splitChunks) => {
-        splitChunks.chunks = (chunk) => !['live_entry', 'live_entry_native', 'display', 'analytics_studio', 'standing_embed', 'puzzled_story', 'online_program', 'dark'].includes(chunk.name);
+        splitChunks.chunks = (chunk) => !['live_entry', 'live_entry_native', 'display', 'analytics_studio', 'standing_embed', 'puzzled_story', 'online_program', 'dark', 'dark-coral'].includes(chunk.name);
     })
 
     // will require an extra script tag for runtime.js

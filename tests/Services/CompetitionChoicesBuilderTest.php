@@ -51,11 +51,10 @@ final class CompetitionChoicesBuilderTest extends KernelTestCase
         $option = $this->option($choices, 'series:' . $seriesId);
 
         self::assertArrayNotHasKey('optgroup', $option);
-        self::assertStringContainsString('sp-series-option', $option['text']);
         self::assertStringContainsString('Lantern Weekly Jam', $option['text']);
         // The picker's one date style, and how many dates the series has - like a one-time event's dates
         $next = self::getContainer()->get(CompetitionPickerDate::class)->format(new DateTimeImmutable($this->day(5)));
-        self::assertStringContainsString('Next: ' . $next . ' · 2 dates', $option['text']);
+        self::assertStringContainsString('<span>Next: ' . $next . '</span> <span>2 dates</span>', $option['text']);
         self::assertStringContainsString('Online', $option['text']);
         self::assertStringNotContainsString('Jam No.', $option['text'], 'No edition on the series card');
         self::assertSame([], array_filter($choices->optgroups(), static fn (array $optgroup): bool => $optgroup['value'] === $seriesId));
@@ -79,7 +78,7 @@ final class CompetitionChoicesBuilderTest extends KernelTestCase
 
         $pastCard = $this->option($choices, 'series:' . $past)['text'];
         self::assertStringContainsString('Last: ', $pastCard);
-        self::assertStringContainsString(' · 1 date<', $pastCard);
+        self::assertStringContainsString('</span> <span>1 date<', $pastCard);
         // An offline series shows its place, not "Online"
         self::assertStringContainsString('Harbor Town', $pastCard);
         self::assertStringContainsString('fi-cz', $pastCard);
@@ -107,17 +106,17 @@ final class CompetitionChoicesBuilderTest extends KernelTestCase
         $date = self::getContainer()->get(CompetitionPickerDate::class);
 
         $edition = $this->option($this->builder->build(CompetitionPick::edition($editionId)), 'edition:' . $editionId)['text'];
-        self::assertStringContainsString('>' . $date->format(new DateTimeImmutable($this->day(-2))) . '</small>', $edition);
+        self::assertStringContainsString('>' . $date->format(new DateTimeImmutable($this->day(-2))) . '</span>', $edition);
 
         $typed = $this->builder->editionsPayload(self::getContainer()->get(GetSeriesEditionChoices::class)->search('jam no. 154'))['options'][0]['text'];
-        self::assertStringContainsString('>' . $date->format(new DateTimeImmutable($this->day(-2))) . '</small>', $typed);
+        self::assertStringContainsString('>' . $date->format(new DateTimeImmutable($this->day(-2))) . '</span>', $typed);
 
         $this->database->executeStatement(
             'UPDATE competition SET date_from = :from, date_to = :to WHERE id = :id',
             ['from' => '2025-10-10', 'to' => '2025-10-12', 'id' => EventDetailFixture::COMPETITION_HILLTOP_WEEKEND],
         );
         $oneTime = $this->option($this->builder->build(), EventDetailFixture::COMPETITION_HILLTOP_WEEKEND)['text'];
-        self::assertStringContainsString('>10–12 Oct 2025</small>', $oneTime);
+        self::assertStringContainsString('>10–12 Oct 2025</span>', $oneTime);
     }
 
     public function testASeriesIsFoundByItsOrganizationsNames(): void
@@ -269,7 +268,7 @@ final class CompetitionChoicesBuilderTest extends KernelTestCase
 
         $option = $this->option($choices, EventDetailFixture::COMPETITION_HILLTOP_WEEKEND);
         self::assertStringContainsString('loading="lazy"', $option['text']);
-        self::assertStringContainsString('competition-option-logo', $option['text']);
+        self::assertStringContainsString('pick-row__picture', $option['text']);
         self::assertStringContainsString('competitions/hilltop.png', $option['text']);
         self::assertArrayNotHasKey('optgroup', $option);
     }

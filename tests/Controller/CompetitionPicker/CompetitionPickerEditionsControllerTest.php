@@ -65,7 +65,7 @@ final class CompetitionPickerEditionsControllerTest extends WebTestCase
         self::assertSame($seriesId, $option['optgroup']);
         self::assertIsString($option['text']);
         self::assertStringContainsString('Jam No. 154', $option['text']);
-        self::assertStringContainsString('competition-option', $option['text']);
+        self::assertStringContainsString('pick-row--event', $option['text']);
         self::assertIsString($option['keywords']);
         self::assertStringContainsString('Lantern Weekly Jam', $option['keywords']);
         self::assertStringNotContainsString('Jam No. 155', (string) $browser->getResponse()->getContent());

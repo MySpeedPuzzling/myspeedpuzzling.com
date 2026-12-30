@@ -14,8 +14,7 @@ $chart-zero:             $pale !default;                    // the zero line, a 
 $chart-surface:          $card !default;                    // the gap round a point, in the colour of what is behind it
 $chart-you:              #e8484b !default;                  // the reader's own line and bars, in every chart (Jan, 28 December)
 $chart-you-soft:         rgba($chart-you, .45) !default;    // the quieter of two own lines, the slower bars
-$chart-other:            $accent !default;                  // the one compared with: your usual, everybody, the other player
-$chart-other-area:       rgba($accent, .12) !default;
+$chart-other-area:       rgba($chart-other, .12) !default;  // $chart-other: _variables.scss
 $chart-rest:             #c3c8d1 !default;                  // everybody else in the line-up
 $chart-share-1:          #e9eafb !default;                  // the share of wins, five steps from few to all
 $chart-share-2:          #c9ccf3 !default;

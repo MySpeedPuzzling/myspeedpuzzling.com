@@ -192,6 +192,25 @@ something:
   bright ones. A black ring between two pale lines: the way to the next level is not seen, and small it is a white ring.
 - **The medal of "Level up"** is white in every look and keeps the colours for white: the pale ring would not be seen on it.
 
+### Purple in the dark (`dlook`, `dtab`, `dbar`, 30 December, being built)
+
+- **What:** in the dark look the main colour is purple: the button, links, your own row and what is chosen. The quiet icons are light blue
+  inside. In a chart you are purple and the other one is yellow. The light look stays coral.
+- **The switch and the bar at the bottom:** the chosen place has a deep purple ground with a thin line and a very light icon. On Android
+  the short tile of the system has no line.
+- **The problem:** coral inside the quiet icons turned brownish on dark blue, and a grey-blue piece, a coral line and a coral icon all said
+  "chosen" at once.
+- **Why this one:** ours: purple is one colour in several steps, so it stays calm, and a blue icon is quiet, a purple one is chosen.
+- **Every** icon that is not chosen is blue (`$icon-quiet`), also a plain line in a button, a list or a tile. Only the
+  places to go to (the bars, the lists at the left of Home and Settings) have white ones. Purple is left for an icon beside a
+  purple word, for something of yours and for what is on.
+- **Turned down:** coral everywhere, as it was; purple inside the quiet icons too, where quiet and chosen come close to each other; blue, which
+  looks like many other apps and is not in our logo. For the chosen place a full purple: it looks like a button and competes with Save.
+- **Cost:** the button has another colour in each look, and notices with information use the light blue already.
+- **Coral that says something stays:** wrong, delete, what waits for you, what is on now. In the apps the widgets, the icon's shortcuts and
+  the notifications stay coral as well: they lie on the phone's own ground beside our coral icon.
+- **Older apps stay coral altogether,** page and bars: a purple page between coral bars would look broken ([dark.md](../dark.md#two-dark-sheets)).
+
 ### The menu under the page in the dark (`mdim`, 28 December, being built, from the app version after 1.4.0)
 
 - **What:** the menu's ground and its cards are each one step lighter than on a page, and the page beside it is dimmed more, with a

@@ -96,14 +96,8 @@
     flex: 1 1 auto;
     min-width: 0;
 
-    // Pictures of any shape leave the names in one column
-    .icon {
-      flex: 0 0 60px;
-      text-align: center;
-    }
-
     // Every row has the code just scanned
-    .description > .text-muted {
+    .pick-row__facts > span:has(> .pick-row__ean) {
       display: none;
     }
   }

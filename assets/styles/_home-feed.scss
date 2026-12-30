@@ -1450,7 +1450,7 @@ $hf-chips-fade: 28px;
     height: 28px;
     border-radius: 50%;
     background: $hf-tint;
-    color: $primary;
+    color: $icon-quiet;
 }
 
 .hf-card-note {
@@ -1657,7 +1657,7 @@ $hf-chips-fade: 28px;
 
     .bi {
         display: none;
-        color: $primary;
+        color: $icon-quiet;
     }
 }
 
@@ -2237,7 +2237,7 @@ $hf-moment-beside: 576px;
 
     .own-icon {
         flex: none;
-        color: $primary;
+        color: $icon-quiet;
         font-size: 1.125rem;
         line-height: 1;
     }
@@ -2350,7 +2350,7 @@ $hf-moment-beside: 576px;
 
         > .own-icon {
             margin-right: .1875rem;
-            color: $primary;
+            color: $icon-quiet;
         }
     }
 }

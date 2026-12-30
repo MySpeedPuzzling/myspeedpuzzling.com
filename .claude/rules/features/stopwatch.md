@@ -36,3 +36,5 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   (`stopwatch_sync.js`: stored first, sent in order, `lap` + page-made start id make repeats no-ops, `shownTotalMs` /
   `tappedMsAgo` carry the tap's moment). Anchors keep reloads exact (and win for 30 s over a page rendered one tap behind). Asked "X is still running", the answer's tap is the
   moment for both. Pinned by `StopwatchSyncScriptTest` - extend the harness for any change to timing or sending.
+- **Still running** (12 hours, once, 8-22 by the player's clock, never older than 30 hours): `GetForgottenStopwatches`,
+  `RemindOfRunningStopwatches`, docs/features/stopwatch.md "Still running".

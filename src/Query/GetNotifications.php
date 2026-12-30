@@ -35,6 +35,7 @@ readonly final class GetNotifications
         private PuzzleQaFeature $puzzleQaFeature,
         private GetPublicParticipantNames $getPublicParticipantNames,
         private GetEventReminderFacts $getEventReminderFacts,
+        private GetForgottenStopwatches $getForgottenStopwatches,
     ) {
     }
 
@@ -1459,7 +1460,8 @@ SELECT * FROM (
         NULL::json AS box_suggestion
     FROM page notification
     -- … and the one about the reader's unlisted puzzles: it has no target either, and nothing of them is read here
-    WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound')
+    -- … and the one about their running stopwatch, which withStopwatch() adds
+    WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound', 'StopwatchStillRunning')
 
     UNION ALL
 
@@ -3658,7 +3660,7 @@ SQL;
             ->executeQuery($query, $parameters)
             ->fetchAllAssociative();
 
-        return array_map(fn (array $row): PlayerNotification => PlayerNotification::fromDatabaseRow($this->withReminderFacts($this->withPublicName($row))), $data);
+        return array_map(fn (array $row): PlayerNotification => PlayerNotification::fromDatabaseRow($this->withStopwatch($this->withReminderFacts($this->withPublicName($row)))), $data);
     }
 
     /**
@@ -3694,6 +3696,20 @@ SQL;
 
         if (in_array($row['notification_type'] ?? null, [NotificationType::RoundStartsSoon->value, NotificationType::EventTomorrow->value], true) && is_string($participantId)) {
             $row['reminder'] = $this->getEventReminderFacts->of($participantId, is_string($row['round_id'] ?? null) ? $row['round_id'] : null);
+        }
+
+        return $row;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function withStopwatch(array $row): array
+    {
+        if (($row['notification_type'] ?? null) === NotificationType::StopwatchStillRunning->value && is_string($row['notification_id'] ?? null)) {
+            $row['stopwatch'] = $this->getForgottenStopwatches->ofNotification($row['notification_id']);
         }
 
         return $row;

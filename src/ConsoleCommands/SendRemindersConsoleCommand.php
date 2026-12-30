@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\ConsoleCommands;
 
+use SpeedPuzzling\Web\Message\RemindOfRunningStopwatches;
 use SpeedPuzzling\Web\Message\SendEventReminders;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -13,9 +14,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
- * Every five minutes on lily (docs/features/event-reminders.md). Safe to run any time and again.
+ * Every five minutes on lily (docs/features/event-reminders.md, docs/features/stopwatch.md "Still running"). Safe to run any time and again.
  */
-#[AsCommand('myspeedpuzzling:send-reminders', 'Reminds players of their round that starts soon and of their event tomorrow')]
+#[AsCommand('myspeedpuzzling:send-reminders', 'Reminds players of their round that starts soon, their event tomorrow and a stopwatch still running')]
 final class SendRemindersConsoleCommand extends Command
 {
     public function __construct(
@@ -26,13 +27,22 @@ final class SendRemindersConsoleCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $output->writeln(sprintf(
+            '%d reminders of rounds and events, %d of stopwatches',
+            $this->send(new SendEventReminders()),
+            $this->send(new RemindOfRunningStopwatches()),
+        ));
+
+        return Command::SUCCESS;
+    }
+
+    private function send(object $message): int
+    {
         /** @var HandledStamp $handledStamp */
-        $handledStamp = $this->messageBus->dispatch(new SendEventReminders())->last(HandledStamp::class);
+        $handledStamp = $this->messageBus->dispatch($message)->last(HandledStamp::class);
         /** @var int $reminded */
         $reminded = $handledStamp->getResult();
 
-        $output->writeln(sprintf('%d reminders', $reminded));
-
-        return Command::SUCCESS;
+        return $reminded;
     }
 }

@@ -151,6 +151,11 @@ class Notification implements EntityWithEvents
         #[JoinColumn(onDelete: 'CASCADE')]
         #[Immutable]
         public null|PuzzleBoxSuggestion $targetBoxSuggestion = null,
+        // StopwatchStillRunning: the reader's own stopwatch (docs/features/stopwatch.md "Still running")
+        #[ManyToOne]
+        #[JoinColumn(onDelete: 'CASCADE')]
+        #[Immutable]
+        public null|Stopwatch $targetStopwatch = null,
     ) {
         // The phone's push (docs/features/mobile-apps/push-notifications.md) - after the flush, asynchronously
         $this->recordThat(new NotificationCreated($this->id, $this->player->id, $this->type));

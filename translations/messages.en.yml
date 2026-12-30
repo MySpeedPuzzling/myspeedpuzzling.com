@@ -581,6 +581,10 @@ puzzle_times:
             ranking: "Rankings"
 
 stopwatch:
+    # The bell and the phone, after twelve hours
+    still_running:
+        unnamed: "Your stopwatch passed 12 hours. Still puzzling?"
+        named: "Your stopwatch “%name%” passed 12 hours. Still puzzling?"
     meta:
         title: "Stopwatch"
     title: "Stopwatch"
@@ -20958,6 +20962,7 @@ native_app:
             waitlist: "You have a spot!"
             round_soon: "Your round starts soon"
             event_tomorrow: "Your event is tomorrow"
+            stopwatch_running: "Your stopwatch is still running"
         categories:
             messages:
                 label: "Messages"
@@ -20998,6 +21003,9 @@ native_app:
             event_tomorrow:
                 label: "Your event is tomorrow"
                 help: "The afternoon before, with the time and your table"
+            stopwatch_running:
+                label: "Your stopwatch is still running"
+                help: "After 12 hours, in case you forgot it"
         settings:
             save: "Save"
             saved: "Your push notification settings are saved."

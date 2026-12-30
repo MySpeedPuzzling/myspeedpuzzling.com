@@ -43,7 +43,7 @@ final class CollectionListDataController
             return new Response('', Response::HTTP_NOT_FOUND, $neverKept);
         }
 
-        $entries = $this->getCollectionItems->entriesOf($opened->collection->collectionId, $opened->owner->playerId, withComments: $opened->isOwn());
+        $entries = $this->getCollectionItems->entriesOf($opened->collection->collectionId, $opened->owner->playerId);
         $puzzleIds = array_column($entries, 'puzzleId');
         $collection = $opened->collection;
         $whoAdded = array_any($entries, static fn (CollectionListEntry $entry): bool => $entry->addedItemId !== null)

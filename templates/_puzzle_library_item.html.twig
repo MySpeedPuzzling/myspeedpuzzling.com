@@ -98,6 +98,8 @@
 {%- set is_own_list_page = isOwnProfile and list_type is not null and item.collectionItemId is defined %}
 
 {%- set own_item_parts = page_context == 'collection' and item.collectionItemId is defined %}
+{#- The one place that says who reads the comment of a collection's puzzle: everybody who sees the row. The search finds what is drawn #}
+{%- set shown_comment = own_item_parts ? item.comment : null %}
 {%- set added_by = own_item_parts and item.addedBySomeoneElse ? (who_added[item.collectionItemId] ?? null) : null %}
 {%- set removes_here = not isOwnProfile and own_item_parts and adds_here|default(false) and (removes_any|default(false) or (added_by is not null and added_by.isViewer)) %}
 {%- set collection_page_url = currentCollectionId is null or logged_user.profile is null ? null : (currentCollectionId == '__system_collection__' ? path('system_collection_detail', {playerId: logged_user.profile.playerId}) : path('collection_detail', {collectionId: currentCollectionId})) %}
@@ -154,11 +156,10 @@
      data-brand="{{ (item.manufacturerName ?? '')|search_fold }}"
      data-ean="{{ item.firstEan ?? '' }}"
      data-copies="{{ item.copies }}"
-     {#- What a search finds besides: the owner's their comment, and the people the row names for whoever reads them there
+     {#- What a search finds besides, and only what this row shows to this viewer: the comment, and the people it names
         (CollectionRowFacts::peopleOf()). Empty when there is none: a card drawn anew tells that it has gone #}
-     {%- if isOwnProfile %}
-     data-comment="{{ [item.comment]|search_lines }}"
-     {%- endif %}
+
+     data-comment="{{ [shown_comment]|search_lines }}"
      {%- if isOwnProfile or names_people|default(false) %}
      data-people="{{ people_named|search_lines }}"
      {%- endif %}
@@ -380,7 +381,7 @@
 
                 {#- Expandable comment for collection context #}
                 {%- if own_item_parts %}
-                    {{ include('collections/_item_comment.html.twig', {item_id: item.collectionItemId, comment: item.comment}, with_context = false) }}
+                    {{ include('collections/_item_comment.html.twig', {item_id: item.collectionItemId, comment: shown_comment}, with_context = false) }}
                 {%- endif %}
             </div>
 

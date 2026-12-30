@@ -67,7 +67,8 @@ final class CollectionListAnswersTest extends WebTestCase
         }
 
         foreach ($said as $who => $names) {
-            self::assertSame($who === 'owner' ? ['comment', 'people'] : [], array_values(array_intersect(['comment', 'people'], $names)), $who);
+            // The comment stands on everybody's row, who has a puzzle is said to the owner alone
+            self::assertSame($who === 'owner' ? ['comment', 'people'] : ['comment'], array_values(array_intersect(['comment', 'people'], $names)), $who);
         }
 
         // The controls: the list has something of everything, and says it only to whom it is meant for
@@ -96,7 +97,7 @@ final class CollectionListAnswersTest extends WebTestCase
         self::assertSame("predni policka in odense\n|", $owners[PuzzleFixture::PUZZLE_500_03] ?? null, 'Folded like what somebody types, one line.');
         self::assertSame("|zoe lender\n", $owners[PuzzleFixture::PUZZLE_500_04] ?? null);
         self::assertStringEndsWith("|somebody\n", $owners[PuzzleFixture::PUZZLE_500_05] ?? '');
-        self::assertSame(['-|-'], array_values(array_unique($said(self::VISITOR))));
+        self::assertSame("predni policka in odense\n|-", $said(self::VISITOR)[PuzzleFixture::PUZZLE_500_03] ?? null, 'Whoever reads the comment on the row finds it.');
 
         // Only the rows that have one say it
         $this->signIn(self::OWNER);
@@ -181,8 +182,8 @@ final class CollectionListAnswersTest extends WebTestCase
             $said = $this->assertSaysWhatThePageSays(self::PAGE, $who);
             self::assertSame($viewer !== null, in_array('lent', $said, true), $who);
             self::assertNotContains('ownerSolved', $said, 'It would name the holder');
-            // Whoever lends reads who has a puzzle, and the note: their search finds both. Nobody reads the comments as an owner does
-            self::assertSame(in_array($who, ['holder', 'team', 'librarian'], true) ? ['people'] : [], array_values(array_intersect(['comment', 'people'], $said)), "{$who}: a club's collection is nobody's own.");
+            // Whoever lends reads who has a puzzle, and the note: their search finds both
+            self::assertSame(in_array($who, ['holder', 'team', 'librarian'], true) ? ['comment', 'people'] : ['comment'], array_values(array_intersect(['comment', 'people'], $said)), "{$who}: a club's collection is nobody's own.");
         }
     }
 
@@ -258,8 +259,16 @@ final class CollectionListAnswersTest extends WebTestCase
 
         $rows = $cards->each(static fn (Crawler $card): array => CollectionListAnswers::sorted(array_diff_key(CollectionListAnswers::dataset($card), array_flip(self::NOT_IN_THE_DATA))));
 
-        // The comments, and who has a puzzle: for the owner's own search, for nobody else's - also where their rows show them
-        foreach ($this->viewer === self::OWNER ? [] : ['shelf', 'Somebody', 'Lender', ...(in_array($who, ['team', 'librarian'], true) ? [] : ['Wombat'])] as $word) {
+        // The search finds the comment where the row shows it, to this very viewer - and finds nothing the row does not show
+        $drawn = $cards->each(static fn (Crawler $card): string => SearchText::lines([$card->filter('.cut-text-words')->count() === 0 ? null : $card->filter('.cut-text-words')->text(normalizeWhitespace: false)]));
+        if ($atLeast > 1) {
+            self::assertNotSame([''], array_values(array_unique($drawn)), "No control: {$who} reads no comment at {$url}");
+        }
+
+        self::assertSame($drawn, array_column($data['rows'], 'comment'), "{$who}: {$url}");
+
+        // Who has a puzzle: for nobody else's search - also where their rows show it
+        foreach ($this->viewer === self::OWNER ? [] : ['Somebody', 'Lender', ...(in_array($who, ['team', 'librarian'], true) ? [] : ['Wombat'])] as $word) {
             self::assertStringNotContainsStringIgnoringCase($word, $json, $who);
             self::assertStringNotContainsStringIgnoringCase($word, json_encode($rows, JSON_THROW_ON_ERROR), $who);
         }

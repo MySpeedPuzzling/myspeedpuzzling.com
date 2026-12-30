@@ -103,8 +103,8 @@ readonly final class CollectionListData
                     ...($wishes->isOwnList ? [$wishes->lendableOrganizationsCount($id)] : []),
                 ];
             }, $ids),
-            // Only for the owner, only of the rows that have one: by the row's place
-            'comments' => $facts->isOwn ? self::lines($entries, static fn (CollectionListEntry $entry): array => [$entry->comment]) : null,
+            // Of a collection: what its rows show to everybody who may see them, only of the rows that have one, by the row's place
+            'comments' => self::lines($entries, static fn (CollectionListEntry $entry): array => [$entry->comment]),
             // Only for somebody whose rows name people: the owner, whoever lends for the club, the chosen people
             'people' => $facts->namesPeople ? self::lines($entries, static fn (CollectionListEntry $entry): array => $facts->peopleOf($entry->puzzleId, $whoAdded[$entry->addedItemId ?? ''] ?? null)) : null,
             // Only of the rows that are not called by their puzzle: by the row's place

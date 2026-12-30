@@ -228,6 +228,7 @@ final class CollectionWindowTest extends WebTestCase
 
         $list = CollectionListAnswers::address(self::PLAYERS_PAGE);
         $addresses = [self::PLAYERS_PAGE, self::PLAYERS_PAGE . '?part=2', $list . '/data.json', $list . '/rows?ids=' . $first, (string) CollectionListAnswers::printAddress(self::PLAYERS_PAGE)];
+        /** @return array<string, array{string, bool}> */
         $answers = function (null|string $viewer) use ($addresses): array {
             $this->browser->restart();
 
@@ -242,20 +243,20 @@ final class CollectionWindowTest extends WebTestCase
                 self::assertResponseIsSuccessful($address);
                 $response = $this->browser->getResponse();
                 // All but the second it was drawn in
-                $said[$address] = [preg_replace('~(name="msp-rendered-at" content=")\d+~', '$1', (string) $response->getContent()), $response->headers->hasCacheControlDirective('public') || $response->headers->hasCacheControlDirective('s-maxage')];
+                $said[$address] = [(string) preg_replace('~(name="msp-rendered-at" content=")\d+~', '$1', (string) $response->getContent()), $response->headers->hasCacheControlDirective('public') || $response->headers->hasCacheControlDirective('s-maxage')];
             }
 
             return $said;
         };
 
         $guest = $answers(null);
-        self::assertSame([true, true, false, false, false], array_column($guest, 1), 'The pages of a guest alone may be kept.');
+        self::assertSame([self::PLAYERS_PAGE, self::PLAYERS_PAGE . '?part=2'], self::keptForOthers($guest), 'The pages of a guest alone may be kept.');
 
         $regular = $answers(PlayerFixture::PLAYER_REGULAR);
         $admin = $answers(self::OWNER);
 
         foreach ([$regular, $admin] as $viewers) {
-            self::assertSame([false, false, false, false, false], array_column($viewers, 1));
+            self::assertSame([], self::keptForOthers($viewers));
         }
 
         // The control: each of them reads something else
@@ -466,5 +467,14 @@ final class CollectionWindowTest extends WebTestCase
              INSERT INTO collection_item (id, player_id, collection_id, puzzle_id, added_at, copies) SELECT gen_uuid_v7(), :owner, lists.id, copies.id, " . TestClock::SQL_NOW . ', 1 FROM copies, lists',
             ['owner' => $owner, 'source' => PuzzleFixture::PUZZLE_500_01, 'count' => $puzzles, 'made' => CollectionFixture::COLLECTION_PUBLIC],
         );
+    }
+
+    /**
+     * @param array<string, array{string, bool}> $answers address => what it says and whether a shared cache may keep it
+     * @return list<string>
+     */
+    private static function keptForOthers(array $answers): array
+    {
+        return array_keys(array_filter($answers, static fn (array $answer): bool => $answer[1]));
     }
 }

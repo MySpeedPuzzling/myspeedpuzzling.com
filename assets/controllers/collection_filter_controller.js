@@ -382,8 +382,14 @@ export default class extends Controller {
 
         if (lent !== null && members.some(({ data }) => data.lent !== undefined)) {
             const count = members.filter(({ data }) => data.lent === '1').length;
-            lent.hidden = count === 0;
-            lent.querySelector('[data-box-lent-count]').textContent = String(count);
+            const written = lent.querySelector('[data-box-lent-count]');
+            const write = () => {
+                lent.hidden = count === 0;
+                written.textContent = String(count);
+            };
+
+            // "1 lent" can make the card of an open box a line higher, above the row it was lent from
+            this.ready && box.isConnected && (lent.hidden ? 0 : Number(written.textContent)) !== count ? holdRow(this.element, write) : write();
         }
     }
 

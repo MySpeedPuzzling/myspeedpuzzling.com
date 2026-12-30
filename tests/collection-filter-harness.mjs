@@ -51,6 +51,7 @@ const { default: FilterController } = await import('../assets/controllers/collec
 const { default: LoanController } = await import('../assets/controllers/organization_loan_controller.js');
 const { default: AddFormController } = await import('../assets/controllers/puzzle_collection_form_controller.js');
 const { putBack, takeOff } = await import('../assets/taken_off.js');
+const { installHeldRow } = await import('../assets/held_row.js');
 const { setData } = await import('../assets/row_data.js');
 const { default: SelectionController } = await import('../assets/controllers/collection_selection_controller.js');
 
@@ -245,6 +246,46 @@ const scenarios = {
         const closedAgain = facts();
 
         return { closed, opened, again, closedAgain, gone: await comesAgain('another-box') };
+    },
+    // "1 lent" makes the card of an open box a line higher: the row under it stays where it was
+    boxGrowsAboveARow: async () => {
+        await mount(CARDS.map((c) => ({ ...c, lent: '0' })));
+        document.querySelectorAll('[data-puzzle-id]').forEach((row) => { row.id = `library-collection-${row.dataset.puzzleId}`; });
+        putBox('happy days', ['p4', 'p2']);
+        await settle();
+        document.querySelector('.collection-box-toggle').click();
+        await settle();
+        const { prototype } = window.HTMLElement;
+        const { scrollBy } = window;
+        const moved = [];
+        // 100 px a card, the box 21 more with its number; the list begins on the screen
+        const topOf = (element) => {
+            const place = [...document.querySelectorAll('#list > *')].indexOf(element);
+            const box = document.querySelector('[data-box-id]');
+
+            return place * 100 + (element !== box && !document.querySelector('[data-box-lent]').hidden && box.compareDocumentPosition(element) & 4 ? 21 : 0);
+        };
+        prototype.getClientRects = () => [{}];
+        prototype.getBoundingClientRect = function () { const top = topOf(this); return { top, bottom: top + 100 }; };
+        window.scrollBy = ({ top }) => moved.push(top);
+        const lentIs = async (lent) => {
+            const card = document.querySelector('[data-puzzle-id="p2"]');
+            const next = card.cloneNode(true);
+            next.dataset.lent = lent;
+            card.replaceWith(next);
+            await settle();
+
+            return moved.splice(0);
+        };
+        installHeldRow(document);
+        document.querySelector('[data-puzzle-id="p2"] span').click();
+        const facts = { lent: await lentIs('1'), again: await lentIs('1'), returned: await lentIs('0') };
+        // Those of Element are back
+        delete prototype.getClientRects;
+        delete prototype.getBoundingClientRect;
+        window.scrollBy = scrollBy;
+
+        return facts;
     },
     // Where the focus goes after "Remove from" and Undo, and whether its frame is seen: only for who uses the keyboard
     async undoRing() {

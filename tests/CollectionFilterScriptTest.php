@@ -183,6 +183,16 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame([$facts['closed']['seen'], 'false'], [$facts['gone']['seen'], $facts['gone']['said']]);
     }
 
+    /**
+     * Lent from a row of an open box: its card says "1 lent" and can be a line higher, the row stays (assets/held_row.js).
+     */
+    public function testTheRowStaysWhenTheCardOfItsBoxGrows(): void
+    {
+        ['boxGrowsAboveARow' => $facts] = $this->scenarios(['boxGrowsAboveARow']);
+
+        self::assertSame(['lent' => [21], 'again' => [], 'returned' => [-21]], $facts);
+    }
+
     public function testAFilteredBoxStaysOneCardWhileAllOfItsPuzzlesPass(): void
     {
         ['boxFilters' => $facts] = $this->scenarios(['boxFilters']);

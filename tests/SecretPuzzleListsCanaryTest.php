@@ -103,6 +103,15 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
         foreach (['a guest' => null, 'another player' => self::VISITOR, 'the owner' => self::OWNER] as $who => $viewer) {
             $this->signIn($browser, $viewer);
             $this->assertRows($this->page($browser, self::SOLVED_PAGE), $viewer === self::OWNER, true, "solved puzzles for {$who}");
+            // What the page of a big list fetches is its owner's alone (Services\SolvedWindow), and so is the list on paper
+            $fetched = CollectionListAnswers::everything($browser, self::SOLVED_PAGE, array_keys(self::WORDS));
+
+            if ($viewer === self::OWNER) {
+                $this->assertRows($fetched, true, true, 'what the solved puzzles fetch');
+                $this->assertRows($this->page($browser, '/en/solved-puzzles-print'), true, false, 'solved puzzles on paper');
+            } else {
+                self::assertSame('', $fetched, $who);
+            }
         }
     }
 

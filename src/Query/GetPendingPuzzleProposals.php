@@ -118,6 +118,7 @@ SELECT
     pcr.original_identification_number,
     pcr.proposed_image,
     pcr.proposed_image_place,
+    pcr.wrong_box_picture IS NOT NULL AS says_box_picture_wrong,
     pcr.proposed_ean_absent,
     pcr.original_ean_absent,
     pcr.proposed_artists,
@@ -134,7 +135,7 @@ WHERE pcr.puzzle_id = :puzzleId AND pcr.status = 'pending'
 ORDER BY pcr.submitted_at, pcr.id
 SQL;
 
-        /** @var list<array{id: string, proposed_name: null|string, original_name: string, proposed_manufacturer_id: null|string, original_manufacturer_id: null|string, proposed_manufacturer_name: null|string, proposed_pieces_count: null|int, original_pieces_count: int, proposed_ean: null|string, original_ean: null|string, proposed_identification_number: null|string, original_identification_number: null|string, proposed_image: null|string, proposed_image_place: null|string, proposed_ean_absent: null|bool, original_ean_absent: bool, proposed_artists: null|string, original_artists: null|string, proposed_alternative_names: null|string, original_alternative_names: null|string, proposed_name_language: null|string, original_name_language: null|string, reporter_id: string, source: null|string}> $rows */
+        /** @var list<array{id: string, proposed_name: null|string, original_name: string, proposed_manufacturer_id: null|string, original_manufacturer_id: null|string, proposed_manufacturer_name: null|string, proposed_pieces_count: null|int, original_pieces_count: int, proposed_ean: null|string, original_ean: null|string, proposed_identification_number: null|string, original_identification_number: null|string, proposed_image: null|string, proposed_image_place: null|string, says_box_picture_wrong: bool, proposed_ean_absent: null|bool, original_ean_absent: bool, proposed_artists: null|string, original_artists: null|string, proposed_alternative_names: null|string, original_alternative_names: null|string, proposed_name_language: null|string, original_name_language: null|string, reporter_id: string, source: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, ['puzzleId' => $puzzleId]);
 
         $waiting = [];
@@ -153,6 +154,7 @@ SQL;
                 originalIdentificationNumber: $row['original_identification_number'],
                 proposedImage: $row['proposed_image'],
                 proposedImagePlace: ProposedPicturePlace::fromStored($row['proposed_image_place']),
+                saysBoxPictureWrong: $row['says_box_picture_wrong'],
                 proposedAlternativeNames: $row['proposed_alternative_names'] !== null ? PuzzleNames::fromJson($row['proposed_alternative_names']) : null,
                 originalAlternativeNames: $row['original_alternative_names'] !== null ? PuzzleNames::fromJson($row['original_alternative_names']) : null,
                 proposedNameLanguage: $row['proposed_name_language'],
@@ -233,6 +235,7 @@ SELECT
         CASE WHEN pcr.proposed_ean IS NOT NULL AND pcr.proposed_ean IS DISTINCT FROM pcr.original_ean THEN 'EAN' END,
         CASE WHEN pcr.proposed_identification_number IS NOT NULL AND pcr.proposed_identification_number IS DISTINCT FROM pcr.original_identification_number THEN 'Brand Code' END,
         CASE WHEN pcr.proposed_image IS NOT NULL THEN CASE WHEN pcr.proposed_image_place = 'box' THEN 'Box picture' ELSE 'Image' END END,
+        CASE WHEN pcr.wrong_box_picture IS NOT NULL THEN 'Box picture is wrong' END,
         CASE WHEN pcr.proposed_ean_absent = true AND pcr.original_ean_absent = false THEN 'No barcode on the box' END,
         CASE WHEN pcr.proposed_artists IS NOT NULL AND pcr.proposed_artists IS DISTINCT FROM pcr.original_artists THEN 'Artists' END
     ) as summary,

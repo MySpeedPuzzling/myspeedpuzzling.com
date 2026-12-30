@@ -681,6 +681,7 @@ SELECT
     pcr.original_identification_number,
     pcr.proposed_image,
     pcr.proposed_image_place,
+    pcr.wrong_box_picture IS NOT NULL AS says_box_picture_wrong,
     pcr.proposed_alternative_names,
     pcr.original_alternative_names,
     pcr.proposed_name_language,
@@ -701,7 +702,7 @@ SQL,
             )->fetchAllAssociative();
 
             foreach ($rows as $row) {
-                /** @var array{id: string, puzzle_id: string, created_at: string, decided_at: null|string, status: string, source: null|string, proposed_name: null|string, original_name: string, proposed_manufacturer_id: null|string, original_manufacturer_id: null|string, proposed_pieces_count: null|int, original_pieces_count: int, proposed_ean: null|string, original_ean: null|string, proposed_identification_number: null|string, original_identification_number: null|string, proposed_image: null|string, proposed_image_place: null|string, proposed_alternative_names: null|string, original_alternative_names: null|string, proposed_name_language: null|string, original_name_language: null|string, proposed_ean_absent: null|bool, original_ean_absent: bool, proposed_artists: null|string, original_artists: null|string} $row */
+                /** @var array{id: string, puzzle_id: string, created_at: string, decided_at: null|string, status: string, source: null|string, proposed_name: null|string, original_name: string, proposed_manufacturer_id: null|string, original_manufacturer_id: null|string, proposed_pieces_count: null|int, original_pieces_count: int, proposed_ean: null|string, original_ean: null|string, proposed_identification_number: null|string, original_identification_number: null|string, proposed_image: null|string, proposed_image_place: null|string, says_box_picture_wrong: bool, proposed_alternative_names: null|string, original_alternative_names: null|string, proposed_name_language: null|string, original_name_language: null|string, proposed_ean_absent: null|bool, original_ean_absent: bool, proposed_artists: null|string, original_artists: null|string} $row */
                 $after = $row['id'];
 
                 $changes = new PuzzleProposalChanges(
@@ -717,6 +718,7 @@ SQL,
                     originalIdentificationNumber: $row['original_identification_number'],
                     proposedImage: $row['proposed_image'],
                     proposedImagePlace: ProposedPicturePlace::fromStored($row['proposed_image_place']),
+                    saysBoxPictureWrong: $row['says_box_picture_wrong'],
                     proposedAlternativeNames: $row['proposed_alternative_names'] !== null ? PuzzleNames::fromJson($row['proposed_alternative_names']) : null,
                     originalAlternativeNames: $row['original_alternative_names'] !== null ? PuzzleNames::fromJson($row['original_alternative_names']) : null,
                     proposedNameLanguage: $row['proposed_name_language'],

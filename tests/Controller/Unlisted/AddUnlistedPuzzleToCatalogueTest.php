@@ -57,7 +57,7 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
         // The list: what an unlisted puzzle is and what can be done with it, and each row carries the two actions
         $crawler = $this->browser->request('GET', '/en/unlisted-puzzles');
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('you can match it with a catalogue puzzle, or add it to the catalogue with a photo of its box', self::spaced($crawler->filter('[data-testid="unlisted-intro"]')->text()));
+        self::assertStringContainsString('you can match it with a puzzle from the database, or add it to the puzzle database with a photo of its box', self::spaced($crawler->filter('[data-testid="unlisted-intro"]')->text()));
         $row = $crawler->filter('#unlisted-puzzle-' . $unlistedId);
         self::assertSame('/en/unlisted-puzzles/' . $unlistedId . '#match', $row->filter('[data-testid="unlisted-puzzle-match"]')->attr('href'));
         $add = $row->filter('[data-testid="unlisted-puzzle-add-to-catalogue"]');
@@ -118,6 +118,9 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertGreaterThanOrEqual(4, $crawler->filter('[data-testid="catalogue-form"] .field > .invalid-feedback')->count());
         self::assertSame('Write the name of the puzzle.', $crawler->filter('#catalogue_name_error1')->text());
+        // … and the photo is still there
+        self::assertNotSame('', (string) $crawler->filter('input[name="photo_stash[photo]"]')->attr('value'));
+        self::assertCount(0, $crawler->filter('input[name="catalogue[photo]"][required]'));
 
         // Not a file that is no picture
         $this->browser->request('POST', $address, $fields, ['catalogue' => ['photo' => self::notAPhoto()]]);
@@ -155,7 +158,7 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
         $stream = (string) $this->browser->getResponse()->getContent();
         self::assertStringContainsString('<turbo-stream action="update" target="modal-frame">', $stream);
         self::assertStringContainsString('<turbo-stream action="replace" target="unlisted-puzzle-' . $unlistedId . '">', $stream);
-        self::assertStringContainsString('Added to the catalogue - waiting for approval', $stream);
+        self::assertStringContainsString('Added to the puzzle database - waiting for approval', $stream);
         self::assertStringContainsString('href="/en/puzzle/' . $puzzleId . '"', $stream);
         // … and the line above the list counts without it
         self::assertStringContainsString('<turbo-stream action="replace" target="unlisted-summary">', $stream);
@@ -199,7 +202,7 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="menu-unlisted-puzzles"]'));
         $crawler = $this->browser->request('GET', '/en/unlisted-puzzles/' . $unlistedId);
         self::assertCount(1, $crawler->filter('[data-testid="unlisted-paired-puzzle"]'));
-        self::assertStringContainsString('You added it to the catalogue.', self::spaced($crawler->filter('[data-testid="unlisted-paired-puzzle"]')->text()));
+        self::assertStringContainsString('You added it to the puzzle database.', self::spaced($crawler->filter('[data-testid="unlisted-paired-puzzle"]')->text()));
         self::assertStringNotContainsString('You picked it', self::spaced($crawler->filter('[data-testid="unlisted-paired-puzzle"]')->text()));
         self::assertCount(0, $crawler->filter('[data-testid="unlisted-add-to-catalogue"]'));
         $this->browser->request('GET', $address);
@@ -238,12 +241,12 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
         self::assertGreaterThanOrEqual(1, $crawler->filter('[data-testid="import-undo-kept-row"]')->count());
         // Under a heading of their own - nothing was edited, and nothing here could remove them
         $moved = $crawler->filter('[data-testid="import-undo-kept-moved"]');
-        self::assertSame('Kept: moved onto a catalogue puzzle', self::spaced($moved->filter('h2')->text()));
+        self::assertSame('Kept: moved onto a puzzle from the database', self::spaced($moved->filter('h2')->text()));
         self::assertCount($crawler->filter('[data-testid="import-undo-kept-row"]')->count(), $moved->filter('[data-testid="import-undo-kept-row"]'));
         self::assertCount(0, $crawler->filter('[data-testid="import-undo-kept"]'));
         self::assertCount(0, $crawler->filter('[data-testid="import-undo-remove-too"]'));
         self::assertStringNotContainsString('you changed', self::spaced($crawler->filter('[data-testid="import-undo-outcome"]')->text()));
-        self::assertStringContainsString('These were moved onto a catalogue puzzle', self::spaced($crawler->filter('[data-testid="import-undo-kept-matched"]')->text()));
+        self::assertStringContainsString('These were moved onto a puzzle from the database', self::spaced($crawler->filter('[data-testid="import-undo-kept-matched"]')->text()));
         self::assertSame('/en/unlisted-puzzles/' . $unlistedId, $crawler->filter('[data-testid="import-undo-kept-matched-link"]')->first()->attr('href'));
         self::assertSame(0, $this->pairingCount("SELECT COUNT(*) FROM data_import_row WHERE import_id = :id AND state <> 'added'", ['id' => $import->id->toString()]));
 
@@ -271,7 +274,7 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
             self::assertCount($server === [] ? 0 : 1, $crawler->filter('turbo-frame#modal-frame > [data-modal-sheet]'));
             // It is theirs: said as such, never as "the brand differs"
             self::assertSame('own_added', $crawler->filter('[data-testid="catalogue-own-puzzle"] [data-testid="catalogue-puzzle"]')->attr('data-how'));
-            self::assertStringContainsString('You added it to the catalogue.', self::spaced($crawler->filter('[data-testid="catalogue-own-puzzle"]')->text()));
+            self::assertStringContainsString('You added it to the puzzle database.', self::spaced($crawler->filter('[data-testid="catalogue-own-puzzle"]')->text()));
             self::assertStringNotContainsString('brand differs', self::spaced($crawler->filter('[data-testid="catalogue-own-puzzle"]')->text()));
         }
 
@@ -328,7 +331,7 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
         $this->browser->request('POST', $address, $fields, ['catalogue' => ['photo' => self::photo()]]);
         self::assertResponseRedirects('/en/unlisted-puzzles/' . $unlistedId);
         $crawler = $this->browser->followRedirect();
-        self::assertStringContainsString('Added to the catalogue - waiting for approval', self::spaced($crawler->filter('body')->text()));
+        self::assertStringContainsString('Added to the puzzle database - waiting for approval', self::spaced($crawler->filter('body')->text()));
         self::assertSame('running', $crawler->filter('[data-testid="unlisted-puzzle-page"]')->attr('data-working'));
 
         // What the player corrected is what the catalogue gets; the new brand waits for approval too, as from the add form

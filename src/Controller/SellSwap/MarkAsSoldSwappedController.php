@@ -13,13 +13,16 @@ use SpeedPuzzling\Web\Query\GetBorrowRequests;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetConversationPartnersForListing;
 use SpeedPuzzling\Web\Query\GetFavoritePlayers;
+use SpeedPuzzling\Web\Query\GetOfferedBoxes;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
+use SpeedPuzzling\Web\Repository\SellSwapListItemBoxPuzzleRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Results\PreviouslyOwned\SaleAtHome;
+use SpeedPuzzling\Web\Services\WholeBoxOfferAnswer;
 use SpeedPuzzling\Web\Value\HowPuzzleLeft;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Services\GoneListingAnswer;
@@ -53,6 +56,9 @@ final class MarkAsSoldSwappedController extends AbstractController
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private GetPlayerCollections $getPlayerCollections,
         readonly private GetBorrowRequests $getBorrowRequests,
+        readonly private GetOfferedBoxes $getOfferedBoxes,
+        readonly private SellSwapListItemBoxPuzzleRepository $boxPuzzleRepository,
+        readonly private WholeBoxOfferAnswer $wholeBoxOfferAnswer,
     ) {
     }
 
@@ -86,6 +92,7 @@ final class MarkAsSoldSwappedController extends AbstractController
             return $this->goneListingAnswer->respond($request, $loggedPlayer->playerId);
         }
         $puzzleId = $sellSwapListItem->puzzle->id->toString();
+        $boxName = $sellSwapListItem->boxName;
 
         // Verify ownership
         if ($sellSwapListItem->player->id->toString() !== $loggedPlayer->playerId) {
@@ -119,7 +126,7 @@ final class MarkAsSoldSwappedController extends AbstractController
 
             $atHome = $envelope->last(HandledStamp::class)?->getResult();
             $atHome = $atHome instanceof SaleAtHome ? $atHome : new SaleAtHome(SaleAtHome::NOT_OWNED);
-            $message = $this->translator->trans('previously_owned.sold.' . $atHome->outcome, ['%count%' => $atHome->copiesLeft]);
+            $message = $this->translator->trans($atHome->words(), ['%count%' => $atHome->copiesLeft]);
 
             // Check if this is a Turbo request
             // A stream only for the modal: Turbo 8 asks for streams on every form, and a full-page form answered
@@ -128,6 +135,10 @@ final class MarkAsSoldSwappedController extends AbstractController
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 $context = $request->request->getString('context', 'detail');
+
+                if (WholeBoxOfferAnswer::isFor($boxName, $context)) {
+                    return $this->wholeBoxOfferAnswer->respond($message);
+                }
 
                 $templateParams = [
                     'item_id' => $itemId,
@@ -195,13 +206,21 @@ final class MarkAsSoldSwappedController extends AbstractController
         $favoritePlayers = $this->getFavoritePlayers->forPlayerId($loggedPlayer->playerId);
         $conversationPartners = $this->getConversationPartnersForListing->forListingAndSeller($itemId, $loggedPlayer->playerId);
 
+        // Every puzzle that leaves with the sale, a hidden one too: the seller has it at home, and no number is said
+        $puzzleIds = [$puzzleId];
+
+        foreach ($this->boxPuzzleRepository->ofOffers([$sellSwapListItem])[$itemId] ?? [] as $place) {
+            $puzzleIds[] = $place->puzzle->id->toString();
+        }
+
         $templateParams = [
             'item_id' => $itemId,
+            'box' => $boxName === null ? null : $this->getOfferedBoxes->ofOffers([$itemId])[$itemId] ?? null,
             'puzzle' => $sellSwapListItem->puzzle,
             'puzzle_id' => $puzzleId,
             'form' => $form,
             // What the sale will do at home (docs/features/collections/home-collection/README.md "Selling and swapping")
-            'owned_copies' => $this->getCollectionItems->ownedCopies($loggedPlayer->playerId, $puzzleId),
+            'owned_copies' => array_values($this->getCollectionItems->ownedCopiesOf($loggedPlayer->playerId, $puzzleIds)),
             // "Also add it to my list" - the member's collections for sold puzzles (CollectionType), mostly none
             'sold_lists' => $loggedPlayer->activeMembership ? $this->soldLists($loggedPlayer->playerId) : [],
             // What was chosen before a code was refused
@@ -209,7 +228,7 @@ final class MarkAsSoldSwappedController extends AbstractController
             'how_chosen' => $request->request->getString('how', 'sold'),
             'sold_list_chosen' => $request->request->getString('sold_list'),
             'asks_how' => $sellSwapListItem->listingType === ListingType::Both,
-            'borrow_asks' => $this->getBorrowRequests->openAsksOfPuzzle($loggedPlayer->playerId, $puzzleId),
+            'borrow_asks' => $this->getBorrowRequests->openAsksOfPuzzles($loggedPlayer->playerId, $puzzleIds),
             'favorite_players' => $favoritePlayers,
             'conversation_partners' => $conversationPartners,
             // From the address when the window opens, a refused form sends it itself

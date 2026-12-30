@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\PuzzleReport;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\BoxPictureChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\SuggestionWaitsAlready;
@@ -87,6 +88,7 @@ final class ProposeChangesController extends AbstractController
         $locks = $this->getPendingPuzzleProposals->locks($puzzleId);
         $answer = null;
         $noRoomForBoth = false;
+        $boxPictureChanged = false;
 
         // Every name with its language - the overview has the names, not the main title's language
         $record = $this->getPuzzleRecord->byId($puzzleId) ?? throw new PuzzleNotFound();
@@ -148,6 +150,7 @@ final class ProposeChangesController extends AbstractController
                 || $formData->brandCodeList()->toStored() !== BrandCodeList::fromStored($puzzle->puzzleIdentificationNumber)->toStored()
                 || $proposesPicture
                 || $formData->boxPhoto !== null
+                || $formData->wrongBoxPicture !== null
                 || ($formData->eanAbsent && $record->eanAbsent === false)
                 || $artistsChanged;
 
@@ -161,6 +164,9 @@ final class ProposeChangesController extends AbstractController
                 } catch (SuggestionWaitsAlready $exception) {
                     // Nothing to correct - somebody, or they themselves, suggested the same. What they typed stays
                     $answer = $this->translator->trans('puzzle_report.waiting.already', ['%value%' => $this->waitingSuggestionWords->line($exception->values)]);
+                } catch (BoxPictureChangedMeanwhile) {
+                    // What was called wrong is gone or another one by now: nothing was sent, they look at it again
+                    $boxPictureChanged = true;
                 } catch (TooManyWaitingSuggestions $exception) {
                     // Room for one of the two only: nothing was sent, said at the picture that is the second one
                     $noRoomForBoth = $exception->room > 0;
@@ -173,7 +179,13 @@ final class ProposeChangesController extends AbstractController
 
         // After the photos are kept: nothing is wrong with the photo itself, and one with an error is not
         if ($noRoomForBoth) {
-            $proposeForm->get('boxPhoto')->addError(new FormError($this->translator->trans('puzzle_report.waiting.room_for_one')));
+            $aboutPhoto = $proposeFormData->boxPhoto !== null;
+            $proposeForm->get($aboutPhoto ? 'boxPhoto' : 'wrongBoxPicture')
+                ->addError(new FormError($this->translator->trans($aboutPhoto ? 'puzzle_report.waiting.room_for_one' : 'puzzle_report.waiting.room_for_one_wrong')));
+        }
+
+        if ($boxPictureChanged) {
+            $proposeForm->addError(new FormError($this->translator->trans('puzzle_report.form.box_changed_meanwhile')));
         }
 
         $templateParams = [
@@ -210,6 +222,7 @@ final class ProposeChangesController extends AbstractController
      * A valid proposal: filed - or "nothing changed" when it changes nothing.
      *
      * @throws SuggestionWaitsAlready
+     * @throws BoxPictureChangedMeanwhile
      * @throws TooManyWaitingSuggestions
      *
      * @param array<string, null|string> $restoredPhotos
@@ -263,7 +276,8 @@ final class ProposeChangesController extends AbstractController
             proposedArtists: $artistsChanged && $formData->artists !== null ? ArtistChoices::fromSubmitted($formData->artists) : null,
             turnCurrentPicture: $formData->turnOfCurrentPicture(),
             proposedBoxPhoto: $formData->boxPhoto,
-            boxChangeRequestId: $formData->boxPhoto !== null ? Uuid::uuid7()->toString() : null,
+            boxChangeRequestId: $formData->boxPhoto !== null || $formData->wrongBoxPicture !== null ? Uuid::uuid7()->toString() : null,
+            wrongBoxPictureFingerprint: $formData->wrongBoxPicture,
         ));
 
         $this->formPhotoStash->forget($restoredPhotos, $playerId);

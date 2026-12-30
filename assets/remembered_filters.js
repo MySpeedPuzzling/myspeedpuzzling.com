@@ -72,25 +72,35 @@ export class RememberedFilters {
 
         const said = new URLSearchParams(address);
 
-        if (asLeft || entry.chosen === '' || [TYPED, ...names].some((name) => said.has(name))) return null;
+        if (asLeft || (entry.chosen === '' && !entry.private) || [TYPED, ...names].some((name) => said.has(name))) return null;
 
         return new URLSearchParams(entry.chosen);
     }
 
-    /** The person changed a filter or the order. A switch turned off meanwhile, in another tab too, stays off */
-    changed(params) {
+    /**
+     * The person changed a filter or the order. A switch turned off meanwhile, in another tab too, stays off.
+     * more: what a list the server filters keeps besides (remembered_results.js): its path, and the private filters, null = none
+     */
+    changed(params, more = {}) {
         const entry = this.read();
-        const chosen = withoutTyped(params);
+        const next = { ...entry, chosen: withoutTyped(params), ...more };
 
-        if (entry !== null && entry.chosen !== chosen) this.write({ ...entry, chosen, seen: this.seen });
+        if (entry !== null && JSON.stringify(next) !== JSON.stringify(entry)) this.write({ ...next, seen: this.seen });
+    }
+
+    /** Where a list the server filters is: its request is known by the path. Not a choice of the person's, like `seen` */
+    isAt(path) {
+        const entry = this.read();
+
+        if (entry !== null && entry.path !== path) this.write({ ...entry, path });
     }
 
     /** @returns {boolean} whether it is on now: a browser that keeps nothing leaves the switch off */
-    turn(on, params) {
+    turn(on, params, more = {}) {
         if (this.key === null) return false;
 
         if (on) {
-            this.write({ chosen: withoutTyped(params), seen: this.seen });
+            this.write({ chosen: withoutTyped(params), ...more, seen: this.seen });
         } else {
             this.reach((storage) => storage.removeItem(this.key));
         }
@@ -132,11 +142,33 @@ export class RememberedFilters {
     }
 }
 
+/** The browser itself loaded the page once more */
+export const isLoadedAgain = () => !session.navigator?.currentVisit
+    && ['back_forward', 'reload'].includes(window.performance?.getEntriesByType?.('navigation')[0]?.type);
+
 /** Back, Forward, a reload or a refresh in place after a save in a window (stay_in_place.js), not a new visit */
 export function isLeftHere() {
     const visit = session.navigator?.currentVisit;
 
-    return visit ? visit.action === 'restore' || Boolean(visit.refresh?.scroll ?? visit.refresh?.method) : ['back_forward', 'reload'].includes(window.performance?.getEntriesByType?.('navigation')[0]?.type);
+    return visit ? visit.action === 'restore' || Boolean(visit.refresh?.scroll ?? visit.refresh?.method) : isLoadedAgain();
+}
+
+// The pages that stand with the line about last time, by their history entry: Turbo names them anew after a full load, so memory
+// is enough
+const withTheLine = new Set();
+let here = null;
+
+/** The line "Opened with your filters from last time." stands on this page now, or it is gone */
+export function saysLastTime(on) {
+    here = session.navigator?.currentVisit?.restorationIdentifier ?? session.restorationIdentifier;
+    withTheLine[on ? 'add' : 'delete'](here);
+}
+
+/** Back, Forward and a refresh in place bring the line again where it stood: without it the rows would move up by its height */
+export function saidLastTime() {
+    const visit = session.navigator?.currentVisit;
+
+    return Boolean(visit) && isLeftHere() && withTheLine.has(visit.action === 'restore' ? visit.restorationIdentifier : here);
 }
 
 /** The list's rows waited out of sight (templates/filters/_remembered_rows.html.twig): they are right now */

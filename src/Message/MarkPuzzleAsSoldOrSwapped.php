@@ -13,7 +13,7 @@ readonly final class MarkPuzzleAsSoldOrSwapped
 {
     /**
      * @param bool $keepInCollection the sold dialog's "Also remove it from my collection" switched off - read only when
-     *        the seller owns exactly one copy (docs/features/collections/home-collection/README.md "Selling and swapping")
+     *        the seller owns exactly one copy; of a whole box it is about all its puzzles (docs/features/collections/home-collection/README.md "Selling and swapping")
      * @param null|HowPuzzleLeft $howForBoth what a "Sell or swap" listing became (the dialog asks); null = sold
      * @param null|string $soldListId the member's collection of type "Sold or given away" the puzzle is noted in, null = none
      */

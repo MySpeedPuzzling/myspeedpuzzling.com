@@ -113,7 +113,7 @@ final class PuzzleRecordFormData
             $request->hasIdentificationNumberChange() ? $request->reviewBrandCodes()->toStored() : $request->puzzleIdentificationNumber,
             currentEan: $request->puzzleEan,
         );
-        $data->image = $request->suggestedPictureAnswer() ?? PictureAnswer::Keep;
+        $data->image = $request->hasImageChange() ? $request->suggestedPictureAnswer() ?? PictureAnswer::Keep : PictureAnswer::Keep;
         $data->eanAbsent = $request->hasEanAbsentChange() || $request->puzzleEanAbsent;
         // The proposed artists (one deleted since by its name, approving creates it again), else the puzzle's now
         $data->artists = $request->reviewArtists();

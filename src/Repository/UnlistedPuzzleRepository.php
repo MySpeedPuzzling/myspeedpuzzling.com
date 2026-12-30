@@ -184,6 +184,39 @@ readonly final class UnlistedPuzzleRepository
     }
 
     /**
+     * Whether a result or a mark of it still waits on the list - what a match moved does not count.
+     */
+    public function holdsSomethingUnlisted(UnlistedPuzzle $puzzle): bool
+    {
+        foreach ([...$this->resultsOf($puzzle), ...$this->ownershipsOf($puzzle)] as $held) {
+            if ($held->isUnlisted()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return list<UnlistedPuzzle>
+     */
+    public function withAPictureMatchedBefore(DateTimeImmutable $moment): array
+    {
+        /** @var list<UnlistedPuzzle> $puzzles */
+        $puzzles = $this->entityManager->createQueryBuilder()
+            ->select('puzzle')
+            ->from(UnlistedPuzzle::class, 'puzzle')
+            ->where('puzzle.picturePath IS NOT NULL')
+            ->andWhere('puzzle.pairedAt < :moment')
+            ->setParameter('moment', $moment)
+            ->orderBy('puzzle.id')
+            ->getQuery()
+            ->getResult();
+
+        return $puzzles;
+    }
+
+    /**
      * Whether nothing hangs on the unlisted puzzle any more - what the row being handled is about to remove counts
      * as gone.
      */

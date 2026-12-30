@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Results\SellSwapListItemOverview;
 use SpeedPuzzling\Web\Results\SolvedPuzzleOverview;
 use SpeedPuzzling\Web\Results\UnsolvedPuzzleItem;
 use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
+use SpeedPuzzling\Web\Value\OfferRowValues;
 
 /**
  * What one row of the signed-in player's own list says beside its puzzle, when an action on it answers with the row again
@@ -60,8 +61,9 @@ readonly final class ResolveReplacedRow
             }
         }
 
-        if ($page === 'sell-swap') {
-            return $this->resolvePuzzleListInsights->forViewer($viewer, $puzzleIds)->templateParameters();
+        if ($page === 'sell-swap' && $item instanceof SellSwapListItemOverview) {
+            // Of a whole box all the puzzles it shows, as the page asks them
+            return $this->resolvePuzzleListInsights->forViewer($viewer, OfferRowValues::puzzleIds($item))->templateParameters();
         }
 
         $isMember = $viewer?->activeMembership === true;

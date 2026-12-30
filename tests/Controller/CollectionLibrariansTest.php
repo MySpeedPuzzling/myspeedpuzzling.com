@@ -46,6 +46,7 @@ final class CollectionLibrariansTest extends WebTestCase
         'choose librarians' => false,
         'remove a librarian' => false,
         'answer a borrow request' => false,
+        'show it to followers' => false,
         'hand over' => false,
         'detach' => false,
         'delete' => false,
@@ -750,6 +751,9 @@ final class CollectionLibrariansTest extends WebTestCase
         $done['answer a borrow request'] = $this->database()->fetchOne('SELECT status FROM borrow_request_item WHERE id = :id', ['id' => $item]) !== 'waiting';
         $this->database()->delete('borrow_request', ['id' => $request]);
         $this->database()->delete('borrow_request', ['id' => $ownRequest]);
+
+        $post($collection . '/organization', ['_token' => $tokens['organization'], 'action' => 'followers', 'shownToFollowers' => '1']);
+        $done['show it to followers'] = $this->database()->fetchOne('SELECT shown_to_followers FROM collection WHERE id = :id', ['id' => self::COLLECTION]) === true;
 
         $post($collection . '/organization', ['_token' => $tokens['organization'], 'action' => 'hand_over', 'newHolderId' => self::TEAM]);
         $done['hand over'] = $this->database()->fetchOne('SELECT player_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]) === self::TEAM;

@@ -197,6 +197,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   apart. "Player's suggestion" is a label and not a badge or a button: it says a fact and must not look like the thing to tap.
   Nothing is chosen on the card by itself, because a player can be wrong about their own photo.
 - **Two photos are two suggestions**, because each is decided and taken back alone. The form says so before the tap.
+- **"This picture is wrong" is a tick under the picture**, in the same form: whoever sees a wrong box needs no better photo to
+  say so. Ticked, the picture goes pale and the line says what happens next. The moderator's "Take the box picture away" has
+  the new key 5, because a key that means two things is pressed wrongly.
 - **Turned down:** an icon for "Box" (the word is clear in every language); showing which answer is expected with a colour;
   one card for both pictures (sixteen possible answers).
 
@@ -265,6 +268,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the table of a player's own lending history (a line for every hand-over, two for one loan; a club asks who had it
   and from when to when); an end we would have to guess; red for "Lent 5 times" (on every card, louder than what can be done); a bin on
   each row (removing a name is rare and has no way back: behind ⋯, with a question).
+
+### An organization has a puzzle I wish for (30 December)
+
+- **What:** under a puzzle on my own wishlist a quiet line, "In the collection of <organization>", with "Ask to borrow" as a quiet
+  link, dark with a line under it: the only thing to tap there. Two organizations have a line each, from three on "and 2 more" opens the
+  others. Lent out is said, never to whom. After sending the list stays at the row.
+- **Close together, 44 px to tap:** on a phone the ask stands under the words, and its area reaches up over them (they are no link),
+  so two organizations are 8 px apart. With a mouse the ask stands beside the words, 4 px between the lines.
+- **The problem:** nobody walks through a list of hundreds of puzzles to find the one they wish for on it.
+- **Turned down:** a coral link (red under many rows pulls the eye from the puzzle, beside a time it is the second red); the name as a
+  link (whoever reads the line follows the organization already); a button on every card (the wishlist would be a column of buttons); a label like the one of an offer (borrowing
+  is a favour, not an offer); a line on a public wishlist for its visitors (it would tell whom the owner follows); on for every
+  organization (a team chooses whether it wants these requests).
 
 ### A box's names in other languages (28 December, ours)
 
@@ -478,6 +494,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   looks like our stopwatch).
 - **Not a limit:** a sum of results with different limits shows none, none is better than a wrong one. The time somebody went
   on solving after the limit is never shown as the limit.
+
+### The scanner's hint stands under the picture (30 December, waits for Jan)
+
+- **What:** in the website's scanner window "Hold the barcode about 20 cm away …" stands under the camera's picture in grey
+  words. Light and zoom stay on the picture, the picture keeps its size.
+- **The problem:** on the narrowest phones the German hint has two lines, and they covered the lower part of the picture, where
+  people hold the barcode.
+- **Why this one:** the apps have it there already, and there is room in the window. Its place stays empty once a code reads, so
+  nothing jumps under the thumb.
+- **Turned down:** shorter words (both halves help: the distance and the tap to refocus).
+- **Use something else when:** the screen is lower than 400 px (a phone held sideways), or the scanner stands in a page or a
+  search: there every line counts, and the hint lies over the picture.
 
 ### Compare: who, and one switch (`cmpp`, `cmpv`, 25 December, live)
 
@@ -701,6 +729,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   message).
 - **Later, Jan:** long event names and comments made every card of a row tall, so each has one line; on a phone the cards run
   edge to edge with a grey gap.
+
+### An offer of a whole box (30 December, decided by the coordinator and the designer)
+
+- **What:** the same card as any offer. Before the name stands the sign for several, under it "4 puzzles", every number of pieces once,
+  the brands and up to six names in two lines. The picture is the photo of the box, else its first four puzzles, else the
+  sign. A Sell/Swap list says "7 offers" instead of "7 puzzles".
+- **The problem:** the price is for all of the box, and "Four Seasons, £40" can be read as the price of one puzzle.
+- **Why this one:** the sign is the one a box has in a collection and in the search. The photo is not cut: the words on the box, its name
+  and pieces, are what a buyer looks for. All numbers of pieces, because a filter for 500 pieces finds a box with one of them,
+  and the card has to say why. For a name like "Four Seasons" the puzzles' names are the only words that say what is in it.
+  The card counts only the puzzles it shows: "4 puzzles" over three names would tell that one is still secret.
+  "Offers" stood above the cards already, so a list has one word for one thing.
+- **The Sold window's switch** speaks for all of the box. "Turn it off if you still have the puzzles" would not be true if a copy of a puzzle
+  owned more often left all the same, and one text instead of two keeps the buyer's field on the first screen.
+- **Turned down:** the photo cut to a square; "and 6 more" after the names of a big box; a difficulty for the box.
 
 ### "Manage my offers" beside the title (`mphd`, 26 December, live)
 

@@ -11,7 +11,7 @@ use SpeedPuzzling\Web\Value\PuzzleCondition;
 
 /**
  * A listing as the buyer may ask for it (GetRequestableListings). A private seller the buyer may not see is shown by
- * code only - never by name or picture.
+ * code only - never by name or picture. Of a whole box: `box`, `puzzleName` is its name and the puzzle's other facts are left out.
  */
 final readonly class RequestableListing
 {
@@ -27,7 +27,7 @@ final readonly class RequestableListing
         public null|string $sellerCountry,
         public string $puzzleId,
         public string $puzzleName,
-        public int $piecesCount,
+        public null|int $piecesCount,
         public null|string $manufacturerName,
         public null|string $image,
         public ListingType $listingType,
@@ -39,6 +39,7 @@ final readonly class RequestableListing
         public bool $own,
         public bool $reservedForSomebodyElse,
         public bool $alreadyAsked,
+        public null|OfferedBox $box = null,
     ) {
     }
 

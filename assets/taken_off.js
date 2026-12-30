@@ -105,10 +105,15 @@ export function putBack(id) {
     return true;
 }
 
-/** The name of the card that took its place, else of the one before it, else the list with nothing in it */
+/**
+ * The name of the card that took its place, else of the one before it, else of the first one on the screen, else the list with
+ * nothing in it. A big list scrolled far away has none of the first two in the page, only empty places (rows_window.js).
+ */
 function focusNear({ card, list, order, container }) {
     const at = order.indexOf(card);
-    const near = [...order.slice(at + 1), ...order.slice(0, at).reverse()].find((child) => child.parentElement === list && isShown(child));
+    const canTakeIt = (child) => child.parentElement === list && isShown(child) && nameIn(child) !== null;
+    const near = [...order.slice(at + 1), ...order.slice(0, at).reverse()].find(canTakeIt)
+        ?? [...list.children].find((child) => child.getBoundingClientRect().bottom > 0 && canTakeIt(child));
     const target = (near ? nameIn(near) : null) ?? container;
 
     if (target === container && container !== null) {

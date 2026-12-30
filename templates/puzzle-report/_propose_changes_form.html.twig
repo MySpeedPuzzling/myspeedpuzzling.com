@@ -193,10 +193,44 @@
                 {{ include('form/_help.html.twig', {words: 'puzzle_report.form.box_photo_help'|trans, id: 'suggest-box-photo-help', class: 'mt-0 mb-2'}, with_context: false) }}
 
                 {% if box_picture_now.path is not null %}
-                    <img src="{{ box_picture_now.path|puzzle_image('puzzle_small') }}"
-                         alt="{{ 'puzzle_report.form.box_photo_now'|trans }}: {{ puzzle.puzzleName }}"
-                         class="suggest-box-picture"
-                         data-testid="box-photo-now">
+                    {% set wrong = propose_form.wrongBoxPicture %}
+                    {# Said by this player already, it waits: no tick, until they take it back (_image-editor.scss) #}
+                    {% set said = suggestions is not null and suggestions.own|filter(own => own.saysBoxPictureWrong)|length > 0 %}
+                    <div class="suggest-box-now">
+                        <img src="{{ box_picture_now.path|puzzle_image('puzzle_small') }}"
+                             alt="{{ 'puzzle_report.form.box_photo_now'|trans }}: {{ puzzle.puzzleName }}"
+                             class="suggest-box-picture"
+                             data-testid="box-photo-now">
+                        {% if box_picture_now.fingerprint is not null %}
+                            <div class="suggest-box-beside">
+                                {# Its value is the picture beside it. Ticked, it says what happens then (_image-editor.scss) #}
+                                <div class="form-check suggest-box-wrong">
+                                    <input type="checkbox"
+                                           id="{{ wrong.vars.id }}"
+                                           name="{{ wrong.vars.full_name }}"
+                                           value="{{ box_picture_now.fingerprint }}"
+                                           class="form-check-input suggest-box-tick{{ wrong.vars.valid ? '' : ' is-invalid' }}"
+                                           aria-describedby="suggest-box-wrong-help{{ wrong.vars.valid ? '' : ' suggest-box-wrong-error' }}"
+                                           {{ wrong.vars.valid ? '' : 'aria-invalid="true"' }}
+                                           data-testid="box-picture-wrong"
+                                           {{ wrong.vars.value == box_picture_now.fingerprint and not said ? 'checked' }}>
+                                    <label class="form-check-label" for="{{ wrong.vars.id }}">{{ 'puzzle_report.form.box_wrong'|trans }}</label>
+                                    <div class="form-text suggest-box-why" id="suggest-box-wrong-help">{{ 'puzzle_report.form.box_wrong_help'|trans }}</div>
+                                    <div role="status"><div class="form-text suggest-box-then">{{ 'puzzle_report.form.box_wrong_then'|trans }}</div></div>
+                                </div>
+                                {# With a new photo only the photo is sent, so the tick gives way to this #}
+                                <div role="status" class="suggest-box-instead"><div class="form-text mt-0">{{ 'puzzle_report.form.box_photo_instead'|trans }}</div></div>
+                            </div>
+                        {% endif %}
+                    </div>
+                    {# The reason why nothing was sent says more than "two suggestions" #}
+                    {% if wrong.vars.valid %}
+                        <div role="status">
+                            {{ include('form/_help.html.twig', {words: 'puzzle_report.form.box_wrong_alone'|trans, class: 'suggest-box-together mt-0 mb-2'}, with_context: false) }}
+                        </div>
+                    {% else %}
+                        <div id="suggest-box-wrong-error" class="suggest-box-wrong-error mb-2">{{ form_errors(wrong) }}</div>
+                    {% endif %}
                     {% if box_picture_now.ofSharedBox %}
                         {{ include('form/_help.html.twig', {words: 'puzzle_report.form.box_photo_shared'|trans, class: 'mt-0 mb-2'}, with_context: false) }}
                     {% endif %}
@@ -215,6 +249,8 @@
                         {{ include('form/_help.html.twig', {words: 'puzzle_report.form.box_photo_alone'|trans, class: 'suggest-box-alone'}, with_context: false) }}
                     </div>
                 {% endif %}
+
+                {% do propose_form.wrongBoxPicture.setRendered() %}
 
                 {{ include('puzzle-report/_waiting_values.html.twig', {place: 'boxImage', suggestions: suggestions}, with_context = false) }}
             </div>

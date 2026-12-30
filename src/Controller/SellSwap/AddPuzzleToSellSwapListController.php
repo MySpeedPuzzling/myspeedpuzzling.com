@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\SellSwap;
 
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Exceptions\PuzzleIsOfferedInBox;
+use SpeedPuzzling\Web\Services\RefusedOfferWords;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\ListingPhotoLimits;
 use SpeedPuzzling\Web\FormData\AddToSellSwapListFormData;
@@ -26,6 +28,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -51,6 +54,7 @@ final class AddPuzzleToSellSwapListController extends AbstractController
         readonly private OwnedListGuard $ownedListGuard,
         readonly private GetBorrowRequests $getBorrowRequests,
         readonly private PlayerRepository $playerRepository,
+        readonly private RefusedOfferWords $refusedOfferWords,
     ) {
     }
 
@@ -81,7 +85,8 @@ final class AddPuzzleToSellSwapListController extends AbstractController
 
         $puzzle = $this->getPuzzleOverview->byId($puzzleId);
 
-        $isInSellSwapList = $this->getSellSwapListItems->isPuzzleInSellSwapList($loggedPlayer->playerId, $puzzleId);
+        $offer = $this->getSellSwapListItems->offerOf($loggedPlayer->playerId, $puzzleId);
+        $isInSellSwapList = $offer !== null;
 
         // Said before anything is typed: the handler would refuse the finished form
         if ($isInSellSwapList === false && $this->playerRepository->get($loggedPlayer->playerId)->marketplaceBanned) {
@@ -116,17 +121,30 @@ final class AddPuzzleToSellSwapListController extends AbstractController
             assert($formData->listingType !== null);
             assert($formData->condition !== null);
 
-            $this->messageBus->dispatch(new AddPuzzleToSellSwapList(
-                playerId: $loggedPlayer->playerId,
-                puzzleId: $puzzleId,
-                listingType: $formData->listingType,
-                price: $formData->price,
-                condition: $formData->condition,
-                comment: $formData->comment,
-                publishedOnMarketplace: $formData->publishedOnMarketplace,
-                eventIds: $form->has('eventIds') ? array_values($formData->eventIds) : null,
-            ));
+            try {
+                $this->messageBus->dispatch(new AddPuzzleToSellSwapList(
+                    playerId: $loggedPlayer->playerId,
+                    puzzleId: $puzzleId,
+                    listingType: $formData->listingType,
+                    price: $formData->price,
+                    condition: $formData->condition,
+                    comment: $formData->comment,
+                    publishedOnMarketplace: $formData->publishedOnMarketplace,
+                    eventIds: $form->has('eventIds') ? array_values($formData->eventIds) : null,
+                ));
+            } catch (HandlerFailedException $exception) {
+                $refusal = $exception->getPrevious();
 
+                if ($refusal instanceof PuzzleIsOfferedInBox === false) {
+                    throw $exception;
+                }
+
+                // Offered in a whole box while this form was open: said above it, what was filled in stays
+                $form->addError(new FormError($this->refusedOfferWords->of($refusal)));
+            }
+        }
+
+        if ($form->isSubmitted() && $form->isValid()) {
             // The photos of the seller's copy they ticked - after the listing is saved, never at its cost
             $photoProblem = $this->listingPhotoPublisher->publish(
                 $this->listingPhotoPicker->submitted($request),
@@ -203,6 +221,10 @@ final class AddPuzzleToSellSwapListController extends AbstractController
             'form' => $form,
             'listing_photos' => $listingPhotos,
             'is_in_sell_swap_list' => $isInSellSwapList,
+            'offer' => $offer,
+            'already_offered' => $offer?->boxName === null
+                ? $this->translator->trans('sell_swap_list.already_in_list')
+                : $this->refusedOfferWords->of(new PuzzleIsOfferedInBox($puzzleId, $puzzle->puzzleName, $offer->listingId, $offer->boxName)),
             'marketplace_events' => $marketplaceEvents,
             // Somebody who asked to borrow it hears about a sale too late otherwise
             'borrow_asks' => $loggedPlayer->activeMembership && $isInSellSwapList === false

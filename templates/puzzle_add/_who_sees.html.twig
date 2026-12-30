@@ -1,0 +1,32 @@
+{#
+    "Who can see this puzzle?" under the name of a new one (docs/features/data-import/unlisted-puzzles.md "On the add form").
+    Everybody is chosen: "Only me" is rare, nobody else pays for it with a tap. Asked in "Puzzle to Collection" only; taken along
+    to another mode "Only me" becomes the notice below (who_sees_puzzle_controller.js, refused by Services\AddFormWhoSees).
+
+    Inputs: only_me (bool), asked (bool: the form opens in "Puzzle to Collection"), refused (bool: saved with a result, the page
+    opens at the notice - `autofocus` does it without JavaScript too)
+#}
+<div class="field who-sees {{ asked ? '' : 'd-none' }}" data-who-sees-puzzle-target="question" data-testid="who-sees-puzzle">
+    <div class="who-sees-line">
+        {{ include('form/_label.html.twig', {tag: 'span', words: 'add_form_who.question'|trans, class: 'mb-0', attributes: {id: 'puzzle-for-question'}}, with_context = false) }}
+        {{ include('_seg_switch.html.twig', {
+            role: 'radiogroup',
+            fit: true,
+            class: 'who-sees-switch',
+            attributes: {'aria-labelledby': 'puzzle-for-question'},
+            options: [
+                {label: 'only_a_puzzle.who.everybody'|trans, selected: not only_me, input: {name: 'puzzle_for', id: 'puzzle-for-everybody', value: 'everybody', 'aria-describedby': 'puzzle-for-everybody-help'}},
+                {label: 'only_a_puzzle.who.only_me'|trans, selected: only_me, input: {name: 'puzzle_for', id: 'puzzle-for-me', value: 'me', 'aria-describedby': 'puzzle-for-me-help'}},
+            ],
+        }, with_context = false) }}
+    </div>
+    <div class="form-text who-words"><span class="who-words-all" id="puzzle-for-everybody-help">{{ 'add_form_who.everybody_help'|trans }}</span><span class="who-words-me" id="puzzle-for-me-help">{{ 'add_form_who.only_me_help'|trans }}</span></div>
+</div>
+<div class="field {{ only_me and not asked ? '' : 'd-none' }}" data-who-sees-puzzle-target="notice" data-testid="who-sees-puzzle-no-result" aria-live="polite"{% if refused %} tabindex="-1" autofocus data-wrong-place{% endif %}>
+    {% embed '_notice.html.twig' with {kind: 'waiting', inside: true, text: 'add_form_who.no_result'|trans} only %}
+        {% block actions %}
+            <button type="button" class="btn btn-outline-secondary" data-action="who-sees-puzzle#backToCollection">{{ 'add_form_who.back'|trans({'%mode%': 'puzzle_add.mode.to_collection'|trans}) }}</button>
+            <button type="button" class="btn btn-outline-secondary" data-action="who-sees-puzzle#showToEverybody">{{ 'add_form_who.show_it'|trans }}</button>
+        {% endblock %}
+    {% endembed %}
+</div>

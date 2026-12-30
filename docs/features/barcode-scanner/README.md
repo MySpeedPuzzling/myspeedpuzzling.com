@@ -658,7 +658,11 @@ too), which also covers the reopening case above.
 
 **One window for the reader (2026-12-25):** where the camera has no place on the page (add form, "Puzzles needing
 improvement") the host includes `_barcode_scanner_window.html.twig` and says its id, its Stimulus target and what "Type the
-number instead" does.
+number instead" does. On the web (class `scanner-window`) the hint stands under the picture since 2026-12-30, as in the apps:
+at 320 px two German lines covered the lower part of the picture. The light and the zoom stay on the picture, the picture
+keeps its size, and the hint's room stays once it is gone. On a screen lower than 400 px, and in every other scanner, it
+still lies over the picture. The frame of this window has no lowest height, so that the outline and the hint end with a low
+picture too.
 
 **One window on the stream (2026-10-19):** every scanner renders `_barcode_scanner_viewfinder.html.twig` and the
 same `.barcode-scanner-viewfinder`: the `<video>` is an 8:5 window (max 42vh) on the stream, `object-fit: cover`. The

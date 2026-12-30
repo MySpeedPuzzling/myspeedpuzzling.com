@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Repository\PuzzlePictureRepository;
 use SpeedPuzzling\Web\Value\BoxPictureChange;
 use SpeedPuzzling\Web\Value\BoxPictureChoice;
+use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzlePictureKind;
 use SpeedPuzzling\Web\Value\StoredPicture;
 
@@ -47,6 +48,22 @@ readonly final class PuzzleBoxPicture
         if ($change->shown !== null && $change->shown !== ($this->puzzlePictureRepository->findBox($puzzle)->path ?? '')) {
             throw new BoxPictureChangedMeanwhile();
         }
+    }
+
+    /**
+     * The path of the box picture somebody looked at, as long as the puzzle still has that one.
+     *
+     * @throws BoxPictureChangedMeanwhile
+     */
+    public function pathAsSeen(Puzzle $puzzle, string $fingerprint): string
+    {
+        $path = $this->puzzlePictureRepository->findBox($puzzle)?->path;
+
+        if ($path === null || PuzzleImageFingerprint::of($path) !== $fingerprint) {
+            throw new BoxPictureChangedMeanwhile();
+        }
+
+        return $path;
     }
 
     /**

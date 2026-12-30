@@ -11,16 +11,7 @@
         </div>
 
         <div class="modal-body">
-            {{ include('puzzle/_row_alone.html.twig', {
-                puzzle_id: item.puzzle.id,
-                link: false,
-                name: item.puzzle.name,
-                pieces: item.puzzle.piecesCount,
-                brand: item.puzzle.manufacturer.name ?? null,
-                image: item.puzzle.isImageHiddenAt(now()) ? null : item.puzzle.image,
-                ratio: item.puzzle.imageRatio,
-                class: 'mb-4',
-            }, with_context = false) }}
+            {{ include('sell-swap/_offer_head.html.twig', {puzzle: item.puzzle, box: box|default(null)}, with_context = false) }}
 
             {% if locked %}
             {{ include('members_only/_glass.html.twig', {feature: 'sell_swap', size: 'tall', bare: true, in_modal: true, testid: 'sell-swap-locked'}, with_context = false) }}

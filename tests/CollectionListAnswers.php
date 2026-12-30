@@ -6,9 +6,12 @@ namespace SpeedPuzzling\Web\Tests;
 
 use PHPUnit\Framework\Assert;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
 
 /**
- * What the page of a collection fetches: the whole list as data and rows by their ids (docs/design-system/long-lists.md). A
+ * What the page of a collection, or of the solved puzzles, fetches: the whole list as data and rows by their ids (docs/design-system/long-lists.md). A
  * canary that opens a collection's page asks these too - {@see self::everything()} - for whoever may open the page and whoever
  * may not. That the two say what the page says is CollectionListAnswersTest's.
  */
@@ -39,11 +42,11 @@ final class CollectionListAnswers
     }
 
     /**
-     * For a walk over many pages: is this one a collection's?
+     * For a walk over many pages: is this one a collection's, or the solved puzzles?
      */
     public static function areFetchedBy(string $pageUrl): bool
     {
-        return preg_match('~/(puzzle-)?collection/[^/?]+$~', $pageUrl) === 1;
+        return preg_match('~/((puzzle-)?collection|solved-puzzles)/[^/?]+$~', $pageUrl) === 1;
     }
 
     /**
@@ -63,7 +66,71 @@ final class CollectionListAnswers
 
     public static function address(string $pageUrl): string
     {
-        return str_replace(['/collection/', '/puzzle-collection/'], ['/collection-list/', '/main-collection-list/'], $pageUrl);
+        return str_replace(['/collection/', '/puzzle-collection/', '/solved-puzzles/'], ['/collection-list/', '/main-collection-list/', '/solved-puzzles-list/'], $pageUrl);
+    }
+
+    /**
+     * @return array<string, string> by the row's id
+     */
+    public static function rowsOf(Crawler $page): array
+    {
+        $rows = [];
+
+        $page->filter('[data-puzzle-id][data-collection-filter-target], .collection-box')->each(static function (Crawler $row) use (&$rows): void {
+            // The numbers count the lines of their own answer; opened they are the same lines. A form's token is written anew each time
+            $rows[$row->attr('data-puzzle-id') ?? (string) $row->attr('data-box-puzzles')] = (string) preg_replace(['~ data-lines="[^"]*"~', '~(name="_token" value=")[^"]*~'], ['', '$1'], $row->outerHtml());
+        });
+
+        return $rows;
+    }
+
+    /**
+     * As `element.dataset` gives them
+     *
+     * @return array<string, string>
+     */
+    public static function dataset(Crawler $element): array
+    {
+        $dataset = [];
+
+        foreach ($element->getNode(0)->attributes ?? [] as $attribute) {
+            if (str_starts_with($attribute->nodeName, 'data-')) {
+                $dataset[lcfirst(str_replace('-', '', ucwords(substr($attribute->nodeName, 5), '-')))] = (string) $attribute->nodeValue;
+            }
+        }
+
+        return $dataset;
+    }
+
+    /**
+     * @param array<mixed> $row
+     * @return array<mixed>
+     */
+    public static function sorted(array $row): array
+    {
+        Assert::assertIsString($row['artists']);
+        // JSON of two languages: the same list, other escapes
+        $row['artists'] = json_decode($row['artists'], true, flags: JSON_THROW_ON_ERROR);
+        ksort($row);
+
+        return $row;
+    }
+
+    /**
+     * @return array{rows: list<array<string, string>>, boxes: list<array{id: string, name: string, search: string, puzzles: list<string>}>}
+     */
+    public static function unpacked(string $json): array
+    {
+        $node = new ExecutableFinder()->find('node');
+        Assert::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+        $process = new Process([$node, __DIR__ . '/list-rows-data-harness.mjs']);
+        $process->setInput('[' . $json . ']');
+        $process->mustRun();
+
+        /** @var array{0: array{rows: list<array<string, string>>, boxes: list<array{id: string, name: string, search: string, puzzles: list<string>}>}} $unpacked */
+        $unpacked = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+
+        return $unpacked[0];
     }
 
     private static function readable(string $json): string

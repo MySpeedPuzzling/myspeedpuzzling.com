@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
+
 /**
  * The box picture a puzzle shows now, for who suggests another one (BoxPictureToSuggest).
  */
@@ -17,5 +19,14 @@ readonly final class BoxPictureNow
         public null|string $path = null,
         public bool $ofSharedBox = false,
     ) {
+    }
+
+    /**
+     * What "This picture is wrong" sends: which picture the player saw. Null = no tick - there is none, or it is the shared
+     * box's, which belongs to the box and not to this puzzle.
+     */
+    public function fingerprint(): null|string
+    {
+        return $this->path !== null && $this->ofSharedBox === false ? PuzzleImageFingerprint::of($this->path) : null;
     }
 }

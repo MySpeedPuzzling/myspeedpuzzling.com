@@ -1,0 +1,54 @@
+{#
+    The box "Unlisted puzzles" on the owner's own page of a collection (docs/features/data-import/unlisted-puzzles.md "In a
+    collection"): what they put there for themselves alone. Services\Unlisted\UnlistedPuzzlesInCollection decides who gets it.
+    Two rows and "Show 2 more", which opens them here: the page of all unlisted puzzles does not say which collection one is in.
+
+      unlisted   {total, puzzles: [{id, name, brandText, piecesCount, picture}]}, the latest first, at most fifty
+-#}
+{% macro row(puzzle, line) %}
+    <li{% if line %} class="border-top"{% endif %}>
+        <a href="{{ path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}) }}" class="d-flex align-items-center gap-2 py-2 text-reset text-decoration-none" style="min-height: 44px;" data-testid="collection-unlisted-puzzle" data-unlisted-puzzle-id="{{ puzzle.id }}">
+            {% if puzzle.picture is not null %}
+                <img src="{{ puzzle.picture }}" alt="" width="48" height="48" loading="lazy" decoding="async" class="rounded flex-shrink-0" style="width: 48px; height: 48px; object-fit: cover;">
+            {% else %}
+                <span class="rounded flex-shrink-0 d-inline-flex align-items-center justify-content-center bg-secondary text-muted" style="width: 48px; height: 48px;" aria-hidden="true">{{ own_icon('unlisted', 'line', 'bi') }}</span>
+            {% endif %}
+            <span class="flex-grow-1" style="min-width: 0;">
+                <span class="d-block fw-semibold text-break">{{ puzzle.name }}</span>
+                {% if puzzle.piecesCount is not null or puzzle.brandText is not null %}
+                    <span class="d-block fs-sm text-muted text-break">
+                        {%- if puzzle.piecesCount is not null %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endif -%}
+                        {%- if puzzle.piecesCount is not null and puzzle.brandText is not null %} · {% endif -%}
+                        {{- puzzle.brandText -}}
+                    </span>
+                {% endif %}
+            </span>
+            <i class="bi bi-chevron-right text-muted flex-shrink-0" aria-hidden="true"></i>
+        </a>
+    </li>
+{% endmacro %}
+{% set here = unlisted.puzzles|length %}
+{# A line that opens a single row is no shorter than the row #}
+{% set first = here > 3 ? 2 : here %}
+<section class="card card-body px-3 pt-3 pb-2 mb-3 d-print-none" data-testid="collection-unlisted" data-total="{{ unlisted.total }}">
+    {{ include('_part_head.html.twig', {title: 'unlisted_puzzles.in_collection.title'|trans({'%number%': unlisted.total|plain_number})}, with_context = false) }}
+    {{ include('_status_line.html.twig', {icon: 'hidden', text: 'unlisted_puzzles.in_collection.only_you'|trans, testid: 'collection-unlisted-only-you'}, with_context = false) }}
+    {# The add form sent again with another name (Services\AddFormWhoSees): the first one, mostly with the typing mistake #}
+    {% for still in app.flashes(constant('SpeedPuzzling\\Web\\Services\\AddFormWhoSees::STILL_THERE_FLASH')) %}
+        <div class="my-2" role="status">{{ include('_notice.html.twig', {inside: true, text: 'add_form_who.still_there'|trans({'%puzzle%': still.name}), link: {url: path('unlisted_puzzle', {unlistedPuzzleId: still.id}), label: 'add_form_who.open_it'|trans}, testid: 'collection-unlisted-still-there'}, with_context = false) }}</div>
+    {% endfor %}
+    <ul class="list-unstyled mb-0" data-testid="collection-unlisted-first">
+        {% for puzzle in unlisted.puzzles|slice(0, first) %}{{ _self.row(puzzle, not loop.first) }}{% endfor %}
+    </ul>
+    {% if first < here %}
+        <details class="show-rest-list" data-controller="show-rest">
+            {{ include('_show_rest.html.twig', {count: here - first, summary: true}, with_context = false) }}
+            <ul class="list-unstyled mb-0" data-show-rest-target="rows" data-testid="collection-unlisted-rest">
+                {% for puzzle in unlisted.puzzles|slice(first) %}{{ _self.row(puzzle, true) }}{% endfor %}
+            </ul>
+            {% if unlisted.total > here %}
+                {{ include('_show_all.html.twig', {url: path('unlisted_puzzles'), of: 'unlisted_puzzles.title'|trans, attr: {'data-testid': 'collection-unlisted-all'}}, with_context = false) }}
+            {% endif %}
+        </details>
+    {% endif %}
+</section>

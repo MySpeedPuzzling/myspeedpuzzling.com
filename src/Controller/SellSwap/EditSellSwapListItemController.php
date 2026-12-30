@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\FormType\AddToSellSwapListFormType;
 use SpeedPuzzling\Web\Message\EditSellSwapListItem;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetMarketplaceEvents;
+use SpeedPuzzling\Web\Query\GetOfferedBoxes;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
@@ -20,6 +21,7 @@ use SpeedPuzzling\Web\Services\GoneListingAnswer;
 use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotoPicker;
 use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotoPublisher;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\WholeBoxOfferAnswer;
 use SpeedPuzzling\Web\Value\ListingPhotoLimits;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -47,6 +49,8 @@ final class EditSellSwapListItemController extends AbstractController
         readonly private GetSellSwapListItems $getSellSwapListItems,
         readonly private ListingPhotoPicker $listingPhotoPicker,
         readonly private ListingPhotoPublisher $listingPhotoPublisher,
+        readonly private GetOfferedBoxes $getOfferedBoxes,
+        readonly private WholeBoxOfferAnswer $wholeBoxOfferAnswer,
     ) {
     }
 
@@ -156,9 +160,14 @@ final class EditSellSwapListItemController extends AbstractController
             if ($inWindow && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
+                $context = $request->request->getString('context', 'detail');
+
+                if (WholeBoxOfferAnswer::isFor($item->boxName, $context)) {
+                    return $this->wholeBoxOfferAnswer->respond($savedMessage, $photoProblem === null ? 'success' : 'warning');
+                }
+
                 $puzzleId = $item->puzzle->id->toString();
                 $puzzleStatuses = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
-                $context = $request->request->getString('context', 'detail');
 
                 $templateParams = [
                     'puzzle_id' => $puzzleId,
@@ -206,9 +215,11 @@ final class EditSellSwapListItemController extends AbstractController
             $form->isSubmitted() ? $this->listingPhotoPicker->submitted($request) : null,
         );
 
+        $box = $item->boxName === null ? null : $this->getOfferedBoxes->ofOffers([$itemId])[$itemId] ?? null;
         $templateParams = [
             'form' => $form,
             'item' => $item,
+            'box' => $box,
             'marketplace_events' => $marketplaceEvents,
             'listing_photos' => $listingPhotos,
             // From the address when the window opens, a refused form sends it itself
@@ -223,6 +234,7 @@ final class EditSellSwapListItemController extends AbstractController
         return $this->render('sell-swap/edit_item.html.twig', [
             'form' => $form,
             'item' => $item,
+            'box' => $box,
             'marketplace_events' => $marketplaceEvents,
             'listing_photos' => $listingPhotos,
             'cancelUrl' => $this->generateUrl('sell_swap_list_detail', ['playerId' => $loggedPlayer->playerId]),

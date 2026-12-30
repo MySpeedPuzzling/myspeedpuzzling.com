@@ -38,7 +38,7 @@
                href="{{ path('sellswap_mark_sold', {itemId: item_id}) }}?context={{ context }}{% if collection_id %}&collection_id={{ collection_id }}{% endif %}"
                data-turbo="true"
                data-turbo-frame="modal-frame">
-                {{ include('action_list/_line.html.twig', {icon: 'bi-check-circle', label: 'sell_swap_list.mark_sold.button'|trans}, with_context = false) }}
+                {{ include('action_list/_line.html.twig', {icon: 'bi-check-circle', label: 'sell_swap_list.mark_sold.button'|trans, note: puzzle_statuses.sellSwapBoxes[puzzle_id] is defined ? 'puzzle_box.choice.whole'|trans : null}, with_context = false) }}
             </a>
         </li>
     {% else %}

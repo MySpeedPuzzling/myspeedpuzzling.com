@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+
+/**
+ * "Remember my filters" on one's own results (docs/design-system/filters.md): what the browser says of them, to whom and when, and what it
+ * writes (assets/remembered_results.js, remembered_results_controller.js in tests/remembered-results-harness.mjs). The server's part
+ * is Component\RememberedResultsTest's.
+ *
+ * @phpstan-type Look array{waits: bool, sent: list<mixed>, search: string, on: bool, kept?: array{chosen: string, private: mixed, rows: int}}
+ */
+final class RememberedResultsScriptTest extends TestCase
+{
+    private const array OF_THE_OWNER = ['collection' => 'none', 'own' => []];
+    private const array SEEN = ['newest' => '2026-12-20T10:00:00', 'rows' => 40];
+
+    /**
+     * @var array{
+     *     request: mixed, opened: mixed, off: mixed, address: string, left: int, failed: bool, noAnswer: bool, path: bool, quiet: mixed, showMore: mixed, lateAnswer: mixed,
+     *     cleared: mixed, gone: mixed, switchedOn: mixed, switchedOff: mixed, fullLoad: mixed,
+     *     room: mixed, changed: Look, fullLoadAnswered: Look, reloaded: mixed, reloadedElse: Look, back: Look, linkWithAFilter: Look, added: Look,
+     * }
+     */
+    private static array $facts;
+
+    public static function setUpBeforeClass(): void
+    {
+        $node = new ExecutableFinder()->find('node');
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/remembered-results-harness.mjs']);
+        $process->mustRun();
+
+        // @phpstan-ignore assign.propertyType
+        self::$facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    public function testOnlyAFreshVisitOfTheOwnResultsTellsTheServer(): void
+    {
+        self::assertSame([
+            'link' => [['of' => 'results', 'opens' => ['chosen' => 'brand=Quillfish', 'private' => self::OF_THE_OWNER, 'seen' => self::SEEN]]],
+            'withReturn' => true,
+            'withAFilter' => null,
+            'back' => null,
+            'refreshInPlace' => null,
+            'frame' => null,
+            'somebodyElse' => null,
+            'anotherPage' => null,
+            'inAnotherLanguage' => null,
+            'cleared' => null,
+            'off' => null,
+        ], self::$facts['request']);
+        self::assertTrue(self::$facts['path'], 'The first visit in another language keeps its path for the next one');
+    }
+
+    public function testTheAddressSaysThePublicOnesAlone(): void
+    {
+        self::assertSame(['waits' => false, 'sent' => [], 'search' => '?return=%2Fen%2Fhome&brand=Quillfish', 'on' => true, 'history' => 'null'], self::$facts['opened'], 'No collection and no own field, neither in the address nor in its history entry');
+        self::assertStringEndsWith('?return=%2Fen%2Fhome&pieces=1000&difficulty%5B0%5D=2', self::$facts['address']);
+    }
+
+    public function testOnlyAChangeByThePersonIsWritten(): void
+    {
+        $before = ['chosen' => 'brand=Quillfish', 'private' => self::OF_THE_OWNER, 'rows' => 40];
+
+        self::assertSame($before, self::$facts['showMore']);
+        self::assertSame($before, self::$facts['quiet'], 'The apps refresh the list behind the scenes');
+        self::assertSame(['chosen' => 'pieces=500', 'private' => null, 'rows' => 40], self::$facts['changed']['kept'] ?? null);
+        self::assertTrue(self::$facts['changed']['on'], 'The answer of the server brings the switch off');
+        self::assertSame(['on' => true, 'kept' => ['chosen' => '', 'private' => null, 'rows' => 40]], self::$facts['cleared'], '"Clear all" leaves the switch on');
+        self::assertSame(['search' => '?sort=fastest', 'kept' => ['chosen' => 'brand=Gone&sort=fastest', 'private' => null, 'rows' => 40]], self::$facts['gone']);
+        self::assertSame($before, self::$facts['fullLoadAnswered']['kept'] ?? null);
+        self::assertSame($before, self::$facts['lateAnswer']);
+        self::assertSame($before, self::$facts['linkWithAFilter']['kept'] ?? null);
+        self::assertSame(['on' => false, 'kept' => null], self::$facts['off']);
+        self::assertSame(['on' => true, 'kept' => ['chosen' => 'pieces=1000', 'private' => null, 'rows' => 40]], self::$facts['switchedOn']);
+        self::assertSame(['on' => false, 'kept' => null], self::$facts['switchedOff']);
+        self::assertSame(0, self::$facts['left'], 'The page went: nothing listens any more');
+    }
+
+    public function testAPageTheBrowserLoadedAsksOnceMoreAndWaits(): void
+    {
+        $asked = static fn (bool $again): array => [['toOpen', ['chosen' => 'brand=Quillfish', 'private' => self::OF_THE_OWNER, 'seen' => self::SEEN, 'again' => $again]]];
+
+        self::assertSame(['waits' => true, 'sent' => $asked(false), 'search' => '', 'on' => true, 'waitsFor' => 5000], self::$facts['fullLoad']);
+        self::assertFalse(self::$facts['fullLoadAnswered']['waits']);
+        self::assertFalse(self::$facts['failed'], 'A failed answer: the whole list');
+        self::assertFalse(self::$facts['noAnswer'], 'No answer: the whole list');
+        self::assertSame(['waits' => true, 'sent' => $asked(true), 'search' => '?brand=Quillfish', 'on' => true], self::$facts['reloaded'], 'The address does not say the private one');
+
+        foreach (['reloadedElse', 'back', 'linkWithAFilter', 'added'] as $asItIs) {
+            self::assertSame([false, []], [self::$facts[$asItIs]['waits'], self::$facts[$asItIs]['sent']], $asItIs);
+        }
+
+        self::assertSame([
+            'filters' => 'opens-later opens-told',
+            'reload' => 'opens-later',
+            'address' => 'opens-later',
+            'added' => 'opens-later',
+            'private' => 'opens-later opens-told',
+            'order' => 'opens-later',
+            'cleared' => '',
+            'off' => '',
+        ], self::$facts['room'], 'Room for the line about last time only where it will come');
+        self::assertSame(41, self::$facts['added']['kept']['rows'] ?? null, 'A result was added: whole once, filtered the next time');
+    }
+}

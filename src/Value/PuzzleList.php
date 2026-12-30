@@ -31,7 +31,7 @@ enum PuzzleList: string
      * The card id prefix and the page's count / list container ids, for the Turbo Streams taking cards off the page -
      * null where a change reloads the page instead
      *
-     * @return null|array{page_context: string, count_target: string, container_target: string, empty_state: string}
+     * @return null|array{page_context: string, count_target: string, count_words: string, container_target: string, empty_state: string}
      */
     public function streamTargets(): null|array
     {
@@ -39,12 +39,14 @@ enum PuzzleList: string
             self::Wishlist => [
                 'page_context' => 'wishlist',
                 'count_target' => 'wishlist-count',
+                'count_words' => 'collections.items_count',
                 'container_target' => 'wishlist-list-container',
                 'empty_state' => 'wishlist/_empty_state.html.twig',
             ],
             self::SellSwap => [
                 'page_context' => 'sell-swap',
                 'count_target' => 'sellswap-count',
+                'count_words' => 'marketplace.offers_count',
                 'container_target' => 'sellswap-list-container',
                 'empty_state' => 'sell-swap/_empty_state.html.twig',
             ],

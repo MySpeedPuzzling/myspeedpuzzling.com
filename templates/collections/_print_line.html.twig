@@ -1,0 +1,10 @@
+{# "Print the list" behind ⋯: the page holds only some of the rows, so the browser cannot print the list. The search, the filters and
+   the order go along (collection_filter_controller.js). Input: print_path #}
+<li>
+    <form method="post" action="{{ print_path }}" target="_blank" data-turbo="false" data-action="submit->collection-filter#listToPrint">
+        <input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzleSelection::FIELD') }}">
+        <button type="submit" class="dropdown-item" data-testid="collection-print-link">
+            {{ include('action_list/_line.html.twig', {icon: 'bi-printer', label: 'collections.print_list.button'|trans}, with_context = false) }}
+        </button>
+    </form>
+</li>

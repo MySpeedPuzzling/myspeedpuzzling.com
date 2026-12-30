@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\OwnFieldFilter;
+use SpeedPuzzling\Web\Value\RememberedResultFilters;
 use SpeedPuzzling\Web\Value\RowsAroundPlace;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -60,7 +61,22 @@ final readonly class RequestedKeptRows
                     $list['below'] ?? 0,
                     is_string($collection) ? $collection : null,
                     OwnFieldFilter::fromUserInput($list['own'] ?? null)->specs(),
+                    ($list['asLastTime'] ?? null) === true,
                 );
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * "Remember my filters" on one's own results: a visit inside the site brings what the browser kept (assets/remembered_results.js)
+     */
+    public function rememberedResults(): null|RememberedResultFilters
+    {
+        foreach ($this->lists() as $list) {
+            if (($list['of'] ?? null) === 'results' && isset($list['opens'])) {
+                return RememberedResultFilters::fromInput($list['opens']);
             }
         }
 

@@ -31,6 +31,21 @@ readonly final class PuzzlePictureRepository
     }
 
     /**
+     * Whether this stored picture is the puzzle's box picture - as the transaction running now leaves it: one it removed,
+     * replaced or moved with a merge is still another in the database until the flush.
+     */
+    public function isBox(Puzzle $puzzle, string $path): bool
+    {
+        return array_any(
+            $this->entityManager->getRepository(PuzzlePicture::class)->findBy(['path' => $path]),
+            fn (PuzzlePicture $picture): bool => $this->entityManager->contains($picture)
+                && $picture->path === $path
+                && $picture->kind === PuzzlePictureKind::Box
+                && $picture->puzzle->id->equals($puzzle->id),
+        );
+    }
+
+    /**
      * @return list<PuzzlePicture> The box first, then the further ones in their order
      */
     public function ofPuzzle(Puzzle $puzzle): array

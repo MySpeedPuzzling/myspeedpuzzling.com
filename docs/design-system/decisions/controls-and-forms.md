@@ -293,6 +293,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **"12 of 214 puzzles"** (ours): a number alone would look like the whole list.
 - **On this device only, and not deleted when you sign out** (ours): another player on the same phone never gets them, and signing in
   again should not cost the setting.
+- **On one's results Solo, Pairs or Teams is kept too**: the switch promises the list the way it was left.
+- **Collections and own fields never stand in the address** (ours): an address gets copied and sent, and they are nobody else's business.
 - **Only on lists of your own, the marketplace and the puzzle database** (ours): on a board or an event a list that is not whole gives a wrong picture.
 - **Turned down:** a line above the list that offers the last filters at every visit (one more tap each time, and one more line above every
   list); keeping them until the browser is closed, without a switch (nobody would know when they are there and when not).
@@ -781,3 +783,42 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Asked once, changed in a fold of its own** (ours): on the page of the rounds it would stand between the rounds and their button every time.
 - **Turned down:** a field at every event (most need none); one free question of the organiser's own (nobody could then say who sees the answer
   and when it goes).
+
+### "Who can see this puzzle?" on the add form (`pnewc`, 30 December)
+
+- **What:** under the name of a new puzzle in "Puzzle to Collection" one small line: the question, "Everybody" chosen, "Only me" beside it.
+- **The problem:** "Add as a new puzzle" to one's own collection looked private, and the puzzle with its picture was public at once.
+- **Why this one:** Jan's pick (a), then made quieter by Jan: "Only me" is rare, so nobody else pays for it with a tap or a longer form.
+- **All fields are there right away and none moves** (Jan): the answer turns two stars into "optional" and
+  changes words in their places.
+- **What guards a private picture is that line**, where the picture is picked: "Everybody will see this photo."
+- **"Only me" never turns public by itself** (ours): with a result it is refused, not saved for everybody.
+- **The refusal is said once,** in the notice with its two ways out, and the page opens there. In a red box on top too, the buttons stood
+  700 px below what the player read first.
+- **The photo is called "Picture" with "Only me",** as in "Only a puzzle": with "optional" after it the long name took one more line in German,
+  and everything below moved.
+- **A pale field says why:** under Artist stands "Only for puzzles in the puzzle database."
+- **Turned down:** nothing chosen, with a star (a tap more for everybody), two big boxes with explanations (louder than the fields), the photo only
+  after the answer (the form would grow under the finger), a second line in Speed and Relax (the one under the photo says it).
+
+### A puzzle on its own (`ponly`, 29 December)
+
+- **What:** a ⋯ beside "Add..." lists the other ways of adding: only a puzzle, stopwatch, scan several, many results from a spreadsheet, an
+  event. "Only a puzzle" searches first, then asks "Who can see it?": Everybody or Only me.
+- **The problem:** every way in wanted a time or a collection. A custom-made puzzle had no place at all, because every new puzzle was public.
+- **Why this one:** Jan's pick (a). The add form keeps its three choices, which nearly everybody needs, and the list has room for what comes next.
+- **"Everybody" stands first and is chosen, "Only me" is one tap away** (Jan, 30 December): a puzzle only for oneself is rare, and nobody else should
+  pay for it with a tap. What guards a private picture is the line under the photo, which says who will see it.
+- **The search comes first** (ours): most puzzles are there already, and their page has time, collection and wish list.
+- **"Only me" asks for a name, nothing else** (ours): a custom-made puzzle has no brand, and nobody has to count its pieces.
+- **A chosen photo goes along to the other answer**, like everything typed: the line under it changes with it.
+- **On a phone the ⋯ stands in the title's own line**, not in a row of its own as other pages' buttons: alone there it only pushed the form down.
+- **"Use my picture as this photo" is never ticked for the player**, and photo and tick take each other away: what is seen is what is sent.
+- **"Offer a puzzle" is a line of its own in that list, with the same search** (30 December): whoever wants to sell looks for selling, not for a
+  puzzle's page. Nothing asks who can see the puzzle, an offer is for others. The message after saving stays on the offer's page: whoever makes
+  no offer after all has to know that the puzzle is in.
+- **Ten found puzzles, then "Show more"**, and "None of these, add it as new" right below: the way out is seen without a long way down. Up to
+  twelve all show, nothing folds away for one or two rows.
+- **One name for the place: "puzzle database"**, also on "Unlisted puzzles", which said "catalogue".
+- **Turned down:** "Only me" chosen at first (safer for a private picture, a tap more for nearly everybody), a line under the open puzzle list (seen only by whoever searches there), the library's ⋯ (nobody looks for it there), a fourth
+  choice "Other" in the switch (narrower for everybody, for a few).

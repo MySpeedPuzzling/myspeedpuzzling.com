@@ -28,7 +28,7 @@ use SpeedPuzzling\Web\Value\SoldOffer;
  *
  * Only the items that count as owned (OwnedCollectionItem): the puzzle stays on the player's other lists, untouched.
  * A whole box sold is one sale and every puzzle of it leaves home by itself, by the same rules: a "Previously owned" entry
- * each, all on the one sale. A puzzle that left with one sale of the call does not leave again with another.
+ * each, all on the one sale. With the switch off nothing of the box leaves, no copy of a puzzle owned more often either. A puzzle that left with one sale of the call does not leave again with another.
  *
  * How many copies the player owns = the largest `copies` over those items of the puzzle:
  *
@@ -58,7 +58,7 @@ readonly final class SoldCopyLeavesHome
     /**
      * @param list<SoldOffer> $sales of one seller
      * @param null|HowPuzzleLeft $howForBoth of a listing "for sale or swap": which of the two it was
-     * @return list<SaleAtHome> in the order of the sales - of a box what became of its first puzzle
+     * @return list<SaleAtHome> in the order of the sales, one for a whole box
      */
     public function afterSales(array $sales, null|HowPuzzleLeft $howForBoth, bool $keepInCollection = false): array
     {
@@ -105,14 +105,15 @@ readonly final class SoldCopyLeavesHome
 
                 $owned = max(array_map(static fn (CollectionItem $item): int => $item->copies, $atHome));
 
-                if ($owned > 1) {
+                // Of a box the switch is about all its puzzles: off, and none of them leaves
+                if ($owned > 1 && ($keepInCollection === false || $sold->sale->boxName === null)) {
                     $ofPuzzles[] = $this->oneCopyLess($sold->sale, $puzzle, HowPuzzleLeft::fromListing($sold->sale->listingType, $howForBoth), $atHome, $owned);
 
                     continue;
                 }
 
                 if ($keepInCollection) {
-                    $ofPuzzles[] = new SaleAtHome(SaleAtHome::KEPT, 1, self::copiesOf($atHome));
+                    $ofPuzzles[] = new SaleAtHome(SaleAtHome::KEPT, $owned, self::copiesOf($atHome));
 
                     continue;
                 }
@@ -123,7 +124,7 @@ readonly final class SoldCopyLeavesHome
                 $ofPuzzles[] = new SaleAtHome(SaleAtHome::REMOVED);
             }
 
-            $answers[] = $ofPuzzles[0];
+            $answers[] = $sold->sale->boxName === null ? $ofPuzzles[0] : SaleAtHome::ofBox($ofPuzzles);
         }
 
         $photos = [];

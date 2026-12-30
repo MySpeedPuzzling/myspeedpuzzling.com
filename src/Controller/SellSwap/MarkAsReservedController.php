@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetConversationPartnersForListing;
 use SpeedPuzzling\Web\Query\GetFavoritePlayers;
 use SpeedPuzzling\Web\Query\GetMarketplaceListings;
+use SpeedPuzzling\Web\Query\GetOfferedBoxes;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
@@ -21,6 +22,7 @@ use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Services\GoneListingAnswer;
 use SpeedPuzzling\Web\Services\PlayerCodeField;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\WholeBoxOfferAnswer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,6 +50,8 @@ final class MarkAsReservedController extends AbstractController
         readonly private GetSellSwapListItems $getSellSwapListItems,
         readonly private GetMarketplaceListings $getMarketplaceListings,
         readonly private ClockInterface $clock,
+        readonly private GetOfferedBoxes $getOfferedBoxes,
+        readonly private WholeBoxOfferAnswer $wholeBoxOfferAnswer,
     ) {
     }
 
@@ -162,6 +166,11 @@ final class MarkAsReservedController extends AbstractController
 
                 $context = $request->request->getString('context', 'detail');
                 $message = $this->translator->trans('sell_swap_list.reserved.success');
+
+                if (WholeBoxOfferAnswer::isFor($sellSwapListItem->boxName, $context)) {
+                    return $this->wholeBoxOfferAnswer->respond($message);
+                }
+
                 $puzzleId = $sellSwapListItem->puzzle->id->toString();
 
                 // For sell-swap list page, replace the card with updated data
@@ -264,6 +273,7 @@ final class MarkAsReservedController extends AbstractController
         $templateParams = [
             'item_id' => $itemId,
             'puzzle' => $sellSwapListItem->puzzle,
+            'box' => $sellSwapListItem->boxName === null ? null : $this->getOfferedBoxes->ofOffers([$itemId])[$itemId] ?? null,
             'form' => $form,
             'favorite_players' => $favoritePlayers,
             'conversation_partners' => $conversationPartners,

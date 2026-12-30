@@ -109,6 +109,11 @@ final class ProposePuzzleChangesFormType extends AbstractType
                     'accept' => 'image/jpeg,image/png,image/webp',
                 ],
             ]);
+            // A box to tick whose value is the picture it stands under - drawn by the template
+            $builder->add('wrongBoxPicture', TextType::class, [
+                'label' => 'puzzle_report.form.box_wrong',
+                'required' => false,
+            ]);
         }
 
         // A form rendered without the field (before the release that added it) proposes no artists

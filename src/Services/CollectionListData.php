@@ -93,7 +93,13 @@ readonly final class CollectionListData
             'wishes' => $wishes === null ? null : array_map(static function (string $id) use ($wishes): array {
                 $offers = $wishes->offersFor($id);
 
-                return [$offers->offers ?? 0, $offers->shipsToViewer ?? 0, $wishes->lendableOwnersCount($id)];
+                return [
+                    $offers->offers ?? 0,
+                    $offers->shipsToViewer ?? 0,
+                    $wishes->lendableOwnersCount($id),
+                    // Left out for anybody but the owner, not a 0: nobody else is told that there is such a thing
+                    ...($wishes->isOwnList ? [$wishes->lendableOrganizationsCount($id)] : []),
+                ];
             }, $ids),
             // Only for the owner, only of the rows that have one: by the row's place
             'comments' => $facts->isOwn ? self::lines($entries, static fn (CollectionListEntry $entry): array => [$entry->comment]) : null,

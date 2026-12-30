@@ -112,6 +112,8 @@ readonly final class PuzzleChangeRequestOverview
         public bool $puzzleHidden = false,
         // Which of the puzzle's pictures the proposed one is meant to be
         public ProposedPicturePlace $proposedImagePlace = ProposedPicturePlace::Main,
+        // It says that the box picture of now is wrong, without a new one - which one it means never leaves the server
+        public bool $saysBoxPictureWrong = false,
     ) {
     }
 
@@ -215,6 +217,7 @@ readonly final class PuzzleChangeRequestOverview
             puzzleBoxImage: GetPuzzlePictures::fromJson(is_string($row['puzzle_box_picture'] ?? null) ? $row['puzzle_box_picture'] : null)?->path,
             puzzleHidden: ($row['puzzle_hidden'] ?? false) === true,
             proposedImagePlace: ProposedPicturePlace::fromStored(is_string($row['proposed_image_place'] ?? null) ? $row['proposed_image_place'] : null),
+            saysBoxPictureWrong: ($row['says_box_picture_wrong'] ?? false) === true,
             proposedArtists: ChangeRequestArtists::fromJson($row['proposed_artists'] ?? null),
             originalArtists: ChangeRequestArtists::fromJson($row['original_artists'] ?? null),
         );
@@ -253,16 +256,18 @@ readonly final class PuzzleChangeRequestOverview
     }
 
     /**
-     * What may become of the proposed picture, in their fixed order. Without a main picture there is nothing to stand
+     * What may become of the proposed picture, or of the box picture called wrong, in their fixed order. Without a main picture there is nothing to stand
      * beside, and a hidden puzzle gets no box picture - its photo says what the puzzle is.
      *
      * @return list<PictureAnswer>
      */
     public function pictureAnswers(): array
     {
-        return $this->puzzleImage === null || $this->puzzleHidden
-            ? [PictureAnswer::NewMain, PictureAnswer::Keep]
-            : PictureAnswer::cases();
+        return match (true) {
+            $this->saysBoxPictureWrong => [PictureAnswer::Keep, PictureAnswer::BoxAway],
+            $this->puzzleImage === null || $this->puzzleHidden => [PictureAnswer::NewMain, PictureAnswer::Keep],
+            default => PictureAnswer::toPicture(),
+        };
     }
 
     /**
@@ -271,6 +276,10 @@ readonly final class PuzzleChangeRequestOverview
      */
     public function suggestedPictureAnswer(): null|PictureAnswer
     {
+        if ($this->saysBoxPictureWrong) {
+            return PictureAnswer::BoxAway;
+        }
+
         if ($this->hasImageChange() === false) {
             return null;
         }
@@ -309,6 +318,7 @@ readonly final class PuzzleChangeRequestOverview
             originalIdentificationNumber: $this->originalIdentificationNumber,
             proposedImage: $this->proposedImage,
             proposedImagePlace: $this->proposedImagePlace,
+            saysBoxPictureWrong: $this->saysBoxPictureWrong,
             proposedAlternativeNames: $this->proposedAlternativeNames,
             originalAlternativeNames: $this->originalAlternativeNames,
             proposedNameLanguage: $this->proposedNameLanguage,
@@ -447,6 +457,10 @@ readonly final class PuzzleChangeRequestOverview
 
         if ($this->hasImageChange()) {
             $lines[] = $this->proposesBoxPicture() ? 'Box picture' : 'Image';
+        }
+
+        if ($this->saysBoxPictureWrong) {
+            $lines[] = 'Box picture is wrong';
         }
 
         return $lines;
@@ -701,12 +715,12 @@ readonly final class PuzzleChangeRequestOverview
     }
 
     /**
-     * A new picture and nothing else - what the picture review decides on its own (approving there applies the picture
+     * A new picture, or a box picture called wrong, and nothing else - what the picture review decides on its own (approving there applies the picture
      * only, rejecting rejects the whole request, so anything more is reviewed on the request's page).
      */
     public function proposesOnlyAPicture(): bool
     {
-        return $this->hasImageChange() && $this->otherProposedChanges() === [];
+        return ($this->hasImageChange() || $this->saysBoxPictureWrong) && $this->otherProposedChanges() === [];
     }
 
     public function hasAnyChange(): bool
@@ -718,7 +732,8 @@ readonly final class PuzzleChangeRequestOverview
             || $this->hasEanAbsentChange()
             || $this->hasIdentificationNumberChange()
             || $this->hasArtistsChange()
-            || $this->hasImageChange();
+            || $this->hasImageChange()
+            || $this->saysBoxPictureWrong;
     }
 
     /**

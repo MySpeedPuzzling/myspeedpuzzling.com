@@ -164,6 +164,7 @@ SELECT
     cr.proposed_identification_number,
     cr.proposed_image,
     cr.proposed_image_place,
+    cr.wrong_box_picture IS NOT NULL AS says_box_picture_wrong,
     cr.proposed_alternative_names,
     cr.proposed_name_language,
     cr.proposed_ean_absent,
@@ -579,6 +580,7 @@ SELECT
     cr.proposed_identification_number,
     cr.proposed_image,
     cr.proposed_image_place,
+    cr.wrong_box_picture IS NOT NULL AS says_box_picture_wrong,
     cr.proposed_alternative_names,
     cr.proposed_name_language,
     cr.proposed_ean_absent,
@@ -709,6 +711,10 @@ SQL;
             $proposal[] = ProposedPicturePlace::fromStored(self::string($row['proposed_image_place'] ?? null)) === ProposedPicturePlace::Box
                 ? new PuzzleHistoryChange(PuzzleHistoryChange::label('boxImage'), null, 'A picture of the box')
                 : new PuzzleHistoryChange(PuzzleHistoryChange::label('image'), null, 'A new image');
+        }
+
+        if (($row['says_box_picture_wrong'] ?? null) === true) {
+            $proposal[] = new PuzzleHistoryChange(PuzzleHistoryChange::label('boxImage'), null, 'The box picture is wrong');
         }
 
         return $proposal;

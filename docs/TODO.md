@@ -4,6 +4,16 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## "Offer a puzzle" from the list beside "Add..." (`docs/features/data-import/unlisted-puzzles.md` "Added by hand", 2026-12-30)
+
+- [ ] "Scan barcode" beside the search: who offers a puzzle often holds its box.
+- [ ] A puzzle that is offered already shows only "Remove from Sell/Swap List" there: a link to change the offer.
+
+## Data export: what is still missing (`docs/features/data-import/unlisted-puzzles.md`, 2026-12-30)
+
+- [ ] The data export holds neither the puzzles outside the puzzle database (with their own picture) nor the photos of a copy (only
+  their number). Both are the player's own data and belong into it.
+
 ## Links to a place on the same page (`docs/features/mobile-apps/native-chrome.md` "Links to a place on the same page", 2026-12-30)
 
 - [ ] In the apps these still load the page again (nothing typed is lost): event page ("I'm going", the next round), brands and artists by
@@ -18,7 +28,6 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Remember my filters (`docs/design-system/filters.md`, 2026-12-29)
 
-- [ ] Part 2: one's own results, the private filters (collections, own fields) as ids only and never in the address
 - [ ] Part 3: the marketplace and the puzzle database, only for whoever is signed in. The feature request is done when this is live
 - [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on
 
@@ -83,12 +92,14 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Offering a whole box, before anybody can (`docs/features/multi-box/README.md` "Offering a whole box", 2026-12-29)
 
-- [ ] The number on the box beside a secret puzzle: the box's own page says no number while one is hidden, an offer of "a box of 4"
-  that lists three would tell. The card says the number only when the box's page does
 - [ ] The membership is asked where the window sends `OfferBox`, like in `AddPuzzleToSellSwapListController`
-- [ ] Words in all six languages for `PuzzleIsOfferedInBox` and `PuzzleIsReserved` (a plain 409 so far), also when one puzzle of an
-  offered box is added alone
-- [ ] After a sale the page shows what became of the first puzzle only (`SaleAtHome`): the other cards need theirs
+- [ ] `PuzzleIsReserved` has its words (`RefusedOfferWords`), the window that offers a box has to show them
+- [ ] A box of more than six puzzles names none on its card: found by a puzzle's name or by "On my wishlist", nothing says why. It
+  should say that one puzzle ("With Lanterns on the River"); the query does not know which one it was
+- [ ] The puzzle page and the wishlist do not say that an offer of the puzzle is a whole box
+- [ ] Public API and chats, Home, history, ratings, exports: the box, not its first puzzle
+- [ ] Accepted: when an offer is gone, a request knows only its first puzzle. Another puzzle of the box that is still secret does not hide
+  the box's name from the other side any more. The same kind as the rating of a finished sale and the text in the bell
 
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
@@ -2984,8 +2995,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       choose between the box and the artwork; update the moderator guide's picture advice too. Promised to Vroni (MSP
       #664, follow-up F318). Built 2026-12-29 ([puzzle-pictures.md](features/puzzle-pictures.md), steps 1 to 2b).
 - [x] Players send a picture of the box with "Suggest a change" (step 3a, 2026-12-29).
-- [ ] "This picture is wrong" under the box picture, and the box in the puzzle card's large picture
-      ([puzzle-pictures.md](features/puzzle-pictures.md), steps 3b and 3c).
+- [x] "This picture is wrong" under the box picture (step 3b, 2026-12-29).
+- [ ] The box in the puzzle card's large picture ([puzzle-pictures.md](features/puzzle-pictures.md), step 3c).
 - [ ] Apps: no blank white page and no endless loading. Done: a tab whose web process iOS ended loads itself again; a
       hanging connection ends in the error screen with Try again (iOS, and pages opened inside the Android app). The
       error screen names the reason and loads the page by itself (both). A page that stays white is reported, and loaded
@@ -4221,9 +4232,8 @@ looked at. To try on a phone (390 px) and a desktop, with an import that has all
 - [ ] The import pages follow a pairing by polling every 4 s (no Mercure for pairing); the progress statement counts
   rows on every poll (docs/features/data-import/columns-screen.md "Performance").
 - [ ] "Keep all not-found puzzles as unlisted" in one go; "one result or two?" exists only before the Add.
-- [ ] "Add to the catalogue" of an unlisted puzzle (`docs/features/data-import/unlisted-puzzles.md`): the photo is a
-  plain file input - no background upload / shrinking in the browser as on the add form, and a refused form loses
-  the picked photo; one puzzle at a time (no adding of several); other names of the box are not asked; Check the modal on a real phone (file picker,
+- [ ] "Add to the catalogue" of an unlisted puzzle (`docs/features/data-import/unlisted-puzzles.md`): the photo has
+  no background upload / shrinking in the browser as on the add form; one puzzle at a time (no adding of several); other names of the box are not asked; Check the modal on a real phone (file picker,
   camera, the stream replacing the row).
 - [ ] XP awards of an import sit on the `imports` transport, which has no retries - a failed award is in `failed`.
 - [ ] An owned row always goes to the main collection; a "both" row (result + owned) carries one key.
@@ -4434,7 +4444,7 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] Walk the page in the iOS and Android apps (camera, photo, date field).
 
 ## Long lists (`docs/features/collections/bulk-actions.md`, `docs/design-system/action-lists.md` "In a long list", 2026-12-29)
-- [ ] Then somebody else's collection, solved, unsolved, the wishlist
+- [ ] Then somebody else's collection, unsolved, the wishlist
 - [ ] A reload in the browser after "Show all" of a list opened in steps can end below the list, at the page's foot: the browser scrolls
   before the rows are open again. Any length, older than the big lists; not in the apps
 - [ ] A gallery saved, "My fields" values saved and a Partner Finder listing saved still load the page again from its top (a plain

@@ -105,8 +105,25 @@ members-only lend/borrow rule.
 **Merges**: `ApprovePuzzleMergeRequestHandler` moves items to the survivor (`BorrowRequestItem::puzzleMergedInto()`),
 dropping one already in the same request or waiting at the same owner.
 
+## D. An organization you follow has it
+
+2026-12-30, `collections/organization-collections.md` O29. Under a puzzle on the owner's own wishlist (and their Wishlist
+collections): "In the collection of <organization> · Ask to borrow", for an organization they follow whose team switched it on for
+that collection (`collection.shown_to_followers`). `GetBorrowCandidates::fromFollowedOrganizations()` is
+`fromOrganizations()` - the rule the handler asks - with these two conditions more, so the wishlist never names what could
+not be asked for. The line names the first of the organization's collections in the order of its page, and the request keeps that one.
+
+- At home before lent out; two organizations have a line each, from three on the others wait behind "and 2 more".
+- With an open ask for the puzzle only "Asked … · waiting" stands there.
+- Filter "To borrow from an organization": what could be borrowed right now, so not a puzzle whose line says "Lent out right
+  now". The number in the page is counted over the whole list; a row carries `data-organizations`, and `data.json` a fourth
+  number in `wishes` - both left out for anybody but the owner.
+- "Ask to borrow" opens the window of the collection's own page (`organization_collection_ask`) with `?return=`. After sending the
+  wishlist under it stays at the row, its filters too (`_refresh_in_place_stream.html.twig`); what was not asked for is said in the
+  window, and after too many requests in an hour what was typed stays there. With `?return=` whatever can no longer be asked for (`mayBeAsked()`) answers one sentence instead of a 404.
+
 ## Cost
 
-Wishlist page: +1 statement for everybody (offers), +3 for its owner (offers, candidates, own open asks). Marketplace:
+Wishlist page: +1 statement for everybody (offers), +4 for its owner (offers, candidates, own open asks, organizations they follow). Marketplace:
 none (the filter is a condition, the label a column of the page's rows). Ask sheet: 3 (wishes, candidates, open asks).
-A Wishlist collection: +3 for its owner, none for anybody else.
+A Wishlist collection: +4 for its owner, none for anybody else, and the same for each part of its rows fetched later.

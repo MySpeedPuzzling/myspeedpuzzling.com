@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
+use SpeedPuzzling\Web\Repository\PuzzlePictureRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
 use SpeedPuzzling\Web\Value\NotificationType;
@@ -27,7 +28,8 @@ use SpeedPuzzling\Web\Value\PuzzleReportStatus;
  * (docs/features/puzzle-approvals.md, "Outdated requests"):
  * - a merge request with fewer than two of its puzzles left (MergeRequestPuzzles) - other merges joined them, or they
  *   are gone;
- * - a change request whose puzzle has every value it proposes (PuzzleChangeRequest::nothingLeftToApply()).
+ * - a change request whose puzzle has every value it proposes (PuzzleChangeRequest::nothingLeftToApply()), or no longer
+ *   has the box picture it calls wrong.
  *
  * What makes a request outdated closes it, in its own transaction: a merge (afterMerge()), a saved puzzle record
  * (afterRecordChange()). closeAll() is the daily safety net for whatever went around them - SQL, a path not wired
@@ -46,6 +48,7 @@ readonly final class OutdatedPuzzleRequests
         private PuzzleModerationDecisionRecorder $puzzleModerationDecisionRecorder,
         private ClockInterface $clock,
         private NotificationRepository $notificationRepository,
+        private PuzzlePictureRepository $puzzlePictureRepository,
     ) {
     }
 
@@ -156,6 +159,16 @@ readonly final class OutdatedPuzzleRequests
     }
 
     /**
+     * The box picture somebody called wrong is not the puzzle's any more - removed, replaced, or left behind by a merge.
+     */
+    private function isApplied(PuzzleChangeRequest $request): bool
+    {
+        return $request->wrongBoxPicture !== null
+            ? $this->puzzlePictureRepository->isBox($request->puzzle, $request->wrongBoxPicture) === false
+            : $request->nothingLeftToApply();
+    }
+
+    /**
      * @param array<PuzzleChangeRequest> $requests
      */
     private function closeAppliedChangeRequests(array $requests): int
@@ -164,7 +177,7 @@ readonly final class OutdatedPuzzleRequests
 
         foreach ($requests as $request) {
             // The request just approved is still pending in the database - not in memory
-            if ($request->status !== PuzzleReportStatus::Pending || $request->nothingLeftToApply() === false) {
+            if ($request->status !== PuzzleReportStatus::Pending || $this->isApplied($request) === false) {
                 continue;
             }
 

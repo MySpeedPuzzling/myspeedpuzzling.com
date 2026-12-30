@@ -29,6 +29,8 @@ readonly final class PuzzleProposalChanges
         public null|string $originalIdentificationNumber,
         public null|string $proposedImage,
         public ProposedPicturePlace $proposedImagePlace,
+        // Only that it says so - which picture it means is compared on the server (OutdatedPuzzleRequests)
+        public bool $saysBoxPictureWrong,
         public null|PuzzleNames $proposedAlternativeNames,
         public null|PuzzleNames $originalAlternativeNames,
         public null|string $proposedNameLanguage,
@@ -61,6 +63,7 @@ readonly final class PuzzleProposalChanges
                 && BrandCodeList::fromStored($this->proposedIdentificationNumber)->equals(BrandCodeList::fromStored($this->originalIdentificationNumber)) === false,
             PuzzleProposalField::Image => $this->proposedImage !== null && $this->proposedImagePlace === ProposedPicturePlace::Main,
             PuzzleProposalField::BoxImage => $this->proposedImage !== null && $this->proposedImagePlace === ProposedPicturePlace::Box,
+            PuzzleProposalField::BoxImageWrong => $this->saysBoxPictureWrong,
             PuzzleProposalField::EanAbsent => $this->proposedEanAbsent === true && $this->originalEanAbsent === false,
             PuzzleProposalField::Artists => $this->proposedArtists !== null
                 && $this->proposedArtists->equals($this->originalArtists ?? new ChangeRequestArtists()) === false,
@@ -143,7 +146,8 @@ readonly final class PuzzleProposalChanges
 
         return $waiting !== [] && match ($field) {
             PuzzleProposalField::Image, PuzzleProposalField::BoxImage => false,
-            PuzzleProposalField::EanAbsent => true,
+            // One about a picture the puzzle no longer has is closed with the change (OutdatedPuzzleRequests)
+            PuzzleProposalField::EanAbsent, PuzzleProposalField::BoxImageWrong => true,
             PuzzleProposalField::Name => array_any($waiting, fn (self $other): bool => $other->proposedName === $this->proposedName),
             PuzzleProposalField::NameLanguage => array_any($waiting, fn (self $other): bool => $other->proposedNameLanguage === $this->proposedNameLanguage),
             PuzzleProposalField::Manufacturer => array_any($waiting, fn (self $other): bool => strtolower($other->proposedManufacturerId ?? '') === strtolower($this->proposedManufacturerId ?? '')),

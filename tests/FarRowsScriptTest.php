@@ -65,6 +65,12 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame(['Trefl', '200 puzzles', '1..99 (50)'], [self::at($address, 'after', 'brand'), self::at($address, 'after', 'count'), self::at($address, 'after', 'rows')]);
     }
 
+    /** "Solved puzzles" (Services\SolvedWindow): its rows have names of their own */
+    public function testARowOfTheSolvedPuzzlesThatIsNotInThePageIsDrawnAnew(): void
+    {
+        self::assertSame(['before' => [], 'after' => [5, 300], 'seen' => [400], 'again' => "adam\n", 'count' => '1 puzzle'], $this->scenario('solvedList'));
+    }
+
     /** "Remember my filters": the first picture is the filtered one, here too */
     public function testFiltersFromLastTimeAreThereBeforeTheFirstRows(): void
     {
@@ -276,6 +282,7 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame([[702, -30], '999 puzzles'], $facts['away']);
         self::assertSame([[702, -30], '1000 puzzles'], $facts['back']);
         self::assertTrue($facts['order']);
+        self::assertSame([0, 702], [$facts['neighbours'], $facts['focus']], 'None of its neighbours is in the page: the keys go on from the screen.');
     }
 
     public function testRowsOfALineComeAndGoTogether(): void

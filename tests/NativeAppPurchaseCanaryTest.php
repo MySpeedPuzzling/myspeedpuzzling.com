@@ -531,6 +531,8 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
             // The 3-gallery lock (galleries G2): My galleries at the cap, and its "New gallery"
             $router->generate('my_galleries', ['_locale' => 'en']),
             $router->generate('gallery_new', ['_locale' => 'en']),
+            // "Offer a puzzle" from the list beside "Add..."
+            $router->generate('only_a_puzzle', ['_locale' => 'en', 'for' => 'offer']),
         ];
 
         for ($album = 1; $album <= GalleryLimits::FREE; $album++) {

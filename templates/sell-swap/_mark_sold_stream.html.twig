@@ -91,7 +91,7 @@
 
     {# Update the count #}
     <turbo-stream action="update" target="sellswap-count">
-        <template>{{ 'collections.items_count'|trans({'%count%': remaining_count}) }}</template>
+        <template>{{ 'marketplace.offers_count'|trans({'%count%': remaining_count, '%formatted_count%': remaining_count|plain_number}) }}</template>
     </turbo-stream>
 
     {# Show empty state if no items remaining #}

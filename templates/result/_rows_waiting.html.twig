@@ -1,0 +1,17 @@
+{# Grey shapes of results, inside _loading.html.twig (DESIGN.md "The Loading Rule"): picture, name and time where result/_row.html.twig has
+    them, on a phone and on a computer. No table and not the class of a real row: nothing takes them for results.
+    rows: int (8) - how many #}
+{% set widths_of = [[62, 48], [48, 34], [70, 56], [55, 41], [66, 48], [44, 38], [58, 52], [50, 36]] %}
+<div class="result-rows">
+    {% for row in 1..(rows ?? 8) %}
+        {% set widths = widths_of[loop.index0 % 8] %}
+        <div class="d-flex align-items-center px-3{{ loop.first ? '' : ' border-top' }}" style="gap: .875rem; padding-block: .75rem;">
+            <i class="ls-block flex-shrink-0" style="width: 64px; height: 56px;"></i>
+            <span class="flex-grow-1">
+                <i class="ls-bar" style="width: {{ widths[0] }}%;"></i>
+                <i class="ls-bar" style="width: {{ widths[1] }}%; margin-top: .5rem;"></i>
+            </span>
+            <i class="ls-bar flex-shrink-0" style="width: 4rem;"></i>
+        </div>
+    {% endfor %}
+</div>

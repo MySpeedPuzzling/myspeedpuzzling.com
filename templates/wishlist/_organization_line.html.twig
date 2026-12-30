@@ -1,0 +1,13 @@
+{#
+    "In the collection of [organization] · Ask to borrow" under a puzzle on the viewer's own wishlist: an organization they follow
+    has it (docs/features/collections/organization-collections.md O29). Lent out: that alone, never to whom. The ask is the only link.
+    Expects `organization` (OrganizationBorrowCandidate), `puzzle_name`, `list_url` (the way back).
+#}
+<div class="wishlist-organization text-muted fs-xs" data-testid="wishlist-organization">
+    <span>{{ own_icon('organization', 'line', 'bi me-1') }}{{ 'wishlist_availability.organization_has_it'|trans({'%organization%': organization.organizationName}) }}</span>
+    {% if organization.lentOut -%}
+        <span data-testid="wishlist-organization-lent-out">{{ 'organization_collection.ask.lent_out'|trans }}</span>
+    {%- else -%}
+        <a class="link-button link-button--quiet" href="{{ path('organization_collection_ask', {collectionId: organization.collectionIds|first, puzzleId: organization.puzzleId, return: list_url}) }}" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'wishlist_availability.ask_organization_label'|trans({'%organization%': organization.organizationName, '%puzzle%': puzzle_name}) }}" data-testid="wishlist-organization-ask">{{ 'organization_collection.ask.button'|trans }}</a>
+    {%- endif %}
+</div>

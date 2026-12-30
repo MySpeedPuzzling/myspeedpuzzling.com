@@ -20,6 +20,9 @@ readonly final class GetPuzzleChangeRequests
     /** Requests on one page of the moderators' list; null page = every request */
     public const int PAGE_SIZE = 50;
 
+    // What the picture review shows: a new picture, or a box picture called wrong
+    private const string SQL_ABOUT_A_PICTURE = '(pcr.proposed_image IS NOT NULL OR pcr.wrong_box_picture IS NOT NULL)';
+
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
@@ -124,7 +127,7 @@ SQL;
     }
 
     /**
-     * Pending proposals of a new picture for the picture review (docs/features/puzzle-approvals.md "Picture
+     * Pending proposals of a new picture, and box pictures called wrong, for the picture review (docs/features/puzzle-approvals.md "Picture
      * proposals"), the pipeline's surest first: highest confidence first, proposals without one last, then by filing.
      *
      * @return list<PuzzleChangeRequestOverview>
@@ -182,6 +185,7 @@ SQL,
         $parameters = ['now' => $this->clock->now()->format('Y-m-d H:i:s')];
         $filterCondition = self::filterCondition($filter, $parameters);
         $decidable = self::sqlDecidableNow('pcr', 'p');
+        $aboutAPicture = self::SQL_ABOUT_A_PICTURE;
 
         $count = $this->database->fetchOne(
             <<<SQL
@@ -189,7 +193,7 @@ SELECT COUNT(*)
 FROM puzzle_change_request pcr
 JOIN puzzle p ON p.id = pcr.puzzle_id
 WHERE pcr.status = 'pending'
-    AND pcr.proposed_image IS NOT NULL
+    AND {$aboutAPicture}
     AND {$notSecret}
     AND {$decidable}
     {$filterCondition}
@@ -235,7 +239,7 @@ SQL);
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ];
         $filterCondition = self::filterCondition(new PuzzleChangeRequestFilter($filter->source, $filter->tag), $parameters);
-        $imageCondition = $onlyWithProposedImage ? 'AND pcr.proposed_image IS NOT NULL' : '';
+        $imageCondition = $onlyWithProposedImage ? 'AND ' . self::SQL_ABOUT_A_PICTURE : '';
         $decidable = $status === PuzzleReportStatus::Pending ? self::sqlDecidableNow('pcr', 'p') : 'true';
 
         $rows = $this->database->fetchAllAssociative(
@@ -265,12 +269,12 @@ SQL,
 
     /**
      * Whether a waiting request can be decided as it was meant: a picture of the box of a puzzle hidden since then cannot
-     * go where it belongs, so the queue and its counts leave it out until the puzzle is shown (docs/features/puzzle-pictures.md
+     * go where it belongs, and one called wrong is not shown to anybody, so the queue and its counts leave it out until the puzzle is shown (docs/features/puzzle-pictures.md
      * "What players do"). Uses :now.
      */
     public static function sqlDecidableNow(string $requestAlias, string $puzzleAlias): string
     {
-        return "({$requestAlias}.proposed_image_place IS DISTINCT FROM 'box' OR NOT " . PuzzleArtists::sqlHidden($puzzleAlias) . ')';
+        return "(({$requestAlias}.proposed_image_place IS DISTINCT FROM 'box' AND {$requestAlias}.wrong_box_picture IS NULL) OR NOT " . PuzzleArtists::sqlHidden($puzzleAlias) . ')';
     }
 
     /**
@@ -380,6 +384,7 @@ SELECT
     pcr.proposed_identification_number,
     pcr.proposed_image,
     pcr.proposed_image_place,
+    pcr.wrong_box_picture IS NOT NULL AS says_box_picture_wrong,
     pcr.proposed_alternative_names,
     pcr.proposed_name_language,
     pcr.proposed_ean_absent,
@@ -474,7 +479,7 @@ SQL;
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ];
         $filterCondition = self::filterCondition($filter, $parameters);
-        $imageCondition = $onlyWithProposedImage ? 'AND pcr.proposed_image IS NOT NULL' : '';
+        $imageCondition = $onlyWithProposedImage ? 'AND ' . self::SQL_ABOUT_A_PICTURE : '';
         $puzzleCondition = '';
         // The queue only: beside a merge or another suggestion of the puzzle it is shown
         $decidable = $status === PuzzleReportStatus::Pending && $puzzleIds === null ? self::sqlDecidableNow('pcr', 'p') : 'true';
@@ -515,6 +520,7 @@ SELECT
     pcr.proposed_identification_number,
     pcr.proposed_image,
     pcr.proposed_image_place,
+    pcr.wrong_box_picture IS NOT NULL AS says_box_picture_wrong,
     pcr.proposed_alternative_names,
     pcr.proposed_name_language,
     pcr.proposed_ean_absent,

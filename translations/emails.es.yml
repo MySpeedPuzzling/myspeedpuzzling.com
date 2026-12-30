@@ -639,7 +639,7 @@ listing_request:
         both: "en venta o para intercambio"
         free: "gratis"
     offers: "%buyer% ofrece a cambio:"
-    how_to_answer: "Responde por cada puzzle: sí, ya no lo tienes o esta vez no. Un sí reserva el puzzle y abre un chat para acordar el pago y el envío."
+    how_to_answer: "Responde por cada oferta: sí, ya no lo tienes o esta vez no. Un sí la reserva y abre un chat para acordar el pago y el envío."
     answer: "Responder"
     no_addresses: "Nunca compartimos direcciones de e-mail: respondes dentro de MySpeedPuzzling."
     opt_out: "Recibes este e-mail porque tienes puzzles en tu lista de venta/intercambio. <a href=\"%settingsUrl%\">Configuración de e-mails</a> · <a href=\"%unsubscribeUrl%\">Dejar de recibir estos e-mails</a>"

@@ -9,6 +9,9 @@ use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
+/**
+ * An offer on a seller's list. Of a whole box: `box`, and what else is told of a puzzle here as in MarketplaceListingItem.
+ */
 readonly final class SellSwapListItemOverview
 {
     /**
@@ -37,6 +40,7 @@ readonly final class SellSwapListItemOverview
         public null|string $reservedForPlayerName,
         public bool $publishedOnMarketplace = true,
         public array $photoPaths = [],
+        public null|OfferedBox $box = null,
     ) {
     }
 }

@@ -541,6 +541,49 @@ final class PuzzleChangeRequestPipelineInternalApiTest extends WebTestCase
         $item = $this->listed('source=player&status=approved')[$id];
         self::assertIsArray($item['decision']);
         self::assertSame(['keep', 'from_proposal'], [$item['decision']['image'], $item['decision']['boxPicture']]);
+        self::assertFalse($item['boxImageWrong']);
+    }
+
+    public function testABoxPictureCalledWrongIsListedAndGoesOnlyWithItsOwnField(): void
+    {
+        PuzzlePictureSeeding::picture($this->database(), self::OTHER_PUZZLE, 'a-wrong-box.jpg');
+        $this->filesystem()->write('a-wrong-box.jpg', 'a box');
+        $id = Uuid::uuid7()->toString();
+        $puzzle = $this->puzzles()->get(self::OTHER_PUZZLE);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new SubmitPuzzleChangeRequest(
+            changeRequestId: Uuid::uuid7()->toString(),
+            puzzleId: self::OTHER_PUZZLE,
+            reporterId: PlayerFixture::PLAYER_REGULAR,
+            proposedName: $puzzle->name,
+            proposedBrand: $puzzle->manufacturer?->id->toString(),
+            proposedPiecesCount: $puzzle->piecesCount,
+            proposedEans: $puzzle->eans(),
+            proposedBrandCodes: $puzzle->brandCodes(),
+            proposedPhoto: null,
+            originalAlternativeNames: $puzzle->alternativeNames(),
+            originalNameLanguage: $puzzle->nameLanguage,
+            boxChangeRequestId: $id,
+            wrongBoxPictureFingerprint: PuzzleImageFingerprint::of('a-wrong-box.jpg'),
+        ));
+        self::assertSame([$id], $this->changeRequestsOf(self::OTHER_PUZZLE));
+
+        $item = $this->listed('source=player')[$id];
+        self::assertSame([true, null, null], [$item['boxImageWrong'], $item['proposedImageUrl'], $item['proposedImagePlace']]);
+        // That it is wrong is said, which file it is is not
+        self::assertStringNotContainsString('a-wrong-box', (string) $this->browser->getResponse()->getContent());
+        self::assertArrayHasKey('changeRequestId', $this->propose(self::OTHER_PUZZLE), 'It is in nobody\'s way');
+
+        $approve = function (string ...$fields) use ($id): void {
+            self::callInternalApi($this->browser, 'POST', '/internal-api/puzzle-change-requests/' . $id . '/approve', ['selectedFields' => $fields]);
+        };
+        $approve('image');
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, PuzzlePictureSeeding::rows($this->database(), self::OTHER_PUZZLE));
+
+        $approve('boxImageWrong');
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame([], PuzzlePictureSeeding::rows($this->database(), self::OTHER_PUZZLE));
+        self::assertSame(self::IMAGES[self::OTHER_PUZZLE], $this->puzzles()->get(self::OTHER_PUZZLE)->image);
     }
 
     /**

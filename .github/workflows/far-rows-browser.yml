@@ -11,6 +11,7 @@ on:
             - 'assets/rows_in_steps.js'
             - 'assets/scroll_anchoring.js'
             - 'assets/stay_in_place.js'
+            - 'assets/held_row.js'
             - 'assets/kept_rows.js'
             - 'assets/back_in_place.js'
             - 'assets/taken_off.js'

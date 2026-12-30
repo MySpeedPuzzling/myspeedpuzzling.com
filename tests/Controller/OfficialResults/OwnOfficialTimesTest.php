@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\CompetitionToolkit\RoundPuzzleFormatSetup;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture as F;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -26,6 +27,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class OwnOfficialTimesTest extends WebTestCase
 {
+    use QueryCountAssertions;
     use RoundPuzzleFormatSetup;
 
     private const string LIST_URL = '/en/your-official-times/' . F::COMPETITION_RESULTS_CUP;
@@ -91,6 +93,14 @@ final class OwnOfficialTimesTest extends WebTestCase
         self::assertStringContainsString('You already have 01:00:07 on this puzzle', $row->filter('[data-maybe-the-same]')->text());
         self::assertSame('/en/new-event/' . F::COMPETITION_RESULTS_CUP . '/link-results?from=event', $row->filter('.btn')->first()->attr('href'));
         self::assertCount(1, $row->filter('[data-official-add-to-profile]'));
+
+        // The card on the round's page says the same as the list, with the same buttons in the same order and look
+        $offer = $this->browser->request('GET', self::GROUP_A_URL)->filter('[data-official-own-offer]');
+        self::assertCount(1, $offer);
+        self::assertSame($row->filter('[data-maybe-the-same]')->text(), $offer->filter('[data-maybe-the-same]')->text());
+        $buttons = static fn (Crawler $of): array => $of->filter('.btn')->extract(['href', 'class', '_text']);
+        self::assertCount(2, $buttons($row));
+        self::assertSame($buttons($row), $buttons($offer));
 
         $this->browser->request('GET', self::EVENT_URL);
         self::assertSelectorTextContains('[data-own-official-times]', '1 of your times is not on your profile yet.');
@@ -172,13 +182,18 @@ final class OwnOfficialTimesTest extends WebTestCase
 
     public function testARoundsPageStartsWithTheOwnOffer(): void
     {
+        $this->startCountingQueries($this->browser);
         $this->browser->request('GET', self::GROUP_A_URL);
         self::assertSelectorNotExists('[data-official-own-offer]');
+        self::assertSame(0, $this->looseTimesStatements(), 'A guest pays nothing.');
 
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->startCountingQueries($this->browser);
         $page = $this->browser->request('GET', self::GROUP_A_URL);
+        self::assertSame(1, $this->looseTimesStatements());
         self::assertSelectorTextContains('[data-official-own-offers]', 'Your official time:');
         self::assertSelectorTextContains('[data-official-own-offer]', '01:00:00');
+        self::assertSelectorNotExists('[data-official-own-offer] [data-link-the-same]');
         $html = (string) $this->browser->getResponse()->getContent();
         self::assertLessThan(strpos($html, 'class="round-puzzle"'), strpos($html, 'data-official-own-offer'), 'Before the puzzles and their "Add my time".');
         self::assertSame(
@@ -187,8 +202,21 @@ final class OwnOfficialTimesTest extends WebTestCase
         );
 
         $this->addTime(PuzzleFixture::PUZZLE_1000_05, '1:00:00', F::COMPETITION_RESULTS_CUP);
+        $this->startCountingQueries($this->browser);
         $this->browser->request('GET', self::GROUP_A_URL);
         self::assertSelectorNotExists('[data-official-own-offer]');
+        self::assertSame(0, $this->looseTimesStatements(), 'Nor does somebody with nothing to add.');
+    }
+
+    /**
+     * How often the last request looked for a time that may be the same solve (GetLinkableSolvingTimes::likelyOnPuzzles())
+     */
+    private function looseTimesStatements(): int
+    {
+        return count(array_filter(
+            $this->executedSql($this->browser),
+            static fn (string $sql): bool => str_contains($sql, 'SELECT pst.puzzle_id, pst.puzzling_type, pst.seconds_to_solve'),
+        ));
     }
 
     /**

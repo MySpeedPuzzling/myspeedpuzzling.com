@@ -242,7 +242,7 @@ final class PickRoundPublicPageTest extends WebTestCase
     /**
      * A pick round costs the page no statement more than the same round as `total`: its puzzles ride on the rounds
      * statement, its records on the entries statement. Only a puzzle offering "Add to my profile" asks for the viewer's
-     * own times in the round - the one statement a one-puzzle round's offer costs too.
+     * own times in the round and those that may be the same solve - the two statements a one-puzzle round's offer costs too.
      */
     public function testAPickRoundCostsNoStatementMoreThanATotalRound(): void
     {
@@ -261,7 +261,7 @@ final class PickRoundPublicPageTest extends WebTestCase
         $this->record(OfficialResultsFixture::ENTRY_B_HUGO, [self::done($this->big, 2700), self::done(self::PUBLIC, 4500)]);
         [$total, $pick] = $this->totalThenPick();
         $this->assertSelectorExists('[data-official-add-to-profile]');
-        self::assertSame($total + 1, $pick, 'An offer costs the viewer\'s own times in the round, nothing else.');
+        self::assertSame($total + 2, $pick, 'An offer costs the viewer\'s own times in the round and those that may be the same solve, nothing else.');
     }
 
     /**

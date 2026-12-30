@@ -23,18 +23,14 @@
                 {% if time.partners is not empty %}<span>{{ 'round_results.official.own.with'|trans({'%names%': time.partners|map(person => person.playerName)|join(', ')}) }}</span>{% endif %}
             </div>
             {% if time.maybeTheSame is not null %}
-                <div class="puzzle-row-meta" data-maybe-the-same>
-                    {{- time.maybeTheSame.seconds is not null
-                        ? 'round_results.official.own.maybe_same'|trans({'%time%': time.maybeTheSame.seconds|puzzlingTime})
-                        : 'round_results.official.own.maybe_same_untimed'|trans -}}
-                </div>
+                <div class="puzzle-row-meta" data-maybe-the-same>{{ include('own_official_times/_maybe_same.html.twig', {time: time}, with_context = false) }}</div>
             {% endif %}
         </div>
     </div>
     <div class="result-rows-buttons{{ is_android() ? ' result-rows-buttons-android' }}">
         {% if time.state.value == 'offer' %}
             {% if time.maybeTheSame is not null %}
-                <a class="btn btn-sm d-inline-flex align-items-center btn-outline-primary" href="{{ path('event_wizard_link_results', {competitionId: competition_id, from: 'event'}) }}" data-link-the-same><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'round_results.official.own.link'|trans }}</a>
+                {{ include('own_official_times/_link_button.html.twig', {competition_id: competition_id}, with_context = false) }}
             {% endif %}
             {{ include('own_official_times/_add_button.html.twig', {time: time, competition_id: competition_id, second: time.maybeTheSame is not null}, with_context = false) }}
         {% elseif time.state.value == 'link_to_round' %}

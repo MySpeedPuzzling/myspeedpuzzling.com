@@ -1,0 +1,5 @@
+{#
+    "Link it", before the white "Add to my profile": the page where the player links their own times to the event.
+    Variables: competition_id
+#}
+<a class="btn btn-sm d-inline-flex align-items-center btn-outline-primary" href="{{ path('event_wizard_link_results', {competitionId: competition_id, from: 'event'}) }}" data-link-the-same><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'round_results.official.own.link'|trans }}</a>

@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Results\OwnOfficialTimesOfEvent;
 use SpeedPuzzling\Web\Results\PublishedEntryPuzzle;
 use SpeedPuzzling\Web\Results\PublishedRoundEntry;
 use SpeedPuzzling\Web\Results\RoundEntriesOfViewer;
+use SpeedPuzzling\Web\Results\RoundResultsPage;
 use SpeedPuzzling\Web\Services\EventWizard\LinkMyResultsEntry;
 
 /**
@@ -82,6 +83,22 @@ readonly final class OwnOfficialTimes
     }
 
     /**
+     * What stands above the puzzles of a round's page: the results of this round the viewer can add. The page has read its
+     * entries already, so only a viewer with an offer costs a statement - the one that finds a time they may have saved for
+     * the same solve, as on the list.
+     *
+     * @return list<OwnOfficialTime>
+     */
+    public function onRoundPage(RoundResultsPage $page, bool $isOnline, null|string $viewerPlayerId): array
+    {
+        if ($viewerPlayerId === null || $isOnline || $page->canAddTime === false || $page->officialResults === null) {
+            return [];
+        }
+
+        return $this->withLooseResults($page->officialResults->viewersOffers($page->round), LinkMyResultsEntry::days($page->event, $page->rounds), $viewerPlayerId);
+    }
+
+    /**
      * @param list<EditionRoundDetail> $rounds
      */
     private function ofEvent(CompetitionEvent $event, array $rounds, string $viewerPlayerId): OwnOfficialTimesOfEvent
@@ -130,7 +147,7 @@ readonly final class OwnOfficialTimes
     /**
      * People often type a time themselves before the organiser publishes, by their own stopwatch and so a few seconds off:
      * a result of theirs on the same puzzle, alone or with as many, that "Link my results" counts for this event may be
-     * the same solve. Such a row says so and links first - and only one of the event page's two cards counts it.
+     * the same solve. Such a row says so and links first, on the list and on the round's page - and only one of the event page's two cards counts it.
      *
      * @param list<OwnOfficialTime> $times
      * @param array{0: null|DateTimeImmutable, 1: null|DateTimeImmutable} $days

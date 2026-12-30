@@ -332,11 +332,13 @@ A round whose results are published leads its public page (`event_round_results`
   `shared-puzzles-and-divisions.md`), the save names the entry's round (S3) - the time goes into this round, never
   into another round on the same puzzle.
 - **The own offer first**: on a round's page, above the puzzles, whoever has an own result to add reads "Your official time:
-  <puzzle>", the time and the button of their row (`round_results/_own_offer.html.twig`,
-  `PublishedRoundResults::viewersOffers()`; one card, a row per puzzle of a `pick` round). Why: each puzzle there has "Add my time",
-  and on a round of ten puzzles those stood first - a connected player tapped the wrong one and typed a time the page already
-  knew. Only an entry linked to them, only while there is an offer, no statement of its own. Everybody else's page and an
-  online event's is byte for byte what it was (docs/TODO.md: online after February 2027).
+  <puzzle>", the time and the button of their row (`round_results/_own_offer.html.twig`, `OwnOfficialTimes::onRoundPage()`;
+  one card, a row per puzzle of a `pick` round). Why: each puzzle there has "Add my time", and on a round of ten puzzles
+  those stood first - a connected player tapped the wrong one and typed a time the page already knew. Where a time of theirs
+  may be the same solve, the row says so and has "Link it" first, by the rule of the list below: the add form stops only a
+  time that is the same to the second. Only an entry linked to them, only while there is an offer; one statement, asked for
+  nobody else. Everybody else's page and an online event's is byte for byte what it was (docs/TODO.md: online after February
+  2027).
 - **Your official times, all in one place** (`own_official_times`, `/en/your-official-times/{event}`, 2026-12-30): every
   published result of the event the organiser linked to the signed-in player and that is not on their profile yet, those to add
   first, then those to link, the waiting ones last, each by round, with today's "Add to my profile". Why: whoever is connected late (a claim slip handed out weeks after the first

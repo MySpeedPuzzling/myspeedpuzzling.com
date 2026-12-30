@@ -237,14 +237,14 @@ final class OfficialRoundResultsPageTest extends WebTestCase
 
     /**
      * Query budget: an unpublished round page runs exactly what it ran before, a published one a bounded constant number
-     * more - one statement for the entries, one for the viewer's own times when a row could offer "Add to my profile",
-     * and for a signed-in viewer one for their permissions (the organiser's tool links come with published results).
+     * more - one statement for the entries, one for the viewer's own times when a row could offer "Add to my profile", one
+     * more when it does (a time of theirs that may be the same solve: "Link it" first), and for a signed-in viewer one for their permissions (the organiser's tool links come with published results).
      */
     public function testPublishedResultsCostABoundedNumberOfStatements(): void
     {
         // A guest: the entries. Anna's player (an admin - edits every event without a statement): her offer needs her
-        // times. Hugo's (in no entry of Group A, no row with his name): the entries + his permissions
-        foreach ([[null, 1], [PlayerFixture::PLAYER_ADMIN, 2], [PlayerFixture::PLAYER_REGULAR, 2]] as [$viewer, $extra]) {
+        // times in the round and those that may be the same solve. Hugo's (in no entry of Group A, no row with his name): the entries + his permissions
+        foreach ([[null, 1], [PlayerFixture::PLAYER_ADMIN, 3], [PlayerFixture::PLAYER_REGULAR, 2]] as [$viewer, $extra]) {
             $browser = self::createClient();
             $this->publish(OfficialResultsFixture::ROUND_GROUP_A);
 

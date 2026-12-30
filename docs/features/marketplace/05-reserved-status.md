@@ -120,3 +120,15 @@ templates/marketplace/_listing_card.html.twig # "Reserved" above the price
 - Test reserved status visible in marketplace and sell/swap list queries
 - Test reserved items still appear in search results (not hidden)
 - Fixture: Create some reserved items for marketplace display testing
+
+## When the window cannot do it (2026-12-29)
+
+A window swallows a flash, so what it cannot do is said where it can be read (`RefusedOfferWindowTest`):
+
+- **The offer is gone** (sold, swapped or removed in another tab) - Mark as sold, Reserve, Edit: the window closes and the page
+  under it is loaded again with "This listing is no longer available" at its top (`Services\GoneListingAnswer`). Nothing is left
+  to do in the window, and the list shows at once that the offer went. From a page of its own: the own list, from
+  "To this puzzler" the conversation. Before, a "not found" page opened over everything.
+- **The membership ended meanwhile** - Edit: said above the form, which stays with what was filled in. Add: the members' notice in
+  place of the form, as in lending. An edit window opened after that shows the same notice.
+- **Rating a deal**: `03-ratings.md`.

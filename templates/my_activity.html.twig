@@ -80,13 +80,15 @@
         {% endif %}
 
         {% if activity.results is empty %}
-            <div class="card card-body mb-4 text-center" data-testid="my-activity-empty">
-                <p class="mb-3">{{ (in_progress ? 'my_activity.empty_in_progress' : 'my_activity.empty')|trans }}</p>
-                <div class="d-flex flex-wrap gap-2 justify-content-center">
-                    <a class="btn btn-primary" href="{{ path('puzzle_add') }}">{{ 'my_activity.add_time'|trans }}</a>
-                    <a class="btn btn-outline-primary" href="{{ path('puzzle_picker') }}">{{ 'my_activity.pick_puzzle'|trans }}</a>
-                </div>
-            </div>
+            {{ include('_nothing_here.html.twig', {
+                small: true,
+                icon: 'time',
+                title: (in_progress ? 'my_activity.empty_in_progress' : 'my_activity.empty')|trans,
+                text: in_progress ? 'my_activity.empty_in_progress_text'|trans : null,
+                button: {url: path('puzzle_add'), label: 'my_activity.add_time'|trans},
+                quiet: {url: path('puzzle_picker'), label: 'my_activity.pick_puzzle'|trans},
+                test_id: 'my-activity-empty',
+            }, with_context = false) }}
         {% endif %}
 
         {# Progress: XP and level, achievements, rating, karma #}

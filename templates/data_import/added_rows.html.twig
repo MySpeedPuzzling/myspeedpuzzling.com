@@ -28,7 +28,7 @@
     {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.undo'|trans, more: 'data_import.explain.undo_more'|trans, testid: 'import-explain-undo'}, with_context = false) }}
 
     {% if counts.added == 0 and not filtered %}
-        <p class="text-muted" data-testid="import-added-none">{{ 'data_import.added.none'|trans }}</p>
+        {{ include('_nothing_here.html.twig', {icon: 'puzzle', title: 'data_import.added.none'|trans, test_id: 'import-added-none'}, with_context = false) }}
     {% else %}
         {{ include('data_import/_list_filters.html.twig', {
             route: 'data_import_added',

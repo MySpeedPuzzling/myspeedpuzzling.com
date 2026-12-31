@@ -23,6 +23,8 @@
         &::-webkit-scrollbar {
             display: none;
         }
+
+        @include filter-bar-fades;
     }
 
     @include media-breakpoint-up(md) {
@@ -332,7 +334,7 @@
     flex-direction: column;
     gap: .35rem;
 
-    // To the edges of a phone: a pill that is cut there says that the row goes on
+    // To the edges of a phone; the edge that hides more pills fades (filter-bar-fades)
     > .filter-bar {
         @media (max-width: 575.98px) {
             max-width: none;

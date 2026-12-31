@@ -110,7 +110,8 @@
             </table>
         </div>
     {% else %}
-        <p>{{ 'wjpc_hub.editions.empty'|trans({'%events_link%': path('events')})|raw }}</p>
+        {% set empty_text %}{{ 'wjpc_hub.editions.empty_text'|trans({'%events_link%': path('events')})|raw }}{% endset %}
+        {{ include('_nothing_here.html.twig', {small: true, icon: 'world', title: 'wjpc_hub.editions.empty'|trans, text: empty_text}, with_context = false) }}
     {% endif %}
 
     {# The puzzles of every edition, newest edition first - round puzzles and the edition's tagged puzzles,

@@ -5,7 +5,6 @@
       solve      SolvedPuzzle
       tiers      null|array<puzzleId, DifficultyTier>, null: the viewer is no member
       position   int, the first pictures load at once
-      colours    {solo, duo, team}: the dots of the legend under the grid
       viewer     null|string, the viewer's player id: whoever may edit the result has the pencil
       with_date  bool, optional: the day it was solved - the list of a day does not say it again
       card_lines null|PuzzleCardLines of the VIEWER's times on the puzzle: its picture and its name open its card
@@ -37,7 +36,7 @@
             </div>
             <div class="puzzle-row-facts">
                 {# The dot of the legend under the month #}
-                <span><span class="activity-calendar-dot me-1" style="background-color: {{ colours[category] }};" aria-hidden="true"></span>{{ ('activity_calendar.legend_' ~ category)|trans }}</span>
+                <span><span class="activity-calendar-dot is-{{ category }} me-1" aria-hidden="true"></span>{{ ('activity_calendar.legend_' ~ category)|trans }}</span>
                 {% if solve.suspicious %}{{ include('_result_pill.html.twig', {kind: 'verification'}, with_context = false) }}{% endif %}
                 {% if solve.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif %}
                 {% if solve.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}, with_context = false) }}{% endif %}

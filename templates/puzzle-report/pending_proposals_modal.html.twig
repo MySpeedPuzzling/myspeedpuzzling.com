@@ -6,7 +6,7 @@
 
     <div class="modal-body">
         {% if proposals is empty %}
-            <p class="text-muted mb-0">{{ 'pending_proposals.no_proposals'|trans }}</p>
+            {{ include('_nothing_here.html.twig', {small: true, icon: 'puzzle', title: 'pending_proposals.no_proposals'|trans, test_id: 'pending-proposals-none'}, with_context = false) }}
         {% else %}
             {% for proposal in proposals %}
                 <div{% if not loop.first %} class="border-top mt-3 pt-3"{% endif %}>

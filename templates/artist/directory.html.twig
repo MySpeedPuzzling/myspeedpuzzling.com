@@ -69,7 +69,7 @@
             icon: 'artist',
         }) }}
     {% else %}
-        <p class="text-muted">{{ 'artists.directory.empty'|trans }}</p>
+        {{ include('_nothing_here.html.twig', {icon: 'artist', title: 'artists.directory.empty'|trans, text: 'artists.directory.empty_text'|trans}, with_context = false) }}
     {% endif %}
 
     {% if artists_by_letter|length > 1 %}

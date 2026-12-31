@@ -44,6 +44,6 @@ A tab leads to a sister page (a player's profile, statistics, calendar; requests
 - A number: grey for how many there are, solid coral only for what waits for you. No icons.
 - In the apps a tab takes the page's place, so Back leaves the page.
 
-**The end of any row that slides** (tabs, piece counts, shortcuts, the people of a comparison): it fades only while the row goes on there, by the mixin
+**The end of any row that slides** (tabs, the filter pills above a list, piece counts, shortcuts, the people of a comparison): it fades only while the row goes on there, by the mixin
 `fades-where-it-goes-on` and `scroll-tabs` on the element around it. A mask, never a colour painted over the end (`RowFadeGuardTest`): on another
 ground that is a patch, as it was on the comparison in dark.

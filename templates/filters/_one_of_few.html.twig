@@ -4,11 +4,14 @@
 
     Inputs:
       - pills (list): the inputs of _row_pill.html.twig, one each
-      - slides (bool): one line that slides on a phone, in place of wrapping
+      - slides (bool): one line that slides on a phone, in place of wrapping; the edge that hides more fades and the chosen one is in view
       - attributes (array): `aria-label` or `aria-labelledby`, the hooks of scripts and tests, a `class` of the page's own
         (a margin). `role: 'group'` where links are no navigation
 #}
 {%- set attributes = attributes|default({}) -%}
+{%- if slides|default(false) -%}
+    {%- set attributes = attributes|merge({'data-controller': ('scroll-tabs ' ~ attributes['data-controller']|default(''))|trim, 'data-scroll-tabs-target': 'scroller'}) -%}
+{%- endif -%}
 {%- set look = slides|default(false) ? 'filter-bar' : 'filter-pills' -%}
 {%- set named = attributes['aria-label'] is defined or attributes['aria-labelledby'] is defined -%}
 {%- set links = pills is not empty and (pills|first).url|default(null) is not null -%}

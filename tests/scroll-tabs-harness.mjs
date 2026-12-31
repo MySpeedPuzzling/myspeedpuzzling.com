@@ -17,6 +17,7 @@ for (const name of ['document', 'Element', 'HTMLElement', 'Node', 'Event', 'Cust
 }
 
 globalThis.window = window;
+globalThis.getComputedStyle = window.getComputedStyle.bind(window);
 
 const observers = new Set();
 globalThis.ResizeObserver = class {
@@ -38,18 +39,19 @@ application.register('scroll-tabs', ScrollTabs);
 const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
 // Six tabs of 100 px; the open one is `current`
-async function row({ width, current = 5, height = 48 }) {
+async function row({ width, current = 5, height = 48, itself = false, room = 0 }) {
     window.document.querySelector('main').innerHTML = `<nav><div data-scroll-tabs-target="scroller">${Array.from({ length: 6 }, (_, at) => `<a href="#${at}"${at === current ? ' aria-current="page"' : ''}>${at}</a>`).join('')}</div></nav>`;
-    const nav = window.document.querySelector('nav');
-    const scroller = nav.firstElementChild;
+    const scroller = window.document.querySelector('nav').firstElementChild;
+    const nav = itself ? scroller : scroller.parentElement;
     const size = { width, height };
+    scroller.style.padding = `0 ${room}px`;
     let left = 0;
     const moves = [];
 
     Object.defineProperties(scroller, {
         clientWidth: { get: () => size.width },
         clientHeight: { get: () => size.height },
-        scrollWidth: { get: () => Math.max(size.width, scroller.children.length * TAB) },
+        scrollWidth: { get: () => Math.max(size.width, [...scroller.children].filter((tab) => !tab.hidden).length * TAB) },
         scrollLeft: {
             get: () => left,
             set(value) {
@@ -58,10 +60,10 @@ async function row({ width, current = 5, height = 48 }) {
             },
         },
     });
-    scroller.getBoundingClientRect = () => ({ left: 0 });
+    scroller.getBoundingClientRect = () => ({ left: 0, right: size.width });
     [...scroller.children].forEach((tab, at) => {
         Object.defineProperty(tab, 'offsetWidth', { get: () => TAB });
-        tab.getBoundingClientRect = () => ({ left: at * TAB - left });
+        tab.getBoundingClientRect = () => ({ left: at * TAB - left, right: (at + 1) * TAB - left });
     });
 
     nav.setAttribute('data-controller', 'scroll-tabs');
@@ -174,6 +176,56 @@ const scenarios = {
         tabs.scroller.lastElementChild.remove();
         await settled();
         assert.equal(goesOn(), false);
+    },
+    async 'the filters above a list: the row itself fades, also after a pill is hidden or shown'() {
+        const pills = await row({ width: 500, current: -1, itself: true });
+        const goesOn = () => pills.scroller.classList.contains('can-scroll-end');
+        assert.equal(goesOn(), true);
+        pills.scroller.lastElementChild.hidden = true;
+        await settled();
+        assert.equal(goesOn(), false);
+        pills.scroller.lastElementChild.hidden = false;
+        await settled();
+        assert.equal(goesOn(), true);
+    },
+    async 'only the room at the end of the row is out of sight: nothing moves and nothing fades'() {
+        const pills = await row({ width: 590, current: 5, itself: true, room: 16 });
+        assert.deepEqual(pills.moves, []);
+        assert.equal(pills.scroller.className, '');
+        pills.resize({ width: 580 });
+        assert.equal(pills.scroller.classList.contains('can-scroll-start'), true, 'the last pill is cut: the row goes to it');
+        pills.swipe(10);
+        assert.equal(pills.scroller.className, '', 'the first pill is whole again, and the last one too');
+    },
+    async 'the keyboard: what it reaches comes in past the fade, a tap moves nothing'() {
+        const pills = await row({ width: 320, current: -1, itself: true });
+        const focus = (at, byKeyboard = true) => {
+            pills.moves.length = 0;
+            const pill = pills.scroller.children[at];
+            pill.matches = (selector) => byKeyboard && selector.includes(':focus-visible');
+            pill.dispatchEvent(new window.Event('focusin', { bubbles: true }));
+        };
+        focus(3, false);
+        assert.deepEqual(pills.moves, []);
+        focus(1);
+        assert.deepEqual(pills.moves, [], 'whole and clear of the edge');
+        focus(3);
+        assert.deepEqual(pills.moves, [128], '400 + 48 - 320');
+        focus(5);
+        assert.deepEqual(pills.moves, [280], 'the last one: to the end');
+        focus(2);
+        assert.deepEqual(pills.moves, [152], '200 - 48');
+        window.document.body.classList.add('links-as-before');
+        focus(5);
+        window.document.body.classList.remove('links-as-before');
+        assert.deepEqual(pills.moves, [], 'the pages of online events stay as they were');
+    },
+    async 'aria-current="false" is not the open one'() {
+        const pills = await row({ width: 320, current: 5, itself: true });
+        pills.scroller.children[5].setAttribute('aria-current', 'false');
+        pills.swipe(0);
+        pills.resize({ width: 300 });
+        assert.deepEqual(pills.moves, []);
     },
     async 'a row that left the page listens no more'() {
         const tabs = await row({ width: 320 });

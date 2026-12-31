@@ -1,4 +1,4 @@
-{% from 'puzzle_intelligence/_macros.html.twig' import own_share, percentile_bar, skill_badge %}
+{% from 'puzzle_intelligence/_macros.html.twig' import own_share, skill_badge %}
 
 {% set help = path('methodology', {return: path('player_statistics', {playerId: this.playerId}), return_title: 'menu.statistics'|trans}) ~ '#skill-tier' %}
 <div {{ attributes }}>
@@ -17,7 +17,7 @@
                         }], big: true, bare: true}, with_context = false) }}
                         {{ skill_badge(t_name, 'fs-6') }}
                     </div>
-                    {{ percentile_bar(skill.skillPercentile, t_name) }}
+                    {{ include('_progress.html.twig', {percent: skill.skillPercentile, you: logged_user.profile.playerId == this.playerId}, with_context = false) }}
 
                     {% if next_tier is not null %}
                         {% set next_name = next_tier.name|lower %}

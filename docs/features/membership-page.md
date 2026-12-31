@@ -100,7 +100,7 @@ shape, words under it that say what members get, one way on. One template draws 
   are, and so do other forms and actions, which have nothing to show.
 - Lending, borrowing and offering a puzzle show the glass in place of their form, on the page (Cancel under it) and in the window
   (`in_modal`): drawn loans or drawn offers, with the words of the membership page's benefits. "Scan many boxes" shows it in place of
-  the scanner. Passing a borrowed puzzle on is free for
+  the scanner; the owner's Achievements page and the field for a comment under a feature request have it too. Passing a borrowed puzzle on is free for
   everybody, on its page as in its window.
 
 `MembersOnlyCanaryTest` pins it: the shape is empty of text and the same for everybody, every include passes literals only, no other

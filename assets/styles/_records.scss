@@ -105,21 +105,6 @@
     color: $text-soft;
 }
 
-// The piece counts are the row of filters (_filters.scss); scroll_tabs_controller.js fades the edge that hides more
-@include media-breakpoint-down(md) {
-    .records-scroll.can-scroll-end .filter-bar {
-        mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-    }
-
-    .records-scroll.can-scroll-start .filter-bar {
-        mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
-    }
-
-    .records-scroll.can-scroll-start.can-scroll-end .filter-bar {
-        mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
-    }
-}
-
 .records-filters > .filter-place {
     margin-bottom: 0;
 }

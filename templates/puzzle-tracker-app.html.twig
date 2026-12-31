@@ -92,32 +92,11 @@
             <div class="text-center mb-4">
                 <h2 class="mb-3">{{ 'puzzle_tracker_app.community.title'|trans }}</h2>
             </div>
-            <div class="row g-4 justify-content-center text-center">
-                <div class="col-md-4">
-                    <div class="card border-0 h-100">
-                        <div class="card-body p-4">
-                            <div class="display-6 fw-bold text-primary mb-2 tabular-nums">{{ global_statistics.solvedPuzzlesCount|plain_number }}</div>
-                            <p class="text-muted mb-0">{{ 'puzzle_tracker_app.community.times_logged'|trans }}</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card border-0 h-100">
-                        <div class="card-body p-4">
-                            <div class="display-6 fw-bold text-primary mb-2 tabular-nums">{{ global_statistics.totalPieces|plain_number }}</div>
-                            <p class="text-muted mb-0">{{ 'puzzle_tracker_app.community.pieces_assembled'|trans }}</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card border-0 h-100">
-                        <div class="card-body p-4">
-                            <div class="display-6 fw-bold text-primary mb-2 tabular-nums">{{ (global_statistics.totalSeconds // 3600)|plain_number }}</div>
-                            <p class="text-muted mb-0">{{ 'puzzle_tracker_app.community.hours_puzzling'|trans }}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            {{ include('_numbers.html.twig', {items: [
+                {icon: 'time', label: 'puzzle_tracker_app.community.times_logged'|trans, value: global_statistics.solvedPuzzlesCount|plain_number},
+                {icon: 'pieces', label: 'puzzle_tracker_app.community.pieces_assembled'|trans, value: global_statistics.totalPieces|plain_number},
+                {icon: 'cal', label: 'puzzle_tracker_app.community.hours_puzzling'|trans, value: (global_statistics.totalSeconds // 3600)|plain_number},
+            ], big: true, by_two: true, attributes: {'data-testid': 'community-numbers'}}, with_context = false) }}
         </div>
     </section>
 

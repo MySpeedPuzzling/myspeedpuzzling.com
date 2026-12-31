@@ -5397,7 +5397,7 @@ admin:
 pending_proposals:
     badge: "Pending proposal"
     title: "Pending proposals"
-    no_proposals: "No pending proposals for this puzzle."
+    no_proposals: "No pending proposals for this puzzle"
     type:
         change_request: "Change Request"
         merge_request: "Merge Request"
@@ -8914,7 +8914,8 @@ wjpc_hub:
         location: "Location"
         dates: "Dates"
         event_link: "Event & results"
-        empty: "WJPC event pages are being prepared. In the meantime, you can browse all speed puzzling competitions in our <a href=\"%events_link%\">events calendar</a>."
+        empty: "WJPC event pages are being prepared"
+        empty_text: "In the meantime, you can browse all speed puzzling competitions in our <a href=\"%events_link%\">events calendar</a>."
     puzzles:
         heading: "Puzzles of every World Jigsaw Puzzle Championship"
         intro: "Every puzzle solved at the World Jigsaw Puzzle Championship, edition by edition and newest first — with the median and fastest solo times puzzlers have logged on MySpeedPuzzling. Open a puzzle to see its full leaderboard."
@@ -12730,8 +12731,9 @@ my_activity:
         two_weeks: "Next two weeks"
         month: "Next month"
     numbers_label: "In numbers"
-    empty: "Nothing logged in this period."
-    empty_in_progress: "Nothing logged yet – there is still time."
+    empty: "Nothing logged in this period"
+    empty_in_progress: "Nothing logged yet"
+    empty_in_progress_text: "There is still time."
     add_time: "Add a time"
     pick_puzzle: "Pick my next puzzle"
     level: "Level %level%"
@@ -15405,7 +15407,7 @@ insights:
         question: "What from my shelf suits me?"
         title: "Try next from your shelf"
         predictions_off: "Time predictions are switched off in your settings. Shelf picks are made of them, so this stays empty."
-        empty: "Nothing unsolved on your shelf in this selection."
+        empty: "Nothing unsolved on your shelf in this selection"
         lock:
             title: "{0}Puzzles from your shelf picked for you|{1}1 unsolved puzzle on your shelf - see if it suits you|]1,Inf[%count% unsolved puzzles on your shelf - see which suit you"
             text: "The ones that suit you best, with your likely time and how many of their solvers you would likely beat."
@@ -16105,7 +16107,8 @@ my_fields:
     private_note: "Only you see your fields and what you write in them - also on a result you solved in a pair or a team."
     manage_link: "Manage my fields"
     in_use_title: "Fields in use (%count% of %limit%)"
-    empty: "No fields yet. Add a ready-made one below, or make your own."
+    empty: "No fields yet"
+    empty_text: "Add a ready-made one below, or make your own."
     for_results: "Results"
     for_collection_items: "Collection puzzles"
     move_up: "Move up"
@@ -16570,7 +16573,7 @@ data_import:
         nothing_why:
             repeats: "Rows that repeat another row of the file: %number%"
             not_imported: "Rows you chose not to import: %number%"
-        none_on_profile: "No row of this file is on your profile already."
+        none_on_profile: "No row of this file is on your profile already"
         button_hint: "Everything that is ready when you press it is added. It runs in the background - you can leave the page."
         ready:
             adding: "Rows of this import are being added to your profile right now."
@@ -16690,7 +16693,7 @@ data_import:
         title: "What this import added"
         intro: "Rows added by this import: %number%. You can undo any row - it is removed from your profile and can be added again later."
         intro_batch: "Rows added this time: %number%. You can undo any row - it is removed from your profile and can be added again later."
-        none: "Nothing of this import is on your profile now."
+        none: "Nothing of this import is on your profile now"
         made:
             result: "Result"
             collection: "In your collection"
@@ -16714,7 +16717,7 @@ data_import:
             saved_not_added: "Your answer is saved. The rows could not be added right now - try again in a while."
         title: "Rows that wait for your answer"
         intro: "Rows waiting here: %number%. Each says why - nothing else of your import is affected."
-        none: "No row waits here."
+        none: "No row waits here"
         right: "It is right - add it"
         anyway: "Add it anyway"
         again: "Try again"
@@ -17576,7 +17579,7 @@ data_import:
         bar:
             will_add: "{0}Nothing will be added|{1}1 will be added|[2,Inf[%number% will be added"
             done: "Done - back to the check"
-        empty: "Nothing is ready to add yet."
+        empty: "Nothing is ready to add yet"
         reading_again: "Your rows are being read - a moment. They are not counted here until they are read."
         reading_again_file: "Your file is being read again - a moment. Its rows are not counted here until it is read."
         taking_longer: "This is taking longer."
@@ -20749,7 +20752,8 @@ artists:
         search_placeholder: "Artist's name"
         search_button: "Search"
         show_all: "Show all artists"
-        empty: "No artists yet – an artist appears here as soon as a puzzle names them."
+        empty: "No artists yet"
+        empty_text: "An artist appears here as soon as a puzzle names them."
         letters: "Artists by first letter"
         all_link: "All puzzle artists A–Z"
         for_artists_question: "Are you a puzzle artist?"
@@ -24250,7 +24254,8 @@ home_feed:
         following: "Sign in to see the people you follow"
         sign_in: "Sign in"
     following:
-        empty: "You don't follow anybody yet. Follow puzzlers to see their finishes here."
+        empty: "You don't follow anybody yet"
+        empty_text: "Follow puzzlers to see their finishes here."
         find: "Find puzzlers"
     context:
         following: "Following"

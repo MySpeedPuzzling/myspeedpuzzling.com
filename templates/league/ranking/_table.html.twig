@@ -62,7 +62,9 @@
     </div>
 {% endif %}
 
-{% if view.ranked is empty and view.notRanked is empty %}
+{% if view.ranked is empty and view.notRanked is empty and not embed %}
+    {{ include('_nothing_here.html.twig', {icon: 'place', title: 'league_ranking.empty.title'|trans, text: 'league_ranking.empty.text'|trans, test_id: 'ranking-empty'}, with_context = false) }}
+{% elseif view.ranked is empty and view.notRanked is empty %}
     <div class="rk-empty" data-ranking-empty>
         <p class="mb-1"><strong>{{ 'league_ranking.empty.title'|trans }}</strong></p>
         <p class="mb-0">{{ 'league_ranking.empty.text'|trans }}</p>

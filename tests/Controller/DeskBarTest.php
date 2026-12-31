@@ -252,19 +252,13 @@ final class DeskBarTest extends WebTestCase
         }
     }
 
-    public function testTheRowIsEmptyUntilItIsKnownWhatFits(): void
+    public function testNothingIsDrawnBeforeItIsKnownWhatFits(): void
     {
-        $browser = self::createClient();
-        $browser->request('GET', '/en/faq');
-        $html = (string) $browser->getResponse()->getContent();
+        $page = self::createClient()->request('GET', '/en/faq');
 
-        foreach (['has-desk-bar', 'has-tablet-bar'] as $bar) {
-            self::assertStringContainsString(':root:not(.desk-fitted) .' . $bar . '>.navbar{visibility:hidden}', $html);
-        }
-
-        // Whatever happens while it measures, the row appears
-        self::assertStringContainsString("finally { document.documentElement.classList.add('desk-fitted'); }", $html);
-        self::assertGreaterThan(strpos($html, '</header>'), strpos($html, "classList.add('desk-fitted')"));
+        self::assertSame('#desk-fitted', $page->filter('head > link[rel="expect"][blocking="render"]')->attr('href'));
+        // The browser waits for the element behind the script, not for the script
+        self::assertCount(1, $page->filter('body > header + script + template#desk-fitted'));
     }
 
     public function testTheAppsKeepTheirHeader(): void

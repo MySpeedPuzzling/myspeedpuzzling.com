@@ -850,6 +850,31 @@ $desk-field: $fill;
     @include desk-moves-tool;
 }
 
+// A browser that draws a frame before window.fitDeskBar has run (_critical.html.twig): the place of the words stays empty,
+// everything else stands where it will be. They come by themselves should that script never run
+@media (scripting: enabled) {
+    @include desk-bar(':not(.desk-fitted)') {
+        .desk-words {
+            visibility: hidden;
+            width: 0;
+            animation: desk-words-come 1ms 2s forwards;
+        }
+    }
+}
+
+@media (max-width: 991.98px) and (scripting: enabled) {
+    @include desk-bar(':not(.desk-fitted)') {
+        @include desk-tighter;
+    }
+}
+
+@keyframes desk-words-come {
+    to {
+        visibility: visible;
+        width: auto;
+    }
+}
+
 // The root is 16 px up to here (app.scss, `html`)
 @media (max-width: 767.98px) {
     @include desk-bar {

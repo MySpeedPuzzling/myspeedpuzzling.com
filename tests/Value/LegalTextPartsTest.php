@@ -58,6 +58,7 @@ final class LegalTextPartsTest extends TestCase
             // The cookies of small choices, in every language
             self::assertSame($key === 'privacy_policy.content_v2' ? 1 : 0, substr_count($none, '<code>msp_share_format</code>'), "{$locale} {$key}");
             self::assertSame($key === 'privacy_policy.content_v2' ? 1 : 0, substr_count($none, '<code>msp_compare_aside</code>'), "{$locale} {$key}");
+            self::assertSame($key === 'privacy_policy.content_v2' ? 1 : 0, substr_count($none, '<code>msp_kept_…</code>'), "{$locale} {$key}");
 
             // The cookie of the dark look: named once, only when everybody can choose
             self::assertStringNotContainsString('msp_look', $none, "{$locale} {$key}");

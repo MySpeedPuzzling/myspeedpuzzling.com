@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Value\RememberedFilters;
+use SpeedPuzzling\Web\Value\RememberedLists;
 use SpeedPuzzling\Web\Value\RememberedPage;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -15,15 +16,6 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final readonly class RememberedPages
 {
-    /** list => the filters that are kept, as in assets/remembered_lists.js. Never what a page shows without being a filter: how many rows, the pieces */
-    public const array FILTERS = [
-        'players' => ['scope', 'active', 'events', 'swaps', 'instagram', 'sort', 'period', 'kind'],
-        'records' => ['period', 'from', 'to', 'country', 'first_try', 'unboxed'],
-        'level' => ['country', 'favorites', 'period'],
-        'achievement-points' => ['country', 'favorites'],
-        'karma' => ['kind', 'country', 'favorites', 'period'],
-    ];
-
     public function __construct(
         private RequestedKeptRows $requestedKeptRows,
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -42,7 +34,7 @@ final readonly class RememberedPages
         }
 
         parse_str($kept->chosen, $said);
-        $filters = array_filter(array_intersect_key($said, array_flip(self::FILTERS[$list])), is_string(...));
+        $filters = array_filter(array_intersect_key($said, array_flip(RememberedLists::FILTERS[$list])), is_string(...));
 
         return $request->duplicate([...$request->query->all(), ...$filters]);
     }
@@ -78,6 +70,6 @@ final readonly class RememberedPages
 
     private function namesAFilter(Request $request, string $list): bool
     {
-        return array_intersect_key($request->query->all(), array_flip(self::FILTERS[$list])) !== [];
+        return array_intersect_key($request->query->all(), array_flip(RememberedLists::FILTERS[$list])) !== [];
     }
 }

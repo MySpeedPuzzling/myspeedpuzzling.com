@@ -1,4 +1,5 @@
 import { askForRows } from './kept_rows.js';
+import { forgetEverybody } from './remembered_cookie.js';
 import { RememberedFilters, sayWhichPageGoes } from './remembered_filters.js';
 
 /**
@@ -119,8 +120,12 @@ function viewerOf(document) {
 
 export function installRememberedLists({ navigator }, win = window) {
     sayWhichPageGoes(win);
-    // Another page came: whatever was tapped is done
-    win.document.addEventListener('turbo:load', () => { byHand = null; });
+    win.document.addEventListener('turbo:load', () => {
+        // Another page came: whatever was tapped is done
+        byHand = null;
+        // Signed out, here or because the session ended
+        if (!viewerOf(win.document)) forgetEverybody(win);
+    });
 
     win.document.addEventListener('turbo:before-fetch-request', ({ target, detail }) => {
         const visit = navigator.currentVisit;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Component;
 
 use SpeedPuzzling\Web\Value\RememberedFilters;
+use SpeedPuzzling\Web\Value\RememberedLists;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 
 /**
@@ -26,7 +27,7 @@ trait RemembersFilters
 
     private bool $opensAsLastTime = false;
 
-    /** With them, but it is no opening: a reload, or a pull to refresh in the apps */
+    /** With them, but it is no opening: a reload, or a pull to refresh in the apps. A board says it all the same */
     private bool $isShownAgain = false;
 
     /** Its name in the browser, assets/remembered_lists.js */
@@ -54,7 +55,7 @@ trait RemembersFilters
         $this->toOpen = '';
         $player = $this->rememberedFor();
         $this->opensAsLastTime = $kept !== null && $player !== null && $kept->isOf($player);
-        $this->isShownAgain = $kept?->again === true;
+        $this->isShownAgain = $kept?->again === true && in_array($this->rememberedAs(), RememberedLists::ALWAYS_SAID, true) === false;
 
         return $this->opensAsLastTime ? $kept : null;
     }

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\CustomFieldsScenario;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveComponentBrowserRequests;
+use SpeedPuzzling\Web\Tests\LoadsAsTheBrowser;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\CustomFieldType;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -26,6 +27,7 @@ use Symfony\Component\DomCrawler\Crawler;
 final class RememberedResultsTest extends WebTestCase
 {
     use LiveComponentBrowserRequests;
+    use LoadsAsTheBrowser;
 
     private const string OWNER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string URL = '/en/player-results/' . self::OWNER;
@@ -81,6 +83,14 @@ final class RememberedResultsTest extends WebTestCase
         $again = $this->browserLiveRequest($this->client, $whole, updated: ['toOpen' => json_encode(['again' => true] + $this->entry($whole, $state), JSON_THROW_ON_ERROR)]);
         self::assertSame($rows, $this->rows($again));
         self::assertCount(0, $again->filter('[data-testid="remembered-note"]'));
+
+        // By a cookie, when nothing private is on: a new visit, and a reload. With something private there is no cookie
+        $public = $this->entry($whole, ['chosen' => 'sort=fastest', 'private' => null]);
+        foreach (['' => false, '?sort=fastest' => true] as $query => $isAgain) {
+            $loaded = $this->list($this->loadedByTheBrowser($this->client, self::URL . $query, 'results', $public, $isAgain));
+            self::assertSame(['chosen' => 'sort=fastest', 'private' => null, 'opened' => $isAgain === false], $this->state($loaded));
+        }
+        self::assertSame('', $this->state($this->list($this->loadedByTheBrowser($this->client, self::URL, 'results', $this->entry($whole, $state))))['chosen']);
 
         // Back: as it was left, with the line, or the rows would move up by its height
         $back = $this->back($opened, '?sort=fastest');

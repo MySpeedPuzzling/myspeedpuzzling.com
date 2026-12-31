@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
 use SpeedPuzzling\Web\Tests\LiveComponentBrowserRequests;
+use SpeedPuzzling\Web\Tests\LoadsAsTheBrowser;
 use SpeedPuzzling\Web\Tests\RememberedFiltersRequests;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -28,6 +29,7 @@ final class RememberedBoardsTest extends WebTestCase
     use ClonesSolvingTimes;
     use LeaderboardSeeding;
     use LiveComponentBrowserRequests;
+    use LoadsAsTheBrowser;
     use RememberedFiltersRequests;
 
     private const string TIMES = '/en/puzzle/' . PuzzleFixture::PUZZLE_6000;
@@ -107,6 +109,13 @@ final class RememberedBoardsTest extends WebTestCase
             $again = $this->list($name, $this->browserLiveRequest($this->client, $again, updated: ['toOpen' => json_encode($this->entry($chosen), JSON_THROW_ON_ERROR)]));
             self::assertSame($filtered, $this->shown($name, $again), $name);
             $this->assertSaid($name, $again);
+
+            // By a cookie it is all in the first answer: a new visit, a reload, a pull to refresh at the address without them
+            foreach ([[$url, false], [$url . '?' . $chosen, true], [$url, true]] as [$address, $isAgain]) {
+                $loaded = $this->list($name, $this->loadedByTheBrowser($this->client, $address, $name, $this->entry($chosen), $isAgain));
+                self::assertSame($filtered, $this->shown($name, $loaded), $address);
+                $this->assertSaid($name, $loaded);
+            }
 
             // Back: with the line, or the rows would stand higher by it
             $kept = json_decode((string) $opened->attr('data-kept-rows'), true, flags: JSON_THROW_ON_ERROR);

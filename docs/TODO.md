@@ -327,7 +327,9 @@ On both phones with an app 1.4.0:
 - [ ] After 28 February: a page of an online event that held Back and leaves waits for the iPhone too, else its swipe back can stay dead on the next page:
   `isPageAsBefore()` in `native_leave_guard_controller.js` goes (stage, control room, the panels of the compete page)
 - [ ] After 28 February: Back closes what is open on the pages of online events too: `not links_as_before` at `native-leave-guard` in `base.html.twig`
-  and `together()` in `native_leave_guard_controller.js` go, the panels' own guards with them (`options_panel.js`, `result_panel.js`)
+  and `together()` in `native_leave_guard_controller.js` go, the panels' own guards with them (`options_panel.js`, `result_panel.js`).
+  With it the apps' Back also asks before typed words are lost on the organiser's forms there, as on every other organiser page since
+  31 December 2026: a round's online settings with its cards, the displays' list and a display's settings (`organizer_leave_guard.js`)
 - [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
   configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
 - [ ] After 28 February: the round's name on the displays (`round_badge` in `assets/displays/render.js`, its presets and the editor) is still words
@@ -4616,7 +4618,10 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] The admin pages (approvals, merge and change requests, reports, imports) still have solid red buttons, too; no hurry.
 - [ ] Participants sheet: the row "All / Not in any round / Not linked" is a dark chip; it becomes the pale coral pill of the players' pages (`.filter-pill` with `aria-pressed`).
 - [ ] Participants sheet: when phones get the ticks too, Stop in "3 of 12 done" (`runInDialog()`) becomes a white button with its frame there; now it stands in the place of Cancel, as plain words.
-- [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`): all together, `turbo:before-visit` needs its answer at once, so the visit is stopped first and goes on after "yes", as `event_photos_upload_controller.js` does.
+- [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`): all together, `turbo:before-visit` needs its answer at once, so the visit is stopped first and goes on after "yes", as `event_photos_upload_controller.js` does. The apps' own Back
+  (`askBeforeAppsBack()`) can wait for the window already: it leaves with `detail.leave()`.
+- [ ] After 28 February 2027: the apps' own Back (the arrow, the iPhone's swipe) leaves these at once, though a link asks: the results desk, the participants
+  sheet, the editor of a display, the order of a round's seating and an event's photos on their way. Each `held` as in `organizer_leave_guard.js`.
 - [ ] A code at the check-in desk that could not be claimed (`claim_qr_controller.js`): an `alert()`, it becomes `say()` of `assets/floating_message.js`.
 
 What goes is taken off the list in `BrowserBoxGuardTest`.

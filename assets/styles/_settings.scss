@@ -1004,6 +1004,16 @@ $settings-rare-ground: $gray-600 !default; // under a white icon
         display: none;
     }
 
+    // The line to the next field stands under the note about a guess, not above it
+    .country-field,
+    .timezone-field {
+        position: relative;
+
+        > .set-field {
+            position: static;
+        }
+    }
+
     .country-field-suggested,
     .timezone-field-detected {
         margin: 0 !important;

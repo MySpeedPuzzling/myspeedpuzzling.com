@@ -358,6 +358,7 @@ final class NotificationSettingsTest extends WebTestCase
         $browser = $this->signedIn();
         $url = self::URL . '/' . $notice->kind()->topic()->value;
         $answer = static fn (): mixed => self::getContainer()->get(Connection::class)->fetchOne('SELECT is_on FROM quiet_notice_answer WHERE player_id = ? AND notice = ?', [PlayerFixture::PLAYER_REGULAR, $notice->value]);
+        $rows = static fn (): mixed => self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM quiet_notice_answer WHERE player_id = ? AND notice = ?', [PlayerFixture::PLAYER_REGULAR, $notice->value]);
         $save = static function (string $name, bool $isOn) use ($browser, $url): void {
             $form = $browser->request('GET', $url)->filter('form[name="notification_topic"]')->form();
             $switch = $form["notification_topic[$name]"];
@@ -368,14 +369,14 @@ final class NotificationSettingsTest extends WebTestCase
         };
 
         $save($another, false);
-        self::assertFalse($answer(), 'no row at all');
+        self::assertSame(0, $rows());
 
         $save($field, true);
         self::assertTrue($answer());
 
         $save($field, false);
         self::assertFalse($answer());
-        self::assertSame(1, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM quiet_notice_answer WHERE player_id = ? AND notice = ?', [PlayerFixture::PLAYER_REGULAR, $notice->value]), 'Switched off by them: an answer, never offered again');
+        self::assertSame(1, $rows(), 'Switched off by them: an answer, never offered again');
     }
 
     /**

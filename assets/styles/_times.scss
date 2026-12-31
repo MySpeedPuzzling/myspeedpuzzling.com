@@ -1510,16 +1510,19 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
                 content: attr(data-gaps);
             }
 
+            // Applause may come while the page is open: a value, its reader is below
             &:has(.social-compact) {
-                min-height: calc(2 * #{$times-facts});
+                --times-beside-social: '';
 
-                .times-facts::before {
-                    content: '';
-                    float: right;
-                    clear: right;
-                    width: var(--times-social);
-                    height: $times-facts;
-                }
+                min-height: calc(2 * #{$times-facts});
+            }
+
+            .times-facts::before {
+                content: var(--times-beside-social, none);
+                float: right;
+                clear: right;
+                width: var(--times-social);
+                height: $times-facts;
             }
         }
 
@@ -2102,7 +2105,7 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
 }
 
 @container times (max-width: #{$times-wide - 0.02}) {
-    .times-row-event:has(> .times-time .btn) {
+    .times-row-event.times-row-with-button {
         > .times-time {
             grid-row: 1 / span 2;
             align-self: center;
@@ -2116,8 +2119,8 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
 
 // A phone's row without a fact: its button and its gaps share a line. When both do not fit, the gaps stay above the button
 @container times (max-width: #{$times-wide - 0.02}) {
-    .times-row-event:has(.times-facts:empty):not(.times-row-several, :has(.times-puzzles)) {
-        &:has(.times-do) > .times-more {
+    .times-row-event.times-row-no-facts:not(.times-row-several, .times-row-with-puzzles) {
+        &.times-row-with-actions > .times-more {
             grid-area: 2 / who / auto / end;
             display: flex !important;
             flex-wrap: wrap-reverse;
@@ -2140,7 +2143,7 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
         }
 
         // A name of two lines: the gaps beside the second one
-        &:not(:has(.times-do)) {
+        &:not(.times-row-with-actions) {
             grid-template-rows: auto 1fr;
 
             > .times-people {
@@ -2324,7 +2327,7 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
         }
 
         // No facts, no buttons: a long name has their room
-        &:has(.times-facts:empty):not(:has(.times-do)) > .times-people {
+        &.times-row-no-facts:not(.times-row-with-actions) > .times-people {
             grid-column-end: fastest;
         }
     }

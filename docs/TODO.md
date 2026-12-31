@@ -4640,7 +4640,8 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] The same list: after "Show all" with a gap still open the focus goes to the sixth new row, not the first (`show_more_controller.js`
       counts rows, the gap fills above the viewer's own). As before the steps
 - [ ] The same list draws the ring of a waiting gap button in `_times.scss`, because an element put in styles the whole page anew in Chrome.
-      Once the site's `:has()` rules no longer do that, `showRing()` (`button_ring.js`) can take over again
+      The site's `:has()` rules no longer do that (`docs/design-system/long-lists.md` "What a change costs"), so `showRing()`
+      (`button_ring.js`) can take over again
 - [ ] Marketplace cards: `offer_comment_controller.js` changes the page and reads a width card by card, as the cut comments did before
       #2115. The cards come in steps, so it stays small; one shared observer like `expandable_text_controller.js` when it is touched
 

@@ -303,7 +303,7 @@
   td {
     padding: .5rem .625rem;
     border-top: 1px solid $line;
-    vertical-align: middle;
+    vertical-align: var(--desk-cells, middle);
 
     &:first-child {
       padding-left: 1.25rem;
@@ -525,8 +525,8 @@
 
   // "Table 5 is …'s" under a number: wider than its column, it floats over the next one
   @include media-breakpoint-up(lg) {
-    tr:has(td.is-table > [role='alert']) > td {
-      vertical-align: top;
+    tr:has(td.is-table > [role='alert']) {
+      --desk-cells: top;
     }
 
     td.is-table > [role='alert'] {

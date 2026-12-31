@@ -128,7 +128,8 @@ $progress-bg:                  $track;
 $form-select-indicator-color:  $text;
 $form-select-disabled-bg:      $off;
 $form-range-track-bg:          $track;
-$form-switch-bg:                $track; // switched off; the white knob has 9.5 : 1 on it
+$form-switch-bg:                #59647f; // switched off: 2.2 : 1 on a sheet, 2.6 : 1 on a card, and the white knob 5.9 : 1 on it
+$form-switch-bg-old:            $track;
 $pagination-focus-bg:          $fill;
 $pagination-disabled-bg:       $card;
 $list-group-hover-bg:          $fill;
@@ -246,12 +247,13 @@ $search-field-edge:            $edge;
 $select-check-edge:            $text;
 $picker-ground:                #3a4563;
 $photos-switch-off:            $off;
+$photos-ios-switch-off:        $form-switch-bg;
 
 // The settings pages in the iPhone app: groups on the page
 $ns-ios-grouped:               $page;
 $ns-ios-separator:             $line;
 $ns-ios-footnote:              $text-soft;
-$ns-ios-switch-off:            $track;
+$ns-ios-switch-off:            $form-switch-bg;
 $ns-android-switch-off:        $track;
 $ns-android-outline:           $field-edge;
 

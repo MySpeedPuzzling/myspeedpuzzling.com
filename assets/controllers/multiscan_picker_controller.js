@@ -123,16 +123,15 @@ export default class extends Controller {
                 return;
             }
 
-            const brands = await response.json();
+            // The list's own order for all of them: the brand of the barcode stands in the field before the list is here, and Tom Select
+            // counts it as the first (the add form does the same in _applyBrandOptions()). From 100: its row ids are made of the number
+            const brands = (await response.json()).map((brand, index) => ({ ...brand, $order: 100 + index }));
+            const there = brands.filter((brand) => this.tomSelect.options[brand.value] !== undefined);
             this.brandsLoaded = true;
             callback(brands);
 
-            // The pre-rendered selected option (the brand the barcode belongs to) is kept by addOption(): give it its logo
-            const selected = this.tomSelect.getValue();
-            const loaded = selected ? brands.find((option) => option.value === selected) : null;
-            if (loaded) {
-                this.tomSelect.updateOption(selected, loaded);
-            }
+            // addOption() keeps the one that was there: it gets its logo and its place
+            there.forEach((brand) => this.tomSelect.updateOption(brand.value, brand));
         } catch (e) {
             callback();
         }

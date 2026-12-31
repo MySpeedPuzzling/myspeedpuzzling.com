@@ -97,6 +97,17 @@ final class TomSelectCreateOptionScriptTest extends TestCase
     }
 
     /**
+     * The brand of the barcode stands in the field before the list is there: in the list it has its own place, as in the add form
+     */
+    public function testAddingSeveralAtOnceHasTheBrandsInTheOrderOfTheAddForm(): void
+    {
+        $picker = self::scannerBrands(['Harbour', 'Moon Harbour', 'Trefl Harbour']);
+        [$answer] = $this->answers([[...$picker, 'groups' => ['Brand' => [['value' => 'id of Trefl Harbour', 'text' => 'Trefl Harbour']]], 'typed' => 'harb']]);
+
+        self::assertSame(['*Harbour', 'Moon Harbour', 'Trefl Harbour', '+harb'], $answer['rows']);
+    }
+
+    /**
      * The row of the add form (Value\PickRow, BrandChoicesBuilder); in the field a name that was just typed keeps its plus
      */
     public function testAddingSeveralAtOnceShowsABrandLikeTheAddForm(): void

@@ -210,7 +210,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Players' reports have no number: neither in the moderators' list (`_admin_menu_items.html.twig` "Reports") nor in "Waiting for a moderator" (`AdminQueueCounts::waitingFor()`). An admin can read that nothing waits while a report does.
 
 ## The page "Appearance" (`docs/features/dark-mode.md` "The page", 2026-12-28)
-- [ ] In dark a switch that is off hardly stands out from a sheet (#3a4563 on #29324c): a lighter ground for the shared switch, #59647f for example
+- [ ] After 28 February 2027: on the pages of online events a switch that is off gets its lighter ground in dark too: `$form-switch-bg-old` and its rule in `components/_forms.scss` go
 - [ ] Offline page: round "Try again" like the site's buttons, together with the next `CACHE_VERSION` bump that is needed anyway
 
 On both phones with an app 1.4.0:

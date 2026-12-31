@@ -16,14 +16,16 @@ and its body is the message text, like any messenger (no "says:").
 | `messages` | chat messages of accepted conversations, `NewConversationRequest` | on |
 | `marketplace` | lending (`Puzzle*`), `RateYourTransaction`, borrow and listing requests | on |
 | `together` | partner finder, guest links, pair/team renamed, group time edited | on |
+| `added_with_you` | "X added your shared result for Y" (`TimeAddedWithYou`, "A result added with you" below; opens the result) - Android: in the channel of `together` | on |
 | `events` | official results, event result claims, participant linking, spreadsheet imports, unlisted puzzles found, "Your time-lapse is ready" (`OnlineTimelapseReady`) | on |
 | `waitlist` | "You have a spot at …" (`SpotGiven`, registration.md "A spot from the waitlist") - Android: in the channel of `events` | on |
 | `round_soon` | "Your round starts soon" (`RoundStartsSoon`, `docs/features/event-reminders.md`) - Android: `events`; worth delivering for 15 minutes | on |
 | `stopwatch_running` | "Your stopwatch is still running" (`StopwatchStillRunning`, `docs/features/stopwatch.md` "Still running") - Android: `events` | on |
 | `wishlist_offers` | an offer of a puzzle on the player's wishlist (`WishlistOffers`, `docs/features/quiet-notices.md`) - Android: `marketplace`; worth delivering for 6 hours, never past 22:00 of the reader | **off** |
+| `month_ready` | the player's finished month (`MonthReady`, `docs/features/quiet-notices.md`) - Android: `events`; worth delivering for 6 hours, never past 22:00 of the reader | **off** |
 | `event_tomorrow` | "Your event is tomorrow" (`EventTomorrow`, same doc) and "Something changed at your event" (`EventChanged`, `docs/features/event-changed.md`) - Android: `events`; worth delivering for 6 hours | on |
 | `catalogue` | change/merge request decided, change of a box decided, "Same box" answered, moderator role / invitation | on |
-| `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications; opens the list of times) and "added your shared result" for a partner who follows them (`TimeAddedWithYou`, the same words and switch; opens the bell) | **off** |
+| `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications; opens the list of times), never to somebody who is in the result | **off** |
 
 The switches live in **Settings → Notifications** (`push_notification_settings`, `/en/notification-settings` since 2026-12-12 - the old
 `/en/push-notifications` answers 301), on the page of the kind's topic since 2026-12-31, together with the kind's switches of the bell and the
@@ -37,12 +39,32 @@ change anything).
 Not pushed: feature-request and collection comments (they have no notification type), team chat of competitions,
 newsletters, anything promotional.
 
+### A result added with you (2026-12-31)
+
+Jan: somebody saved a pair or team result, and everybody else in it hears of it on the phone, not only who follows somebody in the group. It
+was part of `followed` before, which is off by default.
+
+- **Who:** everybody who gets the bell row (`NotifyWhenPuzzleSolved`), so never who saved it and never who blocks somebody in the group. One
+  push for one result: a member is never asked as a follower too.
+- **The bell only:** imports, several marked as solved and official times saved together (they have no such row at all), a later edit (its own
+  row, `GroupSolvingTimeEdited`, kind `together`), an online round's result that goes to the profiles by itself (the phone may still be
+  the camera; until after 28 February 2027, docs/TODO.md), and a result solved more than 7 days ago. Without a day it is told; known to its month or year
+  only, it is old once that month or year ended more than 7 days ago.
+- **A hidden result** is told when it is shown, whatever its own day (`PushTimeAddedWithYou::$wasHidden`): nobody could hear of it before.
+- **Several in a row:** one push in 10 minutes per receiver and saver (`push_added_with_you`), the bell has them all. Asked after
+  everything below, so a result nobody is told about takes nobody's place (only the player's burst limit comes later). Hidden results shown together are one push that way.
+- **Asked when it is sent** (`PushTimeAddedWithYouHandler`): the result is still there and they are still in it, the row is not read, no block in
+  either direction. A private player is "A puzzler", a puzzle kept secret has no name and no link, as on the bell row.
+- **The switch follows "Puzzling together" until one of them is touched** (`PushCategory::isOnIn()`): that one said "results others add with you" before.
+  Whoever had it off keeps the new one off. The first tap on "Puzzling together" stores the new one as it stood on the page
+  (`PushSettings::change()`), so from then on each is on its own.
+
 ## How it flows
 
 1. `Notification` records `NotificationCreated` (an `EntityWithEvents`, so it reaches Messenger after the flush, `async`
-   like every `Events\*`). Followed-player times are inserted in bulk with SQL, so `NotifyWhenPuzzleSolved` dispatches
-   one `PushFollowedPlayerTime` itself. Chat: a second handler of `ChatMessageSent` (`PushOnChatMessageSent`).
-2. `PushOnNotificationCreated` / `PushOnChatMessageSent` / `PushFollowedPlayerTimeHandler` (async, read only): the
+   like every `Events\*`). The rows about an added time are inserted in bulk with SQL, so `NotifyWhenPuzzleSolved`
+   dispatches `PushTimeAddedWithYou` (who is in it) and `PushFollowedPlayerTime` (the followers) itself. Chat: a second handler of `ChatMessageSent` (`PushOnChatMessageSent`).
+2. `PushOnNotificationCreated` / `PushOnChatMessageSent` / `PushTimeAddedWithYouHandler` / `PushFollowedPlayerTimeHandler` (async, read only): the
    device lookup comes first (`GetPushTargets::devicesFor()` - most players have no app, that lookup is all they cost);
    then skip when the category is off, the notification was read in the meantime, anyone the row names is blocked
    either way (`GetUserBlocks::blockedEitherWay()` - the worker has no viewer, `HiddenPlayers` hides nobody there), or

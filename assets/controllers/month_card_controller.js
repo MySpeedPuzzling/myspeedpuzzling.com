@@ -17,11 +17,17 @@ export default class extends Controller {
 
     /** Shared in the editor over this page: the card has done its work */
     connect() {
-        this.stop = onMonthShared(this.monthValue, () => this.element.remove());
+        this.stop = onMonthShared(this.monthValue, () => this.leave());
     }
 
     disconnect() {
         this.stop();
+    }
+
+    /** With the offer to be told of the next month under it (notifications/_quiet_notice_offer.html.twig) */
+    leave() {
+        document.getElementById('quiet-notice-month_ready')?.remove();
+        this.element.remove();
     }
 
     async lettersTargetConnected(canvas) {
@@ -69,7 +75,7 @@ export default class extends Controller {
             }
 
             say(this.hiddenTextValue, 'info');
-            this.element.remove();
+            this.leave();
         } catch {
             // Not kept, so it would be back on the next page anyway
             this.element.hidden = false;

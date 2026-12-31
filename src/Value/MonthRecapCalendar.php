@@ -17,6 +17,10 @@ readonly final class MonthRecapCalendar
     public const string FIRST_CARD_MONTH = '2026-12-01';
     public const int LAST_CARD_DAY = 10;
 
+    /** The notice comes with the month or not at all: a week later it is no news */
+    public const int LAST_NOTICE_DAY = 3;
+    /** Told on days 1-3 anywhere in the world, so this long before it was the month it is about */
+    private const string TOLD_AFTER = '10 days';
     private const string LAST_ZONE = 'Etc/GMT+12';
 
     private function __construct(
@@ -54,6 +58,32 @@ readonly final class MonthRecapCalendar
         $month = $this->lastMonth();
 
         return $month->format('Y-m-d') >= self::FIRST_CARD_MONTH && (int) $this->today->format('j') <= self::LAST_CARD_DAY ? $month : null;
+    }
+
+    /**
+     * The month to tell them of today (docs/features/quiet-notices.md "Your month is ready"), null outside its days
+     */
+    public function noticeMonth(): null|DateTimeImmutable
+    {
+        return (int) $this->today->format('j') <= self::LAST_NOTICE_DAY ? $this->cardMonth() : null;
+    }
+
+    /**
+     * The first day of the month a line of the bell is about
+     */
+    public static function monthToldAt(DateTimeImmutable $notifiedAt): DateTimeImmutable
+    {
+        $within = $notifiedAt->setTimezone(new DateTimeZone('UTC'))->modify('-' . self::TOLD_AFTER);
+
+        return new DateTimeImmutable($within->format('Y-m-01'), new DateTimeZone('UTC'));
+    }
+
+    /**
+     * The same in SQL, a date
+     */
+    public static function sqlMonthToldAt(string $column): string
+    {
+        return "date_trunc('month', {$column} - INTERVAL '" . self::TOLD_AFTER . "')::date";
     }
 
     public function lastMonth(): DateTimeImmutable

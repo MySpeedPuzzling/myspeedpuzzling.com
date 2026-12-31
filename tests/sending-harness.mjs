@@ -205,13 +205,14 @@ const scenarios = {
         assert.deepEqual([words(), ring('#board'), button.disabled, server.got.length], [[], null, false, 2]);
     },
     async 'a link that brings rows into a frame: a ring, one question, words after ten seconds, the first question dropped by "Try again"'() {
-        for (const [id, isQuiet] of [['next', false], ['every', false], ['quiet', true]]) {
+        for (const [id, isQuiet] of [['quiet', true], ['next', false], ['every', false]]) {
             await open({ takes: 60000 });
             const at = $(`#${id}`).getAttribute('href').split('?')[0];
             const wheel = () => $('#rows .show-more-ring');
             press($(`#${id}`));
             await clock.advance(100);
             assert.deepEqual([wheel().classList.contains('d-none'), document.querySelectorAll('.show-more-behind').length], [isQuiet, isQuiet ? 1 : 0], id);
+            assert.equal(document.documentElement.style.getPropertyValue('overflow-anchor'), isQuiet ? '' : 'none', 'earlier comments come above what is read: there the browser holds on to it');
             press($(`#${id}`));
             await clock.advance(100);
             assert.deepEqual(server.got, [at], 'a second tap asks nothing');

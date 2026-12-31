@@ -7,9 +7,11 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Events\PuzzleSolved;
 use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
+use SpeedPuzzling\Web\Message\PushTimeAddedWithYou;
 use SpeedPuzzling\Web\Query\GetPrivateProfileViewers;
 use SpeedPuzzling\Web\Query\GetSubscribedPlayers;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
+use SpeedPuzzling\Web\Repository\HiddenResultRepository;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
@@ -28,6 +30,7 @@ readonly final class NotifyWhenPuzzleSolved
         private GetPrivateProfileViewers $getPrivateProfileViewers,
         private GetUserBlocks $getUserBlocks,
         private NotificationRepository $notificationRepository,
+        private HiddenResultRepository $hiddenResultRepository,
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
     ) {
@@ -91,22 +94,20 @@ readonly final class NotifyWhenPuzzleSolved
 
         $now = $this->clock->now();
 
-        foreach (
-            [
-                [NotificationType::TimeAddedWithYou, $members],
-                [NotificationType::SubscribedPlayerAddedTime, $followers],
-            ] as [$type, $playerIds]
-        ) {
-            $this->notificationRepository->addForSolvingTime($playerIds, $type, $solvingTime->id, $now);
+        $memberRows = $this->notificationRepository->addForSolvingTime($members, NotificationType::TimeAddedWithYou, $solvingTime->id, $now);
+        $this->notificationRepository->addForSolvingTime($followers, NotificationType::SubscribedPlayerAddedTime, $solvingTime->id, $now);
+
+        // Their bell rows went in with SQL, past NotificationCreated - the phones are asked for here (docs/features/
+        // mobile-apps/push-notifications.md). Two lists without a common name: nobody gets two pushes for one result
+        // An online round's result goes to the profiles by itself, while the phone may still be the camera: the bell alone
+        if ($memberRows !== [] && $solvingTime->createdVia !== SolvingTimeSource::OnlineRound) {
+            // A hidden result being shown right now: its row goes only after the result is there (ReleaseHiddenResultHandler)
+            $wasHidden = $this->hiddenResultRepository->find($solvingTime->id->toString()) !== null;
+            $this->messageBus->dispatch(new PushTimeAddedWithYou($solvingTime->id, $memberRows, $wasHidden));
         }
 
-        // Their bell rows went in with SQL, past NotificationCreated - the phones of those who turned it on are asked
-        // for here (docs/features/mobile-apps/push-notifications.md). The push is about people one follows: a member who
-        // follows nobody in the group has the bell row alone
-        $askedForAPush = [...array_values(array_intersect($members, $subscribedPlayerIds)), ...$followers];
-
-        if ($askedForAPush !== []) {
-            $this->messageBus->dispatch(new PushFollowedPlayerTime($solvingTime->id, $askedForAPush));
+        if ($followers !== []) {
+            $this->messageBus->dispatch(new PushFollowedPlayerTime($solvingTime->id, $followers));
         }
     }
 }

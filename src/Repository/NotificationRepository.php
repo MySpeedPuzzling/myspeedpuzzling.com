@@ -104,13 +104,16 @@ readonly final class NotificationRepository
      * Runs immediately in the current transaction, like the flush of the persisted entities would.
      *
      * @param array<string> $playerIds
+     * @return array<string, string> player id => the id of their row
      */
     public function addForSolvingTime(
         array $playerIds,
         NotificationType $type,
         UuidInterface $solvingTimeId,
         DateTimeImmutable $notifiedAt,
-    ): void {
+    ): array {
+        $ids = [];
+
         foreach (array_chunk($playerIds, self::INSERT_CHUNK_SIZE) as $chunk) {
             $rows = [];
             $params = [];
@@ -119,7 +122,7 @@ readonly final class NotificationRepository
             foreach ($chunk as $playerId) {
                 $rows[] = '(?, ?, ?, ?, ?)';
 
-                $params[] = Uuid::uuid7()->toString();
+                $params[] = $ids[$playerId] = Uuid::uuid7()->toString();
                 $params[] = $playerId;
                 $params[] = $type->value;
                 $params[] = $notifiedAt;
@@ -143,6 +146,8 @@ readonly final class NotificationRepository
         foreach ($playerIds as $playerId) {
             $this->notificationCountChanges->changedOnWorker($playerId);
         }
+
+        return $ids;
     }
 
     public function hasUnreadGroupEditNotification(Player $player, PuzzleSolvingTime $solvingTime, Player $editedBy): bool

@@ -184,6 +184,10 @@ enum NotificationType: string
     // ToldWishlistOffer rows pointing at it, as they are now - without a word once none of them is there. No actor
     case WishlistOffers = 'WishlistOffers';
 
+    // "Your December is ready" (docs/features/quiet-notices.md): which month says when it was told (MonthRecapCalendar::monthToldAt()).
+    // No target and no actor. Gone with the card, once the month was hidden or shared
+    case MonthReady = 'MonthReady';
+
     // The reader's stopwatch has been running for twelve hours (docs/features/stopwatch.md "Still running"), once per
     // stopwatch. Target = the stopwatch; no actor
     case StopwatchStillRunning = 'StopwatchStillRunning';

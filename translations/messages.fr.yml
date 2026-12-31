@@ -2168,6 +2168,7 @@ competition_referees:
   "settings": "Réglages des notifications"
   "title": "Notifications"
   "time_added_with_you": "%name% a ajouté votre résultat commun pour %puzzle%"
+  "time_added_with_you_secret": "%name% a ajouté un résultat avec vous. Le puzzle est encore secret."
   "group_time_edited": "a modifié votre résultat commun pour"
   "group_time_edited_now": "le temps est désormais"
   "no_notifications": "Vos notifications seront ici. Suivez des puzzleurs et leurs nouveaux temps seront ici."
@@ -15798,6 +15799,8 @@ quiet_notice:
             both: "%puzzle%, de votre liste de souhaits, est à vendre ou à échanger"
             free: "%puzzle%, de votre liste de souhaits, est à donner"
             several: "{0,1}Un puzzle de votre liste de souhaits est proposé|[2,Inf[%count% nouvelles offres de puzzles de votre liste de souhaits"
+    month_ready:
+        offer: "Souhaitez-vous une notification quand votre prochain mois sera prêt ?"
 wishlist_availability:
     offers: "{1}1 offre|[0,Inf[%count% offres"
     ships_to_you: "Expédié chez vous"
@@ -20959,6 +20962,7 @@ native_app:
             messages: "Messages"
             marketplace: "Marché et prêts"
             together: "Puzzler ensemble"
+            added_with_you: "Un nouveau résultat avec vous"
             events: "Événements et résultats"
             catalogue: "Base de données de puzzles"
             followed: "Personnes que vous suivez"
@@ -20971,6 +20975,7 @@ native_app:
             event_tomorrow: "Votre événement est demain"
             event_changed: "Quelque chose a changé pour votre événement"
             wishlist_offers: "De votre liste de souhaits"
+            month_ready: "Votre mois en puzzles"
             stopwatch_running: "Votre chronomètre tourne encore"
         categories:
             messages:
@@ -20981,7 +20986,10 @@ native_app:
                 help: "Demandes pour vos puzzles, réponses aux vôtres, puzzles prêtés et rendus, évaluations"
             together:
                 label: "Puzzler ensemble"
-                help: "Recherche de partenaires, paires et équipes, résultats que d'autres ajoutent avec vous"
+                help: "Recherche de partenaires, paires et équipes, modifications de vos résultats communs"
+            added_with_you:
+                label: "Résultats ajoutés avec vous"
+                help: "Quand quelqu'un ajoute un résultat en paire ou en équipe avec vous"
             events:
                 label: "Événements et résultats"
                 help: "Résultats officiels, listes de participants des événements et vos imports de tableurs"
@@ -21018,6 +21026,9 @@ native_app:
             wishlist_offers:
                 label: "Un puzzle de votre liste de souhaits est proposé"
                 help: "Une nouvelle offre qui peut arriver jusqu'à vous, une notification par jour au maximum"
+            month_ready:
+                label: "Votre mois est prêt"
+                help: "Aux premiers jours d'un nouveau mois : le précédent en images, prêt à partager"
         settings:
             expired: "Le formulaire a expiré. Veuillez réessayer."
         card:

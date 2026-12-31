@@ -23,6 +23,26 @@ everything is shown nothing stands there. In code: `_show_more.html.twig`, howev
   "Show all" and the number under it (`.rp-tile-all` in `result_photos/_strip.html.twig`), only when there are more photos than the
   row holds and always besides the link in the part's head, never instead of it; on a computer the last photo in the row says "+N".
 
+### Nothing moves when the rows come
+
+The row somebody looks at stays where it is on the screen, and the first new row under the last one takes the focus. Three things can move it:
+
+- **The browser holds on to what stands below the button** (scroll anchoring; Chrome, and Safari since iOS 27). Safari on an iPhone took the
+  page's footer when somebody had rested for about seven seconds before the tap, and "Show 34 more" went past every new row. A quick
+  tap never shows it, so wait before you try it. `overflow-anchor: none` on the button's place does not help: something else below is
+  taken. The whole page has to let go, before it is laid out with the new rows (`assets/scroll_anchoring.js`): `keepsPlaceUntilNow()` from
+  the tap on where the wait can be long, `keepsPlaceOnce()` where the rows are put in at once. It ends with the rows, an error, "Try
+  again", another list and the page.
+- **"Show all" of a leaderboard fills the gap above too.** `show_more_controller.js` holds the last row above the button. Whoever
+  scrolled on while the rows were on their way looks at something else: then it is the row nearest the middle of the screen.
+- **A list redrawn in a frame** loses the place for a moment: there it goes back to where the page stood.
+
+Rows that come **above** what somebody reads ("Show earlier comments") are the other way round: there the browser's hold keeps the
+comment they scrolled on to, so nothing is said to it.
+
+A new list gets all of it from `_show_more.html.twig` with `list`, `welcomeRow()` (`assets/new_rows.js`) or a link of `frame_more.js`. A script that puts
+rows in by itself says `keepsPlaceOnce()` right before.
+
 ## Page numbers
 
 "‹ Page 3 of 24 ›": two round arrows of 48 px and the words between them. In code: `_page_numbers.html.twig`.

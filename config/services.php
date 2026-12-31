@@ -296,7 +296,7 @@ return static function (ContainerConfigurator $configurator): void {
 
     // A stopwatch for several people (docs/features/feature_flags.md "STOPWATCH_TOGETHER"): nobody | admins | everybody, any other
     // word = nobody
-    $parameters->set('env(STOPWATCH_TOGETHER)', 'nobody');
+    $parameters->set('env(STOPWATCH_TOGETHER)', 'admins');
     $parameters->set('stopwatchTogether', '%env(string:STOPWATCH_TOGETHER)%');
 
     // The website's bar with the five places on a phone (docs/features/feature_flags.md "PHONE_BAR_WEB"): nobody | admins |

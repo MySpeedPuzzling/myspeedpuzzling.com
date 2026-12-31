@@ -92,6 +92,16 @@ $workerToken = getenv('TEST_TOKEN');
 
 if (is_string($workerToken) && $workerToken !== '') {
     useWorkerDatabase($workerToken);
+
+    // One line for CI's log (test.yml prints the file), never a failure: docs/ci-pipeline.md "Worker memory"
+    register_shutdown_function(static function () use ($workerToken): void {
+        $opcache = opcache_get_status(false) ?: [];
+        $wasted = intdiv($opcache['memory_usage']['wasted_memory'] ?? 0, 1024 * 1024);
+
+        if ($wasted > 100 || ($opcache['cache_full'] ?? false) || ($opcache['restart_pending'] ?? false)) {
+            @file_put_contents(__DIR__ . '/../var/opcache-warnings.log', "::warning::Test worker $workerToken ended with its opcache full or wasted: $wasted MB wasted, {$opcache['opcache_statistics']['num_cached_keys']} of {$opcache['opcache_statistics']['max_cached_keys']} keys (docs/ci-pipeline.md, Worker memory)\n", FILE_APPEND);
+        }
+    });
 }
 
 flock($databaseLock, LOCK_UN);

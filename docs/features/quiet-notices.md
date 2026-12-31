@@ -3,7 +3,7 @@
 Notifications that are nice to have. Every new kind of notification is one more source of noise, so these are **off until the player
 says yes**, and that is **asked once**. (Jan, December 2026, for the apps 1.6.0; `docs/features/mobile-apps/lock-screen.md` "The switches".)
 
-Shipped: *a puzzle from your wishlist*. To come: *your month is ready*, *a year ago today*.
+Shipped: *a puzzle from your wishlist*, *your month is ready*. To come: *a year ago today*.
 
 ## What they share
 
@@ -23,6 +23,9 @@ Shipped: *a puzzle from your wishlist*. To come: *your month is ready*, *a year 
 - **The bell's number does not pay for them**: it is counted on every page of everybody, and planning what a quiet notice asks takes longer than
   the count itself. So the count only sees whether such a line is among the unread ones, and asks again with their conditions
   (`GetNotifications::quietRowsShown()`) once there is one. The list always asks.
+- **Many yeses**: a job that asks about each person reads outside a transaction, 200 people at a time (`GetUntoldReaders::PORTION`), and writes each
+  portion in a short one of its own, under a lock and asked again who was not told yet - no deploy waits behind the reading, a run that stops
+  midway keeps what it told, and two runs side by side tell nobody twice (`TellMonthReady` → `TellPortionOfMonthReady`).
 - The apps in use have no Android channel for them: they borrow one (`PushCategory::androidChannel()`).
 
 A new one: a case of `QuietNotice`, `NotificationKind`, `PushCategory` and `NotificationType`, its switch, `quiet_notice.<kind>.*` in six
@@ -62,3 +65,18 @@ With nobody switched on the job asks one short question (`GetWishlistOffersToTel
 
 **Offered** on one's own wishlist that has something on it, under the line that says how many are on the marketplace. These two are the
 quiet lines there are above the search, never a third.
+
+## Your month is ready
+
+"Your December is ready", the words of the card on Home; it opens the month's page ([month-recap.md](month-recap.md)).
+
+- **Told** (`GetMonthReadyToTell`, `TellMonthReadyHandler`) once a month, on its days 1-3 (`MonthRecapCalendar::noticeMonth()`: the card's own calendar,
+  so never before it is the 1st for them) from 9 in the morning, to whoever has a finished month with a solve in it.
+- **No news** once the month was hidden or shared: not told, and a line told before is gone with its number. Being left in peace by the
+  card (three hidden in a row) is no answer to this: whoever switches the notice on has asked for it.
+- **Next time is the next month**: a yes said on the 1st is for the month that has just begun.
+- The line keeps no month: when it was told says which one (`MonthRecapCalendar::monthToldAt()`, in SQL `sqlMonthToldAt()`).
+- **Where else it is said**: the card on Home, days 1-10 (its × and Share end the notice too), and the activity e-mail of whoever gets it monthly
+  ("Your October in puzzles", the first Monday) - so they are not offered the notice; the switch is there for them all the same.
+
+**Offered** under the card on Home. It goes with the card (`month_card_controller.js` `leave()`).

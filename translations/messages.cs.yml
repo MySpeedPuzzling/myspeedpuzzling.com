@@ -24761,6 +24761,8 @@ notification_settings:
         bell: "Ve zvonečku"
         phone: "V telefonu"
         email: "E-mailem"
+    phone_help:
+        reactions: "Nejvýš jednou za 3 hodiny."
     field:
         comments: "Ve zvonečku: u tvých výsledků"
         replies: "Ve zvonečku: odpovědi pro tebe"

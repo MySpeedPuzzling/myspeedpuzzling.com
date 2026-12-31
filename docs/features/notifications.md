@@ -229,7 +229,8 @@ is switched off in one place:
 - **the phone**: only once a phone of the player is registered (`GetPushTargets::hasDevice()`), on the web too. In an app the phone's permission
   stands on top of the topic until then, with "Turn on" (or "Open phone settings" after a no), so that nobody misses the switches without a way
   to them; once allowed the page is fetched again and has them. The switches are for all their phones. A kind with one bell switch that is off (followed, reactions, faster) has its phone line greyed and says why, the moment the bell's
-  switch is flipped (`.ns-off-in-bell`, CSS `:has()`); its own value is kept;
+  switch is flipped (`.ns-off-in-bell`, CSS `:has()`); its own value is kept. Under Reactions the phone's line says "At most once every 3 hours."
+  (`NotificationKind::phoneHelpKey()`, the limiter `push_reactions_per_player`);
 - **e-mail**: switches, for the unread messages also how often. The activity e-mail and the feature requests are a choice. The e-mail about
   a spreadsheet import stands in "Events and results": its line in the bell and its push are of that kind (`PushCategory::Events`).
 

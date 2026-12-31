@@ -24761,6 +24761,8 @@ notification_settings:
         bell: "Bei der Glocke"
         phone: "Auf deinem Handy"
         email: "Per E-Mail"
+    phone_help:
+        reactions: "Höchstens einmal alle 3 Stunden."
     field:
         comments: "Bei der Glocke: zu deinen Ergebnissen"
         replies: "Bei der Glocke: Antworten an dich"

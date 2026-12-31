@@ -24764,6 +24764,8 @@ notification_settings:
         bell: "En la campana"
         phone: "En tu teléfono"
         email: "Por correo"
+    phone_help:
+        reactions: "Como máximo una vez cada 3 horas."
     field:
         comments: "En la campana: en tus resultados"
         replies: "En la campana: respuestas para ti"

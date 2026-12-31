@@ -25021,6 +25021,8 @@ notification_settings:
         bell: "In the bell"
         phone: "On your phone"
         email: "By e-mail"
+    phone_help:
+        reactions: "At most once every 3 hours."
     field:
         comments: "In the bell: on your results"
         replies: "In the bell: replies to you"

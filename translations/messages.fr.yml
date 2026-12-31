@@ -24757,6 +24757,8 @@ notification_settings:
         bell: "Sous la cloche"
         phone: "Sur votre téléphone"
         email: "Par e-mail"
+    phone_help:
+        reactions: "Au maximum une fois toutes les 3 heures."
     field:
         comments: "Sous la cloche : sur vos résultats"
         replies: "Sous la cloche : réponses pour vous"

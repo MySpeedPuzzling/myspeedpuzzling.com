@@ -7,7 +7,8 @@ const TOUCH_EVENTS = ['touchstart', 'touchend', 'touchcancel'];
  * the current tab (`aria-current`, or `data-scroll-tabs-current` on what is no link) is scrolled into view on load
  * and again when the row got another width (a turned phone, a resized window) and hides it now - never for another height
  * alone (the keyboard, the browser's bar), nor under a finger that is moving the row -
- * and `can-scroll-start` / `can-scroll-end` on the element let the CSS fade the edge that hides more tabs.
+ * and `can-scroll-start` / `can-scroll-end` on the element let the CSS fade the edge that hides more tabs (the mixin
+ * `fades-where-it-goes-on`), also after one came or went (the people of a comparison).
  */
 export default class extends Controller {
     static targets = ['scroller'];
@@ -28,6 +29,9 @@ export default class extends Controller {
             this.resizeObserver.observe(this.scrollerTarget);
         }
 
+        this.contentObserver = new MutationObserver(this.update);
+        this.contentObserver.observe(this.scrollerTarget, { childList: true });
+
         this.revealCurrent();
         this.updateEdges();
     }
@@ -36,6 +40,7 @@ export default class extends Controller {
         this.scrollerTarget.removeEventListener('scroll', this.update);
         TOUCH_EVENTS.forEach((name) => this.scrollerTarget.removeEventListener(name, this.touched));
         this.resizeObserver?.disconnect();
+        this.contentObserver.disconnect();
     }
 
     resized() {

@@ -37,17 +37,7 @@ $tabs-fade: 1.75rem;
         padding-left: .5rem;
     }
 
-    .can-scroll-end > & {
-        mask-image: linear-gradient(to right, #000 calc(100% - #{$tabs-fade}), transparent);
-    }
-
-    .can-scroll-start > & {
-        mask-image: linear-gradient(to left, #000 calc(100% - #{$tabs-fade}), transparent);
-    }
-
-    .can-scroll-start.can-scroll-end > & {
-        mask-image: linear-gradient(to right, transparent, #000 $tabs-fade, #000 calc(100% - #{$tabs-fade}), transparent);
-    }
+    @include fades-where-it-goes-on($tabs-fade);
 }
 
 .page-tab {

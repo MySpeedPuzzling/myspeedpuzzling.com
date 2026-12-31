@@ -272,6 +272,23 @@ $letter-steps: 115, 130, 165, 200;
   }
 }
 
+// A row that slides, inside an element with scroll_tabs_controller.js: the edge that hides more fades, and only while it hides something.
+// A mask, never a colour painted over the end: that one is a patch as soon as the row stands on another ground (RowFadeGuardTest)
+
+@mixin fades-where-it-goes-on($fade) {
+  .can-scroll-end > & {
+    mask-image: linear-gradient(to right, #000 calc(100% - #{$fade}), transparent);
+  }
+
+  .can-scroll-start > & {
+    mask-image: linear-gradient(to left, #000 calc(100% - #{$fade}), transparent);
+  }
+
+  .can-scroll-start.can-scroll-end > & {
+    mask-image: linear-gradient(to right, transparent, #000 $fade, #000 calc(100% - #{$fade}), transparent);
+  }
+}
+
 // The light of a picture (DESIGN.md "The Lift Rule"): the picture itself once more, blurred behind it, over a faint shadow so
 // that a white box stands out too. The light is gone before the words below: the box it is drawn in ends where they start
 // and fades out over $gap, the room between the picture and the words

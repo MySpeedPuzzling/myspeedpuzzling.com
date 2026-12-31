@@ -1,0 +1,208 @@
+{
+  "stopwatchId": "019b2a00-0000-7000-8000-000000000001",
+  "path": "/en/stopwatch/019b2a00-0000-7000-8000-000000000001",
+  "words": {
+    "running": "Running",
+    "stopped": "Stopped",
+    "stoppedLine": "Stopped: %time%",
+    "best": "Your best",
+    "bestLine": "Your best: %time%",
+    "open": "Open",
+    "continue": "Continue"
+  },
+  "cases": [
+    {
+      "name": "running, first lap",
+      "laps": 1,
+      "totalMs": 0,
+      "lastStartAtMs": 1798624800000,
+      "stoppedAtMs": null,
+      "facts": {
+        "name": null,
+        "title": "Autumn Market, 1000 pieces",
+        "shortTitle": "Autumn Market",
+        "bestSeconds": 4865
+      },
+      "card": {
+        "v": 1,
+        "id": "stopwatch-019b2a00-0000-7000-8000-000000000001",
+        "kind": "stopwatch",
+        "rev": 2,
+        "title": "Autumn Market, 1000 pieces",
+        "left": {
+          "label": "Running",
+          "clock": {
+            "mode": "up",
+            "atMs": 1798624800000
+          }
+        },
+        "right": {
+          "label": "Your best",
+          "text": "1:21:05"
+        },
+        "progress": {
+          "fromMs": 1798624800000,
+          "toMs": 1798629665000
+        },
+        "note": null,
+        "button": "Open",
+        "action": "open",
+        "path": "/en/stopwatch/019b2a00-0000-7000-8000-000000000001",
+        "line": {
+          "title": "Autumn Market",
+          "text": "Your best: 1:21:05"
+        },
+        "goneAtMs": null
+      }
+    },
+    {
+      "name": "running after two breaks",
+      "laps": 3,
+      "totalMs": 1234567,
+      "lastStartAtMs": 1798624800000,
+      "stoppedAtMs": null,
+      "facts": {
+        "name": null,
+        "title": "Stopwatch",
+        "shortTitle": "Stopwatch",
+        "bestSeconds": null
+      },
+      "card": {
+        "v": 1,
+        "id": "stopwatch-019b2a00-0000-7000-8000-000000000001",
+        "kind": "stopwatch",
+        "rev": 6,
+        "title": "Stopwatch",
+        "left": {
+          "label": "Running",
+          "clock": {
+            "mode": "up",
+            "atMs": 1798623565433
+          }
+        },
+        "right": null,
+        "progress": null,
+        "note": null,
+        "button": "Open",
+        "action": "open",
+        "path": "/en/stopwatch/019b2a00-0000-7000-8000-000000000001",
+        "line": {
+          "title": "Stopwatch",
+          "text": "Running"
+        },
+        "goneAtMs": null
+      }
+    },
+    {
+      "name": "stopped",
+      "laps": 2,
+      "totalMs": 2712999,
+      "lastStartAtMs": null,
+      "stoppedAtMs": 1798624800007,
+      "facts": {
+        "name": null,
+        "title": "Autumn Market, 1000 pieces",
+        "shortTitle": "Autumn Market",
+        "bestSeconds": 4865
+      },
+      "card": {
+        "v": 1,
+        "id": "stopwatch-019b2a00-0000-7000-8000-000000000001",
+        "kind": "stopwatch",
+        "rev": 5,
+        "title": "Autumn Market, 1000 pieces",
+        "left": {
+          "label": "Stopped",
+          "text": "45:12"
+        },
+        "right": {
+          "label": "Your best",
+          "text": "1:21:05"
+        },
+        "progress": null,
+        "note": null,
+        "button": "Continue",
+        "action": "continue",
+        "path": "/en/stopwatch/019b2a00-0000-7000-8000-000000000001",
+        "line": {
+          "title": "Autumn Market",
+          "text": "Stopped: 45:12"
+        },
+        "goneAtMs": 1798632000007
+      }
+    },
+    {
+      "name": "an own name wins, 0 seconds are no best time",
+      "laps": 1,
+      "totalMs": 36000000,
+      "lastStartAtMs": null,
+      "stoppedAtMs": 1798624800000,
+      "facts": {
+        "name": "Evening race",
+        "title": "Autumn Market, 1000 pieces",
+        "shortTitle": "Autumn Market",
+        "bestSeconds": 0
+      },
+      "card": {
+        "v": 1,
+        "id": "stopwatch-019b2a00-0000-7000-8000-000000000001",
+        "kind": "stopwatch",
+        "rev": 3,
+        "title": "Evening race",
+        "left": {
+          "label": "Stopped",
+          "text": "10:00:00"
+        },
+        "right": null,
+        "progress": null,
+        "note": null,
+        "button": "Continue",
+        "action": "continue",
+        "path": "/en/stopwatch/019b2a00-0000-7000-8000-000000000001",
+        "line": {
+          "title": "Evening race",
+          "text": "Stopped: 10:00:00"
+        },
+        "goneAtMs": 1798632000000
+      }
+    },
+    {
+      "name": "a very long name is cut by letters",
+      "laps": 1,
+      "totalMs": 0,
+      "lastStartAtMs": 1798624800000,
+      "stoppedAtMs": null,
+      "facts": {
+        "name": "組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組🧩🧩🧩",
+        "title": "Stopwatch",
+        "shortTitle": "Stopwatch",
+        "bestSeconds": null
+      },
+      "card": {
+        "v": 1,
+        "id": "stopwatch-019b2a00-0000-7000-8000-000000000001",
+        "kind": "stopwatch",
+        "rev": 2,
+        "title": "組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組🧩…",
+        "left": {
+          "label": "Running",
+          "clock": {
+            "mode": "up",
+            "atMs": 1798624800000
+          }
+        },
+        "right": null,
+        "progress": null,
+        "note": null,
+        "button": "Open",
+        "action": "open",
+        "path": "/en/stopwatch/019b2a00-0000-7000-8000-000000000001",
+        "line": {
+          "title": "組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組組🧩…",
+          "text": "Running"
+        },
+        "goneAtMs": null
+      }
+    }
+  ]
+}

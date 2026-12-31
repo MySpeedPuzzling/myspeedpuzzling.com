@@ -86,9 +86,9 @@ are `info` (routine: uninstalled apps); a configuration error (403 from APNs, 40
   *without* the framework logger. The framework client logs `Request: "POST …/3/device/<token>"` at info on
   `http_client`, which reaches Sentry breadcrumbs and, flushed by any warning, Loki.
 - **Exception messages**: the clients log the exception class and a message with the token replaced, never the object.
-- **Messenger serialization**: `GenericObjectSerializer` redacts `token` of `RegisterPushDevice` / `RemovePushDevice`.
-- **Sentry**: `PushTokenSentryScrubber` (in `SentryBeforeSend` and `before_breadcrumb`) withholds the register body's
-  `token` and replaces anything shaped like a token (`/3/device/<hex>`, 64-200 hex, `…:APA91…`) in exception values,
+- **Messenger serialization**: `GenericObjectSerializer` redacts `token` of `RegisterPushDevice` / `RemovePushDevice`, and `token` + `secretHash` of the lock screen cards' messages.
+- **Sentry**: `PushTokenSentryScrubber` (in `SentryBeforeSend` and `before_breadcrumb`) withholds the `token` in a body of
+  `/native/push/` and `/native/live-card/` and replaces anything shaped like a token (`/3/device/<hex>`, 64 hex or more, `…:APA91…`) in exception values,
   the message and breadcrumbs.
 - Guarded by `PushTokensNeverLoggedTest`: a real HttpClient against a real local server (`php -S`) with a real
   Monolog logger - and a control case showing a client with the framework logger *does* log the token.
@@ -169,6 +169,49 @@ sandbox), app version, created / last registered (`last_seen_at` moves only on a
 - **Account deletion**: the foreign key.
 - **Dead tokens**: see above - the provider's answer is the only clean-up; FCM expires tokens inactive for 270 days and
   then answers `UNREGISTERED`, which removes the row.
+
+## Lock screen cards: which phones hear of a change
+
+A stopwatch that is stopped, continued, saved, reset, renamed or gets another puzzle on one device changes the card
+(`lock-screen.md`) on the player's other phones. The two platforms are found in two ways, because only Apple gives a card an address of
+its own:
+
+| | iPhone | Android |
+|---|---|---|
+| Where we can reach a card | `LiveCardToken`: installation, player, environment, card id, token. One row per installation and card | nowhere: no card tokens exist. The phone's own push token, `PushDevice` |
+| How a change finds the phones | **by the card's id** (`LiveCardTokenRepository::findAllOfCard()`), whoever the phones belong to | **by the player of the stopwatch** (`PushDeviceRepository::findAllOfPlayer()`), platform Android, app 1.6.0 or newer (`PushDevice::drawsLiveCards()`) |
+| Does the phone show the card? | yes, otherwise it had told no token | not known; the app ignores an `update` of a card it does not have |
+| Needs notifications allowed | no | yes: without them there is no `PushDevice` |
+| Sent by | `ApnsClient::sendLiveCard()`: `liveactivity`, `event` update / end, `content-state` = the whole card | `FcmClient::sendLiveCard()`: `data` only, key `live_card`, JSON text |
+| The card of a stopped stopwatch | our `end` two hours after the Stop (`EndStoppedStopwatchCard`), **to the phone that stopped it too** | goes by itself (`goneAtMs`) |
+| After the end | the token's row is removed | the device stays |
+
+So the day a stopwatch belongs to several people, the iPhones of all of them are found as they are; Android needs the players of
+the stopwatch in `SendStopwatchCardsHandler` instead of its one owner.
+
+**The way of a change**: `Stopwatch` records `StopwatchChanged` / `StopwatchDeleted` (one per change, no handler of the stopwatch knows about
+cards) → `TellPhonesOfStopwatchChange`, in the same request, reads the installation from the cookie `msp_push_installation`: that phone's
+page told its app already, with the moment of the tap → `SendStopwatchCards` (queued) finds the phones → one `DeliverLiveCard` per
+phone (`HandledOutsideTransaction`, the retries of `DeliverPush`).
+
+- **The words are made when it is sent**, for the player signed in on that phone (`StopwatchCards::push()`): their language, best time and
+  switches, a puzzle that is secret at that moment. A change queued before a newer one is not sent any more (`rev`), nor one older than 8 hours.
+- **"May this player open this stopwatch?"** is asked in one place, `StopwatchCardAccess`: when a token is told and again when a push goes.
+  No longer theirs, saved or deleted = the card gets an `end` that names nothing.
+- **`timestamp` is the server's now**, never the tap's moment: an iPhone drops a push older than the card's last change.
+- **Tokens** come through the page (`POST /native/live-card/register`, `RegisterLiveCardTokenController`) or, while no page is open, from the app
+  itself (`POST /native/live-card/token`, `TakeLiveCardTokenController`: no session, `Authorization: Bearer <secret>`). The secret is new with every
+  registration of the token that starts cards and only its SHA-256 is kept, beside that token (card id `start`). A card its player may not
+  have, or one that is over, is answered as taken and not kept: 401 would cost the app its secret, anything else would be asked again.
+- **The page tries again** (`assets/live_card_tokens.js`): the app hands a token out once per launch and cannot tell whether it got
+  through, so it waits in `localStorage`, for this player only, until the server took it.
+- **Tokens go** with a sign-out, a new password, "Remove" of the phone, another player signing in on it, the account (foreign key), the
+  end of the card, and when Apple says they are dead. What nobody ended is pruned by the next registration: a card after 2 days, a phone after a year.
+- **Off until switched on**: `LIVE_CARD_PUSHES` (`docs/features/feature_flags.md`). While it is off a stopped card can stay on an iPhone for up
+  to 8 hours, and a change made elsewhere shows once the app is opened.
+- Never in a log, in Sentry or in a failed message: tokens, the secret and its hash (`PushTokensNeverLoggedTest`).
+- Pins: `LiveCardPushesTest`, `LiveCardTokenTest`, `StopwatchCardComposerTest` (the page's card and the server's card are the same,
+  `tests/fixtures/live-card-cases.json`).
 
 ## The bridge component `push`
 

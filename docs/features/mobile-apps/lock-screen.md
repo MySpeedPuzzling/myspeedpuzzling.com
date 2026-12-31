@@ -186,6 +186,17 @@ starts: a phone that missed the first one gets its card then, one that has the c
 - **Saved** (any form that finishes a stopwatch): `SavedStopwatchLiveCardSubscriber` leaves the card's id in the session, the next page sends `end`.
 - Pins: `LiveCardScriptTest` (the real page, bridge and library with an app that answers, throws, never answers; offline), `LiveCardPageTest`, `NotificationSettingsTest`.
 
+### The website's side, as built: the server tells the other phones
+
+Which phones hear of a change, tokens, the secret and what an operator can switch off:
+`push-notifications.md` "Lock screen cards: which phones hear of a change". What this contract left open and how it was decided:
+
+- **A push that starts a card carries an `alert`** (title and body): Apple starts none without. `LiveCardPush` refuses to be built without
+  one. It also asks for `input-push-token`, without which iOS 18 gives the started card no token of its own. Nothing sends a start yet.
+- **An `end` carries a whole card** on the iPhone (Apple wants a last state) and `dismissal-date` = now, or the card would stay for up to four hours.
+- **Which phone made the change** is read from the installation's cookie of the request, not from the session: it is there for Android as well (set
+  by the registration of `push`) and outlives a renewed session.
+
 ### Kept open: one stopwatch for several people
 
 Planned apart from 1.6.0. The card already fits: it changes without a tap on this phone (pushes, `rev`), and who takes part or who

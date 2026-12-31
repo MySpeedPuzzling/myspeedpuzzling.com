@@ -10,6 +10,8 @@ paths:
   - "assets/styles/components/_stopwatch.scss"
   - "docs/features/stopwatch.md"
   - "src/Services/LiveCard/**"
+  - "src/**/*LiveCard*"
+  - "assets/live_card_tokens.js"
   - "assets/live_card.js"
   - "assets/controllers/native_live_card_controller.js"
   - "tests/live-card-harness.mjs"
@@ -44,3 +46,5 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   `RemindOfRunningStopwatches`, docs/features/stopwatch.md "Still running".
 - **The card on the apps' lock screen** (1.6.0, docs/features/mobile-apps/lock-screen.md): after every change `_tell(cause, …)` once the tap is in the
   outbox - a new way to change a stopwatch calls it too. Never wait for the app; a noted tap goes through `_doNotedTap()`. Pinned by `LiveCardScriptTest`.
+- **Other phones' cards** (push-notifications.md "Lock screen cards"): every method of `Stopwatch` that changes it records `StopwatchChanged`, a new
+  one too; the words are made when sent (`StopwatchCards::push()`), "may they open it" only in `StopwatchCardAccess`. Off until `LIVE_CARD_PUSHES=1`. `LiveCardPushesTest`.

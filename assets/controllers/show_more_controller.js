@@ -29,7 +29,10 @@ export default class extends Controller {
     static values = { list: String, came: String, allCame: String };
 
     tapped(event) {
-        if (!this.buttonTargets.some((button) => button.contains(event.target))) {
+        // A leaderboard says what came by itself and moves the focus (leaderboards/_window_announcer.html.twig)
+        const isQuiet = !this.hasCameValue;
+
+        if (!(isQuiet ? event.target.closest('button') : this.buttonTargets.some((button) => button.contains(event.target)))) {
             return;
         }
 
@@ -69,7 +72,10 @@ export default class extends Controller {
                 const { y, row, top } = stood;
 
                 stopWaiting();
-                welcomeRow((isThere(last) ? rows[[...rows].indexOf(last) + 1] : null) ?? rows[before], keys);
+
+                if (!isQuiet) {
+                    welcomeRow((isThere(last) ? rows[[...rows].indexOf(last) + 1] : null) ?? rows[before], keys);
+                }
 
                 // Never scrollBy(): iOS 26 moves the page by it twice
                 const goal = isThere(row) ? window.scrollY + Math.round(row.getBoundingClientRect().top - top) : y;
@@ -78,7 +84,9 @@ export default class extends Controller {
                     window.scrollTo({ top: goal, behavior: 'instant' });
                 }
 
-                announce(whatCame(list, texts));
+                if (!isQuiet) {
+                    announce(whatCame(list, texts));
+                }
             }
         });
         const timer = setTimeout(() => stopWaiting(), PATIENCE_MS);

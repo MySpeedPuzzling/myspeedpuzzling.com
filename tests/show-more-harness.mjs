@@ -1,5 +1,5 @@
 // The end of a list (assets/controllers/show_more_controller.js, the real Stimulus in jsdom) for tests/ShowMoreScriptTest.php.
-// Input on stdin: {tap: 'button'|'all'|'text'|null, keys, last}; prints the observed facts as JSON.
+// Input on stdin: {tap: 'button'|'all'|'text'|null, keys, last, quiet}; prints the observed facts as JSON.
 
 import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
@@ -19,7 +19,7 @@ registerHooks({
 });
 
 const rows = (from, count) => Array.from({ length: count }, (_, i) => `<li id="row-${from + i}">row</li>`).join('');
-const end = (count) => `<div data-controller="show-more" data-action="click->show-more#tapped:capture" data-show-more-list-value="#list > li" data-show-more-came-value="More is shown" data-show-more-all-came-value="Everything is shown">`
+const end = (count) => `<div data-controller="show-more" data-action="click->show-more#tapped:capture" data-show-more-list-value="#list > li"${input.quiet ? '' : ' data-show-more-came-value="More is shown" data-show-more-all-came-value="Everything is shown"'}>`
     + `<button id="button" data-show-more-target="button">Show 2 more</button><p>${input.counted === false ? '' : `<span id="text" data-show-more-count>${count}</span>`}<button id="all" data-show-more-target="button">Show all</button></p></div>`;
 const dom = new JSDOM(`<!doctype html><html><body><ul id="list">${rows(1, 2)}</ul><div id="end">${end('2 of 6')}</div></body></html>`);
 const { window } = dom;

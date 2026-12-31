@@ -774,6 +774,16 @@ a.pr-team-link {
     }
 }
 
+@mixin photo-alone {
+    flex: none;
+    width: 44px;
+    padding: 0;
+
+    span {
+        @include visually-hidden;
+    }
+}
+
 .pr-buttons {
     display: flex;
     gap: .5rem;
@@ -801,17 +811,17 @@ a.pr-team-link {
         opacity: .65;
     }
 
-    // The smallest phone: Photo is its icon alone, its word stays for a screen reader. Not where large letters put the buttons
-    // under each other (below, "Large letters")
-    @media (max-width: 359.98px) {
-        :where(html:not([data-letters]), [data-letters="115"], body.links-as-before) & > .pr-photo-button {
-            flex: none;
-            width: 44px;
-            padding: 0;
+    // The smallest phone: Photo is its icon alone, its word stays for a screen reader. In rem, as the letters of a browser: 360 px with
+    // letters a little larger are as narrow. Not where large letters put the buttons under each other (below, "Large letters")
+    @media (min-width: 19.99rem) and (max-width: 22.49rem) {
+        :where(html:not([data-letters]), [data-letters="115"]) :where(body:not(.links-as-before)) & > .pr-photo-button {
+            @include photo-alone;
+        }
+    }
 
-            span {
-                @include visually-hidden;
-            }
+    @media (max-width: 359.98px) {
+        :where(body.links-as-before) & > .pr-photo-button {
+            @include photo-alone;
         }
     }
 }

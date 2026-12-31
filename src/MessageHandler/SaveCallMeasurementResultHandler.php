@@ -35,7 +35,7 @@ readonly final class SaveCallMeasurementResultHandler
                 durationSeconds: $message->durationSeconds,
                 text: $message->text,
                 savedAt: $this->clock->now(),
-                phone: $message->phone,
+                phoneName: $message->phoneName,
                 batteryBefore: $message->batteryBefore,
                 batteryAfter: $message->batteryAfter,
                 warmth: $message->warmth,
@@ -47,7 +47,7 @@ readonly final class SaveCallMeasurementResultHandler
         $result->durationSeconds = $message->durationSeconds;
         $result->text = $message->text;
         $result->savedAt = $this->clock->now();
-        $result->phone = $message->phone ?? $result->phone;
+        $result->phoneName = $message->phoneName ?? $result->phoneName;
         $result->batteryBefore = $message->batteryBefore ?? $result->batteryBefore;
         $result->batteryAfter = $message->batteryAfter ?? $result->batteryAfter;
         $result->warmth = $message->warmth ?? $result->warmth;

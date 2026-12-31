@@ -24,7 +24,7 @@ readonly final class GetCallMeasurementResults
     public function newestFirst(): array
     {
         $query = <<<SQL
-SELECT run_id, phone, mode, codec, detection, started_at, duration_seconds, battery_before, battery_after, warmth, text
+SELECT run_id, phone_name, mode, codec, detection, started_at, duration_seconds, battery_before, battery_after, warmth, text
 FROM call_measurement_result
 ORDER BY started_at DESC, id DESC
 LIMIT :atMost
@@ -35,7 +35,7 @@ SQL;
         foreach ($this->database->executeQuery($query, ['atMost' => self::AT_MOST])->fetchAllAssociative() as $row) {
             /** @var array{
              *     run_id: string,
-             *     phone: null|string,
+             *     phone_name: null|string,
              *     mode: string,
              *     codec: string,
              *     detection: bool,
@@ -49,7 +49,7 @@ SQL;
              */
             $results[] = new CallMeasurementResultOverview(
                 runId: $row['run_id'],
-                phone: $row['phone'],
+                phoneName: $row['phone_name'],
                 mode: $row['mode'],
                 codec: $row['codec'],
                 detection: $row['detection'],

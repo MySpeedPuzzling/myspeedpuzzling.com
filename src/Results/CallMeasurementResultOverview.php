@@ -11,7 +11,7 @@ readonly final class CallMeasurementResultOverview
 {
     public function __construct(
         public string $runId,
-        public null|string $phone,
+        public null|string $phoneName,
         public string $mode,
         public string $codec,
         public bool $detection,

@@ -484,7 +484,7 @@ await scenario('a finished run goes to the server by itself, and again with what
     await turn();
     const [first] = browser.server.results;
     assert.deepEqual(
-        [first.runId, first.mode, first.codec, first.detection, first.phone, first.batteryBefore, first.batteryAfter, first.warmth, first.durationSeconds],
+        [first.runId, first.mode, first.codec, first.detection, first.phoneName, first.batteryBefore, first.batteryAfter, first.warmth, first.durationSeconds],
         ['done', 'short', 'H264', false, 'the cheap one', 79, undefined, undefined, plan.totalMs / 1000],
     );
     assert.match(page.outboxTextTarget.textContent, /^Saved/);
@@ -526,7 +526,7 @@ await scenario('a result that did not reach the server stays on the phone, over 
     next.page.sendResults();
     await turn();
     await turn();
-    assert.deepEqual(browser.server.results.map(({ runId, phone: name }) => [runId, name]), [['old-run', 'the old one']]);
+    assert.deepEqual(browser.server.results.map(({ runId, phoneName: name }) => [runId, name]), [['old-run', 'the old one']]);
     assert.match(next.page.outboxTextTarget.textContent, /^Saved/);
     next.page.sendResults();
     await turn();
@@ -541,7 +541,7 @@ await scenario('the last result shown again brings back what was typed, so nothi
     page.showLast();
     await turn();
     const [sent] = browser.server.results;
-    assert.deepEqual([sent.phone, sent.batteryAfter, sent.warmth], ['mine', 66, 'hot']);
+    assert.deepEqual([sent.phoneName, sent.batteryAfter, sent.warmth], ['mine', 66, 'hot']);
     assert.match(sent.text, /Battery at the end \(typed\): 66/);
 });
 

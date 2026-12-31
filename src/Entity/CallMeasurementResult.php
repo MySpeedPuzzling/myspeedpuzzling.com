@@ -59,7 +59,7 @@ class CallMeasurementResult
         public DateTimeImmutable $savedAt,
         // As typed on the phone ("the cheap Android") - null when nothing was typed
         #[Column(length: 100, nullable: true)]
-        public null|string $phone = null,
+        public null|string $phoneName = null,
         // In %: told by the browser, else typed; null = neither
         #[Column(type: Types::SMALLINT, nullable: true)]
         public null|int $batteryBefore = null,

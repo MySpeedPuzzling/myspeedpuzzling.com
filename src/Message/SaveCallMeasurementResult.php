@@ -21,7 +21,7 @@ readonly final class SaveCallMeasurementResult
         public DateTimeImmutable $startedAt,
         public int $durationSeconds,
         public string $text,
-        public null|string $phone = null,
+        public null|string $phoneName = null,
         public null|int $batteryBefore = null,
         public null|int $batteryAfter = null,
         public null|CallMeasurementWarmth $warmth = null,

@@ -11,7 +11,7 @@
     {% for result in results %}
         <details class="border-top py-3" data-testid="call-measurement-result">
             <summary>
-                <strong>{{ result.phone ?? 'Phone not told' }}</strong>
+                <strong>{{ result.phoneName ?? 'Phone not told' }}</strong>
                 <span class="d-block fs-sm">{{ result.startedAt|date('j M Y, H:i', 'UTC') }} UTC, {{ (result.durationSeconds / 60)|round }} min ({{ result.mode }} run, {{ result.codec }}, hands-up detection {{ result.detection ? 'on' : 'off' }})</span>
                 <span class="d-block fs-sm">Battery: {{ result.batteryBefore is null ? 'not told' : result.batteryBefore ~ ' %' }} before, {{ result.batteryAfter is null ? 'not told' : result.batteryAfter ~ ' %' }} after. Warmth: {{ result.warmth is null ? 'not told' : result.warmth.value }}.</span>
             </summary>

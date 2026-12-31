@@ -495,7 +495,7 @@ export function resultToSave(data, plan, { endedAtMs = null } = {}) {
         startedAtMs: data.startedAtMs,
         durationSeconds: Math.max(0, Math.round(lastedMs / 1000)),
         text: resultText(data, plan),
-        phone: data.environment[TYPED.phone] || null,
+        phoneName: data.environment[TYPED.phone] || null,
         batteryBefore: told(steps.find((step) => typeof step?.batteryFrom === 'number')?.batteryFrom) ?? typedPercent(data.environment[TYPED.batteryBefore]),
         batteryAfter: told(steps.filter((step) => typeof step?.batteryTo === 'number').pop()?.batteryTo) ?? typedPercent(data.environment[TYPED.batteryAfter]),
         warmth: data.environment[TYPED.warmth] || null,

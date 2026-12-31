@@ -26,7 +26,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class SaveCallMeasurementResultController extends AbstractController
 {
     public const int TEXT_BYTES_AT_MOST = 100_000;
-    private const int PHONE_LENGTH_AT_MOST = 100;
+    private const int PHONE_NAME_LENGTH_AT_MOST = 100;
     private const int DURATION_SECONDS_AT_MOST = 86_400;
 
     public function __construct(
@@ -89,7 +89,7 @@ final class SaveCallMeasurementResultController extends AbstractController
             return null;
         }
 
-        $phone = is_string($body['phone'] ?? null) ? trim(str_replace("\0", '', $body['phone'])) : '';
+        $phoneName = is_string($body['phoneName'] ?? null) ? trim(str_replace("\0", '', $body['phoneName'])) : '';
 
         return new SaveCallMeasurementResult(
             runId: $runId,
@@ -99,7 +99,7 @@ final class SaveCallMeasurementResultController extends AbstractController
             startedAt: new DateTimeImmutable('@' . intdiv($startedAtMs, 1000)),
             durationSeconds: $durationSeconds,
             text: $text,
-            phone: $phone === '' ? null : mb_substr($phone, 0, self::PHONE_LENGTH_AT_MOST),
+            phoneName: $phoneName === '' ? null : mb_substr($phoneName, 0, self::PHONE_NAME_LENGTH_AT_MOST),
             batteryBefore: self::percent($body['batteryBefore'] ?? null),
             batteryAfter: self::percent($body['batteryAfter'] ?? null),
             warmth: is_string($body['warmth'] ?? null) ? CallMeasurementWarmth::tryFrom($body['warmth']) : null,

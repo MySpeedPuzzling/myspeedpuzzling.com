@@ -145,13 +145,13 @@ final class CallMeasurementTest extends WebTestCase
             'startedAtMs' => 1_798_700_000_000,
             'durationSeconds' => 1440,
             'text' => 'Call measurement, the first text <b>',
-            'phone' => ' The cheap one ',
+            'phoneName' => ' The cheap one ',
             'batteryBefore' => 79,
         ];
         self::assertSame(['saved' => true], $this->ask($browser, $result, '/admin/call/result'));
-        $again = ['text' => 'the second text', 'phone' => '', 'batteryBefore' => null, 'batteryAfter' => 66, 'warmth' => 'warm'];
+        $again = ['text' => 'the second text', 'phoneName' => '', 'batteryBefore' => null, 'batteryAfter' => 66, 'warmth' => 'warm'];
         self::assertSame(['saved' => true], $this->ask($browser, [...$result, ...$again], '/admin/call/result'));
-        self::assertSame(['saved' => true], $this->ask($browser, [...$result, 'runId' => 'ba9876543210', 'startedAtMs' => 1_798_600_000_000, 'phone' => null], '/admin/call/result'));
+        self::assertSame(['saved' => true], $this->ask($browser, [...$result, 'runId' => 'ba9876543210', 'startedAtMs' => 1_798_600_000_000, 'phoneName' => null], '/admin/call/result'));
 
         $crawler = $browser->request('GET', '/admin/call/results');
 

@@ -97,6 +97,10 @@ puzzle ever, a result at an event, a photo, 1000 pieces or more, a first try.
 first one that comes. As nice as a later one: today. Several on one day: the nicest, then the latest year. Each result once, so next year it
 is another one's turn.
 
+**With thousands of yeses** the results are read in portions of 200 people, outside a transaction (`TellYearAgo`), and each portion is written in
+a short one of its own (`TellPortionOfYearAgo`): no deploy waits behind the reading, and a run that stops midway keeps what it told. The
+portions take one lock and ask again who is still to be told, so a second run beside the first one tells nobody twice.
+
 **Where else it is said**: nowhere.
 
 **Offered** on one's own activity calendar, once there is a result older than a year.

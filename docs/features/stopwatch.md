@@ -148,6 +148,13 @@ A stopwatch for several people is there for admins (switch `STOPWATCH_TOGETHER`)
   leaves it.
 - **Prepared** = `not_started` with people: `PrepareStopwatch`. The window makes the id, a second tap finds the same one.
 - **Added and taken off** any time before the result is saved, by the owner (`AddStopwatchPeople`, `RemoveStopwatchPerson`).
+- **A player taken off keeps a row that no list shows** (`gone_at`, `removed_by_owner`), a guest's is deleted. Once people can join by
+  a code it is what keeps somebody out whom the owner took out. Adding them again clears it, and "Back to 0:00" takes it along. Their
+  place is free at once. Every statement on the table says what it does with these rows (`StopwatchPeopleGoneCoverageTest`).
+- **Columns for joining** that nothing writes yet: `stopwatch.kind` (`StopwatchKind`), `countdown_seconds`, `join_nonce`,
+  `join_token_hash`, `join_token_expires_at`; `stopwatch_person.joined_at`, `own_stopwatch_id`, `done_after_milliseconds` (a length,
+  not a moment: dates keep whole seconds, and the time would be a second shorter than the phone showed).
+- **One without people costs nothing more**, page or tap: `StopwatchQueryBudgetTest` pins its statements.
 - **Back to 0:00** (`SetStopwatchBackToZero`, `POST /api/stopwatch/{id}/back-to-zero` `{"newStopwatchId": "…"}`): a new stopwatch that
   never ran, with the same puzzle, name and people. A new id, so a tap of the old one still in the outbox changes nothing.
 - **Two windows** (`StopwatchPeopleWindow`, `templates/stopwatch_people/`): "Who is solving with you?" with the teams and people the

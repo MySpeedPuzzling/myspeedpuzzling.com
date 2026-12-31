@@ -82,7 +82,7 @@ class StopwatchPerson
         #[Immutable]
         public DateTimeImmutable $addedAt,
         #[Column]
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         public int $position,
     ) {
     }
@@ -93,6 +93,33 @@ class StopwatchPerson
     public function goesOnWith(Stopwatch $stopwatch): void
     {
         $this->stopwatch = $stopwatch;
+    }
+
+    public function isGone(): bool
+    {
+        return $this->goneAt !== null;
+    }
+
+    /**
+     * The owner took them out: off every list, and no code of this stopwatch lets them in again. Also when they had left
+     * already and the owner's page did not know it yet
+     */
+    public function takenOut(DateTimeImmutable $at): void
+    {
+        $this->goneAt ??= $at;
+        $this->removedByOwner = true;
+        $this->joinedAt = null;
+    }
+
+    /**
+     * The owner added somebody who was gone: at the end of the list, and as if they had never been on it
+     */
+    public function comesBack(int $position): void
+    {
+        $this->goneAt = null;
+        $this->removedByOwner = false;
+        $this->joinedAt = null;
+        $this->position = $position;
     }
 
     /**

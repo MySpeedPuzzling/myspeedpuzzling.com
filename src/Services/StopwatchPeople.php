@@ -45,9 +45,20 @@ readonly final class StopwatchPeople
             return;
         }
 
-        $there = $this->stopwatchPersonRepository->ofStopwatch($stopwatch);
-        $keys = array_map(static fn (StopwatchPerson $person): string => $person->memberKey(), $there);
-        $position = $there === [] ? 0 : $there[count($there) - 1]->position + 1;
+        $everybody = $this->stopwatchPersonRepository->withThoseGone($stopwatch);
+        $position = $everybody === [] ? 0 : $everybody[count($everybody) - 1]->position + 1;
+        $keys = [];
+        $gone = [];
+
+        foreach ($everybody as $person) {
+            if ($person->isGone()) {
+                $gone[$person->memberKey()] = $person;
+            } else {
+                $keys[] = $person->memberKey();
+            }
+        }
+
+        /** @var array<int, StopwatchPerson> $new by their place in the list */
         $new = [];
 
         foreach ($group->puzzlers ?? [] as $puzzler) {
@@ -77,16 +88,20 @@ readonly final class StopwatchPeople
             }
 
             $keys[] = $person->memberKey();
-            $new[] = $person;
+            $new[$position] = $gone[$person->memberKey()] ?? $person;
             $position++;
         }
 
-        // Before the first one is kept: too many adds nobody
+        // Before anybody is changed: too many adds nobody
         if (count($keys) > PuzzlersGrouping::MOST_CO_PUZZLERS) {
             throw new TooManyStopwatchPeople();
         }
 
-        foreach ($new as $person) {
+        foreach ($new as $place => $person) {
+            if ($person->isGone()) {
+                $person->comesBack($place);
+            }
+
             $this->stopwatchPersonRepository->save($person);
         }
     }

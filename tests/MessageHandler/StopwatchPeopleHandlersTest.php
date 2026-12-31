@@ -119,6 +119,70 @@ final class StopwatchPeopleHandlersTest extends KernelTestCase
         self::assertSame(['Ben', 'Anna'], $this->people($id));
     }
 
+    /** Their row is what will keep them from coming back by the code. For everybody else they are not there */
+    public function testAPlayerTakenOutIsOffTheListUntilTheOwnerAddsThemAgain(): void
+    {
+        $id = Uuid::fromString(StopwatchFixture::STOPWATCH_PAUSED);
+        $code = $this->code(PlayerFixture::PLAYER_ADMIN);
+        $guests = array_map(static fn (int $number): string => 'Guest ' . $number, range(1, PuzzlersGrouping::MOST_CO_PUZZLERS - 1));
+        $this->dispatch(new AddStopwatchPeople($id, self::OWNER, [$code, ...$guests]));
+        $personId = self::getContainer()->get(GetStopwatchPeople::class)->ofStopwatch($id->toString())[0]->personId;
+        $this->database->executeStatement('UPDATE stopwatch_person SET joined_at = added_at WHERE id = ?', [$personId]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $this->dispatch(new RemoveStopwatchPerson($id, self::OWNER, $personId));
+        self::assertSame($guests, $this->people($id));
+        self::assertSame(['gone' => true, 'removed_by_owner' => true, 'joined' => false], $this->person($personId));
+
+        // Their place is free, and "Back to 0:00" does not forget who was taken out
+        $this->dispatch(new AddStopwatchPeople($id, self::OWNER, ['Guest 15']));
+        $this->dispatch(new SetStopwatchBackToZero($id, $new = Uuid::uuid7(), self::OWNER));
+        self::assertSame([...$guests, 'Guest 15'], $this->people($new));
+        self::assertSame(['gone' => true, 'removed_by_owner' => true, 'joined' => false], $this->person($personId));
+
+        // One too many changes nobody, also not who is gone
+        self::assertInstanceOf(TooManyStopwatchPeople::class, $this->refused(new AddStopwatchPeople($new, self::OWNER, [$code])));
+        self::assertSame(['gone' => true, 'removed_by_owner' => true, 'joined' => false], $this->person($personId));
+
+        $guest = self::getContainer()->get(GetStopwatchPeople::class)->ofStopwatch($new->toString())[0]->personId;
+        $this->dispatch(new RemoveStopwatchPerson($new, self::OWNER, $guest));
+        self::assertNull($this->person($guest), 'a name leaves nothing behind');
+
+        $this->dispatch(new AddStopwatchPeople($new, self::OWNER, [$code]));
+        self::assertSame([...array_slice($guests, 1), 'Guest 15', $code], $this->people($new));
+        self::assertSame(['gone' => false, 'removed_by_owner' => false, 'joined' => false], $this->person($personId));
+    }
+
+    /** The owner's page still showed them: the × counts as much as on somebody who is there */
+    public function testWhoLeftAndIsTakenOutAfterwardsIsTakenOut(): void
+    {
+        $id = Uuid::fromString(StopwatchFixture::STOPWATCH_PAUSED);
+        $this->dispatch(new AddStopwatchPeople($id, self::OWNER, [$this->code(PlayerFixture::PLAYER_ADMIN)]));
+        $personId = self::getContainer()->get(GetStopwatchPeople::class)->ofStopwatch($id->toString())[0]->personId;
+        $this->database->executeStatement('UPDATE stopwatch_person SET gone_at = added_at WHERE id = ?', [$personId]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertSame([], $this->people($id));
+
+        $this->dispatch(new RemoveStopwatchPerson($id, self::OWNER, $personId));
+
+        self::assertSame(['gone' => true, 'removed_by_owner' => true, 'joined' => false], $this->person($personId));
+    }
+
+    public function testWhoJoinedAndLeftIsNotInItAgainJustByBeingAdded(): void
+    {
+        $id = Uuid::fromString(StopwatchFixture::STOPWATCH_PAUSED);
+        $code = $this->code(PlayerFixture::PLAYER_ADMIN);
+        $this->dispatch(new AddStopwatchPeople($id, self::OWNER, [$code]));
+        $personId = self::getContainer()->get(GetStopwatchPeople::class)->ofStopwatch($id->toString())[0]->personId;
+        $this->database->executeStatement('UPDATE stopwatch_person SET joined_at = added_at, gone_at = added_at WHERE id = ?', [$personId]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $this->dispatch(new AddStopwatchPeople($id, self::OWNER, [$code]));
+
+        self::assertSame([$code], $this->people($id));
+        self::assertSame(['gone' => false, 'removed_by_owner' => false, 'joined' => false], $this->person($personId));
+    }
+
     public function testThePeopleOfAllStopwatchesInOneGo(): void
     {
         $this->dispatch(new AddStopwatchPeople(Uuid::fromString(StopwatchFixture::STOPWATCH_PAUSED), self::OWNER, ['Anna', 'Ben']));
@@ -206,6 +270,16 @@ final class StopwatchPeopleHandlersTest extends KernelTestCase
     private function stored(UuidInterface $id): null|array
     {
         $row = $this->database->fetchAssociative('SELECT player_id, puzzle_id, status, laps::text AS laps FROM stopwatch WHERE id = ?', [$id->toString()]);
+
+        return $row === false ? null : $row;
+    }
+
+    /**
+     * @return null|array<string, mixed>
+     */
+    private function person(string $personId): null|array
+    {
+        $row = $this->database->fetchAssociative('SELECT gone_at IS NOT NULL AS gone, removed_by_owner, joined_at IS NOT NULL AS joined FROM stopwatch_person WHERE id = ?', [$personId]);
 
         return $row === false ? null : $row;
     }

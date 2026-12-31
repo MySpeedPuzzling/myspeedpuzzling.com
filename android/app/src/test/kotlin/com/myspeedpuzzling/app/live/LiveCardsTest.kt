@@ -101,6 +101,32 @@ class LiveCardsTest {
     }
 
     @Test
+    fun aPageFromBeforeTheEndDoesNotBringTheCardBack() {
+        cards.show(card("a", rev = 12), tapped = true)
+        cards.push(LiveCardPush.End("a", 13))
+        cards.show(card("a", rev = 12), tapped = false)
+        assertNull(shown())
+        cards.show(card("a", rev = 13), tapped = false)
+        assertEquals("a", shown()?.id)
+    }
+
+    @Test
+    fun anEndThatOvertookItsStartIsRemembered() {
+        cards.push(LiveCardPush.End("r", 5))
+        cards.push(LiveCardPush.Show(card("r", ROUND, rev = 4)))
+        assertNull(shown(ROUND))
+    }
+
+    @Test
+    fun anEndDoesNotUndoASwipe() {
+        cards.show(card("a", rev = 2), tapped = true)
+        cards.taken("a")
+        cards.push(LiveCardPush.End("a", 3))
+        cards.show(card("a", rev = 4), tapped = false)
+        assertNull(shown())
+    }
+
+    @Test
     fun theEndOfAnotherCardChangesNothing() {
         cards.show(card("a"), tapped = true)
         cards.end("b")
@@ -208,6 +234,18 @@ class LiveCardsTest {
         assertNull(shown())
     }
 
+    @Test
+    fun aCardWhoseOwnChannelIsOffIsNotKeptForLater() {
+        screen.blocked = LiveCardKind.STOPWATCH
+        assertTrue("rounds may still be shown", cards.allowed())
+        cards.show(card("a"), tapped = true)
+        cards.push(LiveCardPush.Show(card("r", ROUND)))
+        screen.blocked = null
+        cards.restore()
+        assertNull(shown())
+        assertEquals("r", shown(ROUND)?.id)
+    }
+
     private fun shown(kind: LiveCardKind = LiveCardKind.STOPWATCH): LiveCard? = screen.shown[kind]?.first
 
     private fun card(
@@ -220,7 +258,8 @@ class LiveCardsTest {
     private class FakeScreen : LiveCardScreen {
         var allowed = true
         val shown = mutableMapOf<LiveCardKind, Pair<LiveCard, LiveCardFace>>()
-        override fun allowed() = allowed
+        var blocked: LiveCardKind? = null
+        override fun allowed(kind: LiveCardKind?) = allowed && (kind == null || kind != blocked)
         override fun draw(card: LiveCard, face: LiveCardFace) { shown[card.kind] = card to face }
         override fun remove(kind: LiveCardKind) { shown.remove(kind) }
     }

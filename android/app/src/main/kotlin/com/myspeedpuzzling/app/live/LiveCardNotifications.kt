@@ -19,9 +19,10 @@ import com.myspeedpuzzling.app.R
 class LiveCardNotifications(private val context: Context) : LiveCardScreen {
     private val manager = NotificationManagerCompat.from(context)
 
-    override fun allowed(): Boolean = manager.areNotificationsEnabled() && LiveCardKind.entries.any { kind ->
-        manager.getNotificationChannel(kind.channel)?.importance != NotificationManager.IMPORTANCE_NONE
-    }
+    override fun allowed(kind: LiveCardKind?): Boolean = manager.areNotificationsEnabled() &&
+        (kind?.let(::listOf) ?: LiveCardKind.entries).any {
+            manager.getNotificationChannel(it.channel)?.importance != NotificationManager.IMPORTANCE_NONE
+        }
 
     override fun draw(card: LiveCard, face: LiveCardFace) {
         val color = ContextCompat.getColor(context, R.color.msp_primary)

@@ -130,6 +130,8 @@ class LiveCardTest {
         assertEquals(LiveCardPush.Show(LiveCard.parse(card)!!), LiveCardPush.parse("""{"event":"update","card":$card}"""))
         assertEquals(LiveCardPush.End("a", 8), LiveCardPush.parse("""{"event":"end","id":"a","rev":8}"""))
         assertEquals(LiveCardPush.End("a", null), LiveCardPush.parse("""{"event":"end","id":"a"}"""))
+        assertEquals("with the whole card, as Apple's", LiveCardPush.End("a", 7), LiveCardPush.parse("""{"event":"end","card":$card}"""))
+        assertNull(LiveCardPush.parse("""{"event":"end"}"""))
         assertNull(LiveCardPush.parse("""{"event":"dance","card":$card}"""))
         assertNull(LiveCardPush.parse("""{"event":"update"}"""))
         assertNull(LiveCardPush.parse("nonsense"))

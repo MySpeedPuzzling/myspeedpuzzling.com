@@ -19,6 +19,8 @@ on:
             - 'assets/styles/_native-app.scss'
             # LoadReasonTest compares the error screen's texts with the iPhone app's
             - 'ios/MySpeedPuzzling/*.lproj/Localizable.strings'
+            # LiveCardTest reads the lock screen card's example from the contract
+            - 'docs/features/mobile-apps/lock-screen.md'
     push:
         branches:
             - main
@@ -34,6 +36,8 @@ on:
             - 'assets/styles/_native-app.scss'
             # LoadReasonTest compares the error screen's texts with the iPhone app's
             - 'ios/MySpeedPuzzling/*.lproj/Localizable.strings'
+            # LiveCardTest reads the lock screen card's example from the contract
+            - 'docs/features/mobile-apps/lock-screen.md'
     # Signed build to a Play testing track (docs/features/mobile-apps/releasing.md).
     # Inert until the Play app exists and the secrets are set.
     workflow_dispatch:

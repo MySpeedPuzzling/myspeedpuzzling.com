@@ -4,8 +4,8 @@ import android.content.Context
 
 /** Where a card is drawn: the phone's notifications (LiveCardNotifications), a list in the tests */
 interface LiveCardScreen {
-    /** The person lets the app show cards */
-    fun allowed(): Boolean
+    /** The person lets the app show cards of [kind]; null = of any */
+    fun allowed(kind: LiveCardKind? = null): Boolean
     fun draw(card: LiveCard, face: LiveCardFace)
     fun remove(kind: LiveCardKind)
 }
@@ -60,14 +60,22 @@ class LiveCards(
         }
     }
 
-    /** Finished, reset, deleted, switched off. With a [rev] (a push) only when nothing newer is shown */
+    /**
+     * Finished, reset, deleted, switched off. With a [rev] (a push) only when nothing newer is shown - and remembered with it,
+     * also when no card is here: its start may still be on its way, and a page kept from before knows only the older rev
+     */
     fun end(id: String, rev: Long? = null) = synchronized(LOCK) {
         LiveCardKind.entries.forEach { kind ->
-            val card = store.card(kind) ?: return@forEach
-            if (card.id != id || (rev != null && rev < card.rev)) return@forEach
-            store.drop(kind)
-            store.remember(kind, LiveCardStore.Past(id, card.rev, swiped = false))
-            screen.remove(kind)
+            val card = store.card(kind)?.takeIf { it.id == id }
+            if (card == null && rev == null) return@forEach
+            if (card != null && rev != null && rev < card.rev) return@forEach
+            val past = store.past(kind, id)
+            val last = listOfNotNull(card?.rev, rev, past?.rev).max()
+            store.remember(kind, LiveCardStore.Past(id, last, swiped = past?.swiped == true))
+            if (card != null) {
+                store.drop(kind)
+                screen.remove(kind)
+            }
         }
     }
 
@@ -115,7 +123,7 @@ class LiveCards(
 
     private fun draw(card: LiveCard, at: Long = now()) {
         // Without the permission nothing is kept either: it must not turn up on the day the person allows it
-        val face = if (screen.allowed()) LiveCardFace.of(card, at) else null
+        val face = if (screen.allowed(card.kind)) LiveCardFace.of(card, at) else null
         if (face == null) {
             if (store.card(card.kind)?.id == card.id) {
                 store.drop(card.kind)

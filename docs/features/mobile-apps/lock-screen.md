@@ -211,8 +211,9 @@ itself and never wakes the app), one key `live_card` whose value is JSON as text
 {"event": "end", "id": "round-<uuid>", "rev": 13}
 ```
 
-`start` and `update` mean the same (FCM may drop the first for the second). An `end` with a lower `rev` than the card's is ignored. After an
-end or a swipe no push brings that id back. Priority `high` for a start, stop and end, `normal` for counts.
+`start` and `update` mean the same (the first may never arrive). An `end` may carry the whole `card` instead, like Apple's; one with a lower
+`rev` than the card's is ignored. After an end or a swipe no push brings that id back, only a page does. Without `goneAtMs` a card whose
+`end` is lost stays until it is swiped away or the page changes it: Android has no longest time of its own, the iPhone has 8 hours. Priority `high` for a start, stop and end, `normal` for counts.
 
 **Taps.** The card, its button, the tile and the icon's quick action go through the pushes' non-exported alias, so no other app can start a
 stopwatch. The path is checked like a push's; without a tab in the path configuration a stopwatch opens in Add, a round in Home. A page

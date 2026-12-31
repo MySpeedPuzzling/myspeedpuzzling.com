@@ -138,6 +138,11 @@
 
 // ---------- the editor
 
+// The script tells the buttons once it knows how many pages there are; the row keeps its place and its line until then
+.rpe-actions.is-untold > * {
+    visibility: hidden;
+}
+
 .mre-stage {
     display: flex;
     flex-direction: column;

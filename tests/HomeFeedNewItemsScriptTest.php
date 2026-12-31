@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
@@ -71,7 +72,7 @@ final class HomeFeedNewItemsScriptTest extends TestCase
     {
         $result = $this->harness(['scroll' => true, 'failNext' => true]);
 
-        self::assertSame(['manual' => 'true', 'button' => 'btn btn-outline-primary hf-show-more', 'skeleton' => false], $result['failed']);
+        self::assertSame(['manual' => 'true', 'button' => 'btn btn-outline-primary hf-show-more', 'skeleton' => false, 'room' => true], $result['failed']);
     }
 
     /**
@@ -82,7 +83,38 @@ final class HomeFeedNewItemsScriptTest extends TestCase
         $result = $this->harness(['scroll' => true, 'silentNext' => true]);
 
         self::assertSame(['manual' => 'false', 'skeleton' => true, 'shown' => true], $result['waiting']);
-        self::assertSame(['manual' => 'true', 'button' => 'btn btn-outline-primary hf-show-more', 'skeleton' => false], $result['failed']);
+        self::assertSame(['manual' => 'true', 'button' => 'btn btn-outline-primary hf-show-more', 'skeleton' => false, 'room' => true], $result['failed']);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, null|string, int, bool}>
+     */
+    public static function tapsOnShowMore(): iterable
+    {
+        yield 'the cards come' => [['failNext' => true, 'tapped' => 'comes'], null, 2, true];
+        yield 'after fifteen seconds of nothing the cards come' => [['silentNext' => true, 'tapped' => 'comes'], null, 2, true];
+        yield 'it fails again' => [['failNext' => true, 'tapped' => 'fails'], 'This did not load.Try again', 2, false];
+        yield 'no answer, then "Try again"' => [['failNext' => true, 'tapped' => 'silent'], 'This takes longer than usual.Try again', 3, true];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     */
+    #[DataProvider('tapsOnShowMore')]
+    public function testATappedShowMoreHasTheRingAndTheWordsOfEveryOther(array $input, null|string $says, int $asked, bool $come): void
+    {
+        /** @var array{ring: bool, limits: int, says: null|string, asked: int, end: array{ids: list<string>, asked: int, words: int, ring: int, room: bool}} $tapped */
+        $tapped = $this->harness(['scroll' => true] + $input)['tapped'];
+
+        self::assertTrue($tapped['ring']);
+        self::assertSame(0, $tapped['limits'], 'Who tapped is told after ten seconds, the question goes on.');
+        self::assertSame(2, $tapped['asked'], 'A second tap asks nothing.');
+        self::assertSame($says, $tapped['says']);
+        self::assertSame($asked, $tapped['end']['asked']);
+        self::assertSame(0, $tapped['end']['ring']);
+        self::assertSame($come ? 5 : 3, count($tapped['end']['ids']));
+        self::assertSame($come ? 0 : 1, $tapped['end']['words']);
+        self::assertSame(!$come, $tapped['end']['room'], 'The place keeps its height until the cards come.');
     }
 
     /**

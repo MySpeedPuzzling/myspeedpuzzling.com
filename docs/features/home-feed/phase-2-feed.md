@@ -276,7 +276,10 @@ fixed/sticky) → ⋯ and Customize offcanvas sheets (1045) → the site's float
 
 Infinite scroll follows the same 300 ms rule. After 300 ms, a **fixed-height skeleton below the fold** appears (the
 height of a cardless finish card). It is below the viewport, so it cannot shift what is seen. A page that fails, or has no answer after
-15 seconds, gives its place to "Show more": a tap asks again.
+15 seconds, gives its place to "Show more": a tap asks again. The place
+keeps its height, so nothing moves. After a tap (also on the "Show more" past a week) the button has the ring of every "Show
+more"; after ten seconds, or when the tap fails, the shared words and "Try again" stand under it
+(`docs/design-system/buttons.md` "While it works").
 
 ## The cards
 

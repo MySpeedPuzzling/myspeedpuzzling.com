@@ -6,7 +6,8 @@
 //   own sentinel the one after; a page that failed, or has no answer after 15 seconds (`silentNext`), shows its "Show more".
 // - shown again in the apps (`shownAgain`): visibilitychange, msp:shown-again and the morph's msp:page-refreshed arrive
 //   together - one new-count ask (assets/refresh_coalesce.js);
-// Input on stdin: {replaces?: list<string>, reducedMotion?: bool, scroll?: bool, failNext?: bool, silentNext?: bool, shownAgain?: bool};
+// - "Show more" tapped (`tapped`): the ring, a second tap asks nothing, the words after ten seconds or when it fails;
+// Input on stdin: {replaces?: list<string>, reducedMotion?: bool, scroll?: bool, failNext?: bool, silentNext?: bool, tapped?: 'comes'|'fails'|'silent', shownAgain?: bool};
 // prints facts as JSON.
 
 import { readFileSync } from 'node:fs';
@@ -38,7 +39,7 @@ registerHooks({
 });
 
 const card = (id, text) => `<article class="hf-card" id="${id}">${text}</article>`;
-const dom = new JSDOM('<!doctype html><html><body>'
+const dom = new JSDOM('<!doctype html><html><head><style>.d-none { display: none }</style></head><body>'
     + '<div data-controller="home-feed" data-home-feed-page-url-value="/en/hub/feed" data-home-feed-count-url-value="/en/hub/feed/new-count"'
     + ' data-home-feed-new-url-value="/en/hub/feed/new" data-home-feed-seen-url-value="/en/hub/feed/seen" data-home-feed-chip-value="all"'
     + ' data-home-feed-top-value="TOP1" data-home-feed-seen-value="done" data-home-feed-signed-in-value="true" data-home-feed-web-value="true">'
@@ -46,10 +47,10 @@ const dom = new JSDOM('<!doctype html><html><body>'
     + card('feed-card-followed', 'followed, lifted to the top')
     + card('feed-card-old-1', 'old one')
     + card('feed-card-old-2', 'old two')
-    + '<div class="hf-next" data-home-feed-target="next" data-url="/en/hub/feed?chip=all&cursor=C2&page=2" data-manual="false"><div class="hf-skeleton"></div><a class="visually-hidden-focusable" href="/en/hub/feed?chip=all&cursor=C2&page=2" data-action="home-feed#loadNext">Show more</a></div>'
+    + '<div class="hf-next" data-home-feed-target="next" data-url="/en/hub/feed?chip=all&cursor=C2&page=2" data-manual="false"><div class="hf-skeleton"></div><a class="visually-hidden-focusable" href="/en/hub/feed?chip=all&cursor=C2&page=2" data-action="home-feed#loadNext"><span class="show-more-words">Show more<span class="btn-ring show-more-ring d-none" data-show-more-wheel></span></span></a></div>'
     + '</div></div>'
     + '<button data-home-feed-target="pill" hidden><span data-home-feed-target="pillText"></span></button>'
-    + '</div></body></html>', { url: 'https://msp.test/en/hub', pretendToBeVisual: true });
+    + '</div><div id="toast-container" data-lost-view="This did not load." data-slow-text="This takes longer than usual." data-again-text="Try again"></div></body></html>', { url: 'https://msp.test/en/hub', pretendToBeVisual: true });
 const { window } = dom;
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'FormData', 'getComputedStyle']) {
     globalThis[name] = name === 'window' ? window : window[name];
@@ -89,18 +90,21 @@ globalThis.fetch = async (url, { signal } = {}) => {
     if (String(url).includes('cursor=')) {
         const page = Number(new URL(String(url), 'https://msp.test').searchParams.get('page'));
 
-        if (input.silentNext === true) {
+        // From the second question on the scenario says how a tap is answered
+        const answer = fetched.length > 1 ? input.tapped : null;
+
+        if (input.silentNext === true && answer !== 'comes' && answer !== 'fails' || answer === 'silent' && fetched.length === 2) {
             return new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
         }
 
-        if (input.failNext === true) {
+        if (input.failNext === true && answer !== 'comes' && answer !== 'silent' || answer === 'fails') {
             return { ok: false, status: 500, text: async () => '' };
         }
 
         return {
             ok: true,
             text: async () => card(`feed-card-p${page}-1`, 'next page') + card(`feed-card-p${page}-2`, 'next page')
-                + `<div class="hf-next" data-home-feed-target="next" data-url="/en/hub/feed?chip=all&cursor=C${page + 1}&page=${page + 1}" data-manual="false"><div class="hf-skeleton"></div><a class="visually-hidden-focusable" href="#">Show more</a></div>`,
+                + `<div class="hf-next" data-home-feed-target="next" data-url="/en/hub/feed?chip=all&cursor=C${page + 1}&page=${page + 1}" data-manual="false"><div class="hf-skeleton"></div><a class="visually-hidden-focusable" href="#"><span class="show-more-words">Show more<span class="btn-ring show-more-ring d-none" data-show-more-wheel></span></span></a></div>`,
             headers: { get: () => null },
         };
     }
@@ -153,7 +157,38 @@ if (input.scroll === true) {
         scrolled.afterSecond = { ids: ids(), fetched: [...fetched], sentinels: window.document.querySelectorAll('.hf-next').length };
     } else {
         const next = window.document.querySelector('.hf-next');
-        scrolled.failed = { manual: next?.dataset.manual, button: next?.querySelector('a')?.className ?? null, skeleton: next?.querySelector('.hf-skeleton') !== null };
+        scrolled.failed = { manual: next?.dataset.manual, button: next?.querySelector('a')?.className ?? null, skeleton: next?.querySelector('.hf-skeleton') !== null, room: next?.classList.contains('has-room') };
+
+        if (input.tapped !== undefined) {
+            // "Show more" is tapped, twice; `silent`: ten seconds later "Try again" lets the question go and asks once more
+            const { installShowMoreLate } = await import('../assets/show_more_late.js');
+            installShowMoreLate(window.document);
+            const button = next.querySelector('a');
+            const ring = button.querySelector('[data-show-more-wheel]');
+            const tap = (element) => element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+            limits.length = 0;
+            tap(button);
+            tap(button);
+            scrolled.tapped = { ring: !ring.classList.contains('d-none'), limits: limits.length };
+            await settle();
+
+            if (input.tapped === 'silent') {
+                const over = new window.Event('animationend', { bubbles: true });
+                over.animationName = 'show-more-late';
+                ring.dispatchEvent(over);
+            }
+
+            const words = next.querySelector('.show-more-late');
+            scrolled.tapped.says = words?.textContent ?? null;
+            scrolled.tapped.asked = fetched.length;
+
+            if (input.tapped === 'silent') {
+                tap(words.querySelector('button'));
+                await settle();
+            }
+
+            scrolled.tapped.end = { ids: ids(), asked: fetched.length, words: window.document.querySelectorAll('.show-more-late').length, ring: window.document.querySelectorAll('.show-more-ring:not(.d-none)').length, room: next.isConnected && next.classList.contains('has-room') };
+        }
     }
 
     process.stdout.write(JSON.stringify(scrolled));

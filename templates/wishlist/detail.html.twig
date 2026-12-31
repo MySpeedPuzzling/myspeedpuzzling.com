@@ -6,7 +6,7 @@
 {% block robots %}{% if app.request.query.has('part') %}<meta name="robots" content="noindex, follow">{% else %}{{ parent() }}{% endif %}{% endblock %}
 
 {% block content %}
-    {# The whole list, also when the page has only some of its rows (Services\WishlistWindow): one's own big list alone #}
+    {# The whole list, also when the page has only some of its rows (Services\WishlistWindow) #}
     {% set total = listed_ids|length %}
     {# "Select all" and the bar mean the whole list, not a part of it #}
     {% if part > 1 %}{% set can_tick = false %}{% endif %}
@@ -33,8 +33,9 @@
     {% set asks = is_own and part == 1 and wishlist_availability.canAskSomebody %}
     {% set edit_in_menu = asks and collection.visibility.value == 'public' %}
     {% set ask_to_borrow %}{% if asks %}{{ include('wishlist/_ask_to_borrow_button.html.twig', {wishlist_availability: wishlist_availability}, with_context = false) }}{% endif %}{% endset %}
-    {# One's own list on paper, when the page cannot be printed whole. Printing inside the apps is unverified #}
-    {% set print_path = is_own and items|length < total and not is_native_app() ? path('wishlist_print') : null %}
+    {# The list on paper, when the page cannot be printed whole. Printing inside the apps is unverified. A visitor's ⋯ then stands
+       alone: on a phone in the title's own line, where it pushes no puzzle down #}
+    {% set print_path = items|length < total and not is_native_app() ? path('wishlist_print', is_own ? {} : {playerId: player.playerId}) : null %}
     {% set menu -%}
         {% if asks %}{{ include('wishlist/_ask_to_borrow_menu.html.twig', {edit_path: edit_in_menu ? edit_path : null}, with_context = false) }}{% endif %}
         {% if print_path is not null %}{{ include('collections/_print_line.html.twig', {print_path: print_path}, with_context = false) }}{% endif %}
@@ -49,6 +50,7 @@
             edit_in_menu ? null : {label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: {'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'}},
         ] : [],
         menu: menu,
+        class: not is_own and print_path is not null ? 'page-head--dots-beside' : null,
     }, with_context = false) }}
 
     {{ include('wishlist/_offers_line.html.twig', {wishlist_availability: wishlist_availability}, with_context = false) }}
@@ -90,10 +92,10 @@
         </div>
         {% if part > 1 %}
             {% set of = {playerId: player.playerId} %}
-            {{ include('_page_numbers.html.twig', {page: part, pages: parts, previous: path('wish_list_detail', part == 2 ? of : of|merge({part: part - 1})), next: part < parts ? path('wish_list_detail', of|merge({part: part + 1})) : null, nofollow: true}, with_context = false) }}
+            {{ include('_page_numbers.html.twig', {page: part, pages: parts, previous: path('wish_list_detail', part == 2 ? of : of|merge({part: part - 1})), next: part < parts ? path('wish_list_detail', of|merge({part: part + 1})) : null, nofollow: is_own}, with_context = false) }}
         {% else %}
             {% if fetches_rows %}{{ include('collections/_far_rows.html.twig', {again_url: own_path}, with_context = false) }}{% endif %}
-            {{ include('_rows_in_steps.html.twig', {total: total, more_url: fetches_rows ? own_path ~ '?part=2' : null}, with_context = false) }}
+            {{ include('_rows_in_steps.html.twig', {total: total, more_url: fetches_rows ? own_path ~ '?part=2' : null, nofollow: is_own}, with_context = false) }}
         {% endif %}
 
         {{ include('filters/_list_nothing_found.html.twig', {icon: 'wish', fits: 'puzzles', remember: remember}, with_context = false) }}

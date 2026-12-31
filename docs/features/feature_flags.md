@@ -900,16 +900,16 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## A big wishlist with a part of its rows (`WISHLIST_WINDOW`)
 
 - **Feature:** the same for the wishlist of the player themself, from 300 puzzles on (`docs/design-system/long-lists.md` "The wishlist the same way")
-- **Switch:** `WishlistWindow::rowsOf()` - `WISHLIST_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. A guest and a visitor have every row in the page whatever it says
+- **Switch:** `WishlistWindow::rowsOf()` - `WISHLIST_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. Only the owner's own page asks it; everybody else's page asks `VISITOR_LISTS_WINDOW`
 - **Why a switch of its own:** as `SOLVED_WINDOW`; it is the only one of these lists that says who could lend a puzzle
-- **Status: admins** (30 December 2026). `wishlist_data` and `wishlist_rows` answer the owner alone, switch or not; `wishlist_print` prints everybody's own list
+- **Status: admins** (30 December 2026). `wishlist_data`, `wishlist_rows` and `wishlist_print` are there for whoever may open the page, switch or not
 - **Kill switch:** `WISHLIST_WINDOW=nobody`; the next page has every row again
 - **Remove when:** it has been open for everybody for a few weeks
 
-## Somebody else's big solved and unsolved puzzles with a part of their rows (`VISITOR_LISTS_WINDOW`)
+## Somebody else's big solved and unsolved puzzles and wishlist with a part of their rows (`VISITOR_LISTS_WINDOW`)
 
-- **Feature:** the pages "Solved puzzles" and "Unsolved puzzles" for everybody but their owner - guests and players - from 300 rows on (`docs/design-system/long-lists.md` "Somebody else's solved and unsolved puzzles"). The wishlist is to follow by the same switch; until then a visitor's wishlist has every row
-- **Switch:** `SolvedWindow::rowsOf()` and `UnsolvedWindow::rowsOf()` - `VISITOR_LISTS_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. It says who looks, not whose list it is
+- **Feature:** the pages "Solved puzzles", "Unsolved puzzles" and the wishlist for everybody but their owner - guests and players - from 300 rows on (`docs/design-system/long-lists.md` "Somebody else's solved and unsolved puzzles", "Somebody else's wishlist")
+- **Switch:** `SolvedWindow::rowsOf()`, `UnsolvedWindow::rowsOf()` and `WishlistWindow::rowsOf()` - `VISITOR_LISTS_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. It says who looks, not whose list it is
 - **Why one switch for these lists, and one of its own:** they are the same page and are looked at together; a guest's page may be kept by a cache for everybody and is what search engines read, so it does not go along with the owner's switches
 - **Status: admins** (30 December 2026)
 - **Kill switch:** `VISITOR_LISTS_WINDOW=nobody`; the next page has every row again (a guest's within a minute)

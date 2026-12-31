@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Wishlist;
 
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
-use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Services\OpenLibraryList;
 use SpeedPuzzling\Web\Services\ResolveWishlistRows;
-use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\WishlistWindow;
-use SpeedPuzzling\Web\Value\CollectionVisibility;
+use SpeedPuzzling\Web\Value\LibraryList;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,8 +18,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class WishListDetailController extends AbstractController
 {
     public function __construct(
-        readonly private GetPlayerProfile $getPlayerProfile,
-        readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private OpenLibraryList $openLibraryList,
         readonly private TranslatorInterface $translator,
         readonly private WishlistWindow $wishlistWindow,
         readonly private ResolveWishlistRows $resolveWishlistRows,
@@ -44,28 +42,23 @@ final class WishListDetailController extends AbstractController
     public function __invoke(Request $request, string $playerId): Response
     {
         try {
-            $player = $this->getPlayerProfile->byId($playerId);
+            $opened = $this->openLibraryList->of(LibraryList::Wishlist, $playerId);
         } catch (PlayerNotFound) {
             $this->addFlash('warning', $this->translator->trans('flashes.player_not_found'));
             return $this->redirectToRoute('msp_rating_ladder');
         }
 
-        $loggedPlayerProfile = $this->retrieveLoggedUserProfile->getProfile();
-        $visibility = $player->wishListVisibility;
-        $collectionName = $this->translator->trans('wish_list.name');
-
-        // Check visibility permissions
-        if ($visibility !== CollectionVisibility::Public && $playerId !== $loggedPlayerProfile?->playerId) {
+        if ($opened->mayBeSeen === false) {
             return $this->render('wishlist/private.html.twig', [
-                'player' => $player,
-                'collectionName' => $collectionName,
+                'player' => $opened->owner,
+                'collectionName' => $this->translator->trans('wish_list.name'),
             ]);
         }
 
-        $rows = $this->wishlistWindow->rowsOf($player->playerId, $player->playerId === $loggedPlayerProfile?->playerId, $request);
+        $rows = $this->wishlistWindow->rowsOf($opened, $request);
 
         return $this->render('wishlist/detail.html.twig', [
-            ...$this->resolveWishlistRows->templateParameters($player, $loggedPlayerProfile, $rows->items, $rows->listedIds),
+            ...$this->resolveWishlistRows->templateParameters($opened, $rows->items, $rows->listedIds),
             ...$rows->templateParameters(),
         ], $rows->answer());
     }

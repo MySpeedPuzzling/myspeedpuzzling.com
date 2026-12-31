@@ -35,7 +35,7 @@ readonly final class CollectionRowFacts
         public null|array $ownerSolved,
         // A Practice list, for its owner - null also when nothing of it was ever tried
         public null|array $practiceTimes,
-        // Offers, who could lend and the own asks, for the owner of a Wishlist collection alone
+        // Of wishes: the offers, and for their owner who could lend and the own asks too (Services\ResolveWishlistAvailability)
         public null|WishlistAvailability $wishlistAvailability,
         // Who has what since when, and the note: for whoever records the return, never for a member or a guest (O24)
         public array $clubLoans,
@@ -95,6 +95,29 @@ readonly final class CollectionRowFacts
             clubLent: [],
             clubTimes: [],
             namesPeople: $ownerStatuses->namesPeople(),
+        );
+    }
+
+    /**
+     * Of somebody else's wishlist: its rows say what is offered to this viewer. Nothing of the owner's lists, not even the names on their
+     * loans - and nothing of the viewer's own, which stands on no filter there
+     */
+    public static function ofWishesOfSomebodyElse(WishlistAvailability $offers): self
+    {
+        return new self(
+            isOwn: false,
+            isTeam: false,
+            looksAfter: false,
+            asksClub: false,
+            fullBoxes: [],
+            ownerStatuses: UserPuzzleStatuses::empty(),
+            viewerStatuses: null,
+            ownerSolved: null,
+            practiceTimes: null,
+            wishlistAvailability: $offers,
+            clubLoans: [],
+            clubLent: [],
+            clubTimes: [],
         );
     }
 

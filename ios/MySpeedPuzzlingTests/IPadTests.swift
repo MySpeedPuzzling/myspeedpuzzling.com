@@ -75,6 +75,90 @@ final class IPadTests: XCTestCase {
         XCTAssertFalse(SearchScreen.needsOwnClose(on: .phone))
     }
 
+    func testTheSearchScreenOfAnIPadShowsItsClose() async throws {
+        try XCTSkipUnless(isPad, "An iPad only")
+        let search = SearchScreen(url: try XCTUnwrap(URL(string: "https://example.com/search")))
+        let window = try show(UINavigationController(rootViewController: search))
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .seconds(1))
+        keepPicture(of: window, "search")
+        let close = try XCTUnwrap(search.navigationItem.rightBarButtonItem)
+        XCTAssertTrue(close.isEnabled)
+    }
+
+    // MARK: The strip at the top
+
+    /// Our buttons, the page's name and the search field share the strip with the five tabs - here in German
+    func testOurButtonsAndTheTabsDoNotTouch() async throws {
+        try XCTSkipUnless(isPad, "An iPad only")
+        guard #available(iOS 18.0, *) else { throw XCTSkip("The tabs are at the bottom") }
+        let root = [button("home", "left", style: "logo"), button("search", image: "magnifyingglass"),
+                    button("messages", image: "bubble.left.and.bubble.right", badge: 12), button("notifications", image: "bell", badge: 3),
+                    button("menu", image: "line.3.horizontal")]
+        let inner = [button("search", image: "magnifyingglass"), button("share", image: "square.and.arrow.up"), button("more", image: "ellipsis")]
+        for (name, buttons, pageName) in [("a tab", root, nil), ("a page", inner, "Ravensburger Neuschwanstein im Winter 1000 Teile")] {
+            let tabs = UITabBarController()
+            let stack = UINavigationController(rootViewController: UIViewController())
+            stack.topViewController?.view.backgroundColor = .systemBackground
+            if pageName != nil {
+                let page = UIViewController()
+                page.view.backgroundColor = .systemBackground
+                stack.pushViewController(page, animated: false)
+            }
+            let titles = ["Start", "Puzzles", "Hinzufügen", "Community", "Ich"]
+            tabs.viewControllers = titles.enumerated().map { index, title in
+                let screen = index == 0 ? stack : UIViewController()
+                screen.tabBarItem = UITabBarItem(title: title, image: UIImage(systemName: "circle"), selectedImage: nil)
+                return screen
+            }
+            let item = try XCTUnwrap(stack.topViewController).navigationItem
+            let data = NavButtonComponent.ConnectData(layout: "no-title", title: "Puzzles", searchPlaceholder: nil, buttons: buttons)
+            PageName.show(pageName, of: nil, on: item)
+            let items = NavBarItems(data: data, title: "Puzzles")
+            items.install(on: item)
+            let window = try show(tabs)
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .seconds(1))
+            keepPicture(of: window, "strip of \(name)")
+
+            let strip = try XCTUnwrap(views(in: window) { String(describing: type(of: $0)).contains("FloatingTabBar") }.last, "the tabs at the top")
+            let tabsFrame = try XCTUnwrap(views(in: strip) { $0 is UICollectionView }.first ?? strip).convert(strip.bounds, to: window)
+            let ours = views(in: stack.navigationBar) { $0 is UIControl && !$0.isHidden && $0.bounds.width > 1 }.map { $0.convert($0.bounds, to: window) }
+            XCTAssertGreaterThanOrEqual(ours.count, buttons.count, name)
+            let places = "\(name): tabs \(tabsFrame), ours \(ours)"
+            print("STRIP", places)
+            XCTAssertTrue(ours.allSatisfy { window.bounds.contains($0) }, places)
+            XCTAssertFalse(ours.contains { $0.intersects(tabsFrame) }, places)
+        }
+    }
+
+    private func button(_ id: String, _ side: String = "right", style: String = "icon", image: String? = nil, badge: Int? = nil) -> NavButtonComponent.Button {
+        NavButtonComponent.Button(id: id, title: id, side: side, style: style, iosImage: image, imageUrl: nil, initials: nil, tab: nil, badge: badge,
+                                  badgeLabel: nil)
+    }
+
+    private func show(_ controller: UIViewController) throws -> UIWindow {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+        return window
+    }
+
+    private func views(in view: UIView, where fits: (UIView) -> Bool) -> [UIView] {
+        (fits(view) ? [view] : []) + view.subviews.flatMap { views(in: $0, where: fits) }
+    }
+
+    private func keepPicture(of window: UIWindow, _ name: String) {
+        let picture = XCTAttachment(image: UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        })
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
     // MARK: The window
 
     func testTheRootTellsWhenTheWindowGotAnotherSizeAndOnlyThen() {

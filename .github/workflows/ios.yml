@@ -167,23 +167,23 @@ jobs:
                 run: |
                     set -o pipefail
                     xcrun simctl shutdown "${{ steps.sim.outputs.udid }}" || true
+                    failed=0
                     for ipad in "iPad mini" "iPad Pro 13"; do
                         udid=$(xcrun simctl list devices available -j | NAME="$ipad" python3 -c "import json,os,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith(os.environ['NAME'])))")
-                        only=(-only-testing:MySpeedPuzzlingUITests/IPadLaunchTests)
+                        only=(-only-testing:MySpeedPuzzlingUITests/IPadLaunchTests -only-testing:MySpeedPuzzlingTests/IPadTests)
                         [ "$ipad" = "iPad mini" ] && only+=(-only-testing:MySpeedPuzzlingTests -skip-testing:MySpeedPuzzlingTests/StoreKitBillingTests)
                         xcrun simctl boot "$udid"
                         xcrun simctl bootstatus "$udid" -b
                         result="build/${ipad// /-}.xcresult"
-                        passed=0
                         xcodebuild -project MySpeedPuzzling.xcodeproj -scheme MySpeedPuzzling \
                             -destination "id=$udid" -derivedDataPath build/dd \
                             -clonedSourcePackagesDirPath build/SourcePackages -resultBundlePath "$result" \
                             "${only[@]}" -retry-tests-on-failure -test-iterations 2 \
-                            CODE_SIGNING_ALLOWED=NO test-without-building || passed=$?
+                            CODE_SIGNING_ALLOWED=NO test-without-building || failed=$?
                         xcrun xcresulttool export attachments --path "$result" --output-path "build/pictures/${ipad// /-}" || true
                         xcrun simctl shutdown "$udid"
-                        [ "$passed" = 0 ] || exit "$passed"
                     done
+                    exit "$failed"
             -   if: always()
                 uses: actions/upload-artifact@v7
                 with:

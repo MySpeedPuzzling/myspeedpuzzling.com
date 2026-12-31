@@ -707,6 +707,10 @@ td.rank {
 .btn-xs {
     font-size: 12px;
     padding: 4px 10px;
+
+    :where(body:not(.links-as-before)) & {
+        @include px-that-grows(12);
+    }
 }
 
 .file-drop-area:has(.is-invalid) {
@@ -719,15 +723,6 @@ td.rank {
 
 .with-ppm {
     line-height: 125%;
-}
-
-.share-profile-link {
-    font-size: 14px;
-    max-width: 366px;
-
-    input {
-        font-size: 12px;
-    }
 }
 
 .table-times-overview {

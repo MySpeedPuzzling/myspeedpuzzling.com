@@ -60,7 +60,7 @@
             min-height: 44px;
             margin: 0 -1px;
             border-radius: 0;
-            font-size: 16px; // no zoom on iPhone
+            @include px-that-grows(16); // never less: no zoom on iPhone
             font-variant-numeric: tabular-nums;
             -moz-appearance: textfield;
             appearance: textfield;

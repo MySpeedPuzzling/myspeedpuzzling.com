@@ -168,6 +168,8 @@ that would otherwise be forgotten. Newest section on top.
   `@media (max-width: 18.75rem)`): until then the header of an online event's page is wider than a phone with large letters
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `footer-large-letters` (`_footer.scss`) goes: until then the footer
   of an online event's page is wider than a tablet's window with large letters
+- [ ] After 28 February 2027: `body:not(.links-as-before)` around `.btn-xs` in `assets/styles/app.scss` goes: small buttons grow with the
+  reader's letters on the pages of online events too
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `with-the-keyboard` goes, the two pills are away while somebody types
   on the pages of online events too
 - [ ] With "reduced motion" on the phone the two pills (Compare, "Your event is live") still slide away and back: there they should only fade

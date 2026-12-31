@@ -478,6 +478,22 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   }
 }
 
+// The screen by the reader's own letters (`large-letters` in _mixins.scss does it by a container, but the cards hold menus): a
+// browser says it in rem, in the apps only the words grow and <html> says how much. 14.5rem is 232 px at normal letters: never there
+@mixin offer-without-room($limit: 14.5rem) {
+  @media (max-width: $limit) {
+    @content;
+  }
+
+  @each $step in $letter-steps {
+    @media (max-width: #{$limit * $step * .01}) {
+      :where([data-letters="#{$step}"]) & {
+        @content;
+      }
+    }
+  }
+}
+
 // Beside the picture, below the facts. Where the browser knows no subgrid it is below the picture
 .offer-line {
   grid-area: 3 / 1 / 4 / -1;
@@ -573,6 +589,17 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
       grid-area: 2 / 3 / 4 / 4;
       align-self: end;
       margin-top: 4px;
+    }
+
+    // Large letters: "Message" and the flag are wider than the room beside "Completed 5x", so they take a line of their own
+    @include offer-without-room {
+      > .text-muted {
+        grid-column-end: -1;
+      }
+
+      > .offer-line-actions {
+        grid-area: 4 / 1 / 5 / -1;
+      }
     }
   }
 }

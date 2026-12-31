@@ -46,6 +46,8 @@ The rules: "The One Button Rule", "The Focus Rule". Why: [decisions](decisions/c
 - **Only an icon:** `.btn-icon`, a circle of 44 px (48 in the Android app; `.btn-sm` and `.btn-xs` as high as the buttons beside them).
   `.btn-icon-until-sm` / `-until-xl`: a circle only below that width, where the word is hidden; `.btn-icon-md-until-xxl`: only between the
   two. Only the stopwatch and ⋯ go without a word, always with an `aria-label`.
+- **The small button's words** (`.btn-xs`) are 12 px at normal letters on every width and grow with the reader's own beyond that (mixin
+  `px-that-grows`, also the number between − and + in "Your copy"). A size in plain px stays small for somebody who needs large letters.
 - **A small button to touch** (`.btn-hit` beside `.btn-sm` / `.btn-xs`): 44 px to hit (48 in the Android app) around what is drawn smaller.
   `.btn-quiet`, `.link-button` and "‹ Back to …" (`.btn-back`) have it already. A row of such buttons that can wrap has
   `.btn-hit-row` around it: its lines stand just far enough apart (9 px, 13 px in the Android app) that no two hit areas overlap.

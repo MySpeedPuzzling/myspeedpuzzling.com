@@ -50,6 +50,8 @@ use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetSelectableCompetitions;
 use SpeedPuzzling\Web\Query\GetStopwatch;
+use SpeedPuzzling\Web\Query\GetStopwatchPeople;
+use SpeedPuzzling\Web\Results\StopwatchPersonOnList;
 use SpeedPuzzling\Web\Query\IsSeriesPubliclyVisible;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
@@ -116,6 +118,7 @@ final class PuzzleAddController extends AbstractController
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetStopwatch $getStopwatch,
+        readonly private GetStopwatchPeople $getStopwatchPeople,
         readonly private TranslatorInterface $translator,
         readonly private CoPuzzlerPicker $coPuzzlerPicker,
         readonly private LoggerInterface $logger,
@@ -406,6 +409,11 @@ final class PuzzleAddController extends AbstractController
         // "Add time" of the Pairs & teams page: the form opens with that pair/team already chosen
         if ($request->isMethod('GET') && $request->query->getString('team') !== '') {
             $groupPlayers = $this->coPuzzlerPicker->groupPlayersOfTeam($request->query->getString('team'), $userProfile->playerId);
+        }
+
+        // A stopwatch for several people: the form opens with them, and anybody can still be taken out
+        if ($request->isMethod('GET') && $activeStopwatch !== null) {
+            $groupPlayers = array_map(static fn (StopwatchPersonOnList $person): string => $person->value, $this->getStopwatchPeople->ofStopwatch($activeStopwatch->stopwatchId));
         }
 
         // Like the co-puzzlers, a plain field next to the Symfony form - see _copuzzler_picker.html.twig

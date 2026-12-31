@@ -390,6 +390,19 @@ const scenarios = {
         assert.equal(elapsedAt(applyPending(b, [bGo]), decidedAt + 1_000), 31_000);
     },
 
+    async 'a prepared one started just now runs, also on a page from before the Start'() {
+        const prepared = { status: 'not_started', laps: 0, totalMs: 0, lastStartAt: null };
+        const anchor = { status: 'running', laps: 1, totalMs: 0, lastStartAt: T0, savedAt: T0 };
+        assert.deepEqual(startingState(prepared, anchor, [], T0 + 2_000), { status: 'running', laps: 1, totalMs: 0, lastStartAt: T0 });
+        assert.equal(startingState(prepared, anchor, [], T0 + 600_000).status, 'not_started', 'the server never got it');
+    },
+
+    async 'back to 0:00 goes as one request, and the old one is over on this phone at once'() {
+        const item = { action: 'back-to-zero', stopwatchId: ID, at: T0, body: { newStopwatchId: OTHER } };
+        assert.deepEqual(requestFor(item, T0 + 5_000), { url: `/api/stopwatch/${ID}/back-to-zero`, body: { newStopwatchId: OTHER } });
+        assert.equal(applyPending({ status: 'paused', laps: 2, totalMs: 5_000, lastStartAt: null }, [item]).status, 'gone');
+    },
+
     async 'anchors: kept per stopwatch, removed on reset, the oldest go'() {
         const storage = memoryStorage();
         for (let i = 0; i < 45; i++) {

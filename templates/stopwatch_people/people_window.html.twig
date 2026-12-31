@@ -5,5 +5,11 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
         </div>
         <div class="modal-body">{{ include('stopwatch_people/_people.html.twig', {in_window: true}) }}</div>
+        {%- if was_removed %}
+
+        {# The row on the page behind, without the one who left #}
+        <turbo-stream action="update" target="stopwatch-people-row"><template>{{ include('stopwatch_people/_row.html.twig', {stopwatch: stopwatch, people: people, puzzle_id: null, timezone: player.timezone}, with_context = false) }}</template></turbo-stream>
+        {%- endif %}
+
     </div>
 </turbo-frame>

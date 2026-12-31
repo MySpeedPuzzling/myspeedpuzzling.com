@@ -22,7 +22,7 @@ version with the iPad is **released**. A TestFlight build is not that: builds up
 
 | Question | Choice | Why | Turned down |
 |---|---|---|---|
-| **Where the tabs stand** | Where iPadOS puts them: at the top when the window is wide, in the same strip as our buttons; at the bottom, as on the phone, when it is narrow. iPadOS 17: always at the bottom **(walk)** | [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars): "near the top of the screen"; [toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars): both may share the strip. The website's bar on a tablet stands at the top too | A sidebar (`sidebarAdaptable`): Jan wants no column at the side. Tabs held at the bottom at every width: a stretched phone; kept as the way back if the top strip gets too full (one line, `traitOverrides`) |
+| **Where the tabs stand** | At the top when the window has room for them and our buttons in one strip; else at the bottom, as on the phone (Jan, 2026-12-31). So an upright mini has them at the bottom, an upright 11" too where the words are long (German), and on its side, as a 13" always, every iPad has them at the top. iPadOS 17: always at the bottom | [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars): "near the top of the screen"; [toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars): both may share the strip. The website's bar on a tablet stands at the top too. At the bottom where not everything fits, because Messages and Notifications with their dots have to stay in sight: that is what people look at | A sidebar (`sidebarAdaptable`): Jan wants no column at the side. Tabs held at the bottom at every width: a stretched phone. The system's own way: Messages and Notifications behind "…", the last tab behind ">" |
 | **What is in the top bar** | The phone's: ☰ and the logo left, Search, Messages, Notifications right, the tabs between them. Only this bar, never the website's tablet bar as well | One bar, the same functions at every size | Leaderboards, Events and Marketplace as further tabs: they would vanish when the window gets narrow |
 | **The page's name in the bar** | As on the phone while the tabs are at the bottom. With the tabs at the top the middle is theirs, and the heading of a page stays on the screen longer anyway | The middle holds one thing | The name beside Back: it would push the tabs. A row of its own under the tabs, as the system makes it: 54 points of every page, empty most of the time |
 | **The menu (☰)** | The phone's: the page moves aside, the menu is 340 pt wide and never more | One menu to learn, and the page beside it stays readable | A popover at ☰: a second look of the same list |
@@ -43,11 +43,10 @@ version with the iPad is **released**. A TestFlight build is not that: builds up
   (Hotwire, the Verify page, Safari), the menu behind ⋯ (it grows from its button), WebKit's own file and photo picker, the system's sign-in,
   purchase, "manage subscription" and rating windows (each gets our window or scene).
 - **The bars' room** (`GlassTabBar`, `TabBarContrast`): nothing is kept free at the bottom while the tabs stand at the top (`TabsPlace`).
-- **The strip at the top** (measured on iPadOS 26, 2026-12-31): the tabs are about 415 points in English and 465 in German, and stand in the
-  middle; our four buttons need about 245 beside them. At 1024 all of it fits. At 834 and 744 the system puts what does not fit behind "…"
-  (Messages, Notifications, ☰ - and their dots with them) and in German at 744 "Ich" behind ">". `TabsPlace.bottomWhereNotAllFits` puts the
-  tabs at the bottom in such a window, by the words and the width, never by the device (`allFits`); the screen in front stays, only the bar
-  moves. **Off until Jan has chosen.**
+- **The strip at the top**: ☰ and the logo left, the five tabs in the middle (about 415 points in English, 465 in German), Search, Messages
+  and Notifications right. What does not fit the system puts behind "…" (our buttons, their dots with them) and ">" (the last tab). So
+  `TabsPlace.bottomWhereNotAllFits` puts the tabs at the bottom in such a window, by the words and the width, never by the device
+  (`allFits`; `IPadTests` measures it against the system); the screen in front stays, only the bar moves.
 - **No row under the tabs**: the page's name and Hotwire's title step aside while the tabs are at the top (`BarMiddlePlace`).
 - **The menu while the window changes**: it takes its new width where it is, open or closed, and a finger lets go of it.
 - **The window's three dots** lay over the menu's heading: the menu starts below them (iPadOS 26, `cornerAdaptation`).
@@ -74,21 +73,25 @@ Changes of the look, **not made, for Jan**:
 
 ## To walk
 
+`ios/ci/ipad_walk.sh` does the first part in one go (its head says how): it starts the site with test data, builds, and lets
+`IPadWalkTests` open the pages both ways up on the mini and the 13", tap, turn and take a picture of each. Looking at the pictures, and
+what is marked **by hand**, is left to a person.
+
 On an iPad with iPadOS 26 and with 27, in the light and the dark look, English and German. Sizes: mini upright (744, the tightest) and on its side,
 13" both ways, a window of half and of a third of the screen, dragged slowly from wide to narrow and back.
 
-1. The bars as Jan chose them, with the dots of Messages and Notifications and the player's picture. At the top the tabs are words only: is "Add"
+1. The bars (at the bottom on an upright mini, else at the top), with the dots of Messages and Notifications and the player's picture. At the top the tabs are words only: is "Add"
    still found?
-2. Tabs between top and bottom while the window is dragged, on Home, a puzzle and a half-filled result: the words stay, nothing loads again, no
+2. **By hand.** Tabs between top and bottom while the window is dragged, on Home, a puzzle and a half-filled result: the words stay, nothing loads again, no
    empty strip where the bar was
 3. The menu open while the window is turned and dragged; its heading below the three dots; the page beside it
 4. Share a result, a puzzle and a picture: the small window at the finger, from a button of the top bar too (the app knows touches of the page
    only, there it may point at an older one); turn the iPad while it is open. Long press on a link and on a photo
 5. Search: open, type, ✕, with a keyboard attached and without. The barcode scanner upright and on the side
-6. A photo for a result from the camera, the library and Files. Sign in with Apple, Google, Microsoft and Facebook
+6. **By hand.** A photo for a result from the camera, the library and Files. Sign in with Apple, Google, Microsoft and Facebook
 7. The membership page, the purchase window (sandbox), Manage subscription. The filters, a question, the ⋯ list, a photo full size
 8. Back after the window got another width: no flash of the old page
-9. A push and its tap, a quick action on the icon, a link from Mail, the widgets on the home and the lock screen, the running stopwatch's card
+9. **By hand.** A push and its tap, a quick action on the icon, a link from Mail, the widgets on the home and the lock screen, the running stopwatch's card
 10. A page of an online event (personal link, camera): only looked at, those pages stay as they are until 28 February 2027
 
 ## What the store needs

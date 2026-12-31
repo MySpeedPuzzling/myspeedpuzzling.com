@@ -19,7 +19,7 @@ request moves its item from here to the version's lines below when it merges; a 
   - On iPhone *(iOS, built, waits for 1.5.0 to be out)*: the card on the lock screen, in the Dynamic Island, in StandBy, on a paired Apple
     Watch and in CarPlay; its clock runs by itself, a tap opens the page, "Continue" goes on from that moment
   - "Start stopwatch" for Siri, Spotlight, the Action button and Shortcuts, from iOS 18 also in Control Center *(iOS, built)*
-  - The app for the iPad: the whole screen, both ways up, a window of any size, the five tabs at the top when it is wide. Once released it
+  - The app for the iPad: the whole screen, both ways up, a window of any size, the five tabs at the top when there is room for them. Once released it
     can never be taken back *(iOS, built, not yet walked on an iPad)* - [ipad.md](ipad.md)
   - The bundled path configuration knows the file of "Add to my calendar": it opens in the phone's browser, which hands it to the
     calendar. A copy of the server's, which reaches every installed version *(both)* - [event-calendar.md](../event-calendar.md)

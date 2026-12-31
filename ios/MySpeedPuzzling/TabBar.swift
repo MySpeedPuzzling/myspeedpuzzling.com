@@ -271,9 +271,9 @@ enum TabsPlace {
         isAtTop(idiom: controller.traitCollection.userInterfaceIdiom, width: controller.traitCollection.horizontalSizeClass)
     }
 
-    /// Off = as the system does it: what does not fit in the strip goes behind "…" and ">", the dots of Messages and
-    /// Notifications with it. On = the tabs stand at the bottom in such a window. Waits for the decision (ipad.md)
-    static let bottomWhereNotAllFits = false
+    /// On (Jan, 2026-12-31): in a window without room for everything the tabs stand at the bottom, so Messages and Notifications
+    /// stay in sight with their dots. Off = as the system does it: what does not fit goes behind "…" and ">" (ipad.md)
+    static let bottomWhereNotAllFits = true
 
     /// Pure: the five words in the middle of the strip, and beside them room for the most buttons a page of ours has - for a
     /// guest's fewer ones too, so the tabs do not move when somebody signs in. By the words, so by the language
@@ -284,8 +284,9 @@ enum TabsPlace {
 
     private static let tabFont = UIFont.systemFont(ofSize: 17, weight: .medium)
     private static let tabPadding: CGFloat = 33
-    /// Search, Messages, Notifications and ☰ with the edge and a gap; the strip is in the middle, so on both sides
-    private static let besideTabs: CGFloat = 245
+    /// Search, Messages and Notifications with the edge and a gap (☰ and the logo on the left need less); the tabs are in the
+    /// middle, so on both sides. IPadTests measures where the system starts to hide something
+    private static let besideTabs: CGFloat = 200
 }
 
 /// iOS 26+ (review R1-2): the page scrolls on under the floating Liquid Glass tab bar, as native lists do - the glass

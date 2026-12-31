@@ -1,0 +1,196 @@
+import XCTest
+
+/// The iPad's walk over the real pages, signed in (docs/features/mobile-apps/ipad.md "To walk"): opens, turns, taps and leaves a
+/// picture of each step for a person to look at. Started by `ios/ci/ipad_walk.sh`, which builds with `MSP_STORE_SHOTS` (StoreShots:
+/// the launch environment names the page) against a local site; without it - on CI - it is skipped.
+final class IPadWalkTests: XCTestCase {
+    private var app: XCUIApplication!
+    private let environment = ProcessInfo.processInfo.environment
+    private var german: Bool { environment["MSP_WALK_LANGUAGE"] == "de" }
+    private var tabs: [String] { german ? ["Start", "Puzzles", "Hinzufügen", "Community", "Ich"] : ["Home", "Puzzles", "Add", "Community", "Me"] }
+
+    @MainActor override func setUp() async throws {
+        try XCTSkipUnless(environment["MSP_IPAD_WALK"] == "1", "A walk by hand: ios/ci/ipad_walk.sh")
+        continueAfterFailure = true
+        XCUIDevice.shared.orientation = .portrait
+        XCUIDevice.shared.appearance = environment["MSP_WALK_LOOK"] == "dark" ? .dark : .light
+        app = XCUIApplication()
+        app.launchArguments = german ? ["-AppleLanguages", "(de)"] : ["-AppleLanguages", "(en)"]
+    }
+
+    @MainActor override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// First, by its name: the later ones are signed in by it
+    @MainActor func test00SignIn() {
+        app.launch()
+        signInIfNeeded(app)
+        shot("00-signed-in")
+    }
+
+    @MainActor func test01TheFiveTabs() {
+        app.launch()
+        sleep(8)
+        for (index, tab) in tabs.enumerated() {
+            let button = app.buttons[tab].firstMatch
+            guard button.waitForExistence(timeout: 20), button.isHittable else {
+                XCTFail("no tab \(tab)")
+                continue
+            }
+            button.tap()
+            sleep(6)
+            bothWays("01-tab-\(index)-\(tab)")
+        }
+    }
+
+    @MainActor func test02Pages() {
+        for (index, page) in Self.pages.enumerated() {
+            open(page.path)
+            bothWays("02-page-\(String(format: "%02d", index))-\(page.name)")
+            app.terminate()
+        }
+    }
+
+    @MainActor func test03TheMenuWhileTheIPadTurns() {
+        app.launch()
+        sleep(8)
+        let menu = app.navigationBars.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'menu' OR label CONTAINS[c] 'menü'")).firstMatch
+        guard menu.waitForExistence(timeout: 30) else { return XCTFail("no ☰ in the bar") }
+        menu.tap()
+        sleep(5)
+        bothWays("03-menu-open")
+        let beside = app.descendants(matching: .any)["side-menu-close"].firstMatch
+        XCTAssertTrue(beside.exists, "still open after turning")
+        beside.tap()
+        XCTAssertTrue(beside.waitForNonExistence(timeout: 5), "closed")
+        shot("03-menu-closed")
+    }
+
+    /// The share sheet without a place to come from ends the app on an iPad
+    @MainActor func test04ShareAndTurn() {
+        open(Self.puzzle)
+        let share = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Share' OR label CONTAINS[c] 'teilen'")).firstMatch
+        guard share.waitForExistence(timeout: 20) else { return XCTFail("no Share on the page") }
+        share.tap()
+        sleep(4)
+        bothWays("04-share")
+        XCTAssertEqual(app.state, .runningForeground, "the app lives")
+    }
+
+    @MainActor func test05Search() {
+        app.launch()
+        sleep(8)
+        guard tapInTheBar(["Search", "Suche", "Suchen"]) else { return XCTFail("no Search in the bar") }
+        let field = app.searchFields.firstMatch
+        guard field.waitForExistence(timeout: 15) else { return XCTFail("no search field") }
+        shot("05-search-empty")
+        field.typeText("puzzle")
+        sleep(4)
+        bothWays("05-search-results")
+        let close = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Close', 'Cancel', 'Schließen', 'Abbrechen'}")).firstMatch
+        XCTAssertTrue(close.exists, "a way out")
+        close.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "closed")
+    }
+
+    @MainActor func test06FiltersAndAList() {
+        open("/en/puzzle")
+        let filters = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Filter'")).firstMatch
+        XCTAssertTrue(filters.waitForExistence(timeout: 15), "the filters")
+        if filters.exists {
+            filters.tap()
+            sleep(3)
+            bothWays("06-filters")
+        }
+        app.terminate()
+
+        open(Self.puzzle)
+        // The ⋯ is the page's button, the list the system's (bridge component `action-list`)
+        let more = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More' OR label BEGINSWITH 'Mehr'")).firstMatch
+        guard more.waitForExistence(timeout: 10) else { return shot("06-no-list-found") }
+        more.tap()
+        sleep(2)
+        bothWays("06-list")
+    }
+
+    /// What was typed stays while the iPad turns and the tabs change their place
+    @MainActor func test07AHalfFilledForm() {
+        open("/en/edit-profile")
+        let field = app.webViews.textFields.firstMatch
+        guard field.waitForExistence(timeout: 20) else { return XCTFail("no field") }
+        field.tap()
+        field.typeText("Q7")
+        let typed = field.value as? String
+        XCTAssertTrue(typed?.contains("Q7") == true)
+        shot("07-form-keyboard")
+        bothWays("07-form")
+        XCTAssertEqual(field.value as? String, typed, "nothing loaded again")
+    }
+
+    /// Back to a page that was left while the iPad stood the other way: three pictures of the first second
+    @MainActor func test08BackAfterTurning() {
+        open("/en/puzzle")
+        let link = app.webViews.links.matching(NSPredicate(format: "label CONTAINS 'Puzzle 1'")).firstMatch
+        guard link.waitForExistence(timeout: 20) else { return XCTFail("no puzzle to open") }
+        link.tap()
+        sleep(6)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(3)
+        app.navigationBars.buttons.firstMatch.tap()
+        for moment in 0..<3 { shot("08-back-\(moment)") }
+        sleep(4)
+        shot("08-back-settled")
+    }
+
+    // MARK: -
+
+    private static let player = "018d0000-0000-0000-0000-000000000005"
+    private static let puzzle = "/en/puzzle/018d0003-0000-0000-0000-000000000001"
+    private static let pages: [(name: String, path: String)] = [
+        ("puzzle", puzzle), ("add-a-result", "/en/puzzle-add/018d0003-0000-0000-0000-000000000001"),
+        ("library", "/en/puzzle-library/\(player)"), ("wish-list", "/en/wish-list/\(player)"),
+        ("profile", "/en/player-profile/\(player)"), ("statistics", "/en/player-statistics/\(player)"),
+        ("ladder", "/en/ladder"), ("players", "/en/puzzlers"), ("events", "/en/events"), ("marketplace", "/en/marketplace"),
+        ("stopwatch", "/en/stopwatch"), ("messages", "/en/messages"), ("notifications", "/en/notifications"),
+        ("settings", "/en/settings"), ("edit-profile", "/en/edit-profile"), ("membership", "/en/membership"),
+        ("sign-in", "/login"), ("faq", "/en/faq"),
+    ]
+
+    /// StoreShots: a tab after 5 s, the page 4 s later
+    @MainActor private func open(_ path: String) {
+        app.launchEnvironment = ["MSP_SHOT_TAB": "1", "MSP_SHOT_URL": (environment["MSP_WALK_SITE"] ?? "") + path]
+        app.launch()
+        sleep(18)
+        app.launchEnvironment = [:]
+    }
+
+    @MainActor private func bothWays(_ name: String) {
+        shot("\(name)-upright")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(3)
+        shot("\(name)-side")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(3)
+        XCTAssertEqual(app.state, .runningForeground, name)
+    }
+
+    @MainActor private func tapInTheBar(_ labels: [String]) -> Bool {
+        let button = app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+        guard button.waitForExistence(timeout: 20) else { return false }
+        button.tap()
+        return true
+    }
+
+    @MainActor private func shot(_ name: String) {
+        // The app's own picture is turned as one sees it, the screen's is not
+        let screenshot = app.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        if let directory = environment["MSP_WALK_SCREENSHOTS"] {
+            try? screenshot.pngRepresentation.write(to: URL(fileURLWithPath: directory).appendingPathComponent("\(name).png"))
+        }
+    }
+}

@@ -13,7 +13,7 @@
         text: messageKey|trans,
         note: is_web() and not player ? 'newsletter.invalid.form_hint'|trans : null,
         button: {url: path('homepage'), label: 'one_thing.to_home'|trans},
-        quiet: player ? {url: path('push_notification_settings') ~ '#email-notifications', label: 'newsletter.to_settings'|trans} : null,
+        quiet: player ? {url: path('notification_settings_topic', {topic: 'news'}), label: 'newsletter.to_settings'|trans} : null,
         test_id: 'newsletter-link-dead',
     }, with_context = false) }}
 {% endblock %}

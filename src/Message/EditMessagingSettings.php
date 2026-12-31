@@ -13,9 +13,8 @@ readonly final class EditMessagingSettings
     public function __construct(
         public string $playerId,
         /**
-         * Null = not on the form that was saved, keep the stored value. Notification settings saves one section at a
-         * time (docs/features/notifications.md "Settings"): a section never writes a field it does not show, so two
-         * sections saved at once cannot undo each other
+         * Null = not meant, keep the stored value: not on the page that was saved, or not flipped
+         * (docs/features/notifications.md "Settings"), so two pages saved at once cannot undo each other
          */
         public null|bool $allowDirectMessages,
         public null|bool $emailNotificationsEnabled,

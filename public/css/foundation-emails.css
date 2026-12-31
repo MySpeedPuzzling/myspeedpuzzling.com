@@ -906,6 +906,16 @@ p.small-print {
   line-height: 1.5;
   color: #6b7488; }
 
+/* What somebody typed (how to pay, a reason, a comment): a long address breaks at the end of the line, or it would make
+   the whole mail wider than a phone - and it gets no hyphen, that would be read as a part of it */
+.typed-words,
+.typed-words p {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  -webkit-hyphens: none;
+  -moz-hyphens: none;
+  hyphens: none; }
+
 a {
   color: #d63c42;
   text-decoration: underline; }

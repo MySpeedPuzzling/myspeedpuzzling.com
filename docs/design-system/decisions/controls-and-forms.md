@@ -20,6 +20,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** the phone's button over the whole width became a bar of 700 px on a tablet and 1,040 px on a computer.
 - **Why 28rem:** the buttons of the two-step sign-in pages have it already, and it grows with the letters.
 
+### A field on a wide screen (30 December)
+
+- **What:** from 576 px a search or writing field is at most 640 px wide, on a computer too.
+- **The problem:** one line to type into was up to 990 px wide on a tablet on its side and 1,220 px on a computer.
+- **Only a maximum:** fields beside each other keep their columns.
+- **The button ends with the fields:** alone at the far edge of the page it stood up to 580 px away from what it sends.
+- **Turned down:** the limit on tablets only, the same field would be wider again on a computer; the chat's writing bar, which belongs to its
+  conversation and is as wide as that.
+
 ### A button while it works (`sending`, 28 December, live)
 
 - **What:** after .4 s a ring turns in the pressed button, in the place of its icon or left of the words. The words stay, a second press
@@ -193,6 +202,20 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   and built them.
 - **What we learned:** designers agreeing with each other is not his look at the page. For a new panel of long choices in a
   card, show him both.
+
+### Notification settings: topics first (`notset`, 30 December)
+
+- **What:** the first page says in one look what you get and where: bell, phone, e-mail. A tap opens the topic, and there each kind has all its
+  switches together. [notifications.md](../../features/notifications.md)
+- **The problem:** one list of switches, four phone screens long, and about ten more kinds come with the next versions of the apps. To stop
+  applause you looked in two places.
+- **Why this one:** Jan's pick. He wanted less noise and a quick answer to "what do I get, and how do I stop it?". A new kind adds a line inside a
+  topic, the first page stays as short.
+- **The price:** one tap more, and people who know the old page learn a new one. The old addresses still lead to the right place.
+- **Turned down:** the same page with the phone's part in groups: it grows to five phone screens, and applause still stands in two places.
+- **What others may see or do** stands in Privacy: it is no notification.
+- **Phone switches only with a phone that receives them:** ours. A switch that does nothing would be one more line to read. In the apps "Turn on" stands
+  in their place, so nobody finds something missing and no way to it.
 
 ### Points for each division in a league's settings (29 December, live)
 

@@ -6,7 +6,7 @@
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-lg-8">
+    <div class="col-lg-8 form-one-column form-one-column-card">
         {% include '_return_back_button.html.twig' with {fallbackUrl: path('conversations_list'), fallbackTitle: 'messaging.back_to_messages'|trans} %}
 
         {{ include('_page_head.html.twig', {title: 'messaging.new_message'|trans}, with_context = false) }}

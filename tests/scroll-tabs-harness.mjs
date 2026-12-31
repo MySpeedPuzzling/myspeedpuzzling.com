@@ -49,7 +49,7 @@ async function row({ width, current = 5, height = 48 }) {
     Object.defineProperties(scroller, {
         clientWidth: { get: () => size.width },
         clientHeight: { get: () => size.height },
-        scrollWidth: { get: () => Math.max(size.width, 6 * TAB) },
+        scrollWidth: { get: () => Math.max(size.width, scroller.children.length * TAB) },
         scrollLeft: {
             get: () => left,
             set(value) {
@@ -163,6 +163,17 @@ const scenarios = {
         const none = await row({ width: 320, current: -1 });
         none.resize({ width: 300 });
         assert.deepEqual(none.moves, []);
+    },
+    async 'one more and one less: the edge fades only while the row goes on'() {
+        const tabs = await row({ width: 600, current: 0 });
+        const goesOn = () => tabs.nav.classList.contains('can-scroll-end');
+        assert.equal(goesOn(), false, 'all six fit');
+        tabs.scroller.append(window.document.createElement('span'));
+        await settled();
+        assert.equal(goesOn(), true);
+        tabs.scroller.lastElementChild.remove();
+        await settled();
+        assert.equal(goesOn(), false);
     },
     async 'a row that left the page listens no more'() {
         const tabs = await row({ width: 320 });

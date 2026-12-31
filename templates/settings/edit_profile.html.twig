@@ -25,7 +25,7 @@
         {{ form_label(field, label) }}
         {{ form_widget(field, {attr: attr, help: null}) }}
         {{ form_errors(field) }}
-        {% if help %}<p class="form-text">{{ help }}</p>{% endif %}
+        {% if help and field.vars.errors|length == 0 %}<p class="form-text">{{ help }}</p>{% endif %}
     </div>
     {%- do field.setRendered -%}
 {% endmacro %}
@@ -48,7 +48,7 @@
         <div class="set-profile-form">
             {# The apps: saving replaces this form by its result instead of stacking profile → form → profile
                (native-chrome.md "You page") #}
-            {% form_theme form with [is_web() ? 'form/fields.html.twig' : 'bootstrap_5_layout.html.twig'] %}
+            {% form_theme form 'form/fields.html.twig' %}
             {{ form_start(form, {action: path('edit_profile'), attr: {'data-profile-form-target': 'form', 'data-testid': 'edit-profile-form'}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {})}) }}
                 {{ form_errors(form) }}
 

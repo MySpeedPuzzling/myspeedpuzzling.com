@@ -264,10 +264,10 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 }
 
 // The keyboard's focus. The theme leaves Bootstrap's shadows empty, one empty one hides them all.
-// The organiser pages and the pages around a live round keep the coral rings they were walked with (docs/TODO.md), and the
+// The pages around a live round, the Results desk and the participants sheet keep the coral rings they were walked with (docs/TODO.md), and the
 // flags' grey shadow (.shadow-custom in app.scss)
 
-$focus-kept-pages: '.mng, .participants-sheet, .lr, .compete, .online-join, .online-rounds-page, .online-stage, .online-stage-tabs, .online-stage-leave, .online-venue-frame, .online-watch, .display-editor';
+$focus-kept-pages: '.links-as-before .mng, .desk-as-before .mng, .participants-sheet, .lr, .compete, .online-join, .online-rounds-page, .online-stage, .online-stage-tabs, .online-stage-leave, .online-venue-frame, .online-watch, .display-editor';
 $focus-kept: ':where(:is(#{$focus-kept-pages}) *)';
 
 :where(#{$focus-kept-pages}) {

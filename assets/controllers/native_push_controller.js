@@ -24,9 +24,9 @@ let statusExchange = null; // {page, data: null|object, waiting: [callback]}
  *
  * Four modes: `card` (the one-time "Get notified on this phone" offer on the notifications page: shown only while the
  * permission is `undetermined` and this installation never said "Not now"; granted or denied shows nothing, "failed" only
- * right after its own "Turn on"), `settings` (the "On this phone" state row of Notification settings: Allowed / Off in
- * phone settings / Turn on, the categories greyed while not allowed; asks `status` again when the page is shown again -
- * back from the phone's settings), `sync`
+ * right after its own "Turn on"), `settings` (the state row of Settings → Notifications and, until the player has a phone, of
+ * its topics: Allowed / Off in phone settings / Turn on; asks `status` again when the page is shown again - back from the
+ * phone's settings), `sync`
  * (the layout of every page of a signed-in player: keeps a rotated token fresh, shows nothing) and `ask` (the soft ask,
  * push/_soft_ask.html.twig: a sheet at a meaningful moment - after a chat message was sent, in a conversation with the
  * other side's messages, after a saved time - only while the OS permission is `undetermined`, at most once per 30 days
@@ -44,6 +44,8 @@ export default class extends BridgeComponent {
         // The server knows this installation as the player's phone (PushTwigExtension) - else it registers whatever
         // this page remembers: a sign-out, a dead token or another player on the phone removed the row
         registered: Boolean,
+        // `settings` mode on a topic's page: it has no switches of the phone yet, they come with the registered phone
+        refetch: Boolean,
         // `ask` mode: `load` shows the sheet as soon as the shell says `undetermined`; `chat-send` after the next
         // successful submit of a form marked data-push-ask-after-submit (the conversation's composer)
         trigger: { type: String, default: 'load' },
@@ -53,7 +55,7 @@ export default class extends BridgeComponent {
         followedUrl: String,
     };
 
-    static targets = ['undetermined', 'denied', 'granted', 'failed', 'sheet', 'undeterminedValue', 'deniedValue', 'grantedValue'];
+    static targets = ['undetermined', 'denied', 'granted', 'failed', 'sheet', 'undeterminedValue', 'deniedValue', 'grantedValue', 'way'];
 
     connect() {
         super.connect();
@@ -217,6 +219,13 @@ export default class extends BridgeComponent {
 
         if (permission === 'granted' && typeof data.token === 'string' && data.token !== '') {
             const registered = await this.register(data);
+
+            if (registered && this.refetchValue) {
+                window.Turbo.visit(window.location.href, { action: 'replace' });
+
+                return;
+            }
+
             this.show(registered ? 'granted' : (requested ? 'failed' : 'granted'), requested);
 
             return;
@@ -391,8 +400,8 @@ export default class extends BridgeComponent {
         this.element.hidden = !offered;
     }
 
-    // The state row: its help line and its trailing control per state; the categories greyed (never disabled - a
-    // disabled checkbox is left out of the POST) while the phone does not allow notifications
+    // The state row: its help line and its trailing control per state. Below it "Phone" joins the ways of each topic once
+    // the player's first phone is allowed (the server prints it by itself while it knows one)
     showSettings(state) {
         const shown = state === 'failed' ? 'undetermined' : state;
 
@@ -414,7 +423,9 @@ export default class extends BridgeComponent {
         }
 
         this.element.classList.remove('is-pending');
-        this.element.classList.toggle('is-muted', state !== 'granted');
+        this.wayTargets.forEach((way) => {
+            way.hidden = state !== 'granted';
+        });
     }
 
     stored(key) {

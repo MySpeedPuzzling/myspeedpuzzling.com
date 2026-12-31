@@ -267,7 +267,8 @@ As built (2026-12-17):
   the player's own rows can match. An id deleted in another tab or of somebody else means nothing, a collection the page
   did not know goes where new ones go. Two tabs at once wait for each other (`IdLock`).
 - **The page** (`puzzle_library.html.twig`, `templates/puzzle_library/`): tiles in two columns on phones (the first one
-  takes the whole row when their number is odd), five in a row from 992 px; rows in one white card on phones, in two
+  takes the whole row when their number is odd), three in a row from 992 px (five beside each
+  other broke the names on a tablet; of five the first one takes two places, four stand two and two), five from 1280 px; rows in one white card on phones, in two
   (992 px) and three (1200 px) columns of small cards that read **from the top down**, so "Move up" is up. The name is one
   line, cut with "…"; the default collection shows "Default" instead of its type (it always holds own puzzles), a visitor
   sees the type only when it is not "My puzzles". On phones the web has the apps' toolbar (Add puzzle, Scan, ⋯). Create

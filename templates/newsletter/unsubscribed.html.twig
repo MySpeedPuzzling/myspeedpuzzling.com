@@ -15,7 +15,7 @@
         button: {url: path('homepage'), label: 'one_thing.to_home'|trans},
         quiet: preferencesUrl
             ? {url: preferencesUrl, label: 'newsletter.unsubscribed.resubscribe_player'|trans}
-            : (player ? {url: path('push_notification_settings') ~ '#email-notifications', label: 'newsletter.to_settings'|trans} : null),
+            : (player ? {url: path('notification_settings_topic', {topic: 'news'}), label: 'newsletter.to_settings'|trans} : null),
         test_id: 'newsletter-unsubscribed',
     }, with_context = false) }}
 {% endblock %}

@@ -49,7 +49,7 @@ final class ResolveAnnouncementModal implements ResetInterface
         'request_password_reset', 'password_reset', 'account_set_password', 'change_account_password',
         'change_account_email', 'undo_email_change', 'request_account_deletion', 'confirm_account_deletion', 'account_deleted',
         'social_register_confirm', 'oauth2_authorize', 'oauth2_device_code', 'claim_oauth2_credentials',
-        'edit_profile', 'edit_player_code', 'settings', 'settings_privacy', 'settings_features', 'settings_security', 'settings_two_factor', 'two_factor_challenge',
+        'edit_profile', 'edit_player_code', 'settings', 'settings_privacy', 'settings_features', 'push_notification_settings', 'notification_settings_topic', 'settings_security', 'settings_two_factor', 'two_factor_challenge',
         'settings_appearance', 'settings_developers', 'settings_connected_apps', 'settings_delete_account', 'puzzle_add', 'legacy_add_time', 'edit_time', 'delete_time', 'added_time_recap',
         'added_tracking_recap', 'xp_launch_reveal', 'badge_reveals',
         'stopwatch', 'stopwatch_puzzle', 'finish_stopwatch', 'round_stopwatch', 'manage_round_stopwatch',

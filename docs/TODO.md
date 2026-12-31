@@ -215,7 +215,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Players' reports have no number: neither in the moderators' list (`_admin_menu_items.html.twig` "Reports") nor in "Waiting for a moderator" (`AdminQueueCounts::waitingFor()`). An admin can read that nothing waits while a report does.
 
 ## The page "Appearance" (`docs/features/dark-mode.md` "The page", 2026-12-28)
-- [ ] In dark a switch that is off hardly stands out from a sheet (#3a4563 on #29324c): a lighter ground for the shared switch, #59647f for example
+- [ ] After 28 February 2027: on the pages of online events a switch that is off gets its lighter ground in dark too: `$form-switch-bg-old` and its rule in `components/_forms.scss` go
 - [ ] Offline page: round "Try again" like the site's buttons, together with the next `CACHE_VERSION` bump that is needed anyway
 
 On both phones with an app 1.4.0:
@@ -229,8 +229,14 @@ On both phones with an app 1.4.0:
 ## A lock beside every name (`docs/features/list-of-times.md`, 2026-12-26)
 - [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
 
+## Notification settings, topics first (`docs/features/notifications.md` "Settings", 2026-12-31)
+- [ ] After 28 February 2027: `PushNotificationSettingsController` no longer saves the three forms of the page before (`FORMER_BELL_FORM`, `FORMER_EMAIL_FORM`, the plain `categories[]`), nobody has that page open any more
+- [ ] The Android channel "Events und Ergebnisse" (`android/app/src/main/res/values-de/strings.xml`) says "Veranstaltungen" like the website, with app version 1.5.0
+- [ ] A walk in both apps: the state row allowed, not asked and forbidden, a topic and Back, the phone's switches after the first permission
+
 ## Ends of forms made by hand (`docs/design-system/forms.md` "The end of a form", 2026-12-30)
 - [ ] After 28 February 2027: the pages of `OTHER_PAGES` in `tests/HandMadeFormEndGuardTest.php` (registration, personal links, online events, leagues, seating) get `form/_end` or `.two-answers`, and leave that list
+- [ ] After 28 February 2027: an event's registration settings (`manage_competition_registration.html.twig`, open for online events too) write four switches as lines with Bootstrap's form theme; they take the shared fields, and the page leaves `FormFieldMarkupTest::testNoFormTakesTheOldThemeInTheApps`
 - [ ] The page where an app asks for access (`oauth2/consent.html.twig`) has the device's typeface: it is a document of its own and never loads Rubik (`base.html.twig` does)
 - [ ] After 28 February 2027: no Cancel on the apps' pages of online events, the Results desk, the participants sheet, leagues and an event's own registration questions either: `staysAsBefore()` in `CancelOnPages` goes
 - [ ] A walk in both apps: a few forms without Cancel (edit a collection, lend, add a round), Back with something typed, "Later" on "Finish your profile"
@@ -239,6 +245,9 @@ On both phones with an app 1.4.0:
 - [ ] A refused field keeps its red edge and the sentence under it while it is being filled in again, until the form is sent once more. The cards
   with an icon in the wizards lose the red as soon as one is chosen: decide it once for every field, in the shared field
 - [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet: `PAGES_AS_BEFORE` in `assets/refused_form.js` goes, with its scenario in `tests/first-mistake-harness.mjs`
+
+## Fields at most 640 px wide (`docs/design-system/forms.md`, 2026-12-30)
+- [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet: `body:not(.links-as-before)` and the two sheets in `assets/styles/_field-width.scss` go
 
 ## Back on the web (`.claude/rules/frontend.md` "Turbo Configuration", 2026-12-24)
 - [ ] After 28 February 2027: a form that leads to a place on a page opens it there on the pages of online events too: `isAsBefore` in `assets/anchor_after_form.js` and the cases `toOnline`, `fromOnline` in `AnchorAfterFormScriptTest` go
@@ -4617,7 +4626,7 @@ What goes is taken off the list in `BrowserBoxGuardTest`.
 - [ ] After 28 February 2027 (a live online event uses these pages until then): on a phone from the bottom, for all organiser lists together (`organizer/_menu.html.twig`, the results desk's rows, `mng-pop`), with arrow keys inside the list (today only Tab and Escape) and what removes always last, in red ("Clear all marks" under "Qualified" is grey and third, "Clear all" of the seating is red and last).
 - [ ] After 28 February 2027: the ⋯ of a row on the results desk (`results_desk_controller.js`) with `moreIcon()` of `assets/more_icon.js`, then off the list in `MoreIconGuardTest`.
 - [ ] March 2027: the online rounds' settings get the shared end of a form, too: take `old_end` out of `organizer/_edit_row.html.twig` and out of the embeds in `online_rounds/` and `online_advance/`.
-- [ ] After 28 February 2027: the one keyboard ring (DESIGN.md "The Focus Rule") also on the organiser pages and those of a live online round: `$focus-kept-pages` in `components/_buttons.scss` goes, with the rules for `$focus-kept`.
+- [ ] After 28 February 2027: the one keyboard ring (DESIGN.md "The Focus Rule") also on the pages of a live online round, the displays, the Results desk and the participants sheet: `$focus-kept-pages` in `components/_buttons.scss` goes, with the rules for `$focus-kept`, `$mng-as-before` in `_organizer.scss` and the class `desk-as-before`.
 - [ ] After 28 February 2027: `ink` for the headings and names of fields on the pages of online events too, and the one grey while they load: the two blocks `.links-as-before` in `app.scss` and `$shape-bar-as-before` go, and the typed colour in `_live-event-pill.scss`.
 - [ ] When the menu is decided: the apps' menu (`_native-app.scss`: tiles, words, language row) takes `$gray-200` and `$gray-900` along, and the site's top bar with it.
 - [ ] After 28 February 2027: the thin line of a flag also there: the grey shadow for `$focus-kept` in `.shadow-custom` (`app.scss`) goes, and what the rule for every flag above it leaves out; then the class goes from all flags (`FlagLineGuardTest` counts them).

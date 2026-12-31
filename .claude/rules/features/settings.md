@@ -9,6 +9,13 @@ paths:
   - "src/Form*/PlayerVisibility*"
   - "templates/settings/**"
   - "templates/push/settings.html.twig"
+  - "templates/push/topic.html.twig"
+  - "templates/push/_settings_macros.html.twig"
+  - "src/Value/NotificationKind.php"
+  - "src/Value/NotificationTopic.php"
+  - "src/Value/NotificationWay.php"
+  - "src/Controller/PushNotificationSettingsController.php"
+  - "src/FormType/MessagingSettingsFormType.php"
   - "assets/controllers/settings_*"
   - "assets/controllers/profile_*_controller.js"
   - "assets/photo_position.js"
@@ -41,6 +48,9 @@ form only. A new setting goes to the page of its topic, never back to Edit profi
   `FeatureSwitchesFormData`; a switch that is not shown is sent as null = keep. Never "Hide …" / "Disable …".
 - **Switches save at once** (`settings_autosave_controller.js` + `SettingsAutosave`, rows from `settings/_rows.html.twig`),
   typed text has a Save; `changed[]` = only the flipped switch changes (Features). One line of help per row, the long text behind ⓘ (`more`).
+- **Notifications: topics first** (`docs/features/notifications.md` "Settings"): no switch on the first page, a topic's page has a card per kind with
+  bell, phone and e-mail together. A new push category or field of `MessagingSettingsFormType` gets its place in `NotificationKind` (off by default =
+  last in its topic); a kind not built yet is not shown. What others may see or do goes to Privacy.
 - **Private profile** asks before it is turned on; after an ended membership it asks before it is turned off (no way back).
   The server never turns it on without a membership, always allows off (`PrivacySettingsController`).
 - **Link to a setting with its row's id** (`path('settings_features')#feature-ranking`, `settings_privacy#private-profile`):

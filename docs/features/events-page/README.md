@@ -61,7 +61,8 @@ instead of the prototype's continents; country names are localised (Symfony Intl
    (signed in: profile; guest: browser guess), Online (count), up to 6 countries by number of upcoming dates, and
    "All countries ▾" which opens the **country sheet**, and last **"Organizers (N)"** - a plain link to the
    organizations directory, always shown (see "Organizers"). On desktop the countries move to a side column and the
-   toolbar keeps Everywhere, your country, Online and Organizers.
+   toolbar keeps Everywhere, your country, Online and Organizers. Below 1280 px the search field stays at 15rem there, so
+   the chips keep one line.
 3. **Your events** (signed in, scope Everywhere, no search): a horizontal strip of cards, ordered by date (undated
    last), each marked **Going** or **Following**. Going wins when both apply.
 4. **Agenda.** **"Live"** (a pulsing red dot, then the word; the dot is `aria-hidden`, static under

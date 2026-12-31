@@ -430,7 +430,7 @@ sending:
   "remembered":
     "switch": "Garder mes filtres"
     "switch_hint": "Cette liste s’ouvre comme vous l’avez laissée."
-    "hint_times": "Les temps de chaque puzzle s’ouvrent comme vous les avez laissés."
+    "hint_times": "Vos filtres restent actifs pour chaque puzzle."
     "hint_records": "Vos filtres restent actifs pour tous les records."
     "hint_page": "Cette page s’ouvre comme vous l’avez laissée."
     "opened": "Ouverte avec vos filtres de la dernière fois."
@@ -1389,7 +1389,6 @@ competition_referees:
     "title": "Modifier le profil"
   "title": "Modifier le profil"
   "allow_direct_messages": "Autoriser les autres utilisateurs à m'envoyer des messages directs"
-  "email_notifications": "Activer les résumés par e-mail des messages non lus et demandes"
   "email_notification_frequency": "Fréquence du résumé par e-mail"
   "email_frequency_help": "À quelle fréquence recevoir des e-mails sur les messages non lus, les demandes en attente et les notifications"
   "frequency_6_hours": "Toutes les 6 heures"
@@ -1399,7 +1398,6 @@ competition_referees:
   "frequency_1_week": "Une fois par semaine"
   "newsletter_enabled": "Recevoir les newsletters"
   "newsletter_help": "Nous enverrons occasionnellement une newsletter sur les nouveautés de la plateforme, généralement pour expliquer les nouvelles fonctionnalités. Pas de marketing, pas de promotions — uniquement les nouveautés. Fréquence prévue : pas plus d'une fois par mois."
-  "result_emails_enabled": "E-mails sur mes résultats"
   "result_emails_help": "Nous vous prévenons quand certains de vos résultats semblent apparaître en double, ou quand nous avons retiré une copie en trop. Au plus une fois par semaine, et seulement s’il y a du nouveau."
   "feature_request_emails": "E-mails sur les suggestions de fonctionnalités"
   "feature_request_emails_help": "Un e-mail quand une suggestion est réalisée ou refusée. Choisissez « Toutes les suggestions » pour être au courant de tout ce que nous mettons en ligne."
@@ -1457,20 +1455,10 @@ competition_referees:
     "default_label": "Montrer mes nouvelles photos"
     "older_confirm": "Montrer 1 photo plus ancienne aux autres ? Vous pourrez la masquer à nouveau sur son résultat.|Montrer les %count% photos plus anciennes aux autres ? Vous pourrez les masquer à nouveau sur chaque résultat."
     "older_shown": "Les photos d'1 résultat sont maintenant visibles par les autres.|Les photos de %count% résultats sont maintenant visibles par les autres."
-  notify_followed_times: "Nouveaux temps des personnes que je suis"
-  notify_followed_times_help: "Affichés sous la cloche. Désactivé = rien sur le téléphone non plus. Ils restent visibles sur Accueil, sous « Abonnements »."
-  notify_reactions: "Réactions à mes résultats"
-  notify_reactions_help: "Applaudissements sur vos résultats"
-  notify_faster: "Quelqu'un a été plus rapide que moi"
-  notify_faster_feed_help: "Masque aussi la carte sur Accueil"
-  notify_comments: "Commentaires sur mes résultats"
-  notify_comments_help: "Quand d'autres puzzleurs commentent vos résultats"
-  notify_comment_replies: "Réponses à mes commentaires"
-  notify_comment_replies_help: "Quand quelqu'un répond sous un de vos commentaires"
+  notify_followed_times_help: "Désactivé = rien sur le téléphone non plus. Ils restent visibles sur Accueil, sous « Abonnements »."
+  notify_faster_feed_help: "Désactivé = pas de carte sur Accueil non plus."
   ask_me_questions: "Me poser des questions sur les puzzles que j'ai terminés"
   ask_me_questions_help: "Nous envoyons une question sur un puzzle que vous avez terminé à quelques joueurs qui l'ont terminé - deux par semaine au maximum."
-  notify_question_answers: "Réponses à mes questions"
-  notify_question_answers_help: "Quand quelqu'un répond à une question que vous avez posée sur un puzzle"
 "puzzle_name_display":
   "matched": "Correspondance : %name%"
   "language_not_set": "langue non précisée"
@@ -11361,7 +11349,8 @@ participants_sheet_people:
   "add_event": "Ajouter un événement"
   "guide": "Guide pour les organisateurs"
   "search":
-    "placeholder": "Rechercher un événement, une série, un lieu"
+    "placeholder": "Événements, séries, lieux"
+    "label": "Rechercher un événement, une série, un lieu"
     "upcoming": "À venir"
     "past": "Passés"
     "series": "Séries"
@@ -15372,7 +15361,6 @@ partner_finder:
         close_yours: "Vous y avez encore une annonce ? Fermez-la pour qu’on ne vous sollicite plus."
         open_listing: "Votre annonce"
     settings:
-        emails_label: "E-mails de la recherche de partenaire"
         emails_help: "Un e-mail quand quelqu’un aimerait puzzler avec vous grâce à votre annonce dans la recherche de partenaire. Vous le voyez toujours dans vos notifications."
         unsubscribe:
             headline: "Arrêter les e-mails de la recherche de partenaire ?"
@@ -15462,8 +15450,6 @@ borrow_request:
     ask_action_short: "Emprunter"
     my_requests: "Mes demandes d'emprunt"
     settings:
-        emails_label: "M'envoyer un e-mail quand quelqu'un veut emprunter mes puzzles"
-        emails_help: "Vous recevez toujours une notification dans MySpeedPuzzling."
         unsubscribe:
             headline: "Arrêter les e-mails sur les demandes d'emprunt ?"
             text: "Vous verrez toujours les demandes dans vos notifications."
@@ -15582,8 +15568,6 @@ listing_request:
         sellers: "{1}chez 1 vendeur|[0,Inf[chez %count% vendeurs"
         full: "Vous pouvez choisir jusqu’à %count% puzzles à la fois."
     settings:
-        emails_label: "M’envoyer un e-mail quand quelqu’un demande des puzzles de ma liste vente/échange"
-        emails_help: "Vous recevez toujours une notification dans MySpeedPuzzling."
         unsubscribe:
             headline: "Arrêter les e-mails sur les demandes vente/échange ?"
             text: "Vous verrez toujours les demandes dans vos notifications."
@@ -17077,7 +17061,6 @@ data_import:
         google_rate_limited: "Trop de feuilles Google au cours de la dernière heure. Veuillez réessayer plus tard."
     # Adding rows to the profile (docs/features/data-import/adding.md): the e-mail switch, its unsubscribe page, the notification
     settings:
-        emails_label: "E-mails d'import"
         emails_help: "Un e-mail quand des lignes de votre import de feuille de calcul sont ajoutées à votre profil. Vous le voyez toujours dans vos notifications."
     emails_unsubscribe:
         headline: "Arrêter les e-mails d'import ?"
@@ -20631,6 +20614,7 @@ native_app:
         guide_average: "Temps moyens"
         guide_how_long: "1000 pièces : durée ?"
         puzzle_library: "Bibliothèque"
+        lending: "Prêt & Emprunt"
         activity_calendar: "Calendrier d'activité"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
         manage_events: "Gérer les événements"
@@ -20766,8 +20750,6 @@ native_app:
                 label: "Votre chronomètre tourne encore"
                 help: "Au bout de 12 heures, au cas où vous l'auriez oublié"
         settings:
-            save: "Enregistrer"
-            saved: "Vos réglages de notifications push sont enregistrés."
             expired: "Le formulaire a expiré. Veuillez réessayer."
         card:
             title: "Notifications sur ce téléphone"
@@ -24761,30 +24743,55 @@ hidden_results:
     account_deletion: "%count% résultat que vous avez masqué pour l'instant disparaît aussi.|%count% résultats que vous avez masqués pour l'instant disparaissent aussi."
 
 notification_settings:
-    summary: "Dans l'application, sur votre téléphone et par e-mail"
     saved: "Enregistré"
-    in_app:
-        saved: "Vos réglages des notifications dans l'app sont enregistrés."
-        title: "Dans l'application"
-        bell: "La cloche et son nombre"
-        bell_help: "Vos notifications arrivent ici, et la cloche indique combien sont nouvelles."
-        always_on: "Toujours activé"
-        footer: "Les messages, les demandes et les événements arrivent toujours sous la cloche. Ces interrupteurs choisissent ce qui s'y ajoute."
+    topics: "Thèmes"
+    switched_off: "Désactivé"
+    always_on: "Toujours activé"
+    off_in_bell: "Désactivé plus haut pour la cloche, donc rien n'arrive sur le téléphone non plus."
+    footer: "Les messages, les demandes et les événements arrivent toujours sous la cloche."
+    way:
+        bell: "Cloche"
+        phone: "Téléphone"
+        email: "E-mail"
+    way_on:
+        bell: "Sous la cloche"
+        phone: "Sur votre téléphone"
+        email: "Par e-mail"
+    field:
+        comments: "Sous la cloche : sur vos résultats"
+        replies: "Sous la cloche : réponses pour vous"
+        answers: "Sous la cloche : réponses à vos questions"
+        borrow_requests: "Par e-mail : quelqu'un veut emprunter un puzzle"
+        listing_requests: "Par e-mail : quelqu'un demande une offre"
+        import_emails: "Par e-mail : votre import de feuille de calcul"
+    kind:
+        results_twice: "Résultats en double"
+    topic:
+        events:
+            name: "Vos événements"
+            help: "Rappels, votre place, résultats officiels"
+        puzzlers:
+            name: "Les autres puzzleurs"
+            help: "Messages, puzzler ensemble, prêts, nouveaux temps"
+        puzzling:
+            name: "Votre activité"
+            help: "Réactions, commentaires, chronomètre"
+            help_without_reactions: "Chronomètre, vos résultats"
+        puzzles:
+            name: "Puzzles"
+            help: "Questions, base de données de puzzles"
+        news:
+            name: "Nos nouveautés"
+            help: "Newsletter, suggestions de fonctionnalités"
     phone:
-        title: "Sur ce téléphone"
-        title_web: "Sur votre téléphone"
         state_label: "Notifications du téléphone"
         allowed: "Autorisées"
         turn_on: "Activer"
         open_settings: "Ouvrir les réglages du téléphone"
-        granted_note: "Choisissez ci-dessous ce que ce téléphone vous signale. Cela ne change rien à la cloche."
-        off_in_bell: "Désactivé plus haut pour la cloche, donc rien n'arrive sur le téléphone non plus."
+        granted_note: "Choisissez dans chaque thème ce que ce téléphone vous signale."
         undetermined_note: "Pas activées. Vous verrez quand même tout sous la cloche, avec le nombre affiché."
         denied_note: "Les notifications du téléphone sont désactivées. Vous verrez quand même tout sous la cloche, avec le nombre affiché."
         web_text: "Les notifications du téléphone viennent de l'application MySpeedPuzzling pour iPhone et Android : activez-les dans l'application."
-    email:
-        saved: "Vos réglages des e-mails sont enregistrés."
-        title: "E-mail"
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
 start_time_hint:

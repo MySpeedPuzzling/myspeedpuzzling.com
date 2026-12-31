@@ -19,9 +19,23 @@ and says what to do. Rare fields fold behind "More details".
 {{ form_end(form) }}
 ```
 
+The apps have the same theme. Where they draw a field in their own way (Edit profile: the name before the field on the iPhone, on its
+border on Android), the styles do it (`.ns-ios` / `.ns-android` in `_settings.scss`), never a second theme.
+
 A Live Component draws its form again by itself, so the `form_theme` line stands in the component's own template. Ids, names and
 the classes `is-invalid`, `invalid-feedback`, `form-text` are those of Symfony's Bootstrap theme; the name has the class
 `field-label` instead of `form-label` (the old " * Required" hangs on that one).
+
+## How wide
+
+From 576 px a search or writing field is at most 640 px wide (`_field-width.scss`), on a computer too. It is a maximum: a field beside others
+keeps its column, and a field's own smaller `max-width` wins. Left out: the form of a result, the chat's writing bar (as wide as its conversation),
+and until 28 February 2027 the pages of online events, the Results desk and the participants sheet.
+
+The button stands where the fields end, not at the far edge of the page: a form with one column of fields and nothing else gets
+`form-one-column` around it, with `form-one-column-group` where the fields stand in the white card of `_section.html.twig` and
+`form-one-column-card` on a page's column with a card in it. A form with wider things in it (cards to choose from, a table) ends with those.
+Words above a form that is the whole page stand inside that wrapper too and end with it.
 
 ## Star or "optional"
 

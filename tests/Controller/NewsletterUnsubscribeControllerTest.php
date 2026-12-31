@@ -103,7 +103,7 @@ final class NewsletterUnsubscribeControllerTest extends WebTestCase
     public function testOnlyAReaderWithTheFormInTheFooterIsToldAboutIt(): void
     {
         $app = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.3.1; Hotwire Native iOS; Turbo Native iOS; bridge-components: []';
-        $settings = '/en/notification-settings#email-notifications';
+        $settings = '/en/notification-settings/news';
         $browser = self::createClient();
         $guestToken = self::getContainer()->get(NewsletterTokenSigner::class)
             ->generateUnsubscribeToken(NewsletterAudience::Guest, '018d0000-0000-0000-0000-00000000aaaa', 'guest@example.com');
@@ -131,7 +131,7 @@ final class NewsletterUnsubscribeControllerTest extends WebTestCase
             }
         }
 
-        self::assertCount(1, $browser->request('GET', '/en/notification-settings')->filter('#email-notifications [name*="newsletterEnabled"]'));
+        self::assertCount(1, $browser->request('GET', $settings)->filter('[name*="newsletterEnabled"]'));
     }
 
     private function unsubscribeToken(): string

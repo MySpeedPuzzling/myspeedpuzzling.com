@@ -403,16 +403,27 @@ final class ProgressBoardsWindowTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/ladder/karma');
 
-        // Beside the board's name, and in the place of its rows while nobody has any karma
-        $links = $crawler->filter('a[href^="/en/how-karma-works"]');
-        self::assertCount(2, $links);
+        // Nobody has any karma: the button in the place of the rows, so the sentence under them does not say it again
+        $this->assertOneLinkThatBringsBack($crawler, 'how-karma-works', '/en/ladder/karma');
+        self::assertCount(1, $crawler->filter('[data-testid="board-about"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="board-about"] a'));
 
-        self::assertSame(['nofollow', 'nofollow'], $links->extract(['rel']));
+        // A board with rows: in the sentence under the list
+        $this->seedXpBoard($browser);
+        $crawler = $browser->request('GET', '/en/ladder/level');
+        self::assertGreaterThan(0, $crawler->filter('tr[id^="board-row-"]')->count());
+        $this->assertOneLinkThatBringsBack($crawler->filter('[data-testid="board-about"]'), 'how-progress-works', '/en/ladder/level');
+        self::assertCount(1, $crawler->filter('main a[href^="/en/how-progress-works"]'));
+    }
 
-        foreach ([$links->first(), $links->last()] as $link) {
-            self::assertStringContainsString('return=', (string) $link->attr('href'));
-            self::assertStringContainsString('return_title=', (string) $link->attr('href'));
-        }
+    private function assertOneLinkThatBringsBack(Crawler $part, string $page, string $board): void
+    {
+        $links = $part->filter('a[href^="/en/' . $page . '?"]');
+        self::assertCount(1, $links);
+        self::assertSame('nofollow', $links->attr('rel'));
+        parse_str((string) parse_url((string) $links->attr('href'), PHP_URL_QUERY), $query);
+        self::assertSame($board, $query['return'] ?? null);
+        self::assertNotSame('', $query['return_title'] ?? '');
     }
 
     public function testTheTabsCarryTheFiltersEachBoardAccepts(): void

@@ -42,7 +42,7 @@ final class IPadTests: XCTestCase {
     }
 
     /// On an iPad this ends the app when the source is missing
-    func testAShareSheetIsPresentedWithAndWithoutAWebView() async throws {
+    func testAShareSheetOfAnIPadIsPresentedWithAndWithoutAWebView() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         let screen = UIViewController()
@@ -59,6 +59,8 @@ final class IPadTests: XCTestCase {
                 XCTAssertIdentical(sheet.popoverPresentationController?.sourceView, webView === web ? web : screen.view)
                 XCTAssertEqual(sheet.popoverPresentationController?.permittedArrowDirections, [])
             }
+            // An iPhone's sheet cannot tell anything about this and takes its time to come
+            guard isPad else { continue }
             await withCheckedContinuation { done in screen.present(sheet, animated: false) { done.resume() } }
             XCTAssertIdentical(screen.presentedViewController, sheet)
             await withCheckedContinuation { done in screen.dismiss(animated: false) { done.resume() } }

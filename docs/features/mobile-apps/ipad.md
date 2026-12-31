@@ -47,7 +47,9 @@ version with the iPad is **released**. A TestFlight build is not that: builds up
 - **Back's picture**: Hotwire shows a picture of the page while it loads again. One of another width is taken away before, else a narrow page
   flashes in a wide window.
 - **What every build is checked for** (`ios/check-devices.sh`): app and widget say iPhone and iPad, all four orientations, a launch screen, no
-  `UIRequiresFullScreen`. On an upload also: **no iPad before 1.6.0**, so a repair of 1.5.0 never goes through the one-way door by accident.
+  `UIRequiresFullScreen`. On an upload also: **no iPad before 1.6.0**, so a repair of 1.5.0 never goes through the one-way door by accident. The
+  price: once this is on `main`, nothing from `main` gets to TestFlight until the version there is 1.6.0, and a repair of 1.5.x is built from its own
+  commit.
 - Not touched: push, quick actions, links from other apps, the scanner (the page's own camera), the icon (one picture of 1024 for all), crash
   reports (Sentry sends the model, so "iPad" is there; the size of the window is added as `app.window` = `narrow` / `wide`).
 
@@ -55,11 +57,12 @@ version with the iPad is **released**. A TestFlight build is not that: builds up
 
 Walked on 2026-12-31 in Chrome with the app's user agent, about 30 pages at 744 and 1180 points (some at 1376), signed in and as a guest: nothing
 is wider than the window, and pages take the layout the website has for tablets (two columns of puzzles from 744, forms at a readable width,
-windows in the middle). Repaired apart from this, on the branch `ipad-pages`: the guests' welcome sentence, the buttons of "Sign in to continue",
+windows, the filters and a result's detail in the middle). Repaired apart from this, on the branch `ipad-pages`: the guests' welcome sentence, the buttons of "Sign in to continue",
 and the strip behind the bar under a sheet that is narrower than the window.
 
 Changes of the look, **not made, for Jan**:
 - Sign in and Create an account at 744 points: the form stands at the left with an empty third beside it. Better in the middle.
+- Two wide buttons: "Add a time" on a puzzle's page at 744 (515 points), "Competition result" in the form of a result (712 at 744, 663 at 1180).
 - The small print under the MSP Rating runs over the whole page (about 165 letters a line at 1180). The website has the same.
 
 ## To walk
@@ -72,7 +75,8 @@ On an iPad with iPadOS 26 and with 27, in the light and the dark look, English a
 2. Tabs between top and bottom while the window is dragged, on Home, a puzzle and a half-filled result: the words stay, nothing loads again, no
    empty strip where the bar was
 3. The menu open while the window is turned and dragged; its heading below the three dots; the page beside it
-4. Share a result, a puzzle and a picture: the small window at the finger; turn the iPad while it is open. Long press on a link and on a photo
+4. Share a result, a puzzle and a picture: the small window at the finger, from a button of the top bar too (the app knows touches of the page
+   only, there it may point at an older one); turn the iPad while it is open. Long press on a link and on a photo
 5. Search: open, type, ✕, with a keyboard attached and without. The barcode scanner upright and on the side
 6. A photo for a result from the camera, the library and Files. Sign in with Apple, Google, Microsoft and Facebook
 7. The membership page, the purchase window (sandbox), Manage subscription. The filters, a question, the ⋯ list, a photo full size

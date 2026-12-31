@@ -29,6 +29,10 @@ From 576 px a search or writing field is at most 640 px wide (`_field-width.scss
 keeps its column, and a field's own smaller `max-width` wins. Left out: the form of a result, the chat's writing bar (as wide as its conversation),
 and until 28 February 2027 the pages of online events, the Results desk and the participants sheet.
 
+The button stands where the fields end, not at the far edge of the page: a form with one column of fields and nothing else gets
+`form-one-column` around it, with `form-one-column-group` where the fields stand in the white card of `_section.html.twig` and
+`form-one-column-card` on a page's column with a card in it. A form with wider things in it (cards to choose from, a table) ends with those.
+
 ## Star or "optional"
 
 Marks show only where a form has both kinds. All needed (sign in) or one field: nothing. All optional: no marks, the one line "You

@@ -13,3 +13,23 @@ $field-width-left-out: '.conversation-input, .result-form *, .results-desk *, .p
         max-width: $field-widest;
     }
 }
+
+// Around a form with one column of fields and nothing else: it ends with them, so its button stands where they end and not at
+// the far edge of the page
+.form-one-column {
+    --form-around: 0px;
+
+    @include media-breakpoint-up(md) {
+        max-width: calc(#{$field-widest} + var(--form-around));
+    }
+}
+
+// The fields stand in the white card of a group (form/_section.html.twig)
+.form-one-column-group {
+    --form-around: calc(3rem + 2px);
+}
+
+// The class stands on the page's column, with a card in it
+.form-one-column-card {
+    --form-around: calc(var(--#{$prefix}gutter-x, 0px) + #{2 * $card-spacer-x} + 2px);
+}

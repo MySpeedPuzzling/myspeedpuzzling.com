@@ -25,6 +25,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** from 576 px a search or writing field is at most 640 px wide, on a computer too.
 - **The problem:** one line to type into was up to 990 px wide on a tablet on its side and 1,220 px on a computer.
 - **Only a maximum:** fields beside each other keep their columns.
+- **The button ends with the fields:** alone at the far edge of the page it stood up to 580 px away from what it sends.
 - **Turned down:** the limit on tablets only, the same field would be wider again on a computer; the chat's writing bar, which belongs to its
   conversation and is as wide as that.
 

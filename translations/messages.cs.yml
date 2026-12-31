@@ -6876,7 +6876,7 @@ event_calendar:
     google: "Google Kalendář"
     google_round: "Google Kalendář: %round%"
     file: "Apple Kalendář, Outlook a další"
-    file_note: "{1}Jako soubor|[2,Inf[Všechna tvá kola v jednom souboru"
+    file_note: "{0,1}Jako soubor|[2,Inf[Všechna tvá kola v jednom souboru"
     time_not_known: "Čas ještě není známý"
     look_again: "Kdyby se něco změnilo, najdeš to tady: %url%"
 

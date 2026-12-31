@@ -6796,7 +6796,7 @@ event_calendar:
     google: "Google Kalender"
     google_round: "Google Kalender: %round%"
     file: "Apple Kalender, Outlook und andere"
-    file_note: "{1}Als Datei|[2,Inf[Alle deine Runden in einer Datei"
+    file_note: "{0,1}Als Datei|[2,Inf[Alle deine Runden in einer Datei"
     time_not_known: "Die Uhrzeit steht noch nicht fest"
     look_again: "Falls sich etwas ändert, findest du es hier: %url%"
 

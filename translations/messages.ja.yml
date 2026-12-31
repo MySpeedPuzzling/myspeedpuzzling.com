@@ -6786,7 +6786,7 @@ event_calendar:
     google: "Googleカレンダー"
     google_round: "Googleカレンダー：%round%"
     file: "Appleカレンダー、Outlookなど"
-    file_note: "{1}ファイルで追加|[2,Inf[参加する全ラウンドを1つのファイルで"
+    file_note: "{0,1}ファイルで追加|[2,Inf[参加する全ラウンドを1つのファイルで"
     time_not_known: "時間はまだ決まっていません"
     look_again: "変更があった場合はこちらでご確認ください：%url%"
 

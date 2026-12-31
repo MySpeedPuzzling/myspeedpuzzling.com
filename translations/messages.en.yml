@@ -7360,7 +7360,7 @@ event_calendar:
     google: "Google Calendar"
     google_round: "Google Calendar: %round%"
     file: "Apple Calendar, Outlook and others"
-    file_note: "{1}As a file|[2,Inf[All your rounds in one file"
+    file_note: "{0,1}As a file|[2,Inf[All your rounds in one file"
     time_not_known: "The time is not known yet"
     look_again: "If something changes, you'll find it here: %url%"
 

@@ -56,6 +56,7 @@ use SpeedPuzzling\Web\Value\RegistrationEmailRound;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Message\ApprovePuzzleBoxChangeRequest;
 use SpeedPuzzling\Web\Message\SubmitPuzzleBoxChangeRequest;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleBoxNames;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 
@@ -181,6 +182,28 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $row = $browser->request('GET', '/en/notifications')->filter('[data-testid="wishlist-offers-notification"]');
         self::assertCount(1, $row);
         $this->assertEscaped($row->outerHtml(), 'an offer from the wishlist');
+    }
+
+    /**
+     * "On 10 June 2025 you finished {puzzle}" (docs/features/quiet-notices.md): the puzzle's name
+     */
+    public function testBellRowOfAPuzzleAYearAgo(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)', ['name' => self::PAYLOAD, 'time' => PuzzleSolvingTimeFixture::TIME_01]);
+        $connection->insert('notification', [
+            'id' => Uuid::uuid7()->toString(),
+            'player_id' => PlayerFixture::PLAYER_REGULAR,
+            'type' => NotificationType::YearAgo->value,
+            'notified_at' => TestClock::now()->format('Y-m-d H:i:s'),
+            'target_solving_time_id' => PuzzleSolvingTimeFixture::TIME_01,
+        ]);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $row = $browser->request('GET', '/en/notifications')->filter('[data-testid="year-ago-notification"]');
+        self::assertCount(1, $row);
+        $this->assertEscaped($row->outerHtml(), 'a puzzle a year ago');
     }
 
     /**

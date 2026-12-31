@@ -15805,6 +15805,12 @@ quiet_notice:
             several: "{0,1}Někdo nabízí puzzle z tvého seznamu přání|[2,4]%count% nové nabídky puzzle z tvého seznamu přání|[5,Inf[%count% nových nabídek puzzle z tvého seznamu přání"
     month_ready:
         offer: "Máme ti dát vědět, až bude hotový další měsíc?"
+    year_ago:
+        offer: "Můžeme ti připomenout hezké puzzle z téhož dne před rokem."
+        line: "Hezká vzpomínka ze dne %date%: %puzzle% je hotové."
+        push:
+            one: "Přesně před rokem: %puzzle% je hotové. Hezká vzpomínka."
+            more: "Tento den v roce %year%: %puzzle% je hotové. Hezká vzpomínka."
 wishlist_availability:
     offers: "{1}1 nabídka|[2,4]%count% nabídky|[0,Inf[%count% nabídek"
     ships_to_you: "Pošle k tobě"
@@ -20979,6 +20985,7 @@ native_app:
             event_changed: "Na tvé akci se něco změnilo"
             wishlist_offers: "Z tvého seznamu přání"
             month_ready: "Tvůj měsíc v puzzlích"
+            year_ago: "V tento den"
             stopwatch_running: "Tvoje stopky pořád běží"
         categories:
             messages:
@@ -21032,6 +21039,9 @@ native_app:
             month_ready:
                 label: "Tvůj měsíc je hotový"
                 help: "V prvních dnech nového měsíce: ten minulý v obrázcích, připravený ke sdílení"
+            year_ago:
+                label: "Přesně před rokem"
+                help: "Hezké puzzle, které máš hotové ze stejného dne některého z minulých let, nejvýš jednou týdně"
         settings:
             expired: "Formulář vypršel. Zkus to prosím znovu."
         card:

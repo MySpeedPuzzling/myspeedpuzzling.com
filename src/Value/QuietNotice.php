@@ -12,6 +12,7 @@ enum QuietNotice: string
 {
     case WishlistOffers = 'wishlist_offers';
     case MonthReady = 'month_ready';
+    case YearAgo = 'year_ago';
 
     public function kind(): NotificationKind
     {

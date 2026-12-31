@@ -223,6 +223,8 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetUserPuzzleStatuses.php' => self::OWN,
         'Query/GetUserSolvedPuzzles.php' => self::OWN,
         'Query/GetXpHistory.php' => self::OWN,
+        'Query/GetYearAgoResults.php' => self::OWN . ' YearAgoRules (docs/features/quiet-notices.md "A year ago today"): tracked by them or as one of its pair or team, so also an imported result they claimed; the tracker is never joined.',
+        'Query/GetYearAgoToTell.php' => self::OWN . ' As GetYearAgoResults.',
         'Query/GetXpLaunchVerification.php' => self::ADMIN,
         'Query/GetJoinedPuzzleOwnThings.php' => self::OWN,
         'Query/IsPuzzleInUse.php' => self::WRITE,

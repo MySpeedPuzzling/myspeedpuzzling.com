@@ -50,6 +50,7 @@ readonly final class EditMessagingSettings
         /** Null = not on the form, keep the stored answer (docs/features/quiet-notices.md) */
         public null|bool $notifyWishlistOffers = null,
         public null|bool $notifyMonthReady = null,
+        public null|bool $notifyYearAgo = null,
     ) {
     }
 }

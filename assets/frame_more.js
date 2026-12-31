@@ -6,7 +6,7 @@ const MORE = '.show-more a[data-turbo-frame], a[data-brings-more]';
 /**
  * A link that brings the next rows of a list into a frame, one script for all of them (docs/design-system/buttons.md "While it works").
  * Turbo says nothing while it asks and writes "Content missing" over the list when the answer is an error page. Here
- * - the ring of the end of a list turns (_show_more.html.twig); a quiet line has none, only a clock nobody sees. Either way the
+ * - the ring of the end of a list turns (_show_more.html.twig); a quiet line gets a small one behind its last word. Either way the
  *   words come after ten seconds (show_more_late.js), and "Try again" there drops the question first,
  * - a second tap asks nothing,
  * - no connection or an error page: "This did not load. Try again" under the link, and what was there stays.
@@ -34,13 +34,13 @@ export function installFrameMore(doc = document) {
     const start = (frame, link) => {
         // "Show all" beside the button turns the button's ring
         const button = link.closest('.show-more')?.querySelector('.show-more-button') ?? link;
-        const ring = button.querySelector('[data-show-more-wheel]') ?? button.appendChild(newClock(doc));
+        const ring = button.querySelector('[data-show-more-wheel]') ?? button.appendChild(newRing(doc));
         button.parentElement.querySelectorAll('.show-more-late').forEach((words) => words.remove());
         ring.classList.remove('d-none');
         going.set(frame, {
             link,
             button,
-            stop: () => ring.matches('.show-more-clock') ? ring.remove() : ring.classList.add('d-none'),
+            stop: () => ring.matches('.show-more-behind') ? ring.remove() : ring.classList.add('d-none'),
         });
     };
 
@@ -102,10 +102,10 @@ export function installFrameMore(doc = document) {
     });
 }
 
-function newClock(doc) {
-    const clock = doc.createElement('span');
-    clock.className = 'show-more-clock';
-    clock.setAttribute('aria-hidden', 'true');
+function newRing(doc) {
+    const ring = doc.createElement('span');
+    ring.className = 'btn-ring show-more-behind';
+    ring.setAttribute('aria-hidden', 'true');
 
-    return clock;
+    return ring;
 }

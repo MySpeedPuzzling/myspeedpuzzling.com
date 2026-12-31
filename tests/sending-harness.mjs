@@ -211,11 +211,11 @@ const scenarios = {
             const wheel = () => $('#rows .show-more-ring');
             press($(`#${id}`));
             await clock.advance(100);
-            assert.deepEqual([wheel().classList.contains('d-none'), document.querySelectorAll('.show-more-clock').length], [isQuiet, isQuiet ? 1 : 0], id);
+            assert.deepEqual([wheel().classList.contains('d-none'), document.querySelectorAll('.show-more-behind').length], [isQuiet, isQuiet ? 1 : 0], id);
             press($(`#${id}`));
             await clock.advance(100);
             assert.deepEqual(server.got, [at], 'a second tap asks nothing');
-            const late = () => (isQuiet ? $('.show-more-clock') : wheel()).dispatchEvent(Object.assign(new window.Event('animationend', { bubbles: true }), { animationName: 'show-more-late' }));
+            const late = () => (isQuiet ? $('.show-more-behind') : wheel()).dispatchEvent(Object.assign(new window.Event('animationend', { bubbles: true }), { animationName: 'show-more-late' }));
             late();
             assert.deepEqual(lines(), ['It takes long.Try again']);
             const taps = [];

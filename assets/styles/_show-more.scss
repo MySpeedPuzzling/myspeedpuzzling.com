@@ -54,9 +54,12 @@
     from { opacity: 0; }
 }
 
-// A quiet line that brings more ("Show earlier comments", assets/frame_more.js): no ring, only the ten seconds
-.show-more-clock {
-    animation: show-more-late 0s 10s;
+// A quiet line that brings more ("Show earlier comments", assets/frame_more.js): behind its last word, and no room is made for it
+.show-more-behind {
+    width: 1em;
+    height: 1em;
+    margin: .25em 0 0 .5em;
+    animation: spinner-border .75s linear infinite, show-more-ring 0s .4s both, show-more-late 0s 10s;
 }
 
 // Under that line the words begin where it does

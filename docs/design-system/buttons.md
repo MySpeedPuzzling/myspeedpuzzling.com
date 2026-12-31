@@ -90,7 +90,7 @@ script of its own (`showRing(button)`, `hideRing(button)`; `atMost` where nobody
   `assets/sending.js` stops the form, and only then the button is pressed once more, so no row comes twice. A link that brings the rows into a
   frame needs nothing either (`assets/frame_more.js`): ring, ten seconds, a second tap asks nothing, and when no rows come "This did not load. Try
   again" under the button, never "Content missing" in the place of the list. The words come into view when the button is seen. A quiet line that brings more ("Show earlier comments", "Show more"
-  among those who applauded) has the attribute `data-brings-more` and the same words, but no ring. The apps
+  among those who applauded) has the attribute `data-brings-more`, the same words and a small ring behind its last word; nothing moves for it. The apps
   keep no copy for Back of a page whose ring turns (`BUSY` in `assets/native_page_cache.js`); the website keeps none at all.
 - **Without it:** what shows by itself that it works (the round switches of a puzzle turn at once), any other action of a Live Component, online events' pages until after 28 February, and for good the results desk, the participants sheet and the round stopwatch.
 

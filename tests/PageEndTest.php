@@ -27,6 +27,7 @@ final class PageEndTest extends TestCase
         '_home-feed.scss' => 'the room under a page of the apps',
         '_month-recap.scss' => 'inside the picture editor',
         '_phone-bar.scss' => 'the bar the lengths come from',
+        '_puzzle-chess.scss' => 'the game over the page',
         '_result-picture.scss' => 'the picture editor over the page',
         '_side-menu.scss' => 'the menu of the apps',
         '_window.scss' => 'a window over the page',

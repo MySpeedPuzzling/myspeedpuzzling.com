@@ -139,8 +139,20 @@
 // A new message arrives on every page with both signs (messaging/_unread_badge.html.twig): the letter is for the pages of online
 // events, until 28 February 2027
 body:not(.links-as-before) #unread-badge-container .ci-mail,
-.links-as-before #unread-badge-container .own-icon {
+.links-as-before #unread-badge-container .own-icon,
+body:not(.links-as-before) .messages-number-exact,
+.links-as-before .messages-number-short {
     display: none;
+}
+
+// The number itself, in the round shape it always had in the phone's header there
+@media (max-width: 991.98px) {
+    .links-as-before #messages-number.navbar-tool-label-wide {
+        right: -.1rem;
+        width: 1.25rem;
+        padding: 0;
+        border-radius: 50%;
+    }
 }
 
 // First in a line that cuts what does not fit: a little smaller, so its left edge is whole and it stands clear of the word

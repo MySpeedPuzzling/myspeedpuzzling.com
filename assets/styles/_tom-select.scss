@@ -170,8 +170,13 @@
     background: $raised;
     cursor: default;
 }
+// The marked row has only another ground, its letters stay as dark as in the rows of brands, puzzles and events: paler ones look
+// switched off. The pages that wait for March 2027 (docs/TODO.md) keep theirs
 .ts-dropdown .active {
     background-color: $fill;
+    color: $ink;
+}
+:is(.links-as-before, .desk-as-before) .ts-dropdown .active {
     color: var(--#{$prefix}body-color);
 }
 .ts-dropdown .active.create {

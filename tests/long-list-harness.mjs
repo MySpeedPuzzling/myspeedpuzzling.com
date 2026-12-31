@@ -42,7 +42,12 @@ const application = Application.start(document.documentElement);
 application.register('profile-country', ProfileCountryController);
 application.register('timezone-select', TimezoneSelectController);
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 40));
+// An opened list asks for the cursor once more, a tick after the first: several short waits, or a busy machine is asked in between
+const settle = async () => {
+    for (let turn = 0; turn < 5; turn++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+};
 const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const FIELDS = {
     country: (saved) => `<div data-controller="profile-country" data-profile-country-zone-countries-value='{"Europe/Prague":"cz"}' data-profile-country-saved-zone-value="Europe/Prague" data-profile-country-suggested-value="From %country%?">

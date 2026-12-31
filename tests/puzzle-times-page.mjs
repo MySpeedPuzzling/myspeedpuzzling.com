@@ -108,6 +108,7 @@ export const inThePage = ({ server, laysOut }) => {
             await tap('down');
             check('from the top', listed(), run('time', [1, 150], [598, 602]));
             check('the focus', document.activeElement.id, 'leaderboard-row-time-101');
+            check('the place of what is said came with the rows', document.querySelectorAll('#leaderboard-window-live').length, 1);
             await tap('up');
             check('from the own row', listed(), run('time', [1, 150], [548, 602]));
             check('the focus', document.activeElement.id, 'leaderboard-row-time-548');

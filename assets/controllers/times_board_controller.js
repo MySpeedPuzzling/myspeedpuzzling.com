@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
 import { RING_AFTER_MS } from '../button_ring.js';
-import { announce } from '../live_region.js';
+import { announce, readyToSay } from '../live_region.js';
 
 /* stimulusFetch: 'lazy' */
 
@@ -265,6 +265,8 @@ export default class extends Controller {
         const holder = document.createElement('template');
         holder.innerHTML = answer;
         this.brought = true;
+        // What came is said right after: its place on the page is made now, not as a change of its own
+        readyToSay();
 
         if (this.board.contains(document.activeElement)) {
             document.activeElement.blur();

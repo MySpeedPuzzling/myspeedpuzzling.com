@@ -7,7 +7,8 @@ const ID = 'leaderboard-window-live';
 
 let timer = null;
 
-export function announce(text) {
+/** The region, empty, where it is not there yet: beside another change of the page it costs nothing (see below) */
+export function readyToSay() {
     let region = document.getElementById(ID);
 
     if (region === null) {
@@ -20,7 +21,11 @@ export function announce(text) {
     }
 
     // The text node stays: one that comes or goes has Chrome style the whole page anew (`:has()` rules on `body`)
-    const words = region.firstChild ?? region.appendChild(document.createTextNode(''));
+    return region.firstChild ?? region.appendChild(document.createTextNode(''));
+}
+
+export function announce(text) {
+    const words = readyToSay();
     words.data = '';
     clearTimeout(timer);
 

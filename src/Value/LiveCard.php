@@ -11,6 +11,7 @@ namespace SpeedPuzzling\Web\Value;
 final readonly class LiveCard implements \JsonSerializable
 {
     public const string STOPWATCH = 'stopwatch';
+    public const string ROUND = 'round';
 
     public function __construct(
         public string $id,
@@ -30,6 +31,7 @@ final readonly class LiveCard implements \JsonSerializable
         public string $lineTitle,
         public string $lineText,
         public null|int $goneAtMs,
+        public null|string $note = null,
     ) {
     }
 
@@ -49,7 +51,7 @@ final readonly class LiveCard implements \JsonSerializable
             'progress' => $this->progressFromMs !== null && $this->progressToMs !== null
                 ? ['fromMs' => $this->progressFromMs, 'toMs' => $this->progressToMs]
                 : null,
-            'note' => null,
+            'note' => $this->note,
             'button' => $this->button,
             'action' => $this->action,
             'path' => $this->path,

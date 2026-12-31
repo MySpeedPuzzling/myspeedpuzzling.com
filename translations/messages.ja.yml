@@ -6788,6 +6788,34 @@ registration_answers:
     write_to_them: "主催者に問い合わせる"
     closed_meanwhile: "変更できる期限が過ぎています。何も変更されていません。"
 
+# The card of a competition round on the phone's lock screen (docs/features/mobile-apps/lock-screen.md "A round")
+round_card:
+    your_table: "あなたのテーブル"
+    starts_in: "%round%の開始まで"
+    starts_soon: "%round%がまもなく始まります"
+    round_with_table: "%round%：テーブル %table%"
+    round_at_table: "%round%、テーブル %table%"
+    format: "[0,Inf[%category%、%count%分"
+    find_table: "テーブルを探す"
+    get_ready: "準備する"
+    open_round: "ラウンドを開く"
+    open_results: "結果を開く"
+    running: "計測中"
+    round_running: "%round%は進行中です"
+    limit: "制限時間"
+    paused: "一時停止中"
+    left: "残り %time%"
+    time_left: "残り時間"
+    finished: "完成"
+    done_of_total: "%done% / %total%"
+    have_finished:
+        solo: "%total%人中%done%人が完成"
+        duo: "%total%ペア中%done%ペアが完成"
+        team: "%total%チーム中%done%チームが完成"
+    your_time: "あなたのタイム"
+    place: "順位"
+    place_of_total: "%total%中%place%位"
+
 # "Add to my calendar" (docs/features/event-calendar.md)
 event_calendar:
     add: "カレンダーに追加"
@@ -24985,6 +25013,7 @@ notification_settings:
         lock-screen:
             name: "ロック画面"
             help: "計測中のストップウォッチ、自己ベスト"
+            help_with_competitions: "計測中のストップウォッチ、大会、自己ベスト"
     lock_screen:
         forbidden: "スマートフォンの設定で、アプリの表示が許可されていません。スマートフォンの設定で許可できます。"
     phone:

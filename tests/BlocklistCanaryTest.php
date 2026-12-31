@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\JoinOnlineRound;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
+use SpeedPuzzling\Web\Tests\LiveCard\SaysRoundCards;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -71,6 +72,7 @@ use SpeedPuzzling\Web\Message\GrantModeratorRole;
  */
 final class BlocklistCanaryTest extends WebTestCase
 {
+    use SaysRoundCards;
     use WithRankingData;
 
     use AnalyticsStudioTesting;
@@ -4763,6 +4765,19 @@ final class BlocklistCanaryTest extends WebTestCase
 
         $this->blockBetween(self::BLOCKED, self::BLOCKER);
         $named(self::BLOCKER);
+    }
+
+    /**
+     * The card of a round on the lock screen is read by whoever holds the phone: it says nothing of the partner at all
+     */
+    public function testTheCardOfARoundNeverNamesABlockedPartner(): void
+    {
+        self::createClient();
+        $this->pairInARound(self::BLOCKER, self::BLOCKED, self::BLOCKED_NAME);
+        $said = $this->everythingTheRoundCardSaysTo(self::BLOCKER);
+
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $said);
+        self::assertStringNotContainsString(self::BLOCKED, $said);
     }
 
     /**

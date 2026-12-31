@@ -6,9 +6,15 @@
     Inputs: kinds (list<NotificationKind>), settings (LockScreenSettings), player_id
 #}
 {% import 'settings/_rows.html.twig' as rows %}
+{% set round = round_card(player_id) %}
 <div data-controller="native-live-card"
      data-native-live-card-mode-value="settings"
      data-native-live-card-player-id-value="{{ player_id }}"
+     {%- if round is not null %}
+
+     data-native-live-card-round-value="{{ round|json_encode|e('html_attr') }}"
+     {%- endif %}
+
      data-native-live-card-words-value="{{ stopwatch_card_words()|json_encode|e('html_attr') }}"
      data-native-live-card-page-url-template-value="{{ path('stopwatch', {stopwatchId: '__STOPWATCH_ID__'}) }}"
      data-native-live-card-new-url-value="{{ path('stopwatch', {new: 1}) }}"

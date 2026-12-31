@@ -18,12 +18,4 @@ enum LockScreenSwitch: string
     {
         return true;
     }
-
-    /**
-     * There is no card of a competition yet: its switch is stored like the others, the settings show it once there is one
-     */
-    public function isOffered(): bool
-    {
-        return $this !== self::Competitions;
-    }
 }

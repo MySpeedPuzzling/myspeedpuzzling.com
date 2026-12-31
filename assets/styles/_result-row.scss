@@ -633,7 +633,7 @@ $you-edge-in-row: $primary !default;
 
             .result-row-quiet,
             .result-row-mine {
-                padding-right: var(--last-room, 0px);
+                padding-right: var(--mine-room, var(--last-room, 0px));
             }
 
             .lb-event {
@@ -666,16 +666,39 @@ $you-edge-in-row: $primary !default;
         }
 
         &:has(.social-compact) {
-            --last-room: calc(5rem + var(--result-menu, 0px));
+            // Large letters in the apps need more (.social-fixed)
+            --signs-room: max(5.25rem, 3.5rem * var(--letters, 1) + .375rem);
+            --last-room: calc(max(5rem, 3.5rem * var(--letters, 1) + .125rem) + var(--result-menu, 0px));
 
             .ps-tags {
-                --social-room: calc(5.25rem + var(--result-menu, 0px));
+                --social-room: calc(var(--signs-room) + var(--result-menu, 0px));
+            }
+
+            // Large letters, "My time": the time stays with its words. Without room beside it only the empty place goes to the next line,
+            // and applause and comments have that one
+            &:has(.result-row-mine) .ps-tags {
+                @include any-large-letters {
+                    --social-room: 0px;
+                    --menu-room: 0px;
+                }
+            }
+
+            .result-row-mine {
+                @include any-large-letters {
+                    --mine-room: 0px;
+
+                    &::after {
+                        content: '';
+                        display: inline-block;
+                        width: var(--last-room, 0px);
+                    }
+                }
             }
 
             // No pill and no fact: they stand beside the details, under PPM where the day may have gone to the second line
             &.result-row-paced:not(.result-row-own, :has(.ps-tags > *, .result-row-fact, .result-row-later)) .ps-puzzle-meta {
                 grid-row: 2 / span 5;
-                padding-right: 5.25rem;
+                padding-right: var(--signs-room);
             }
 
             &:not(.result-row-paced, :has(.ps-tags > *, .result-row-fact, .result-row-later)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
@@ -737,8 +760,9 @@ $you-edge-in-row: $primary !default;
             padding-left: 10px;
         }
 
+        // Wider with large letters in the apps, where px stay as they are - no more than the puzzle's name can spare
         .result-col-social {
-            width: 98px;
+            width: calc(88px * min(var(--letters, 1), 1.4) + 10px);
         }
 
         // Nobody can applaud here (one's own results without applause): no column for it
@@ -1057,7 +1081,7 @@ $you-edge-in-row: $primary !default;
         }
 
         &:has(.social-compact) {
-            --result-social: 88px;
+            --result-social: calc(78px * min(var(--letters, 1), 1.4) + 10px);
         }
 
         &.result-table-place {

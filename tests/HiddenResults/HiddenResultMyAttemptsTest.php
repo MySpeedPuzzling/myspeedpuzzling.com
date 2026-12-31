@@ -74,10 +74,45 @@ final class HiddenResultMyAttemptsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="my-hidden-attempt-standing"]'));
         self::assertStringContainsString('Nobody else has a time yet.', $crawler->filter('[data-testid="be-first-to-solve"]')->text());
 
+        // Hidden together with somebody, it says nothing about the times alone
+        $this->db()->executeStatement('DELETE FROM hidden_result WHERE id = :id', ['id' => $id]);
+        $code = self::text($this->db()->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_FAVORITES]));
+        $this->saveHidden(puzzleId: $puzzleId, payloadOverrides: ['firstAttempt' => false, 'groupPlayers' => ['#' . $code]]);
+        $this->browser->request('GET', '/en/puzzle/' . $puzzleId);
+        self::assertSame('Nobody has a time yet. Be the first.', trim($this->browser->getCrawler()->filter('[data-testid="be-first-to-solve"]')->text()));
+
         $this->viewAs(null);
         $this->browser->request('GET', '/en/puzzle/' . $puzzleId);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Nobody has a time yet. Be the first.', $this->browser->getCrawler()->filter('[data-testid="be-first-to-solve"]')->text());
+    }
+
+    /**
+     * The puzzle's card says the same to the tracker and to who is in the result, and nothing to anybody else: an answer of its
+     * own for them would tell that a result waits
+     */
+    public function testThePuzzlesCardTellsOnlyThemThatNobodyElseHasATime(): void
+    {
+        $puzzleId = self::text($this->db()->fetchOne('SELECT id FROM puzzle p WHERE approved = true AND hide_image_until IS NULL AND NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) ORDER BY id LIMIT 1'));
+        $card = function (null|string $viewer) use ($puzzleId): string {
+            $this->viewAs($viewer);
+            $this->browser->request('GET', '/en/puzzle-card/' . $puzzleId, server: ['HTTP_TURBO_FRAME' => 'puzzle-card']);
+            self::assertResponseIsSuccessful();
+
+            return (string) $this->browser->getResponse()->getContent();
+        };
+        $others = [null, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_PRIVATE];
+        $before = array_map($card, $others);
+        self::assertStringContainsString('Nobody has a time yet. Be the first.', $card(PlayerFixture::PLAYER_REGULAR));
+
+        $code = self::text($this->db()->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_FAVORITES]));
+        $this->saveHidden(puzzleId: $puzzleId, payloadOverrides: ['firstAttempt' => false, 'time' => '00:47:11', 'groupPlayers' => ['#' . $code]]);
+
+        foreach ([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES] as $theirs) {
+            self::assertStringContainsString('Nobody else has a time yet.', $card($theirs));
+        }
+
+        self::assertSame($before, array_map($card, $others), 'To everybody else the card is the same as before, to the last letter');
     }
 
     public function testASlowerTimeThanTheOwnBestSaysSo(): void

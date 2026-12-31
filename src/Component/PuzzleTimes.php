@@ -7,11 +7,14 @@ namespace SpeedPuzzling\Web\Component;
 use SpeedPuzzling\Web\Message\ChangeLeaderboardChartView;
 use SpeedPuzzling\Web\Query\GetHiddenResults;
 use SpeedPuzzling\Web\Query\GetMyRelaxSolves;
+use SpeedPuzzling\Web\Query\GetMyWaitingTimes;
 use SpeedPuzzling\Web\Query\GetPuzzleSolvers;
 use SpeedPuzzling\Web\Query\GetResultPhotoCounts;
+use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Results\EstimateCard;
 use SpeedPuzzling\Web\Results\HiddenResultRow;
 use SpeedPuzzling\Web\Results\MyRelaxSolve;
+use SpeedPuzzling\Web\Results\MyWaitingTime;
 use SpeedPuzzling\Web\Results\PuzzleSolver;
 use SpeedPuzzling\Web\Results\PuzzleSolversGroup;
 use SpeedPuzzling\Web\Results\RelaxPuzzleSolve;
@@ -111,6 +114,13 @@ final class PuzzleTimes
     // Nothing to predict from: that sentence never stands before a result of the viewer's own
     #[LiveProp]
     public bool $nothingToPredict = false;
+
+    /**
+     * The viewer has a time on the puzzle that waits for verification. From their statuses, which the page has read anyway: only
+     * then is it asked for, so nobody else pays a statement. Kept over the renders, which do not read the statuses
+     */
+    #[LiveProp]
+    public bool $hasWaitingTime = false;
 
     /**
      * The top rows shown. Not writable, like $belowOwnRow: changed only by the actions below, and back to the start
@@ -322,6 +332,20 @@ final class PuzzleTimes
      */
     public array $hiddenAttemptStandings = [];
 
+    /**
+     * The viewer's own times that wait for verification, newest first (docs/features/puzzle-page.md "My card first"): a line each on
+     * every tab, like the hidden ones and for the same reason, and never part of $myAttempts, a place or any number
+     *
+     * @var list<MyWaitingTime>
+     */
+    public array $myWaitingTimes = [];
+
+    /**
+     * Nobody has a time on the tab that counts, but the viewer has one of its kind that does not count yet: "Nobody else has a
+     * time yet." They alone read it, everybody else is invited to be the first - and so are they on a tab where they have none
+     */
+    public bool $onlyOwnTimeWaits = false;
+
     /** @var array<PuzzleSolver|PuzzleSolversGroup> */
     public array $myAttempts = [];
 
@@ -354,6 +378,9 @@ final class PuzzleTimes
     private bool $revealGapRequested = false;
     private bool $showAllRequested = false;
 
+    // One of the hidden results is a time of the open tab's kind
+    private bool $hiddenTimeOnTab = false;
+
     // The page's own render only: later the tab is the viewer's choice
     private bool $opensWhereTheTimesAre = false;
 
@@ -374,6 +401,8 @@ final class PuzzleTimes
         readonly private RelaxSolvesBoard $relaxSolvesBoard,
         readonly private GetResultPhotoCounts $getResultPhotoCounts,
         readonly private GetHiddenResults $getHiddenResults,
+        readonly private GetMyWaitingTimes $getMyWaitingTimes,
+        readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private TranslatorInterface $translator,
         readonly private RequestedKeptRows $requestedKeptRows,
         readonly private PuzzleTimesList $puzzleTimesList,
@@ -663,6 +692,15 @@ final class PuzzleTimes
         $this->country = null;
     }
 
+    #[PostMount(priority: 10)]
+    public function askWhetherAnOwnTimeWaits(): void
+    {
+        $viewer = $this->retrieveLoggedUserProfile->getProfile();
+        $this->hasWaitingTime = $viewer !== null
+            && $this->puzzleId !== null
+            && $this->getUserPuzzleStatuses->byPlayerId($viewer->playerId)->hasWaitingTime($this->puzzleId);
+    }
+
     #[PostMount]
     #[PreReRender]
     public function populate(): void
@@ -812,6 +850,13 @@ final class PuzzleTimes
             loggedPlayerId: $loggedProfile !== null && $loggedProfile->hasHiddenResults ? $loggedPlayerId : null,
             rawByType: ['solo' => $rawSoloAttempts, 'duo' => $rawDuoAttempts, 'group' => $rawTeamAttempts],
         );
+        $this->myWaitingTimes = $loggedPlayerId !== null && $this->puzzleId !== null && $this->hasWaitingTime
+            ? $this->getMyWaitingTimes->forPuzzle($loggedPlayerId, $this->puzzleId)
+            : [];
+        $this->onlyOwnTimeWaits = $this->times === []
+            && $this->unfinishedRows === []
+            && $this->relaxSolvesCount === 0
+            && ($this->hiddenTimeOnTab || array_any($this->myWaitingTimes, fn (MyWaitingTime $time): bool => $time->category() === $this->category));
 
         $this->myAttempts = [];
         $this->myLastAttempt = null;
@@ -1342,6 +1387,7 @@ final class PuzzleTimes
     {
         $this->myHiddenAttempts = [];
         $this->hiddenAttemptStandings = [];
+        $this->hiddenTimeOnTab = false;
 
         if ($loggedPlayerId === null) {
             return;
@@ -1363,6 +1409,7 @@ final class PuzzleTimes
                 default => 'group',
             };
 
+            $this->hiddenTimeOnTab = $this->hiddenTimeOnTab || $type === $this->category;
             $this->hiddenAttemptStandings[$row->id] = $this->standingOf($seconds, $rawByType[$type], $loggedPlayerId, $type === 'solo');
         }
     }

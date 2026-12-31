@@ -1,8 +1,8 @@
 {#
     Three numbers of everybody's on the puzzle's card: the fastest, the median, how many times solved. Where nobody has a time
     alone the pairs' (or the teams') fastest one, without any time the number of solves, and nobody at all: it says so -
-    "nobody else" under the viewer's own time that waits for verification (the box above it).
-    Inputs: card (PuzzleCard), box (null|PuzzleCardBox)
+    "nobody else" to a viewer whose own time waits, for verification or for its moment ("Don't show this result yet").
+    Inputs: card (PuzzleCard), only_own_time_waits (bool)
 #}
 {%- set items = [] -%}
 {%- if card.fastestSolo is not null -%}
@@ -21,5 +21,5 @@
         class: 'players-card-numbers puzzle-card-numbers',
     }, with_context = false) -}}
 {%- else -%}
-    <p class="puzzle-card-numbers is-empty">{{ (box is not null and box.lead.value == 'waiting' ? 'times_list.nobody_else_yet' : 'times_list.nobody_yet')|trans }}</p>
+    <p class="puzzle-card-numbers is-empty">{{ (only_own_time_waits ? 'times_list.nobody_else_yet' : 'times_list.nobody_yet')|trans }}</p>
 {%- endif -%}

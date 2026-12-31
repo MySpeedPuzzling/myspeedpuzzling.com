@@ -32,8 +32,9 @@ page, with its reason.
 | "Open the puzzle" | yes | yes | yes |
 
 **The numbers** are one statement (`GetPuzzleCard`). No median where it is the fastest time. Without a solo time the fastest pair, else
-the fastest team; without any time the number of solves; nobody at all: a sentence ("Nobody else …"
-where the viewer's own time stands above it and waits). A time that waits for verification is in none.
+the fastest team; without any time the number of solves; nobody at all: a sentence, "Nobody else …" to a viewer whose own time
+waits for verification or is not shown yet (`GetHiddenResults::ofPuzzleFor()`, asked only where their profile says that one waits). The
+puzzle's page says it of the open tab's kind (`PuzzleTimes::$onlyOwnTimeWaits`) and shows a time that waits for verification above it. Nobody else is told of either: both are in no number.
 
 **The offers** are counted like on the puzzle's page and behind its link: without the sellers the viewer blocked.
 

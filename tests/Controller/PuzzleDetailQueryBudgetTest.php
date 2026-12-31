@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\SaveHiddenResult;
+use SpeedPuzzling\Web\Tests\ComparisonSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
@@ -26,6 +28,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class PuzzleDetailQueryBudgetTest extends WebTestCase
 {
+    use ComparisonSeeding;
     use QueryCountAssertions;
 
     /**
@@ -99,6 +102,27 @@ final class PuzzleDetailQueryBudgetTest extends WebTestCase
         // Another player of the same page still pays nothing for it
         $this->viewAs($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         self::assertSame($otherBefore, $this->measure($browser, $url), 'a player without a waiting result');
+    }
+
+    /**
+     * An own time that waits for verification is a line in the viewer's card (docs/features/puzzle-page.md "My card first"):
+     * their statuses, read anyway, tell that there is one, so one statement for them and none for anybody else
+     */
+    public function testAnOwnTimeThatWaitsForVerificationCostsOneStatementOnlyForItsOwner(): void
+    {
+        $browser = self::createClient();
+        $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01;
+        $this->viewAs($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $otherBefore = $this->measure($browser, $url);
+        $this->viewAs($browser, PlayerFixture::PLAYER_REGULAR);
+        $ownerBefore = $this->measure($browser, $url);
+
+        $this->seedTime(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_01, 61, new DateTimeImmutable('2025-03-01'), suspicious: true);
+
+        self::assertSame($ownerBefore + 1, $this->measure($browser, $url), 'the owner of the time');
+
+        $this->viewAs($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertSame($otherBefore, $this->measure($browser, $url), 'another player');
     }
 
     private function viewAs(KernelBrowser $browser, string $playerId): void

@@ -1,0 +1,28 @@
+{#
+    The viewer's own time that waits for verification, in their card on the puzzle page (docs/features/puzzle-page.md "My card
+    first"): said as on the puzzle's card (puzzle/_card_box.html.twig), with the pill of Results. A tap opens the result's window,
+    where it says why and what to do. No place, no difference: it is in no number.
+
+    Inputs: time (MyWaitingTime), tab ('solo' | 'duo' | 'group', the open one: another kind is named)
+#}
+{%- set kind = time.category -%}
+<a class="puzzle-me__line d-block text-reset text-decoration-none" href="{{ path('puzzle_result_detail', {timeId: time.timeId}) }}" rel="nofollow" data-turbo-frame="modal-frame" data-testid="my-waiting-time">
+    <span class="d-flex align-items-baseline justify-content-between gap-2">
+        <span>
+            <span class="fw-medium">{{ 'recap_prediction.bar.your_time'|trans }}</span>
+            {%- if time.finishedAt is not null %} <span class="text-muted fs-sm">({{ result_date(time.finishedAt, time.datePrecision, 'compact') }})</span>{% endif -%}
+        </span>
+        <span class="text-nowrap"><span class="fs-lg fw-medium tabular-nums">{{ time.seconds|puzzlingTime }}</span> <i class="bi bi-chevron-right text-muted fs-sm" aria-hidden="true"></i></span>
+    </span>
+    {# The whole width, so the long words of a small phone stay in one line #}
+    <span class="d-flex flex-wrap align-items-center gap-1">
+        {% if kind != tab %}
+            {% if kind == 'solo' %}
+                <span class="text-muted fs-sm">{{ 'ladder.solo'|trans }}</span>
+            {% else %}
+                {{ include('_result_pill.html.twig', {kind: 'team', pair: kind == 'duo', label: (kind == 'duo' ? 'ladder.duo' : 'ladder.team')|trans}, with_context = false) }}
+            {% endif %}
+        {% endif %}
+        {{ include('_result_pill.html.twig', {kind: 'verification', testid: 'suspicious-badge'}, with_context = false) }}
+    </span>
+</a>

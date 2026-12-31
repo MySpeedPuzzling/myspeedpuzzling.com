@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
+use SpeedPuzzling\Web\Query\GetHiddenResults;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\GetPuzzleCard;
 use SpeedPuzzling\Web\Query\GetPuzzleCardTimes;
 use SpeedPuzzling\Web\Query\GetPuzzleRedirect;
 use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
+use SpeedPuzzling\Web\Results\HiddenResultRow;
 use SpeedPuzzling\Web\Services\Insights\ResolvePersonalEstimates;
 use SpeedPuzzling\Web\Services\PuzzlePictures\SharedBoxPicture;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -39,6 +41,7 @@ final class PuzzleCardController extends AbstractController
         readonly private GetRanking $getRanking,
         readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
         readonly private GetPuzzleBoxes $getPuzzleBoxes,
+        readonly private GetHiddenResults $getHiddenResults,
     ) {
     }
 
@@ -81,6 +84,7 @@ final class PuzzleCardController extends AbstractController
 
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
         $statuses = $times = $box = $ranking = null;
+        $onlyOwnTimeWaits = false;
 
         // Nothing personal is saved on a puzzle before its reveal, not even by its organisers
         if ($viewer !== null && $card->isKeptSecret === false) {
@@ -94,6 +98,13 @@ final class PuzzleCardController extends AbstractController
             if ($card->hasNoNumbers() && $box->saysOnlyNotSolved($times)) {
                 $box = null;
             }
+
+            // Their own time waits for verification, or for its moment ("Don't show this result yet"): only they are told that
+            // nobody else has one. A hidden result is asked for only where their profile says that one waits somewhere
+            $onlyOwnTimeWaits = $card->hasNoNumbers() && ($times->hasWaitingTime() || ($viewer->hasHiddenResults && array_any(
+                $this->getHiddenResults->ofPuzzleFor($viewer->playerId, $card->puzzleId),
+                static fn (HiddenResultRow $row): bool => $row->hasTime(),
+            )));
         }
 
         // The same one as on the puzzle's page (docs/features/puzzle-pictures.md)
@@ -109,6 +120,7 @@ final class PuzzleCardController extends AbstractController
             'times' => $times,
             'box' => $box,
             'ranking' => $ranking,
+            'only_own_time_waits' => $onlyOwnTimeWaits,
         ]);
 
         // Same URL, two bodies: a cache must never hand the frame to a full-page visit or the other way round

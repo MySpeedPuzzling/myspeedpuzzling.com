@@ -10,7 +10,7 @@
 
     Inputs (PuzzleCardController): card (PuzzleCard), box_picture (null|string, the second one of the big pictures),
     viewer_is_member (bool); null for a guest: puzzle_statuses (UserPuzzleStatuses), times (PuzzleCardTimes), box (PuzzleCardBox, null also where it would only
-    repeat that nobody has solved it), ranking (PlayerRanking, only with a time of their own)
+    repeat that nobody has solved it), ranking (PlayerRanking, only with a time of their own); only_own_time_waits (bool)
 #}
 {%- set puzzle_path = path('puzzle_detail', {puzzleId: card.puzzleId}) -%}
 <article class="players-card puzzle-card{{ is_ios() ? ' is-ios' }}" aria-labelledby="puzzle-card-name">

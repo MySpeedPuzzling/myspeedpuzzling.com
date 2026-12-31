@@ -265,12 +265,13 @@ export default class extends Controller {
         const holder = document.createElement('template');
         holder.innerHTML = answer;
         this.brought = true;
-        // What came is said right after: its place on the page is made now, not as a change of its own
-        readyToSay();
 
         if (this.board.contains(document.activeElement)) {
             document.activeElement.blur();
         }
+
+        // What came is said right after: its place on the page is made now, not as a change of its own
+        readyToSay();
 
         holder.content.querySelectorAll('turbo-stream').forEach((stream) => {
             const target = document.getElementById(stream.getAttribute('target'));

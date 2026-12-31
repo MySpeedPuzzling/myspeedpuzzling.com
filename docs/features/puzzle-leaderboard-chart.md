@@ -23,7 +23,8 @@ the wire once more and were compared one by one in the browser, so each tap cost
   leaves alone what it did not draw. So `times_board_controller.js` empties the box around the list (`data-times-board-box`) right
   before such a render, which fills it again in the same moment. The ids in the box end with the list's mark
   (`PuzzleTimes::getListMark()`): an answer that comes too late finds nothing to go into. The same list drawn again (a tap on the
-  tab that is open) keeps its rows: the box is left out of that render.
+  tab that is open) keeps its rows: the box is left out of that render. The box is emptied part by part (`emptyBox()`): the library books
+  every element a script puts in, and in one piece the rows of each list left stayed in memory.
 - **The page is styled once per tap.** In Chrome a changed class, a `disabled` or an element that comes or goes styles the whole page
   anew, because the site has `:has()` rules on `body`. Turbo's own handling of the form and of the streams did that six times a tap,
   the component's render three times, so with 1,000 rows open the new way was the slower one. So here the script fetches the rows

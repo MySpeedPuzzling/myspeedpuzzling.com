@@ -174,23 +174,26 @@ final class EventWizardSeriesBasicsController extends AbstractController
             $data = $form->getData();
             $isOnline = $data->isOnline === true;
 
+            if ($series === null) {
+                $draftId = $form->get('draftId')->getData();
+                $seriesId = is_string($draftId) && Uuid::isValid($draftId) ? strtolower($draftId) : Uuid::uuid7()->toString();
+                $existing = $this->existingDraft($seriesId, $player->playerId, $data);
+
+                // An id taken by anything but this very draft series: a fresh one
+                if ($existing === false) {
+                    $seriesId = Uuid::uuid7()->toString();
+                }
+
+                // The page was sent before: what is written on it now is saved into that series (EventWizardBasicsController)
+                if ($existing === true) {
+                    $series = $this->seriesRepository->get($seriesId);
+                    $currentOrganizationId = $series->organization?->id->toString();
+                }
+            }
+
             try {
                 if ($series === null) {
-                    $draftId = $form->get('draftId')->getData();
-                    $newId = is_string($draftId) && Uuid::isValid($draftId) ? strtolower($draftId) : Uuid::uuid7()->toString();
-                    $existing = $this->existingDraft($newId, $player->playerId, $data);
-
-                    // An id taken by anything but this very draft series: a fresh one
-                    if ($existing === false) {
-                        $newId = Uuid::uuid7()->toString();
-                    }
-
-                    // The same page sent again (a double click, a resend) finds the series its first submit created
-                    if ($existing !== true) {
-                        $this->addSeries($newId, $player->playerId, $data);
-                    }
-
-                    $seriesId = $newId;
+                    $this->addSeries($seriesId, $player->playerId, $data);
                 } else {
                     $this->messageBus->dispatch(new EditCompetitionSeries(
                         seriesId: $series->id->toString(),

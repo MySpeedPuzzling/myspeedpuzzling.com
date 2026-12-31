@@ -248,8 +248,30 @@ final class EventWizardBasicsController extends AbstractController
             $form->get('organizationId')->addError(new FormError($this->translator->trans('organizer_tools.form.organization_not_managed')));
         }
 
+        $newId = null;
+
+        if ($form->isSubmitted() && $form->isValid() && $competition === null) {
+            $draftId = $form->get('draftId')->getData();
+            $newId = is_string($draftId) && Uuid::isValid($draftId) ? strtolower($draftId) : Uuid::uuid7()->toString();
+            $existing = $this->existingDraft($newId, $player->playerId, $form->getData());
+
+            // An id taken by anything but this very draft (never by chance - a uuid7): a fresh one
+            if ($existing === false) {
+                $newId = Uuid::uuid7()->toString();
+            }
+
+            // The page was sent before (a double click, a resend, an old copy the browser kept): no second draft, and what
+            // is written on it now is saved into the first one, as on the draft's own address
+            if ($existing === true) {
+                $competition = $this->competitionRepository->get($newId);
+                $roundId = $this->getEventWizardState->of($newId)->singleRoundId;
+                $round = $roundId !== null ? $this->competitionRoundRepository->get($roundId) : null;
+                $currentOrganizationId = $competition->organization?->id->toString();
+            }
+        }
+
         if ($form->isSubmitted() && $form->isValid() && $withoutRound) {
-            return $this->saveWithoutRound($request, $form, $progress, $competition, $player->playerId, $restoredPhotos, $organizationName, $currentOrganizationId);
+            return $this->saveWithoutRound($request, $form, $progress, $competition, $newId, $player->playerId, $restoredPhotos, $organizationName, $currentOrganizationId);
         }
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -272,25 +294,15 @@ final class EventWizardBasicsController extends AbstractController
 
             try {
                 if ($competition === null) {
-                    $draftId = $form->get('draftId')->getData();
-                    $newId = is_string($draftId) && Uuid::isValid($draftId) ? strtolower($draftId) : Uuid::uuid7()->toString();
-                    $existing = $this->existingDraft($newId, $player->playerId, $data);
-
-                    // An id taken by anything but this very draft (never by chance - a uuid7): a fresh one
-                    if ($existing === false) {
-                        $newId = Uuid::uuid7()->toString();
-                    }
-
-                    // The same page sent again (a double click, a resend) finds the draft its first submit created
-                    if ($existing !== true) {
-                        $this->messageBus->dispatch(new StartEventWizardDraft(
-                            competition: $this->addCompetition($newId, $player->playerId, $data),
-                            round: $this->newRound($newId, $startsAt, $timezone),
-                        ));
-                    }
+                    assert($newId !== null);
+                    $this->messageBus->dispatch(new StartEventWizardDraft(
+                        competition: $this->addCompetition($newId, $player->playerId, $data),
+                        round: $this->newRound($newId, $startsAt, $timezone),
+                    ));
 
                     $competitionId = $newId;
                 } else {
+                    $competitionId = $competition->id->toString();
                     // The round moves only when its day, time or zone changed - a round moved on the rounds page stays
                     // where it is when the other fields are saved
                     $roundMoved = $round !== null && (
@@ -353,28 +365,18 @@ final class EventWizardBasicsController extends AbstractController
      * draft that has no round yet put it on the calendar path.
      *
      * @param FormInterface<CompetitionFormData> $form
+     * @param null|string $newId the id a new event gets, null for a draft on its own address
      * @param array<string, null|string> $restoredPhotos
      */
-    private function saveWithoutRound(Request $request, FormInterface $form, EventWizardProgress $progress, null|Competition $competition, string $playerId, array $restoredPhotos, null|string $organizationName, null|string $currentOrganizationId): Response
+    private function saveWithoutRound(Request $request, FormInterface $form, EventWizardProgress $progress, null|Competition $competition, null|string $newId, string $playerId, array $restoredPhotos, null|string $organizationName, null|string $currentOrganizationId): Response
     {
         $data = $form->getData();
+        $competitionId = $competition?->id->toString() ?? $newId ?? Uuid::uuid7()->toString();
 
         try {
             if ($competition === null) {
-                // The page's own id (W1F): the same page sent again finds the draft its first submit created
-                $draftId = $form->get('draftId')->getData();
-                $competitionId = is_string($draftId) && Uuid::isValid($draftId) ? strtolower($draftId) : Uuid::uuid7()->toString();
-                $existing = $this->existingDraft($competitionId, $playerId, $data);
-
-                if ($existing === false) {
-                    $competitionId = Uuid::uuid7()->toString();
-                }
-
-                if ($existing !== true) {
-                    $this->messageBus->dispatch($this->addCompetition($competitionId, $playerId, $data));
-                }
+                $this->messageBus->dispatch($this->addCompetition($competitionId, $playerId, $data));
             } else {
-                $competitionId = $competition->id->toString();
                 $this->messageBus->dispatch(new SaveEventWizardBasics(
                     competitionId: $competitionId,
                     competition: $this->editCompetition($competition, $data, moveRoundsWithDate: ($progress->state->roundsCount ?? 0) > 0),

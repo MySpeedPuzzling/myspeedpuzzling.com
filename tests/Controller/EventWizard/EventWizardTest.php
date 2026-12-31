@@ -513,12 +513,31 @@ final class EventWizardTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
         $next = (string) $this->browser->getResponse()->headers->get('Location');
         self::assertStringEndsWith('/' . $nextStep, $next);
+        $draftId = explode('/', $next)[3];
+
+        // An old copy of the page the browser kept, with another place on it (and another start): it is saved into the draft
+        $form['event_wizard_basics_form[location]'] = 'Town Hall, Brno';
+
+        if ($kind === 'one_round') {
+            $form['event_wizard_basics_form[startTime]'] = '11:30';
+        }
+
+        $this->browser->submit($form);
+        self::assertResponseRedirects($next, 303);
+        self::assertSame($before + 1, $this->dbInt('SELECT COUNT(*) FROM competition'));
+        self::assertSame('Town Hall, Brno', $this->database()->fetchOne('SELECT location FROM competition WHERE id = :id', ['id' => $draftId]));
+        self::assertSame($kind === 'one_round' ? 1 : 0, $this->dbInt('SELECT COUNT(*) FROM competition_round WHERE competition_id = :id', ['id' => $draftId]));
 
         // Back: no redirect (the apps would change screens), the draft with its values, on the draft's own address
         $crawler = $this->browser->request('GET', $firstStep);
         self::assertResponseStatusCodeSame(200);
         $form = $crawler->filter('form[name="event_wizard_basics_form"]')->form();
         self::assertSame('First Name Cup', $crawler->filter('input[name="event_wizard_basics_form[name]"]')->attr('value'));
+
+        if ($kind === 'one_round') {
+            self::assertSame('11:30', $crawler->filter('input[name="event_wizard_basics_form[startTime]"]')->attr('value'));
+        }
+
         self::assertSame(str_replace('/' . $nextStep, '/basics', $next), parse_url($form->getUri(), PHP_URL_PATH));
 
         $form['event_wizard_basics_form[name]'] = 'Second Name Cup';
@@ -903,7 +922,10 @@ final class EventWizardTest extends WebTestCase
         self::assertStringStartsWith('http://localhost/en/events/', (string) $crawler->filter('[data-wizard-done-thing="share"] button')->attr('data-share-link-url-value'));
         self::assertCount(1, $crawler->filter('[data-wizard-done] .btn-primary'));
 
-        // A published event's wizard pages lead to its edit page
+        // A published event's wizard pages lead to its edit page, the address it was started at too
+        $this->browser->request('GET', '/en/new-event/basics?draft=' . $competitionId);
+        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 302);
+
         foreach (['basics', 'puzzle', 'extras', 'review'] as $step) {
             $this->browser->request('GET', '/en/new-event/' . $competitionId . '/' . $step);
             self::assertResponseRedirects('/en/manage-event/' . $competitionId, 302, $step);

@@ -66,7 +66,9 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   the draft will have (`?draft=`, `EventWizardEntryController::target()`). Once it is saved, that address shows the draft's first
   step, and its form goes to the draft's own address. Before, the browser's Back and the arrow of the apps opened an empty page,
   and saving it made a second draft. It is shown in place, not by a redirect: in the apps that is a change of screens. An id of
-  somebody else's event starts a new one. Two different events typed in two tabs of one card (another name or day) are both kept.
+  somebody else's event starts a new one, a published event's leads to its edit page. An old copy of the first step the browser kept
+  (same name and day) is saved into the draft like its own address, so another place or time on it is not lost. Two different events
+  typed in two tabs of one card (another name or day) are both kept.
   An address typed without an id is an empty page as before.
 
 ## Paths (`EventWizardPath`, steps `EventWizardStep`)

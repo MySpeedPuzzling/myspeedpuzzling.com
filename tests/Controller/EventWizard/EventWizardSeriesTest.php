@@ -229,9 +229,16 @@ final class EventWizardSeriesTest extends WebTestCase
 
         $firstStep = (string) $this->browser->request('GET', '/en/new-event')->filter('#event-wizard-kind-series')->attr('href');
         $values = ['event_wizard_series_basics_form[name]' => 'First Name Nights', 'event_wizard_series_basics_form[isOnline]' => '0'];
-        $this->browser->submit($this->browser->request('GET', $firstStep)->filter('form[name="event_wizard_series_basics_form"]')->form(), $values);
+        $form = $this->browser->request('GET', $firstStep)->filter('form[name="event_wizard_series_basics_form"]')->form();
+        $this->browser->submit($form, $values);
         self::assertResponseStatusCodeSame(303);
         $next = (string) $this->browser->getResponse()->headers->get('Location');
+
+        // An old copy of the page the browser kept, with a place on it: it is saved into the series
+        $this->browser->submit($form, [...$values, 'event_wizard_series_basics_form[location]' => 'Town Hall, Brno']);
+        self::assertResponseRedirects($next, 303);
+        self::assertSame($before + 1, $this->rowCount('SELECT COUNT(*) FROM competition_series'));
+        self::assertSame(1, $this->rowCount("SELECT COUNT(*) FROM competition_series WHERE name = 'First Name Nights' AND location = 'Town Hall, Brno'"));
 
         $crawler = $this->browser->request('GET', $firstStep);
         self::assertResponseStatusCodeSame(200);

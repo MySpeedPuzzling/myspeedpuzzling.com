@@ -75,7 +75,11 @@ export const inThePage = ({ server, laysOut }) => {
     const run = (chart, ...spans) => spans.flatMap(([from, to]) => Array.from({ length: to - from + 1 }, (_, index) => `${chart}-${from + index}`));
     const check = (what, is, expected) => {
         const [a, b] = [is, expected].map((value) => JSON.stringify(value));
-        if (a !== b) throw new Error(`${what}: ${a.slice(0, 300)} instead of ${b.slice(0, 300)}`);
+        if (a !== b) {
+            // From the first difference on: the lists are long
+            const from = Math.max(0, [...a].findIndex((letter, index) => letter !== b[index]) - 40);
+            throw new Error(`${what} (${is?.length}, not ${expected?.length}): …${a.slice(from, from + 200)} instead of …${b.slice(from, from + 200)}`);
+        }
     };
     const until = async (what, true_) => {
         for (let i = 0; i < 300; i++) {
@@ -99,6 +103,8 @@ export const inThePage = ({ server, laysOut }) => {
 
     return {
         async itOpensFromBothEnds() {
+            let byTurbo = 0;
+            document.addEventListener('turbo:before-stream-render', () => { byTurbo++; });
             await tap('down');
             check('from the top', listed(), run('time', [1, 150], [598, 602]));
             check('the focus', document.activeElement.id, 'leaderboard-row-time-101');
@@ -108,6 +114,7 @@ export const inThePage = ({ server, laysOut }) => {
             await tap('more');
             check('under the list', listed(), run('time', [1, 150], [548, 702]));
             check('the buttons', ready(), true);
+            check('put in by the script, all at once', byTurbo, 0);
         },
         async anotherListStartsFromItsTop() {
             await tap('down');
@@ -142,6 +149,7 @@ export const inThePage = ({ server, laysOut }) => {
             button('chart').click();
             await drawn('ranking');
             check('another list', listed(), run('ranking', [1, 100], [598, 602]));
+            await tap('down');
         },
         async anAnswerForAListLeftAndOpenedAgainIsGivenUp() {
             server.wait = 1500;
@@ -161,7 +169,7 @@ export const inThePage = ({ server, laysOut }) => {
             server.wait = 400;
             button('down').click();
             await pause(50);
-            check('the others wait for it', button('more').disabled, true);
+            check('the others wait for it', button('more').getAttribute('aria-disabled'), 'true');
             button('chart').click();
             await drawn('ranking');
             await pause(700);

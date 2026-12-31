@@ -8,6 +8,10 @@ import { announce } from '../live_region.js';
 const HOLD = 'data-msp-refresh-hold';
 // How long a tap waits for a background re-render of the board at most
 const RENDER_WAIT_MS = 10000;
+const STREAM = 'text/vnd.turbo-stream.html';
+// As Turbo asks for it
+const STREAM_ACCEPT = `${STREAM}, text/html, application/xhtml+xml`;
+const ADDING = ['before', 'after', 'append'];
 
 /**
  * A full Times board (templates/components/LadderTable.html.twig) and one puzzle's times (PuzzleTimes.html.twig): "Show more" and
@@ -27,6 +31,11 @@ const RENDER_WAIT_MS = 10000;
  * (`data-times-board-box`) is emptied right before such a render, in the same moment, and filled by it; an answer still on its
  * way is given up. Which list it is says the mark its ids end with (PuzzleTimes::getListMark()). The same list drawn again (a tap
  * on the tab that is open) leaves the box as it is, with the rows and the answer on its way.
+ *
+ * In that box this script fetches the rows and puts all of an answer in at once. In Chrome a changed class, a disabled button or
+ * an element that comes or goes styles the whole page anew (`:has()` rules on `body`): Turbo's way was six times that for a tap,
+ * more than drawing the list anew. So waiting is told by attributes no such rule looks at (_times.scss), and the page changes once.
+ * An answer that is not the rows (an error, a redirect, no connection) is asked for again by Turbo, which knows what to do with it.
  *
  * In the apps the full board is a class B page (docs/features/mobile-apps/native-chrome.md "Times boards as B"): Back
  * shows the copy Turbo kept and native_page_refresh.js refreshes it in place. The rows a reveal brings are this script's,
@@ -58,27 +67,25 @@ export default class extends Controller {
             this.ready();
         }
         this.onSubmit = (event) => this.oneAtATime(event);
-        this.onSubmitStart = (event) => {
-            if (this.isRevealForm(event.target)) {
-                this.submission = event.detail.formSubmission;
-            }
-        };
         this.onSubmitEnd = (event) => this.finished(event);
         this.onBeforeStreamRender = (event) => this.dropRowsOnScreen(event);
         // Capture: before Turbo's own submit listener, which leaves a prevented submit alone
         this.board?.addEventListener('submit', this.onSubmit, true);
-        document.addEventListener('turbo:submit-start', this.onSubmitStart);
+        // The copy kept for Back holds no button that waits
+        this.onBeforeCache = () => this.giveUp();
+        document.addEventListener('turbo:before-cache', this.onBeforeCache);
         document.addEventListener('turbo:submit-end', this.onSubmitEnd);
         document.addEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
     }
 
     disconnect() {
         this.waiting?.();
+        this.giveUp();
+        document.removeEventListener('turbo:before-cache', this.onBeforeCache);
         this.component?.off('render:started', this.onRender);
         this.component?.off('render:finished', this.onRendered);
         this.component = null;
         this.board?.removeEventListener('submit', this.onSubmit, true);
-        document.removeEventListener('turbo:submit-start', this.onSubmitStart);
         document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
         document.removeEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
     }
@@ -105,7 +112,7 @@ export default class extends Controller {
                 return;
             }
 
-            this.submission?.stop();
+            this.giveUp();
             this.box.replaceChildren();
         };
         this.onRendered = () => this.box.removeAttribute('data-live-ignore');
@@ -144,22 +151,140 @@ export default class extends Controller {
         tapped?.focus({ preventScroll: true });
         this.busy(tapped);
 
-        if (!window.isNativeApp) {
-            return;
+        if (window.isNativeApp) {
+            // The apps: a background re-render of the board would drop rows brought meanwhile - sent once it is done
+            if (!this.waited && this.rendering()) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                this.afterRender(form, tapped);
+                return;
+            }
+
+            this.hold();
         }
 
-        // The apps: a background re-render of the board would drop rows brought meanwhile - sent once it is done
-        if (!this.waited && this.rendering()) {
+        // One puzzle's times: not Turbo's, unless it has to say what went wrong
+        if (this.box !== null && !this.turboAsks) {
             event.preventDefault();
             event.stopImmediatePropagation();
-            this.afterRender(form, tapped);
+            this.fetchRows(form, tapped);
+        }
+    }
+
+    async fetchRows(form, tapped) {
+        const url = new URL(form.action);
+        new FormData(form).forEach((value, name) => url.searchParams.append(name, value));
+
+        if (tapped?.name) {
+            url.searchParams.append(tapped.name, tapped.value);
+        }
+
+        const request = new AbortController();
+        this.request = request;
+        let answer = null;
+
+        try {
+            const response = await fetch(url, { headers: { Accept: STREAM_ACCEPT }, credentials: 'same-origin', signal: request.signal });
+
+            if (response.status === 204) {
+                answer = '';
+            } else if (response.ok && !response.redirected && response.headers.get('Content-Type')?.startsWith(STREAM)) {
+                answer = await response.text();
+            }
+        } catch {
+            // No connection, or given up: seen below
+        }
+
+        if (request !== this.request) {
             return;
         }
 
-        this.hold();
+        this.request = null;
+
+        if (answer) {
+            this.putIn(answer);
+            this.end();
+            return;
+        }
+
+        if (answer === '') {
+            this.end({ nothingCame: true, says: true });
+            return;
+        }
+
+        this.unhold();
+        this.inFlight = false;
+        this.ready();
+
+        if (form.isConnected) {
+            this.turboAsks = true;
+
+            try {
+                form.requestSubmit(tapped?.isConnected ? tapped : null);
+            } finally {
+                this.turboAsks = false;
+            }
+        }
+    }
+
+    // The page is left, or another list comes: nothing waits for the answer any more
+    giveUp() {
+        if (!this.request) {
+            return;
+        }
+
+        const request = this.request;
+        this.request = null;
+        request.abort();
+        this.unhold();
+        this.inFlight = false;
+        this.tapped = null;
+        this.ready();
+    }
+
+    // The Turbo Stream actions of an answer, in one go. The focus is let go first: taken away with its button it would have
+    // the page measured between two of them
+    putIn(answer) {
+        const holder = document.createElement('template');
+        holder.innerHTML = answer;
+        this.brought = true;
+
+        if (this.board.contains(document.activeElement)) {
+            document.activeElement.blur();
+        }
+
+        holder.content.querySelectorAll('turbo-stream').forEach((stream) => {
+            const target = document.getElementById(stream.getAttribute('target'));
+
+            if (target === null) {
+                return;
+            }
+
+            const action = stream.getAttribute('action');
+            const came = document.importNode(stream.querySelector('template')?.content ?? document.createDocumentFragment(), true);
+
+            if (ADDING.includes(action)) {
+                this.dropDoubles(came);
+            }
+
+            ({
+                before: () => target.before(came),
+                after: () => target.after(came),
+                append: () => target.append(came),
+                replace: () => target.replaceWith(came),
+                update: () => target.replaceChildren(came),
+                remove: () => target.remove(),
+            })[action]?.();
+        });
     }
 
     busy(tapped) {
+        if (this.box !== null) {
+            this.revealButtons().forEach((button) => button.setAttribute('aria-disabled', 'true'));
+            tapped?.setAttribute('data-bringing', '');
+            return;
+        }
+
         this.revealButtons().forEach((button) => {
             if (button === tapped) {
                 // Kept focusable (a disabled button loses focus): looks and announces disabled, a second submit is stopped above
@@ -175,6 +300,12 @@ export default class extends Controller {
     // Whatever reveal button is on screen works
     ready() {
         this.revealButtons().forEach((button) => {
+            if (this.box !== null) {
+                button.removeAttribute('aria-disabled');
+                button.removeAttribute('data-bringing');
+                return;
+            }
+
             button.disabled = false;
             button.removeAttribute('aria-disabled');
             button.classList.remove('disabled');
@@ -195,6 +326,15 @@ export default class extends Controller {
         // In the box it goes with the rows it stands for
         (this.box ?? this.board).appendChild(mark);
         this.markedNow = true;
+    }
+
+    // Only what this reveal put in
+    unhold() {
+        if (this.markedNow) {
+            this.board?.querySelectorAll(`[${HOLD}]`).forEach((mark) => mark.remove());
+        }
+
+        this.markedNow = false;
     }
 
     // A re-render of the board running: the background refresh's (it marks the root just before) or the library's own
@@ -245,31 +385,33 @@ export default class extends Controller {
             return;
         }
 
+        // Nothing came (204), or no answer. Only an answer that succeeded brought rows: a 204, a failed request and a reveal cut off
+        // by leaving the page (Turbo cancels it - the end then carries neither `success` nor an answer) did not
+        const nothing = event.detail?.fetchResponse?.statusCode === 204;
+        this.end({ nothingCame: nothing || event.detail?.success === false, cutOff: event.detail?.success !== true, says: nothing });
+    }
+
+    end({ nothingCame = false, cutOff = false, says = false } = {}) {
         this.inFlight = false;
-        this.submission = null;
 
         // The answer replaced the buttons it changed; whatever is still on screen works again
         this.ready();
 
-        // Nothing came (204), or no answer: Turbo disabled the tapped button meanwhile, which took the focus - give it back
-        // to the button while it is still there (an answer with rows focuses the first new row itself)
-        const nothingCame = event.detail?.fetchResponse?.statusCode === 204 || event.detail?.success === false;
-
-        // The apps: a first reveal that brought no rows leaves the board as rendered - the refresh may re-render it again.
-        // Only an answer that succeeded brought rows: a 204, a failed request and a reveal cut off by leaving the page (Turbo
-        // cancels it - the end then carries neither `success` nor an answer) did not
-        if (this.markedNow && (nothingCame || event.detail?.success !== true)) {
-            this.board?.querySelectorAll(`[${HOLD}]`).forEach((mark) => mark.remove());
+        // The apps: a first reveal that brought no rows leaves the board as rendered - the refresh may re-render it again
+        if (nothingCame || cutOff) {
+            this.unhold();
         }
         this.markedNow = false;
 
+        // Turbo disabled the tapped button meanwhile, which took the focus - give it back to the button while it is still there
+        // (an answer with rows focuses the first new row itself)
         if (nothingCame && this.tapped?.isConnected) {
             this.tapped.focus({ preventScroll: true });
         }
 
         this.tapped = null;
 
-        if (event.detail?.fetchResponse?.statusCode === 204 && this.nothingMoreValue) {
+        if (says && this.nothingMoreValue) {
             announce(this.nothingMoreValue);
         }
     }
@@ -278,7 +420,7 @@ export default class extends Controller {
         const stream = event.target;
         const action = stream.getAttribute('action');
 
-        if (!['before', 'after', 'append'].includes(action)) {
+        if (!ADDING.includes(action)) {
             return;
         }
 
@@ -296,7 +438,11 @@ export default class extends Controller {
 
         this.brought = true;
 
-        template.content.querySelectorAll('tr[id]').forEach((row) => {
+        this.dropDoubles(template.content);
+    }
+
+    dropDoubles(rows) {
+        rows.querySelectorAll('tr[id]').forEach((row) => {
             if (document.getElementById(row.id)) {
                 row.remove();
             }

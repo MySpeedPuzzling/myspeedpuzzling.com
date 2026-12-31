@@ -41,7 +41,7 @@ class LiveCards(
         if (taken) draw(card)
     }
 
-    /** From the server, also with the app closed. A stopwatch's card only changes; a round's may start this way */
+    /** From the server, also with the app closed. It changes the card that is here; only a round's may start this way */
     fun push(push: LiveCardPush) = synchronized(LOCK) {
         if (store.signedOut()) return@synchronized
         when (push) {
@@ -50,7 +50,7 @@ class LiveCards(
                 val shown = shown(card.kind)
                 val taken = when {
                     shown?.id == card.id -> card.rev >= shown.rev
-                    card.kind == LiveCardKind.STOPWATCH -> false
+                    !push.start || card.kind == LiveCardKind.STOPWATCH -> false
                     // Swiped away or ended: a count on its way must not bring it back
                     else -> store.past(card.kind, card.id) == null
                 }

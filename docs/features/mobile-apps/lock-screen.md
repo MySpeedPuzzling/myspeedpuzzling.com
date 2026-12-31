@@ -182,7 +182,8 @@ Code: `android/app/src/main/kotlin/com/myspeedpuzzling/app/live/`. `LiveCard` (t
 **The notification.** Google's layout with `line.title` and `line.text`; `title`, `right` and `note` are not drawn. The chip and the top line
 show the first clock of `left`, then `right`, else the text of `left`. `androidx.core` 1.17.0 (1.18.0 wants compileSdk 36.1): it asks for a
 Live Update with `setRequestPromotedOngoing` and `POST_PROMOTED_NOTIFICATIONS` (no prompt). Older phones show the same notification without
-the chip. Google's metric style is not in 1.17.0 and is not used.
+the chip. Google's metric style is not in 1.17.0 and is not used. A round without a clock on either side is over: it does
+not ask for the chip and is not `ongoing`, so every Android lets it be swiped away.
 
 **The clock runs in the system**: no foreground service, no wake lock, nothing to keep alive. Two things need the app for a moment:
 
@@ -201,24 +202,16 @@ some phones keep off the lock screen. They exist also in a build without Firebas
 | The app is closed, or ended by the system | stays, the clock runs |
 | The phone is restarted, the app is updated | comes back by itself (`BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`), without those whose time is over |
 | Force-stopped by the person or by a maker's battery saver | gone, and the app hears nothing, no push either. Back when the app is opened |
-| Swiped away | gone until `tapped`. On Android 9-13 an ongoing notification cannot be swiped away |
+| Swiped away | gone until `tapped`. On Android 9-13 an ongoing one (all but a round that is over) cannot be swiped away |
 | Swiped away on a phone whose maker keeps closed apps from starting | the app may not hear of it: the card can come back when the app is opened |
 | Notifications are off | nothing is shown or kept; `allowed` is false, and the app never asks by itself |
 
 The system tells a swipe and a timeout the same way (`setDeleteIntent`); the stored end of the card tells them apart. Signed out or another
 account: compared with the account on disk at every page's auth-state, so also after the app was closed.
 
-**FCM.** The contract names no fields, so this is what the app reads. A data message **without** `notification` (with one the system shows it
-itself and never wakes the app), one key `live_card` whose value is JSON as text:
-
-```json
-{"event": "update", "card": {"v": 1, "id": "round-<uuid>", "kind": "round", "rev": 12, "title": "…"}}
-{"event": "end", "id": "round-<uuid>", "rev": 13}
-```
-
-`start` and `update` mean the same (the first may never arrive). An `end` may carry the whole `card` instead, like Apple's; one with a lower
+**FCM.** As the contract has it (above, "Tokens"). An `end` may also carry the whole `card` instead of `id` and `rev`; one with a lower
 `rev` than the card's is ignored. After an end or a swipe no push brings that id back, only a page does. Without `goneAtMs` a card whose
-`end` is lost stays until it is swiped away or the page changes it: Android has no longest time of its own, the iPhone has 8 hours. Priority `high` for a start, stop and end, `normal` for counts.
+`end` is lost stays until it is swiped away or the page changes it: Android has no longest time of its own, the iPhone has 8 hours.
 
 **Taps.** The card, its button, the tile and the icon's quick action go through the pushes' non-exported alias, so no other app can start a
 stopwatch. The path is checked like a push's; without a tab in the path configuration a stopwatch opens in Add, a round in Home. A page

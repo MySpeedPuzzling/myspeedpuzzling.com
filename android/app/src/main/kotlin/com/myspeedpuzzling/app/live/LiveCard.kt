@@ -24,6 +24,12 @@ data class LiveCard(
     /** As it came: this is what the app keeps, so an update of the app reads fields this one did not know */
     val json: String
 ) {
+    /**
+     * Gets the chip in Android 16's status bar and cannot be swiped away before Android 14: a stopwatch, also a stopped one, and a
+     * round with a clock on either side (before the start it stands on the right). A round that is over is an ordinary notification
+     */
+    val goesOn: Boolean get() = kind == LiveCardKind.STOPWATCH || left?.clock != null || right?.clock != null
+
     companion object {
         private const val VERSION = 1
 

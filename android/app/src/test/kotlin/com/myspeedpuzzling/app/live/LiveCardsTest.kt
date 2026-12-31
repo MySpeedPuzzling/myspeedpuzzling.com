@@ -20,9 +20,9 @@ class LiveCardsTest {
         assertEquals("New name", shown()?.title)
         cards.show(card("a", rev = 3), tapped = false)
         assertEquals(4L, shown()?.rev)
-        cards.push(LiveCardPush.Show(card("a", rev = 3)))
+        cards.push(push(card("a", rev = 3)))
         assertEquals(4L, shown()?.rev)
-        cards.push(LiveCardPush.Show(card("a", rev = 5)))
+        cards.push(push(card("a", rev = 5)))
         assertEquals(5L, shown()?.rev)
     }
 
@@ -44,7 +44,7 @@ class LiveCardsTest {
     @Test
     fun eachKindHasItsOwnPlace() {
         cards.show(card("a"), tapped = true)
-        cards.push(LiveCardPush.Show(card("r", ROUND)))
+        cards.push(push(card("r", ROUND)))
         assertEquals("a", shown()?.id)
         assertEquals("r", shown(ROUND)?.id)
         cards.end("r")
@@ -59,7 +59,7 @@ class LiveCardsTest {
         assertNull(shown())
         cards.show(card("a", rev = 2), tapped = false)
         cards.show(card("a", rev = 3), tapped = false)
-        cards.push(LiveCardPush.Show(card("a", rev = 4)))
+        cards.push(push(card("a", rev = 4)))
         cards.restore()
         assertNull("stopped, pushed and the phone restarted meanwhile", shown())
         cards.show(card("a", rev = 4), tapped = true)
@@ -68,20 +68,20 @@ class LiveCardsTest {
 
     @Test
     fun aRoundSwipedAwayIsNotBroughtBackByTheNextCount() {
-        cards.push(LiveCardPush.Show(card("r", ROUND, rev = 1)))
+        cards.push(push(card("r", ROUND, rev = 1)))
         cards.taken("r")
-        cards.push(LiveCardPush.Show(card("r", ROUND, rev = 9)))
+        cards.push(push(card("r", ROUND, rev = 9)))
         assertNull(shown(ROUND))
-        cards.push(LiveCardPush.Show(card("r2", ROUND, rev = 1)))
+        cards.push(push(card("r2", ROUND, rev = 1)))
         assertEquals("the next round is another card", "r2", shown(ROUND)?.id)
     }
 
     @Test
     fun aPushForAStopwatchWithoutACardShowsNothing() {
-        cards.push(LiveCardPush.Show(card("a")))
+        cards.push(push(card("a")))
         assertNull(shown())
         cards.show(card("b"), tapped = true)
-        cards.push(LiveCardPush.Show(card("a", rev = 99)))
+        cards.push(push(card("a", rev = 99)))
         assertEquals("b", shown()?.id)
     }
 
@@ -92,7 +92,7 @@ class LiveCardsTest {
         assertEquals("an end older than what is shown", "r", shown(ROUND)?.id)
         cards.push(LiveCardPush.End("r", 5))
         assertNull(shown(ROUND))
-        cards.push(LiveCardPush.Show(card("r", ROUND, rev = 6)))
+        cards.push(push(card("r", ROUND, rev = 6)))
         assertNull("a count that was on its way", shown(ROUND))
         cards.show(card("r", ROUND, rev = 4), tapped = false)
         assertNull("an old copy of the page", shown(ROUND))
@@ -113,7 +113,7 @@ class LiveCardsTest {
     @Test
     fun anEndThatOvertookItsStartIsRemembered() {
         cards.push(LiveCardPush.End("r", 5))
-        cards.push(LiveCardPush.Show(card("r", ROUND, rev = 4)))
+        cards.push(push(card("r", ROUND, rev = 4)))
         assertNull(shown(ROUND))
     }
 
@@ -153,7 +153,7 @@ class LiveCardsTest {
 
     @Test
     fun aCountdownAtZeroIsDrawnOnceMoreAndCanThenBeSwiped() {
-        cards.push(LiveCardPush.Show(card("r", ROUND, left = """{"clock":{"mode":"down","atMs":${NOW + 60_000}}}""", gone = NOW + 600_000)))
+        cards.push(push(card("r", ROUND, left = """{"clock":{"mode":"down","atMs":${NOW + 60_000}}}""", gone = NOW + 600_000)))
         now += 60_000
         screen.shown.remove(ROUND)
         cards.taken("r")
@@ -161,7 +161,7 @@ class LiveCardsTest {
         now += 60_000
         cards.taken("r")
         assertNull(shown(ROUND))
-        cards.push(LiveCardPush.Show(card("r", ROUND, rev = 9)))
+        cards.push(push(card("r", ROUND, rev = 9)))
         assertNull("swiped away", shown(ROUND))
     }
 
@@ -176,14 +176,14 @@ class LiveCardsTest {
     @Test
     fun anUpdateWithItsEndInThePastTakesTheCardAway() {
         cards.show(card("a"), tapped = true)
-        cards.push(LiveCardPush.Show(card("a", rev = 3, gone = NOW - 1)))
+        cards.push(push(card("a", rev = 3, gone = NOW - 1)))
         assertNull(shown())
     }
 
     @Test
     fun afterARestartTheCardsComeBackButNotThoseThatEndedMeanwhile() {
         cards.show(card("a"), tapped = true)
-        cards.push(LiveCardPush.Show(card("r", ROUND, gone = NOW + 1000)))
+        cards.push(push(card("r", ROUND, gone = NOW + 1000)))
         screen.shown.clear()
         now += 60_000
         cards.restore()
@@ -195,14 +195,14 @@ class LiveCardsTest {
     fun signingOutTakesEveryCardAndLatePushesShowNothing() {
         cards.account(signedIn = true, account = "A")
         cards.show(card("a"), tapped = true)
-        cards.push(LiveCardPush.Show(card("r", ROUND)))
+        cards.push(push(card("r", ROUND)))
         cards.account(signedIn = false, account = null)
         assertTrue(screen.shown.isEmpty())
-        cards.push(LiveCardPush.Show(card("r2", ROUND)))
+        cards.push(push(card("r2", ROUND)))
         cards.restore()
         assertTrue(screen.shown.isEmpty())
         cards.account(signedIn = true, account = "A")
-        cards.push(LiveCardPush.Show(card("r2", ROUND)))
+        cards.push(push(card("r2", ROUND)))
         assertEquals("r2", shown(ROUND)?.id)
     }
 
@@ -239,12 +239,28 @@ class LiveCardsTest {
         screen.blocked = LiveCardKind.STOPWATCH
         assertTrue("rounds may still be shown", cards.allowed())
         cards.show(card("a"), tapped = true)
-        cards.push(LiveCardPush.Show(card("r", ROUND)))
+        cards.push(push(card("r", ROUND)))
         screen.blocked = null
         cards.restore()
         assertNull(shown())
         assertEquals("r", shown(ROUND)?.id)
     }
+
+    @Test
+    fun onlyAStartBringsARoundsCard() {
+        cards.push(LiveCardPush.Show(card("r", ROUND), start = false))
+        assertNull(shown(ROUND))
+        cards.push(LiveCardPush.Show(card("r", ROUND), start = true))
+        cards.push(LiveCardPush.Show(card("r2", ROUND, rev = 9), start = false))
+        assertEquals("a count of another round", "r", shown(ROUND)?.id)
+        cards.push(LiveCardPush.Show(card("r", ROUND, rev = 9), start = false))
+        assertEquals(9L, shown(ROUND)?.rev)
+        cards.push(LiveCardPush.Show(card("a"), start = true))
+        assertNull("never a stopwatch's", shown())
+    }
+
+    /** The harder case for everything that must stay away: a start */
+    private fun push(card: LiveCard) = LiveCardPush.Show(card, start = true)
 
     private fun shown(kind: LiveCardKind = LiveCardKind.STOPWATCH): LiveCard? = screen.shown[kind]?.first
 

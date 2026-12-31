@@ -176,7 +176,8 @@ const scenarios = {
         const [status, before, answers] = {
             fieldUnderWhatAlwaysStood: [422, always, [always + field(300) + end, always + field(300) + end]],
             fieldAboveTheSentence: [422, '', [field(300) + about(500) + end]],
-            sentenceAboveTheField: [422, '', [about(300) + field(500) + end]],
+            sentenceAboveTheField: [422, '', ['<p data-y="10">What this is.</p>' + about(300) + field(500) + end]],
+            sentenceFirstOfAll: [422, '', [about(30) + field(500) + end]],
             fieldWithoutALineAtTheEnd: [422, '', [field(300)]],
             sentenceAlone: [200, '', [about(10), about(10)]],
             onlyWhatAlwaysStood: [200, always, [always]],

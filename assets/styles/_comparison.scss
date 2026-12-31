@@ -1084,6 +1084,10 @@ $cmp-field-room: .3125rem;
     }
 }
 
+.cmp-add-list {
+    @include fades-where-it-goes-on-below;
+}
+
 // The add sheet (_add_sheet.html.twig, comparison_add_controller.js draws its rows): a phone list - 44 px rows, a
 // hairline between them, avatars and tier icons exactly as on the leaderboards (.cmp-avatar + .lb-avatar-lg, skill_icon)
 .cmp-add-search {

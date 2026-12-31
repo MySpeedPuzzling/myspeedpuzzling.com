@@ -298,6 +298,21 @@ $letter-steps: 115, 130, 165, 200;
   }
 }
 
+// A list that scrolls inside a menu or a window: its lower end fades while something is below it and stands in full at its end
+// (docs/design-system/windows.md "A list that goes on"). The mask is a part of the animation, so a list that does not scroll has
+// none; browsers that do not know `scroll()` show no fade. For the element that scrolls: its own shadow would be cut off with it
+
+$goes-on-below: 28px;
+
+@mixin fades-where-it-goes-on-below {
+  @supports (animation-timeline: scroll()) {
+    scroll-padding-bottom: $goes-on-below; // what is reached with Tab does not stop in the fade
+    animation: goes-on-below linear both;
+    animation-timeline: scroll(self);
+    animation-range: calc(100% - #{$goes-on-below}) 100%;
+  }
+}
+
 // The light of a picture (DESIGN.md "The Lift Rule"): the picture itself once more, blurred behind it, over a faint shadow so
 // that a white box stands out too. The light is gone before the words below: the box it is drawn in ends where they start
 // and fades out over $gap, the room between the picture and the words

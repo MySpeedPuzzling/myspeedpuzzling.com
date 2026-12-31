@@ -48,6 +48,9 @@ final class OnlineEventPagesTest extends KernelTestCase
             'competitor_withdraw_time_proposal',
             'delete_competition_display',
             'duplicate_competition_display',
+            // The lock screen card of the player's own stopwatch, nothing of an online event
+            'native_live_card_register',
+            'native_live_card_token',
             'regenerate_competition_display_token',
             'reset_round_stopwatch',
             'reset_stopwatch',

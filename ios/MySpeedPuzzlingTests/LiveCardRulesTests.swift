@@ -79,6 +79,15 @@ final class LiveCardRulesTests: XCTestCase {
         XCTAssertNil(desk.take(for: nil, now: now), "a stale one is gone for good")
     }
 
+    func testAStartIsNotForThePageInBetweenOfTheRedirect() {
+        var desk = LiveCardTapDesk()
+        let start = LiveCardTap(action: .start, id: nil, atMs: now.milliseconds)
+        desk.put(start, page: nil)
+        XCTAssertNil(desk.take(for: URL(string: "https://a.example/native/shortcut/stopwatch"), now: now))
+        XCTAssertNil(desk.take(for: nil, now: now))
+        XCTAssertEqual(desk.take(for: URL(string: "https://a.example/en/stopwatch/1"), now: now), start, "it waited for the page that stays")
+    }
+
     func testAContinueIsOnlyForTheCardsOwnPage() throws {
         var desk = LiveCardTapDesk()
         let tap = LiveCardTap(action: .continue, id: "stopwatch-1", atMs: now.milliseconds)

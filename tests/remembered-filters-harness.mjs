@@ -61,6 +61,22 @@ page().turn(false, '');
 facts.switchedOff = { isOn: page().isOn, kept: stored.size };
 
 fresh();
+const ROOM = { height: 83, width: 1280, language: 'en', letters: '16px' };
+const room = () => JSON.parse([...stored.values()][0]).room ?? null;
+page().tookRoom('brand=Quillfish&pieces=1000&q=typed', ROOM);
+page().tookRoom('brand=Quillfish&pieces=1000', ROOM);
+facts.room = { kept: room(), writes, opens: visit() };
+page().tookRoom('pieces=1000', { ...ROOM, height: 36 });
+facts.room.ofOthers = room();
+page().changed('brand=Quillfish&pieces=1000&q=another');
+facts.room.typed = room();
+page().changed('pieces=1000');
+facts.room.changed = room();
+page().turn(false, '');
+page().tookRoom('', ROOM);
+facts.room.off = stored.size;
+
+fresh();
 facts.address = {
     filter: visit({}, { address: '?owner_solved=1' }),
     typed: visit({}, { address: '?q=harbour' }),

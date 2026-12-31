@@ -92,6 +92,12 @@ The rule: **the moment of the tap is the time**, and the screen never waits for 
   the time is safe and needs the connection. A row's Continue and the puzzle picker need the server: offline they say so.
 - Reset asks first everywhere: the site's question on the web, the system's box in the apps (`assets/question.js`).
 - Also closed: Stop / Continue / rename of somebody else's stopwatch (only reset checked the owner) answer 404.
+- **Who may**: `Stopwatch::isUsedBy()` (see, name, say which puzzle; the read side asks `GetStopwatch::byId()` with the
+  player's id) and `isOwnedBy()` (start, stop, continue, delete). The same person today. In doubt ask `isOwnedBy()`: a
+  forgotten place is then closed, not open. `StopwatchAccessTest` pins every address for owner, somebody else and nobody.
+- **One that never ran** (`not_started`, no lap): nothing makes one yet. The queries return it, last in the list; Start
+  with its id starts it at the tap's moment (any other repeated Start changes nothing); it has no time to save (404).
+- **A deleted puzzle** leaves the stopwatch and its time (`ON DELETE SET NULL`); a merge moves it to the kept puzzle.
 - Not done: a reload while offline shows the site's offline page (the stopwatch page is not kept offline by the service
   worker) - the taps are safe in the outbox and sent when the page is opened again online.
 
@@ -106,6 +112,14 @@ The rule: **the moment of the tap is the time**, and the screen never waits for 
 - **Only up to 30 hours after the start.** Those forgotten weeks ago, before this was built, are never told.
 - Named by the player's own name of it, never by its puzzle (it may be secret). The tap opens the stopwatch.
 - A line nobody opened is marked read once the stopwatch is paused or saved. It goes with the stopwatch when that is deleted.
+
+## On the lock screen (apps 1.6.0)
+
+The running or just stopped stopwatch as a card on the phone's lock screen, with the player's own best time for the puzzle: the page tells the app after
+every change, and does what was tapped on the card or said to the phone, with the moment of that tap. The contract, the cases and what is where:
+docs/features/mobile-apps/lock-screen.md. For the stopwatch page two things matter: the tap, the outbox and the screen come first (the page only says
+`stopwatch:changed`), and a stopwatch is started or continued in one place, whoever asks for it. A change made on another device reaches the
+card by a push (docs/features/mobile-apps/push-notifications.md "Lock screen cards"), once `LIVE_CARD_PUSHES` is on.
 
 ## Pins
 

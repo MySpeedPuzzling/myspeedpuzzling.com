@@ -68,6 +68,11 @@ stops and whether a list has an empty line, so it is never changed for the look.
 Two fields of which one is needed: no marks, a grey sentence above both. Two ways to one answer of which only one is on the screen:
 the star stands at what is visible (a round's puzzle in "An online evening": the search alone, else brand and puzzle).
 
+## The search of a list
+
+`filters/_search.html.twig`, its look `_search-field.scss`. Its height is `--search-field`: 44 px, more only with large letters. What stands
+in the field or beside it takes its height from there, never 44 px by hand.
+
 ## By hand
 
 | Partial | |

@@ -1,0 +1,19 @@
+{#
+    First in the picture editors (result, month), before anything is drawn: the room over the phone's own bar in the Android app.
+    A WebView before 144 does not tell a page that is lower than the screen how high that bar is (`env(safe-area-inset-bottom)` is 0),
+    and the editor's script, which keeps the room free then, comes later: the lower row jumped up. The same question is asked here,
+    in the first paint. A newer WebView says the height itself, only a moment later sometimes: it is left alone.
+    The script goes on from there, for the keyboard and a turned phone (keepClearOfSystemBar() in result_picture/dom.js).
+#}
+{% if is_native_app() and is_android() %}
+    <script>
+        (function () {
+            var editor = document.currentScript.parentElement;
+            var version = /Chrome\/(\d+)/.exec(navigator.userAgent);
+
+            if (version && Number(version[1]) < 144 && !parseFloat(getComputedStyle(editor).paddingBottom)) {
+                editor.classList.add('is-over-bar');
+            }
+        })();
+    </script>
+{% endif %}

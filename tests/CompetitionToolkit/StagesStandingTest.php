@@ -105,6 +105,9 @@ final class StagesStandingTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-standing-stage-qualified]'));
         self::assertStringContainsString('Qualified for Final', $crawler->filter('[data-standing-stage-qualified]')->text());
         self::assertStringContainsString('Stage 1: Group A / Group B', $crawler->filter('[data-standing-stage="1"]')->text());
+        // With large letters its rows are no table rows any more (_event-rounds.scss): the roles say what they are
+        self::assertCount(1, $crawler->filter('table[role="table"].standing-table'));
+        self::assertCount(0, $crawler->filter('.standing-table')->filter('thead:not([role]), tbody:not([role]), tr:not([role]), th:not([role]), td:not([role])'));
         // Parallel groups: a sub-header per round, linking its published results
         self::assertSame(
             ['/en/events/results-cup/results/group-a', '/en/events/results-cup/results/group-b'],
@@ -138,6 +141,17 @@ final class StagesStandingTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-standing-row] .label-pill--you'));
         self::assertStringContainsString('Hugo Slow', $crawler->filter('.small-table-lit')->text());
         self::assertSame('You', $crawler->filter('.small-table-lit .label-pill--you')->text());
+        // "You" may go under the name where there is no room beside it - at an online event only after 28 February 2027
+        self::assertCount(1, $crawler->filter('.small-table-lit .lb-player-you'));
+        $this->database->executeStatement('UPDATE competition SET is_online = true WHERE id = (SELECT competition_id FROM competition_standing WHERE id = :id)', ['id' => $standingId]);
+
+        foreach ([$url, '/en/standing-table/' . $standingId] as $address) {
+            $online = $this->browser->request('GET', $address);
+            self::assertCount(1, $online->filter('.small-table-lit .label-pill--you'));
+            self::assertCount(0, $online->filter('.lb-player-you'));
+        }
+
+        $this->database->executeStatement('UPDATE competition SET is_online = false WHERE id = (SELECT competition_id FROM competition_standing WHERE id = :id)', ['id' => $standingId]);
 
         // The table fragment an open page reloads (v2 S4) shows the same classification
         $this->browser->restart();

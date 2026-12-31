@@ -463,7 +463,16 @@ final class PublicStandingsTest extends WebTestCase
         self::assertSame(1, preg_match_all($waiting, $parts[2]));
         $parts[2] = (string) preg_replace($waiting, '', $parts[2]);
 
+        // And the roles of the table (31 December 2026): with large letters its rows are no table rows any more
+        self::assertDoesNotMatchRegularExpression('~<(?:table|thead|tbody|tr|th|td)(?! role="(?:table|rowgroup|row|columnheader|rowheader|cell)")[\s>]~', $parts[2]);
+        $parts[2] = (string) preg_replace('~(<(?:table|thead|tbody|tr|th|td)) role="[a-z]+"~', '$1', $parts[2]);
+
         self::assertSame(self::collapsed($before), self::collapsed($parts[1] . $parts[2] . $parts[3]));
+
+        // An online event's standing keeps its rows with large letters until after 28 February 2027 (_event-rounds.scss)
+        self::assertCount(0, $crawler->filter('body.online-event-rounds'));
+        $this->database->executeStatement('UPDATE competition SET is_online = true WHERE id = :id', ['id' => self::WS_COMPETITION]);
+        self::assertCount(1, $this->browser->request('GET', $url)->filter('body.online-event-rounds'));
     }
 
     /**

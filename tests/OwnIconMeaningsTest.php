@@ -579,7 +579,7 @@ final class OwnIconMeaningsTest extends TestCase
         ];
 
         yield 'A language is the sign of our own set, no globe and no flag - the globe is the whole world' => [
-            'glyph' => '~\bbi-(?:globe2?|translate)(?![\w-])~',
+            'glyph' => '~\bbi-(?:globe2?|translate)(?![\w-])|own_icon\(\'world\'~',
             'words' => '~language~i',
             'allowed' => [
                 'templates/_footer.html.twig' => 'on the pages of online events, ' . self::LATER,

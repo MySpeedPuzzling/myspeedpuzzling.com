@@ -64,6 +64,27 @@ final class ResultPicturePageTest extends WebTestCase
         }
     }
 
+    /** The row keeps its place and says nothing until the script knows; what will not be there takes no room from the grey shape */
+    public function testTheRowOfButtonsIsPrintedAsNearToItsLastStateAsTheServerKnows(): void
+    {
+        [$browser] = self::browserWithBoxes();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $rows = [
+            'Mozilla/5.0' => [['save', 'label'], 0],
+            NativeChromeTest::ios('share', 'image-actions', 'picture-share') => [['save'], 0],
+            NativeChromeTest::android('share', 'image-actions', 'picture-share') => [['save'], 1],
+            NativeChromeTest::android('share') => [[], 1],
+        ];
+
+        foreach ($rows as $agent => [$small, $room]) {
+            $editor = $browser->request('GET', '/en/result/' . self::JOHNS_BEST . '/picture', server: ['HTTP_USER_AGENT' => $agent]);
+            self::assertResponseIsSuccessful();
+            self::assertSame($small, $editor->filter('.rpe-actions.is-untold > .rpe-actions__small[data-result-picture-target]:not([hidden])')->each(static fn (Crawler $button): null|string => $button->attr('data-result-picture-target')), $agent);
+            self::assertCount($room, $editor->filter('.rpe > script:first-child'), 'the room over an Android phone\'s own bar, before the first paint: ' . $agent);
+        }
+    }
+
     public function testTheEditorBringsThePicturesAndTheFactsReadyToDraw(): void
     {
         [$browser, $connection] = self::browserWithBoxes();

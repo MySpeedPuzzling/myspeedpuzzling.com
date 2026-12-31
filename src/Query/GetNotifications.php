@@ -35,6 +35,7 @@ readonly final class GetNotifications
         private PuzzleQaFeature $puzzleQaFeature,
         private GetPublicParticipantNames $getPublicParticipantNames,
         private GetEventReminderFacts $getEventReminderFacts,
+        private GetEventsOfPeopleNow $getEventsOfPeopleNow,
         private GetForgottenStopwatches $getForgottenStopwatches,
     ) {
     }
@@ -2110,7 +2111,7 @@ SELECT combined_notifications.*, page.position, page.fold, page.fold_size, page.
     INNER JOIN competition ON competition.id = competition_round.competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
     WHERE notification.target_competition_round_id IS NOT NULL
-        AND notification.type NOT IN ('TeammateLeft', 'SpotGiven', 'NamedAsTeammate', 'RoundStartsSoon', 'EventTomorrow')
+        AND notification.type NOT IN ('TeammateLeft', 'SpotGiven', 'NamedAsTeammate', 'RoundStartsSoon', 'EventTomorrow', 'EventChanged')
 
     UNION ALL
 
@@ -3693,7 +3694,7 @@ SQL;
             ->executeQuery($query, $parameters)
             ->fetchAllAssociative();
 
-        return array_map(fn (array $row): PlayerNotification => PlayerNotification::fromDatabaseRow($this->withStopwatch($this->withReminderFacts($this->withPublicName($row)))), $data);
+        return array_map(fn (array $row): PlayerNotification => PlayerNotification::fromDatabaseRow($this->withEventNow($this->withStopwatch($this->withReminderFacts($this->withPublicName($row))), $playerId)), $data);
     }
 
     /**
@@ -3729,6 +3730,24 @@ SQL;
 
         if (in_array($row['notification_type'] ?? null, [NotificationType::RoundStartsSoon->value, NotificationType::EventTomorrow->value], true) && is_string($participantId)) {
             $row['reminder'] = $this->getEventReminderFacts->of($participantId, is_string($row['round_id'] ?? null) ? $row['round_id'] : null);
+        }
+
+        return $row;
+    }
+
+    /**
+     * What changed at the reader's event and what it is now (docs/features/event-changed.md): one statement per such line
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function withEventNow(array $row, string $playerId): array
+    {
+        $competitionId = $row['participant_link_competition_id'] ?? null;
+
+        if (($row['notification_type'] ?? null) === NotificationType::EventChanged->value && is_string($competitionId)) {
+            $row['event_now'] = $this->getEventsOfPeopleNow->ofPerson($playerId, $competitionId);
         }
 
         return $row;
@@ -3972,7 +3991,7 @@ SQL;
      *   "you have a spot" (SpotGivenNotifications) are written only while Competition::isPubliclyVisible().
      *   DraftVisibilityCoverageTest does not ask about this file any more: a new kind about an event decides here.
      *   Only TeammateLeft, SpotGiven, NamedAsTeammate and the reminders ask at every reading too: the page they open is not found while it is hidden.
-     * Other types skip the subqueries - NamedAsTeammate leaves with a block between the two, and as TeammateLeft, SpotGiven and the reminders while its event is not public.
+     * Other types skip the subqueries - NamedAsTeammate leaves with a block between the two, and as TeammateLeft, SpotGiven, the reminders and EventChanged while its event is not public.
      *
      * The reader's own flags are read by `reader.id = :playerId` - every caller binds it and picks only that reader's
      * rows - never correlated to `notification.player_id`: Postgres hashes a correlated EXISTS, a seq scan of the whole
@@ -4074,7 +4093,7 @@ SQL;
             OR (between_them.blocker_id = notification.actor_player_id AND between_them.blocked_id = :playerId)
     ))
     -- ... and like "Kim is no longer in your pair" and "You have a spot" only while the event is public: the page it opens is not found meanwhile
-    AND (notification.type NOT IN ('NamedAsTeammate', 'TeammateLeft', 'SpotGiven', 'RoundStartsSoon', 'EventTomorrow') OR EXISTS (
+    AND (notification.type NOT IN ('NamedAsTeammate', 'TeammateLeft', 'SpotGiven', 'RoundStartsSoon', 'EventTomorrow', 'EventChanged') OR EXISTS (
         SELECT 1
         FROM competition_participant about_them
         INNER JOIN competition c ON c.id = about_them.competition_id

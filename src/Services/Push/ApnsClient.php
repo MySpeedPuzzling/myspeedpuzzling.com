@@ -8,6 +8,8 @@ use DateTimeImmutable;
 use Firebase\JWT\JWT;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Value\LiveCardEvent;
+use SpeedPuzzling\Web\Value\LiveCardPush;
 use SpeedPuzzling\Web\Value\PushEnvironment;
 use SpeedPuzzling\Web\Value\PushMessage;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -43,6 +45,36 @@ final readonly class ApnsClient
 
     public function send(string $token, PushEnvironment $environment, PushMessage $message, DateTimeImmutable $expiresAt, string $deviceId, null|int $iconNumber = null): PushDeliveryResult
     {
+        return $this->deliver($token, $environment, $deviceId, [
+            'apns-topic' => $this->credentials->apnsTopic,
+            'apns-push-type' => 'alert',
+            'apns-priority' => '10',
+            'apns-expiration' => (string) $expiresAt->getTimestamp(),
+            // At most 64 bytes; a newer push with the same id replaces the shown one
+            'apns-collapse-id' => substr($message->threadId, 0, 64),
+        ], self::payload($message, $iconNumber));
+    }
+
+    /**
+     * A card on the lock screen (a Live Activity, docs/features/mobile-apps/lock-screen.md "Tokens"): $token is the card's own, or
+     * for a start the phone's that starts cards - never the phone's push token
+     */
+    public function sendLiveCard(string $token, PushEnvironment $environment, LiveCardPush $push, DateTimeImmutable $expiresAt, string $tokenId): PushDeliveryResult
+    {
+        return $this->deliver($token, $environment, $tokenId, [
+            'apns-topic' => $this->credentials->apnsTopic . '.push-type.liveactivity',
+            'apns-push-type' => 'liveactivity',
+            'apns-priority' => '10',
+            'apns-expiration' => (string) $expiresAt->getTimestamp(),
+        ], self::liveCardPayload($push, $this->clock->now()));
+    }
+
+    /**
+     * @param array<string, string> $headers
+     * @param array<string, mixed> $payload
+     */
+    private function deliver(string $token, PushEnvironment $environment, string $deviceId, array $headers, array $payload): PushDeliveryResult
+    {
         if ($this->credentials->hasApns() === false) {
             return PushDeliveryResult::NotConfigured;
         }
@@ -56,14 +88,9 @@ final readonly class ApnsClient
                 'max_duration' => 20,
                 'headers' => [
                     'authorization' => 'bearer ' . $this->providerToken(),
-                    'apns-topic' => $this->credentials->apnsTopic,
-                    'apns-push-type' => 'alert',
-                    'apns-priority' => '10',
-                    'apns-expiration' => (string) $expiresAt->getTimestamp(),
-                    // At most 64 bytes; a newer push with the same id replaces the shown one
-                    'apns-collapse-id' => substr($message->threadId, 0, 64),
+                    ...$headers,
                 ],
-                'json' => self::payload($message, $iconNumber),
+                'json' => $payload,
             ]);
 
             $status = $response->getStatusCode();
@@ -129,6 +156,35 @@ final readonly class ApnsClient
             'path' => $message->path,
             'tab' => $message->tab(),
             'category' => $message->category->value,
+        ];
+    }
+
+    /**
+     * Apple takes the newest `timestamp` and drops what comes late. The names of a start are fixed for good: an installed app
+     * knows no others.
+     *
+     * @return array<string, mixed>
+     */
+    public static function liveCardPayload(LiveCardPush $push, DateTimeImmutable $now): array
+    {
+        return [
+            'aps' => [
+                'timestamp' => $now->getTimestamp(),
+                'event' => $push->event->value,
+                'content-state' => $push->card,
+                ...match ($push->event) {
+                    LiveCardEvent::Start => [
+                        'attributes-type' => 'LiveCardAttributes',
+                        'attributes' => ['id' => $push->card->id, 'kind' => $push->card->kind],
+                        'alert' => ['title' => $push->alertTitle, 'body' => $push->alertBody],
+                        // iOS 18 gives a card started by a push its own token only when asked
+                        'input-push-token' => 1,
+                    ],
+                    LiveCardEvent::Update => [],
+                    // At once: without it an ended card stays for up to four hours
+                    LiveCardEvent::End => ['dismissal-date' => $now->getTimestamp()],
+                },
+            ],
         ];
     }
 

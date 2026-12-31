@@ -25,7 +25,7 @@
         <td class="board-place" role="cell"><span class="lb-rank{{ row.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ row.rank }}">{{ row.rank|plain_number }}</span></td>
         <td class="board-who" role="cell">
             {%- if rarest is null %}
-            {{ include('_leaderboard_player.html.twig', {player: row, show_tier: false, says_you: true}) }}
+            {{ include('_leaderboard_player.html.twig', {player: row, show_tier: false, says_you: true, marks_you: true}) }}
             {%- else -%}
             {#- Achievement Points: the player's rarest achievement right after the name, which truncates first
                 (GetRarestAchievements) - what they hunted; its name, tier and share in the title and for screen readers -#}
@@ -35,7 +35,7 @@
                 '%rarity%': include('_achievement_rarity.html.twig', {percent: rarest.percent}),
             }) %}
             <span class="lb-solver-marked">
-                {{- include('_leaderboard_player.html.twig', {player: row, show_tier: false, says_you: true}) -}}
+                {{- include('_leaderboard_player.html.twig', {player: row, show_tier: false, says_you: true, marks_you: true}) -}}
                 <span class="lb-rarest" title="{{ rarest_label }}" data-testid="lb-rarest">
                     {{- badge_art(rarest.type, rarest.tier, 28, attrs = {alt: ''}) -}}
                     <span class="visually-hidden">{{ rarest_label }}</span>

@@ -11,8 +11,9 @@ use Sentry\Event;
  * No phone's push token reaches Sentry (docs/features/mobile-apps/push-notifications.md). A token is a long-lived
  * address of one phone: whoever holds it and our provider key can send to it.
  *
- * - **`/native/push/*`:** the body's `token` (a raw body as a whole) - the SDK attaches the request body to every event.
- * - **Anywhere in text:** an APNs URL `/3/device/<hex>`, a bare APNs token (64-200 hex characters) and an FCM
+ * - **`/native/push/*`, `/native/live-card/*`** (a lock screen card's token is as good as a push token)**:** the body's `token` (a raw body as a whole) - the SDK attaches the request body to every event.
+ * - **Anywhere in text:** an APNs URL `/3/device/<hex>`, a bare APNs token (64 hex characters or more; a card's
+ *   are longer than a phone's, and the secret of the app's own calls and its hash have 64) and an FCM
  *   registration token (`…:APA91…`) in exception values, the message and breadcrumbs (messages and data) - a database
  *   error quotes its parameters, an HTTP client's log line its URL.
  *
@@ -22,12 +23,12 @@ final readonly class PushTokenSentryScrubber
 {
     public const string WITHHELD = '[push token]';
 
-    private const string PUSH_PATH = '/native/push/';
+    private const array TOKEN_PATHS = ['/native/push/', '/native/live-card/'];
 
     private const array PATTERNS = [
         // APNs: the device URL, then a bare token
         '~/3/device/[0-9a-fA-F]+~' => '/3/device/' . self::WITHHELD,
-        '~\b[0-9a-fA-F]{64,200}\b~' => self::WITHHELD,
+        '~\b[0-9a-fA-F]{64,}\b~' => self::WITHHELD,
         // FCM registration token: an instance id, a colon, then "APA91" and base64url
         '~[A-Za-z0-9_-]{8,}:APA91[A-Za-z0-9_-]{20,}~' => self::WITHHELD,
     ];
@@ -103,7 +104,7 @@ final readonly class PushTokenSentryScrubber
     {
         $url = $request['url'] ?? null;
 
-        if (!is_string($url) || !str_contains($url, self::PUSH_PATH) || !array_key_exists('data', $request)) {
+        if (!is_string($url) || array_any(self::TOKEN_PATHS, static fn (string $path): bool => str_contains($url, $path)) === false || !array_key_exists('data', $request)) {
             return $request;
         }
 

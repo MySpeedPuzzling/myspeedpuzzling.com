@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Results\DraftState;
 use SpeedPuzzling\Web\Results\EditionRoundDetail;
 use SpeedPuzzling\Web\Results\EventsPage\ManageRef;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Services\Calendar\OwnEventCalendars;
 use SpeedPuzzling\Web\Services\EventDetail\EventPagePuzzles;
 use SpeedPuzzling\Web\Services\EventDetail\EventPageResultsResolver;
 use SpeedPuzzling\Web\Services\EventDetail\RoundsTimelineBuilder;
@@ -72,6 +73,7 @@ final class EditionDetailController extends AbstractController
         readonly private EventPhotosEntry $eventPhotosEntry,
         readonly private EventCollectionOnPage $eventCollectionOnPage,
         readonly private CompetitorsOpenRound $competitorsOpenRound,
+        readonly private OwnEventCalendars $ownEventCalendars,
     ) {
     }
 
@@ -224,6 +226,8 @@ final class EditionDetailController extends AbstractController
             // A competitor's online round is open: "Open my competition page" is the header's first and the page's one solid button
             'own_round_open' => $isPubliclyVisible && $this->competitorsOpenRound->onEventPage($competitionId, $attendance, $rounds),
             'attendance' => $attendance,
+            // "Add to my calendar": one statement, only for somebody going to an event that is not online and not over
+            'own_calendar' => $this->ownEventCalendars->onPage($competitionId, $loggedPlayer?->playerId, $attendance, $isPubliclyVisible, $seriesOverview->isOnline, $eventTitle->isPast),
             // An edition's star follows its series - only on a public page
             'follow_target' => $isPubliclyVisible ? FollowTarget::series($seriesOverview->id) : null,
             'following' => $attendance->isFollowing,

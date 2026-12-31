@@ -17,41 +17,69 @@ const CLEAR_OF_THE_FADE = 48;
 export default class extends Controller {
     static targets = ['scroller'];
 
-    connect() {
+    initialize() {
+        // The row listened to. A swap (a Live component, Turbo) can take it, or its mark, before the controller hears of its own end
+        this.scroller = null;
         this.update = () => this.updateEdges();
         // Touch events, not pointer events: those end the moment the browser starts to scroll
         this.touched = (event) => {
             this.isTouched = event.touches.length > 0;
         };
-        this.isTouched = false;
         this.focused = (event) => this.revealFocused(event.target);
-        this.scrollerTarget.addEventListener('focusin', this.focused);
-        this.scrollerTarget.addEventListener('scroll', this.update, { passive: true });
-        TOUCH_EVENTS.forEach((name) => this.scrollerTarget.addEventListener(name, this.touched, { passive: true }));
+    }
+
+    scrollerTargetConnected(scroller) {
+        this.letGo();
+        this.scroller = scroller;
+        this.isTouched = false;
+        scroller.addEventListener('focusin', this.focused);
+        scroller.addEventListener('scroll', this.update, { passive: true });
+        TOUCH_EVENTS.forEach((name) => scroller.addEventListener(name, this.touched, { passive: true }));
 
         if (typeof ResizeObserver !== 'undefined') {
-            this.width = this.scrollerTarget.clientWidth;
+            this.width = scroller.clientWidth;
             this.resizeObserver = new ResizeObserver(() => this.resized());
-            this.resizeObserver.observe(this.scrollerTarget);
+            this.resizeObserver.observe(scroller);
         }
 
         this.contentObserver = new MutationObserver(this.update);
-        this.contentObserver.observe(this.scrollerTarget, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'aria-pressed', 'aria-current'] });
+        this.contentObserver.observe(scroller, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'aria-pressed', 'aria-current'] });
 
         this.revealCurrent();
         this.updateEdges();
     }
 
+    // Not when another one has come in its place already
+    scrollerTargetDisconnected(scroller) {
+        if (scroller === this.scroller) {
+            this.letGo();
+        }
+    }
+
     disconnect() {
-        this.scrollerTarget.removeEventListener('scroll', this.update);
-        this.scrollerTarget.removeEventListener('focusin', this.focused);
-        TOUCH_EVENTS.forEach((name) => this.scrollerTarget.removeEventListener(name, this.touched));
+        this.letGo();
+    }
+
+    letGo() {
+        if (this.scroller === null) {
+            return;
+        }
+
+        this.scroller.removeEventListener('scroll', this.update);
+        this.scroller.removeEventListener('focusin', this.focused);
+        TOUCH_EVENTS.forEach((name) => this.scroller.removeEventListener(name, this.touched));
         this.resizeObserver?.disconnect();
         this.contentObserver.disconnect();
+        this.scroller = null;
+        this.element.classList.remove('can-scroll-start', 'can-scroll-end');
     }
 
     resized() {
-        const width = this.scrollerTarget.clientWidth;
+        if (this.scroller === null) {
+            return;
+        }
+
+        const width = this.scroller.clientWidth;
 
         if (width !== this.width) {
             this.width = width;
@@ -66,7 +94,7 @@ export default class extends Controller {
 
     // scrollLeft, not scrollIntoView(): that can scroll the page itself as well
     revealCurrent({ onlyIfCut = false } = {}) {
-        const scroller = this.scrollerTarget;
+        const scroller = this.scroller;
         const current = scroller.querySelector('[aria-current]:not([aria-current="false"]), [data-scroll-tabs-current]');
 
         if (current === null || scroller.scrollWidth - scroller.clientWidth <= this.margins().end) {
@@ -89,7 +117,7 @@ export default class extends Controller {
             return;
         }
 
-        const scroller = this.scrollerTarget;
+        const scroller = this.scroller;
         const row = scroller.getBoundingClientRect();
         const { left, right } = pill.getBoundingClientRect();
 
@@ -101,7 +129,7 @@ export default class extends Controller {
     }
 
     updateEdges() {
-        const scroller = this.scrollerTarget;
+        const scroller = this.scroller;
         const { start, end } = this.margins();
 
         this.element.classList.toggle('can-scroll-start', scroller.scrollLeft > start);
@@ -111,7 +139,7 @@ export default class extends Controller {
     // The row's own room at its ends (a row to the edges of a phone): while no more than that is out of sight, nothing is hidden.
     // A pixel at least: browsers round
     margins() {
-        const { paddingLeft, paddingRight } = getComputedStyle(this.scrollerTarget);
+        const { paddingLeft, paddingRight } = getComputedStyle(this.scroller);
 
         return { start: Math.max(1, parseFloat(paddingLeft) || 0), end: Math.max(1, parseFloat(paddingRight) || 0) };
     }

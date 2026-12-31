@@ -54,6 +54,11 @@
     from { opacity: 0; }
 }
 
+// A leaderboard whose buttons send a form: assets/sending.js puts the ring in .4 s after the tap
+.lb-reveal-form .btn-ring {
+    animation: spinner-border .75s linear infinite, show-more-late 0s 9.6s;
+}
+
 // Nothing is seen of it, it takes no time
 @keyframes show-more-late {
     to { opacity: 1; }

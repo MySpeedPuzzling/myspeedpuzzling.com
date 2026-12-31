@@ -71,7 +71,7 @@ final class LiveCardTaps {
 struct LiveCardTapDesk {
     private var waiting: (tap: LiveCardTap, page: URL?)?
 
-    /// - page: the only page that may have it; nil = any page that asks
+    /// - page: the only page that may have it; nil = any page that stays (`isFinal`)
     mutating func put(_ tap: LiveCardTap, page: URL?) {
         waiting = (tap, page)
     }
@@ -85,9 +85,18 @@ struct LiveCardTapDesk {
         }
         if let only = waiting.page {
             guard let page, Self.samePage(only, page) else { return nil }
+        } else if !Self.isFinal(page) {
+            return nil
         }
         self.waiting = nil
         return waiting.tap
+    }
+
+    /// The start opens /native/shortcut/stopwatch, which redirects: Turbo shows the answer under that address first and then
+    /// visits the real one. The page in between would start it and be gone, the one that stays would show 0:00
+    private static func isFinal(_ page: URL?) -> Bool {
+        guard let page else { return false }
+        return page.pathComponents.dropFirst().first != "native"
     }
 
     /// By the path alone: a page may have got a query on its way

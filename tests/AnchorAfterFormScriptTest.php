@@ -76,12 +76,13 @@ final class AnchorAfterFormScriptTest extends TestCase
                 'finger' => 600,
                 'back0' => self::page(self::PLACE),
                 'back3' => self::page(self::PLACE),
-                'back40' => self::page(self::PLACE),
-                'back113' => self::page(self::PLACE),
+                // `first`: the page before it was painted there too
+                'back40' => [...self::page(self::PLACE), 'first' => self::PLACE],
+                'back113' => [...self::page(self::PLACE), 'first' => self::PLACE],
                 // A Back of the player's own, 1.5 s later: where that page was left
-                'late' => ['title' => 'Profile', 'at' => '/profile', 'painted' => self::PLACE, 'y' => 250],
+                'late' => [...self::page(250), 'first' => self::PLACE],
                 'elsewhere' => ['title' => 'Other', 'at' => '/other', 'painted' => 250, 'y' => 250],
-                'notice' => ['title' => 'Profile', 'at' => '/notice', 'painted' => 0, 'y' => 250],
+                'notice' => ['title' => 'Profile', 'at' => '/notice', 'painted' => 250, 'y' => 250, 'first' => 0],
             ], $this->walk($walk), $walk);
         }
     }

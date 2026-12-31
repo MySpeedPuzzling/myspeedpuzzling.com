@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\Stopwatch;
 use SpeedPuzzling\Web\Message\AddPuzzleToCompetitionRound;
+use SpeedPuzzling\Web\Message\AddStopwatchPeople;
 use SpeedPuzzling\Web\Message\EditLockScreenSettings;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
@@ -77,6 +78,17 @@ final class LiveCardPageTest extends WebTestCase
         self::assertSame('Stopwatch', $facts[StopwatchFixture::STOPWATCH_RUNNING]['title']);
         self::assertNull($facts[StopwatchFixture::STOPWATCH_RUNNING]['bestSeconds']);
         self::assertNull($facts[StopwatchFixture::STOPWATCH_RUNNING]['stoppedAtMs']);
+    }
+
+    /** The best time is a solo time: nothing to beat for several people */
+    public function testForSeveralPeopleThereIsNoBestTime(): void
+    {
+        $this->bus()->dispatch(new AddStopwatchPeople(Uuid::fromString(StopwatchFixture::STOPWATCH_PAUSED), PlayerFixture::PLAYER_REGULAR_USER_ID, ['Anna']));
+        $facts = $this->facts('/en/stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED);
+
+        self::assertNull($facts[StopwatchFixture::STOPWATCH_PAUSED]['bestSeconds']);
+        self::assertNull($facts['']['bestSeconds'], 'the same one after "Back to 0:00", under its new id');
+        self::assertSame(1750, $this->facts('/en/puzzle-stopwatch/' . PuzzleFixture::PUZZLE_500_01 . '?new=1')['']['bestSeconds']);
     }
 
     public function testAHiddenResultIsNoBestTimeBeforeItsMoment(): void

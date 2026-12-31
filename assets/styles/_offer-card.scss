@@ -8,7 +8,9 @@ $offer-line:      $line;
 $offer-star:      #e8a400;
 $offer-picture:   84px;
 $offer-avatar:    28px; // _player_avatar in its default size
-$offer-rating:    max(24px, 1.3em); // the line of the rating: as high as its words where letters are large
+// The line of the rating: as high as its words where letters are large, 1.3 times the card's .8125rem. Not in em, which Android's
+// larger letters leave as it is (docs/features/mobile-apps/native-chrome.md "Large letters")
+$offer-rating:    max(24px, 1.05625rem * var(--letters, 1));
 $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the room of the paddings
 
 // The screen by the reader's own letters (`large-letters` in _mixins.scss does it by a container, but the cards hold menus): a

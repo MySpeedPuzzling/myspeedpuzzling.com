@@ -54,6 +54,26 @@
     from { opacity: 0; }
 }
 
+// A quiet line that brings more ("Show earlier comments", assets/frame_more.js): behind its last word, and no room is made for it
+.show-more-behind {
+    width: 1em;
+    height: 1em;
+    margin: .25em 0 0 .5em;
+    animation: spinner-border .75s linear infinite, show-more-ring 0s .4s both, show-more-late 0s 10s;
+}
+
+// Under that line the words begin where it does
+[data-brings-more] + .show-more-late {
+    // Over the line's own room for a finger
+    position: relative;
+    justify-content: flex-start;
+    padding: 0 0 .5rem;
+    font-size: .875rem;
+    text-align: start;
+
+    .ls-again { padding-inline: 0; }
+}
+
 // A leaderboard whose buttons send a form: assets/sending.js puts the ring in .4 s after the tap
 .lb-reveal-form .btn-ring {
     animation: spinner-border .75s linear infinite, show-more-late 0s 9.6s;

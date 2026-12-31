@@ -43,6 +43,9 @@ Encore
     // The Broadcast's program page for OBS (docs/features/online-competitions/venue-parts.md §3 "As built: B",
     // assets/online_program.js): standalone like the display, never precached for every visitor
     .addEntry('online_program', './assets/online_program.js')
+    // Puzzle chess without a signal (docs/features/puzzle-chess.md): the page's controller in one file, stored by the service
+    // worker with the page's offline copy, never precached for every visitor
+    .addEntry('puzzle_chess_copy', './assets/puzzle_chess_copy.js')
     // Page stylesheets of the online competitions (docs/features/online-competitions/), linked only on their pages
     .addStyleEntry('compete', './assets/styles/compete.scss')
     .addStyleEntry('online_rounds', './assets/styles/online_rounds.scss')
@@ -60,11 +63,11 @@ Encore
 
     // When enabled, Webpack "splits" your files into smaller pieces for greater optimization.
     .splitEntryChunks()
-    // ...except the live entry (and its native-app Turbo), the display, the analytics studio, the standing embed, the Puzzled story and the program page: one file of its own each (+ runtime.js),
+    // ...except the live entry (and its native-app Turbo), the display, the analytics studio, the standing embed, the Puzzled story, the program page and puzzle chess' offline copy: one file of its own each (+ runtime.js),
     // sharing no split chunk with `app` - the site's pages keep exactly the script tags they had, and each of these is
     // complete in itself
     .configureSplitChunks((splitChunks) => {
-        splitChunks.chunks = (chunk) => !['live_entry', 'live_entry_native', 'display', 'analytics_studio', 'standing_embed', 'puzzled_story', 'online_program', 'dark', 'dark-coral'].includes(chunk.name);
+        splitChunks.chunks = (chunk) => !['live_entry', 'live_entry_native', 'display', 'analytics_studio', 'standing_embed', 'puzzled_story', 'online_program', 'puzzle_chess_copy', 'dark', 'dark-coral'].includes(chunk.name);
     })
 
     // will require an extra script tag for runtime.js

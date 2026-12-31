@@ -255,11 +255,11 @@ phone's switch (push category `followed`) is off by default, so the choices are:
 time is not shown to who switched them off (`followed_times_in_bell()`). An "off" that is stored for the phone is left as it is: whether it was
 meant or came with an older form cannot be told, and guessing would send somebody a push for every time.
 
-**"On the lock screen"** (apps from 1.6.0, bridge component `live-card`, docs/features/mobile-apps/lock-screen.md "The website's side"): not a
+**"On the lock screen"** (apps from 1.6.0, bridge component `live-card`, docs/features/mobile-apps/lock-screen.md "The website's side"; our pushes ask it too, `StopwatchCards::push()`): not a
 notification, but this is where a player looks for it. `NotificationTopic::LockScreen` has no push category and no field of the bell: its
 switches are `LockScreenSwitch` (Running stopwatch, Your competitions, Your best time beside the clock), all on by default, stored in
 `push_settings.lock_screen` by `EditLockScreenSettings` with "only what was flipped" as everywhere (`PostedSwitches`). "Your competitions" is
-stored but not shown before there is such a card (`LockScreenSwitch::isOffered()`). On the web and in an older app the topic is not listed and its
+shown while our server sends such cards (`LIVE_CARD_PUSHES`, `ShownNotificationKinds`), and only then the topic's line names them. On the web and in an older app the topic is not listed and its
 address is a 404. The page says what the app told it when the phone itself forbids the cards; a switch turned off takes the card, or the best
 time on it, away at once.
 
@@ -386,6 +386,8 @@ dot for new finishes only (`dot` / `dotLabel` of the Notifications button, mobil
 older app builds draw the number alone.
 
 `countUnreadForPlayer()` counts one list or both, up to the cap: how many new times the line says.
+
+The conditions of the quiet notices are asked by a second statement, only for a reader with such a line unread (docs/features/quiet-notices.md).
 
 - **Until 2026-12-17** the bell was that count: an index-only scan of `custom_notification_unread`, 0.08 ms however many
   (2026-10-26), as long as the table's visibility map is current. So `notification` is vacuumed and analyzed every ~1 % of

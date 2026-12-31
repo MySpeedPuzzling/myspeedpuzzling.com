@@ -32,6 +32,8 @@ paths:
   - "src/**/*OwnEventToPlan*"
   - "templates/event_parts/_add_to_calendar.html.twig"
   - "docs/features/event-calendar.md"
+  - "src/**/*RoundCard*"
+  - "src/**/RoundStopwatchChanged.php"
 ---
 
 # Registration of an event
@@ -52,6 +54,17 @@ Docs: `docs/features/event-reminders.md`, `docs/features/event-changed.md` - rea
 - `known` NULL = what is there at the next look is known; the first look at anything tells nobody.
 - One bell row per person and event, reopened by the next change; a new notification type of a participant goes into
   the type lists of `GetNotifications` (find `EventTomorrow` there) and into `PushOnNotificationCreated`.
+
+## The card of a round on the apps' lock screen
+
+Docs: `docs/features/mobile-apps/lock-screen.md` "A round" (what it says), `push-notifications.md` "The card of a round" (how it gets there).
+
+- **It names nobody and no puzzle.** `GetRoundCard::people()` is the one gate, asked again for every delivery; a new rule goes there. All words:
+  `Services\LiveCard\RoundCards`, the page's card and the pushes' alike.
+- The organiser's request queues one `LookAtRoundCard`, whatever the size of the hall. Never a message per person in a handler of a round. A change
+  of the round's stopwatch goes through `CompetitionRound`'s methods, which record `RoundStopwatchChanged`; anything else is found within a minute.
+- "Your round starts soon" is one alert: an iPhone that can start cards gets it with the card, the ordinary push only when that failed.
+- Off until `LIVE_CARD_PUSHES=1`. `RoundCardsTest`, `RoundCardClockTest`, `RoundCardPageTest`.
 
 ## "People choose their rounds" (`competition.registration_by_round`, off by default)
 

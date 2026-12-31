@@ -143,7 +143,9 @@ As built (`marketplace/_listing_card.html.twig`, styles `_offer-card.scss`), fro
 - **Cards side by side (from 768 px) stay even:** the event and the comment are one line each and only there when the offer has
   them. The event's name is cut, the words around it and the days are not; the whole text is in the `title`. "Show more" stands at
   the end of the comment's line - `offer_comment_controller.js` adds it to a comment of up to 80 characters that does not fit - and
-  opening it may make that card taller. On a phone both wrap.
+  opening it may make that card taller. On a phone both wrap. The script measures all cards that came together in one round (every
+  width is read before anything changes, `OfferCommentScriptTest`) and nothing at all on a phone: card by card the browser worked
+  out the whole page again for each of them, and "Show all" stood still.
 - **Two cards in a row from 768 px, three from 992 px, fewer with large letters**: under 62rem of the reader's own letters two,
   under 40rem one (`_offer-card.scss`, the grey shapes too). Else a card at 200 % holds about ten letters in a line.
 - **On a phone (below 576 px) the offers run edge to edge** (DESIGN.md "The Edge to Edge Rule", mixin `list-edge-to-edge` with

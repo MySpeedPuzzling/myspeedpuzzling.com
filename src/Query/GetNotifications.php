@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Value\NotificationLook;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
+use SpeedPuzzling\Web\Value\QuietNotice;
 
 readonly final class GetNotifications
 {
@@ -94,43 +95,25 @@ readonly final class GetNotifications
 
     private function bell(string $playerId, string $notHidden): BellCount
     {
-        $socialShown = $this->socialRowsShown();
-        $cap = self::BADGE_CAP;
-        $aboutYou = NotificationList::AboutYou->sql('type');
+        $aboutYou = $this->sqlUnread($notHidden, NotificationList::AboutYou);
         $followedTimes = NotificationList::FollowedTimes->sql('type');
 
         $query = <<<SQL
-SELECT
-    (SELECT COUNT(*) FROM (
-        SELECT 1
-        FROM notification
-        WHERE player_id = :playerId
-            AND read_at IS NULL
-            AND {$aboutYou}
-            {$notHidden}
-            {$socialShown}
-        LIMIT {$cap}
-    ) unread) AS about_you,
-    EXISTS (
-        SELECT 1
-        FROM notification
-        WHERE player_id = :playerId
-            AND read_at IS NULL
-            AND {$followedTimes}
-            {$notHidden}
-    ) AS finishes
+SELECT counted.*, EXISTS (
+    SELECT 1
+    FROM notification
+    WHERE player_id = :playerId
+        AND read_at IS NULL
+        AND {$followedTimes}
+        {$notHidden}
+) AS finishes
+FROM ({$aboutYou}) counted
 SQL;
 
-        /** @var array{about_you: int, finishes: bool} $row */
-        $row = $this->database
-            ->executeQuery($query, [
-                'playerId' => $playerId,
-                // The puzzle Q&A arm reads whether the question's puzzle is secret now (socialRowsShown())
-                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            ])
-            ->fetchAssociative();
+        /** @var array{unread: int, quiet: int, finishes: bool} $row */
+        $row = $this->database->executeQuery($query, $this->unreadParameters($playerId))->fetchAssociative();
 
-        return new BellCount($row['about_you'], $row['finishes']);
+        return new BellCount($row['quiet'] === 0 ? $row['unread'] : $this->countWithQuiet($playerId, $notHidden, NotificationList::AboutYou), $row['finishes']);
     }
 
     /**
@@ -176,40 +159,68 @@ SQL,
 
     private function countUnread(string $playerId, string $notHidden, null|NotificationList $list, null|DateTimeImmutable $since = null): int
     {
+        /** @var array{unread: int, quiet: int} $row */
+        $row = $this->database->executeQuery($this->sqlUnread($notHidden, $list, $since), $this->unreadParameters($playerId, $since))->fetchAssociative();
+
+        return $row['quiet'] === 0 ? $row['unread'] : $this->countWithQuiet($playerId, $notHidden, $list, $since);
+    }
+
+    /**
+     * The count again, now asking the quiet notices whether they are still there. Only with one of them among the rows counted: planning
+     * their conditions takes longer than the count itself, on every page of everybody, and hardly anybody has such a line unread.
+     */
+    private function countWithQuiet(string $playerId, string $notHidden, null|NotificationList $list, null|DateTimeImmutable $since = null): int
+    {
+        /** @var array{unread: int, quiet: int} $row */
+        $row = $this->database
+            ->executeQuery($this->sqlUnread($notHidden . $this->quietRowsShown(), $list, $since), $this->unreadParameters($playerId, $since))
+            ->fetchAssociative();
+
+        return $row['unread'];
+    }
+
+    /**
+     * One row: what is unread, up to BADGE_CAP, and how many quiet notices (docs/features/quiet-notices.md) are among it
+     */
+    private function sqlUnread(string $shown, null|NotificationList $list, null|DateTimeImmutable $since = null): string
+    {
         $onlyList = $list === null ? '' : 'AND ' . $list->sql('type');
         $isNew = $since === null ? 'read_at IS NULL' : '(read_at IS NULL OR read_at >= :since::timestamp)';
         $socialShown = $this->socialRowsShown();
+        $quietTypes = "'" . implode("', '", array_map(static fn (QuietNotice $notice): string => $notice->line()->value, QuietNotice::cases())) . "'";
         $cap = self::BADGE_CAP;
 
-        $query = <<<SQL
-SELECT COUNT(*) FROM (
-    SELECT 1
+        return <<<SQL
+SELECT COUNT(*) AS unread, COUNT(*) FILTER (WHERE capped.type IN ({$quietTypes})) AS quiet
+FROM (
+    SELECT type
     FROM notification
     WHERE player_id = :playerId
         AND {$isNew}
         {$onlyList}
-        {$notHidden}
+        {$shown}
         {$socialShown}
     LIMIT {$cap}
-) unread
+) capped
 SQL;
+    }
 
-        $count = $this->database
-            ->executeQuery($query, [
-                'playerId' => $playerId,
-                // The puzzle Q&A arm reads whether the question's puzzle is secret now (socialRowsShown())
-                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            ] + ($since === null ? [] : ['since' => self::utc($since)]))
-            ->fetchOne();
-        assert(is_int($count));
-
-        return $count;
+    /**
+     * @return array<string, string>
+     */
+    private function unreadParameters(string $playerId, null|DateTimeImmutable $since = null): array
+    {
+        return [
+            'playerId' => $playerId,
+            // The puzzle Q&A arm reads whether the question's puzzle is secret now (socialRowsShown())
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ] + ($since === null ? [] : ['since' => self::utc($since)]);
     }
 
     public function getOldestUnreadNotifiedAtForPlayer(string $playerId): null|DateTimeImmutable
     {
         $notHidden = $this->notHidden();
-        $socialShown = $this->socialRowsShown();
+        $socialShown = $this->socialRowsShown() . $this->quietRowsShown();
 
         $query = <<<SQL
 SELECT MIN(notified_at)
@@ -365,7 +376,7 @@ SQL;
             . ' OR NOT ' . PuzzleQaRules::sqlNoBlockEitherWay('qa_player.id', 'notification.player_id') . ')';
 
         $notHidden = $this->notHidden();
-        $socialShown = $this->socialRowsShown();
+        $socialShown = $this->socialRowsShown() . $this->quietRowsShown();
         // Also an approved puzzle hidden by hand (PuzzleSecrecy does not call it secret): until 2026-12 the row showed its
         // brand only, naming it must not tell more than its own page does
         $puzzleIsSecret = '(' . PuzzleSecrecy::sqlSecret('puzzle') . ' OR (puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp))';
@@ -4009,8 +4020,7 @@ SQL;
      *   "you have a spot" (SpotGivenNotifications) are written only while Competition::isPubliclyVisible().
      *   DraftVisibilityCoverageTest does not ask about this file any more: a new kind about an event decides here.
      *   Only TeammateLeft, SpotGiven, NamedAsTeammate and the reminders ask at every reading too: the page they open is not found while it is hidden.
-     * - WishlistOffers: one of its offers is still there for the reader (WishlistOfferRules).
-     * - MonthReady: the card of its month was neither hidden nor shared (month-recap.md "The card").
+     * - The quiet notices: quietRowsShown().
      * Other types skip the subqueries - NamedAsTeammate leaves with a block between the two, and as TeammateLeft, SpotGiven, the reminders and EventChanged while its event is not public.
      *
      * The reader's own flags are read by `reader.id = :playerId` - every caller binds it and picks only that reader's
@@ -4023,8 +4033,6 @@ SQL;
         $finisherPublic = PrivateProfileAccess::sqlPublicByOwnSetting('finisher');
         $applauderNotBlocked = HiddenPlayers::sqlExcludeBlockedBy('rr.player_id', ':playerId');
         $eventIsPublic = IsCompetitionPubliclyVisible::SQL_CONDITION;
-        $anyWishlistOffer = $this->getToldWishlistOffers->sqlAnyIsThere();
-        $monthTold = MonthRecapCalendar::sqlMonthToldAt('notification.notified_at');
         $commentsForReader = self::commentsForReader('sc', 'spst');
         // A reply row stays only while its reader may still open the result (a tracker gone private, an allow list
         // changed, a block since) - the row quotes the reply and names the puzzle
@@ -4122,6 +4130,21 @@ SQL;
         LEFT JOIN competition_series cs ON cs.id = c.series_id
         WHERE about_them.id = notification.target_competition_participant_id AND {$eventIsPublic}
     ))
+SQL;
+    }
+
+    /**
+     * The same for the quiet notices (docs/features/quiet-notices.md), apart from the rest: the count asks it only once there is one (countWithQuiet())
+     * - WishlistOffers: one of its offers is still there for the reader (WishlistOfferRules).
+     * - MonthReady: the card of its month was neither hidden nor shared (month-recap.md "The card").
+     */
+    private function quietRowsShown(): string
+    {
+        $anyWishlistOffer = $this->getToldWishlistOffers->sqlAnyIsThere();
+        $monthTold = MonthRecapCalendar::sqlMonthToldAt('notification.notified_at');
+
+        return <<<SQL
+
     AND (notification.type <> 'WishlistOffers' OR {$anyWishlistOffer})
     AND (notification.type <> 'MonthReady' OR NOT EXISTS (
         SELECT 1 FROM month_recap_card month_card

@@ -80,7 +80,7 @@ corrected rule needs no new app. Native code decides nothing about privacy and n
   "v": 1,
   "id": "stopwatch-<uuid>",
   "kind": "stopwatch",
-  "rev": 3,
+  "rev": 2,
   "title": "Autumn Market, 1000 pieces",
   "left": {"label": "Running", "clock": {"mode": "up", "atMs": 1798700000000}},
   "right": {"label": "Your best", "text": "1:21:05"},
@@ -101,9 +101,12 @@ corrected rule needs no new app. Native code decides nothing about privacy and n
   Swift `Date` (ActivityKit decodes a push with the default strategies only, and those count from 2001).
 - `rev` only grows, and **to the apps it is just a number**: a lower one is ignored, the same or a higher one is taken (a new name or
   puzzle keeps it). How it is counted is the website's business and may change without a new app. Today a stopwatch's is `laps * 2`,
-  plus 1 when stopped; a round's, and later a shared stopwatch's, is the server's own counter.
+  plus 1 when stopped (so a running one is even, as in the example); a round's, and later a shared stopwatch's, is the server's own counter.
 - `line`: the two lines of Android's notification. `action`: `open` or `continue`. `path`: on our site only, checked like a push's.
 - `goneAtMs`: the card goes away then by itself (null = when told).
+- **Whose clock**: the page takes the phone's own clock error out of `atMs`, a push cannot - it carries the server's moments. So a clock started or
+  changed by a push is off by as much as the phone's clock is. Accepted: phones set their clocks by the network, and the page puts it
+  right when it is opened. The time that counts is never the card's.
 - All of it together with the ids stays under 3 KB (Apple allows 4 KB). Unknown fields are ignored, a missing optional one is null.
 
 ### The bridge component `live-card`
@@ -121,8 +124,8 @@ corrected rule needs no new app. Native code decides nothing about privacy and n
 app keeps each and answers it whenever it has something, as often as needed. No answer = nothing happens.
 
 - Only a page that acts on it sends `connect` and `tap`: the stopwatch's, and Settings (for `allowed`). The answer to `connect` hands the tap out.
-- Every other signed-in page sends only `token`, and `end` when it knows that a stopwatch is over. The app takes `end` and `token` on a
-  page that never sent `connect`.
+- Every other signed-in page sends `token`, `end` when it knows that a stopwatch is over, and `show` (without `tapped`) for a round of today.
+  The app takes all three on a page that never sent `connect`.
 - The app answers `token` only with a token the server does not have yet (new, changed, or another player signed in), not on every page.
 - A tap given out once is gone: never both in the answer of `connect` and in one of `tap`.
 - The app gives a tap only to the page in front, and a `continue` only to the page the card's `path` leads to.
@@ -159,11 +162,13 @@ That call: `POST`, JSON `{"installationId", "environment", "cardId", "token"}`, 
 agent. Any 2xx = taken; 401 or 403 = the app forgets the secret; anything else = tried again later.
 
 A push that starts an iPhone card: `"attributes-type": "LiveCardAttributes"`, `"attributes": {"id": "<card id>", "kind": "<kind>"}`,
-`"content-state"` = the whole card. **These names are fixed from the first release on**: an installed app knows no others.
+`"content-state"` = the whole card, and an `"alert"` with `title` and `body`: **Apple starts no card without one**. **These names are fixed
+from the first release on**: an installed app knows no others.
 
 APNs: `apns-push-type: liveactivity`, topic `<bundle id>.push-type.liveactivity`, `event` start / update / end, `timestamp` in seconds,
 priority 5 for counts and 10 for a start, stop or end. Android: an FCM message with
-`data` only, never a `notification` part (that one would be drawn by the system), priority high. One key, `live_card`, whose value is JSON
+`data` only, never a `notification` part (that one would be drawn by the system), priority high, for a count normal (Google
+lowers an app's high ones that show nothing new). One key, `live_card`, whose value is JSON
 text: `{"event": "start" or "update", "card": {…}}` or `{"event": "end", "id": "…", "rev": n}`. The app draws and compares `rev`. An
 `update` changes only a card this phone has; `start` is for a round, and sent again when the round itself
 starts: a phone that missed the first one gets its card then, one that has the card takes it as an update. **These names are fixed from the first release on, too.**
@@ -185,6 +190,56 @@ starts: a phone that missed the first one gets its card then, one that has the c
   `GetPlayerBestSoloTimes`; a result hidden until later is not in it.
 - **Saved** (any form that finishes a stopwatch): `SavedStopwatchLiveCardSubscriber` leaves the card's id in the session, the next page sends `end`.
 - Pins: `LiveCardScriptTest` (the real page, bridge and library with an app that answers, throws, never answers; offline), `LiveCardPageTest`, `NotificationSettingsTest`.
+
+### The website's side, as built: the server tells the other phones
+
+Which phones hear of a change, tokens, the secret and what an operator can switch off:
+`push-notifications.md` "Lock screen cards: which phones hear of a change". What this contract left open and how it was decided:
+
+- **A push that starts a card carries an `alert`** (title and body): Apple starts none without. `LiveCardPush` refuses to be built without
+  one. It also asks for `input-push-token`, without which iOS 18 gives the started card no token of its own.
+- **An `end` carries a whole card** on the iPhone (Apple wants a last state) and `dismissal-date` = now, or the card would stay for up to four hours.
+- **Which phone made the change** is read from the installation's cookie of the request, not from the session: it is there for Android as well (set
+  by the registration of `push`) and outlives a renewed session.
+
+### A round, as built
+
+`Services\LiveCard\RoundCards` writes every word, for the page and for the pushes. How the phones hear of it, and what a full hall costs:
+`push-notifications.md` "The card of a round".
+
+| The round | Left | Right | Title, and Android's lines |
+|---|---|---|---|
+| waits for its start | Your table | Round 2 starts in (counts down) | the event; "Round 2: table A 14" / "Pairs, 90 minutes" |
+| the same without a table | Round 2 starts in | - | the event; "Round 2 starts soon" |
+| runs, in a hall | Time left (counts down) | Finished: 12 of 60 | "Round 2, table A 14"; "12 of 60 pairs have finished" |
+| runs, online | Running (counts up) | Limit | event and round; "Round 1 is running" |
+| stopped in a hall | Paused: "1:10:00 left", without a limit the time so far ("30:00") - both stand | Finished | as running; "Paused, 1:10:00 left" |
+| time is up in a hall, own time not known | Time left: 0:00 | Finished: 48 of 60 | as running |
+| the same online | Limit | - | event and round; "Round 1" / "Limit 1:30:00" |
+| over, own time known | Your time | Place, once published | the event; "58:12, 7th of 60" |
+
+- **When it goes** (`RoundCardClock`): 30 minutes after a start nobody pressed, 2 hours after the end, a stop or the published results,
+  8 hours after the start of a round without a time limit. A round set back before its start takes the card away, started again brings it back.
+- **Who has one** (`GetRoundCard::people()`, the one gate, asked at every look, every delivery and every registration of a card's token): in the
+  round and going, the event public, "Your competitions" on, an online event not before `GetDueEventReminders::ONLINE_EVENTS_FROM`.
+- **The table** only where players see it on the site (`PersonsTableSql`).
+- **The own time**: official (published), or in a hall with competitor pages, where they see it anyway, once the clock stands. The place only
+  when published. Published without a time of theirs (pieces left, not there) = the card goes: nothing for a lock screen.
+- **The count** before the results are published only where the site shows everybody that number at that moment: its own rule,
+  `LiveResultsBeforePublishing` (competitor pages and their "Show results before publishing"). Kept back there = no number here, and Android says the
+  format instead. A display behind its own secret link does not count as "the site". From the first who finished on: at an event that writes its
+  results down afterwards a zero would be wrong. Never online.
+- **A stopped clock says that it stands** ("Paused"), or the card looks broken; never whose decision it was.
+- **Android's two lines before the start** are decided in one method, `RoundCards::linesBeforeTheStart()`: its title is the one large line there.
+- **It names nobody and no puzzle**, revealed or not: `GetRoundCard` reads neither. Not the partner either.
+- **The button**: in a hall the person's competitor page (else the event's page at the round), later the results. Online `own_round`, an address
+  without anything personal, which leads whoever is signed in to their own competition page (`GetOwnCompeteToken`, the rule of "Your
+  event is live"): the personal link never stands in a push.
+- **A page** hands its app the card too (`round_card()` in the quiet element, the moments moved to the phone's clock) for a phone the push did not
+  reach. Asked only for somebody with an event today (`LiveEventShortcuts`, cached), never on the pages of online events.
+- Pins: `RoundCardsTest` (reminder to result, through the queue), `RoundCardClockTest`, `RoundCardPageTest`, `LiveCardScriptTest`, `DraftCanaryTest`,
+  `SecretPuzzleListsCanaryTest`, and with every state of a card (`SaysRoundCards`) `BlocklistCanaryTest`, `PrivateProfileCanaryTest`,
+  `HiddenResultCanaryTest`.
 
 ### Kept open: one stopwatch for several people
 

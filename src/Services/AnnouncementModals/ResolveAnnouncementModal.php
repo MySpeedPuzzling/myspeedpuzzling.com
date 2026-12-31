@@ -52,7 +52,7 @@ final class ResolveAnnouncementModal implements ResetInterface
         'edit_profile', 'edit_player_code', 'settings', 'settings_privacy', 'settings_features', 'push_notification_settings', 'notification_settings_topic', 'settings_security', 'settings_two_factor', 'two_factor_challenge',
         'settings_appearance', 'settings_developers', 'settings_connected_apps', 'settings_delete_account', 'puzzle_add', 'legacy_add_time', 'edit_time', 'delete_time', 'added_time_recap',
         'added_tracking_recap', 'xp_launch_reveal', 'badge_reveals',
-        'stopwatch', 'stopwatch_puzzle', 'finish_stopwatch', 'round_stopwatch', 'manage_round_stopwatch',
+        'puzzle_chess', 'stopwatch', 'stopwatch_puzzle', 'finish_stopwatch', 'round_stopwatch', 'manage_round_stopwatch',
         'participants_sheet', 'results_desk', 'round_seating', 'live_results', 'competition_results_overview',
         'competition_check_in', 'competition_name_tags', 'registrations_by_round', 'choose_registration_rounds', 'my_registration',
         // Online competitions: the organiser's set-up (docs/features/online-competitions/)

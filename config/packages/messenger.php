@@ -6,7 +6,10 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use SpeedPuzzling\Web\Message\FetchImportPhotos;
 use SpeedPuzzling\Web\Message\DeleteObsoletePuzzleImage;
+use SpeedPuzzling\Web\Message\DeliverLiveCard;
 use SpeedPuzzling\Web\Message\DeliverPush;
+use SpeedPuzzling\Web\Message\EndStoppedStopwatchCard;
+use SpeedPuzzling\Web\Message\SendStopwatchCards;
 use SpeedPuzzling\Web\Message\PushCatalogueDecisions;
 use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
 use SpeedPuzzling\Web\Message\PublishNotificationCounts;
@@ -47,6 +50,8 @@ use SpeedPuzzling\Web\Message\MatchImportPuzzlesFuzzy;
 use SpeedPuzzling\Web\Message\ParseImportSheet;
 use SpeedPuzzling\Web\Message\ProcessImportBatch;
 use SpeedPuzzling\Web\Message\AnswerImportPuzzlePile;
+use SpeedPuzzling\Web\Message\DeliverRoundCards;
+use SpeedPuzzling\Web\Message\LookAtRoundCard;
 use SpeedPuzzling\Web\Message\ProcessImportGroupAnswer;
 use SpeedPuzzling\Web\Message\ProcessImportUndo;
 use SpeedPuzzling\Web\Message\ProcessUnlistedPairing;
@@ -60,6 +65,7 @@ use SpeedPuzzling\Web\Message\RecalculateRanking;
 use SpeedPuzzling\Web\Message\RecalculateRankingRound;
 use SpeedPuzzling\Web\Message\RecalculateXpChainForSolve;
 use SpeedPuzzling\Web\Message\RecalculateXpForPlayer;
+use SpeedPuzzling\Web\Message\RemindOfRoundWithoutCard;
 use SpeedPuzzling\Web\Message\RemoveNewsletterSubscriberFromListmonk;
 use SpeedPuzzling\Web\Message\SendPartnerListingReminder;
 use SpeedPuzzling\Web\Message\SendBorrowRequestEmail;
@@ -285,6 +291,15 @@ return App::config([
                 // players) - never hundreds of counts in the request that saved the time
                 PublishNotificationCounts::class => 'async',
                 DeliverPush::class => 'async',
+                // The cards on the lock screen (docs/features/mobile-apps/lock-screen.md): which phones, then one request per phone,
+                // and two hours after a Stop the iPhone's card goes - delayed
+                SendStopwatchCards::class => 'async',
+                DeliverLiveCard::class => 'async',
+                EndStoppedStopwatchCard::class => 'async',
+                // The card of a competition round: one look a minute per round - delayed -, then up to 100 phones a message
+                LookAtRoundCard::class => 'async',
+                DeliverRoundCards::class => 'async',
+                RemindOfRoundWithoutCard::class => 'async',
                 SendPlayerContentDigest::class => 'content_digest_emails',
                 // Home's feed log (docs/features/home-feed/phase-2-feed.md "Write path"): queued by the sync
                 // PuzzleSolved / PuzzleSolvingTimeModified handlers - the facts are never worked out in the request that
@@ -360,6 +375,11 @@ return App::config([
                 // Re-matches series picks to the series' editions on postFlush, in the same transaction
                 // (docs/features/events-page/high-frequency-series.md)
                 'SpeedPuzzling\Web\Events\SeriesEditionsChanged' => 'sync',
+                // Which phone changed a stopwatch only the request knows (TellPhonesOfStopwatchChange); the rest is queued
+                'SpeedPuzzling\Web\Events\StopwatchChanged' => 'sync',
+                'SpeedPuzzling\Web\Events\StopwatchDeleted' => 'sync',
+                // Only puts the look at the round's card in the queue (LookAtRoundCardOnStopwatchChange)
+                'SpeedPuzzling\Web\Events\RoundStopwatchChanged' => 'sync',
                 // All other events can run asynchronously
                 'SpeedPuzzling\Web\Events\*' => 'async',
             ],

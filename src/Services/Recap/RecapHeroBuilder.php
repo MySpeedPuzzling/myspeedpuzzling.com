@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Results\PlayerRanking;
 use SpeedPuzzling\Web\Results\RecapHero;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
+use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\UnfinishedPace;
 
@@ -29,6 +30,8 @@ readonly final class RecapHeroBuilder
         bool $isOwn,
         // The first result this player ever saved
         bool $isNewcomer = false,
+        // Just saved from a stopwatch for several people
+        bool $saysWhoElse = false,
     ): RecapHero {
         [$earlier, $later] = $isOwn ? self::otherTimes($solve, $history) : [[], []];
         $last = $earlier === [] ? null : $earlier[array_key_last($earlier)];
@@ -41,7 +44,18 @@ readonly final class RecapHeroBuilder
             fasterThanLastTry: $fasterThanLast,
             // Said to be the first one: not counted against the player's own word
             tries: $solve->firstAttempt ? 1 : count($earlier) + 1,
+            countsFor: $saysWhoElse ? self::others($solve) : [],
         );
+    }
+
+    /**
+     * A guest has no profile the result could stand on. Nobody is left out for having blocked the player: the line would tell
+     *
+     * @return list<Puzzler>
+     */
+    private static function others(SolvedPuzzleDetail $solve): array
+    {
+        return array_values(array_filter($solve->players ?? [], static fn (Puzzler $puzzler): bool => $puzzler->playerCode !== null));
     }
 
     /**

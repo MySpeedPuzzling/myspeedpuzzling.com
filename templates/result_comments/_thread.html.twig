@@ -40,7 +40,7 @@
     {% else %}
         {% if thread.earlier > 0 %}
             <turbo-frame id="rc-earlier-{{ tid }}" class="d-block">
-                <a class="rc-earlier hf-link-more" href="{{ path('result_comments_thread', {timeId: tid, before: thread.firstId}) }}" rel="nofollow" data-turbo-frame="rc-earlier-{{ tid }}">
+                <a class="rc-earlier hf-link-more" href="{{ path('result_comments_thread', {timeId: tid, before: thread.firstId}) }}" rel="nofollow" data-turbo-frame="rc-earlier-{{ tid }}" data-brings-more>
                     {{- 'result_comments.show_earlier'|trans({'%count%': thread.earlier}) -}}
                 </a>
             </turbo-frame>

@@ -20,10 +20,13 @@ Shipped: *a puzzle from your wishlist*, *your month is ready*. To come: *a year 
 - **From 8 to 22** by the player's own clock (`Value\DayHours`, `TimezoneIdentifier::daysOf()`: their time zone, else their country's main
   one, else UTC). The push ends at 22:00 of that day too: a phone switched on at night stays quiet (`DeliverPushHandler`).
 - Sent by `myspeedpuzzling:send-reminders` (every five minutes, lily). A message that fails there keeps no other back.
+- **The bell's number does not pay for them**: it is counted on every page of everybody, and planning what a quiet notice asks takes longer than
+  the count itself. So the count only sees whether such a line is among the unread ones, and asks again with their conditions
+  (`GetNotifications::quietRowsShown()`) once there is one. The list always asks.
 - The apps in use have no Android channel for them: they borrow one (`PushCategory::androidChannel()`).
 
 A new one: a case of `QuietNotice`, `NotificationKind`, `PushCategory` and `NotificationType`, its switch, `quiet_notice.<kind>.*` in six
-languages, and the place of its offer.
+languages, the place of its offer, and when its line is still there (`GetNotifications::quietRowsShown()`).
 
 ## A puzzle from your wishlist
 

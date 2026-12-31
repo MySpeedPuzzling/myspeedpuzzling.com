@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
@@ -69,6 +70,7 @@ const { Application } = await import('@hotwired/stimulus');
 const { default: Stopwatch } = await import('../assets/controllers/stopwatch_controller.js');
 const { default: LiveCard } = await import('../assets/controllers/native_live_card_controller.js');
 
+const WHEN = { result: 'in the result', started: 'started %time%', continued: 'continued %time%', stopped: 'stopped %time%', stoppedOn: 'stopped on %date%' };
 const WORDS = { running: 'Running', stopped: 'Stopped', stoppedLine: 'Stopped: %time%', best: 'Your best', bestLine: 'Your best: %time%', open: 'Open', continue: 'Continue' };
 const MARKET = { name: null, title: 'Autumn Market, 1000 pieces', shortTitle: 'Autumn Market', bestSeconds: 4865, stoppedAtMs: null };
 const PLAIN = { name: null, title: 'Stopwatch', shortTitle: 'Stopwatch', bestSeconds: null, stoppedAtMs: null };
@@ -104,7 +106,7 @@ const appSays = (event, data) => window.HotwireNative.web.receive({ id: app.mess
 
 const attributes = (prefix, values) => Object.entries(values).map(([name, value]) => ` data-${prefix}-${name}-value="${String(typeof value === 'object' ? JSON.stringify(value) : value).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join('');
 
-function page({ own = null, rows = [], facts = {}, shown = true, element = true, name = '' } = {}) {
+function page({ own = null, rows = [], facts = {}, shown = true, element = true, name = '', together = false } = {}) {
     const iso = (at) => (at === null ? '' : new Date(at).toISOString());
     const row = (entry) => `<li data-stopwatch-shelf-id="${entry.id}" data-stopwatch-shelf-title="${entry.title}" data-stopwatch-shelf-running="${entry.running ? 1 : 0}" data-stopwatch-shelf-lap-count="${entry.laps}" data-stopwatch-shelf-total-ms="${entry.totalMs}" data-stopwatch-shelf-last-start="${iso(entry.lastStartAt)}">
         <button id="continue-${entry.id}" data-action="stopwatch#continueOther" data-stopwatch-stopwatch-id-param="${entry.id}" data-stopwatch-url-param="/en/stopwatch/${entry.id}"></button>
@@ -123,6 +125,7 @@ function page({ own = null, rows = [], facts = {}, shown = true, element = true,
         'fallback-title': 'Autumn Market',
         'label-switch-one': '%title% is still running',
         'label-needs-connection': 'Needs the connection',
+        ...(together ? { 'puzzle-before-start': true, 'when-texts': WHEN } : {}),
     })}>
         <h2 data-stopwatch-target="nameDisplay"><button data-action="stopwatch#editName"><span data-stopwatch-target="titleText">${name || 'Autumn Market'}</span></button></h2>
         <input class="d-none" data-stopwatch-target="nameInput" data-action="blur->stopwatch#saveName" value="${name}">
@@ -130,6 +133,9 @@ function page({ own = null, rows = [], facts = {}, shown = true, element = true,
         <button id="start" data-stopwatch-target="startBtn" data-action="stopwatch#start"></button>
         <button id="stop" data-stopwatch-target="pauseBtn" data-action="stopwatch#pause"></button>
         <button id="continue" data-stopwatch-target="resumeBtn" data-action="stopwatch#resume"></button>
+        ${together ? `<button id="zero" data-action="stopwatch#backToZero" data-stopwatch-confirm-param="Back to 0:00?" data-native-confirm-button="Back"></button>
+            <div data-stopwatch-target="people"><a id="people" data-stopwatch-target="peopleLink" data-url="/en/stopwatch-people/00000000-0000-0000-0000-000000000000" data-new-url="/en/stopwatch-people/new" data-action="stopwatch#openPeople" href="#"><small data-stopwatch-target="peopleWhen"></small></a></div>
+            <p class="d-none" data-stopwatch-target="prepared"></p>` : ''}
         <div class="d-none" data-stopwatch-target="syncStatus"><span data-stopwatch-target="syncText"></span></div>
         <ul>${rows.map(row).join('')}</ul>
         <div id="question" data-stopwatch-target="switchDialog"><b data-stopwatch-target="switchTitle"></b>
@@ -137,7 +143,7 @@ function page({ own = null, rows = [], facts = {}, shown = true, element = true,
     </div>${element ? bridge({ facts, shown }) : ''}`;
 }
 
-const bridge = ({ facts = {}, shown = true, mode = 'stopwatch' } = {}) => `<div id="card" data-controller="native-live-card" data-action="change->native-live-card#switched"${attributes('native-live-card', {
+const bridge = ({ facts = {}, shown = true, mode = 'stopwatch', more = {} } = {}) => `<div id="card" data-controller="native-live-card" data-action="change->native-live-card#switched"${attributes('native-live-card', {
     mode,
     'player-id': ME,
     shown,
@@ -146,17 +152,36 @@ const bridge = ({ facts = {}, shown = true, mode = 'stopwatch' } = {}) => `<div 
     words: WORDS,
     'page-url-template': '/en/stopwatch/__STOPWATCH_ID__',
     'new-url': '/en/stopwatch?new=1',
+    ...more,
 })}><p id="forbidden" data-native-live-card-target="forbidden" hidden></p>
-    <input type="checkbox" name="lock_screen[stopwatch]" checked><input type="checkbox" name="lock_screen[best_time]" checked></div>`;
+    <input type="checkbox" name="lock_screen[stopwatch]" checked><input type="checkbox" name="lock_screen[best_time]" checked>
+    <input type="checkbox" name="lock_screen[competitions]" checked></div>`;
 
-const server = { sent: [], up: true };
+const ROUND = {
+    v: 1,
+    id: 'round-1',
+    kind: 'round',
+    rev: 2,
+    title: 'Puzzle Cup',
+    left: { label: 'Your table', text: 'A 14' },
+    right: { label: 'Round 2 starts in', clock: { mode: 'down', atMs: T0 + 10 * MINUTE } },
+    progress: { fromMs: T0, toMs: T0 + HOUR },
+    button: 'Find my table',
+    action: 'open',
+    path: '/en/events/puzzle-cup',
+    line: { title: 'Round 2: table A 14', text: 'Pairs, 90 minutes' },
+    goneAtMs: T0 + 2 * HOUR,
+};
+const everyPageWith = (values) => `<div data-controller="native-live-card"${attributes('native-live-card', { ended: [], ...values })}></div>`;
+
+const server = { sent: [], up: true, status: 200, answer: { ok: true } };
 window.fetch = async (url, options) => {
     if (!server.up || !device.onLine) {
         throw new TypeError('Failed to fetch');
     }
     server.sent.push({ url, body: JSON.parse(options.body) });
 
-    return { status: 200, type: 'basic', ok: true, json: async () => ({ ok: true }) };
+    return { status: server.status, type: 'basic', ok: server.status < 300, json: async () => server.answer };
 };
 
 // One application for all pages, as in the apps: Turbo changes the page inside it
@@ -177,6 +202,7 @@ const click = async (id, wait = 20) => {
 };
 const outbox = () => JSON.parse(window.localStorage.getItem('stopwatch-outbox') ?? '[]').map(({ action, stopwatchId, at, body }) => ({ action, stopwatchId, at, body }));
 const digits = () => ['hours', 'minutes', 'seconds'].map((name) => document.querySelector(`[data-stopwatch-target="${name}"]`).textContent).join(':');
+const hour = (at) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
 const isAsked = () => document.getElementById('question').classList.contains('show');
 
 const stopped = (id, more = {}) => ({ id, title: 'Winter Village', running: false, laps: 1, totalMs: 10 * MINUTE, lastStartAt: null, ...more });
@@ -216,7 +242,72 @@ const compose = (more) => card.composeStopwatchCard({
     ...more,
 });
 
+// The quiet element every page of a signed-in player has in the iPhone app
+const everyPage = `<div data-controller="native-live-card" data-native-live-card-player-id-value="${ME}" data-native-live-card-register-url-value="/native/live-card/register" data-native-live-card-csrf-token-value="csrf"></div>`;
+const START_TOKEN = { installationId: 'install-0001', environment: 'sandbox', cardId: null, token: 'ab'.repeat(40) };
+const SECRET = 'cd'.repeat(32);
+
 const scenarios = {
+    // --- A stopwatch for several people (docs/features/stopwatch.md "Together") ---
+
+    async 'a prepared one starts under its own id, and the server gets the same request as from any Start'() {
+        await open(page({ own: { id: SECOND, status: 'not_started', totalMs: 0, laps: 0 }, together: true }));
+        assert.equal(document.getElementById('people').getAttribute('href'), `/en/stopwatch-people/${SECOND}`);
+        assert.equal(document.querySelector('small').textContent, 'in the result');
+        assert.equal(document.getElementById('start').classList.contains('d-none'), false);
+        const tappedAt = clock.now();
+        await click('start');
+        assert.deepEqual(server.sent, [{ url: '/api/stopwatch/start', body: { stopwatchId: SECOND, puzzleId: null, tappedMsAgo: 0 } }]);
+        assert.equal(lastCard().id, `stopwatch-${SECOND}`);
+        assert.equal(document.querySelector('small').textContent, `started ${hour(tappedAt)}`);
+        assert.equal(document.querySelector('[data-stopwatch-target="prepared"]').classList.contains('d-none'), true);
+    },
+
+    async 'back to 0:00: the old card goes, the clock waits under a new id and runs from there'() {
+        await open(page({ own: { id: FIRST, running: true, lastStartAt: clock.now() - MINUTE, totalMs: 0, laps: 2 }, together: true }));
+        assert.equal(document.querySelector('small').textContent, `continued ${hour(clock.now() - MINUTE)}`);
+        device.onLine = false;
+        const stoppedAt = clock.now();
+        await click('stop');
+        assert.equal(document.querySelector('small').textContent, `stopped ${hour(stoppedAt)}`);
+        window.confirm = () => true;
+        await click('zero');
+        assert.equal(heard('end').at(-1).id, `stopwatch-${FIRST}`);
+        assert.equal(digits(), '00:00:00');
+        const newId = outbox().at(-1).body.newStopwatchId;
+        assert.notEqual(newId, FIRST);
+        assert.equal(document.getElementById('people').getAttribute('href'), `/en/stopwatch-people/${newId}`);
+        assert.equal(document.querySelector('small').textContent, 'in the result');
+        await click('start');
+        assert.equal(lastCard().id, `stopwatch-${newId}`);
+        device.onLine = true;
+        window.dispatchEvent(new window.Event('online'));
+        await clock.advance(50);
+        assert.deepEqual(server.sent.map(({ url }) => url), [`/api/stopwatch/${FIRST}/pause`, `/api/stopwatch/${FIRST}/back-to-zero`, '/api/stopwatch/start']);
+        assert.deepEqual(server.sent[1].body, { newStopwatchId: newId });
+        assert.equal(server.sent[2].body.stopwatchId, newId);
+    },
+
+    async 'the window of the people waits for a Start that is on its way'() {
+        server.up = false;
+        await open(page({ together: true }));
+        assert.equal(document.getElementById('people').getAttribute('href'), '/en/stopwatch-people/new');
+        await click('start');
+        const opened = [];
+        document.addEventListener('click', (event) => {
+            if (event.target.id === 'people' && !event.defaultPrevented) {
+                opened.push([event.target.getAttribute('href'), server.sent.length]);
+                event.preventDefault();
+            }
+        });
+        await click('people');
+        assert.deepEqual(opened, []);
+        server.up = true;
+        await click('people', 100);
+        const id = server.sent[0].body.stopwatchId;
+        assert.deepEqual(opened, [[`/en/stopwatch-people/${id}`, 1]]);
+    },
+
     // --- The card ---
 
     async 'the card of the contract, running'() {
@@ -236,6 +327,24 @@ const scenarios = {
             line: { title: 'Autumn Market', text: 'Your best: 1:21:05' },
             goneAtMs: null,
         });
+    },
+
+    // The server composes the same card for a push (StopwatchCardComposerTest reads the same file)
+    async 'the cards the server composes are the same'() {
+        const { stopwatchId, path: address, words, cases } = JSON.parse(readFileSync(new URL('./fixtures/live-card-cases.json', import.meta.url), 'utf8'));
+        assert.ok(cases.length > 0);
+
+        for (const it of cases) {
+            assert.deepEqual(card.composeStopwatchCard({
+                stopwatchId,
+                state: { status: it.lastStartAtMs === null ? 'paused' : 'running', laps: it.laps, totalMs: it.totalMs, lastStartAt: it.lastStartAtMs },
+                stoppedAt: it.stoppedAtMs,
+                name: it.facts.name,
+                facts: it.facts,
+                words,
+                path: address,
+            }), it.card, it.name);
+        }
     },
 
     async 'breaks are taken out of the clock and every moment is a whole number'() {
@@ -500,6 +609,30 @@ const scenarios = {
         assert.deepEqual(app.messages.map((message) => [message.event, message.data.id]), [['end', `stopwatch-${FIRST}`]]);
     },
 
+    async 'a round of today is shown on every page, its moments on the clock of the phone'() {
+        const opened = clock.now();
+        await open(everyPageWith({ round: ROUND, 'server-now': opened + 5000 }));
+        // The phone is 5 seconds behind our server (and the page took a moment to come)
+        const { card: shown, tapped } = heard('show')[0];
+        const behind = shown.goneAtMs - ROUND.goneAtMs;
+        assert.ok(behind <= -4900 && behind >= -5000, String(behind));
+        assert.equal(tapped, false);
+        assert.deepEqual(shown, {
+            ...ROUND,
+            right: { ...ROUND.right, clock: { mode: 'down', atMs: ROUND.right.clock.atMs + behind } },
+            progress: { fromMs: ROUND.progress.fromMs + behind, toMs: ROUND.progress.toMs + behind },
+            goneAtMs: ROUND.goneAtMs + behind,
+        });
+
+        await fresh();
+        await open(bridge({ mode: 'settings', more: { round: ROUND } }));
+        const field = document.querySelector('[name="lock_screen[competitions]"]');
+        field.checked = false;
+        field.dispatchEvent(new window.Event('change', { bubbles: true }));
+        await clock.advance(20);
+        assert.deepEqual([heard('show'), heard('end').map((data) => data.id)], [[], ['round-1']]);
+    },
+
     async 'settings: said when the phone forbids it, a switch turned off acts at once'() {
         await open(page({ own: running(FIRST), facts: { [FIRST]: MARKET } }));
         app.allowed = false;
@@ -520,6 +653,66 @@ const scenarios = {
         // A tap handed out here is not lost: it goes along to the stopwatch
         appSays('tap', { action: 'start', id: null, atMs: clock.now() });
         assert.deepEqual(globalThis.visits, ['/en/stopwatch?new=1']);
+    },
+
+    // --- An iPhone's tokens ---
+
+    async 'a token is registered, tried again while the server is away, and the app gets its secret'() {
+        server.up = false;
+        await open(everyPage);
+        assert.deepEqual(app.messages.map((message) => message.event), ['token']);
+        appSays('token', START_TOKEN);
+        await clock.advance(20);
+        await clock.advance(4000);
+        assert.equal(server.sent.length, 0);
+
+        server.up = true;
+        server.answer = { registered: true, secret: SECRET };
+        await clock.advance(2000);
+        assert.deepEqual(server.sent, [{ url: '/native/live-card/register', body: START_TOKEN }]);
+        assert.deepEqual(heard('secret').map((data) => data.secret), [SECRET]);
+        assert.equal(window.localStorage.getItem('live-card-tokens'), null, 'nothing of it stays');
+
+        // Of a card: nothing to hand back
+        server.answer = { registered: true };
+        appSays('token', { ...START_TOKEN, cardId: `stopwatch-${FIRST}` });
+        await clock.advance(200_000);
+        assert.equal(server.sent.length, 2);
+        assert.equal(heard('secret').length, 1);
+    },
+
+    async 'a token that did not get through waits for the next page, only of the same player'() {
+        const waiting = { ...START_TOKEN, cardId: `stopwatch-${FIRST}` };
+        window.localStorage.setItem('live-card-tokens', JSON.stringify({ playerId: ME, waiting: { [waiting.cardId]: { body: waiting, triedAt: clock.now() - 1000 } } }));
+        await open(everyPage);
+        assert.equal(server.sent.length, 0, 'another page is at it');
+
+        await clock.advance(40_000);
+        await open(everyPage.replace(ME, 'somebody'));
+        assert.equal(server.sent.length, 0);
+
+        await open(everyPage);
+        assert.deepEqual(server.sent.map((request) => request.body), [waiting]);
+        assert.equal(window.localStorage.getItem('live-card-tokens'), null);
+    },
+
+    async 'a refused token is not asked again, one the session could not send is'() {
+        for (const [status, stays] of [[422, false], [404, false], [403, true], [401, true]]) {
+            server.sent = [];
+            server.status = status;
+            window.localStorage.clear();
+            await open(everyPage);
+            appSays('token', START_TOKEN);
+            await clock.advance(200_000);
+            assert.equal(server.sent.length, 1, String(status));
+            assert.equal(window.localStorage.getItem('live-card-tokens') !== null, stays, String(status));
+        }
+        assert.equal(heard('secret').length, 0);
+    },
+
+    async 'without the address (Android, a guest) no token is asked for'() {
+        await open('<div data-controller="native-live-card"></div>');
+        assert.deepEqual(app.messages, []);
     },
 
     async 'one that never ran has no card before its Start, and one like any other after it'() {
@@ -552,6 +745,8 @@ async function fresh() {
     app.tap = null;
     server.sent = [];
     server.up = true;
+    server.answer = { ok: true };
+    server.status = 200;
     device.onLine = true;
     globalThis.visits = [];
 }

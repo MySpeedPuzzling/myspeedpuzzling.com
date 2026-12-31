@@ -118,7 +118,8 @@ The rule: **the moment of the tap is the time**, and the screen never waits for 
 The running or just stopped stopwatch as a card on the phone's lock screen, with the player's own best time for the puzzle: the page tells the app after
 every change, and does what was tapped on the card or said to the phone, with the moment of that tap. The contract, the cases and what is where:
 docs/features/mobile-apps/lock-screen.md. For the stopwatch page two things matter: the tap, the outbox and the screen come first (the page only says
-`stopwatch:changed`), and a stopwatch is started or continued in one place, whoever asks for it.
+`stopwatch:changed`), and a stopwatch is started or continued in one place, whoever asks for it. A change made on another device reaches the
+card by a push (docs/features/mobile-apps/push-notifications.md "Lock screen cards"), once `LIVE_CARD_PUSHES` is on.
 
 ## Pins
 
@@ -129,3 +130,42 @@ labels, the live region, web "device" / app "phone", sheet on the web / full-scr
 (node harness `tests/stopwatch-sync-harness.mjs`: order after a flaky reconnect, nothing lost, redirect never sent,
 backoff, timeout, duplicates, reload without a jump, a page one tap behind, the switch at the answer), `ApiStopwatchControllersTest` (Start
 with the page's id twice = one stopwatch, 409 for another player, a lost Stop/Continue sent again skipped, owner checks).
+
+## Together
+
+A stopwatch for several people is being prepared (switch `STOPWATCH_TOGETHER`, off). What is there:
+
+- **The list** (`stopwatch_person`): a player or a guest by name, in the order they were added. The owner has no row. It is read exactly
+  as the add form reads its people (`PuzzlersGrouping`: "#CODE", a name, "Anna, Ben" are two), and as many
+  (`PuzzlersGrouping::MOST_CO_PUZZLERS`), because it becomes the people of the result. Goes with the stopwatch; a deleted account
+  leaves it.
+- **Prepared** = `not_started` with people: `PrepareStopwatch`. The window makes the id, a second tap finds the same one.
+- **Added and taken off** any time before the result is saved, by the owner (`AddStopwatchPeople`, `RemoveStopwatchPerson`).
+- **Back to 0:00** (`SetStopwatchBackToZero`, `POST /api/stopwatch/{id}/back-to-zero` `{"newStopwatchId": "…"}`): a new stopwatch that
+  never ran, with the same puzzle, name and people. A new id, so a tap of the old one still in the outbox changes nothing.
+- **Two windows** (`StopwatchPeopleWindow`, `templates/stopwatch_people/`): "Who is solving with you?" with the teams and people the
+  add form's picker offers (`StopwatchPeopleSuggestions`; a pair is its one person, nothing archived) and the players' search
+  (`stopwatch_people_controller.js`), and "Who is solving" with a × for everybody but the player.
+- **Who sees what:** only the owner sees the list. A private player is their code, hat and glasses; a blocked one is not offered. Who
+  was on the list before a block stays there: the owner put them there, and a result being edited keeps them too.
+
+On the stopwatch's page (`stopwatch.html.twig`, `stopwatch_people/_row.html.twig`), all of it only with the switch on or people in the list:
+
+- **Before Start** the puzzle can be chosen and changed. Nothing is saved by looking around: without a stopwatch the pick opens the page
+  of a stopwatch on that puzzle. Adding people is what prepares one.
+- **One row under the clock** in every state: "Solving with somebody? Add people", or who it is with and when it was started,
+  continued or stopped. The script writes the time in the device's own zone. The clock and its button stay where they are.
+- **No name is cut** in the row and in the list (`_with.html.twig`, `names_fit_controller.js`): two lines, then "With Eva, Tom and 3 more".
+  The server writes every shorter text, the script only measures which one fits. Four lines with large letters.
+- **Start takes the prepared one's own id**, so it stays one stopwatch with its people. The request is the same as from any Start.
+- **The window needs a stopwatch the server knows:** a tap on the row sends what waits in the outbox first; offline it says so.
+- **"Back to 0:00"** instead of Reset with people. It goes through the outbox like a tap, so it works offline and comes before the
+  next Start. The lock screen card of the old one ends.
+- **No rank, no names to catch up with, no best time** (page and lock screen card) with people: those are solo times.
+- **Among the other stopwatches** a prepared one says "Prepared" and has "Open", never a start of its own. It stands by when it was
+  prepared (read from its id) and folds under "Older" after 30 days like the others.
+- **The save form** opens with the people filled in, each can be taken out there. Its handlers know nothing of the list.
+- **The saved result** names the others with an account, who find it under the bell. A guest has no profile it could count for. The
+  names are those of the people right above it (a private player is "Hidden Puzzler"), and somebody who has blocked the player is named
+  like everybody else: a missing name would tell of the block. A result kept back ("Don't show this result yet") is no result yet:
+  it leads to the profile, not to this page, and nobody hears of it before its moment.

@@ -1,5 +1,8 @@
 ---
 paths:
+  - "templates/stopwatch_people/**"
+  - "assets/controllers/stopwatch_people_controller.js"
+  - "assets/styles/_stopwatch-people.scss"
   - "src/**/*Stopwatch*"
   - "src/Controller/Stopwatch/**"
   - "templates/stopwatch.html.twig"
@@ -10,6 +13,8 @@ paths:
   - "assets/styles/components/_stopwatch.scss"
   - "docs/features/stopwatch.md"
   - "src/Services/LiveCard/**"
+  - "src/**/*LiveCard*"
+  - "assets/live_card_tokens.js"
   - "assets/live_card.js"
   - "assets/controllers/native_live_card_controller.js"
   - "tests/live-card-harness.mjs"
@@ -38,6 +43,11 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   Material dialog in the Android app (`is_android()`). Under its search "Not in the database yet? Name the stopwatch"
   closes it and opens the name field in the same tap (`nameInstead()`) - no puzzle, the save form adds one.
 - The list names/pictures a stopwatch's puzzle only when `SecretPuzzleAccess` lets the viewer see it.
+- **Together** (being prepared, `STOPWATCH_TOGETHER` off, docs "Together"): `stopwatch_person` = who solves with the owner, read as the
+  add form reads its people (`StopwatchPeople` over `PuzzlersGrouping`, never a parser of its own); windows `StopwatchPeopleWindow`;
+  "Back to 0:00" = a new id with the same people. The list is the owner's alone; a later block takes nobody off it.
+  The page: Start uses the prepared id (never a new one), people = no rank and no best time, everything new only with the switch on
+  or people in the list.
 - **Precision is the first rule** (Jan): every tap reads `Date.now()` as its first statement and changes the screen
   at once; never `await` anything between a tap and the clock. All taps go through the outbox
   (`stopwatch_sync.js`: stored first, sent in order, `lap` + page-made start id make repeats no-ops, `shownTotalMs` /
@@ -47,3 +57,5 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   `RemindOfRunningStopwatches`, docs/features/stopwatch.md "Still running".
 - **The card on the apps' lock screen** (1.6.0, docs/features/mobile-apps/lock-screen.md): after every change `_tell(cause, …)` once the tap is in the
   outbox - a new way to change a stopwatch calls it too. Never wait for the app; a noted tap goes through `_doNotedTap()`. Pinned by `LiveCardScriptTest`.
+- **Other phones' cards** (push-notifications.md "Lock screen cards"): every method of `Stopwatch` that changes it records `StopwatchChanged`, a new
+  one too; the words are made when sent (`StopwatchCards::push()`), "may they open it" only in `StopwatchCardAccess`. Off until `LIVE_CARD_PUSHES=1`. `LiveCardPushesTest`.

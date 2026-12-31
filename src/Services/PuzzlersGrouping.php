@@ -16,6 +16,9 @@ use SpeedPuzzling\Web\Value\TeamComposition;
 
 readonly final class PuzzlersGrouping
 {
+    /** How many people the pickers take beside the player: of the add form, and of a stopwatch */
+    public const int MOST_CO_PUZZLERS = 15;
+
     public function __construct(
         private PlayerRepository $playerRepository,
     ) {

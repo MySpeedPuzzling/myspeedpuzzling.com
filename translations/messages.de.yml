@@ -520,6 +520,11 @@ sending:
       "distribution": "Verteilung"
       "ranking": "Rangliste"
 "stopwatch":
+  # /s/<code>, the address of a shared stopwatch's QR code
+  join:
+    dead_code:
+      title: "Dieser Code ist nicht mehr gültig"
+      text: "Lass dir einen neuen geben."
   # The bell and the phone, after twelve hours
   still_running:
     unnamed: "Deine Stoppuhr läuft schon über 12 Stunden. Puzzelst du noch?"

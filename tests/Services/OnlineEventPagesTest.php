@@ -29,6 +29,7 @@ final class OnlineEventPagesTest extends KernelTestCase
             'finish_stopwatch',
             'manage_round_stopwatch',
             'stopwatch',
+            'stopwatch_join',
             'stopwatch_people',
             'stopwatch_people_add',
             'stopwatch_people_new',

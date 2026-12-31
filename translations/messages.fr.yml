@@ -567,6 +567,11 @@ sending:
       "distribution": "Répartition"
       "ranking": "Classement"
 "stopwatch":
+  # /s/<code>, the address of a shared stopwatch's QR code
+  join:
+    dead_code:
+      title: "Ce code n'est plus valable"
+      text: "Demandez-en un nouveau."
   # The bell and the phone, after twelve hours
   still_running:
     unnamed: "Votre chronomètre a dépassé 12 heures. Toujours en plein puzzle ?"

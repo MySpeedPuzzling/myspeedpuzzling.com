@@ -120,6 +120,18 @@ The rule: **the moment of the tap is the time**, and the screen never waits for 
 - Named by the player's own name of it, never by its puzzle (it may be secret). The tap opens the stopwatch.
 - A line nobody opened is marked read once the stopwatch is paused or saved. It goes with the stopwatch when that is deleted.
 
+## The join address
+
+`https://myspeedpuzzling.com/s/<32 lower-case hex characters>` (route `stopwatch_join`, one address for all languages): the QR code of a
+stopwatch for several people leads there. Until joining is built every code gets the page "This code is no longer valid"; nothing is
+looked up. A code is a secret (whoever has it may join): redacted in the logs and in Sentry (`OnlineTokenRedactor`), never cached, no
+Google Analytics (`PrivateAddress`), no referrer to other sites. Keep all of that when joining comes, and let the GET change nothing.
+
+**In the apps:** the versions that are out (up to 1.5.0) do not know the address, so a scanned code opens in the browser, on iPhone and
+Android alike. From the apps 1.6.0 it opens in the app, tab Add: `NativeAppLinks`, the Android manifest and the bundled path
+configurations change together there. Until then `NativePathConfiguration::LINK_MENU_WAITS_FOR_THE_APPS` keeps the list the apps get as it
+is bundled in them.
+
 ## On the lock screen (apps 1.6.0)
 
 The running or just stopped stopwatch as a card on the phone's lock screen, with the player's own best time for the puzzle: the page tells the app after

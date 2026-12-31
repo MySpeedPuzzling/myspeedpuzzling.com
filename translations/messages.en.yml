@@ -7257,6 +7257,7 @@ registration_together:
     people: "%names%."
     no_name: "They gave no name."
     same_name: "They gave the same name."
+    so_far: "%count% of %expected% people so far."
     names_differ_pair: "They gave different names: %names%. The pair starts without a name."
     names_differ_team: "They gave different names: %names%. The team starts without a name."
     with_others: "%name% goes together with %others%."

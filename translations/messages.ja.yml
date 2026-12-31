@@ -6684,6 +6684,7 @@ registration_together:
     people: "%names%さん。"
     no_name: "名前の回答はありません。"
     same_name: "同じ名前を回答しました。"
+    so_far: "現在、%expected%人中%count%人です。"
     names_differ_pair: "別々の名前を回答しました：%names%。ペアは名前なしで始まります。"
     names_differ_team: "別々の名前を回答しました：%names%。チームは名前なしで始まります。"
     with_others: "%name%さんは%others%さんと一緒です。"

@@ -6695,6 +6695,7 @@ registration_together:
     people: "%names%."
     no_name: "No dieron ningún nombre."
     same_name: "Dieron el mismo nombre."
+    so_far: "Por ahora, %count% de %expected% personas."
     names_differ_pair: "Dieron nombres distintos: %names%. La pareja empieza sin nombre."
     names_differ_team: "Dieron nombres distintos: %names%. El equipo empieza sin nombre."
     with_others: "%name% va con %others%."

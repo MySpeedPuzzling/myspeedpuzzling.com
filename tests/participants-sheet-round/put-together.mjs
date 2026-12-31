@@ -6,6 +6,7 @@ import { ROUND_PAIRS, ROUND_TEAMS, person, place, smallState } from '../particip
 import { SheetModel } from '../../assets/participants_sheet/sheet_model.js';
 import { buildTogether, planTogether, togetherCounts } from '../../assets/participants_sheet/round/put_together.js';
 import { togetherLines } from '../../assets/participants_sheet/round/put_together_window.js';
+import { dryRunNotes } from '../../assets/participants_sheet/round/round_common.js';
 import { namelessTeam } from '../../assets/participants_sheet/registration_answers.js';
 import { tick } from '../participants-sheet-core/dom.mjs';
 import { mount } from './views.mjs';
@@ -140,7 +141,7 @@ export default function (test) {
     });
 
     test('the window says in words who said what', () => {
-        const words = (key, params = {}) => `${key.replace('together_', '')}(${['name', 'named', 'team', 'others', 'names', 'count', 'size'].filter((one) => params[one] !== undefined && params[one] !== '').map((one) => params[one]).join('|')})`;
+        const words = (key, params = {}) => `${key.replace('together_', '')}(${['name', 'named', 'team', 'others', 'names', 'count', 'size', 'expected'].filter((one) => params[one] !== undefined && params[one] !== '').map((one) => params[one]).join('|')})`;
         const lines = (wishes, roundId = ROUND_PAIRS, options = {}) => {
             const model = event(roundId, wishes, options);
 
@@ -162,6 +163,20 @@ export default function (test) {
             ['named(Cid|Ann)', 'with_others(Ann|Bea|0|2)', undefined],
         ]);
         assert.deepEqual(lines({ Ann: ['Tia One'] }, ROUND_TEAMS).map(([title, text]) => [title, text]), [['joins(Ann|Edge)', 'named(Ann|Tia One) named_nobody(Tia One)']]);
+        // A team that is not full yet says so itself, a full one nothing
+        assert.deepEqual(lines({ Ann: { name: 'Four', people: ['Bea'] }, Bea: ['Ann'], Cid: ['Dov', 'Eve', 'Fay'], Dov: ['Cid', 'Eve', 'Fay'], Eve: ['Cid', 'Dov', 'Fay'], Fay: ['Cid', 'Dov', 'Eve'] }, ROUND_TEAMS), [
+            ['Four', 'people(Ann and Bea) so_far(2|4)', true],
+            ['Cid, Dov, Eve, and Fay', 'no_name()', true],
+        ]);
+    });
+
+    test('the dry run: a warning the window says itself is left out, any other and every refusal stay', () => {
+        const action = { groups: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], lineIds: ['1', '2', '3'] };
+        const size = { code: 'team_size_off', message: 'Too few' };
+        const answer = { kind: 'ok', data: { groups: [{ id: 'a', status: 'ok', warnings: [size] }, { id: 'b', status: 'ok', warnings: [size, { code: 'team_name_shared', message: 'Twice' }] }, { id: 'c', status: 'refused', changes: [{ status: 'refused', message: 'No' }] }] } };
+
+        assert.deepEqual([...dryRunNotes(answer, action, '-', ['team_size_off'])], [['2', { status: 'warning', note: 'Twice' }], ['3', { status: 'error', note: 'No' }]]);
+        assert.equal(dryRunNotes(answer, action, '-').get('1').note, 'Too few');
     });
 
     test('the button and its window, on a computer and on a phone: what is ticked is put together, one step each', async () => {

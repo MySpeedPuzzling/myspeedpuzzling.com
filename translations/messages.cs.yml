@@ -6774,6 +6774,7 @@ registration_together:
     people: "%names%."
     no_name: "Název neuvedli."
     same_name: "Napsali stejný název."
+    so_far: "Zatím %count% z %expected% lidí."
     names_differ_pair: "Napsali různé názvy: %names%. Dvojice začne bez názvu."
     names_differ_team: "Napsali různé názvy: %names%. Tým začne bez názvu."
     with_others: "%name% patří k: %others%."

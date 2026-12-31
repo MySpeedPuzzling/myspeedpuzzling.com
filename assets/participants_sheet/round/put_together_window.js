@@ -9,7 +9,8 @@ import { isEmpty } from '../sheet_changes.js';
 import { OUT } from '../sheet_model.js';
 import { iconHtml } from '../sheet_icon.js';
 import { snapshotModel } from '../round_paste.js';
-import { matchPreview, roundRefusalText, teamShortLabel } from './round_common.js';
+import { matchPreview, roundRefusalText, teamLabelText, teamShortLabel } from './round_common.js';
+import { asksAboutTeams } from '../registration_answers.js';
 import { buildTogether, CHECK, planTogether, READY, togetherCounts, WAITS, wantedBy } from './put_together.js';
 
 const kindOf = (model, roundId) => (model.round(roundId)?.category === 'duo' ? 'pair' : 'team');
@@ -51,8 +52,12 @@ export function togetherLines(model, plan, texts, locale) {
 
         return people.length > 0 ? texts.t('together_named', { name: nameOf(id), named: listed(people, locale) }) : texts.t('together_named_nobody', { name: nameOf(id) });
     };
+    // "Kim's team" has its first member in it already
+    const joined = (teamId) => (model.team(teamId)?.name === null && kind === 'team' && asksAboutTeams(model, roundId)
+        ? teamLabelText(model, teamId, texts, { members: false })
+        : teamShortLabel(model, teamId, texts));
     const why = (line) => {
-        const params = { name: line.other ? nameOf(line.other) : (line.named ?? ''), count: line.people.length, size, team: line.teamId ? teamShortLabel(model, line.teamId, texts) : '' };
+        const params = { name: line.other ? nameOf(line.other) : (line.named ?? ''), count: line.people.length, size, team: line.teamId ? joined(line.teamId) : '' };
 
         switch (line.reason) {
             case 'with_others': {
@@ -78,6 +83,9 @@ export function togetherLines(model, plan, texts, locale) {
         }
 
         const sentences = [];
+        const count = line.people.length + (line.teamId === null ? 0 : model.membersOf(line.teamId).length);
+        // Not full is no mistake: the others come later, or the organisers fill it up
+        const soFar = kind === 'team' && size !== null && count < size;
 
         if (line.teamId !== null) {
             sentences.push(...new Set([line.by, line.other].filter(Boolean).map(said)));
@@ -88,16 +96,21 @@ export function togetherLines(model, plan, texts, locale) {
         } else {
             sentences.push(...(line.sameName
                 ? [texts.t('together_people', { names: names(line.people) }), texts.t('together_same_name')]
-                : [line.name === null ? texts.t('together_no_name') : names(line.people)]));
+                : [line.name === null ? texts.t('together_no_name') : (soFar ? texts.t('together_people', { names: names(line.people) }) : names(line.people))]));
+        }
+
+        if (soFar) {
+            sentences.push(texts.t('together_so_far', { count, expected: size }));
         }
 
         return {
             id: line.id,
             kind: line.kind,
             title: line.teamId !== null
-                ? texts.t('together_joins', { name: names(line.people), team: teamShortLabel(model, line.teamId, texts) })
+                ? texts.t('together_joins', { name: names(line.people), team: joined(line.teamId) })
                 : (line.name ?? names(line.people)),
-            text: sentences.join(' '),
+            // Japanese has no space between sentences
+            text: sentences.join(' ').replaceAll('。 ', '。'),
             tick: line.kind === READY,
         };
     });
@@ -170,6 +183,8 @@ export async function openTogether({ context, roundId, run, returnFocus }) {
         }),
         undecided: () => [],
         needsOne: true,
+        // Said by the line itself
+        withoutWarnings: ['team_size_off'],
         confirmLabel: (count) => (count > 0 ? texts.tc(`together_put_${kind}`, count) : texts.t(`together_title_${kind}`)),
         refusalText: refusal,
         returnFocus,

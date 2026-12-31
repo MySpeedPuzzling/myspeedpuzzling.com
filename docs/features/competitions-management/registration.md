@@ -657,7 +657,7 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
     two who want the same person: not ticked, the organiser decides. "Wait for now", with the reason: not registered, not in the round, on the waitlist, with somebody else, a full team, several people of that name, too many.
   - **Who is meant:** the row of the account that was picked, else the only one with that name. A private or hidden player's account is not matched, only the name: a match would tell the organiser whose account it is.
   - **Only ever adds:** whoever is in a pair or team of the round stays there. Somebody can come into a team that has room. Nobody is put in twice: the later line says so and is left out.
-    Where people do not choose their rounds, whoever answered is put into the round, too, and the window says it. Different names = the pair or team starts without one.
+    Where people do not choose their rounds, whoever answered is put into the round, too, and the window says it. Different names = the pair or team starts without one. A team with fewer people than places is ticked all the same: the line says "2 of 4 people so far".
   - Confirmed it is the sheet's own changes (`newTeam`, `place`), a group for each pair, checked by the dry run first, taken back by one undo. Who was also asked for on a free place there is answered by the same step (`teamWish`).
   - A team without a name is called after the first one in it ("Kim's team") in the sheet, only where a question asks about teams. It is a label: nothing is written.
 - **The answers on it:** what is still open first, then what they answered. The page sends along what it showed (`had_own`), and only what differs is

@@ -1690,8 +1690,8 @@ export async function previewResults(view, plan, entries) {
     }
 }
 
-/** Per pasted row: the server's dry run said no (a refusal - `status: error`) or warned. */
-export function dryRunNotes(answer, action, notPossible) {
+/** Per pasted row: the server's dry run said no (a refusal - `status: error`) or warned (`without` = codes the window says itself). */
+export function dryRunNotes(answer, action, notPossible, without = []) {
     const notes = new Map();
 
     if (answer?.kind !== 'ok') {
@@ -1710,8 +1710,12 @@ export function dryRunNotes(answer, action, notPossible) {
         if (group.status === 'refused' || group.status === 'conflict') {
             const change = (group.changes ?? []).find((candidate) => candidate.status === 'refused' || candidate.status === 'conflict');
             notes.set(lineId, { status: 'error', note: change?.message ?? notPossible });
-        } else if ((group.warnings ?? []).length > 0) {
-            notes.set(lineId, { status: 'warning', note: group.warnings.map((warning) => warning.message).filter(Boolean).join(' ') });
+        } else {
+            const warnings = (group.warnings ?? []).filter((warning) => !without.includes(warning.code));
+
+            if (warnings.length > 0) {
+                notes.set(lineId, { status: 'warning', note: warnings.map((warning) => warning.message).filter(Boolean).join(' ') });
+            }
         }
     }
 
@@ -1785,7 +1789,7 @@ export async function matchPreview(context, options) {
 
             checking = false;
 
-            for (const [lineId, note] of dryRunNotes(answer, forward, options.texts.notPossible)) {
+            for (const [lineId, note] of dryRunNotes(answer, forward, options.texts.notPossible, options.withoutWarnings)) {
                 notes.set(lineId, note);
             }
 

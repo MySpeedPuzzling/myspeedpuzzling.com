@@ -21,7 +21,7 @@
         {%- set shield_word -%}{{ own_icon('shield') }}{%- endset -%}
         {{- desk.toggle('shield', 'desk-only desk-tool', shield_word, false, 'Moderation') -}}
         {%- set shield -%}
-            <div class="desk-menu-columns desk-menu-columns--{{ is_granted('ADMIN_ACCESS') ? 3 : 1 }}">
+            <div class="desk-menu-columns desk-menu-columns--{{ is_granted('ADMIN_ACCESS') ? '3 desk-menu-columns--admin' : 1 }}">
                 <div><h2 class="desk-menu-head">Moderation</h2><ul class="desk-menu-lines">{{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'desk-moderation'}) }}</ul></div>
                 {%- if is_granted('ADMIN_ACCESS') -%}
                     <div class="desk-menu-wide"><h2 class="desk-menu-head">Admin</h2><ul class="desk-menu-lines">{{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'desk-admin'}) }}</ul></div>

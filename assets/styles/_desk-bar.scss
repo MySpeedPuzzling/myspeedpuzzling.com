@@ -37,7 +37,8 @@ $desk-field: $fill;
     --letter: calc(1rem / 17);
     --word-space: calc(9px + var(--u) * .025);
     --word-size: calc(var(--letter) * 14 + var(--u) * .00417);
-    --word-line: calc(var(--letter) * 17 + var(--u) * .00417);
+    // The bar stays 64 px high: with the largest letters their line is hardly higher than they are
+    --word-line: min(calc(var(--letter) * 17 + var(--u) * .00417), 27px);
     --icon: calc(24px + var(--u) * .00834);
     --tool: calc(42px + var(--u) * .025);
     --tool-icon: calc(22px + var(--u) * .00834);
@@ -204,7 +205,7 @@ $desk-field: $fill;
 
     .desk-word--me {
         display: flex;
-        gap: 4px;
+        gap: clamp(1px, 30px - var(--word-line), 4px);
         margin-right: -8px;
         margin-left: 2px;
     }
@@ -759,7 +760,7 @@ $desk-field: $fill;
 @mixin desk-tightest {
     --word-space: 6px;
     --word-size: calc(var(--letter) * 13);
-    --word-line: calc(var(--letter) * 16);
+    --word-line: min(calc(var(--letter) * 16), 27px);
     --icon: 24px;
     --tool: 38px;
 
@@ -875,6 +876,16 @@ $desk-field: $fill;
                 grid-column: 2;
             }
         }
+
+        // A moderator's tools over an admin's, each in two columns
+        .desk-menu-columns--admin > div {
+            grid-column: span 2;
+
+            .desk-menu-lines {
+                columns: 2;
+                column-gap: 14px;
+            }
+        }
     }
 }
 
@@ -890,7 +901,7 @@ $desk-field: $fill;
             }
         }
 
-        .desk-menu-wide {
+        .desk-menu-columns--admin > div {
             grid-column: auto;
 
             .desk-menu-lines {

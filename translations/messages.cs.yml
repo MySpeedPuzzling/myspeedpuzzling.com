@@ -11538,6 +11538,7 @@ participants_sheet_people:
     "registration_closed": "Registrace uzavřena"
     "full_waitlist": "Plno · čekací listina"
     "results": "Výsledky"
+    results_count: "{0}Žádné výsledky|{1}1 výsledek|[2,4]%count% výsledky|[5,Inf[%count% výsledků"
     "runs_until": "Probíhá do %date%"
     "going_count": "%count% jde|%count% jdou|%count% jde"
   "row":

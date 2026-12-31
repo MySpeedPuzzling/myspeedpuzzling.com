@@ -65,7 +65,7 @@ final class EventsIndexExamples
             isOnline: true,
             startDate: new DateTimeImmutable('2026-10-05', $utc),
             hasResults: true,
-            rounds: [new OccurrenceRound('018d0099-0000-0000-0000-000000000033', 'Solo', new DateTimeImmutable('2026-10-05 17:00', $utc), 'Europe/Berlin', category: 'solo', puzzleNames: ['Copper Lighthouse'])],
+            rounds: [new OccurrenceRound('018d0099-0000-0000-0000-000000000033', 'Solo', new DateTimeImmutable('2026-10-05 17:00', $utc), 'Europe/Berlin', category: 'solo', puzzleNames: ['Copper Lighthouse'], resultsCount: 48)],
         );
         $special = new EventOccurrence(
             competitionId: '018d0099-0000-0000-0000-000000000034',

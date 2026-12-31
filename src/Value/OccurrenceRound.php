@@ -10,8 +10,9 @@ use DateTimeImmutable;
  * A round as the events page dates it (OccurrenceDates::sessions()): its start instant and the zone its day is read in
  * (RoundTimezone::resolve() of the round's zone, the event's and the series' country). `zoneAssumed`: nobody said where
  * the event is (RoundTimezone::isAssumed()); `hasResults`: the round has a time logged (not suspicious) or published
- * official results; `category`: RoundCategory's value; `puzzleNames`: its revealed round puzzles' names (never a secret
- * one) - those three only GetEventOccurrences reads (OccurrenceRounds::SQL_JOIN_WITH_RESULTS).
+ * official results; `resultsCount`: how many its page lists for this viewer, the larger of its
+ * two lists (ShownRoundResults); `category`: RoundCategory's value; `puzzleNames`: its revealed round puzzles' names (never a secret
+ * one) - those four only GetEventOccurrences reads (OccurrenceRounds::SQL_JOIN_WITH_RESULTS).
  */
 readonly final class OccurrenceRound
 {
@@ -32,6 +33,7 @@ readonly final class OccurrenceRound
         // false = played on one of the 7 days from $startsAt, which one is not known yet: it dates its session as that
         // whole week, never as its first day (RoundDay)
         public bool $dayKnown = true,
+        public int $resultsCount = 0,
     ) {
     }
 

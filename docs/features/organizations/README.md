@@ -240,7 +240,7 @@ What we run                                                    (cards)
    Riverbend · Second Thursday, 7:30 pm                        Who can enter · N editions; "Next: Thu 12 Nov" (or "Last: …",
    18+ · 4 editions                                            "No dates yet"); a follow star per series
    Next: Thu 12 Nov
-   One-time events: Riverbend Spring Open · Sat 12 Dec ☆      upcoming one-time events, one card each
+   One-time events: [Sat 12 Dec] Riverbend Spring Open ☆      upcoming one-time events, one card each, the date first
 Past                                                           year chips; newest year open, 5 lines + "Show 9 more"
 ```
 
@@ -254,7 +254,8 @@ Past                                                           year chips; newes
   then Ongoing, then "Date not set" (editions with neither a date nor a round). Rows link the occurrence; no per-row
   star (P19).
 - **What we run**: the series cards (public ones; the team also sees drafts and pending ones, tagged), ordered by next
-  date, then name; then the upcoming one-time events as cards with a star.
+  date, then name; then the upcoming one-time events as cards with a star - they start with the date tile of the events' rows; under the
+  facts only "Live now", "Runs until …" of an event over two weeks long or both days of sessions that far apart (the tile shows the first), or the month with its year ("January 2027") when it is not this year.
 - **Past**: one archive line per past occurrence, newest first, by year (the series page's rule and markup); for the
   team a draft's or pending item's line carries its Draft / Waiting for approval tag, like the upcoming rows (P6).
 - **Empty organization**: "Nothing planned yet." and, for the team, "Add event".

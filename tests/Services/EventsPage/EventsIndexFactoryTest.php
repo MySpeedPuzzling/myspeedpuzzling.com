@@ -68,6 +68,7 @@ final class EventsIndexFactoryTest extends TestCase
             'p' => 'Online',
             'st' => 'upcoming',
             'r' => false,
+            'rn' => 0,
             'w' => true,
             // names, location, the country in German and in English, the year, "online"
             'x' => 'session 3 harbor jigsaw nights online kanada canada 2026',
@@ -186,7 +187,7 @@ final class EventsIndexFactoryTest extends TestCase
 
         $entry = $this->factory()->series($line, $series, 'en');
 
-        self::assertSame(['id', 'k', 'n', 'en', 'sl', 'cm', 'sid', 'u', 'f', 't', 'lr', 'sc', 'c', 'p', 'st', 'r', 'w', 'x'], array_keys($entry));
+        self::assertSame(['id', 'k', 'n', 'en', 'sl', 'cm', 'sid', 'u', 'f', 't', 'lr', 'sc', 'c', 'p', 'st', 'r', 'rn', 'w', 'x'], array_keys($entry));
         self::assertSame(7, $entry['id']);
         self::assertSame('s', $entry['k']);
         self::assertNull($entry['st']);
@@ -286,6 +287,7 @@ final class EventsIndexFactoryTest extends TestCase
             'f' => '2026-10-05',
             'st' => 'past',
             'r' => true,
+            'rn' => 48,
             // "jam", "lantern", "weekly", "online" are its series' words
             'x' => 'no. 153 2026 copper lighthouse',
         ], $shipped[0]);

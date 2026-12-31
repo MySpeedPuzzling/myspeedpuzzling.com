@@ -48,7 +48,7 @@ Everything below is built from the events page's parts, moved to shared names (`
 | Agenda row (tile · name, edition · place · when · tags · ⋯) | the series page's upcoming list |
 | Tags (Registration states, Going, N going, Results, Runs until, Waiting for approval) | rows, the Next card, archive lines |
 | When label ("Live" with the pulsing `.live-dot`, "Today", "Tomorrow", "This weekend", "In 13 days") | rows, the Next card, the next round |
-| Archive line (date · name · place · Results) | the series page's past, by year |
+| Archive line (date · name · place · 48 results) | the series page's past, by year |
 | Follow bell (stateless CSRF, flips in place) | in a labelled variant in every page header |
 | ⋯ button + the lazily loaded menu (`event_manage_menu`) | page headers, series rows |
 | Place (`[flag] City, Country` / `[flag] Online` - the flag only when the online event has a country) | header facts, rows, lines |
@@ -458,7 +458,7 @@ once the round has results.** Leagues are unchanged.
 - **Series page** (`SeriesPodiumResolver`): the latest finished edition's top 3 on top (above the Next card), named by
   the edition and its round in plain words ("Season One · Sprint 3", as in the Next card and the lines), "Show all" leading to the round's results page - only on a public series, only a
   public edition (never a draft or one waiting for approval, which its team sees there too), picked from the
-  occurrences' per-round `hasResults` so a series without results reads nothing. Its past lines' "Results" tag is a
+  occurrences' per-round `hasResults` so a series without results reads nothing. Its past lines' "48 results" is a
   link (`_archive_line.html.twig` `results_link`, also on the organization page's past lines): to the line's page
   `#event-results` (a single round: its inline results; several: the Results block), a session's `#round-<id>` as it is
   (its card leads to its round's results). The events page's lines and the template its script fills keep the plain tag.

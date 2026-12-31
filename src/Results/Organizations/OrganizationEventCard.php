@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\Organizations;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Results\EventsPage\DateLeaf;
 use SpeedPuzzling\Web\Results\EventsPage\ManageRef;
 use SpeedPuzzling\Web\Results\EventsPage\Place;
+use SpeedPuzzling\Web\Services\EventsPage\EventsPageBuilder;
 use SpeedPuzzling\Web\Value\EventOccurrenceStatus;
 use SpeedPuzzling\Web\Value\EventType;
 use SpeedPuzzling\Web\Value\FollowTarget;
@@ -40,7 +42,28 @@ readonly final class OrganizationEventCard
         // the kinds of event shown (EventTypes::shownOf())
         /** @var list<EventType> */
         public array $eventTypes = [],
+        // It starts in another year than now - the date tile does not say which
+        public bool $saysYear = false,
+        // One long run from $from to $to, as its row in "Coming up" says it - not sessions weeks apart
+        public bool $isLongRun = false,
     ) {
+    }
+
+    /**
+     * The date tile the card starts with, like the events' rows: a long span shows its first day only, the card says
+     * the last one in words
+     */
+    public function leaf(): DateLeaf
+    {
+        return new DateLeaf($this->from, $this->isLongSpan() || $this->status === EventOccurrenceStatus::Ongoing ? null : $this->to);
+    }
+
+    /**
+     * One long run ($isLongRun) - or sessions weeks apart, which are one card
+     */
+    public function isLongSpan(): bool
+    {
+        return $this->from !== null && $this->to !== null && (int) $this->from->diff($this->to)->days > EventsPageBuilder::LONG_RUN_DAYS;
     }
 
     public function isLive(): bool

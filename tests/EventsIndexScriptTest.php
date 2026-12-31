@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
-use PHPUnit\Framework\TestCase;
 use DateTimeImmutable;
 use DateTimeZone;
 use SpeedPuzzling\Web\Services\EventsPage\EventsIndexFactory;
@@ -13,6 +12,7 @@ use SpeedPuzzling\Web\Tests\Services\EventsPage\EventsIndexExamples;
 use SpeedPuzzling\Web\Twig\EventsSearchTwigExtension;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\SearchText;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
@@ -21,7 +21,7 @@ use Symfony\Component\Process\Process;
  * The events page filters and searches in the browser over the index the server renders
  * (assets/events_index.js, docs/features/events-page/implementation-plan.md 1.7). Runs the real module under node.
  */
-final class EventsIndexScriptTest extends TestCase
+final class EventsIndexScriptTest extends KernelTestCase
 {
     public function testScopeMatching(): void
     {
@@ -522,9 +522,36 @@ final class EventsIndexScriptTest extends TestCase
     }
 
     /**
+     * "48 results" of a line the browser builds, in the words the server prints (event_parts/_line_results.html.twig):
+     * a roll-up adds up its editions, "Results" alone where only a link is known, nothing without any
+     */
+    public function testALineSaysHowManyResultsThereAre(): void
+    {
+        self::bootKernel();
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+        $cases = [];
+        $words = [];
+
+        foreach (['cs', 'de', 'en', 'es', 'fr', 'ja'] as $locale) {
+            $message = $translator->getCatalogue($locale)->get('events_page.tag.results_count');
+
+            foreach ([1, 2, 5, 48] as $count) {
+                $cases[] = ['entries' => [['r' => true, 'rn' => $count - 1], ['r' => true, 'rn' => 1], ['r' => false, 'rn' => 0]], 'message' => $message, 'locale' => $locale];
+                $words[] = $translator->trans('events_page.tag.results_count', ['%count%' => $count], locale: $locale);
+            }
+        }
+
+        $cases[] = ['entries' => [['r' => true, 'rn' => 0]], 'message' => 'unused', 'locale' => 'en'];
+        $cases[] = ['entries' => [['r' => false, 'rn' => 0]], 'message' => 'unused', 'locale' => 'en'];
+
+        self::assertSame([...$words, 'Results', null], $this->runInNode(['results' => $cases])['results']);
+        self::assertContains('48 results', $words);
+    }
+
+    /**
      * @param array<string, list<mixed>> $input
      *
-     * @return array{scopes: list<bool>, queries: list<bool>, days: list<bool>, months: list<bool>, formatted: list<string>, dates: list<string>, times: list<string>, zones: list<string>, visitor: list<null|array{time: string, zone: string, dayShift: int}>, expanded: list<list<array<string, mixed>>>, searched: list<list<int>>, archives: list<list<array{ids: list<int>, editions: int, title: string, scope: string}>>, expandedDays: list<list<string>>, organizers: list<list<int>>, hitsInScope: list<bool>, places: list<array{name: string, place: string}>}
+     * @return array{scopes: list<bool>, queries: list<bool>, days: list<bool>, months: list<bool>, formatted: list<string>, dates: list<string>, times: list<string>, zones: list<string>, visitor: list<null|array{time: string, zone: string, dayShift: int}>, expanded: list<list<array<string, mixed>>>, searched: list<list<int>>, archives: list<list<array{ids: list<int>, editions: int, title: string, scope: string}>>, expandedDays: list<list<string>>, organizers: list<list<int>>, hitsInScope: list<bool>, places: list<array{name: string, place: string}>, results: list<null|string>}
      */
     private function runInNode(array $input, string $zone = 'UTC'): array
     {
@@ -533,10 +560,10 @@ final class EventsIndexScriptTest extends TestCase
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/events-index-harness.mjs'], env: ['TZ' => $zone]);
-        $process->setInput(json_encode($input + ['scopes' => [], 'queries' => [], 'days' => [], 'months' => [], 'formatted' => [], 'dates' => [], 'times' => [], 'zones' => [], 'visitor' => [], 'expand' => [], 'search' => [], 'archive' => [], 'expandedDays' => [], 'organizers' => [], 'hitsInScope' => [], 'places' => []], JSON_THROW_ON_ERROR));
+        $process->setInput(json_encode($input + ['scopes' => [], 'queries' => [], 'days' => [], 'months' => [], 'formatted' => [], 'dates' => [], 'times' => [], 'zones' => [], 'visitor' => [], 'expand' => [], 'search' => [], 'archive' => [], 'expandedDays' => [], 'organizers' => [], 'hitsInScope' => [], 'places' => [], 'results' => []], JSON_THROW_ON_ERROR));
         $process->mustRun();
 
-        /** @var array{scopes: list<bool>, queries: list<bool>, days: list<bool>, months: list<bool>, formatted: list<string>, dates: list<string>, times: list<string>, zones: list<string>, visitor: list<null|array{time: string, zone: string, dayShift: int}>, expanded: list<list<array<string, mixed>>>, searched: list<list<int>>, archives: list<list<array{ids: list<int>, editions: int, title: string, scope: string}>>, expandedDays: list<list<string>>, organizers: list<list<int>>, hitsInScope: list<bool>, places: list<array{name: string, place: string}>} $results */
+        /** @var array{scopes: list<bool>, queries: list<bool>, days: list<bool>, months: list<bool>, formatted: list<string>, dates: list<string>, times: list<string>, zones: list<string>, visitor: list<null|array{time: string, zone: string, dayShift: int}>, expanded: list<list<array<string, mixed>>>, searched: list<list<int>>, archives: list<list<array{ids: list<int>, editions: int, title: string, scope: string}>>, expandedDays: list<list<string>>, organizers: list<list<int>>, hitsInScope: list<bool>, places: list<array{name: string, place: string}>, results: list<null|string>} $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         return $results;

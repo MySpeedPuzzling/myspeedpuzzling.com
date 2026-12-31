@@ -11449,6 +11449,7 @@ participants_sheet_people:
     "registration_closed": "Inscripción cerrada"
     "full_waitlist": "Completo · lista de espera"
     "results": "Resultados"
+    results_count: "{0}Sin resultados|{1}1 resultado|]1,Inf[%count% resultados"
     "runs_until": "Hasta el %date%"
     "going_count": "%count% va|%count% van"
   "row":

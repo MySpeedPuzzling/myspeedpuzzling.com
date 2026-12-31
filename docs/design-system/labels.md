@@ -76,8 +76,8 @@ need enough distance for their 44px (`wishlist/_availability_chips.html.twig`).
 `event_parts/_row_tags.html.twig` (agenda, series, organization) and `_archive_line.html.twig` (past events). "Going" is about
 you: coral with a tick. "Draft", "Waiting for approval" and "looking for a partner" have the kinds above, "Registration
 open" a tick, "Live now" is `live`; everything else (Registration, Full, Recurring, who can enter, Solo / Pairs / Teams) is a
-plain fact. The `ev-tag-<type>` class around a label is only a name for tests and scripts, it has no look. "Results" of a
-past event is no label: the cup and the word at the end of its line (`event_parts/_line_results.html.twig`), a link on a
+plain fact. The `ev-tag-<type>` class around a label is only a name for tests and scripts, it has no look. "48 results" of a
+past event is no label: the cup and the number at the end of its line (`event_parts/_line_results.html.twig`), a link on a
 series or organization page. On a card of "Your events" (`events/_your_event_mark.html.twig`) "Following" is
 grey, only "Going" is coral.
 

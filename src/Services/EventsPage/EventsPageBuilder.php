@@ -788,6 +788,7 @@ readonly final class EventsPageBuilder
         $first = null;
         $newest = null;
         $hasResults = false;
+        $resultsCount = 0;
         $competitions = [];
 
         foreach ($items as $item) {
@@ -803,6 +804,7 @@ readonly final class EventsPageBuilder
             }
 
             $hasResults = $hasResults || $item['occurrence']->hasResults;
+            $resultsCount += $item['occurrence']->resultsCount();
             $competitions[$item['occurrence']->competitionId] = true;
         }
 
@@ -832,6 +834,7 @@ readonly final class EventsPageBuilder
                     visible: $scope->matches($occurrence->isOnline, $occurrence->countryCode),
                     editionName: $occurrence->editionName(),
                     year: $year,
+                    resultsCount: $resultsCount,
                 ),
                 'sort' => $last,
             ];
@@ -852,6 +855,7 @@ readonly final class EventsPageBuilder
                 scopeKey: EventsScope::keyOf($occurrence->isOnline, $occurrence->countryCode),
                 visible: $scope->matches($occurrence->isOnline, $occurrence->countryCode),
                 year: $year,
+                resultsCount: $resultsCount,
             ),
             'sort' => $last,
         ];

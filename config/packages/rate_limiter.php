@@ -426,6 +426,13 @@ return App::config([
                 'limit' => 30,
                 'interval' => '1 hour',
             ],
+            // The token of a lock screen card (RegisterLiveCardTokenController per player, TakeLiveCardTokenController per installation):
+            // one per started stopwatch, again when Apple changes it
+            'live_card_token' => [
+                'policy' => 'sliding_window',
+                'limit' => 60,
+                'interval' => '1 hour',
+            ],
             // "Send me a new code" and correcting an address that bounced - authenticated, so the account is the key
             'email_verification_resend' => [
                 'policy' => 'sliding_window',

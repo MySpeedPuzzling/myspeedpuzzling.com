@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
@@ -149,14 +150,14 @@ const bridge = ({ facts = {}, shown = true, mode = 'stopwatch' } = {}) => `<div 
 })}><p id="forbidden" data-native-live-card-target="forbidden" hidden></p>
     <input type="checkbox" name="lock_screen[stopwatch]" checked><input type="checkbox" name="lock_screen[best_time]" checked></div>`;
 
-const server = { sent: [], up: true };
+const server = { sent: [], up: true, status: 200, answer: { ok: true } };
 window.fetch = async (url, options) => {
     if (!server.up || !device.onLine) {
         throw new TypeError('Failed to fetch');
     }
     server.sent.push({ url, body: JSON.parse(options.body) });
 
-    return { status: 200, type: 'basic', ok: true, json: async () => ({ ok: true }) };
+    return { status: server.status, type: 'basic', ok: server.status < 300, json: async () => server.answer };
 };
 
 // One application for all pages, as in the apps: Turbo changes the page inside it
@@ -216,6 +217,11 @@ const compose = (more) => card.composeStopwatchCard({
     ...more,
 });
 
+// The quiet element every page of a signed-in player has in the iPhone app
+const everyPage = `<div data-controller="native-live-card" data-native-live-card-player-id-value="${ME}" data-native-live-card-register-url-value="/native/live-card/register" data-native-live-card-csrf-token-value="csrf"></div>`;
+const START_TOKEN = { installationId: 'install-0001', environment: 'sandbox', cardId: null, token: 'ab'.repeat(40) };
+const SECRET = 'cd'.repeat(32);
+
 const scenarios = {
     // --- The card ---
 
@@ -236,6 +242,24 @@ const scenarios = {
             line: { title: 'Autumn Market', text: 'Your best: 1:21:05' },
             goneAtMs: null,
         });
+    },
+
+    // The server composes the same card for a push (StopwatchCardComposerTest reads the same file)
+    async 'the cards the server composes are the same'() {
+        const { stopwatchId, path: address, words, cases } = JSON.parse(readFileSync(new URL('./fixtures/live-card-cases.json', import.meta.url), 'utf8'));
+        assert.ok(cases.length > 0);
+
+        for (const it of cases) {
+            assert.deepEqual(card.composeStopwatchCard({
+                stopwatchId,
+                state: { status: it.lastStartAtMs === null ? 'paused' : 'running', laps: it.laps, totalMs: it.totalMs, lastStartAt: it.lastStartAtMs },
+                stoppedAt: it.stoppedAtMs,
+                name: it.facts.name,
+                facts: it.facts,
+                words,
+                path: address,
+            }), it.card, it.name);
+        }
     },
 
     async 'breaks are taken out of the clock and every moment is a whole number'() {
@@ -522,6 +546,66 @@ const scenarios = {
         assert.deepEqual(globalThis.visits, ['/en/stopwatch?new=1']);
     },
 
+    // --- An iPhone's tokens ---
+
+    async 'a token is registered, tried again while the server is away, and the app gets its secret'() {
+        server.up = false;
+        await open(everyPage);
+        assert.deepEqual(app.messages.map((message) => message.event), ['token']);
+        appSays('token', START_TOKEN);
+        await clock.advance(20);
+        await clock.advance(4000);
+        assert.equal(server.sent.length, 0);
+
+        server.up = true;
+        server.answer = { registered: true, secret: SECRET };
+        await clock.advance(2000);
+        assert.deepEqual(server.sent, [{ url: '/native/live-card/register', body: START_TOKEN }]);
+        assert.deepEqual(heard('secret').map((data) => data.secret), [SECRET]);
+        assert.equal(window.localStorage.getItem('live-card-tokens'), null, 'nothing of it stays');
+
+        // Of a card: nothing to hand back
+        server.answer = { registered: true };
+        appSays('token', { ...START_TOKEN, cardId: `stopwatch-${FIRST}` });
+        await clock.advance(200_000);
+        assert.equal(server.sent.length, 2);
+        assert.equal(heard('secret').length, 1);
+    },
+
+    async 'a token that did not get through waits for the next page, only of the same player'() {
+        const waiting = { ...START_TOKEN, cardId: `stopwatch-${FIRST}` };
+        window.localStorage.setItem('live-card-tokens', JSON.stringify({ playerId: ME, waiting: { [waiting.cardId]: { body: waiting, triedAt: clock.now() - 1000 } } }));
+        await open(everyPage);
+        assert.equal(server.sent.length, 0, 'another page is at it');
+
+        await clock.advance(40_000);
+        await open(everyPage.replace(ME, 'somebody'));
+        assert.equal(server.sent.length, 0);
+
+        await open(everyPage);
+        assert.deepEqual(server.sent.map((request) => request.body), [waiting]);
+        assert.equal(window.localStorage.getItem('live-card-tokens'), null);
+    },
+
+    async 'a refused token is not asked again, one the session could not send is'() {
+        for (const [status, stays] of [[422, false], [404, false], [403, true], [401, true]]) {
+            server.sent = [];
+            server.status = status;
+            window.localStorage.clear();
+            await open(everyPage);
+            appSays('token', START_TOKEN);
+            await clock.advance(200_000);
+            assert.equal(server.sent.length, 1, String(status));
+            assert.equal(window.localStorage.getItem('live-card-tokens') !== null, stays, String(status));
+        }
+        assert.equal(heard('secret').length, 0);
+    },
+
+    async 'without the address (Android, a guest) no token is asked for'() {
+        await open('<div data-controller="native-live-card"></div>');
+        assert.deepEqual(app.messages, []);
+    },
+
     async 'one that never ran has no card before its Start, and one like any other after it'() {
         await open(page({ own: { id: FIRST, status: 'not_started', running: false, laps: 0, totalMs: 0, lastStartAt: null } }));
         assert.equal(heard('show').length + heard('end').length, 0);
@@ -552,6 +636,8 @@ async function fresh() {
     app.tap = null;
     server.sent = [];
     server.up = true;
+    server.answer = { ok: true };
+    server.status = 200;
     device.onLine = true;
     globalThis.visits = [];
 }

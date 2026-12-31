@@ -322,12 +322,14 @@ readonly final class TeamRegistrations
     /**
      * The captain goes on with another row: they look after the team, or wait with it, as that one. A team they registered on
      * that row already stays as it is, and is the one that counts.
+     *
+     * @param bool $withTheirTurn false = only the place changes hands, a team that waits stays where the captain's turn is
      */
-    public function goesOnAs(CompetitionParticipant $from, CompetitionParticipant $to, CompetitionRound $round): void
+    public function goesOnAs(CompetitionParticipant $from, CompetitionParticipant $to, CompetitionRound $round, bool $withTheirTurn = true): void
     {
         $registration = $round->registersWholeTeams ? $this->teamRegistrationRepository->ofCaptainInRound($from, $round) : null;
 
-        if ($registration === null) {
+        if ($registration === null || ($withTheirTurn === false && $registration->team === null)) {
             return;
         }
 

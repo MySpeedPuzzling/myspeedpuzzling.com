@@ -167,9 +167,13 @@ readonly final class RoundRegistrations
         $hasSpot = $isGoing || $counts->hasRoomPastTheWaitlist($competition->capacity, 1, $participant !== null ? 1 : 0) === true;
         $teamsWithSpots = $counts !== null && $hasSpot ? self::teamsWithSpots($wanted, $had, $counts, $competition->capacity, $isGoing, $participant !== null) : [];
 
-        if ($hasSpot === false && array_any($wanted, static fn (RegistrationRound $round): bool => $round->teamPlaces !== null && ($had[$round->id] ?? null)?->isWaiting() === false)) {
+        if (array_any($wanted, static fn (RegistrationRound $round): bool => $round->teamPlaces !== null
+            && isset($had[$round->id])
+            && $had[$round->id]->isWaiting() === false
+            && ($hasSpot === false || (self::isAPlaceInNoTeam($had[$round->id]) && in_array($round->id, $teamsWithSpots, true) === false)))) {
             // Their pair or team has its places, and there is none at the event for the captain under another name: a team
-            // never waits with half of its people in the round
+            // never waits with half of its people in the round. The same where they had only their own place, and the event
+            // has no room for the rest of a team
             throw new RoundRegistrationRefused(RoundRegistrationRefusal::CannotCancel);
         }
 
@@ -984,7 +988,8 @@ readonly final class RoundRegistrations
 
         foreach ($this->participantRoundRepository->ofParticipant($from->id->toString()) as $entry) {
             if ($entry->team !== null && $entry->round->registersWholeTeams && $this->participantRoundRepository->findOfParticipantInRound($to->id->toString(), $entry->round->id->toString()) !== null) {
-                $this->goOnInTheTeam($entry, $to);
+                // Their turn, when one rests under this place, goes its own way: with moveOwnChoices(), or it is given up
+                $this->goOnInTheTeam($entry, $to, withTheirTurn: false);
             }
         }
     }
@@ -1088,6 +1093,11 @@ readonly final class RoundRegistrations
         return new RoundChoice($rounds, $theirs)->ownChoices();
     }
 
+    private static function isAPlaceInNoTeam(RoundRegistrant $registrant): bool
+    {
+        return $registrant->isWaiting() === false && $registrant->team === null;
+    }
+
     /**
      * Of the pairs and teams wanted, the ones the event has room for - each needs a spot for everybody besides its captain,
      * one after another, and none that belongs to somebody waiting
@@ -1103,7 +1113,10 @@ readonly final class RoundRegistrations
         $fitting = [];
 
         foreach ($wanted as $round) {
-            if ($round->teamPlaces === null || isset($had[$round->id]) || $round->isFull()) {
+            $hadOne = $had[$round->id] ?? null;
+
+            // A place of theirs that is in no team (any more) becomes a whole team under the new name
+            if ($round->teamPlaces === null || ($hadOne === null ? $round->isFull() : self::isAPlaceInNoTeam($hadOne) === false)) {
                 continue;
             }
 
@@ -1200,7 +1213,7 @@ readonly final class RoundRegistrations
         $entry = $this->participantRoundRepository->findOfParticipantInRound($from->id->toString(), $round->id->toString());
 
         if ($entry?->team !== null && $round->registersWholeTeams) {
-            $this->goOnInTheTeam($entry, $to);
+            $this->goOnInTheTeam($entry, $to, withTheirTurn: true);
 
             return;
         }
@@ -1209,7 +1222,7 @@ readonly final class RoundRegistrations
         $this->enter($to, $round, $division);
     }
 
-    private function goOnInTheTeam(CompetitionParticipantRound $entry, CompetitionParticipant $to): void
+    private function goOnInTheTeam(CompetitionParticipantRound $entry, CompetitionParticipant $to, bool $withTheirTurn): void
     {
         $team = $entry->team;
         assert($team !== null);
@@ -1222,7 +1235,7 @@ readonly final class RoundRegistrations
             return;
         }
 
-        $this->teamRegistrations->goesOnAs($entry->participant, $to, $entry->round);
+        $this->teamRegistrations->goesOnAs($entry->participant, $to, $entry->round, $withTheirTurn);
 
         if ($there === null) {
             $entry->handOverTo($to);

@@ -316,6 +316,42 @@ final class WholeTeamRegistrationTest extends RoundRegistrationTestCase
         self::assertSame(0, $this->waitingTeams());
     }
 
+    public function testAWaitingTeamIsGivenUpWithItsTurnWhenItsCaptainPicksANameThatIsInTheRound(): void
+    {
+        $this->waitingTeamOf(self::ADMIN);
+        $this->listed('Robin Listed');
+        $made = '018d0005-0000-0000-0000-0000000000e3';
+        $this->sheet(
+            SheetChange::newTeam($made, self::TEAMS, 'Robins'),
+            SheetChange::place($this->rowOf(self::ADMIN), self::TEAMS, SheetChange::OUT, SheetChange::teamPlace($made)),
+            SheetChange::place(self::LISTED, self::TEAMS, SheetChange::OUT, SheetChange::IN),
+        );
+        $this->messageBus->dispatch(new JoinCompetition(self::EVENT, self::ADMIN, self::LISTED));
+
+        self::assertSame('Robins', $this->places(self::LISTED)[self::TEAMS]->teamName, 'The place in the team goes on under the name');
+        self::assertSame(0, $this->waitingTeams(), 'No team waits for a captain who has no turn');
+    }
+
+    public function testAPlaceWithoutATeamBecomesAWholeTeamUnderAnotherNameOnlyWhereItFits(): void
+    {
+        $this->wholeTeams(event: 5);
+        $this->listed('Robin Listed');
+        $this->messageBus->dispatch(new JoinCompetition(self::EVENT, self::ADMIN, self::LISTED));
+        $this->chooseTeam(self::ADMIN);
+        $team = $this->database->fetchOne('SELECT id FROM competition_team WHERE round_id = ?', [self::TEAMS]);
+        self::assertIsString($team);
+        $this->sheet(SheetChange::deleteTeam($team));
+        $this->choose(self::REGULAR, [self::FIRST]);
+        $another = new ChooseRegistrationRounds(self::EVENT, self::ADMIN, [self::TEAMS], notOnTheList: true, teams: [self::TEAMS => new TeamToRegister(null, ['Kim'])]);
+
+        $this->assertRefused(RoundRegistrationRefusal::CannotCancel, $another);
+        self::assertSame([self::TEAMS => 'reserved'], $this->roundsOf(self::ADMIN), 'Nothing has changed');
+
+        $this->wholeTeams(event: 6);
+        $this->messageBus->dispatch($another);
+        self::assertSame([1, 6], [$this->rounds()[self::TEAMS]->taken, self::getContainer()->get(CountCompetitionRegistrations::class)->of(self::EVENT)->placesTaken()]);
+    }
+
     public function testNamesOfAWaitingTeamGoWithItsCaptainsAccount(): void
     {
         $this->waitingTeamOf(self::ADMIN);

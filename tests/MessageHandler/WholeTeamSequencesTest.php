@@ -184,6 +184,12 @@ final class WholeTeamSequencesTest extends RoundRegistrationTestCase
         foreach ($this->limits as $roundId => $limit) {
             // A name somebody let go of keeps the place the organiser gave it
             $new = array_diff_key(array_diff(self::entriesIn($after, $roundId), self::entriesIn($before, $roundId)), self::entriesIn($before, $roundId));
+            // Somebody who had a place there in no team, and registers a whole one under another name, is not new
+            foreach ($after as $person) {
+                if (isset($person->places[$roundId]) && in_array($person->key(), self::entriesIn($before, $roundId), true)) {
+                    unset($new[$person->places[$roundId]]);
+                }
+            }
 
             if ($new !== [] && $limit !== null) {
                 $waiting = array_intersect(self::waitingFor($before, $roundId), self::waitingFor($after, $roundId));
@@ -360,7 +366,11 @@ final class WholeTeamSequencesTest extends RoundRegistrationTestCase
         $others = $this->database->fetchFirstColumn('SELECT ct.id FROM competition_team ct WHERE ct.round_id = ? AND ct.id <> ? ORDER BY ct.id', [$roundId, $team ?? Uuid::NIL]);
 
         if ($others !== [] && $this->number(0, 2) > 0) {
-            return new SequenceStep($said . ': into another team', $this->sheetOf(SheetChange::place($person->id, $roundId, $from, SheetChange::teamPlace($this->oneOf($others)))), [$person->id]);
+            $other = $this->oneOf($others);
+            // Whoever paid for that team was removed from the list, and it only rested: what it had paid counts again
+            $rested = (int) (bool) $this->database->fetchOne('SELECT 1 FROM competition_team_registration ctr WHERE ctr.team_id = ? AND ctr.paid_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM competition_participant_round cpr INNER JOIN competition_participant cp ON cp.id = cpr.participant_id WHERE cpr.team_id = ctr.team_id AND cp.deleted_at IS NULL)', [$other]);
+
+            return new SequenceStep($said . ': into another team', $this->sheetOf(SheetChange::place($person->id, $roundId, $from, SheetChange::teamPlace($other))), [$person->id], more: $rested);
         }
 
         $new = Uuid::uuid7()->toString();

@@ -924,9 +924,9 @@ $settings-rare-ground: $gray-600 !default; // under a white icon
         background: $card;
     }
 
+    // Never cut off at its edge: the list of "Time zone" goes on under it
     .set-fields {
         gap: 0;
-        overflow: hidden;
         border-radius: .625rem;
         background: $card;
     }
@@ -973,6 +973,11 @@ $settings-rare-ground: $gray-600 !default; // under a white icon
             text-align: right;
         }
 
+        // Only the chosen one stands at the right end, a list is read from the left
+        > .ts-wrapper .ts-dropdown {
+            text-align: left;
+        }
+
         > .form-control {
             padding-right: 0;
         }
@@ -997,6 +1002,15 @@ $settings-rare-ground: $gray-600 !default; // under a white icon
     .set-fields > :last-child.set-field::after,
     .set-fields > :last-child > .set-field::after {
         display: none;
+    }
+
+    // The line to the next field stands under the note about a guess, not above it
+    .set-fields > :is(.country-field, .timezone-field) {
+        position: relative;
+
+        > .set-field {
+            position: static;
+        }
     }
 
     .country-field-suggested,

@@ -76,7 +76,9 @@
     }
 }
 
-// A country of "The most common" is listed again under "All countries" - while searching, once is enough
-.ts-wrapper.profile-country--searching .ts-dropdown .ts-cloned {
+// A country of "The most common" is listed again under "All countries" - while searching, once is enough. A heading with nothing
+// else under it goes too
+.ts-wrapper.profile-country--searching .ts-dropdown .ts-cloned,
+.ts-wrapper.profile-country--searching .ts-dropdown .optgroup:not(:has(.option:not(.ts-cloned))) {
     display: none;
 }

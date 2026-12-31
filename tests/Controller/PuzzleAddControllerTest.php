@@ -572,6 +572,30 @@ final class PuzzleAddControllerTest extends WebTestCase
         self::assertSame($brands, $database->fetchOne('SELECT COUNT(*) FROM manufacturer'));
     }
 
+    public function testATypedBrandAndPuzzleLongerThanTheirColumnsAreRefusedAtTheirFields(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+        $newPuzzleId = $crawler->filter('input[name="new_puzzle_id"]')->attr('value');
+        $long = str_repeat('é', 256);
+        $submission = ['mode' => 'collection', 'brand' => $long, 'puzzle' => $long, 'puzzlePiecesCount' => '500'] + $this->submissionOf($crawler);
+
+        $crawler = $browser->request(
+            'POST',
+            '/en/puzzle-add',
+            ['puzzle_add_form' => $submission, 'new_puzzle_id' => $newPuzzleId],
+            ['puzzle_add_form' => ['puzzlePhoto' => $this->boxPhoto()]],
+        );
+
+        self::assertResponseStatusCodeSame(422);
+
+        foreach (['brand', 'puzzle'] as $field) {
+            self::assertSame('A name can be at most 255 characters long.', $crawler->filter('#puzzle_add_form_' . $field . '_error1')->text());
+            self::assertSame($long, $crawler->filter('#puzzle_add_form_' . $field)->attr('value'));
+        }
+    }
+
     /**
      * @return iterable<string, array{string, null|string}>
      */

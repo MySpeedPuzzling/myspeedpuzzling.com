@@ -26,6 +26,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The brand field of the scanner's "Puzzle not found" sheet in a real Safari: the list above the keyboard, the page behind back in its place
 - [ ] Left as it is: on a very short Android phone (450 px of page) Brand moves a second time in the app, by 27 px, and its × shows for half a second
 - [ ] Then `LISTS_TO_KEYBOARD=everybody`, a few weeks later the switch goes
+- [ ] After 28 February 2027: the paler letters of a list's marked row on the pages of online events, the Results desk and the participants
+  sheet (`:is(.links-as-before, .desk-as-before) .ts-dropdown .active` in `_tom-select.scss`) go
 - [ ] After 28 February: the pink ground of typed letters on online events' pages (`.links-as-before` in `_tom-select.scss`) and
   `staysAsItIs()` in `ListsToKeyboard` go
 
@@ -146,9 +148,19 @@ that would otherwise be forgotten. Newest section on top.
 ## Back after a form that leads on, in the apps (`docs/features/mobile-apps/native-chrome.md`, 2026-12-28)
 
 - [ ] Copying an event: Back on the new event shows the copy form again, and sending it once more makes a second copy
-  (`DuplicateCompetitionController`; the form could take its own place in the way back, `data-turbo-action="replace"`)
+  (`DuplicateCompetitionController`; the form could take its own place in the way back, `data-turbo-action="replace"`). The event wizard's `?draft=` does not fit it: the copy opens its rounds, not this form
+- [ ] After 28 February 2027: "An online evening" shows an empty form on the way back too, and saving it makes a second evening - the
+  event wizard's `?draft=` (`creation-wizard.md` "Back after the first step") fits it, its form carries a `draftId` already
 - [ ] Android, Add tab: "Add puzzle" on a collection's page opens the plain first form and forgets the collection - Android's rule for the
   add form in `NativePathConfiguration` also takes `?mode=collection&collection=…`, the iPhone's leaves such addresses out
+
+## Typed texts longer than their column (`tests/FormTextLengthTest.php`, 2026-12-31)
+
+- [ ] A team mate typed by name (`group_players[]`: add and edit a result, pairs and teams, API v1) has no limit, the column takes 255
+  characters: a longer name is an error page. One check in `PuzzlersGrouping`, said by each of those pages
+- [ ] A name typed at a table of the seating plan (`RoundTableManager::assignManualName()`) has none either
+- [ ] Deleting an account leaves the player's name (up to 255 characters) in columns of 200 (messages, offers, loans, feature requests:
+  `DeletePlayerHandler`): a name of more than 200 would stop the deletion (read, not tried). Cut it there, or widen the columns
 
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 
@@ -4527,6 +4539,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] Existing OAuth2 clients need `competitions:write` granted (admin) before they can ask for it
 
 ## Event and league wizards (`docs/features/competitions-management/creation-wizard.md`, 2026-12-17)
+- [ ] After 28 February 2027: the league wizard's first step shows an empty form on the way back and saving it makes a second league,
+  as the event wizard did (read in `LeagueWizardBasicsController`, not tried). An id in the address of the chooser's card fits it too.
 - [ ] The organiser guide's picture of "What do you want to add?" (`organizer-guide/img/wizard-start.jpg`) shows the page before 2026-12-30 (circles, Continue): take a new one, with its three numbers.
 - [ ] "An event you took part in" takes a day in the future without a word - ask back as Basics does for a past day.
 - [ ] Country in the events' "Where" card: a line of its own, as in the league wizard (three lines at 1280 now).

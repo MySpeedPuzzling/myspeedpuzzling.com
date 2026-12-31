@@ -129,6 +129,18 @@ final class EventWizardBasicsController extends AbstractController
     public function __invoke(Request $request, null|string $competitionId = null): Response
     {
         $player = $this->access->player();
+        $action = $request->getRequestUri();
+        $addressId = $competitionId === null ? EventWizardEntryController::draftIdOf($request) : null;
+
+        // The way back to the page that started an event (the browser's Back, the arrow of the apps): what was saved, on
+        // the draft's own address from here on - never an empty page that would start a second one
+        if ($addressId !== null && $request->isMethod('GET') && $this->isAddedBy($addressId, $player->playerId)) {
+            $competitionId = $addressId;
+            $action = $this->generateUrl('event_wizard_basics_edit', array_filter([
+                'competitionId' => $competitionId,
+                'structure' => EventWizardStructureTemplate::tryFrom($request->query->getString('structure'))?->value,
+            ]));
+        }
 
         if ($competitionId !== null) {
             $progress = $this->access->draft($competitionId, EventWizardStep::Basics);
@@ -180,7 +192,7 @@ final class EventWizardBasicsController extends AbstractController
         $withoutRound = $progress->path === EventWizardPath::SeveralRounds || $calendar;
 
         $formOptions = [
-            'action' => $request->getRequestUri(),
+            'action' => $action,
             'start_time' => $withoutRound === false,
             'calendar' => $calendar,
             'country' => $formData->locationCountryCode,
@@ -198,9 +210,10 @@ final class EventWizardBasicsController extends AbstractController
             $form = $this->createForm(EventWizardBasicsFormType::class, $formData, [...$formOptions, 'country' => $sentCountry]);
         }
 
-        // A new event's id travels with the page (kept on a refused submit): a second submit of it creates nothing twice
+        // A new event's id travels with the page (kept on a refused submit): a second submit of it creates nothing twice.
+        // It is the address's own one (EventWizardEntryController), so the way back finds what was saved
         if ($competition === null) {
-            $form->get('draftId')->setData(Uuid::uuid7()->toString());
+            $form->get('draftId')->setData($addressId ?? Uuid::uuid7()->toString());
         }
 
         if ($competition !== null && $form->has('partOfSeries')) {
@@ -235,8 +248,30 @@ final class EventWizardBasicsController extends AbstractController
             $form->get('organizationId')->addError(new FormError($this->translator->trans('organizer_tools.form.organization_not_managed')));
         }
 
+        $newId = null;
+
+        if ($form->isSubmitted() && $form->isValid() && $competition === null) {
+            $draftId = $form->get('draftId')->getData();
+            $newId = is_string($draftId) && Uuid::isValid($draftId) ? strtolower($draftId) : Uuid::uuid7()->toString();
+            $existing = $this->existingDraft($newId, $player->playerId, $form->getData());
+
+            // An id taken by anything but this very draft (never by chance - a uuid7): a fresh one
+            if ($existing === false) {
+                $newId = Uuid::uuid7()->toString();
+            }
+
+            // The page was sent before (a double click, a resend, an old copy the browser kept): no second draft, and what
+            // is written on it now is saved into the first one, as on the draft's own address
+            if ($existing === true) {
+                $competition = $this->competitionRepository->get($newId);
+                $roundId = $this->getEventWizardState->of($newId)->singleRoundId;
+                $round = $roundId !== null ? $this->competitionRoundRepository->get($roundId) : null;
+                $currentOrganizationId = $competition->organization?->id->toString();
+            }
+        }
+
         if ($form->isSubmitted() && $form->isValid() && $withoutRound) {
-            return $this->saveWithoutRound($request, $form, $progress, $competition, $player->playerId, $restoredPhotos, $organizationName, $currentOrganizationId);
+            return $this->saveWithoutRound($request, $form, $progress, $competition, $newId, $player->playerId, $restoredPhotos, $organizationName, $currentOrganizationId);
         }
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -259,25 +294,15 @@ final class EventWizardBasicsController extends AbstractController
 
             try {
                 if ($competition === null) {
-                    $draftId = $form->get('draftId')->getData();
-                    $newId = is_string($draftId) && Uuid::isValid($draftId) ? strtolower($draftId) : Uuid::uuid7()->toString();
-                    $existing = $this->existingDraft($newId, $player->playerId);
-
-                    // An id taken by anything but this player's draft (never by chance - a uuid7): a fresh one
-                    if ($existing === false) {
-                        $newId = Uuid::uuid7()->toString();
-                    }
-
-                    // The same page sent again (a double click, a resend) finds the draft its first submit created
-                    if ($existing !== true) {
-                        $this->messageBus->dispatch(new StartEventWizardDraft(
-                            competition: $this->addCompetition($newId, $player->playerId, $data),
-                            round: $this->newRound($newId, $startsAt, $timezone),
-                        ));
-                    }
+                    assert($newId !== null);
+                    $this->messageBus->dispatch(new StartEventWizardDraft(
+                        competition: $this->addCompetition($newId, $player->playerId, $data),
+                        round: $this->newRound($newId, $startsAt, $timezone),
+                    ));
 
                     $competitionId = $newId;
                 } else {
+                    $competitionId = $competition->id->toString();
                     // The round moves only when its day, time or zone changed - a round moved on the rounds page stays
                     // where it is when the other fields are saved
                     $roundMoved = $round !== null && (
@@ -340,28 +365,18 @@ final class EventWizardBasicsController extends AbstractController
      * draft that has no round yet put it on the calendar path.
      *
      * @param FormInterface<CompetitionFormData> $form
+     * @param null|string $newId the id a new event gets, null for a draft on its own address
      * @param array<string, null|string> $restoredPhotos
      */
-    private function saveWithoutRound(Request $request, FormInterface $form, EventWizardProgress $progress, null|Competition $competition, string $playerId, array $restoredPhotos, null|string $organizationName, null|string $currentOrganizationId): Response
+    private function saveWithoutRound(Request $request, FormInterface $form, EventWizardProgress $progress, null|Competition $competition, null|string $newId, string $playerId, array $restoredPhotos, null|string $organizationName, null|string $currentOrganizationId): Response
     {
         $data = $form->getData();
+        $competitionId = $competition?->id->toString() ?? $newId ?? Uuid::uuid7()->toString();
 
         try {
             if ($competition === null) {
-                // The page's own id (W1F): the same page sent again finds the draft its first submit created
-                $draftId = $form->get('draftId')->getData();
-                $competitionId = is_string($draftId) && Uuid::isValid($draftId) ? strtolower($draftId) : Uuid::uuid7()->toString();
-                $existing = $this->existingDraft($competitionId, $playerId);
-
-                if ($existing === false) {
-                    $competitionId = Uuid::uuid7()->toString();
-                }
-
-                if ($existing !== true) {
-                    $this->messageBus->dispatch($this->addCompetition($competitionId, $playerId, $data));
-                }
+                $this->messageBus->dispatch($this->addCompetition($competitionId, $playerId, $data));
             } else {
-                $competitionId = $competition->id->toString();
                 $this->messageBus->dispatch(new SaveEventWizardBasics(
                     competitionId: $competitionId,
                     competition: $this->editCompetition($competition, $data, moveRoundsWithDate: ($progress->state->roundsCount ?? 0) > 0),
@@ -589,7 +604,7 @@ final class EventWizardBasicsController extends AbstractController
      * false = anything else. Read through DBAL: after a failed insert of the same id (two submits at once) the entity
      * manager is closed.
      */
-    private function existingDraft(string $competitionId, string $playerId): null|bool
+    private function existingDraft(string $competitionId, string $playerId, null|CompetitionFormData $typed = null): null|bool
     {
         try {
             $state = $this->getEventWizardState->of($competitionId);
@@ -597,7 +612,28 @@ final class EventWizardBasicsController extends AbstractController
             return null;
         }
 
-        return $state->isDraft && $state->addedByPlayerId === strtolower($playerId);
+        if ($state->isDraft === false || $state->addedByPlayerId !== strtolower($playerId)) {
+            return false;
+        }
+
+        if ($typed === null) {
+            return true;
+        }
+
+        // Another name or day is not the same page sent twice but a second event, typed in a second tab of the same link:
+        // it gets a draft of its own, nothing typed is dropped
+        $saved = $this->competitionRepository->get($competitionId);
+
+        return $saved->name === ($typed->name ?? '') && $saved->dateFrom?->format('Y-m-d') === $typed->dateFrom?->format('Y-m-d');
+    }
+
+    private function isAddedBy(string $competitionId, string $playerId): bool
+    {
+        try {
+            return $this->getEventWizardState->of($competitionId)->addedByPlayerId === strtolower($playerId);
+        } catch (CompetitionNotFound) {
+            return false;
+        }
     }
 
     /**

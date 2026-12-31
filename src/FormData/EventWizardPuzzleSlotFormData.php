@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormData;
 
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Value\PuzzleNames;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -16,7 +17,10 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 final class EventWizardPuzzleSlotFormData
 {
     public function __construct(
+        // An id, or the typed name of a new one - as long as its column
+        #[Assert\Length(max: PuzzleNames::MAX_NAME_LENGTH, maxMessage: 'puzzle_names.name_too_long')]
         public null|string $brand = null,
+        #[Assert\Length(max: PuzzleNames::MAX_NAME_LENGTH, maxMessage: 'puzzle_names.name_too_long')]
         public null|string $puzzle = null,
         #[Assert\Range(min: 1, max: 99999, notInRangeMessage: 'organizer_form.number_range')]
         public null|int $piecesCount = null,

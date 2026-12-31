@@ -91,6 +91,14 @@ final class EventWizardSeriesBasicsController extends AbstractController
     public function __invoke(Request $request, null|string $seriesId = null): Response
     {
         $player = $this->access->player();
+        $action = $request->getRequestUri();
+        $addressId = $seriesId === null ? EventWizardEntryController::draftIdOf($request) : null;
+
+        // The way back to the page that started a series: what was saved (as EventWizardBasicsController)
+        if ($addressId !== null && $request->isMethod('GET') && $this->isAddedBy($addressId, $player->playerId)) {
+            $seriesId = $addressId;
+            $action = $this->generateUrl('event_wizard_series_basics_edit', ['seriesId' => $seriesId]);
+        }
 
         if ($seriesId !== null) {
             $progress = $this->seriesAccess->draft($seriesId, EventWizardStep::SeriesBasics);
@@ -138,13 +146,14 @@ final class EventWizardSeriesBasicsController extends AbstractController
             default => null,
         };
         $form = $this->createForm(EventWizardSeriesBasicsFormType::class, $formData, [
-            'action' => $request->getRequestUri(),
+            'action' => $action,
             'organization_choices' => $organizationChoices !== [] ? $organizationChoices : null,
         ]);
 
-        // A new series' id travels with the page (kept on a refused submit): a second submit creates nothing twice
+        // A new series' id travels with the page (kept on a refused submit): a second submit creates nothing twice.
+        // It is the address's own one (EventWizardEntryController), so the way back finds what was saved
         if ($series === null) {
-            $form->get('draftId')->setData(Uuid::uuid7()->toString());
+            $form->get('draftId')->setData($addressId ?? Uuid::uuid7()->toString());
         }
 
         // A logo chosen for a refused submit comes back (FormPhotoStash)
@@ -165,23 +174,26 @@ final class EventWizardSeriesBasicsController extends AbstractController
             $data = $form->getData();
             $isOnline = $data->isOnline === true;
 
+            if ($series === null) {
+                $draftId = $form->get('draftId')->getData();
+                $seriesId = is_string($draftId) && Uuid::isValid($draftId) ? strtolower($draftId) : Uuid::uuid7()->toString();
+                $existing = $this->existingDraft($seriesId, $player->playerId, $data);
+
+                // An id taken by anything but this very draft series: a fresh one
+                if ($existing === false) {
+                    $seriesId = Uuid::uuid7()->toString();
+                }
+
+                // The page was sent before: what is written on it now is saved into that series (EventWizardBasicsController)
+                if ($existing === true) {
+                    $series = $this->seriesRepository->get($seriesId);
+                    $currentOrganizationId = $series->organization?->id->toString();
+                }
+            }
+
             try {
                 if ($series === null) {
-                    $draftId = $form->get('draftId')->getData();
-                    $newId = is_string($draftId) && Uuid::isValid($draftId) ? strtolower($draftId) : Uuid::uuid7()->toString();
-                    $existing = $this->existingDraft($newId, $player->playerId);
-
-                    // An id taken by anything but this player's draft series: a fresh one
-                    if ($existing === false) {
-                        $newId = Uuid::uuid7()->toString();
-                    }
-
-                    // The same page sent again (a double click, a resend) finds the series its first submit created
-                    if ($existing !== true) {
-                        $this->addSeries($newId, $player->playerId, $data);
-                    }
-
-                    $seriesId = $newId;
+                    $this->addSeries($seriesId, $player->playerId, $data);
                 } else {
                     $this->messageBus->dispatch(new EditCompetitionSeries(
                         seriesId: $series->id->toString(),
@@ -264,7 +276,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
      * Whether a new series' id is taken: null = free, true = the player's own draft (a second submit of the same page),
      * false = anything else
      */
-    private function existingDraft(string $seriesId, string $playerId): null|bool
+    private function existingDraft(string $seriesId, string $playerId, CompetitionFormData $typed): null|bool
     {
         try {
             $state = $this->getEventWizardSeries->state($seriesId);
@@ -272,7 +284,18 @@ final class EventWizardSeriesBasicsController extends AbstractController
             return null;
         }
 
-        return $state->isDraft && $state->addedByPlayerId === strtolower($playerId);
+        // Another name: a second series, typed in a second tab of the same link - it gets a draft of its own
+        return $state->isDraft && $state->addedByPlayerId === strtolower($playerId)
+            && $this->seriesRepository->get($seriesId)->name === ($typed->name ?? '');
+    }
+
+    private function isAddedBy(string $seriesId, string $playerId): bool
+    {
+        try {
+            return $this->getEventWizardSeries->state($seriesId)->addedByPlayerId === strtolower($playerId);
+        } catch (CompetitionSeriesNotFound) {
+            return false;
+        }
     }
 
     private static function formData(CompetitionSeries $series): CompetitionFormData

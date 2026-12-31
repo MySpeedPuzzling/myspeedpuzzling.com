@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
 import { browserTimeZone } from '../browser_timezone.js';
 import { guessCountry } from '../country_guess.js';
+import { installLongList } from '../long_list.js';
 
 /**
  * The "Nationality" field of the profile settings (templates/_country_field.html.twig): edit profile and finish profile.
@@ -33,7 +34,6 @@ export default class extends Controller {
             allowEmptyOption: true,
             // The same hint once Backspace has taken the entry out of the field
             placeholder: this.selectTarget.querySelector('option[value=""]')?.textContent.trim() ?? null,
-            openOnFocus: false,
             maxOptions: null,
             // `flag` is the country's code: "ca" finds Canada first
             searchField: ['text', 'alias', 'flag'],
@@ -45,6 +45,7 @@ export default class extends Controller {
         });
 
         this.tomSelect.wrapper.classList.add('profile-country');
+        installLongList(this.tomSelect);
 
         // `update` = Tom Select emptied its input itself: a country was picked, the field was left
         const input = this.tomSelect.control_input;

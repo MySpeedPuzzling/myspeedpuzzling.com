@@ -95,6 +95,7 @@
 
     data-result-picture-title-value="{{ 'share_card.text'|trans({'%puzzle%': result.puzzleName}) }}"
     data-testid="result-picture-editor">
+    {{ include('result_picture/_room_for_the_bar.html.twig', with_context = false) }}
     <header class="rpe-head">
         {% if is_web() %}<a class="rpe-icon web-back" href="{{ back_url }}" aria-label="{{ 'result_picture.back'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></a>{% endif %}
         <h1 class="rpe-head__title{{ is_native_app() ? ' visually-hidden' }}">{{ 'result_picture.title'|trans }}</h1>
@@ -161,13 +162,14 @@
             </div>
         </div>
 
-        {# Both words are there from the start, the script shows the one this browser or app can do #}
-        <div class="rpe-actions">
+        {# Both words are there from the start, the script shows the one this browser or app can do. Out of sight until then: neither the
+           words nor the width of a button change. After a second a grey shape stands in the main button's place #}
+        <div class="rpe-actions is-untold" data-result-picture-target="actions">
             <button type="button" class="rpe-joins" hidden data-result-picture-target="joins" data-action="result-picture#showJoining" data-testid="result-picture-joins"><i class="bi bi-images" aria-hidden="true"></i><span></span></button>
             <button type="button" class="btn btn-primary rpe-actions__main" data-result-picture-target="main" data-action="result-picture#lead" data-testid="result-picture-main"><span class="rpe-busy" aria-hidden="true"></span><span data-share><i class="bi bi-share" aria-hidden="true"></i>{{ 'share_card.share'|trans }}</span><span data-save hidden><i class="bi bi-download" aria-hidden="true"></i>{{ 'result_picture.save'|trans }}</span></button>
-            <button type="button" class="rpe-actions__small" hidden data-result-picture-target="save" data-action="result-picture#savePicture"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-download" aria-hidden="true"></i>{{ 'result_picture.save_short'|trans }}</button>
+            <button type="button" class="rpe-actions__small{{ is_web() ? ' is-for-a-finger is-not-on-iphone' }}"{{ is_native_app() and not native_bridge_component('image-actions') ? ' hidden' }} data-result-picture-target="save" data-action="result-picture#savePicture"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-download" aria-hidden="true"></i>{{ 'result_picture.save_short'|trans }}</button>
             {% if tells_stories %}<button type="button" class="rpe-actions__small" hidden aria-label="{{ 'result_picture.instagram'|trans }}" data-result-picture-target="story" data-action="result-picture#shareStory" data-testid="result-picture-story"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-instagram" aria-hidden="true"></i>{{ 'result_picture.format.story'|trans }}</button>{% endif %}
-            <button type="button" class="rpe-actions__small" hidden data-result-picture-target="label" data-action="result-picture#saveLabel"><i class="bi bi-tag" aria-hidden="true"></i>{{ 'result_picture.label_only'|trans }}</button>
+            <button type="button" class="rpe-actions__small is-for-a-mouse"{{ is_native_app() ? ' hidden' }} data-result-picture-target="label" data-action="result-picture#saveLabel"><i class="bi bi-tag" aria-hidden="true"></i>{{ 'result_picture.label_only'|trans }}</button>
             <button type="button" class="rpe-actions__small" data-action="result-picture#copyText"><i class="bi bi-clipboard" aria-hidden="true"></i>{{ 'result_picture.copy_text'|trans }}</button>
         </div>
     </div>

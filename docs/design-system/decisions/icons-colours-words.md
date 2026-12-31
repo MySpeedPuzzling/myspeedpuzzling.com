@@ -27,6 +27,7 @@ something:
 | Shared with chosen people | an eye with a person | belongs to the open and the crossed eye; two or three people mean a pair or a team |
 | Our answer | our own megaphone | the speech bubble with an arrow is close to comments |
 | Add | a plain plus | a plus in a circle on a round button is a circle in a circle (`adds`) |
+| Choosing the language | a speech bubble with a letter | the globe means worldwide and the world championship; a flag is a country, not a language |
 | Sign in | a door with an arrow in | the opposite of Sign out; Jan asked for a real door with both posts; one person means "Me" and solo |
 | The team, and a token | a shield, and a key on a card | reason not recorded; we had suggested the plain key for the token |
 | Check-in, participants | a list with a tick, a list of people | reason not recorded; we had suggested people in both |

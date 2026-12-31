@@ -51,6 +51,27 @@ final class OfficialRoundResultsPageTest extends WebTestCase
         self::assertStringContainsString('ranked by time', (string) $browser->getCrawler()->filter('meta[name="description"]')->attr('content'));
     }
 
+    /**
+     * With large letters a round's rows stand on two storeys, at online events only after 28 February 2027 (_times.scss)
+     */
+    public function testThePagesOfAnOnlineEventKeepTheRowsOfTheirRounds(): void
+    {
+        $browser = self::createClient();
+        $edition = '/en/series/euro-jigsaw-jam-series/ejj-68-february-2026';
+        $pages = [self::GROUP_A_URL, self::EVENT_URL, '/en/series/euro-jigsaw-jam-series', $edition, $edition . '/results/main-round'];
+
+        foreach (['false' => 0, 'true' => 1] as $online => $expected) {
+            $this->database()->executeStatement("UPDATE competition SET is_online = {$online}, location = 'Prague'");
+            $this->database()->executeStatement("UPDATE competition_series SET is_online = {$online}");
+
+            foreach ($pages as $page) {
+                $crawler = $browser->request('GET', $page);
+                $this->assertResponseIsSuccessful();
+                self::assertCount($expected, $crawler->filter('body.online-event-rounds'), $page);
+            }
+        }
+    }
+
     public function testThePublishedResultsLeadThePageWithTheOfficialPlaces(): void
     {
         $browser = self::createClient();

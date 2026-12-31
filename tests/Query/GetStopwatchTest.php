@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Query;
 
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Query\GetStopwatch;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -91,6 +93,46 @@ final class GetStopwatchTest extends KernelTestCase
         $stopwatches = $this->query->allForPlayer(PlayerFixture::PLAYER_PRIVATE);
 
         self::assertEmpty($stopwatches);
+    }
+
+    public function testOneWithoutALapIsThereAndComesLast(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE stopwatch SET status = 'paused' WHERE id = ?", [StopwatchFixture::STOPWATCH_RUNNING]);
+        $neverRan = Uuid::uuid7()->toString();
+        $database->insert('stopwatch', ['id' => $neverRan, 'player_id' => PlayerFixture::PLAYER_REGULAR, 'puzzle_id' => PuzzleFixture::PUZZLE_500_02, 'laps' => '[]', 'status' => 'not_started']);
+
+        $detail = $this->query->byId($neverRan, PlayerFixture::PLAYER_REGULAR);
+        self::assertSame(StopwatchStatus::NotStarted, $detail->status);
+        self::assertSame([0, 0, 0, 0], [$detail->lapCount, $detail->totalSeconds, $detail->totalMilliseconds, $detail->interval]);
+        self::assertNull($detail->firstStart);
+        self::assertNull($detail->lastEnd);
+        self::assertSame(PuzzleFixture::PUZZLE_500_02, $detail->puzzleId);
+
+        self::assertSame(
+            [StopwatchFixture::STOPWATCH_RUNNING, StopwatchFixture::STOPWATCH_PAUSED, $neverRan],
+            array_column($this->query->allForPlayer(PlayerFixture::PLAYER_REGULAR), 'stopwatchId'),
+        );
+
+        $this->expectException(StopwatchNotFound::class);
+        $this->query->byId($neverRan, PlayerFixture::PLAYER_ADMIN);
+    }
+
+    public function testTheMeasuredTimeStaysWhenItsPuzzleIsDeleted(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $puzzleId = Uuid::uuid7()->toString();
+        $database->insert('puzzle', ['id' => $puzzleId, 'name' => 'Added by mistake', 'pieces_count' => 500, 'approved' => 'false', 'is_available' => 'false']);
+        $database->executeStatement('UPDATE stopwatch SET puzzle_id = ? WHERE id = ?', [$puzzleId, StopwatchFixture::STOPWATCH_PAUSED]);
+        $before = $this->query->byId(StopwatchFixture::STOPWATCH_PAUSED);
+        self::assertSame('Added by mistake', $before->puzzleName);
+
+        $database->executeStatement('DELETE FROM puzzle WHERE id = ?', [$puzzleId]);
+
+        $after = $this->query->byId(StopwatchFixture::STOPWATCH_PAUSED);
+        self::assertNull($after->puzzleId);
+        self::assertSame($before->totalMilliseconds, $after->totalMilliseconds);
+        self::assertSame(1800, $after->totalSeconds);
     }
 
     public function testOtherPlayersStopwatchIsNotFound(): void

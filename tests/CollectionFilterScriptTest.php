@@ -358,6 +358,7 @@ final class CollectionFilterScriptTest extends TestCase
         // Nothing is kept before the switch is on, and what was typed never is
         self::assertSame([false, 0, '3 of 5 puzzles'], $of('offAtFirst', 'isOn', 'entries', 'count'));
         self::assertSame('solved=1&lent=1', $facts['written']);
+        self::assertSame(['searched' => null, 'laidOut' => 36, 'changed' => null, 'laidOutAgain' => 78, 'byLink' => 83], $facts['rooms'], 'The height of the pills that are kept, of no others');
 
         // The next visit, and the rows are let in
         self::assertSame([['p4', 'p5'], '2 of 5 puzzles', ['filter-solved-1', 'filter-lent-1'], true, true, '?solved=1&lent=1', false], $of('next', 'shown', 'count', 'pills', 'note', 'isOn', 'address', 'waits'));

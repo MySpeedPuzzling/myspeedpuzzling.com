@@ -54,7 +54,7 @@ the page renders them with `include()` and hands them on (`FilterPartsGuardTest`
 | A few choices always in sight (years, countries, piece counts), one of them | `_one_of_few`, `_row_pill` |
 | A setting that opens a list | `_setting` |
 | A list filtered in the browser, all of it | `_list`, `_list_nothing_found` |
-| "Remember my filters", the shapes before its rows | `_remember`, `_remembered_rows` |
+| "Remember my filters", whether the list waits, the shapes before its rows | `_remember`, `_remembered_opens`, `_remembered_rows` |
 
 ## "Filters": every filter once
 
@@ -202,10 +202,14 @@ His pick was for every list with filters. A sheet without the switch has its rea
   day of its newest row and the number of rows (`seen`); only a rise of one of them counts. So removing, Undo and editing are no adding, and
   a puzzle that keeps its old day when it moves in from another collection still is one. Solved puzzles have no such day, there the number alone counts. Known miss: puzzles
   removed and no more than that moved in later, with no filter changed in between.
-- **Never all the rows first.** On a full load the rows, the pills and the count wait (`opens-later`, `_remembered_rows.html.twig`): the room is kept, after a second there
+- **Never all the rows first.** On a full load the rows, the pills and the count wait (`opens-later`, decided by `_remembered_opens.html.twig`): the room is kept, after a second there
   are grey rows (the Loading Rule), after three seconds without the script the whole list. Where the line about last time will come, its
-  room is kept above them (`opens-told`): one line, also where German takes two. A big collection
+  room is kept above them (`opens-told`): one line, also where German takes two; a list filtered in the browser has the line itself in the page, so there its own room. A big collection
   (`far_rows.js`) uses the same class. Without JavaScript the list is there at once.
+  A list filtered in the browser decides it before its pills (`_list`), not at its rows: on a slow line the page is painted in between, and the pills
+  stood there with nothing chosen. While a big list is still asked for, the line stands there already.
+  The entry also keeps how high the row of pills was, with the screen's width, the language and the size of the letters: the first paint keeps that room
+  while all of them and the filters are the same, until the right pills stand there.
 - **One's results, the marketplace and the puzzle database are filtered on the server**, so it is handed what was kept (`Value\RememberedFilters`) and checks it like a tap:
   - A visit inside the site brings it with the page's request, in the header Back uses too (`X-Kept-Rows`, `remembered_lists.js`), only on the page it was kept on: the first
     answer is filtered already. The script then writes the public filters into the address.

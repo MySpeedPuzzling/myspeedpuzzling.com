@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\GoldenFile;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\OwnIcons;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -28,6 +29,10 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
 
     /** As the golden files call it */
     private const string VENDOR_FILE = '/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f';
+
+    /** The drawing the language had in the golden files */
+    private const string GLOBE = '<circle class="own-icon__tone" cx="12" cy="9.75" r="7"/><path d="M12 16.75v4.25M8.25 21h7.5"/>'
+        . '<path class="own-icon__in" d="M5 9.75h14M12 2.75c1.9 1.9 2.75 4.25 2.75 7s-.85 5.1-2.75 7c-1.9-1.9-2.75-4.25-2.75-7s.85-5.1 2.75-7z"/>';
 
     protected function setUp(): void
     {
@@ -129,9 +134,9 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
     }
 
     /**
-     * Three parts of the site around the page since 30 December 2026: its bar shows one's own face as every list does, without
-     * a photo the flag and no letter, the closed window about an estimated time has another sentence, and scripts find two
-     * drawings more. Everything else must still be its golden file byte for byte.
+     * Four parts of the site around the page since 30 December 2026: its bar shows one's own face as every list does, without
+     * a photo the flag and no letter, the closed window about an estimated time has another sentence, scripts find two
+     * drawings more, and the language has its own sign. Everything else must still be its golden file byte for byte.
      */
     private static function withTheSitesPartsAsTheyWere(string $html, bool $isSignedIn): string
     {
@@ -146,6 +151,13 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
         // The hat and glasses for a script that draws the face of a private player: nothing to see
         $html = (string) preg_replace('~<template data-own-icon="private(?:small)?">(?:(?!</template>).)+</template>~s', '', $html, -1, $drawings);
         self::assertSame($isSignedIn ? 2 : 0, $drawings, 'The drawings for the scripts');
+
+        // The computer's bar had the globe for the language until 31 December 2026: only the drawing inside these two <svg> is put
+        // back. Until the golden files are made anew, after the online events of February 2027
+        $sign = '~((?:<button type="button" class="[^"]*\bdesk-tool--globe\b[^"]*"(?: [\w-]+="[^"]*")*>|<div class="desk-menu-foot(?: desk-menu-foot--moved)?">)<i class="own-icon" aria-hidden="true"><svg [^>]*>)'
+            . preg_quote(OwnIcons::DRAWINGS['lang'], '~') . '(?=</svg></i>)~';
+        $html = (string) preg_replace($sign, '$1' . self::GLOBE, $html, -1, $signs);
+        self::assertSame($isSignedIn ? 1 : 2, $signs, 'The language: a guest\'s button in the bar and the foot of More');
 
         return $html;
     }

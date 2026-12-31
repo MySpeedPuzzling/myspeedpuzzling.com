@@ -78,7 +78,7 @@ final class RememberedBoardsTest extends WebTestCase
             self::assertSame(['chosen' => '', 'private' => null, 'opened' => false, 'typed' => false], $this->state($whole), $name);
             self::assertSame(['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'list' => $name, 'seen' => ['newest' => '', 'rows' => 0]], json_decode((string) $whole->filter('[data-remembers]')->attr('data-remembers'), true));
             self::assertNull($whole->filter('[data-remembers]')->attr('checked'), 'Off until they switch it on');
-            self::assertCount(1, $whole->filter('.opens-later-shapes[data-always-said]'), $name);
+            self::assertCount(1, $whole->filter('script[data-always-said] + .opens-later-shapes'), $name);
             self::assertCount(1, $this->client->getCrawler()->filter('[data-controller="remembered-list"] [data-live-name-value="' . self::LISTS[$name][1] . '"]'), $name);
 
             $this->client->setServerParameter('HTTP_X_LIVE_URL', $url);

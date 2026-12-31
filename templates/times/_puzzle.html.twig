@@ -9,6 +9,8 @@
       - card_lines (null|PuzzleCardLines): of the VIEWER's times on the puzzle - its picture and its name open its card
       - difficulty (null|markup): _difficulty_corner.html.twig, members only
       - position (int): 1-based place in the list, the first pictures load at once
+      - facts (null|markup): the row's pills and facts once more, right after the brand: a list with every fact in its line shows
+        them here and not in their own cell (_times.scss), so they never stand apart from a long name
 -#}
 {%- set opens_card = puzzle_card(result.puzzleId, result.puzzleName, result.piecesCount, result.manufacturerName, lines: card_lines|default(null)) -%}
 <span class="times-picture"><span class="diff-corner-host">
@@ -17,5 +19,5 @@
 </span></span>
 <span class="times-puzzle-words"><span class="times-puzzle-line">
     <a class="times-puzzle-name" href="{{ href }}"{{ opens_card|raw }}>{{ result.puzzleName }}</a>
-    <span class="times-puzzle-brand">{{ result.manufacturerName }}</span>
+    <span class="times-puzzle-brand">{{ result.manufacturerName }}{% if facts|default('')|trim is not empty %}<span class="times-puzzle-facts">{{ facts }}</span>{% endif %}</span>
 </span></span>

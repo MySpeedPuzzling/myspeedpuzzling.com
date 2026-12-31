@@ -22,6 +22,15 @@
 }
 
 
+// A list with only a name and a number ends early on a wide screen: at its far edge the number would stand up to 800 px from its name.
+// Large letters make it wider
+@mixin name-and-number-list {
+    @media (min-width: 576px) {
+        max-width: max(480px, 26.6rem);
+    }
+}
+
+
 // Every list on a phone runs from edge to edge (DESIGN.md "The Edge to Edge Rule"): puzzles, results, times, offers. Below
 // 576 px, like the tables of times (app.scss) - not `sm`, which is 500 px here. The rows and their lines fill the screen and
 // bring their own small side room; a disc may hang out into it. `$rows`: the selector of the rows or cards inside the list,

@@ -15,13 +15,19 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   | Width of the list | Look |
   |---|---|
   | under 560 px | two lines: name and time, then the date, the facts, the two gaps, applause and comments. One line above explains the two signs of the gaps |
-  | from 560 px | gaps and time in columns, under them the facts, applause and comments, the date |
-  | from 835 px | everything in its column, one line per person; the names of the columns stay under the menu while you scroll |
+  | from 560 px | the time right after the name, then the two gaps, in columns; the facts under the name, the date under the time, applause and comments under the gaps |
+  | from 720 px | the same, applause and comments in a column of their own at the end |
+  | from 835 px | everything in its column, one line per person (the facts of pairs and teams under their names, which have that column's room: `times-table-teams`): name, time, gaps, date, facts, applause and comments; the names of the columns stay under the menu while you scroll |
+
+- **The time stands beside its name**, not at the far edge of a wide list: an eye that has to cross up to 800 empty pixels lands in the
+  wrong row. The lists of an event (`times-list-event`) still have the time last, until after 28 February 2027 (`docs/TODO.md`).
 
 - **Large letters on a phone** (from 165 % at 390 px, 130 % at 360 px, 115 % at 320 px) make two storeys of a row, as in a player's
   results: the place, the puzzle's picture and the time on top; under them the names, each on lines of its own and whole, the puzzle, the
   date, facts and gaps; applause and comments always at the end on the right. The boards of players: place and number on top, the name
   under them. The results of a round keep their rows, names wrap there anyway.
+- **Large letters on a tablet or a computer** take a list back to the look before, down to the phone's, before a name is cut: the widths
+  above are asked in `rem` too (`times-wide`, `times-narrow` in `_times.scss`). An event's lists go by their width alone.
 - On a phone it runs from edge to edge (`list-edge-room`); on a wider screen it is a white card. In our iPhone app the lines
   between the rows start at the face.
 - **Behind**: the crown = behind the fastest, the arrow up = behind the one above, on every list the same
@@ -37,17 +43,18 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   facts keep 8 px. `TimesListDateGuardTest` refuses a style that could hide it.
 - **Applause and comments stand at one place in every row** (`.social-fixed`, `_result-social.scss`): the hands always at the same
   x, the bubble too, whatever number stands beside the hands. At the end of the line on a phone, under the gaps from 560 px, a
-  column of their own from 835 px. There is room for three digits. "2 new" is a dot on the bubble, its label and title say the words. The
+  column of their own from 720 px. There is room for three digits. "2 new" is a dot on the bubble, its label and title say the words. The
   same part stands in the results of a player, Recent activity (`result-row.md`) and the feed's group rows.
 - **Names** (DESIGN.md "The Full Name Rule"): a name is cut only when it is alone on its line and still too long. About 22 letters
-  fit beside every column, with "You" too. A team stands two to a line only where both names fit whole, else each has a line of
+  fit beside every column; in the one line of 839 px they are cut after about 19. "You" stands beside the name. With a name
+  over 14 letters (`times-row-long-you`) it stands before the facts from 560 to 834 px and under the name in the one line. A team stands two to a line only where both names fit whole, else each has a line of
   its own. So the two gap columns are as narrow as their numbers; the words of the first one begin above the column before it.
 - **Room for the date**: a day with its year ("28 Sept 2024", "2024/10/28") and a gap over ten hours ("12:15:05") stand side by
   side in every language; the facts give the room, never the names.
 - **Applause and comments under a finger**: 33 px high and 44 px wide, never over the name above them, because a tap on applause sends
   somebody a notification. They reach 13 px under their line, 6 of them into the empty edge of the next row, and any link beside them
   lies on top (the event, the puzzle's picture).
-- **A change of these widths is measured** in all six languages, solo and pairs, at 320, 360, 390, 835, 839 (the puzzle page on a computer), 957 and
+- **A change of these widths is measured** in all six languages, solo and pairs, at 320, 360, 390, 560, 720, 835, 839 (the puzzle page on a computer), 957 and
   1100 px, **signed in** (a visitor has no comment button): at least 8 px between a text and the next one, no text out of its row,
   the pill, the date, the applause with a count of three digits and the comments all there, the hands and the bubble at one x, a name of 22 letters whole.
 - **One's own row**: pale coral, a coral edge, "You". From place 11 down "#143 of 1,891 · top 7.6 %" stands above the list with
@@ -71,10 +78,17 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
 - Each row says which puzzle it was: its picture in a box 52 px wide, the same in every row, with the difficulty on its corner for
   members, then the name and the brand (`times/_puzzle.html.twig`, a cell of its own). The dot between name and brand never stands
   at the end of a line: a brand that does not fit goes on the next one without it.
-- Everything in its column only from 1140 px, where a name of 22 letters fits; below it the puzzle stands under the name.
+- The puzzle stands under the name at every width, never in a column between the name and the time. What a wider list has more goes
+  between the numbers, not before the time.
+- **The time stands right after the name only from a list width of 640 px** (`$times-puzzles`). Under it the time stays at the end: the
+  picture takes 52 px more there, so the time and the gaps after the names cut "Bartholomew Winterburn" in a team and made the rows
+  much higher, and name and time were never far apart in so narrow a list. A puzzle's own list has no picture and turns at 560 px.
+- From 720 px place, picture, gaps, applause and comments stand in the middle of the row, the time with its date under it as one block.
+- From 835 px the pills and facts run on right after the brand and go to the next line together with it (`.times-puzzle-facts`, printed a
+  second time in the puzzle's cell; their own cell is empty then).
 - A phone up to 345 px wide gives the name a line of its own, the time stands beside the puzzle, applause and comments a line under
   the gaps.
-- "You" stands beside the name in columns, in front of the facts on a narrower list.
+- On a phone "You" always stands in front of the facts.
 - A team has one name on each line; people nobody has claimed yet are "+2" (`_anonymous_puzzlers.html.twig`).
 - The names of the columns stay under the leaderboards' tabs (`--times-tabs`), and so does the row "Jump to me" goes to.
 - `leaderboards/_position_line.html.twig` says one's place as above a puzzle's times. Up to 345 px "Jump to me" stands under it:
@@ -84,13 +98,13 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
 
 The same card, lines and own row with three cells: place, name, number (`.times-list-board`, `.board-table`, `.board-row`).
 
-- **The second fact** (the rating's change, "Lv 34", "12 achievements") stands under the number on a phone and in front of it from a
-  list width of 560 px (`leaderboards/_value.html.twig`).
-- **The place's movement** (▲ 3, ▼ 2, New) is on the MSP Rating only (`.board-table-moves`): a line of its own under the place, from
-  560 px beside it. Its column fits the longest "New" of the languages (French). The other boards' places are as wide as their digits.
+- **From a tablet on the list ends at 480 px** (the mixin `name-and-number-list`), with the line above it and "Show more" under it: a
+  name and a number are all a row has. "My months" and the lists of puzzles in Insights end there too.
+- **The second fact** (the rating's change, "Lv 34", "12 achievements") stands under the number (`leaderboards/_value.html.twig`).
+- **The place's movement** (▲ 3, ▼ 2, New) is on the MSP Rating only (`.board-table-moves`): a line of its own under the place. Its column fits the longest "New" of the languages (French). The other boards' places are as wide as their digits.
 - A lost place or a falling rating is `$text-soft`: grey, never red, and readable on the coral row too.
 - **The unit** ("XP", "AP", "karma") stands with every number on a phone, where the names of the columns are for screen readers only.
-  From 560 px the head of the column says it and the row keeps it for screen readers.
+  From a screen of 576 px the head of the column says it and the row keeps it for screen readers.
 
 ## Results of a round
 

@@ -252,6 +252,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Not in it:** the small rows inside a card or a window (`puzzle/_row_compact`). They have one column on a computer too, or stand in
   columns of their own.
 
+### The number next to the name on wide screens (`widelist` b, 30 December, Jan's pick)
+
+- **What:** Records and the times on a puzzle's page say the time right after the name, then the two gaps and the date in the same line;
+  applause and comments keep their one place at the end. A list with only a name and a number ends at 480 px (the mixin
+  `name-and-number-list`): MSP Rating, Level, Achievements, Karma, My months, the lists of puzzles in Insights. In Messages the time stands beside the name.
+  "Previously owned" has two columns from 744 px. Phones are as they were.
+- **The problem:** on a tablet and a computer the number stood at the far edge, up to 800 px from its name, and the eye landed in the wrong row.
+- **In Records the puzzle went under the name** at every width: as a column between the name and the time it was what held them apart.
+- **Close calls:** the bar is 88 px long instead of 140, a whole name is worth more than a long bar; all bars start on one line.
+- **Not in it:** Latest times and a player's results (tables one reads across), the home feed, brands and artists, histories, league tables;
+  the lists of an event follow after 28 February 2027 (`docs/TODO.md`).
+
 ### A puzzle found by the name of its box (28 December, decided by the coordinator and the designer)
 
 - **What:** a quiet line in the row with the box sign and the box's name, and the box's own card once above the puzzles. In a

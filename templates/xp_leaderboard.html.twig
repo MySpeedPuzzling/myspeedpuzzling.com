@@ -247,6 +247,7 @@
                 {% if position is not null %}
                     {{ include('leaderboards/_position_line.html.twig', {
                         position: position,
+                        board: true,
                         scope: favorites_only
                             ? 'leaderboards.position.in_favorites'|trans
                             : (selected_country_name is not null ? 'leaderboards.position.in_country'|trans({'%country%': selected_country_name}) : null),

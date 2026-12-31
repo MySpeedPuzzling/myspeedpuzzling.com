@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Results;
 use SpeedPuzzling\Web\FormData\MessagingSettingsFormData;
 use SpeedPuzzling\Web\Value\ContentDigestFrequency;
 use SpeedPuzzling\Web\Value\FeatureRequestEmails;
+use SpeedPuzzling\Web\Value\LockScreenSwitch;
 use SpeedPuzzling\Web\Value\NotificationKind;
 use SpeedPuzzling\Web\Value\NotificationTopic;
 use SpeedPuzzling\Web\Value\NotificationWay;
@@ -33,7 +34,7 @@ readonly final class NotificationTopicOverview
      * @param array<string, bool> $push PushCategory value => on
      * @return list<self> the topics that have something in them
      */
-    public static function all(array $kinds, MessagingSettingsFormData $stored, array $push): array
+    public static function all(array $kinds, MessagingSettingsFormData $stored, array $push, LockScreenSettings $lockScreen = new LockScreenSettings()): array
     {
         $overviews = [];
 
@@ -48,7 +49,7 @@ readonly final class NotificationTopicOverview
                 $topic,
                 array_values(array_filter(
                     NotificationWay::cases(),
-                    static fn (NotificationWay $way): bool => array_any($ofTopic, static fn (NotificationKind $kind): bool => self::takes($kind, $way, $stored, $push)),
+                    static fn (NotificationWay $way): bool => array_any($ofTopic, static fn (NotificationKind $kind): bool => self::takes($kind, $way, $stored, $push, $lockScreen)),
                 )),
                 $topic === NotificationTopic::Puzzling
                     && (!in_array(NotificationKind::Reactions, $kinds, true) || !in_array(NotificationKind::Comments, $kinds, true)),
@@ -61,8 +62,13 @@ readonly final class NotificationTopicOverview
     /**
      * @param array<string, bool> $push
      */
-    private static function takes(NotificationKind $kind, NotificationWay $way, MessagingSettingsFormData $stored, array $push): bool
+    private static function takes(NotificationKind $kind, NotificationWay $way, MessagingSettingsFormData $stored, array $push, LockScreenSettings $lockScreen): bool
     {
+        if ($kind->lockScreen() !== null) {
+            // The best time stands on the stopwatch's card: alone it shows nothing
+            return $way === NotificationWay::Phone && $kind->lockScreen() !== LockScreenSwitch::BestTime && $lockScreen->isOn($kind->lockScreen());
+        }
+
         $inBell = $kind->isAlwaysInBell() || array_any($kind->bellFields(), static fn (string $field): bool => self::isOn($stored, $field));
 
         $category = $kind->push();

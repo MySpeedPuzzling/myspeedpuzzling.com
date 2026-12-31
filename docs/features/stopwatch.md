@@ -113,6 +113,13 @@ The rule: **the moment of the tap is the time**, and the screen never waits for 
 - Named by the player's own name of it, never by its puzzle (it may be secret). The tap opens the stopwatch.
 - A line nobody opened is marked read once the stopwatch is paused or saved. It goes with the stopwatch when that is deleted.
 
+## On the lock screen (apps 1.6.0)
+
+The running or just stopped stopwatch as a card on the phone's lock screen, with the player's own best time for the puzzle: the page tells the app after
+every change, and does what was tapped on the card or said to the phone, with the moment of that tap. The contract, the cases and what is where:
+docs/features/mobile-apps/lock-screen.md. For the stopwatch page two things matter: the tap, the outbox and the screen come first (the page only says
+`stopwatch:changed`), and a stopwatch is started or continued in one place, whoever asks for it.
+
 ## Pins
 
 `RemindOfRunningStopwatchesTest` (still running), `StopwatchTest` (assign while running/stopped, refused when finished), `ApiStopwatchControllersTest` (assign, take off,

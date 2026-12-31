@@ -7,8 +7,10 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Controller\Native\RegisterPushDeviceController;
 use SpeedPuzzling\Web\Controller\PushNotificationSettingsController;
+use SpeedPuzzling\Web\Message\EditLockScreenSettings;
 use SpeedPuzzling\Web\Message\EditMessagingSettings;
 use SpeedPuzzling\Web\Message\EditPushSettings;
+use SpeedPuzzling\Web\Query\GetLockScreenSettings;
 use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -37,6 +39,7 @@ final class NotificationSettingsTest extends WebTestCase
     private const string URL = '/en/notification-settings';
     private const string IOS_PUSH = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button top-bar nav-badges push]';
     private const string ANDROID_PUSH = 'Mozilla/5.0 (Linux; Android 15) MySpeedPuzzling Android/1.1.0; Hotwire Native Android; Turbo Native Android; bridge-components: [button top-bar nav-badges push]';
+    private const string IOS_CARDS = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.6.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button top-bar nav-badges push app-settings live-card]';
     private const string IOS_OLD = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in]';
     private const string BROWSER = 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Safari/605.1.15';
 
@@ -193,6 +196,47 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertCount(3, $browser->request('GET', self::URL . '/news')->filter('#feature-request-emails input[type="radio"]'));
         $browser->request('GET', self::URL . '/lock-screen');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testTheLockScreenHasItsSwitchesOnlyInAnAppWithItsCards(): void
+    {
+        // An app from before the cards
+        $browser = $this->signedIn(self::IOS_PUSH);
+        self::assertCount(0, $browser->request('GET', self::URL)->filter('[data-testid="notification-topic-lock-screen"]'));
+        $browser->request('GET', self::URL . '/lock-screen');
+        self::assertResponseStatusCodeSame(404);
+
+        $browser->setServerParameter('HTTP_USER_AGENT', self::IOS_CARDS);
+        $topic = $browser->request('GET', self::URL)->filter('[data-testid="notification-topic-lock-screen"]');
+        self::assertSame(self::URL . '/lock-screen', $topic->attr('href'));
+        // Not a push: said without a phone that receives them
+        self::assertSame('Phone', $topic->filter('[data-testid="topic-ways"] .ns-way:not([hidden])')->text());
+
+        $crawler = $browser->request('GET', self::URL . '/lock-screen');
+        self::assertResponseIsSuccessful();
+        // "Your competitions" is stored and shown once there is such a card
+        self::assertSame(['lock_screen[stopwatch]', 'lock_screen[best_time]'], $crawler->filter('main input[type="checkbox"][checked]')->extract(['name']));
+        self::assertCount(1, $crawler->filter('[data-testid="lock-screen-forbidden"][hidden]'), 'only the app knows whether the phone allows it');
+        self::assertCount(0, $crawler->filter('[data-testid="push-state"]'));
+
+        $form = $crawler->filter('form[name="notification_topic"]')->form();
+        $values = [...$form->getPhpValues(), 'lock_screen' => ['best_time' => '1']];
+        $browser->request('POST', self::URL . '/lock-screen', [...$values, 'changed' => ['lock_screen[stopwatch]']], server: ['HTTP_X_SETTINGS_AUTOSAVE' => '1', 'HTTP_ACCEPT' => 'application/json']);
+        self::assertSame('{"saved":true}', (string) $browser->getResponse()->getContent());
+
+        $settings = self::getContainer()->get(GetLockScreenSettings::class)->ofPlayer(PlayerFixture::PLAYER_REGULAR);
+        self::assertSame(['stopwatch' => false, 'competitions' => true, 'best_time' => true], $settings->all());
+        self::assertSame('Off', $browser->request('GET', self::URL)->filter('[data-testid="notification-topic-lock-screen"] [data-testid="topic-ways"]')->text());
+
+        // Without the script, and the one that is not shown stays as it is: stored for the day it is
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new EditLockScreenSettings(PlayerFixture::PLAYER_REGULAR, ['competitions' => false]));
+        $browser->request('POST', self::URL . '/lock-screen', [...$values, 'lock_screen' => ['stopwatch' => '1']]);
+        self::assertResponseRedirects(self::URL . '/lock-screen');
+        self::assertSame(
+            ['stopwatch' => true, 'competitions' => false, 'best_time' => false],
+            self::getContainer()->get(GetLockScreenSettings::class)->ofPlayer(PlayerFixture::PLAYER_REGULAR)->all(),
+        );
     }
 
     public function testTheAppsGetTheirOwnLookAndThePhonesStateRow(): void

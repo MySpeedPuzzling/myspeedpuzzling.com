@@ -342,6 +342,11 @@
             </div>
         </div>
     </div>
+    {%- if live_card is not null %}
+
+    {{ include('native/_live_card.html.twig', {card: live_card, player_id: logged_user.profile.playerId}, with_context = false) }}
+    {%- endif %}
+
 {% endblock %}
 
 {% macro shelf_row(stopwatch, hidden_puzzle_ids) %}

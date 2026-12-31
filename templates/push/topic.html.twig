@@ -8,6 +8,8 @@
     The phone's switches are there once a phone of the player receives notifications, they are for all their phones. In an app
     without one the phone's permission stands on top with "Turn on": nobody finds the switches missing and no way to them.
     `phone_shown` in the form says that it had them.
+
+    "On the lock screen" tells nothing, it shows: its plain switches are push/_lock_screen.html.twig.
 #}
 
 {% import 'push/_settings_macros.html.twig' as ns %}
@@ -28,7 +30,10 @@
         {% if form.vars.errors|length > 0 %}<div class="ns-group ns-kind">{{ ns.errors(form) }}</div>{% endif %}
         {% if phone_shown %}<input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Controller\\Settings\\NotificationTopicSettingsController::PHONE_SHOWN') }}" value="1">{% endif %}
 
-        {% for kind in kinds %}
+        {% if lock_screen is not null %}
+            {{ include('push/_lock_screen.html.twig', {kinds: kinds, settings: lock_screen, player_id: logged_user.profile.playerId}, with_context = false) }}
+        {% endif %}
+        {% for kind in lock_screen is null ? kinds : [] %}
             {% set kind_name = kind.nameKey|trans %}
             <div class="ns-group ns-kind" data-testid="notification-kind-{{ kind.value }}">
                 {% if kind.value == 'feature_requests' %}

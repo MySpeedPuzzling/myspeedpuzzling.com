@@ -9,6 +9,10 @@ paths:
   - "tests/stopwatch-sync-harness.mjs"
   - "assets/styles/components/_stopwatch.scss"
   - "docs/features/stopwatch.md"
+  - "src/Services/LiveCard/**"
+  - "assets/live_card.js"
+  - "assets/controllers/native_live_card_controller.js"
+  - "tests/live-card-harness.mjs"
 ---
 
 # Player's stopwatch
@@ -41,3 +45,5 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   moment for both. Pinned by `StopwatchSyncScriptTest` - extend the harness for any change to timing or sending.
 - **Still running** (12 hours, once, 8-22 by the player's clock, never older than 30 hours): `GetForgottenStopwatches`,
   `RemindOfRunningStopwatches`, docs/features/stopwatch.md "Still running".
+- **The card on the apps' lock screen** (1.6.0, docs/features/mobile-apps/lock-screen.md): after every change `_tell(cause, …)` once the tap is in the
+  outbox - a new way to change a stopwatch calls it too. Never wait for the app; a noted tap goes through `_doNotedTap()`. Pinned by `LiveCardScriptTest`.

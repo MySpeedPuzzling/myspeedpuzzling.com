@@ -1,7 +1,7 @@
 # Stopwatch and competitions on the lock screen (apps 1.6.0) - plan
 
 Decided on 2026-12-30: something the installed app can offer and the website cannot.
-**Nothing is built yet.** The look is drawn and waits for Jan's yes; the parts and the switches below are decided.
+The look, the parts and the switches below are decided (2026-12-30). Being built since 2026-12-31 against "The contract" below.
 
 ## What Jan decided (2026-12-30)
 
@@ -26,7 +26,7 @@ Decided on 2026-12-30: something the installed app can offer and the website can
 ## The switches
 
 On Notification settings (`push_notification_settings`, [notifications.md](../notifications.md) "Settings"), saved as they are flipped. The
-defaults are proposed.
+defaults are decided.
 
 | Group | Switch | Default |
 |---|---|---|
@@ -59,3 +59,135 @@ Most stopwatches end well within 8 hours.
 - A secret or not yet revealed puzzle is never named or pictured on the card or in a push (`SecretPuzzleAccess`, the round's reveal).
 - The lock screen is read by whoever holds the phone: hidden results stay hidden, and a masked person is not named.
 - New pushes follow [push-notifications.md](push-notifications.md): the bell row first, quiet about blocked people, never promotional.
+
+## The contract (v1)
+
+One card format for the page, the server's pushes, the iPhone and Android. **The words come ready made** from the page or the server
+(6 languages, secret puzzles, reveal and masked people already applied); the apps only draw. So a new kind of card, a new word or a
+corrected rule needs no new app. Native code decides nothing about privacy and never calls the stopwatch's addresses.
+
+### Who may change what
+
+- **The page is the only one that starts, stops or continues a stopwatch** (`stopwatch_sync.js`, its outbox). The card only shows.
+- The page tells the app after every tap, after the clock was read and the outbox has it; nothing waits for the app.
+- The server tells phones about changes made **elsewhere**: stopped or finished on another device, a round that starts or ends.
+- Voice, tile, control and the card's "Continue" only note their moment and open the page; the page does it, with that moment.
+
+### The card
+
+```json
+{
+  "v": 1,
+  "id": "stopwatch-<uuid>",
+  "kind": "stopwatch",
+  "rev": 3,
+  "title": "Autumn Market, 1000 pieces",
+  "left": {"label": "Running", "clock": {"mode": "up", "atMs": 1798700000000}},
+  "right": {"label": "Your best", "text": "1:21:05"},
+  "progress": {"fromMs": 1798700000000, "toMs": 1798704865000},
+  "note": null,
+  "button": "Open",
+  "action": "open",
+  "path": "/en/stopwatch/<uuid>",
+  "line": {"title": "Autumn Market", "text": "Your best: 1:21:05"},
+  "goneAtMs": null
+}
+```
+
+- `kind`: `stopwatch` or `round`. One card of each kind at a time; a new one of the same kind replaces it.
+- `left` / `right`: a label and **either** `text` **or** `clock`. `right`, `progress`, `note` may be null.
+- `clock`: `up` counts from `atMs`, `down` counts to `atMs` and stops at 0:00. For a stopwatch with breaks `atMs` is the moment it would
+  have started without them. The phone counts by itself. Every moment is whole milliseconds since 1970 - never a date string or a
+  Swift `Date` (ActivityKit decodes a push with the default strategies only, and those count from 2001).
+- `rev` only grows, and **to the apps it is just a number**: a lower one is ignored, the same or a higher one is taken (a new name or
+  puzzle keeps it). How it is counted is the website's business and may change without a new app. Today a stopwatch's is `laps * 2`,
+  plus 1 when stopped; a round's, and later a shared stopwatch's, is the server's own counter.
+- `line`: the two lines of Android's notification. `action`: `open` or `continue`. `path`: on our site only, checked like a push's.
+- `goneAtMs`: the card goes away then by itself (null = when told).
+- All of it together with the ids stays under 3 KB (Apple allows 4 KB). Unknown fields are ignored, a missing optional one is null.
+
+### The bridge component `live-card`
+
+| Direction | Event | Data |
+|---|---|---|
+| page to app | `connect` | `{}`; the app answers with `{"allowed": bool, "tap": null or {"action": "start" or "continue", "id": null or card id, "atMs": n}}`. A `tap` is given **once**, and not when it is older than 10 minutes |
+| page to app | `show` | `{"card": …, "tapped": bool}` - also for a change; `tapped` = this follows a start or continue on this phone |
+| page to app | `secret` | `{"secret": "…" or null}` - for the app's own calls ("Tokens"), after the push-to-start token was registered |
+| page to app | `end` | `{"id": …}` - finished, reset, deleted, switched off |
+| app to page | `tap` | as in the answer of `connect`, for a page that is already open |
+| app to page | `token` | `{"installationId", "environment", "cardId": null or id, "token"}`; `cardId` null = the iPhone's push-to-start token. The page registers it like a push device |
+
+**How the app reaches an open page**: a shell can only answer a message of the page. So the page also sends `tap` `{}` and `token` `{}`; the
+app keeps each and answers it whenever it has something, as often as needed. No answer = nothing happens.
+
+- Only a page that acts on it sends `connect` and `tap`: the stopwatch's, and Settings (for `allowed`). The answer to `connect` hands the tap out.
+- Every other signed-in page sends only `token`, and `end` when it knows that a stopwatch is over. The app takes `end` and `token` on a
+  page that never sent `connect`.
+- The app answers `token` only with a token the server does not have yet (new, changed, or another player signed in), not on every page.
+- A tap given out once is gone: never both in the answer of `connect` and in one of `tap`.
+- The app gives a tap only to the page in front, and a `continue` only to the page the card's `path` leads to.
+- `show` with `tapped` always shows the card: it replaces another of its kind and brings back one that was swiped away. Without `tapped`
+  (a page that was opened, a new name) it changes the card with the same id, or shows it when there is none of that kind and this one was
+  not swiped away. It never replaces another stopwatch's card.
+
+The page knows from the user agent whether the app has `live-card`; older apps and the website notice nothing.
+
+### Rules for the cases nobody asks about
+
+- **Several stopwatches run**: the card shows the one started or continued last on this phone. It ends: the card goes, no other one jumps in.
+- **Stopped**: the card says so for 2 hours, then it goes (Android `setTimeoutAfter`; iPhone: a delayed message on our server).
+- **Started on another device**: no card until its page is opened in the app. Our server starts no stopwatch's card by a push, but the
+  iPhone app takes such a push for either kind.
+- **Android's chip** (the promoted Live Update): a stopwatch, running or stopped, and a round with a clock. A round that is over is an
+  ordinary quiet notification: Google keeps the chip for what is still going on.
+- **Swiped away**: stays away until the person starts or continues again. Google asks for it, and it is what a person means.
+- **Signed out, or somebody else signs in**: every card goes at once.
+- **The best time** is the player's own best solo time of that puzzle: their own number, so free for everybody. The rank and other
+  people's times stay for members and never stand on the card.
+- **The phone that made the tap gets no push about it**: a push carries the server's clock, the tap the phone's.
+- **A round's card** comes 15 minutes before the start, with the push "Your round starts soon" and never as a second alert beside it.
+  Same people, same table rule, same reveal, and the same first day for online events as in [event-reminders.md](../event-reminders.md).
+- **Counts** ("12 of 60 finished") reach the phones at most once a minute, without sound and light.
+
+### Tokens
+
+An update token of a card is as sensitive as a push token: never in a log, in Sentry or in a failed message
+(`PushTokensNeverLoggedTest`, `PushTokenSentryScrubber`). A card started by a push gets its token while no page is open: the app then sends
+it itself to `/native/live-card/token` with the installation id and a secret the server gave it when the push-to-start token was
+registered (stored hashed, one per installation, gone with sign-out).
+That call: `POST`, JSON `{"installationId", "environment", "cardId", "token"}`, `Authorization: Bearer <secret>`, no cookies, the app's own user
+agent. Any 2xx = taken; 401 or 403 = the app forgets the secret; anything else = tried again later.
+
+A push that starts an iPhone card: `"attributes-type": "LiveCardAttributes"`, `"attributes": {"id": "<card id>", "kind": "<kind>"}`,
+`"content-state"` = the whole card. **These names are fixed from the first release on**: an installed app knows no others.
+
+APNs: `apns-push-type: liveactivity`, topic `<bundle id>.push-type.liveactivity`, `event` start / update / end, `timestamp` in seconds,
+priority 5 for counts and 10 for a start, stop or end. Android: an FCM message with
+`data` only, never a `notification` part (that one would be drawn by the system), priority high. One key, `live_card`, whose value is JSON
+text: `{"event": "start" or "update", "card": {…}}` or `{"event": "end", "id": "…", "rev": n}`. The app draws and compares `rev`. An
+`update` changes only a card this phone has; `start` is for a round, and sent again when the round itself
+starts: a phone that missed the first one gets its card then, one that has the card takes it as an update. **These names are fixed from the first release on, too.**
+
+### The website's side, as built: the page tells the app
+
+- **`assets/live_card.js`** puts the card together and knows nothing of the page: state to card, `atMs` with the breaks taken out, `rev` (the one
+  place of the formula, `revisionOf()`), `goneAtMs`, best time, progress, and what was shown last on this phone (`localStorage`, per player) - so a page that
+  opens after a stopwatch was saved, reset or stopped elsewhere can put the card right.
+- **`native_live_card_controller.js`** is the bridge component. Two elements (`templates/native/_live_card.html.twig`), printed only for an app that
+  names `live-card`: a quiet one on every page of a signed-in player (`base.html.twig`), the stopwatch's own one with the facts. The settings page has the third.
+- **The stopwatch page says what happened in an event** (`stopwatch:changed`, after the tap is in the outbox) and hears `live-card:tap`. It never
+  waits for the app: the card is composed and sent in a later turn, every error is swallowed. A page without the element behaves the same.
+- **A tap the app noted** goes the way of a finger (`_doNotedTap()`): the same anchors, outbox and question. Read once, at most 10 minutes old, a moment
+  ahead of the page's clock counts as now, a Continue noted before the last Stop is dropped. When it belongs to another page of the stopwatch it goes along in
+  `sessionStorage`; offline that page cannot come, and the page says it needs the connection. Somebody else's stopwatch never opens, so its tap has nowhere to go.
+- **What the card may say** is decided on the server (`Services\LiveCard\StopwatchCards`): own name, else the puzzle with its pieces, else "Stopwatch". A puzzle a
+  competition keeps secret is not named and has no best time, not even for its organisers who see it on the page. The best time is the one of
+  `GetPlayerBestSoloTimes`; a result hidden until later is not in it.
+- **Saved** (any form that finishes a stopwatch): `SavedStopwatchLiveCardSubscriber` leaves the card's id in the session, the next page sends `end`.
+- Pins: `LiveCardScriptTest` (the real page, bridge and library with an app that answers, throws, never answers; offline), `LiveCardPageTest`, `NotificationSettingsTest`.
+
+### Kept open: one stopwatch for several people
+
+Planned apart from 1.6.0. The card already fits: it changes without a tap on this phone (pushes, `rev`), and who takes part or who
+stopped it are words in `note`. A phone whose owner did not start it hears of it by an ordinary push; its card comes when they open the
+stopwatch: Google does not allow a Live Update that somebody else set off.

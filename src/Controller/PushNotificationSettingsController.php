@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Query\GetLockScreenSettings;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Results\NotificationTopicOverview;
 use SpeedPuzzling\Web\Results\PlayerProfile;
@@ -44,6 +45,7 @@ final class PushNotificationSettingsController extends AbstractController
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetPushTargets $getPushTargets,
+        readonly private GetLockScreenSettings $getLockScreenSettings,
         readonly private TranslatorInterface $translator,
         readonly private ShownNotificationKinds $shownNotificationKinds,
         readonly private MessagingSettingsForms $messagingSettingsForms,
@@ -90,6 +92,7 @@ final class PushNotificationSettingsController extends AbstractController
                 $kinds,
                 $this->messagingSettingsForms->stored($player),
                 $this->getPushTargets->settingsOf($player->playerId),
+                $this->getLockScreenSettings->ofPlayer($player->playerId),
             ),
             'phones' => $this->getPushTargets->phonesOf($player->playerId),
             'this_installation' => PushInstallationCookie::read($request),

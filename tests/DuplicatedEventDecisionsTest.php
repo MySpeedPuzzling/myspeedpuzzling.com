@@ -92,6 +92,8 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
         'competition_round_spotlight' => self::HAPPENED,
         'competition_team' => self::HAPPENED,
         'competition_time_proposal' => self::HAPPENED,
+        // What each of its people was last told of its time, place and their table
+        'event_as_told' => self::HAPPENED,
         'event_hidden_result' => self::HAPPENED,
         'event_results_sheet_tab' => self::HAPPENED,
         'event_url_redirect' => self::HAPPENED,

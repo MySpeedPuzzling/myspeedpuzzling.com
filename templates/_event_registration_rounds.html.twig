@@ -19,11 +19,11 @@
             <p class="small mb-2" data-registration-full>{{ 'round_registration.page.event_full'|trans }}</p>
         {% endif %}
         {# White on the waitlist: it is no sure place #}
-        <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm {{ registration.ownGuestRegistrations is empty and not registration.isFull ? 'btn-primary' : 'btn-outline-secondary' }}" data-registration-action><i class="bi bi-list-check me-1"></i>{{ 'round_registration.card.choose'|trans }}</a>
+        <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn {{ registration.ownGuestRegistrations is empty and not registration.isFull ? 'btn-primary' : 'btn-outline-secondary' }}" data-registration-action><i class="bi bi-list-check me-1"></i>{{ 'round_registration.card.choose'|trans }}</a>
     {% else %}
         <p class="small text-muted mb-2" data-registration-unavailable="no_rounds">{{ 'round_registration.card.none_on_offer'|trans }}</p>
         {% if registration.hasListedNames %}
-            <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-secondary">{{ 'competition_registration.card.find_your_name'|trans }}</a>
+            <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-outline-secondary">{{ 'competition_registration.card.find_your_name'|trans }}</a>
         {% endif %}
     {% endif %}
 {% else %}
@@ -36,6 +36,6 @@
         {%- endif -%}
     </p>
     {% if registration.hasListedNames %}
-        <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-secondary">{{ 'competition_registration.card.find_your_name'|trans }}</a>
+        <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-outline-secondary">{{ 'competition_registration.card.find_your_name'|trans }}</a>
     {% endif %}
 {% endif %}

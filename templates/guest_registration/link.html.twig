@@ -216,6 +216,7 @@
                             known_contact_url: known_contact_url,
                             inside: true,
                             refused: refused_action == 'answers',
+                            teammate_route: {name: 'guest_teammate', parameters: {token: token}, csrf_id: csrf_id},
                         }, with_context: false) }}
                     {% endblock %}{% endembed %}
                 {% endif %}

@@ -39,6 +39,7 @@ import {
 } from '../sheet_changes.js';
 import { IN, OUT, TEAM_SIZE_MAX, TEAM_SIZE_MIN, cleanName, cleanTeamName, hasOfficialData, parsePlace, teamPlace } from '../sheet_model.js';
 import { newClientId } from '../../official_results_api.js';
+import { answerWish, onWishMouseDown, wishesHtml } from '../round/team_wishes.js';
 import {
     feedback,
     flagHtml,
@@ -187,11 +188,17 @@ export class TeamRoundView {
         this.tray = document.createElement('section');
         this.tray.className = 'sheet-round-tray';
         this.tray.setAttribute('aria-labelledby', `sheet-tray-title-${this.roundId}`);
-        root.replaceChildren(this.toolbar, this.gridRoot, this.hint, this.tray);
+        // Above the grid: somebody waits for an answer
+        this.wishes = document.createElement('section');
+        this.wishes.className = 'sheet-round-wishes';
+        this.wishes.setAttribute('aria-label', this.t('wishes_title'));
+        root.replaceChildren(this.toolbar, this.wishes, this.gridRoot, this.hint, this.tray);
 
         this.on(this.toolbar, 'click', (event) => this.onToolbarClick(event));
         this.on(this.toolbar, 'change', (event) => this.onToolbarChange(event));
         this.on(this.tray, 'click', (event) => this.onTrayClick(event));
+        this.on(this.wishes, 'click', (event) => this.onWishClick(event));
+        this.on(this.wishes, 'mousedown', onWishMouseDown);
 
         if (typeof ResizeObserver !== 'undefined') {
             const observer = new ResizeObserver(() => this.fitTray());
@@ -205,6 +212,7 @@ export class TeamRoundView {
         this.sameNames = new Map(this.model.sameNameTeams(this.roundId));
         this.buildGrid();
         this.renderToolbar();
+        this.renderWishes();
         this.renderTray();
     }
 
@@ -364,6 +372,7 @@ export class TeamRoundView {
         // A renamed person shows in the tray, counts and published state in the toolbar (both compare their markup)
         if (touched || rowsChanged || delta.people.size > 0) {
             this.renderToolbar();
+            this.renderWishes();
             this.renderTray();
         }
 
@@ -1783,6 +1792,50 @@ export class TeamRoundView {
     }
 
     // ---------------------------------------------------------------- the tray
+
+    /** Those asked for on a free place (team_wishes.js) - the row pressed stays under the finger while others change */
+    renderWishes() {
+        const html = wishesHtml(this.model, this.roundId, this.texts);
+
+        if (this.wishes.dataset.html === html) {
+            return;
+        }
+
+        const focused = this.wishes.contains(document.activeElement) ? document.activeElement.dataset.key ?? null : null;
+        this.wishes.innerHTML = html;
+        this.wishes.dataset.html = html;
+        this.wishes.hidden = html === '';
+
+        if (focused !== null) {
+            this.focusWishes(focused);
+        }
+    }
+
+    focusWishes(key = '') {
+        const target = this.wishes.querySelector(`[data-key="${CSS.escape(key)}"]`) ?? this.wishes.querySelector('[data-wish]');
+
+        if (target !== null) {
+            target.focus({ preventScroll: true });
+        } else {
+            this.grid?.focusCell(this.grid.active.row, this.grid.active.col);
+        }
+    }
+
+    onWishClick(event) {
+        const button = event.target.closest('[data-wish-answer]');
+
+        if (button) {
+            answerWish({
+                box: this.wishes,
+                model: this.model,
+                texts: this.texts,
+                options: this.options(),
+                openDialog: (options) => this.openDialog(options).result,
+                run: (action, success) => this.run(action, { success, anchor: button.isConnected ? button : null }),
+                elsewhere: () => this.focusWishes(),
+            }, button.dataset.wishAnswer, button);
+        }
+    }
 
     renderTray() {
         const tray = this.model.trayOf(this.roundId);

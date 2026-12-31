@@ -9,11 +9,13 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationAnswer;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationNamedPuzzler;
+use SpeedPuzzling\Web\Entity\CompetitionTeamWish;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Entity\HiddenResult;
 use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
 use SpeedPuzzling\Web\Entity\OnlineVenue;
+use SpeedPuzzling\Web\Message\AskForTeammate;
 use SpeedPuzzling\Web\Message\AddUnlistedPuzzle;
 use SpeedPuzzling\Web\Message\CaptionCopyPhoto;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
@@ -99,6 +101,8 @@ final class GenericObjectSerializer
         RegistrationOwnAnswer::class => ['text', 'optionIds', 'people'],
         CompetitionRegistrationAnswer::class => ['text', 'optionIds', 'namedPuzzlers'],
         CompetitionRegistrationNamedPuzzler::class => ['name', 'player'],
+        AskForTeammate::class => ['name'],
+        CompetitionTeamWish::class => ['name', 'player'],
         CompetitionParticipant::class => ['phone'],
         RenameGuestRegistration::class => ['name', 'shownName', 'phone', 'shownPhone'],
         GuestRegistration::class => ['name', 'email', 'phone'],

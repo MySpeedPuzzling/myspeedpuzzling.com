@@ -47,6 +47,8 @@ readonly final class ParticipantImportOperations
      * @param list<array{team: string, division: null|string}> $teamDivisions
      * @param list<array{entryId: string, from: string, to: string}> $movedEntries places in rounds that have begun, going
      *        along to the name whose claim the organiser approved (the sheet, RoundsGoingAlong) - by participant ids
+     * @param list<string> $declinedWishes ids of those asked for on a free place whom the organiser did not add (the sheet)
+     * @param list<array{wishId: string, participantKey: string}> $addedWishes and who was put in for the others
      */
     public function __construct(
         public array $participants = [],
@@ -66,6 +68,8 @@ readonly final class ParticipantImportOperations
         public array $entryDivisions = [],
         public array $teamDivisions = [],
         public array $movedEntries = [],
+        public array $declinedWishes = [],
+        public array $addedWishes = [],
     ) {
     }
 
@@ -81,7 +85,9 @@ readonly final class ParticipantImportOperations
             && $this->declinedRequests === []
             && $this->entryDivisions === []
             && $this->teamDivisions === []
-            && $this->movedEntries === [];
+            && $this->movedEntries === []
+            && $this->declinedWishes === []
+            && $this->addedWishes === [];
     }
 
     /**
@@ -105,6 +111,8 @@ readonly final class ParticipantImportOperations
             && $this->declinedRequests === []
             && $this->entryDivisions === []
             && $this->teamDivisions === []
-            && $this->movedEntries === [];
+            && $this->movedEntries === []
+            && $this->declinedWishes === []
+            && $this->addedWishes === [];
     }
 }

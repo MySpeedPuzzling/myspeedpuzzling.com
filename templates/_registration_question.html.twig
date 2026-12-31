@@ -7,6 +7,7 @@
     - marks (bool): the star and "optional" (default true)
     - in_rounds (bool): it comes and goes with the ticked rounds (round_choice_controller.js)
     - contact_url (null|string): where the organisers can be written to, if they said
+    - teammate_route ({name, parameters}): "Add" on a free place of their pair or team - null: the organisers are to be written to
     - suggests (bool): somebody signed in, who picks others from suggestions (_named_puzzlers.html.twig); else names are only typed
 #}
 {% set question = field.asked.question %}
@@ -43,7 +44,8 @@
 {% macro people(field, name, id, suggests, note) %}
     {% set most = max(field.asked.question.maxPeople, field.answer.people|length) %}
     {% if suggests %}
-        {{ include('_named_puzzlers.html.twig', {field: field, name: name, id: id, most: most, note: note}, with_context: false) }}
+        {# A pair is one other person: nothing to count #}
+        {{ include('_named_puzzlers.html.twig', {people: field.answer.people, max_people: field.asked.question.maxPeople, counts: not (field.asked.question.kind.value == 'pair_or_team' and field.isPair), has_error: field.error, name: name, id: id, most: most, note: note}, with_context: false) }}
     {% else %}
         {% for number in 1..field.peopleAtOnce %}{{ _self.person(name, id, number, field.answer.people[number - 1]|default(null), field.error) }}{% endfor %}
         {% if most > field.peopleAtOnce %}
@@ -93,14 +95,7 @@
         {% set part = field.isPair ? 'pair' : 'team' %}
         {% if field.team %}
             {# The organisers put it together: only the name is theirs to change #}
-            <ul class="own-question-mates">
-                {% for mate in field.team.mates %}<li>{{ mate }}</li>{% endfor %}
-                {% for place in field.freePlaces %}<li class="text-muted" data-free-place>{{ ('registration_question.' ~ part ~ '.free_place')|trans({'%number%': place}) }}</li>{% endfor %}
-            </ul>
-            {% if field.freePlaces %}
-                {% set organisers %}{% if contact_url|default(null) %}<a href="{{ contact_url }}" class="link-underline text-reset"{% if contact_url starts with 'http' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'registration_answers.write_to_organisers'|trans }}</a>{% else %}{{ 'registration_answers.write_to_organisers'|trans }}{% endif %}{% endset %}
-                <div class="form-text mt-0 mb-2">{{ 'registration_question.to_add_somebody'|trans|e|replace({'%write%': organisers})|raw }}</div>
-            {% endif %}
+            {{ include('teammate_window/_places.html.twig', {places: field.places, round_id: question.roundIds[0], url: teammate_route|default(null) ? path(teammate_route.name, teammate_route.parameters|merge({roundId: question.roundIds[0]})) : null, contact_url: contact_url|default(null)}, with_context: false) }}
             {% if question.asksTeamName and not field.isTeamNameOpen %}
                 {% if field.team.name %}<div class="mt-2" data-team-name>{{ ('registration_question.' ~ part ~ '.name')|trans }}: <strong>{{ field.team.name }}</strong></div>{% endif %}
                 {% if not field.error %}<div class="form-text" data-team-name-closed>{{ 'registration_question.refusal.team_name_closed'|trans }}</div>{% endif %}

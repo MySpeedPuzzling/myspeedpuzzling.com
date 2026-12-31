@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationNameDeclined;
 use SpeedPuzzling\Web\Message\DeclineBeingNamed;
 use SpeedPuzzling\Web\Repository\CompetitionRegistrationNamedPuzzlerRepository;
+use SpeedPuzzling\Web\Repository\CompetitionTeamWishRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -21,6 +22,7 @@ readonly final class DeclineBeingNamedHandler
 {
     public function __construct(
         private CompetitionRegistrationNamedPuzzlerRepository $namedPuzzlerRepository,
+        private CompetitionTeamWishRepository $wishRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -37,6 +39,10 @@ readonly final class DeclineBeingNamedHandler
 
         foreach ($names as $name) {
             $name->isNotThem();
+        }
+
+        foreach ($this->wishRepository->ofPlayerAskedForBy($message->competitionId, $message->playerId, $asker->player->id->toString()) as $wish) {
+            $wish->isNotThem();
         }
 
         $this->namedPuzzlerRepository->saveDeclined(new CompetitionRegistrationNameDeclined(

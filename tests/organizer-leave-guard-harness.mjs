@@ -10,7 +10,9 @@ import { pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 
+// What the apps' shell asks before it goes back (native_leave_guard_controller.js): on every page of the apps
 const page = (title) => `<!DOCTYPE html><html><head><title>${title}</title></head><body>
+    <div id="back" data-controller="native-leave-guard" data-native-leave-guard-windows-value="true"></div>
     <form id="a" action="/save-a" method="post" data-controller="organizer-edit-form"><input name="a"><button>Save</button></form>
     <form id="b" action="/save-b" method="post" data-controller="organizer-edit-form"><input name="b"><button>Save</button></form>
     <a id="link" href="/elsewhere">Elsewhere</a></body></html>`;
@@ -144,6 +146,7 @@ const save = async (id) => {
 };
 const closing = () => !window.dispatchEvent(new window.Event('beforeunload', { cancelable: true }));
 const left = () => document.title;
+const held = () => $('back').getAttribute('data-native-leave-guard-held-value') === 'true';
 
 let guards = {};
 
@@ -228,6 +231,49 @@ const scenarios = {
         await open();
         await visit();
         assert.deepEqual([asked, left()], [[], 'Elsewhere']);
+    },
+    async 'the apps hold Back while something is unsaved, never over a Save'() {
+        await open('a');
+        assert.equal(held(), true);
+        $('a').requestSubmit();
+        await pause(0);
+        assert.equal(held(), false, 'on its way');
+        await settle();
+        assert.deepEqual([asked, left(), held()], [[], 'Saved', false]);
+    },
+    async 'the apps, a Save that failed: Back is held again, the next Save asks nothing'() {
+        await open('a');
+        server.down = true;
+        await save('a');
+        assert.deepEqual([held(), left()], [true, 'Event']);
+        server.down = false;
+        await save('a');
+        assert.deepEqual([asked, left(), held()], [[], 'Saved', false]);
+    },
+    async 'the apps, a refused answer (422): the form that came back holds Back, its Save asks nothing'() {
+        await open('a');
+        server.status = 422;
+        await save('a');
+        // As the form's controllers do with the page Turbo brought: the old guards end, the refused form gets one of its own
+        Object.values(guards).forEach((guard) => guard.stop());
+        const form = $('a');
+        guards = { a: new LeaveGuard(form, () => form.isConnected, 'leave a?', window) };
+        await pause(0);
+        assert.deepEqual([held(), asked, left()], [true, [], 'Refused']);
+        server.status = 303;
+        await save('a');
+        assert.deepEqual([asked, left(), held()], [[], 'Saved', false]);
+    },
+    async 'the apps, a link: "Cancel" keeps the hold, "OK" ends it before the visit'() {
+        await open('a');
+        answer = false;
+        await visit();
+        assert.equal(held(), true);
+        answer = true;
+        let atVisit = null;
+        window.addEventListener('turbo:before-visit', () => { atVisit = held(); }, { once: true });
+        await visit();
+        assert.deepEqual([atVisit, left()], [false, 'Elsewhere']);
     },
 };
 

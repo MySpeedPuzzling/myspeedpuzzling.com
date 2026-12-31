@@ -196,6 +196,8 @@ nothing), the answers to an organiser's own questions. Edit profile asks the sam
 - "Keep editing" is the coral one, "Discard" white with red words. Back and a tap beside it keep editing. The same window in the
   apps, not the system's box. One exception, on purpose: leaving while an event's photos upload keeps the phone's own box there, a short
   question with two answers over a page that stays under it and goes on uploading.
+- **The organisers' pages ask with the system's box** (`organizer_leave_guard.js`), for a link, Back and, since 31 December, the apps' own
+  Back: one page never asks in two ways.
 - **Leaving with changes asks, only a button that says Discard does not.** So Cancel asks too, and in a window its ×, Escape and
   a tap beside it. Nothing changed (or changed back): nobody is asked.
 - Never at Save, nor after Delete, which has a question of its own. A form that came back refused is not saved: it asks.

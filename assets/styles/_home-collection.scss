@@ -40,6 +40,19 @@
         .your-copy-copies-text {
             flex: 1 1 100%;
         }
+
+        // Never wider than the line above it: the number's field gives way
+        .your-copy-stepper {
+            max-width: 100%;
+        }
+
+        .your-copy-step {
+            flex-shrink: 0;
+        }
+
+        .your-copy-number {
+            min-width: 0;
+        }
     }
 
     .your-copy-stepper {

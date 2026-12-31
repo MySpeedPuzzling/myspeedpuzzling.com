@@ -723,10 +723,21 @@ td.rank {
             margin-left: auto;
         }
     }
+
+    // The puzzle's name begins right under it
+    @include large-letters($puzzle-row-two-storeys, puzzle-list) {
+        > * + * {
+            margin-bottom: 8px;
+        }
+    }
 }
 
 // The votes beside a request (feature_request/_vote.html.twig). Large letters: beside them the title would have room for two letters, so they
 // are a line above it
+.vote-action {
+    margin-top: .5rem;
+}
+
 .vote-beside {
     @include any-large-letters {
         flex-wrap: wrap;
@@ -739,9 +750,8 @@ td.rank {
             gap: .25rem .5rem;
         }
 
-        .vote-count > form,
-        .vote-count > .btn {
-            margin: 0 0 0 auto !important;
+        .vote-action {
+            margin: 0 0 0 auto;
         }
     }
 }

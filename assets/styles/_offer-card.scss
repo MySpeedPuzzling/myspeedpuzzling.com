@@ -676,6 +676,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
       > .offer-actions {
         grid-area: 3 / 1 / 4 / -1;
         justify-self: end;
+        margin-top: .25rem;
       }
     }
   }

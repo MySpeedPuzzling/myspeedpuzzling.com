@@ -46,6 +46,19 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
+// The browser says the size of a box it has laid out, once at first and whenever it changes
+let watched = [];
+globalThis.ResizeObserver = window.ResizeObserver = class {
+    constructor(says) { this.says = says; }
+    observe(element) { watched.push({ observer: this, element }); }
+    disconnect() { watched = watched.filter(({ observer }) => observer !== this); }
+};
+const laidOut = (height) => {
+    window.HTMLElement.prototype.getBoundingClientRect = () => ({ height, width: 0, top: 0, bottom: 0, left: 0, right: 0 });
+    watched.forEach(({ observer }) => observer.says());
+    delete window.HTMLElement.prototype.getBoundingClientRect;
+};
+
 const { Application } = await import(stimulusUrl);
 const { default: FilterController } = await import('../assets/controllers/collection_filter_controller.js');
 const { default: LoanController } = await import('../assets/controllers/organization_loan_controller.js');
@@ -107,7 +120,7 @@ const words = (message) => ` data-filter-words='${JSON.stringify({ message, loca
 const chosenPill = (key, value, label) => `<template data-filter-state="${key}" data-value="${value}"><span class="filter-pill filter-pill--chosen" id="filter-${key}-${value}"><button type="button" class="filter-pill-open" data-filter-opens="${key}"><span class="filter-pill-words">${label}</span></button><button type="button" class="filter-pill-remove" data-action="collection-filter#removeFilter" data-collection-filter-filter-param="${key}"${value === 'on' ? '' : ` data-collection-filter-value-param="${value}"`} aria-label="Remove filter ${label}"></button></span></template>`;
 const yesOrNo = (on) => `<button type="button" id="filter-offers" class="filter-pill" aria-pressed="${on}" data-filter-key-of="offers" data-action="collection-filter#toggleFilter" data-collection-filter-filter-param="offers"${on ? '' : ' data-filter-pill="offers"'}><i class="own-icon"></i>On the marketplace</button>`;
 const PLACE = `<div class="filter-place" data-collection-filter-target="place">
-    <input id="list-search" data-collection-filter-target="search" data-action="input->collection-filter#typed">
+    <input id="list-search" data-collection-filter-target="search" data-action="input->collection-filter#typed"><div class="filter-row"></div>
     <div class="filter-bar"><button type="button" id="filter-all">Filters<span class="filter-pill-count" data-filters-on hidden></span><span data-filters-on${words('%count% active')} hidden></span></button>
         ${[['pieces', 'Pieces'], ['difficulty', 'Difficulty'], ['solved', 'Solved or not'], ['lent', 'At home or lent out']].map(([key, label]) => `<button type="button" id="filter-${key}" data-filter-opens="${key}" data-filter-pill="${key}">${label}</button>`).join('')}
         ${yesOrNo(false)}
@@ -1368,6 +1381,22 @@ const scenarios = {
         type('beach');
         const written = kept();
 
+        // How high the pills are is kept with them, for the next first paint
+        const room = () => JSON.parse(window.localStorage.getItem(key))?.room?.height ?? null;
+        const rooms = { searched: (laidOut(120), room()) };
+        type('');
+        laidOut(36);
+        rooms.laidOut = room();
+        pick('lent', '');
+        rooms.changed = room();
+        laidOut(78);
+        rooms.laidOutAgain = room();
+        pick('lent', '1');
+        laidOut(83);
+        await open({ query: '?solved=0' });
+        laidOut(40);
+        rooms.byLink = room();
+
         await open({ opensLater: true });
         const next = facts();
         document.querySelector('#filter-lent-1 [data-collection-filter-filter-param="lent"]:last-child').click();
@@ -1433,7 +1462,7 @@ const scenarios = {
         const pulled = facts();
         window.sessionStorage.clear();
 
-        return { line, pulled, offAtFirst, written, next, touched, cleared, afterClear, allHidden, allHiddenAndTyped, gone, byLink, afterRedirect, off, somebodyElses };
+        return { rooms, line, pulled, offAtFirst, written, next, touched, cleared, afterClear, allHidden, allHiddenAndTyped, gone, byLink, afterRedirect, off, somebodyElses };
     },
 
     // A list that is not a flex row (CSS order would do nothing): the cards move at once

@@ -19,6 +19,8 @@ request moves its item from here to the version's lines below when it merges; a 
   - Android, in a draft: the card as a quiet ongoing notification with a running clock, on Android 16 a Live Update with the clock in
     the status bar; back after a restart of the phone; "Start stopwatch" in the quick settings, and the icon's quick action "Start the
     stopwatch" really starts it *(Android)* - [lock-screen.md](lock-screen.md) "As built on Android"
+  - The bundled path configuration knows the file of "Add to my calendar": it opens in the phone's browser, which hands it to the
+    calendar. A copy of the server's, which reaches every installed version *(both)* - [event-calendar.md](../event-calendar.md)
 - **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
   there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
   else the bar flashes; it stays in forms and for number pads, which close in no other way. Pictures to Jan first

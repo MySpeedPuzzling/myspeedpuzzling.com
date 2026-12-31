@@ -81,6 +81,7 @@
     with_difficulty: insights_with_difficulty,
     choices: filters,
     remember: remember|default(null),
+    order_key: fetches_rows ? sort_key : null,
     wishlist: wishlist_availability|default(null),
     sorts: sorts,
 }, with_context = false) }}

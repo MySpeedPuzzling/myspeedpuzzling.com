@@ -51,6 +51,7 @@
             listed_ids: listed_ids,
             rest_is_fetched: fetches_rows,
             remember: remember,
+            order_key: fetches_rows ? '' : null,
             insights: puzzle_insights,
             with_difficulty: insights_with_difficulty,
             sorts: insights_with_difficulty ? {
@@ -66,7 +67,7 @@
     {% if items is empty %}
         {{ include('solved_puzzles/_empty_state.html.twig', {own: isOwnProfile, icon: 'puzzle'}, with_context = false) }}
     {% else %}
-        {{ include('filters/_remembered_rows.html.twig', {remember: remember, order_key: fetches_rows ? '' : null}, with_context = false) }}
+        {{ include('filters/_remembered_rows.html.twig', {remember: remember, order_key: fetches_rows ? '' : null, decided: true}, with_context = false) }}
         {% if print_path is not null %}<p class="d-none d-print-block">{{ 'collections.print_list.on_this_page'|trans }}</p>{% endif %}
         <div class="row puzzle-rows mb-3{{ not fetches_rows and items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}" data-collection-filter-target="rows"{% if is_around_place %} data-around-place{% endif %}>
             {{ include('solved_puzzles/_rows.html.twig') }}

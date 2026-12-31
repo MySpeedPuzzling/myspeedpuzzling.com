@@ -125,7 +125,8 @@ $row-ground-on-a-phone: $page !default;
 $letter-steps: 115, 130, 165, 200;
 
 // `$in-apps`: a wider limit there, where normal letters have to fit into less than large ones need.
-@mixin large-letters($limit, $of: null, $in-apps: $limit) {
+// `$screen`: the limit of a browser without container queries. Under 20rem too, for a list that goes from edge to edge.
+@mixin large-letters($limit, $of: null, $in-apps: $limit, $screen: $limit + 2rem) {
   @container #{$of} (max-width: #{$limit}) {
     :where(body:not(.links-as-before)) & {
       @content;
@@ -134,7 +135,7 @@ $letter-steps: 115, 130, 165, 200;
 
   // Safari 15 has no container queries: the screen, less the room beside the container
   @supports not (container-type: inline-size) {
-    @media (max-width: #{$limit + 2rem}) {
+    @media (max-width: #{$screen}) {
       :where(body:not(.links-as-before)) & {
         @content;
       }
@@ -414,4 +415,28 @@ $focus-ring-color: var(--focus-ring, $ink) !default;
   --#{$prefix}btn-hover-border-color: #{$success-ground};
   --#{$prefix}btn-active-bg: #{shade-color($success-ground, 15%)};
   --#{$prefix}btn-active-border-color: #{shade-color($success-ground, 15%)};
+}
+
+// One's own name (`lb-player-you`, templates/_leaderboard_player.html.twig): "You" goes under it by itself where the line has no room
+// for both, never by a count of letters. The face stands in the edge of the line, so what goes under begins under the name; name and
+// tier sign stay together, only a name longer than the line alone is cut. $face: from the line's start to the name, $gap: between its parts
+@mixin you-goes-under($face, $gap) {
+    --you-face: #{$face};
+    flex-wrap: wrap;
+    row-gap: 2px;
+    height: auto;
+    padding-left: calc(var(--you-face) + .25px);
+
+    > .lb-avatar {
+        // The quarter of a pixel is for the browsers' rounding: a name as wide as the line would go under its own face
+        margin-left: calc(-1 * var(--you-face) - .25px);
+    }
+
+    > .lb-name {
+        max-width: 100%;
+    }
+
+    > .rank-icon + .lb-name {
+        max-width: calc(100% - 16px - #{$gap});
+    }
 }

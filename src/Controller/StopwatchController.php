@@ -11,6 +11,8 @@ use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetStopwatch;
 use SpeedPuzzling\Web\Query\GetStopwatchMilestones;
+use SpeedPuzzling\Web\Services\LiveCard\StopwatchCards;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -31,6 +33,8 @@ final class StopwatchController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private SecretPuzzleRefusalMessage $secretPuzzleRefusalMessage,
+        readonly private PlatformDetector $platformDetector,
+        readonly private StopwatchCards $stopwatchCards,
     ) {
     }
 
@@ -134,6 +138,9 @@ final class StopwatchController extends AbstractController
             'solo_times' => $soloTimes,
             'secret_puzzle_notice' => $secretPuzzleNotice,
             'hidden_puzzle_ids' => $hiddenPuzzleIds,
+            'live_card' => $this->platformDetector->hasBridgeComponent(PlatformDetector::LIVE_CARD_COMPONENT)
+                ? $this->stopwatchCards->forPage($player->playerId, $activeStopwatch !== null ? [...$stopwatches, $activeStopwatch] : $stopwatches, $activePuzzle)
+                : null,
         ]);
     }
 }

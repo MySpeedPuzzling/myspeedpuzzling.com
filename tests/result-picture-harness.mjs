@@ -4,6 +4,7 @@
 // clock moved by hand. Prints what each did as JSON.
 
 import { createRequire, registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pictureShell } from './picture-share-shell.mjs';
 
@@ -202,7 +203,7 @@ const markup = `${['story', 'post', 'square'].map((format) => target('format', '
     ${['styles', 'tones', 'photos', 'keep', 'edits', 'facts', 'place'].map((name) => target(name)).join('')}
     ${target('joins', 'button', 'hidden data-action="result-picture#showJoining"', '<span></span>')}
     <input data-result-picture-target="caption" data-action="focus->result-picture#startCaption input->result-picture#typeCaption"><input type="file" data-result-picture-target="file" data-action="change->result-picture#addPhotos" multiple>
-    ${target('main', 'button', 'data-action="result-picture#lead"', '<span data-share></span><span data-save></span>')}${target('save', 'button', 'data-action="result-picture#savePicture"')}${target('story', 'button', 'hidden data-action="result-picture#shareStory"')}${target('label', 'button', 'data-action="result-picture#saveLabel"')}</div>
+    <div class="is-untold" data-result-picture-target="actions">${target('main', 'button', 'data-action="result-picture#lead"', '<span data-share></span><span data-save></span>')}${target('save', 'button', 'data-action="result-picture#savePicture"')}${target('story', 'button', 'hidden data-action="result-picture#shareStory"')}${target('label', 'button', 'data-action="result-picture#saveLabel"')}</div></div>
     ${target('fallback', 'div', 'hidden')}${target('sheet', 'div', 'hidden', target('corners'))}`;
 
 const results = {};
@@ -254,6 +255,16 @@ async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts 
     element.dataset.controller = 'result-picture';
     w.document.body.replaceChildren(element);
     await settle();
+    // The row of buttons: is it told, what the main one does, the small ones that are there. And the format the page stands in
+    const row = () => ({
+        loading: element.classList.contains('is-loading'),
+        told: !element.querySelector('[data-result-picture-target="actions"]').classList.contains('is-untold'),
+        does: element.querySelector('[data-result-picture-target="main"]').dataset.does,
+        small: ['save', 'story', 'label'].filter((name) => !element.querySelector(`[data-result-picture-target="${name}"]`).hidden),
+        format: element.querySelector('[data-result-picture-target="format"][aria-pressed="true"]')?.value,
+        shape: Number(element.style.getPropertyValue('--rpe-shape')),
+    });
+    const opening = row();
     await pass(5000);
 
     // Kept for the time after the page was left
@@ -297,7 +308,7 @@ async function scenario(name, { photos = ['/mine.jpg'], box = '/box.jpg', facts 
         broken: element.classList.contains('is-broken'), loading: element.classList.contains('is-loading'), fallback: !part('fallback').hidden, reported: w.reported,
         does: part('main').dataset.does, style: $('[data-result-picture-target="styles"] [aria-pressed="true"]')?.value ?? null,
         styles: [...element.querySelectorAll('[data-result-picture-target="styles"] button')].map((button) => button.value),
-        posts, shared, downloads, sent: globalThis.sent.map(({ component, event, data }) => ({ component, event, imageUrl: data.imageUrl })), messages: globalThis.messages, ...extra,
+        opening, opened: row(), posts, shared, downloads, sent: globalThis.sent.map(({ component, event, data }) => ({ component, event, imageUrl: data.imageUrl })), messages: globalThis.messages, ...extra,
     };
     w.document.body.replaceChildren();
     await settle();
@@ -936,5 +947,32 @@ for (const ratios of [[0.75, 0.75, 1.5], [1.5, 0.75, 0.75], [0.75, 1.5], [1.5, 1
 }
 results.chosenPhoto = { small };
 
-process.stdout.write(JSON.stringify({ results, failures }));
-process.exit(0);
+// The pictures take their time: what the page says of itself meanwhile, and once it is open
+for (const [name, options] of Object.entries({
+    computer: {},
+    phone: { touch: true, share: async () => {} },
+    app: { native: ['share', 'image-actions'] },
+    oldApp: { native: ['share'] },
+    appWithStories: { native: NEW, shell: pictureShell({}), storyApp: '123' },
+    appWithoutSave: { native: NEW, shell: pictureShell({ can: { saves: false, stories: false } }) },
+    postLastTime: { native: NEW, shell: pictureShell({}), storyApp: '123', remembered: '{"format":"post"}' },
+    nonsenseLastTime: { remembered: '{"format":"toString"}' },
+})) {
+    await scenario(`opens-${name}`, { ...options, photos: ['/slow.jpg'], box: '/slow-box.jpg' }, async ({ element }) => {
+        for (let i = 0; i < 20; i += 1) { await settle(); }
+
+        return { broken: element.classList.contains('is-broken') };
+    });
+}
+
+// templates/result_picture/_room_for_the_bar.html.twig, before anything is drawn: the WebView's version, what it says of the bar
+const [, room] = readFileSync(new URL('../templates/result_picture/_room_for_the_bar.html.twig', import.meta.url), 'utf8').match(/<script>([\s\S]*)<\/script>/);
+results.roomAtOnce = Object.fromEntries([['133', '0px'], ['143', '0px'], ['143', '24px'], ['144', '0px'], ['150', '48px'], ['', '0px']].map(([version, paddingBottom]) => {
+    const parentElement = w.document.createElement('section');
+    new Function('document', 'navigator', 'getComputedStyle', room)({ currentScript: { parentElement } }, { userAgent: `Android 16; wv${version && ` Chrome/${version}.0.0.0 Mobile`}` }, () => ({ paddingBottom }));
+
+    return [`${version} says ${paddingBottom}`, parentElement.classList.contains('is-over-bar')];
+}));
+
+// More than a pipe holds at once (64 kB): the end only once all of it is read
+process.stdout.write(JSON.stringify({ results, failures }), () => process.exit(0));

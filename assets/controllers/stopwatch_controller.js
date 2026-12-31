@@ -30,6 +30,9 @@ const RESET_WAIT_MS = 4000;
  * the screen changes at once and nothing waits for the network - the tap goes into the outbox (stopwatch_sync.js), which
  * keeps it on the phone and sends it, in order, whenever it can. Asked "X is still running" (another stopwatch runs),
  * the answer's tap is the moment for both: the other one stops and this one starts at the same instant.
+ *
+ * The apps' lock screen card (native_live_card_controller.js) only hears what was done, after the outbox has it: `_tell()`. A tap
+ * the app noted (voice, a tile, the card's Continue) comes back as `live-card:tap` with its moment and goes the way of a finger.
  */
 export default class extends Controller {
     static targets = [
@@ -141,6 +144,14 @@ export default class extends Controller {
         this._renderSync(this._outbox.state());
         this._outbox.drain();
 
+        // A tap from before the card's script was there is told as one, once
+        this._untoldTap = false;
+        this._onCardReady = () => this._tellWhatIsShown();
+        this._onNotedTap = (event) => this._doNotedTap(event);
+        document.addEventListener('live-card:ready', this._onCardReady);
+        document.addEventListener('live-card:tap', this._onNotedTap);
+        this._tellWhatIsShown();
+
         this._visibilityHandler = () => {
             if (document.visibilityState === 'visible' && this.statusValue === 'running' && this._wakeLock === null) {
                 if (this.hasWakeLockCheckboxTarget && this.wakeLockCheckboxTarget.checked) {
@@ -167,6 +178,8 @@ export default class extends Controller {
         window.removeEventListener('online', this._onOnlineChange);
         window.removeEventListener('offline', this._onOnlineChange);
         document.removeEventListener('visibilitychange', this._visibilityHandler);
+        document.removeEventListener('live-card:ready', this._onCardReady);
+        document.removeEventListener('live-card:tap', this._onNotedTap);
         document.removeEventListener('keydown', this._keyDownHandler);
         document.removeEventListener('keyup', this._keyUpHandler);
 
@@ -292,6 +305,8 @@ export default class extends Controller {
 
         // The address of this stopwatch: a reload comes back to it (not to a fresh one, nor "New stopwatch")
         history.replaceState(history.state, '', this._pageUrl(stopwatchId));
+
+        this._tell('started', stopwatchId, this._currentState(), at);
     }
 
     _pauseAt(at) {
@@ -308,6 +323,7 @@ export default class extends Controller {
         this._saveAnchor(at);
 
         this._outbox.add({ action: 'pause', stopwatchId: this.stopwatchIdValue, at, body: { shownTotalMs, lap } });
+        this._tell('stopped', this.stopwatchIdValue, this._currentState(), at);
     }
 
     _resumeAt(at) {
@@ -320,6 +336,7 @@ export default class extends Controller {
         this._saveAnchor(at);
 
         this._outbox.add({ action: 'resume', stopwatchId: this.stopwatchIdValue, at, body: { lap } });
+        this._tell('started', this.stopwatchIdValue, this._currentState(), at);
     }
 
     // Completed! Add time: the add form reads the time from the server, so the taps go first
@@ -354,6 +371,7 @@ export default class extends Controller {
 
         saveAnchor(localStorage, stopwatchId, null, Date.now());
         this._outbox.add({ action: 'reset', stopwatchId, at: Date.now(), body: {} });
+        this._tell('over', stopwatchId);
 
         if (navigator.onLine === false) {
             // Offline: a fresh stopwatch right here, the reset is sent later
@@ -460,9 +478,14 @@ export default class extends Controller {
 
         const stopwatchId = event.params.stopwatchId;
         const url = event.params.url;
-        const entry = this._rows.get(stopwatchId);
 
-        if (!stopwatchId || !url || !entry || entry.state.status !== 'paused' || this._asking) return;
+        this._continueRowAt(this._rows.get(stopwatchId), url, tappedAt);
+    }
+
+    _continueRowAt(entry, url, tappedAt) {
+        if (!url || !entry || entry.state.status !== 'paused' || this._asking) return;
+
+        const stopwatchId = entry.id;
 
         // Opening another stopwatch needs the server's page
         if (navigator.onLine === false) {
@@ -476,6 +499,7 @@ export default class extends Controller {
             entry.state = { ...entry.state, status: 'running', laps: lap + 1, lastStartAt: at };
             saveAnchor(localStorage, stopwatchId, entry.state, at);
             this._outbox.add({ action: 'resume', stopwatchId, at, body: { lap } });
+            this._tell('started', stopwatchId, entry.state, at);
 
             visit(url);
         });
@@ -500,6 +524,7 @@ export default class extends Controller {
         saveAnchor(localStorage, entry.id, entry.state, at);
         this._outbox.add({ action: 'pause', stopwatchId: entry.id, at, body: { shownTotalMs, lap } });
         this._renderRow(entry);
+        this._tell('stopped', entry.id, entry.state, at);
     }
 
     async deleteOther(event) {
@@ -512,6 +537,65 @@ export default class extends Controller {
         this._outbox.add({ action: 'reset', stopwatchId, at: Date.now(), body: {} });
         this._rows.get(stopwatchId)?.row.remove();
         this._rows.delete(stopwatchId);
+        this._tell('over', stopwatchId);
+    }
+
+    // --- The lock screen card of the apps: it hears what was done, and hands in taps the app noted ---
+
+    /**
+     * Only an event: without the apps' script nobody listens, and what a listener throws never comes back here. True when
+     * somebody heard it.
+     */
+    _tell(cause, stopwatchId, state = null, at = Date.now()) {
+        const isThisOne = stopwatchId === this.stopwatchIdValue;
+        const heard = !document.dispatchEvent(new CustomEvent('stopwatch:changed', {
+            cancelable: true,
+            detail: {
+                cause,
+                stopwatchId,
+                state: state === null ? null : { ...state },
+                at,
+                // A row's own name (undefined here) is in what the server gave the card
+                name: isThisOne && this.hasNameInputTarget ? this.nameInputTarget.defaultValue.trim() || null : undefined,
+                others: [...this._rows.values()].map((entry) => ({ stopwatchId: entry.id, state: { ...entry.state } })),
+                pending: this._outbox.items().map((item) => item.stopwatchId),
+            },
+        }));
+
+        if (heard || cause === 'started' || cause === 'stopped') {
+            this._untoldTap = !heard && cause === 'started' && isThisOne;
+        }
+
+        return heard;
+    }
+
+    _tellWhatIsShown() {
+        this._tell(this._untoldTap ? 'started' : 'opened', this.stopwatchIdValue, this._currentState());
+    }
+
+    // Taken (preventDefault) = done here, or nothing to do; else the app's script opens the page that can do it
+    _doNotedTap(event) {
+        const { action, stopwatchId, at } = event.detail;
+        const isFresh = !this.statusValue || this.statusValue === 'not_started';
+
+        if (this._asking) {
+            event.preventDefault();
+        } else if (action === 'start' && isFresh) {
+            event.preventDefault();
+            this._decide(null, at, { title: null }, (decidedAt) => this._startAt(decidedAt));
+        } else if (action === 'continue' && stopwatchId === this.stopwatchIdValue) {
+            event.preventDefault();
+
+            if (this.statusValue === 'paused') {
+                this._decide(stopwatchId, at, { title: this._currentTitle() }, (decidedAt) => this._resumeAt(decidedAt));
+            }
+        } else if (action === 'continue' && this._rows.has(stopwatchId)) {
+            event.preventDefault();
+            this._continueRowAt(this._rows.get(stopwatchId), this._pageUrl(stopwatchId), at);
+        } else if (navigator.onLine === false) {
+            event.preventDefault();
+            this._showNote(this.labelNeedsConnectionValue);
+        }
     }
 
     // --- Another stopwatch running: ask, then act at the answer's tap ---
@@ -704,6 +788,7 @@ export default class extends Controller {
 
         if (changed && this.stopwatchIdValue) {
             this._outbox.add({ action: 'rename', stopwatchId: this.stopwatchIdValue, at: Date.now(), body: { name } });
+            this._tell('renamed', this.stopwatchIdValue, this._currentState());
         }
     }
 

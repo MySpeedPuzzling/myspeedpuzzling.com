@@ -11,12 +11,13 @@ use Doctrine\ORM\Mapping\Id;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\OneToOne;
 use JetBrains\PhpStorm\Immutable;
+use SpeedPuzzling\Web\Value\LockScreenSwitch;
 use SpeedPuzzling\Web\Value\PushCategory;
 
 /**
  * The player's push switches, one per PushCategory (docs/features/mobile-apps/push-notifications.md). No row = every
  * category at its default; a row is written the first time the player saves the Push notifications page. Separate from
- * the e-mail switches on purpose.
+ * the e-mail switches on purpose. The lock screen's switches stand beside them (LockScreenSwitch).
  */
 #[Entity]
 class PushSettings
@@ -33,6 +34,10 @@ class PushSettings
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::JSON, options: ['jsonb' => true])]
         public array $categories = [],
+        /** @var array<string, bool> LockScreenSwitch value => on; one missing here is at its default */
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+        public array $lockScreen = [],
     ) {
     }
 
@@ -52,6 +57,20 @@ class PushSettings
         foreach (PushCategory::cases() as $category) {
             if (array_key_exists($category->value, $categories)) {
                 $this->categories[$category->value] = $categories[$category->value];
+            }
+        }
+    }
+
+    /**
+     * Only what was changed, as above
+     *
+     * @param array<string, bool> $switches
+     */
+    public function changeLockScreen(array $switches): void
+    {
+        foreach (LockScreenSwitch::cases() as $switch) {
+            if (array_key_exists($switch->value, $switches)) {
+                $this->lockScreen[$switch->value] = $switches[$switch->value];
             }
         }
     }

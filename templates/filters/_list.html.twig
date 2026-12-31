@@ -17,13 +17,15 @@
       - wishlist (null|WishlistAvailability): what of a wishlist can be bought or borrowed, yes or no each
       - price (null|bool): a list with prices, whether they differ
       - remember (null|{player, list, seen}): the player's own list that can open the way they left it, see _remember.html.twig;
-        _remembered_rows.html.twig then stands before its rows
+        _remembered_rows.html.twig then stands before its rows, with `decided`
+      - order_key (null|string): as in _remembered_rows.html.twig
       - sorts (array<string, string>): '' = the page's own order, first. Translated; empty = no order to choose
 #}
 {%- set unit = unit|default('puzzles') -%}
 {%- set choices = choices|default([]) -%}
 {%- set price = price ?? null -%}
 {%- set remember = remember|default(null) -%}
+{%- set order_key = order_key|default(null) -%}
 {%- set wishlist = wishlist|default(null) -%}
 {%- set listed_ids = listed_ids ?? items|map(item => item.puzzleId) -%}
 {%- set count = listed_ids|length -%}
@@ -182,6 +184,7 @@
     }, with_context = false) }}
 {% endset %}
 
+{{ include('filters/_remembered_opens.html.twig', {remember: remember, order_key: order_key}, with_context = false) }}
 {{ include('filters/_place.html.twig', {
     class: 'filter-place--script mb-3',
     attributes: {'data-collection-filter-target': 'place', 'data-action': 'list-filter-pills:drawn->filter-sheet#redrawn'},

@@ -639,6 +639,14 @@ puzzle_result:
     "pause_start": "Zastavit a spustit"
     "keep": "Nechat běžet oboje"
     "keep_many": "Nechat běžet všechny"
+  # The apps' lock screen card (docs/features/mobile-apps/lock-screen.md)
+  "card":
+    "running": "Běží"
+    "stopped": "Zastaveno"
+    "stopped_line": "Zastaveno: %time%"
+    "best": "Tvůj nejlepší"
+    "best_line": "Tvůj nejlepší čas: %time%"
+    "open": "Otevřít"
   "status":
     "not_started": "Připravené ke startu"
     "running": "Puštěné"
@@ -6870,6 +6878,16 @@ registration_answers:
     write_to_them: "Napiš organizátorům"
     closed_meanwhile: "Poslední den pro změny už uplynul. Nic se nezměnilo."
 
+# "Add to my calendar" (docs/features/event-calendar.md)
+event_calendar:
+    add: "Přidat do kalendáře"
+    google: "Google Kalendář"
+    google_round: "Google Kalendář: %round%"
+    file: "Apple Kalendář, Outlook a další"
+    file_note: "{0,1}Jako soubor|[2,Inf[Všechna tvá kola v jednom souboru"
+    time_not_known: "Čas ještě není známý"
+    look_again: "Kdyby se něco změnilo, najdeš to tady: %url%"
+
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
     spot_given:
@@ -6881,6 +6899,18 @@ round_registration:
         round_soon: "%event%: %round% brzy začíná"
         event: "Připrav se na %event%: %when%"
         table: "Tvůj stůl: %table%"
+    changed:
+        event: "%event%: %what%"
+        day: "Nový den: %day%"
+        round_time: "%round% nově začíná v %time%"
+        round_day_and_time: "%round% má nový termín: %when%"
+        round_day: "%round% má nový den: %day%"
+        round_online: "%round% má nový čas"
+        place: "Nové místo: %place%"
+        table: "Tvůj stůl je nově %table%"
+        table_in_round: "Tvůj stůl (%round%) je nově %table%"
+        more: "Další novinky jsou na stránce akce"
+        something: "Něco se změnilo. Jak to je teď, najdeš na stránce akce"
     teammate_left:
         who: "%name%"
         pair: "%name% už není ve tvé dvojici: %round%, %event%"
@@ -9750,6 +9780,8 @@ multiscan:
         apply: "Použít"
         to: "do"
         from: "z"
+        to_person: "komu"
+        from_person: "od koho"
         add_note: "Přidat poznámku"
         nothing: "Není co udělat: %reason%"
         when: "kdy"
@@ -9787,7 +9819,7 @@ multiscan:
         mark_solved: "Označit %count%"
     field:
         collection_choose: "Vyber sbírku"
-        person_placeholder: "Hledej hráče nebo napiš jméno"
+        person_placeholder: "Hráč nebo jméno"
         person_create: "Použít jako jméno"
         person_no_results: "Žádný hráč nenalezen – napiš jméno někoho bez účtu"
         people_recent: "Lidé, kterým půjčuješ a od kterých si půjčuješ"
@@ -20869,6 +20901,7 @@ native_app:
             waitlist: "Máš místo!"
             round_soon: "Tvoje kolo brzy začíná"
             event_tomorrow: "Zítra máš akci"
+            event_changed: "Na tvé akci se něco změnilo"
             stopwatch_running: "Tvoje stopky pořád běží"
         categories:
             messages:
@@ -20908,8 +20941,8 @@ native_app:
                 label: "Tvoje kolo brzy začíná"
                 help: "Asi čtvrt hodiny předem, i s tvým stolem, pokud ho máš"
             event_tomorrow:
-                label: "Zítra máš akci"
-                help: "Odpoledne předem, s časem a tvým stolem"
+                label: "Zítra máš akci, nebo se na ní něco změnilo"
+                help: "Odpoledne předem, s časem a tvým stolem. A když se změní čas, místo nebo tvůj stůl"
             stopwatch_running:
                 label: "Tvoje stopky pořád běží"
                 help: "Po 12 hodinách, kdyby se na ně zapomnělo"
@@ -24934,6 +24967,12 @@ notification_settings:
         import_emails: "E-mailem: tvůj import z tabulky"
     kind:
         results_twice: "Výsledky, které tu jsou dvakrát"
+        lock_screen_stopwatch: "Běžící stopky"
+        lock_screen_stopwatch_help: "Čas běží na zamčené obrazovce, zatímco skládáš."
+        lock_screen_competitions: "Tvoje soutěže"
+        lock_screen_competitions_help: "Tvoje kolo, tvůj stůl a čas."
+        lock_screen_best_time: "Tvůj nejlepší čas vedle hodin"
+        lock_screen_best_time_help: "Tvůj vlastní sólo čas u stejných puzzlí, nikdy cizí."
     topic:
         events:
             name: "Tvoje akce"
@@ -24951,6 +24990,11 @@ notification_settings:
         news:
             name: "Novinky od nás"
             help: "Newsletter, návrhy funkcí"
+        lock-screen:
+            name: "Na zamčené obrazovce"
+            help: "Běžící stopky, tvůj nejlepší čas"
+    lock_screen:
+        forbidden: "Telefon tohle aplikaci nedovoluje. Povolit to jde v nastavení telefonu."
     phone:
         state_label: "Upozornění v telefonu"
         allowed: "Povoleno"

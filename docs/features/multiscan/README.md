@@ -81,6 +81,11 @@ would commit immediately, and lending sends a notification that cannot be unsent
     player, and takes a plain name; the collection picker lists yours and creates a typed one (no × - cleared would
     mean the system collection anyway). A re-render that moves a field in the page builds its Tom Select anew:
     `multiscan_picker_controller.js` puts what was picked or typed back into the select first.
+    The person picker is in the page only once a person is asked for (and stays while somebody is picked): its people
+    are read then, and `data-live-ignore` would keep an earlier, empty one. An id that changes only around a picker does
+    not build it anew - the select, whose own id stays, is moved with its first options; both ids must change (the
+    brand of a new puzzle). A person has words of their own in front (`multiscan.bar.to_person` / `from_person`):
+    "nach" and "do" are for a collection.
 - **Suggested action** (`MultiscanTray::suggestedAction()`, recomputed after every scan until the player picks one -
   `action` = '' means not picked): `hint=return` → Return; `hint=wishlist` → Add to wishlist; every scanned puzzle
   lent out or borrowed → Return; a puzzle not in the page's collection (`context`), or without one not in the library

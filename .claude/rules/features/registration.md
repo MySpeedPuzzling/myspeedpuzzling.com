@@ -1,6 +1,16 @@
 ---
 paths:
   - "src/**/*Registration*"
+  - "src/**/*EventReminder*"
+  - "src/**/*EventChange*"
+  - "src/**/*EventAsTold*"
+  - "src/**/*EventAsKnown*"
+  - "src/**/*RoundAsKnown*"
+  - "src/**/*OfPeopleNow*"
+  - "src/**/*OfPersonNow*"
+  - "src/**/SendReminders*"
+  - "docs/features/event-reminders.md"
+  - "docs/features/event-changed.md"
   - "templates/**/*registration*round*"
   - "templates/**/*_event_registration*"
   - "templates/**/*competition_registration*"
@@ -17,12 +27,31 @@ paths:
   - "assets/controllers/round_places_controller.js"
   - "assets/styles/_registration-rounds.scss"
   - "docs/features/competitions-management/registration.md"
+  - "src/Services/Calendar/**"
+  - "src/**/*OwnEventCalendar*"
+  - "src/**/*OwnEventToPlan*"
+  - "templates/event_parts/_add_to_calendar.html.twig"
+  - "docs/features/event-calendar.md"
 ---
 
 # Registration of an event
 
 Design and as-built: `docs/features/competitions-management/registration.md`. Opt-in per event; MySpeedPuzzling never
 processes payments. Every write runs under `CompetitionParticipantsLock` (`SerializedByLockMessagesTest`).
+
+## Reminders of events, and "something changed"
+
+Docs: `docs/features/event-reminders.md`, `docs/features/event-changed.md` - read before changing what is told.
+
+- Same people for both: going (`CompetitionParticipantGoing`), publicly visible, online events not before
+  `GetDueEventReminders::ONLINE_EVENTS_FROM`. A table only where players see it on the site (`PersonsTableSql`, the one rule).
+- Words are made when the line is shown (`EventReminderWords`, `EventChangeWords`); never the puzzle, never a name.
+- **"Something changed" compares** the event as people read it (`GetEventsOfPeopleNow`) with what each was last told (`event_as_told`): a new
+  way to edit needs nothing for it. Something new to tell about = a field of `EventAsKnown` / `RoundAsKnown`, a rule in
+  `EventChangesToTell`, words, and its columns in `OwnEventChanges::FIELDS` (whoever changes it is not told).
+- `known` NULL = what is there at the next look is known; the first look at anything tells nobody.
+- One bell row per person and event, reopened by the next change; a new notification type of a participant goes into
+  the type lists of `GetNotifications` (find `EventTomorrow` there) and into `PushOnNotificationCreated`.
 
 ## "People choose their rounds" (`competition.registration_by_round`, off by default)
 
@@ -133,3 +162,12 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   back, the place in a begun round goes along as the same entry (`RoundsGoingAlong`), a recorded result never moves. Which round is which says
   only `GetRoundsUnderAnotherName`; a new way to take over a name shows `Component\RoundsGivenBack` in its form and passes `ToldRounds` on.
 - A new form that registers somebody: its path into `RegistrationSentryScrubber`, its message into `GenericObjectSerializer`.
+
+## "Add to my calendar"
+
+Doc: `docs/features/event-calendar.md`.
+
+- `OwnEventCalendars` decides what stands there (rounds not over, else the whole event); `CalendarFile` writes it, `GoogleCalendarLink`
+  is the same for Google. Something new goes into `CalendarEntry::$lines`, so both have it.
+- Never the puzzle, a team's name or a partner; the table by `PersonsTableSql`. Not at online events, whose pages do not change.
+- Every value goes through `CalendarFile::text()`. The answer is whole (`Response`), private and `no-store`: the apps open it by a ticket.

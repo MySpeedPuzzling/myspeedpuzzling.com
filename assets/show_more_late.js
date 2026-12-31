@@ -15,7 +15,7 @@ export function installShowMoreLate(doc = document) {
         pressed = target.closest?.('button, a') ?? null;
     }, true);
 
-    doc.addEventListener('animationend', ({ animationName, target: ring }) => {
+    doc.addEventListener('animationend', ({ animationName, pseudoElement = '', target: ring }) => {
         if (animationName !== 'show-more-late') {
             return;
         }
@@ -49,9 +49,12 @@ export function installShowMoreLate(doc = document) {
         announce(slowText);
 
         // The ring goes when the answer is there, or when it was given up. What is seen counts, not the class: one puzzle's times show
-        // it by an attribute (times_board_controller.js)
+        // it by an attribute (times_board_controller.js), and in their gap the stylesheet alone draws it (_times.scss)
+        const turns = pseudoElement === ''
+            ? () => ring.isConnected && doc.defaultView.getComputedStyle(ring).display !== 'none'
+            : () => button.isConnected && button.hasAttribute('data-bringing');
         const observer = new MutationObserver(() => {
-            if (ring.isConnected && doc.defaultView.getComputedStyle(ring).display !== 'none') {
+            if (turns()) {
                 return;
             }
 

@@ -96,13 +96,32 @@ const installs = [() => installErrorPage(w), () => plain !== 'plain' && installA
 (walk === 'ios-other-order' ? installs.reverse() : installs).forEach((install) => install());
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const settled = () => wait(120);
+const frame = () => new Promise((done) => w.requestAnimationFrame(done));
 
-// Where a page stands in the first frame that is painted after it came
+// Where the page that stands there now stood in its first painted frame, null = not painted yet
 let painted = null;
-w.document.addEventListener('turbo:render', () => w.requestAnimationFrame(() => { painted ??= y; }));
-const step = async (go) => {
+let isAwaited = false;
+w.document.addEventListener('turbo:render', () => {
+    isAwaited = false;
     painted = null;
+    w.requestAnimationFrame(() => { painted ??= y; });
+});
+/** Something was begun that brings a page */
+const awaitPage = () => {
+    isAwaited = true;
+    painted = null;
+};
+const seen = async () => {
+    while (isAwaited || painted === null) await frame();
+};
+/** The last page is there and painted, however slow the machine is - and a moment more, for what would still move it */
+const settled = async () => {
+    await seen();
+    while (Turbo.session.navigator.currentVisit?.state === 'started') await frame();
+    await wait(120);
+};
+const step = async (go) => {
+    awaitPage();
     await go();
     await settled();
 
@@ -122,10 +141,18 @@ const send = async (answer, meanwhile = () => {}) => {
     });
 };
 let backs = 0;
-/** The iPhone app goes back: a second visit, without the answer, `after` ms behind the first. That page was left at 250 */
-const andBack = (after, address = '/profile') => async () => {
+// Where the first of two pages stood
+let first = null;
+/**
+ * The iPhone app goes back: a second visit, without the answer, `after` ms behind the first - from its start, or (`isSeen`) once
+ * its page is painted. The page it goes to was left at 250
+ */
+const andBack = (after, { address = '/profile', isSeen = false } = {}) => async () => {
     await new Promise((begun) => w.document.addEventListener('turbo:visit', begun, { once: true }));
+    if (isSeen) await seen();
     await wait(after);
+    first = painted;
+    awaitPage();
     Turbo.session.history.restorationData[`back-${++backs}`] = { scrollPosition: { x: 0, y: 250 } };
     Turbo.navigator.startVisit(new URL(address, w.location.href), `back-${backs}`, { action: 'restore' });
 };
@@ -156,28 +183,35 @@ if (walk === 'web') {
     out.form = await send(toPlace);
     out.margin = await send({ leadsTo: '/profile', place: 'with-1rem' });
 } else if (isIphone) {
-    out.on = await send(toPlace);
-    // iOS speaks of the old page's place (600) just after the new one came: undone in its own event, seen by nobody
-    scrolledTo(600);
-    out.oldPlace = y;
+    let oldPlace = null;
+    out.on = await send(toPlace, async () => {
+        await seen();
+        // iOS speaks of the old page's place (600) just after the new one came: undone in its own event, seen by nobody
+        scrolledTo(600);
+        oldPlace = y;
+    });
+    out.oldPlace = oldPlace;
     // A finger goes where it wants
     w.document.dispatchEvent(new w.Event('touchstart'));
     scrolledTo(600);
     out.finger = y;
 
-    for (const after of [0, 3, 40, 113]) {
+    for (const after of [0, 3]) {
         out[`back${after}`] = await send(toPlace, andBack(after));
     }
 
-    out.late = await send(toPlace, andBack(1500));
-    out.elsewhere = await send(toPlace, andBack(3, '/other'));
-    out.notice = await send({ leadsTo: '/notice', place: 'place' }, () => {
+    for (const [name, after] of [['back40', 40], ['back113', 113], ['late', 1500]]) {
+        out[name] = { ...await send(toPlace, andBack(after, { isSeen: true })), first };
+    }
+
+    out.elsewhere = await send(toPlace, andBack(3, { address: '/other' }));
+    out.notice = { ...await send({ leadsTo: '/notice', place: 'place' }, () => {
         // The page that comes back has no message in it yet
-        const back = andBack(40, '/notice')();
+        const back = andBack(40, { address: '/notice', isSeen: true })();
         w.document.addEventListener('turbo:load', () => { answers['/notice'] = answers['/profile']; }, { once: true });
 
         return back;
-    });
+    }), first };
 }
 
 console.log(JSON.stringify(out));

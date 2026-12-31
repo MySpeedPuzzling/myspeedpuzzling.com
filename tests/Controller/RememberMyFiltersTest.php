@@ -53,7 +53,7 @@ final class RememberMyFiltersTest extends WebTestCase
 
                 // Up to three puzzles have no filters, so nothing to remember either
                 if ($viewer !== self::OWNER || $page->filter('.filter-place')->count() === 0) {
-                    self::assertCount(0, $page->filter('[data-remembers], .filter-note, .opens-later-shapes, [data-filter-words-of], [data-nothing-because="remembered"]'), $url . ' for ' . ($viewer ?? 'a guest'));
+                    self::assertCount(0, $page->filter('[data-remembers], .filter-note, .opens-later-shapes, script[data-kept], [data-filter-words-of], [data-nothing-because="remembered"]'), $url . ' for ' . ($viewer ?? 'a guest'));
 
                     continue;
                 }
@@ -64,6 +64,9 @@ final class RememberMyFiltersTest extends WebTestCase
                 self::assertSame([self::OWNER, $list], [$said['player'], $said['list']]);
                 self::assertSame($page->filter('[data-collection-filter-target="item"]')->count(), $said['seen']['rows'], $url);
                 self::assertMatchesRegularExpression($list === 'solved' ? '~^$~' : '~^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$~', $said['seen']['newest'], $url);
+                self::assertCount(1, $page->filter('script[data-kept="msp-filters:' . self::OWNER . ':' . $list . '"] + .filter-place'), $url . ': decided before the pills are painted');
+                self::assertCount(1, $page->filter('script[data-kept]'), $url);
+                self::assertCount(1, $page->filter('.opens-later-shapes + script'), $url . ': the way out when the scripts never come');
                 self::assertNull($page->filter('[data-remembers]')->attr('checked'), 'Off until they switch it on');
                 self::assertNotNull($page->filter('.filter-note')->attr('hidden'));
                 self::assertSame($list === 'offers' ? '%found% of %count%[ offers]' : '%found% of %count%[ puzzles]', $page->filter('[data-filter-words-of]')->attr('data-filter-words-of'));

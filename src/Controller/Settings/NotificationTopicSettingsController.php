@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Settings;
 
+use SpeedPuzzling\Web\Message\EditLockScreenSettings;
+use SpeedPuzzling\Web\Query\GetLockScreenSettings;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Services\MessagingSettingsForms;
+use SpeedPuzzling\Web\Services\PostedSwitches;
 use SpeedPuzzling\Web\Services\PushSettingsForm;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SettingsAutosave;
@@ -15,6 +18,7 @@ use SpeedPuzzling\Web\Value\NotificationTopic;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\EnumRequirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -41,6 +45,8 @@ final class NotificationTopicSettingsController extends AbstractController
         readonly private ShownNotificationKinds $shownNotificationKinds,
         readonly private MessagingSettingsForms $messagingSettingsForms,
         readonly private PushSettingsForm $pushSettingsForm,
+        readonly private GetLockScreenSettings $getLockScreenSettings,
+        readonly private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -66,6 +72,12 @@ final class NotificationTopicSettingsController extends AbstractController
         }
 
         $kinds = $this->shownNotificationKinds->of($player, $topic);
+
+        if ($kinds === []) {
+            // The lock screen in a browser, or in an app without its cards
+            throw $this->createNotFoundException();
+        }
+
         $form = $this->messagingSettingsForms->create($player, NotificationKind::fieldsOf($kinds), self::FORM);
         $form->handleRequest($request);
         $autosave = SettingsAutosave::isAskedBy($request);
@@ -76,6 +88,8 @@ final class NotificationTopicSettingsController extends AbstractController
             if ($request->request->has(self::PHONE_SHOWN)) {
                 $this->pushSettingsForm->save($player->playerId, $request, NotificationKind::pushCategories($kinds));
             }
+
+            $this->saveLockScreen($player->playerId, $request, $kinds);
 
             if ($autosave) {
                 return SettingsAutosave::answer(true);
@@ -96,6 +110,25 @@ final class NotificationTopicSettingsController extends AbstractController
             'form' => $form,
             'push' => $this->getPushTargets->settingsOf($player->playerId),
             'phone_shown' => $this->getPushTargets->hasDevice($player->playerId),
+            'lock_screen' => $topic === NotificationTopic::LockScreen ? $this->getLockScreenSettings->ofPlayer($player->playerId) : null,
         ]);
+    }
+
+    /**
+     * @param list<NotificationKind> $kinds
+     */
+    private function saveLockScreen(string $playerId, Request $request, array $kinds): void
+    {
+        $shown = array_values(array_filter(array_map(static fn (NotificationKind $kind): null|string => $kind->lockScreen()?->value, $kinds)));
+
+        if ($shown === []) {
+            return;
+        }
+
+        $changed = PostedSwitches::changed($request, 'lock_screen', $shown, $this->getLockScreenSettings->ofPlayer($playerId)->all());
+
+        if ($changed !== []) {
+            $this->messageBus->dispatch(new EditLockScreenSettings($playerId, $changed));
+        }
     }
 }

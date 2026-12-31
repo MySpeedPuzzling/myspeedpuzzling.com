@@ -29,7 +29,7 @@ const TYPED = 'textarea, input:not([type]), input[type=text], input[type=email],
  */
 export function installSending(doc = document) {
     const win = doc.defaultView;
-    /** form → {button, since, limit, isAnswered} */
+    /** form → {button, since, limit, isAnswered, submission} */
     const going = new Map();
     /** links that open the phone's browser */
     const opening = new Set();
@@ -40,11 +40,11 @@ export function installSending(doc = document) {
         // The site's own question turns its own ring and says itself what went wrong (question.js)
         || doc.getElementById('question')?.open === true;
 
-    const start = (form, submitter, { atMost = null } = {}) => {
+    const start = (form, submitter, { atMost = null, submission = null } = {}) => {
         stop(form);
 
         const button = submitter ?? mainButton(form);
-        const sent = { button, since: Date.now(), limit: null };
+        const sent = { button, since: Date.now(), limit: null, submission };
         going.set(form, sent);
 
         if (button !== null) {
@@ -76,9 +76,13 @@ export function installSending(doc = document) {
 
     doc.addEventListener('turbo:submit-start', ({ target: form, detail }) => {
         if (!isLeftAlone(form)) {
-            start(form, detail?.formSubmission?.submitter ?? null);
+            start(form, detail?.formSubmission?.submitter ?? null, { submission: detail?.formSubmission ?? null });
         }
     });
+
+    // "Try again" under a leaderboard's button (show_more_late.js): the question is dropped with its answer, and Turbo tells its end like
+    // any other - so the ring goes, the buttons work again (times_board_controller.js), and then the button is pressed once more
+    doc.addEventListener('show-more:again', ({ target }) => going.get(target.form)?.submission?.stop());
 
     doc.addEventListener('turbo:submit-end', ({ target: form, detail }) => {
         const sent = going.get(form);

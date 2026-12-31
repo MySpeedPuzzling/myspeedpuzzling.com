@@ -243,10 +243,10 @@
     {%- set testid = 'stopwatch-running-notification' -%}
     {%- set who = {name: null, icon: 'time'} -%}
     {%- set text = m.sentence(path('stopwatch', {stopwatchId: n.stopwatch.id}), ('stopwatch.still_running.' ~ (n.stopwatch.name is null ? 'unnamed' : 'named'))|trans({'%name%': n.stopwatch.name})) -%}
-{%- elseif n.isEventReminderNotification -%}
-    {#- The reader's round soon, their event tomorrow (docs/features/event-reminders.md) -#}
-    {%- set testid = 'event-reminder-notification' -%}
-    {%- set who = {name: null, icon: n.notificationType.value == 'EventTomorrow' ? 'event' : 'bi-alarm'} -%}
+{%- elseif n.isEventReminderNotification or n.isEventChangedNotification -%}
+    {#- The reader's round soon, their event tomorrow (docs/features/event-reminders.md), what changed there (event-changed.md) -#}
+    {%- set testid = n.isEventChangedNotification ? 'event-changed-notification' : 'event-reminder-notification' -%}
+    {%- set who = {name: null, icon: n.notificationType.value == 'RoundStartsSoon' ? 'bi-alarm' : 'event'} -%}
     {%- if n.participantLinkCompetitionSlug is null -%}
         {%- set event_url = path('events') -%}
     {%- else -%}
@@ -254,7 +254,7 @@
             ? path('edition_detail', {seriesSlug: n.participantLinkSeriesSlug, editionSlug: n.participantLinkCompetitionSlug})
             : path('event_detail', {slug: n.participantLinkCompetitionSlug}) -%}
     {%- endif -%}
-    {%- set text = m.sentence(event_url, event_reminder_words(n)) -%}
+    {%- set text = m.sentence(event_url, n.isEventChangedNotification ? event_change_words(n) : event_reminder_words(n)) -%}
 {%- elseif n.isParticipantLinkNotification -%}
     {#- Participant linking (docs/features/competitions-management/participant-linking.md §9.2): an organiser's "people are
         waiting" leads to the sheet's "Asks to be linked" filter, a player's to the event page; "Not me" while the

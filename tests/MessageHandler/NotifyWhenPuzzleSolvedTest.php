@@ -134,8 +134,9 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
 
         $notifiedPlayers = array_column($this->notificationsOf($timeId), 'player_id');
 
+        // And the two in the team, the private one too; a guest has no account
         self::assertEqualsCanonicalizing(
-            [PlayerFixture::PLAYER_WITH_FAVORITES, ...$adminOnlyFollowers],
+            [PlayerFixture::PLAYER_WITH_FAVORITES, ...$adminOnlyFollowers, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_PRIVATE],
             $notifiedPlayers,
         );
         self::assertEmpty(array_intersect($privateOnlyFollowers, $notifiedPlayers));
@@ -192,9 +193,52 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
         $timeId = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_01, ['#player2']);
 
         self::assertEqualsCanonicalizing(
-            [$followers[1], PlayerFixture::PLAYER_WITH_FAVORITES],
+            [$followers[1], PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_PRIVATE],
             array_column($this->notificationsOf($timeId), 'player_id'),
         );
+    }
+
+    /**
+     * Who is in the result hears of it without following anybody, whoever saved it - also somebody private to them. The
+     * phone's push stays what it was: about people one follows
+     */
+    public function testEverybodyInTheGroupIsToldAlsoWithoutFollowingAnybody(): void
+    {
+        $this->database->executeStatement("UPDATE player SET favorite_players = '[]'");
+        // UserBlockFixture: the regular player blocks the private one
+        $this->database->executeStatement('DELETE FROM user_block');
+
+        $timeId = $this->addTime(self::PLAYER_PRIVATE_USER_ID, PuzzleFixture::PUZZLE_1500_01, ['#admin', '#player1', 'Guest Puzzler']);
+
+        self::assertEqualsCanonicalizing(
+            [PlayerFixture::PLAYER_ADMIN => 'TimeAddedWithYou', PlayerFixture::PLAYER_REGULAR => 'TimeAddedWithYou'],
+            array_column($this->notificationsOf($timeId), 'type', 'player_id'),
+        );
+        self::assertCount(2, $this->notificationsOf($timeId));
+        self::assertSame([], $this->playersAskedForAPushAbout($timeId));
+
+        $this->follow(PlayerFixture::PLAYER_ADMIN, [PlayerFixture::PLAYER_REGULAR]);
+        $timeId = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_02, ['#admin', '#player2']);
+
+        self::assertCount(2, $this->notificationsOf($timeId));
+        self::assertSame([PlayerFixture::PLAYER_ADMIN], $this->playersAskedForAPushAbout($timeId));
+    }
+
+    public function testAMemberWhoBlocksSomebodyInTheGroupIsNotTold(): void
+    {
+        $this->database->executeStatement("UPDATE player SET favorite_players = '[]'");
+        $this->block(PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_PRIVATE);
+
+        $timeId = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_01, ['#admin', '#player2']);
+
+        self::assertSame([PlayerFixture::PLAYER_PRIVATE], array_column($this->notificationsOf($timeId), 'player_id'));
+    }
+
+    public function testWithGuestsOnlyThereIsNobodyToTell(): void
+    {
+        $this->database->executeStatement("UPDATE player SET favorite_players = '[]'");
+
+        self::assertSame([], $this->notificationsOf($this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_01, ['Guest Puzzler', 'Another Guest'])));
     }
 
     /**

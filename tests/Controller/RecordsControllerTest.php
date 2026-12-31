@@ -73,6 +73,10 @@ final class RecordsControllerTest extends WebTestCase
         $ownRows = $crawler->filter('tr.is-own');
         self::assertGreaterThan(0, $ownRows->count());
         self::assertStringContainsString('/en/result/' . PuzzleSolvingTimeFixture::TIME_12, (string) $ownRows->first()->filter('.times-time a')->attr('href'));
+        // After one's own name and, for a phone, before the facts: a look shows one of them (_times.scss)
+        self::assertCount(1, $ownRows->first()->filter('.lb-player-you'));
+        self::assertCount(1, $ownRows->first()->filter('.lb-player-you > a.lb-name + .label-pill--you'));
+        self::assertCount(1, $ownRows->first()->filter('.times-facts > .times-pills > .times-you:first-child'));
     }
 
     public function testEveryRowKeepsACellForEveryColumnHead(): void

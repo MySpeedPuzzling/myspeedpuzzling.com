@@ -1,0 +1,19 @@
+{#
+    The words of a photo field's drop area (.file-drop-area), a kept photo's name in their place. Where there is no mouse nothing
+    can be dropped: a phone's browser says what the apps say. Both stand in the page and the styles show one (_forms.scss); a script
+    that empties the area puts both back (showDropWords(), assets/photo_drop_area.js).
+
+    Optional: kept_photo - the photo kept from a refused submit (FormPhotoStash)
+              as_before - true: the words for a mouse everywhere, the organisers' forms of an online event until 28 February 2027
+#}
+{%- set kept_photo = kept_photo|default(null) -%}
+{%- set touch_words = is_native_app() or as_before|default(false) ? null : 'native_app.forms.drop_photo'|trans -%}
+<span class="file-drop-message" data-kept-photo-target="message"{% if touch_words %} data-touch-words="{{ touch_words }}"{% endif %}>
+    {%- if kept_photo is not null -%}
+        {{ kept_photo.fileName }}
+    {%- elseif touch_words -%}
+        <span class="drop-words-mouse">{{ 'forms.drop_file'|trans }}</span><span class="drop-words-touch">{{ touch_words }}</span>
+    {%- else -%}
+        {{ (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}
+    {%- endif -%}
+</span>

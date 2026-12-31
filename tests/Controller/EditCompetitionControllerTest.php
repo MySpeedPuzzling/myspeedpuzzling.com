@@ -53,6 +53,13 @@ final class EditCompetitionControllerTest extends WebTestCase
                 self::assertCount($needed ? 1 : 0, $form->filter('label.required[for="competition_form_' . $field . '"] .field-star'), $event . ' ' . $field);
             }
 
+            // The logo's field: a phone has nothing to drop. An online event's organiser keeps the old words until 28 February 2027
+            $logo = $form->filter('.logo-field .file-drop-area');
+            self::assertSame($inPerson ? 'Take a photo or pick one from your phone' : null, $logo->filter('.file-drop-message')->attr('data-touch-words'), $event);
+            self::assertCount($inPerson ? 2 : 0, $logo->filter('.drop-words-touch'), $event);
+            self::assertStringStartsWith('Drag and drop a file here to upload', $logo->filter('.file-drop-message')->text(), $event);
+            self::assertStringStartsWith('Or select a file', $logo->filter('.file-drop-btn')->text(), $event);
+
             // Both marks are there: competition_form_controller.js turns the class when the answer changes
             self::assertCount(1, $form->filter('label[data-competition-form-target="dateLabel"][for="competition_form_dateTo"] .field-optional'));
         }

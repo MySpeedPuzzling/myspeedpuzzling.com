@@ -9750,6 +9750,8 @@ multiscan:
         apply: "Appliquer"
         to: "vers"
         from: "de"
+        to_person: "à"
+        from_person: "à"
         add_note: "Ajouter une note"
         nothing: "Rien à faire : %reason%"
         when: "quand"

@@ -1037,8 +1037,8 @@ final class ApprovePuzzleMergeRequestHandlerTest extends KernelTestCase
      * Regression: competition rounds, marketplace conversations, stopwatches and tags
      * all point at the puzzle. The first three are blocking foreign keys - leaving any
      * of them behind aborts the whole merge when the merged puzzle is deleted, which is
-     * exactly what happened in production. Stopwatches and tags cascade instead, which
-     * is worse: the merge succeeds and silently destroys them.
+     * exactly what happened in production. A tag cascades instead, which is worse: the
+     * merge succeeds and silently destroys it. A stopwatch would silently lose its puzzle.
      */
     public function testMergeMovesCompetitionRoundsConversationsStopwatchesAndTags(): void
     {
@@ -1089,7 +1089,7 @@ final class ApprovePuzzleMergeRequestHandlerTest extends KernelTestCase
         self::assertSame(PuzzleFixture::PUZZLE_500_04, $movedRoundPuzzle->puzzle->id->toString());
 
         $movedStopwatch = $this->entityManager->find(Stopwatch::class, $stopwatchId);
-        self::assertNotNull($movedStopwatch, 'Stopwatch must survive the merge, not cascade away with the puzzle');
+        self::assertNotNull($movedStopwatch, 'Stopwatch must survive the merge');
         self::assertNotNull($movedStopwatch->puzzle);
         self::assertSame(PuzzleFixture::PUZZLE_500_04, $movedStopwatch->puzzle->id->toString());
 

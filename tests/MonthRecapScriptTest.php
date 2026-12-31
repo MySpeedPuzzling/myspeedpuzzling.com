@@ -37,6 +37,39 @@ final class MonthRecapScriptTest extends TestCase
         }
     }
 
+    public function testTheButtonsSayTheirLastWordBeforeThePicturesAreHere(): void
+    {
+        // Told, the main button's words and icon, "This page", the apps' "Save"
+        $rows = [
+            'computer' => [true, 'save 4', 'bi bi-download', true],
+            'phone' => [true, 'share 4', 'bi bi-share', true],
+            'app' => [true, 'share 4', 'bi bi-share', false, true],
+            'appWithoutSave' => [true, 'share 4', 'bi bi-share', false, false],
+        ];
+
+        foreach ($rows as $name => $row) {
+            $seen = self::scenario('actions')[$name];
+            self::assertIsArray($seen);
+            self::assertIsArray($seen['opening']);
+            self::assertIsArray($seen['opened']);
+            self::assertSame([true, ...$row], array_slice($seen['opening'], 0, count($row) + 1), $name);
+            self::assertSame([false, ...$row], array_slice($seen['opened'], 0, count($row) + 1), $name);
+            self::assertSame(4, $seen['pages'], $name);
+        }
+
+        // Only a picture that fails can still take a page away: another number, the same buttons
+        $row = static fn (string $words): array => [true, $words, 'bi bi-download', true, true];
+        self::assertSame(
+            [
+                'one' => [$row('save 3'), $row('save 2')],
+                'two' => [$row('save 3'), $row('save 2')],
+                'three' => [$row('save 4'), $row('save 2')],
+                'eight' => [$row('save 4'), $row('save 4')],
+            ],
+            self::scenario('actions')['failed'],
+        );
+    }
+
     public function testNoPageHasAWordOfItsOwn(): void
     {
         self::assertSame([], self::scenario('everyPage')['strange'], 'a word the server did not send would be the same in every language');

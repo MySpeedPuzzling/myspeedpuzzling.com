@@ -170,13 +170,10 @@ that would otherwise be forgotten. Newest section on top.
   parameter from `_unfinished_result_ppm.html.twig`
 - [ ] After 28 February 2027: a narrow list of an online event's round shows the PPM of an unfinished result too, also of somebody who
   kept going - `is-not-narrow` goes from the same two templates and its rule from `assets/styles/_times.scss`
+- [ ] After 28 February 2027: "You" goes under one's own name in the standings of an online event too - `you_goes_under` goes from
+  `standing.html.twig`, `standing/table_fragment.html.twig` and the two tables, which ask `calm` alone then
 - [ ] After 28 February 2027: the standings of an online event name the rounds not published yet on a phone too - `names_waiting`
   goes from `standing/_public_table.html.twig` with `isOnline` of `PublicStandingHead` and `PublicStandingTableView`
-
-## The month's picture editor while it opens (`docs/design-system/loading.md`, 2026-12-31)
-
-- [ ] Its main button says "Share", then "Save 3 pages", and gets narrower when "This page" comes beside it: its final words and width from the
-      start, where the page can know them.
 
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
@@ -185,14 +182,23 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] After 28 February 2027: the same in the header's own two rules in `assets/styles/app.scss` (the mixin `narrow-phone-header` and
   `@media (max-width: 18.75rem)`): until then the header of an online event's page is wider than a phone with large letters
+- [ ] After 28 February 2027: `online-event-rounds` goes (`_times.scss`, `page_body_class` of four pages): a round's rows stand on two storeys
+  with large letters at online events too, and "You" goes under one's own name there
+- [ ] A round at 320 px and normal letters: a long word in somebody's name still breaks ("Christophe / r"). The two gaps keep their column
+  that wide, though there is room to the left of the time: they could go under both columns there
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `footer-large-letters` (`_footer.scss`) goes: until then the footer
   of an online event's page is wider than a tablet's window with large letters
 - [ ] After 28 February 2027: `body:not(.links-as-before)` around `.btn-xs` in `assets/styles/app.scss` goes: small buttons grow with the
   reader's letters on the pages of online events too
+- [ ] After 28 February 2027: `:not(.links-as-before, .desk-as-before)` and `:where(:not(.competitor-list-search *))` in `_search-field.scss` go:
+  the search grows with the reader's letters on those pages too. In the participants sheet's list on a phone the glass then stands in the middle of the words again
+- [ ] The signs in the filter pills (Filters, Pieces, Brand…) stay small beside large words, as the one in "Message" did
+- [ ] Community at 320 px in German at 200 % letters: the grey ground under "Woche, Monat, Nov…" ends before its words, the last one stands
+  outside it
 - [ ] Marketplace on a computer at 200 % letters: a long seller's name is still cut beside "Message". It could have a line of its own as on a
   phone (`offer-seller--message` in `_offer-card.scss`)
-- [ ] The rule `.puzzle-row-side` in `assets/styles/app.scss` ("Ask to borrow" below the heart with large letters) moves to
-  `_puzzle-row.scss` once the repair of the `:has()` rules there is on main
+- [ ] Somebody else's collection on a wide computer window at 200 % letters: "Ask to borrow" still leaves the puzzle's name little room, the
+  page stops growing before the window does (`puzzle-row-without-room` in `_puzzle-row.scss`)
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `with-the-keyboard` goes, the two pills are away while somebody types
   on the pages of online events too
 - [ ] With "reduced motion" on the phone the two pills (Compare, "Your event is live") still slide away and back: there they should only fade
@@ -219,7 +225,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Remove the kill switch `ADD_FORM_KEEPS_TYPED` once it has been live a few weeks without trouble.
 
 ## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
-- [ ] The language gets the sign `lang` there too, not the globe (`world`): `desk_bar/_tools` and `desk_bar/_words`, on every page, those of online events too
+- [ ] A guest's language button gets its two letters ("DE") back where a word that moved into More has left room for them, as on a tablet at 820 px
 - [ ] After 28 February 2027: also from 576 to 991 px on the pages of online events, the Results desk and the participants sheet (`tablet_bar_is_on()` and `has-tablet-bar` go)
 - [ ] Then only letters too large for the shortest bar still get the header of before (`html.desk-off`). Give them another answer and delete it: `.topbar`, `#navbarCollapse`, `desk-off`, the old half of `base.html.twig`, mode `dropdown` of `_account_menu_items.html.twig`
 
@@ -478,6 +484,7 @@ On both phones with an app 1.4.0:
 - [ ] The streak reads UTC's day (`ActivityCalendarStreakCalculator`), the calendar's marked day is the viewer's: on an American evening that day can hold a result while the flame still says "not today".
 
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
+- [ ] Letters at 200 % on a phone: the tier sign of a name on two lines stands at the right edge, far from it. Right after the name's last word, for every player
 - [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more`, `.lb-relax-heading`, `.lb-relax-note` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
   no user left: remove them together with the next change of the standings embed (it shares the file, so its CSS changes with it)
 - [ ] The same for `.lb-table .official-profile-action` and `.lb-table .official-entry-puzzles` there (the results of a round are the list of times now)

@@ -950,7 +950,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours: Share is the one button whose sign everybody knows. **Turned down:** Share always without its word (it
   often fits); a bell without "Follow series" (it looks like notifications).
 
-### A round's colour: a dot, never a box (`rpl`, filters and lists 25 December, live; the name 30 December, being built)
+### A round's colour: a dot, never a box (`rpl`, filters and lists 25 December, the name 30 December, live)
 
 - **What:** wherever players see a round it is a small dot of its colour and its name in dark words (light in the dark look). In
   the filters above an event's participants, in lists and menus the dot stands in the line. Where the name is a heading (the
@@ -1038,3 +1038,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** a pill never wrapped. A long name pushed its ✕ out of the window, so on a phone that puzzle could not be left out, and the
   whole window could be pushed sideways.
 - **Turned down:** cutting the name with "…": two pictures of one series often differ only at the end of their names.
+
+### "You" goes under one's own name by itself (31 December, designer and coordinator)
+
+- **What:** "You" stands beside one's own name in a list of times, on a board of players and in the public standings. Where the line has no room for the name, its tier sign and "You", "You" stands
+  on the next line, under the name. The browser decides it row by row.
+- **The problem:** the template counted letters and moved "You" away from 15 on. Names of 14 letters were cut on a computer ("Sarah Willia…"),
+  names of 12 on a small phone, and names of 20 lost "You" from their side although there was room.
+- **Why this one:** the room depends on the letters, the column, the sign and the word itself ("You", "Vous", "あなた"). A name is never cut because of it.
+- **Turned down:** another number of letters. "You" before the facts on a tablet: there the row kept its height, but only a count could say when.
+
+### Large letters, a row of a round stands on two storeys (31 December, coordinator)
+
+- **What:** place and time on top, then the names over the whole width, the facts and the gaps, the puzzles, the button. As in the lists of times.
+- **The problem:** the names had the room the place, the time and the gaps left. With letters at 200 % that was one letter a line.
+- **Turned down:** the same limit as the lists of times. A round's gaps stand beside the name, so its words broke at 130 % already on a phone of 390 px.
+- **"You"** goes under one's own name in a round by itself, at normal letters too (the designer): beside it a name broke into "Sarah / Willia / ms" at 320 px.
+- **A button in the time's place** ("This is me") comes after the fact it belongs to, on a line of its own as the other buttons (the designer).
+- **Waits:** the rounds of online events, until after 28 February 2027.

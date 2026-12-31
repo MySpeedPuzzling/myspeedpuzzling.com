@@ -60,9 +60,9 @@
                 }) -}}
             </div>
         </div>
-        {#- A guest has the globe in the bar, and the languages here only when it does not fit -#}
+        {#- A guest has the languages in the bar, and here only when they do not fit there -#}
         <div class="desk-menu-foot{{ guest ? ' desk-menu-foot--moved' }}">
-            {{- own_icon('world') -}}
+            {{- own_icon('lang') -}}
             <ul class="desk-languages" aria-label="{{ 'footer.language'|trans }}" data-controller="locale-preference">{{ include('desk_bar/_languages.html.twig', {class: 'desk-language'}) }}</ul>
         </div>
     {%- endset -%}

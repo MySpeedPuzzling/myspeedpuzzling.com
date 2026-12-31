@@ -59,7 +59,7 @@ final class RememberedPagesTest extends WebTestCase
         self::assertSame(['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'list' => $list, 'seen' => ['newest' => '', 'rows' => 0]], json_decode((string) $whole->filter('[data-remembers]')->attr('data-remembers'), true));
         self::assertNull($whole->filter('[data-remembers]')->attr('checked'), 'Off until they switch it on');
         self::assertNull($whole->filter('[data-remembers]')->attr('name'), 'Never in the address');
-        self::assertCount(1, $whole->filter('.opens-later-shapes[data-always-said]'));
+        self::assertCount(1, $whole->filter('script[data-always-said] + .opens-later-shapes'));
         self::assertContains(strtok($url, '?'), explode(' ', (string) $whole->attr('data-remembered-page-places-value')));
         $this->assertLine(false, $whole);
 

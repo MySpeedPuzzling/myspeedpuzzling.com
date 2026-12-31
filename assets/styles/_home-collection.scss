@@ -766,7 +766,7 @@
 }
 
 // Where the viewer's ask stands, under the wish list button of a favorite's puzzle (borrow_requests/_ask_owner_action.html.twig)
-.ask-owner:has(> .label-link) {
+.ask-owner-asked {
     margin-top: .125rem;
 
     html.platform-android & {

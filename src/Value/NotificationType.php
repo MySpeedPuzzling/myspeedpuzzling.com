@@ -188,6 +188,10 @@ enum NotificationType: string
     // No target and no actor. Gone with the card, once the month was hidden or shared
     case MonthReady = 'MonthReady';
 
+    // "A year ago today you finished ..." (docs/features/quiet-notices.md). Target = the reader's own result, shown while it is still a
+    // nice memory of theirs (YearAgoRules); no actor
+    case YearAgo = 'YearAgo';
+
     // The reader's stopwatch has been running for twelve hours (docs/features/stopwatch.md "Still running"), once per
     // stopwatch. Target = the stopwatch; no actor
     case StopwatchStillRunning = 'StopwatchStillRunning';

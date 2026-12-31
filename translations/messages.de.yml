@@ -15806,6 +15806,12 @@ quiet_notice:
             several: "{0,1}Ein Puzzle von deiner Wunschliste wird angeboten|[2,Inf[%count% neue Angebote für Puzzles von deiner Wunschliste"
     month_ready:
         offer: "Sollen wir dir Bescheid sagen, wenn dein nächster Monat fertig ist?"
+    year_ago:
+        offer: "Wir können dich an ein schönes Puzzle von diesem Tag vor einem Jahr erinnern."
+        line: "Am %date% war %puzzle% fertig gepuzzelt. Eine schöne Erinnerung."
+        push:
+            one: "Heute vor einem Jahr: %puzzle% fertig gepuzzelt. Eine schöne Erinnerung."
+            more: "An diesem Tag im Jahr %year%: %puzzle% fertig gepuzzelt. Eine schöne Erinnerung."
 wishlist_availability:
     offers: "{1}1 Angebot|[0,Inf[%count% Angebote"
     ships_to_you: "Versand zu dir"
@@ -20980,6 +20986,7 @@ native_app:
             event_changed: "Bei deiner Veranstaltung hat sich etwas geändert"
             wishlist_offers: "Von deiner Wunschliste"
             month_ready: "Dein Monat in Puzzles"
+            year_ago: "An diesem Tag"
             stopwatch_running: "Deine Stoppuhr läuft noch"
         categories:
             messages:
@@ -21033,6 +21040,9 @@ native_app:
             month_ready:
                 label: "Dein Monat ist fertig"
                 help: "An den ersten Tagen eines neuen Monats: der letzte in Bildern, fertig zum Teilen"
+            year_ago:
+                label: "Heute vor einem Jahr"
+                help: "Ein schönes Puzzle von dir vom selben Tag eines früheren Jahres, höchstens einmal pro Woche"
         settings:
             expired: "Das Formular ist abgelaufen. Bitte versuche es noch einmal."
         card:

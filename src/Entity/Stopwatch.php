@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Entity;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
@@ -23,6 +24,7 @@ use SpeedPuzzling\Web\Exceptions\StopwatchCouldNotBeFinished;
 use SpeedPuzzling\Web\Exceptions\StopwatchCouldNotBePaused;
 use SpeedPuzzling\Web\Exceptions\StopwatchCouldNotBeResumed;
 use SpeedPuzzling\Web\Value\Lap;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 
 #[Entity]
@@ -46,6 +48,33 @@ class Stopwatch implements EntityWithEvents
 
     #[Column(nullable: true)]
     public null|string $name = null;
+
+    #[Column(length: 16, enumType: StopwatchKind::class, options: ['default' => StopwatchKind::Own->value])]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public StopwatchKind $kind = StopwatchKind::Own;
+
+    /**
+     * How long after the tap on Start the clock begins, so that every phone can count down to the same moment
+     */
+    #[Column(type: Types::SMALLINT, options: ['default' => 0])]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public int $countdownSeconds = 0;
+
+    /**
+     * What the code for joining is made from, together with the app's secret: showing it again shows the same one. The code
+     * itself is never kept, only its SHA-256
+     */
+    #[Column(length: 32, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|string $joinNonce = null;
+
+    #[Column(length: 64, unique: true, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|string $joinTokenHash = null;
+
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|DateTimeImmutable $joinTokenExpiresAt = null;
 
     public function __construct(
         #[Id]

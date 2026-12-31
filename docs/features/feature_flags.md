@@ -851,12 +851,14 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Owner:** Jan (online venue, the call while puzzling).
 - **Feature:** `/admin/call` (the filming phone) and `/admin/call/pictures` (a computer of ours that sends made-up moving
   pictures): how many pictures of others a phone can receive while it films, takes its regular pictures, records the
-  time-lapse and looks for raised hands. Our own tool, linked from nowhere, English only.
+  time-lapse and looks for raised hands. Our own tool, linked from nowhere, English only. A finished run's numbers go by
+  themselves into `call_measurement_result` (`/admin/call/result`; what the server did not take waits on the phone) and are
+  listed at `/admin/call/results`: nothing of the camera, and not who measured.
 - **Flag:** env var `ONLINE_CALL_MEASUREMENT` (`.env` `0`), read in one place: `CallMeasurementSettings::isOn()` = the
   switch **and** live video configured.
 - **Default:** **OFF** everywhere. Meant for the sandbox during a walk; a run connects 11 people, billed by the minute.
 - **Off means:** every address of it answers 404, for admins too. Nothing else changes.
-- **Remove when:** the limits of the call are settled and measured - then the switch, the pages and `CallMeasurement*` go.
+- **Remove when:** the limits of the call are settled and measured - then the switch, the pages, `CallMeasurement*` and the table go.
 
 ## The apps are public (`APP_PUBLIC_SINCE_IOS`, `APP_PUBLIC_SINCE_ANDROID`)
 

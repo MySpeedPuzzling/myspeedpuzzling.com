@@ -291,6 +291,7 @@
                 {% if window.rowsBelow() > 0 %}
                     {% set more_reveal = window.showMoreReveal() %}
                     {{ include('leaderboards/_show_more.html.twig', {
+                        rows: '.board-row',
                         count: window.showMoreCount(),
                         form: {
                             action: path(tab.routeName()),

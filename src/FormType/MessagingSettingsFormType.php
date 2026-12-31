@@ -38,6 +38,7 @@ final class MessagingSettingsFormType extends AbstractType
         // Quiet notices (docs/features/quiet-notices.md)
         'notifyWishlistOffers' => ['notification_settings.way_on.bell'],
         'notifyMonthReady' => ['notification_settings.way_on.bell'],
+        'notifyYearAgo' => ['notification_settings.way_on.bell'],
         'notifyReactions' => ['notification_settings.way_on.bell'],
         'notifyComments' => ['notification_settings.field.comments'],
         'notifyCommentReplies' => ['notification_settings.field.replies'],

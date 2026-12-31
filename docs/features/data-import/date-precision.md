@@ -132,6 +132,7 @@ result is a result** - unaffected. What needs a real day leaves a result without
 | Reader | Decision |
 |---|---|
 | Activity calendar: days, the month's totals, weekday bars, the list of a picked day - `GetPlayerActivityCalendar`, `ActivityCalendar::resultsOfSelectedDay()` | **Left out** (`finished_at_precision IS NULL`) |
+| "A year ago today" in the bell and on the phone (docs/features/quiet-notices.md) - `YearAgoRules`, `GetYearAgoToTell`, `GetYearAgoResults` | **Left out** (`finished_at_precision IS NULL`) |
 | The Calendar's list of a month and "My months" - `GetPlayerMonths` (docs/features/my-months.md) | A month is in its month, "in December" instead of a day; a **year is left out** |
 | The Me page: This month, This year / Last year - `GetMyNumbers` (docs/design-system/phone-bar.md "Me") | A month is in its month, a **year in no month**; both count in their year |
 | Streaks - calendar (`activeDaysInMonth`), achievements (`GetPlayerStatsSnapshot::allTimeLongestStreakDays()`, `AchievementReplayState::addDay()`), statistics page (`PerCategoryStatistics::$activeDays`), digest (`PlayerPeriodActivityReader`) | **Left out** |

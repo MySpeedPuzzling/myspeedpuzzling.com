@@ -5,7 +5,7 @@
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-    <div {{ stimulus_controller('call-measurement-phone', {url: path('admin_call_measurement_run'), csrfToken: csrf_token('official_results'), detector: detector_assets}) }} data-turbo="false">
+    <div {{ stimulus_controller('call-measurement-phone', {url: path('admin_call_measurement_run'), resultUrl: path('admin_call_measurement_save_result'), csrfToken: csrf_token('official_results'), detector: detector_assets}) }} data-turbo="false">
         <h1 class="h4">Call measurement</h1>
         <div class="mb-3" role="alert" data-call-measurement-phone-target="error" hidden>
             {% embed '_notice.html.twig' with {kind: 'problem'} only %}
@@ -13,8 +13,13 @@
             {% endembed %}
         </div>
 
+        <p role="status" data-call-measurement-phone-target="outbox" hidden>
+            <span data-call-measurement-phone-target="outboxText"></span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-call-measurement-phone-target="sendAgain" data-action="call-measurement-phone#sendResults" hidden>Try again</button>
+        </p>
+
         <form data-call-measurement-phone-target="setup" data-action="call-measurement-phone#start">
-            <p>Unplug the phone, put it on its stand above the table, brightness at half. Open <strong>/admin/call/pictures</strong> on a computer first. Nothing filmed here is kept.</p>
+            <p>Unplug the phone, put it on its stand above the table, brightness at half. Open <strong>/admin/call/pictures</strong> on a computer first. Nothing filmed here is kept. The numbers go into the <a href="{{ path('admin_call_measurement_results') }}">list of results</a> by themselves.</p>
             <button type="submit" class="btn btn-primary btn-lg w-100 mb-3">Start</button>
             <div class="mb-2">
                 <label class="form-label" for="measurement-mode">Length</label>
@@ -39,6 +44,11 @@
                 <label class="form-label" for="measurement-battery">Battery now, in % (an iPhone does not tell it)</label>
                 <input class="form-control" type="number" min="1" max="100" id="measurement-battery" data-call-measurement-phone-target="battery">
             </div>
+            <div class="mb-2">
+                <label class="form-label" for="measurement-phone">Which phone is it?</label>
+                <input class="form-control" type="text" maxlength="100" id="measurement-phone" data-call-measurement-phone-target="phone">
+            </div>
+            <button type="button" class="btn btn-outline-secondary mt-3" data-call-measurement-phone-target="last" data-action="call-measurement-phone#showLast" hidden>Show the last result</button>
         </form>
 
         <div data-call-measurement-phone-target="running" hidden>
@@ -52,6 +62,15 @@
             <div class="mb-2">
                 <label class="form-label" for="measurement-battery-after">Battery now, in %</label>
                 <input class="form-control" type="number" min="1" max="100" id="measurement-battery-after" data-call-measurement-phone-target="batteryAfter" data-action="change->call-measurement-phone#retell">
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="measurement-warmth">How warm is the phone?</label>
+                <select class="form-select" id="measurement-warmth" data-call-measurement-phone-target="warmth" data-action="change->call-measurement-phone#retell">
+                    <option value="">Not told</option>
+                    <option value="cool">Cool</option>
+                    <option value="warm">Warm</option>
+                    <option value="hot">Hot</option>
+                </select>
             </div>
             <button type="button" class="btn btn-primary btn-lg w-100 mb-2" data-action="call-measurement-phone#copy">Copy the result</button>
             <p data-call-measurement-phone-target="copied" hidden>Copied.</p>

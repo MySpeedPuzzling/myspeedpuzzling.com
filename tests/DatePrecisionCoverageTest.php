@@ -76,6 +76,7 @@ final class DatePrecisionCoverageTest extends TestCase
         'Query/GetSuspiciousTimeComparisons.php' => self::ORDER,
         'Query/SearchComparisonTeams.php' => self::FIRST_LAST,
         'Query/GetYearRecapCommunityFacts.php' => 'Puzzled\'s community totals (docs/features/puzzled-2026.md): only whether a result is of the year - a result known to its month or year is in its year on any day of it. Its day facts come from YearRecapPersonResults, which names the precision.',
+        'Query/GetYearAgoResults.php' => 'Only results that know their day: YearAgoRules (docs/features/quiet-notices.md "A year ago today") asks DatePrecision::sqlExactDay().',
         'Services/Insights/GroupCoordinationFitter.php' => self::ORDER,
         'Services/Insights/InsightsProfileRecalculator.php' => self::ORDER,
         'Services/PuzzleIntelligence/DerivedMetricsCalculator.php' => self::ORDER,

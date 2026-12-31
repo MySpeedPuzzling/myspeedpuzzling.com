@@ -34,6 +34,8 @@ enum PushCategory: string
     case WishlistOffers = 'wishlist_offers';
     // "Your December is ready" (docs/features/quiet-notices.md)
     case MonthReady = 'month_ready';
+    // "A year ago today you finished ..." (docs/features/quiet-notices.md)
+    case YearAgo = 'year_ago';
     // 👏 on the player's results (docs/features/home-feed/phase-3-reactions-share.md) - listed only while applause is
     // shown to the player (not opted out)
     case Reactions = 'reactions';
@@ -49,7 +51,7 @@ enum PushCategory: string
 
     public function enabledByDefault(): bool
     {
-        return !in_array($this, [self::Followed, self::Faster, self::WishlistOffers, self::MonthReady], true);
+        return !in_array($this, [self::Followed, self::Faster, self::WishlistOffers, self::MonthReady, self::YearAgo], true);
     }
 
     /**
@@ -95,7 +97,7 @@ enum PushCategory: string
     {
         return match ($this) {
             self::Messages, self::Marketplace, self::WishlistOffers, self::Together, self::AddedWithYou, self::Followed => 'community',
-            self::Events, self::Waitlist, self::RoundSoon, self::EventTomorrow, self::StopwatchRunning, self::Reactions, self::Faster, self::Comments, self::Questions, self::MonthReady => 'home',
+            self::Events, self::Waitlist, self::RoundSoon, self::EventTomorrow, self::StopwatchRunning, self::Reactions, self::Faster, self::Comments, self::Questions, self::MonthReady, self::YearAgo => 'home',
             self::Catalogue => 'puzzles',
         };
     }
@@ -107,7 +109,7 @@ enum PushCategory: string
     public function androidChannel(): string
     {
         return match ($this) {
-            self::Waitlist, self::RoundSoon, self::EventTomorrow, self::StopwatchRunning, self::MonthReady => self::Events->value,
+            self::Waitlist, self::RoundSoon, self::EventTomorrow, self::StopwatchRunning, self::MonthReady, self::YearAgo => self::Events->value,
             self::WishlistOffers => self::Marketplace->value,
             self::AddedWithYou => self::Together->value,
             default => $this->value,
@@ -124,7 +126,7 @@ enum PushCategory: string
             self::RoundSoon => 900,
             self::EventTomorrow => 6 * 3600,
             // ... and never later than ten in the evening by the reader's clock (DeliverPushHandler)
-            self::WishlistOffers, self::MonthReady => 6 * 3600,
+            self::WishlistOffers, self::MonthReady, self::YearAgo => 6 * 3600,
             default => 3600,
         };
     }
@@ -197,6 +199,7 @@ enum PushCategory: string
             NotificationType::StopwatchStillRunning => self::StopwatchRunning,
             NotificationType::WishlistOffers => self::WishlistOffers,
             NotificationType::MonthReady => self::MonthReady,
+            NotificationType::YearAgo => self::YearAgo,
 
             NotificationType::PuzzleChangeRequestApproved,
             NotificationType::PuzzleChangeRequestPictureIsBox,

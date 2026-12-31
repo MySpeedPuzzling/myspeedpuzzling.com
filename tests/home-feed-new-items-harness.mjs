@@ -165,31 +165,33 @@ if (input.scroll === true) {
     const timer = window.setTimeout.bind(window);
     window.setTimeout = (callback, ms) => (ms === 15000 ? limits.push(callback) : timer(callback, ms));
     const scrolled = { observedAtConnect: observed.map((target) => target.dataset.url) };
+    const isManual = () => window.document.querySelector('.hf-next')?.dataset.manual === 'true';
     globalThis.feedObserver.intersect();
-    await settle();
+    await until(() => (input.silentNext === true || input.otherChip === true ? fetched.length > 0 : ids().length > 3 || isManual()));
     scrolled.afterFirst = { ids: ids(), fetched: [...fetched], observed: observed.map((target) => target.dataset.url) };
 
     if (input.otherChip === true) {
         window.document.querySelector('.hf-chip').click();
-        await settle();
+        await until(() => ids().includes('feed-card-photo-1'));
         const other = { dropped: globalThis.isDropped === true, ids: ids(), observed: observed.map((target) => target.dataset.url) };
         globalThis.feedObserver.intersect();
-        await settle();
+        await until(() => ids().length > 1);
         process.stdout.write(JSON.stringify({ ...other, fetched, then: ids(), isBusy: element.querySelector('[role="feed"]').getAttribute('aria-busy') }));
         process.exit(0);
     }
 
     if (input.silentNext === true) {
-        await settle(320);
         const waiting = window.document.querySelector('.hf-next');
+        await until(() => waiting.classList.contains('is-loading'));
         scrolled.waiting = { manual: waiting.dataset.manual, skeleton: waiting.querySelector('.hf-skeleton') !== null, shown: waiting.classList.contains('is-loading') };
         limits.forEach((over) => over());
-        await settle();
+        await until(isManual);
     }
 
     if (input.failNext !== true && input.silentNext !== true) {
+        const before = ids().length;
         globalThis.feedObserver.intersect();
-        await settle();
+        await until(() => ids().length > before);
         scrolled.afterSecond = { ids: ids(), fetched: [...fetched], sentinels: window.document.querySelectorAll('.hf-next').length };
     } else {
         const next = window.document.querySelector('.hf-next');
@@ -206,7 +208,7 @@ if (input.scroll === true) {
             tap(button);
             tap(button);
             scrolled.tapped = { ring: !ring.classList.contains('d-none'), limits: limits.length };
-            await settle();
+            await until(() => (input.tapped === 'silent' ? fetched.length > 1 : ids().length > 3 || next.querySelector('.show-more-late') !== null));
 
             if (input.tapped === 'silent') {
                 const over = new window.Event('animationend', { bubbles: true });

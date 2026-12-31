@@ -48,7 +48,7 @@ final class NotificationKindTest extends TestCase
     public function testThePhoneWaitsForTheBellOnlyWhereOneSwitchDecides(): void
     {
         self::assertSame(
-            [NotificationKind::WishlistOffers, NotificationKind::Faster, NotificationKind::Followed, NotificationKind::Reactions, NotificationKind::MonthReady],
+            [NotificationKind::WishlistOffers, NotificationKind::Faster, NotificationKind::Followed, NotificationKind::Reactions, NotificationKind::MonthReady, NotificationKind::YearAgo],
             array_values(array_filter(NotificationKind::cases(), static fn (NotificationKind $kind): bool => $kind->phoneNeedsBell())),
         );
     }

@@ -32,6 +32,13 @@ start (from the puzzle's page) or at Finish.
   while the page is in sight it is asked for once more (a frozen iPhone page hears "visible" before it hears of the lost lock);
   refused, or lost again without having been away: off, never a false "on". Safari may refuse without a tap, and choosing the puzzle
   loads the page again: the next tap anywhere on the page asks. Pinned in `tests/live-card-harness.mjs`.
+- **With large letters, and on the narrowest phones (up to 328 px)** the block is as tall as its words, but still one height
+  before Start, running and stopped: what a state hides keeps its place there (`visibility`), so the clock and its button
+  stand still. Brand and pieces stay whole, "Change" takes a line of its own when there is no room. With large letters only:
+  the title takes up to three lines (the rename field lies over it) and the big buttons have less room at their sides, so no
+  word breaks. On every screen the digits
+  are never wider than the card (`cqi`): a browser's own letter size makes the rem in their size grow past the screen, and the
+  first and last digit were cut off.
 - **The picker** is the site's puzzle search (name, brand code, EAN; a scanner's digits + Enter pick the one
   result), the results in the dialog right under the field (item 04): a phone's web a tall sheet
   (`modal-sheet-sm-down`, the site's `data-modal-sheet`: 12px of the page above it) so the first results fit
@@ -148,6 +155,13 @@ A stopwatch for several people is there for admins (switch `STOPWATCH_TOGETHER`)
   leaves it.
 - **Prepared** = `not_started` with people: `PrepareStopwatch`. The window makes the id, a second tap finds the same one.
 - **Added and taken off** any time before the result is saved, by the owner (`AddStopwatchPeople`, `RemoveStopwatchPerson`).
+- **A player taken off keeps a row that no list shows** (`gone_at`, `removed_by_owner`), a guest's is deleted. Once people can join by
+  a code it is what keeps somebody out whom the owner took out. Adding them again clears it, and "Back to 0:00" takes it along. Their
+  place is free at once. Every statement on the table says what it does with these rows (`StopwatchPeopleGoneCoverageTest`).
+- **Columns for joining** that nothing writes yet: `stopwatch.kind` (`StopwatchKind`), `countdown_seconds`, `join_nonce`,
+  `join_token_hash`, `join_token_expires_at`; `stopwatch_person.joined_at`, `own_stopwatch_id`, `done_after_milliseconds` (a length,
+  not a moment: dates keep whole seconds, and the time would be a second shorter than the phone showed).
+- **One without people costs nothing more**, page or tap: `StopwatchQueryBudgetTest` pins its statements.
 - **Back to 0:00** (`SetStopwatchBackToZero`, `POST /api/stopwatch/{id}/back-to-zero` `{"newStopwatchId": "…"}`): a new stopwatch that
   never ran, with the same puzzle, name and people. A new id, so a tap of the old one still in the outbox changes nothing.
 - **Two windows** (`StopwatchPeopleWindow`, `templates/stopwatch_people/`): "Who is solving with you?" with the teams and people the

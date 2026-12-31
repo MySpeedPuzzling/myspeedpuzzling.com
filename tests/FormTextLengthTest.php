@@ -56,6 +56,7 @@ final class FormTextLengthTest extends TestCase
         'LeagueWizardBasicsFormData::country',
         'LeagueWizardPlaceFormData::timezone',
         'LeagueWizardPlacesFormData::country',
+        'LeagueWizardPuzzleGroupFormData::mode',
         'OnlineEveningFormData::timezone',
         'OrganizationFormData::countryCode',
         'PastEventFormData::locationCountryCode',

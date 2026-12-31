@@ -193,24 +193,32 @@
         grid-column: 1 / -1;
     }
 
-    // A tablet on its side: five beside each other would break the names. Of five the first one takes two places, so no gap is
-    // left; a visitor may see fewer
-    @include media-breakpoint-up(lg) {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+    // A tablet on its side: five beside each other would break the names, so three in a row. Of five the first one takes two
+    // places, so no gap is left; a visitor may see fewer: four stand two and two
+    @include media-breakpoint-down(xl) {
+        @include media-breakpoint-up(lg) {
+            grid-template-columns: repeat(6, minmax(0, 1fr));
 
-        > :first-child:nth-last-child(odd) {
-            grid-column: auto;
-        }
+            > *,
+            > :first-child:nth-last-child(odd) {
+                grid-column: span 2;
+            }
 
-        > :first-child:nth-last-child(5) {
-            grid-column: span 2;
+            > :first-child:nth-last-child(5) {
+                grid-column: span 4;
+            }
+
+            > :first-child:nth-last-child(4),
+            > :first-child:nth-last-child(4) ~ * {
+                grid-column: span 3;
+            }
         }
     }
 
     @include media-breakpoint-up(xl) {
         grid-template-columns: repeat(5, minmax(0, 1fr));
 
-        > :first-child:nth-last-child(5) {
+        > :first-child:nth-last-child(odd) {
             grid-column: auto;
         }
     }

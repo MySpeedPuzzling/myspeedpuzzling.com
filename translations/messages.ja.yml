@@ -11267,7 +11267,8 @@ participants_sheet_people:
   "add_event": "イベントを追加"
   "guide": "主催者向けガイド"
   "search":
-    "placeholder": "イベント、シリーズ、場所を検索"
+    "placeholder": "イベント、シリーズ、場所"
+    "label": "イベント、シリーズ、場所を検索"
     "upcoming": "今後"
     "past": "過去"
     "series": "シリーズ"

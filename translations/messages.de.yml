@@ -11276,7 +11276,8 @@ participants_sheet_people:
   "add_event": "Veranstaltung hinzufügen"
   "guide": "Leitfaden für Veranstalter"
   "search":
-    "placeholder": "Veranstaltungen, Serien, Orte suchen"
+    "placeholder": "Veranstaltungen, Serien, Orte"
+    "label": "Veranstaltungen, Serien, Orte suchen"
     "upcoming": "Kommend"
     "past": "Vergangen"
     "series": "Serien"

@@ -1165,7 +1165,8 @@ events_page:
     add_event: "Add event"
     guide: "Guide for organisers"
     search:
-        placeholder: "Search events, series, places"
+        placeholder: "Events, series, places"
+        label: "Search events, series, places"
         upcoming: "Upcoming"
         past: "Past"
         series: "Series"

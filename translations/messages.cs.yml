@@ -11368,7 +11368,8 @@ participants_sheet_people:
   "add_event": "Přidat událost"
   "guide": "Průvodce pro organizátory"
   "search":
-    "placeholder": "Hledat události, série, místa"
+    "placeholder": "Události, série, místa"
+    "label": "Hledat události, série, místa"
     "upcoming": "Nadcházející"
     "past": "Proběhlé"
     "series": "Série"

@@ -3,7 +3,7 @@
     several copies - is named in the question. Variables: collection_id, item (CollectionItemOverview), counts_copies
 #}
 {% set goes_along = item.comment ? (counts_copies and item.copies > 1 ? 'shared_collection.remove_comment_and_copies' : 'shared_collection.remove_comment') : (counts_copies and item.copies > 1 ? 'shared_collection.remove_copies' : null) %}
-<form action="{{ path('shared_collection_remove', {collectionId: collection_id}) }}" method="post" data-turbo="true"
+<form class="puzzle-row-remove" action="{{ path('shared_collection_remove', {collectionId: collection_id}) }}" method="post" data-turbo="true"
       data-turbo-confirm="{{ 'shared_collection.remove_confirm'|trans({'%name%': item.puzzleName}) }}{{ goes_along ? ' ' ~ goes_along|trans({'%count%': item.copies}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'event_collection.remove'|trans }}">
     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\SharedCollection\\AddToSharedCollectionController::CSRF_TOKEN_ID')) }}">
     <input type="hidden" name="puzzleId" value="{{ item.puzzleId }}">

@@ -853,7 +853,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 
   .own-icon {
     display: inline-flex;
-    font-size: 15px;
+    @include px-that-grows(15);
 
     // The word says it all, and "Neuer Verkäufer" fits next to it
     @media (max-width: $offer-narrow) {

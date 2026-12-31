@@ -190,6 +190,11 @@ that would otherwise be forgotten. Newest section on top.
   of an online event's page is wider than a tablet's window with large letters
 - [ ] After 28 February 2027: `body:not(.links-as-before)` around `.btn-xs` in `assets/styles/app.scss` goes: small buttons grow with the
   reader's letters on the pages of online events too
+- [ ] After 28 February 2027: `:not(.links-as-before, .desk-as-before)` and `:where(:not(.competitor-list-search *))` in `_search-field.scss` go:
+  the search grows with the reader's letters on those pages too. In the participants sheet's list on a phone the glass then stands in the middle of the words again
+- [ ] The signs in the filter pills (Filters, Pieces, Brand…) stay small beside large words, as the one in "Message" did
+- [ ] Community at 320 px in German at 200 % letters: the grey ground under "Woche, Monat, Nov…" ends before its words, the last one stands
+  outside it
 - [ ] Marketplace on a computer at 200 % letters: a long seller's name is still cut beside "Message". It could have a line of its own as on a
   phone (`offer-seller--message` in `_offer-card.scss`)
 - [ ] Somebody else's collection on a wide computer window at 200 % letters: "Ask to borrow" still leaves the puzzle's name little room, the

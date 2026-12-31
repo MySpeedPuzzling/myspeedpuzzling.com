@@ -17,6 +17,12 @@ readonly final class CompetitionRegistrationCounts
     ) {
     }
 
+    /** ... once somebody left their pair or team, or it ended with them (less than 0) */
+    public function withSeatsLeft(int $seats): self
+    {
+        return new self($this->spotsTaken, $this->waitlisted, $this->freeTeamPlaces + $seats, $this->awaitedTeamPlaces);
+    }
+
     public function placesTaken(): int
     {
         return $this->spotsTaken + $this->freeTeamPlaces;

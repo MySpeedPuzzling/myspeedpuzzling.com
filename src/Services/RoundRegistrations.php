@@ -163,7 +163,7 @@ readonly final class RoundRegistrations
 
         // Somebody going already holds the event's spot; everybody else waits in every round while the event is full
         $isGoing = $participant?->isGoing() === true;
-        $counts = $isGoing && array_all($wanted, static fn (RegistrationRound $round): bool => $round->teamPlaces === null) ? null : $this->countCompetitionRegistrations->of($competitionId);
+        $counts = $isGoing && array_all($wanted, static fn (RegistrationRound $round): bool => $round->teamPlaces === null) ? null : $this->countCompetitionRegistrations->of($competitionId)->withSeatsLeft(self::seatsLeftToTeams(array_diff_key($had, array_flip($addRoundIds))));
         $hasSpot = $isGoing || $counts->hasRoomPastTheWaitlist($competition->capacity, 1, $participant !== null ? 1 : 0) === true;
         $teamsWithSpots = $counts !== null && $hasSpot ? self::teamsWithSpots($wanted, $had, $counts, $competition->capacity, $isGoing, $participant !== null) : [];
 
@@ -814,7 +814,14 @@ readonly final class RoundRegistrations
 
         foreach ($theirs->places() as $roundId => $registrant) {
             if (($registrant->isFixed || in_array($roundId, $placesKept, true)) && $registrant->isPaid() === false) {
-                $registrations->find($roundId)?->leaveToTheOrganiser();
+                $registration = $registrations->find($roundId);
+
+                if ($registration?->waitingSince !== null) {
+                    // A place got by hand, with the turn of a whole team resting under it
+                    $this->teamRegistrations->turnGivenBack($participant, $registration->round);
+                }
+
+                $registration?->leaveToTheOrganiser();
             }
         }
 
@@ -1107,6 +1114,27 @@ readonly final class RoundRegistrations
         }
 
         return $fitting;
+    }
+
+    /**
+     * The name they let go of stays on the organiser's list, and its seat in a pair or team stays the team's: somebody else
+     * can take it. With nobody left in the team its other seats are free.
+     *
+     * @param array<string, RoundRegistrant> $leaving
+     */
+    private static function seatsLeftToTeams(array $leaving): int
+    {
+        $seats = 0;
+
+        foreach ($leaving as $registrant) {
+            $team = $registrant->team;
+
+            if ($team?->teamId !== null) {
+                $seats += $team->people > 1 ? (int) ($team->people <= $team->places) : 1 - max(1, $team->places);
+            }
+        }
+
+        return $seats;
     }
 
     /**

@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DuplicateCompetition;
 use SpeedPuzzling\Web\Message\EraseParticipantEmails;
+use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\ManageRoundRegistration;
 use SpeedPuzzling\Web\Message\MoveRoundToCompetition;
@@ -268,25 +269,21 @@ final class WholeTeamRegistrationTest extends RoundRegistrationTestCase
     public function testNamesOfAWaitingTeamAreOnNoPublicPage(): void
     {
         $this->waitingTeamOf(self::ADMIN, 'Zelda Waitington');
-        $browser = self::getContainer()->get('test.client');
-        self::assertInstanceOf(KernelBrowser::class, $browser);
-        $pages = ['/en/events/' . $this->database->fetchOne('SELECT slug FROM competition WHERE id = ?', [self::EVENT])];
-        $read = static function (null|string $player) use ($browser, $pages): string {
+        $slug = $this->database->fetchOne('SELECT slug FROM competition WHERE id = ?', [self::EVENT]);
+        self::assertIsString($slug);
+        self::assertNotNull(self::$kernel);
+        $browser = new KernelBrowser(self::$kernel);
+        $read = static function (null|string $player) use ($browser, $slug): string {
             $browser->getCookieJar()->clear();
 
             if ($player !== null) {
                 TestingLogin::asPlayer($browser, $player);
             }
 
-            $all = '';
+            $browser->request('GET', '/en/events/' . $slug);
+            self::assertSame(200, $browser->getResponse()->getStatusCode());
 
-            foreach ($pages as $page) {
-                $browser->request('GET', $page);
-                self::assertSame(200, $browser->getResponse()->getStatusCode(), $page);
-                $all .= $browser->getResponse()->getContent();
-            }
-
-            return $all;
+            return (string) $browser->getResponse()->getContent();
         };
 
         foreach ([null, self::FAVORITES, self::REGULAR] as $reader) {
@@ -301,6 +298,19 @@ final class WholeTeamRegistrationTest extends RoundRegistrationTestCase
     public function testNamesOfAWaitingTeamGoWithItsRegistration(): void
     {
         $this->waitingTeamOf(self::ADMIN);
+        $this->messageBus->dispatch(new LeaveCompetition(self::EVENT, self::ADMIN));
+
+        self::assertSame(0, $this->waitingTeams());
+    }
+
+    public function testNamesOfAWaitingTeamGoWhenItsCaptainLetsGoOfAPlaceGotByHand(): void
+    {
+        $this->listed('Robin Listed');
+        $this->messageBus->dispatch(new JoinCompetition(self::EVENT, self::ADMIN, self::LISTED));
+        $this->waitingTeamOf(self::ADMIN);
+        $made = '018d0005-0000-0000-0000-0000000000e3';
+        $this->sheet(SheetChange::newTeam($made, self::TEAMS, 'Robins'), SheetChange::place(self::LISTED, self::TEAMS, SheetChange::OUT, SheetChange::teamPlace($made)));
+        self::assertSame(1, $this->waitingTeams(), 'The turn rests under the place');
         $this->messageBus->dispatch(new LeaveCompetition(self::EVENT, self::ADMIN));
 
         self::assertSame(0, $this->waitingTeams());

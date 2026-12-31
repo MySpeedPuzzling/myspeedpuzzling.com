@@ -13,6 +13,8 @@ Facts and numbers stand in the **small table** (`assets/styles/_small-table.scss
   them as "Half of all solves 2h 36min – 4h 14min", the name from the cell's `data-label` (empty: that cell is left out there). It
   stays one table, so a screen reader hears every cell once: `role` on the table, its row groups, rows, heads and cells, because
   the folded ones give up their table boxes. Four short columns still fit a 320 px phone without it.
+- `small-table-short`: a name and one number. From a tablet on it ends at 480 px, so the number stands next to its name
+  (the example of XP). Rows with sentences, as the rules of karma, stay as wide as their card.
 - `small-table-tight` for many short lines, `small-table-lit` on the row the page is about.
 - A table that ranks: the number it is ranked by is the strongest one, `small-table-ranked-by` on each of its cells (the wins in
   Compare's league table). The column's name stays as quiet as the others.

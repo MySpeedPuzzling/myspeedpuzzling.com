@@ -414,6 +414,76 @@ if (input.scenario === 'composer') {
     await wait(500);
     facts.marginsOfAHighField = margins;
     facts.closesOfAHighField = picker.querySelectorAll('.ts-list-close').length;
+} else if (input.scenario === 'awaits-letters') {
+    // "Somebody else?": its list opens from the second letter on
+    const picker = window.document.getElementById('page-picker');
+    const content = window.document.getElementById('page-picker-content');
+    const field = window.document.getElementById('page-picker-input');
+    const label = window.document.getElementById('page-picker-label');
+    const control = window.document.createElement('div');
+    control.className = 'ts-control';
+    field.replaceWith(control);
+    control.append(field);
+    Object.defineProperty(content, 'scrollHeight', { value: 1500 });
+    Object.defineProperty(label, 'offsetHeight', { value: 20 });
+    // Tom Select puts its wrapper after the field it stands for
+    label.tomselect = { settings: { openOnFocus: false }, options: {}, items: [], inputState: () => {} };
+    window.document.body.classList.toggle('lists-to-keyboard', input.fills);
+    window.document.body.dataset.listClose = 'Close';
+    picker.classList.remove('dropdown-active');
+    const margins = [];
+    picker.scrollIntoView = () => {
+        margins.push(picker.style.scrollMarginTop);
+        scrollY = placed['page-picker'][0] - parseInt(picker.style.scrollMarginTop.split('+')[1], 10);
+        viewport.pageTop = scrollY;
+    };
+    const closes = () => picker.querySelectorAll('.ts-list-close').length;
+    const start = () => { scrollY = 300; viewport.pageTop = 300; };
+    start();
+    await focus('page-picker-input');
+    await keyboard(true);
+    facts.focusedByTheForm = margins.length;
+    field.click();
+    await wait(500);
+    facts.tapped = [...margins];
+    facts.closesWithoutAList = closes();
+    field.value = 'an';
+    picker.classList.add('dropdown-active');
+    field.dispatchEvent(new window.Event('input', { bubbles: true }));
+    await wait(500);
+    facts.typed = margins.length;
+    facts.closes = closes();
+    // Chosen: the list is closed and the field empty, somebody scrolls on
+    field.value = '';
+    picker.classList.remove('dropdown-active');
+    start();
+    await keyboard(true);
+    facts.chosen = margins.length;
+} else if (input.scenario === 'words-left-out') {
+    // The keyboard came with a bar of suggestions, which went: the field is up without its words already
+    const picker = window.document.getElementById('page-picker');
+    Object.defineProperty(window.document.getElementById('page-picker-content'), 'scrollHeight', { value: 1500 });
+    Object.defineProperty(window.document.getElementById('page-picker-label'), 'offsetHeight', { value: 20 });
+    window.document.body.classList.add('lists-to-keyboard');
+    const margins = [];
+    picker.scrollIntoView = () => {
+        margins.push(picker.style.scrollMarginTop);
+        scrollY = placed['page-picker'][0] - parseInt(picker.style.scrollMarginTop.split('+')[1], 10);
+        viewport.pageTop = scrollY;
+    };
+    scrollY = 300;
+    viewport.pageTop = 300;
+    // Up already before the field has the focus: a slow computer must not measure the page without it
+    viewport.height = 205;
+    await focus('page-picker-input');
+    viewport.dispatchEvent(new window.Event('resize'));
+    await wait(500);
+    viewport.height = 240;
+    viewport.dispatchEvent(new window.Event('resize'));
+    await wait(500);
+
+    facts.margins = margins;
+    facts.closes = picker.querySelectorAll('.ts-list-close').length;
 } else if (input.scenario === 'open-tap') {
     // The real Tom Select, as the forms' pickers have it: × in the entry, a row for a new name
     for (const name of ['navigator', 'KeyboardEvent', 'MouseEvent', 'FocusEvent']) {

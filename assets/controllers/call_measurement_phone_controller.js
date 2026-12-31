@@ -259,6 +259,10 @@ export default class extends Controller {
             this.judge = other?.judge ?? null;
             this.source = other?.source ?? null;
 
+            if (other?.voice === false) {
+                this.log?.tell('Voice of the computer', 'missing for a while, so "voice recognised" is too low');
+            }
+
             if (run === null) {
                 this.log?.event('the run was closed on the server');
             }

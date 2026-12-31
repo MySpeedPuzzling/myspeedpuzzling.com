@@ -1,5 +1,6 @@
 // The measuring page's counting (assets/online/call_measurement.js) run under node by OnlineCallMeasurementScriptTest.
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { MeasurementLog, STEPS, gapWithin95, measurementPlan, resultRows, resultText, stepAt } from '../assets/online/call_measurement.js';
 import { groupsOf, hookPeers, limitSending } from '../assets/online/call_measurement_peers.js';
 
@@ -221,6 +222,94 @@ await scenario('connections are noted while they are made and the browser gets i
     assert.deepEqual(peers, [made]);
     restore();
     assert.equal(target.RTCPeerConnection, Native);
+});
+
+// ---- the computer's page (call_measurement_pictures_controller.js)
+
+registerHooks({
+    resolve: (specifier, context, nextResolve) => (specifier === '@hotwired/stimulus'
+        ? { url: 'data:text/javascript,export class Controller {}', format: 'module', shortCircuit: true }
+        : nextResolve(specifier, context)),
+});
+
+const { default: PicturesPage } = await import('../assets/controllers/call_measurement_pictures_controller.js');
+
+/** The page with a run waiting; `clicked`: whether the browser lets it make sound - if not, resume() never answers */
+function picturesPage({ clicked }) {
+    const contexts = [];
+    globalThis.AudioContext = class {
+        constructor() {
+            this.state = 'suspended';
+            this.clicked = clicked;
+            contexts.push(this);
+        }
+
+        addEventListener(type, listener) {
+            this.changed = listener;
+        }
+
+        resume() {
+            if (!this.clicked) {
+                return new Promise(() => {});
+            }
+
+            this.state = 'running';
+            this.changed();
+
+            return Promise.resolve();
+        }
+
+        close() {
+            return Promise.resolve();
+        }
+    };
+    const said = [];
+    const joined = [];
+    const page = Object.assign(new PicturesPage(), {
+        api: { ask: async (what) => { said.push(what); return { run: { id: 'r1', codec: 'VP8' }, other: { step: 'big4' } }; } },
+        people: [],
+        over: new Set(),
+        readBefore: new Map(),
+        picturesValue: 9,
+        lineTarget: {},
+        judgeTarget: {},
+        resultTarget: {},
+        silentTarget: { hidden: true },
+        joinAs: async (index) => { joined.push(index); },
+    });
+
+    return { page, said, joined, contexts };
+}
+
+const turn = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+
+await scenario('the computer\'s page loaded again without a click joins all the same and says that the voice is missing', async () => {
+    const { page, said, joined, contexts } = picturesPage({ clicked: false });
+    page.look();
+    await turn();
+    assert.equal(joined.length, 10, 'one host and nine puzzlers');
+    assert.equal(page.busy, false, 'the next look is not kept out');
+    assert.equal(page.silentTarget.hidden, false);
+    await page.look();
+    assert.equal(said.at(-1).says.voice, false, 'the phone writes it into its result');
+
+    contexts[0].clicked = true;
+    page.startVoice();
+    assert.equal(page.silentTarget.hidden, true);
+    await page.look();
+    assert.equal(said.at(-1).says.voice, true);
+    assert.equal(contexts.length, 1);
+});
+
+await scenario('the computer\'s page with sound allowed says nothing, and nothing once the run is over', async () => {
+    const { page, joined } = picturesPage({ clicked: true });
+    await page.look();
+    assert.deepEqual([joined.length, page.silentTarget.hidden, page.hasVoice()], [10, true, true]);
+
+    const silent = picturesPage({ clicked: false }).page;
+    await silent.look();
+    silent.leave();
+    assert.equal(silent.silentTarget.hidden, true, 'no run, no voice needed');
 });
 
 process.stdout.write(JSON.stringify(results));

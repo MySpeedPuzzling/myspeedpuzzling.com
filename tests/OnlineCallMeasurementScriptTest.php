@@ -11,7 +11,7 @@ use Symfony\Component\Process\Process;
 /**
  * The counting of the call's measuring page (assets/online/call_measurement.js and call_measurement_peers.js) run under node by
  * tests/online-call-measurement-harness.mjs: the steps, pictures per second over changing connections, late and missed
- * pictures, what a browser does not tell, a reload in the middle. Every scenario must report "ok".
+ * pictures, what a browser does not tell, a reload in the middle, the computer's page without a click. Every scenario must report "ok".
  */
 final class OnlineCallMeasurementScriptTest extends TestCase
 {
@@ -27,7 +27,7 @@ final class OnlineCallMeasurementScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertGreaterThanOrEqual(18, count($results));
+        self::assertGreaterThanOrEqual(20, count($results));
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

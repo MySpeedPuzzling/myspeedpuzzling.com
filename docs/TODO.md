@@ -738,7 +738,7 @@ On both phones with an app 1.4.0:
       full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
       desktop Chrome.
 
-- [ ] Together (docs "Together", `STOPWATCH_TOGETHER` off): a walk on real phones, then the switch.
+- [ ] Together (docs "Together", `STOPWATCH_TOGETHER` = admins): a walk on real phones, then everybody.
 - Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
   list of the other stopwatches shows it.
 

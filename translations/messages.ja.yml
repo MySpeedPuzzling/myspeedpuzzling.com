@@ -20627,6 +20627,7 @@ native_app:
         guide_average: "平均タイム"
         guide_how_long: "1000ピースの所要時間"
         puzzle_library: "パズルライブラリ"
+        lending: "貸出・借用"
         activity_calendar: "カレンダー"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
         manage_events: "イベント管理"

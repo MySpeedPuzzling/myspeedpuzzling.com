@@ -20891,6 +20891,7 @@ native_app:
         guide_average: "Average puzzle times"
         guide_how_long: "1000 pieces: how long?"
         puzzle_library: "Puzzle library"
+        lending: "Lend & Borrow"
         activity_calendar: "Activity calendar"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
         manage_events: "Manage events"

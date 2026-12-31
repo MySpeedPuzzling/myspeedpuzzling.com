@@ -20638,6 +20638,7 @@ native_app:
         guide_average: "Tiempos medios"
         guide_how_long: "1000 piezas: ¿cuánto?"
         puzzle_library: "Biblioteca de puzzles"
+        lending: "Préstamos"
         activity_calendar: "Calendario"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
         manage_events: "Gestionar eventos"

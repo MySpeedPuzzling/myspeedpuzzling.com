@@ -20,6 +20,29 @@ final class WholeTeamDeletersTest extends TestCase
     private const string DELETES = '/(?:competitionTeamRepository|\$this->teamRepository)->delete\(|DELETE FROM competition_team\b|entityManager->remove\(\$team\)/';
     private const string TELLS = '/->(?:teamIsDissolved|roundIsGoing|entriesRemoved)\(|teamRegistrations->(?:left|dissolved)\(|teamRegistrationRepository->delete\(/';
 
+    /**
+     * The names somebody wrote down of a team that waits are for the captain and the organisers. Whoever reads them
+     * goes through GetRoundRegistrations, which no public list does
+     */
+    public function testNamesOfAWaitingTeamAreReadInOnePlace(): void
+    {
+        $readers = [];
+
+        foreach ((new Finder())->files()->in(__DIR__ . '/../src')->name('*.php') as $file) {
+            if (str_contains($file->getContents(), 'competition_team_registration') && preg_match('/\b(?:ctr|waiting_team|registered_team)\.(?:teammates|team_name)\b/', $file->getContents()) === 1) {
+                $readers['names'][] = $file->getFilename();
+            }
+
+            if (preg_match('/\bGetRegisteredTeams \$/', $file->getContents()) === 1) {
+                $readers['asks'][] = $file->getFilename();
+            }
+        }
+
+        // The sheet's version is a hash of them
+        self::assertEqualsCanonicalizing(['GetParticipantsSheetVersion.php', 'GetRegisteredTeams.php'], $readers['names'] ?? []);
+        self::assertSame(['GetRoundRegistrations.php'], $readers['asks'] ?? []);
+    }
+
     public function testWhoeverDeletesAPairOrTeamTellsTheRegistrations(): void
     {
         $deleters = [];

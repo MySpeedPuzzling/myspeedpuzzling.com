@@ -171,8 +171,7 @@ readonly final class TeamRegistrations
         $staying = $this->staying($team, $leaving);
 
         if ($staying === []) {
-            $last = array_find($leaving, static fn (CompetitionParticipantRound $entry): bool => $entry->participant === $registration->captain) ?? array_first($leaving);
-            $this->end($registration, $losesPayment ? null : $payer ?? $last->participant ?? $registration->captain);
+            $this->end($registration, $losesPayment ? null : $payer ?? self::payerOf($registration, $leaving));
 
             return;
         }
@@ -391,6 +390,8 @@ readonly final class TeamRegistrations
     }
 
     /**
+     * Somebody on the list, so that the organisers see the payment - a removed person's is only seen once they come back
+     *
      * @param list<CompetitionParticipantRound> $members
      */
     private static function payerOf(CompetitionTeamRegistration $registration, array $members): null|CompetitionParticipant

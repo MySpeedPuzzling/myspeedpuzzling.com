@@ -337,7 +337,8 @@ from "Everybody registers for themselves"). **Built so far: the data, the rules 
 2. **The round's limit counts pairs and teams, the event's limit counts people.** A team needs one place in the round and all its
    seats at the event; seats nobody sits on yet are taken too (`CompetitionRegistrationCounts::placesTaken()`). Somebody in the
    round without a pair or team - put there by hand - counts as one team, as nobody else can have that place
-   (`TeamPlaces::sqlTakenIn()`).
+   (`TeamPlaces::sqlTakenIn()`). Whoever leaves a team leaves their seat to it, so somebody who sat in two teams, or stays on the
+   organiser's list without a round, can put the event over its limit by one; nobody new comes in meanwhile.
 3. **A waiting team keeps the order of registering**, and nobody passes it, a smaller one neither. "Give a spot" gives it to the
    whole team.
 4. **Everybody written down is a person of the event** once the team has its places: a row of the list, source

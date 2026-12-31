@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Message\EraseParticipantEmails;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\ManageRoundRegistration;
 use SpeedPuzzling\Web\Message\MoveRoundToCompetition;
+use SpeedPuzzling\Web\Message\TakeEntryOutOfRound;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
@@ -27,12 +28,14 @@ use SpeedPuzzling\Web\Results\RoundPayment;
 use SpeedPuzzling\Web\Results\RoundPlacesToGive;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPlaces;
 use SpeedPuzzling\Web\Value\RoundRegistrationAction;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use SpeedPuzzling\Web\Value\SheetChange;
 use SpeedPuzzling\Web\Value\TeamToRegister;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 
 /**
@@ -229,6 +232,22 @@ final class WholeTeamRegistrationTest extends RoundRegistrationTestCase
         self::assertSame(1, $this->paymentsOf($this->rowOf(self::REGULAR)), 'What was paid is the captain\'s');
     }
 
+    public function testAPaymentGoesToSomebodyOnTheListNotToWhoeverWasRemoved(): void
+    {
+        $this->wholeTeams();
+        $this->chooseTeam(self::REGULAR, new TeamToRegister(null, ['Kim']));
+        $kim = $this->idOf('Kim');
+        $this->manage(self::REGULAR, RoundRegistrationAction::MarkPaid, self::TEAMS);
+        $this->sheet(SheetChange::remove($this->rowOf(self::REGULAR)));
+        self::assertNull($this->captainOf(self::TEAMS));
+
+        $team = $this->database->fetchOne('SELECT id FROM competition_team WHERE round_id = ?', [self::TEAMS]);
+        self::assertIsString($team);
+        $this->messageBus->dispatch(new TakeEntryOutOfRound(self::EVENT, self::TEAMS, 'team:' . $team));
+
+        self::assertSame([0, 1], [$this->paidTeams(), $this->paymentsOf($kim)]);
+    }
+
     public function testSomebodyInTheRoundWithoutATeamTakesOneTeamsPlace(): void
     {
         $this->wholeTeams(teams: 2);
@@ -244,6 +263,39 @@ final class WholeTeamRegistrationTest extends RoundRegistrationTestCase
         $this->sheet(SheetChange::place($this->rowOf(self::ADMIN), self::TEAMS, SheetChange::OUT, SheetChange::IN));
         self::assertSame(3, $this->rounds()[self::TEAMS]->taken);
         self::assertSame(1, $this->waitingTeams());
+    }
+
+    public function testNamesOfAWaitingTeamAreOnNoPublicPage(): void
+    {
+        $this->waitingTeamOf(self::ADMIN, 'Zelda Waitington');
+        $browser = self::getContainer()->get('test.client');
+        self::assertInstanceOf(KernelBrowser::class, $browser);
+        $pages = ['/en/events/' . $this->database->fetchOne('SELECT slug FROM competition WHERE id = ?', [self::EVENT])];
+        $read = static function (null|string $player) use ($browser, $pages): string {
+            $browser->getCookieJar()->clear();
+
+            if ($player !== null) {
+                TestingLogin::asPlayer($browser, $player);
+            }
+
+            $all = '';
+
+            foreach ($pages as $page) {
+                $browser->request('GET', $page);
+                self::assertSame(200, $browser->getResponse()->getStatusCode(), $page);
+                $all .= $browser->getResponse()->getContent();
+            }
+
+            return $all;
+        };
+
+        foreach ([null, self::FAVORITES, self::REGULAR] as $reader) {
+            self::assertStringNotContainsString('Zelda Waitington', $read($reader));
+        }
+
+        // Once the team has its places its people are on the public list like everybody else
+        $this->manage(self::ADMIN, RoundRegistrationAction::GivePlace, self::TEAMS);
+        self::assertStringContainsString('Zelda Waitington', $read(null));
     }
 
     public function testNamesOfAWaitingTeamGoWithItsRegistration(): void
@@ -373,11 +425,11 @@ final class WholeTeamRegistrationTest extends RoundRegistrationTestCase
     }
 
     /** ... behind another one, with two names written down */
-    private function waitingTeamOf(string $playerId): void
+    private function waitingTeamOf(string $playerId, string $name = 'Kim'): void
     {
         $this->wholeTeams(teams: 1);
         $this->chooseTeam(self::REGULAR);
-        $this->chooseTeam($playerId, new TeamToRegister(null, ['Kim', 'Lee']));
+        $this->chooseTeam($playerId, new TeamToRegister(null, [$name, 'Lee']));
         self::assertSame(1, $this->waitingTeams());
     }
 

@@ -191,7 +191,23 @@ final class WholeTeamSequencesTest extends RoundRegistrationTestCase
             }
         }
 
+        // Whoever leaves a pair or team leaves its place to it. When they were in two teams, or stay on the organiser's list
+        // without a round, that is one more than before - and nobody new came in
+        if (array_diff_key($after, $before) === [] && array_diff(self::placesOf($after), self::placesOf($before)) === []) {
+            return;
+        }
+
         self::assertTrue($this->eventLimit === null || self::placesTaken($after, $teams) <= max($this->eventLimit, self::placesTaken($before, $teamsBefore)), $this->tell('The event has more people and kept places than it has room for'));
+    }
+
+    /**
+     * @param array<string, SequencePerson> $people
+     *
+     * @return list<string>
+     */
+    private static function placesOf(array $people): array
+    {
+        return array_merge(...array_values(array_map(static fn (SequencePerson $person): array => array_map(static fn (string $roundId): string => $person->id . $roundId, array_keys($person->places)), $people)));
     }
 
     /**

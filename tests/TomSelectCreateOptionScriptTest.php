@@ -97,14 +97,16 @@ final class TomSelectCreateOptionScriptTest extends TestCase
     }
 
     /**
-     * The brand of the barcode stands in the field before the list is there: in the list it has its own place, as in the add form
+     * As in the add form: the best match first, and with nothing typed the most common. The brand of the barcode stands in the field before
+     * the list is there; it is not the first of the list for that
      */
     public function testAddingSeveralAtOnceHasTheBrandsInTheOrderOfTheAddForm(): void
     {
-        $picker = self::scannerBrands(['Harbour', 'Moon Harbour', 'Trefl Harbour']);
-        [$answer] = $this->answers([[...$picker, 'groups' => ['Brand' => [['value' => 'id of Trefl Harbour', 'text' => 'Trefl Harbour']]], 'typed' => 'harb']]);
+        $picker = [...self::scannerBrands(['Trefl', 'Moon Harbour', 'Ravensburger']), 'chosen' => ['value' => 'id of Moon Harbour', 'text' => 'Moon Harbour']];
+        [$typed, $untyped] = $this->answers([[...$picker, 'typed' => 'r'], [...$picker, 'typed' => '']]);
 
-        self::assertSame(['*Harbour', 'Moon Harbour', 'Trefl Harbour', '+harb'], $answer['rows']);
+        self::assertSame(['Ravensburger', 'Trefl', '*Moon Harbour', '+r'], $typed['rows']);
+        self::assertSame(['Trefl', '*Moon Harbour', 'Ravensburger'], $untyped['rows']);
     }
 
     /**
@@ -114,7 +116,7 @@ final class TomSelectCreateOptionScriptTest extends TestCase
     {
         $brands = [
             ['value' => 'a', 'text' => 'Moon & <b>Sons', 'count' => 28, 'logo' => '/moon.png?a=1&b=2', 'eanPrefix' => '', 'loose' => 'moonbsons'],
-            ['value' => 'b', 'text' => 'Mole Hill', 'count' => 1, 'logo' => null, 'eanPrefix' => '', 'loose' => 'molehill'],
+            ['value' => 'b', 'text' => 'Mole Hill and Friends', 'count' => 1, 'logo' => null, 'eanPrefix' => '', 'loose' => 'molehillandfriends'],
         ];
         $picker = [...self::scannerBrands([]), 'found' => $brands];
         [$opened, $new] = $this->answers([[...$picker, 'typed' => 'puzzles', 'keys' => ['Enter']], [...$picker, 'typed' => 'mo', 'keys' => ['Enter']]]);
@@ -126,7 +128,7 @@ final class TomSelectCreateOptionScriptTest extends TestCase
         self::assertContainsOnlyString($markup);
         self::assertSame([
             self::row(PickRow::picture('/moon.png?a=1&amp;b=2', lazy: true), 'Moon &amp; &lt;b&gt;Sons', [[$count('28 puzzles')]]),
-            self::row(PickRow::sign('brand'), 'Mole Hill', [[$count('1 puzzle')]]),
+            self::row(PickRow::sign('brand'), 'Mole Hill and Friends', [[$count('1 puzzle')]]),
         ], str_replace(['<span class="highlight">', 'Mo</span>', '></use>'], ['', 'Mo', '/>'], $markup));
         self::assertSame(self::row(PickRow::picture('/moon.png?a=1&amp;b=2', lazy: true), 'Moon &amp; &lt;b&gt;Sons', []), $new['field']);
         self::assertSame(self::row('', 'puzzles', []), $opened['field'], 'the plus is a drawing of the page, there is none here');

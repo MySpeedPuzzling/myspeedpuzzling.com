@@ -519,6 +519,10 @@ sending:
       "distribution": "Verteilung"
       "ranking": "Rangliste"
 "stopwatch":
+  # The bell and the phone, after twelve hours
+  still_running:
+    unnamed: "Deine Stoppuhr läuft schon über 12 Stunden. Puzzelst du noch?"
+    named: "Deine Stoppuhr „%name%“ läuft schon über 12 Stunden. Puzzelst du noch?"
   "meta":
     "title": "Stoppuhr"
   "title": "Stoppuhr"
@@ -4146,7 +4150,6 @@ badges:
     "title": "Wunschliste"
   "title": "Wunschliste"
   "title_other": "Wunschliste von %name%"
-  "description": "Puzzles, die du bekommen möchtest"
   "edit":
     "title": "Wunschliste bearbeiten"
     "meta":
@@ -6629,6 +6632,12 @@ round_registration:
     spot_given:
         event: "Du hast einen Platz bei %event%. Du warst auf der Warteliste."
         round: "Du hast einen Platz: %round%, %event%. Du warst auf der Warteliste."
+    # Reminders (docs/features/event-reminders.md): the bell and the phone
+    reminder:
+        round: "%event%: %round% beginnt um %time%"
+        round_soon: "%event%: %round% beginnt bald"
+        event: "Mach dich bereit für %event%: %when%"
+        table: "Dein Tisch: %table%"
     teammate_left:
         who: "%name%"
         pair: "%name% ist nicht mehr in deinem Paar: %round%, %event%"
@@ -6944,7 +6953,9 @@ event_photos:
         summary_failed: "%done% von %total% hochgeladen, %failed% fehlgeschlagen"
         retry: "Erneut versuchen"
         show: "Neue Fotos anzeigen"
-        leave: "Es werden noch Fotos hochgeladen. Seite trotzdem verlassen?"
+        leave: "Seite verlassen? Es werden noch Fotos hochgeladen."
+        leave_stay: "Hier bleiben"
+        leave_go: "Weggehen"
         error_unreadable: "Kein Foto, das wir verwenden können"
         error_upload: "Hochladen fehlgeschlagen"
         error_not_saved: "Nicht gespeichert"
@@ -15456,6 +15467,8 @@ borrow_request:
     sheet:
         title: "Zum Ausleihen anfragen"
         intro: "Jede Person bekommt eine Anfrage mit ihren Puzzles. Du kannst ein Puzzle jemand anderem zuordnen oder weglassen."
+        from_people: "{1}Leute, denen du folgst, könnten dir dieses Puzzle leihen.|[0,Inf[Leute, denen du folgst, könnten dir diese Puzzles leihen."
+        ask_fewest: "Möglichst wenige Leute nach möglichst vielen Puzzles fragen."
         nothing_to_ask: "Gerade kann dir niemand, dem du folgst, die ausgewählten Puzzles leihen."
         note_label: "Notiz an %name%"
         truncated: "Du kannst höchstens %count% Puzzles auf einmal anfragen - hier stehen nur die ersten %count%."
@@ -15541,12 +15554,10 @@ wishlist_availability:
         favorites: "Jemand, dem du folgst, hat es"
         organizations: "Bei einer Organisation ausleihbar"
     banner:
-        marketplace: "{1}<strong>1 von %total% Puzzles deiner Wunschliste</strong> ist gerade auf dem Marktplatz.|[0,Inf[<strong>%count% von %total% Puzzles deiner Wunschliste</strong> sind gerade auf dem Marktplatz."
-        marketplace_list: "{1}<strong>1 von %total% Puzzles auf dieser Liste</strong> ist gerade auf dem Marktplatz.|[0,Inf[<strong>%count% von %total% Puzzles auf dieser Liste</strong> sind gerade auf dem Marktplatz."
-        shipped: "{0}Keines davon wird zu dir versendet.|{1}1 davon wird zu dir versendet.|]1,Inf[%count% davon werden zu dir versendet."
-        see_on_marketplace: "Auf dem Marktplatz ansehen"
-        borrow: "{1}Leute, denen du folgst, könnten dir <strong>1 Puzzle</strong> von dieser Liste leihen.|[0,Inf[Leute, denen du folgst, könnten dir <strong>%count% Puzzles</strong> von dieser Liste leihen."
-        ask_fewest: "Möglichst wenige Leute nach möglichst vielen Puzzles fragen."
+        marketplace: "{1}1 ist auf dem Marktplatz%shipped%.|[0,Inf[%count% sind auf dem Marktplatz%shipped%."
+        shipped: "{0}, keines wird zu dir versendet|{1}, 1 wird zu dir versendet|]1,Inf[, %count% werden zu dir versendet"
+        see_on_marketplace: "Ansehen"
+        borrow: "{1}Leute, denen du folgst, könnten dir 1 Puzzle von dieser Liste leihen.|[0,Inf[Leute, denen du folgst, könnten dir %count% Puzzles von dieser Liste leihen."
 listing_request:
     marketplace_hint: "Hake Puzzles von einem oder mehreren Verkäufern an und frage nach allen auf einmal."
     bar:
@@ -20692,6 +20703,9 @@ native_app:
             comments: "Kommentare"
             questions: "Fragen"
             waitlist: "Du hast einen Platz!"
+            round_soon: "Deine Runde beginnt bald"
+            event_tomorrow: "Deine Veranstaltung ist morgen"
+            stopwatch_running: "Deine Stoppuhr läuft noch"
         categories:
             messages:
                 label: "Nachrichten"
@@ -20726,6 +20740,15 @@ native_app:
             waitlist:
                 label: "Ein Platz von der Warteliste"
                 help: "Wenn die Organisation dir einen Platz gibt"
+            round_soon:
+                label: "Deine Runde beginnt bald"
+                help: "Etwa eine Viertelstunde vorher, mit deinem Tisch, wenn du einen hast"
+            event_tomorrow:
+                label: "Deine Veranstaltung ist morgen"
+                help: "Am Nachmittag davor, mit Uhrzeit und deinem Tisch"
+            stopwatch_running:
+                label: "Deine Stoppuhr läuft noch"
+                help: "Nach 12 Stunden, falls du sie vergessen hast"
         settings:
             save: "Speichern"
             saved: "Deine Einstellungen für Push-Benachrichtigungen sind gespeichert."
@@ -22972,7 +22995,6 @@ site_search:
         organizers: "Veranstalter"
         brands: "Marken"
         events: "Events"
-    pieces: "%count% Teile"
     solved: "%count%× gelöst"
     private_profile: "Privates Profil"
     favorite: "Folge ich"

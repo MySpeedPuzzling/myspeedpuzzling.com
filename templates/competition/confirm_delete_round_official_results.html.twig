@@ -32,7 +32,8 @@
                 </ul>
             </div>
             {{ include('form/_choice.html.twig', {id: 'confirm-official-results', name: 'confirm_official_results', words: 'official_results.delete_round.checkbox'|trans, required: true}, with_context: false) }}
-            {{ include('form/_end.html.twig', {main: 'official_results.delete_round.submit'|trans, main_attributes: {class: ['btn-delete']}, cancel: {href: cancel_url, words: 'official_results.delete_round.cancel'|trans}, class: 'mt-0'}, with_context: false) }}
+            {# The answer to a sent form: in the apps Back leads past the page the round stands on, so Cancel stays #}
+            {{ include('form/_end.html.twig', {main: 'official_results.delete_round.submit'|trans, main_attributes: {class: ['btn-delete']}, cancel: {href: cancel_url, words: 'official_results.delete_round.cancel'|trans, stays: true}, class: 'mt-0'}, with_context: false) }}
         </form>
     </div>
 {% endblock %}

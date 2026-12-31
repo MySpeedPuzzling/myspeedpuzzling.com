@@ -570,6 +570,10 @@ puzzle_result:
       "distribution": "Rozložení časů"
       "ranking": "Pořadí"
 "stopwatch":
+  # The bell and the phone, after twelve hours
+  still_running:
+    unnamed: "Tvoje stopky běží už přes 12 hodin. Pořád skládáš?"
+    named: "Tvoje stopky „%name%“ běží už přes 12 hodin. Pořád skládáš?"
   "meta":
     "title": "Stopky"
   "title": "Stopky"
@@ -4347,7 +4351,6 @@ recap_progress:
   "title": "Seznam přání"
   "title_other": "Seznam přání hráče %name%"
   "name": "Seznam přání"
-  "description": "Puzzle, která chceš získat"
   "add":
     "title": "Přidat na seznam přání"
     "button": "Přidat na seznam přání"
@@ -6709,6 +6712,12 @@ round_registration:
     spot_given:
         event: "Máš místo na %event%. Posouváš se z čekací listiny."
         round: "Máš místo: %round%, %event%. Posouváš se z čekací listiny."
+    # Reminders (docs/features/event-reminders.md): the bell and the phone
+    reminder:
+        round: "%event%: %round% začíná v %time%"
+        round_soon: "%event%: %round% brzy začíná"
+        event: "Připrav se na %event%: %when%"
+        table: "Tvůj stůl: %table%"
     teammate_left:
         who: "%name%"
         pair: "%name% už není ve tvé dvojici: %round%, %event%"
@@ -7024,7 +7033,9 @@ event_photos:
         summary_failed: "Nahráno %done% z %total%, %failed% se nepodařilo"
         retry: "Zkusit znovu"
         show: "Zobrazit nové fotky"
-        leave: "Fotky se ještě nahrávají. Přesto stránku opustit?"
+        leave: "Odejít ze stránky? Fotky se ještě nahrávají."
+        leave_stay: "Zůstat tady"
+        leave_go: "Odejít"
         error_unreadable: "Tuhle fotku nedokážeme použít"
         error_upload: "Nahrání se nepovedlo"
         error_not_saved: "Neuloženo"
@@ -15455,6 +15466,8 @@ borrow_request:
     sheet:
         title: "Požádat o půjčení"
         intro: "Každý dostane jednu žádost se svými puzzle. Puzzle můžeš přesunout k někomu jinému nebo vynechat."
+        from_people: "{1}Lidé, které sleduješ, by ti mohli půjčit toto puzzle.|[0,Inf[Lidé, které sleduješ, by ti mohli půjčit tyto puzzle."
+        ask_fewest: "Požádat co nejméně lidí o co nejvíc puzzlí."
         nothing_to_ask: "Vybraná puzzle ti teď nemůže půjčit nikdo, koho sleduješ."
         note_label: "Vzkaz pro %name%"
         truncated: "Najednou můžeš požádat nejvýš o %count% puzzlí - tady je jen prvních %count%."
@@ -15540,12 +15553,10 @@ wishlist_availability:
         favorites: "Má ho někdo, koho sleduješ"
         organizations: "K půjčení od organizace"
     banner:
-        marketplace: "{1}<strong>1 z tvých %total% puzzlí ze seznamu přání</strong> je teď na tržišti.|[2,4]<strong>%count% z tvých %total% puzzlí ze seznamu přání</strong> jsou teď na tržišti.|[0,Inf[<strong>%count% z tvých %total% puzzlí ze seznamu přání</strong> je teď na tržišti."
-        marketplace_list: "{1}<strong>1 z %total% puzzlí na tomto seznamu</strong> je teď na tržišti.|[2,4]<strong>%count% z %total% puzzlí na tomto seznamu</strong> jsou teď na tržišti.|[0,Inf[<strong>%count% z %total% puzzlí na tomto seznamu</strong> je teď na tržišti."
-        shipped: "{0}Žádné z nich k tobě neposílají.|{1}1 z nich pošlou k tobě.|[2,Inf[%count% z nich pošlou k tobě."
-        see_on_marketplace: "Ukázat na tržišti"
-        borrow: "{1}Lidé, které sleduješ, by ti mohli půjčit <strong>1 puzzle</strong> z tohoto seznamu.|[2,4]Lidé, které sleduješ, by ti mohli půjčit <strong>%count% puzzle</strong> z tohoto seznamu.|[0,Inf[Lidé, které sleduješ, by ti mohli půjčit <strong>%count% puzzlí</strong> z tohoto seznamu."
-        ask_fewest: "Požádat co nejméně lidí o co nejvíc puzzlí."
+        marketplace: "{1}1 je na tržišti%shipped%.|[2,4]%count% jsou na tržišti%shipped%.|[0,Inf[%count% je na tržišti%shipped%."
+        shipped: "{0}, k tobě neposílají žádné|{1}, 1 pošlou k tobě|]1,Inf[, %count% pošlou k tobě"
+        see_on_marketplace: "{1}Ukázat|[0,Inf[Ukázat je"
+        borrow: "{1}Lidé, které sleduješ, by ti mohli půjčit 1 puzzle z tohoto seznamu.|[2,4]Lidé, které sleduješ, by ti mohli půjčit %count% puzzle z tohoto seznamu.|[0,Inf[Lidé, které sleduješ, by ti mohli půjčit %count% puzzlí z tohoto seznamu."
 listing_request:
     marketplace_hint: "Zaškrtni puzzle od jednoho nebo více prodejců a požádej o všechny najednou."
     bar:
@@ -20691,6 +20702,9 @@ native_app:
             comments: "Komentáře"
             questions: "Otázky"
             waitlist: "Máš místo!"
+            round_soon: "Tvoje kolo brzy začíná"
+            event_tomorrow: "Zítra máš akci"
+            stopwatch_running: "Tvoje stopky pořád běží"
         categories:
             messages:
                 label: "Zprávy"
@@ -20725,6 +20739,15 @@ native_app:
             waitlist:
                 label: "Místo z čekací listiny"
                 help: "Když ti organizátor dá místo"
+            round_soon:
+                label: "Tvoje kolo brzy začíná"
+                help: "Asi čtvrt hodiny předem, i s tvým stolem, pokud ho máš"
+            event_tomorrow:
+                label: "Zítra máš akci"
+                help: "Odpoledne předem, s časem a tvým stolem"
+            stopwatch_running:
+                label: "Tvoje stopky pořád běží"
+                help: "Po 12 hodinách, kdyby se na ně zapomnělo"
         settings:
             save: "Uložit"
             saved: "Nastavení push notifikací je uložené."
@@ -22971,7 +22994,6 @@ site_search:
         organizers: "Pořadatelé"
         brands: "Značky"
         events: "Eventy"
-    pieces: "%count% dílků"
     solved: "složeno %count%×"
     private_profile: "Soukromý profil"
     favorite: "Sleduješ"

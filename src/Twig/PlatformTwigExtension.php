@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Twig;
 
 use SpeedPuzzling\Web\Services\AppAnalytics\AppLaunch;
 use SpeedPuzzling\Web\Services\AppAnalytics\StoreLinks;
+use SpeedPuzzling\Web\Services\Native\CancelOnPages;
 use SpeedPuzzling\Web\Services\Native\StreakWidget;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Value\Platform;
@@ -23,6 +24,7 @@ final class PlatformTwigExtension extends AbstractExtension
         readonly private AppLaunch $appLaunch,
         readonly private StreakWidget $streakWidget,
         readonly private StoreLinks $storeLinks,
+        readonly private CancelOnPages $cancelOnPages,
     ) {
     }
 
@@ -37,6 +39,8 @@ final class PlatformTwigExtension extends AbstractExtension
             new TwigFunction('is_ios', $this->platformDetector->isIos(...)),
             new TwigFunction('is_android', $this->platformDetector->isAndroid(...)),
             new TwigFunction('native_bridge_component', $this->platformDetector->hasBridgeComponent(...)),
+            // A Cancel that only leads away: the apps' pages have Back instead (form/_end.html.twig asks, no page does)
+            new TwigFunction('page_shows_cancel', $this->cancelOnPages->areShown(...)),
             new TwigFunction('sells_membership', $this->platformDetector->sellsMembership(...)),
             new TwigFunction('shows_referral_program', $this->platformDetector->showsReferralProgram(...)),
             // Is the app in its store - may the website link to it (path('get_app'), web only)?

@@ -237,7 +237,20 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   they leave the line for time and solves, and it fits the narrowest phone.
 - **Turned down:** the number big on the right (no room for ⋯); picture tiles (modern, but you see fewer puzzles at once); a
   flame for popular (Jan: nobody would know what it means).
+- **In the site's search too** (30 December, decided by the coordinator): its puzzles and boxes are the same row, not a line of their
+  own with the pieces at the end. A tap still opens the page, not the puzzle's card: whoever searches wants to get somewhere.
 - **Use something else when:** people choose by the picture alone, as in a photo wall.
+
+### Two puzzles beside each other on a tablet held upright (30 December, decided by the coordinator and the designer)
+
+- **What:** from 744 px (`$puzzle-rows-two`, the smallest iPad) up to the computer's page the plain rows with their line stand in two
+  columns, 20 px apart, the picture stays 84 px. The names of a line start on one height, the free room is under the shorter one. From 992 px two columns of white cards, as before.
+- **The problem:** one column on 768 px left more than half of each row empty, 500 pieces were 6.3 screens long. Now 4.
+- **Turned down:** the shorter one in the middle of the line, as in the computer's cards (there the card's edge holds it together, here the
+  eye reads the names along the line); the white cards already there (their edges take 24 px of a column, names broke into three lines where a phone needs
+  two); two columns from 720 px (the same, for three names of a hard page); a smaller picture to make room.
+- **Not in it:** the small rows inside a card or a window (`puzzle/_row_compact`). They have one column on a computer too, or stand in
+  columns of their own.
 
 ### A puzzle found by the name of its box (28 December, decided by the coordinator and the designer)
 
@@ -794,6 +807,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. The two were out of view at the end of the row on a phone, and the offers start higher.
 - **Lost:** Pieces, Brand and Price need a small swipe on a phone, and fewer people will read the line about ticking.
 - **Turned down:** "How it works?" under the offers: it saves no room, and new people would find it only at the end of the list.
+
+### The wishlist's first screen (30 December, waits for Jan's look)
+
+- **What:** above the search stands one small line: "150 are on the marketplace, 40 ship to you. See them". What people you follow could
+  lend is the number on "Ask to borrow"; its window says who they are and that the fewest are asked. No line of our own about what a
+  wishlist is.
+- **The problem:** a description everybody knows, a line about lending and a white card with a button stood before the search, so on a phone
+  the first puzzle began below the middle of the screen.
+- **Why this one:** ours (first screen for one's own things): the numbers help, but they are no message to be answered. The line stays although
+  the filters "On the marketplace" and "Ships to me" have the same numbers: they are away on a short list and when all puzzles fit.
+- **Turned down:** only the filters (nobody would learn of the offers on a short list); the lending sentence in a second small line
+  (the button beside it says the same).
 
 ### Reserved (`smc`, 25 December, live)
 

@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Results\BoxSuggestionNews;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderUrls;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
+use SpeedPuzzling\Web\Services\EventReminderWords;
 use SpeedPuzzling\Web\Services\RoundNames;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
@@ -41,6 +42,7 @@ final readonly class PushComposer
         private PartnerFinderUrls $partnerFinderUrls,
         private PuzzlingTimeFormatter $puzzlingTimeFormatter,
         private RoundNames $roundNames,
+        private EventReminderWords $eventReminderWords,
     ) {
     }
 
@@ -356,6 +358,15 @@ final readonly class PushComposer
                     '%round%' => $n->roundName === null ? '' : $this->roundNames->shown($n->roundName, $n->roundGeneratedName),
                 ]),
                 $this->eventPath($n->participantLinkCompetitionSlug, $n->participantLinkSeriesSlug),
+            ],
+            NotificationType::RoundStartsSoon,
+            NotificationType::EventTomorrow => [
+                $this->eventReminderWords->of($n),
+                $this->eventPath($n->participantLinkCompetitionSlug, $n->participantLinkSeriesSlug),
+            ],
+            NotificationType::StopwatchStillRunning => [
+                $this->trans('stopwatch.still_running.' . ($n->stopwatch?->name === null ? 'unnamed' : 'named'), ['%name%' => $n->stopwatch->name ?? '']),
+                $n->stopwatch !== null ? $this->path('stopwatch', ['stopwatchId' => $n->stopwatch->id]) : $notifications,
             ],
             // Never composed, see forNotification()
             NotificationType::TeammateLeft, NotificationType::NamedAsTeammate => ['', $notifications],

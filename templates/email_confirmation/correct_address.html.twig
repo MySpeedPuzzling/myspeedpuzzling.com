@@ -31,9 +31,14 @@
         {% form_theme form 'form/fields.html.twig' %}
         {{ form_start(form, {action: path('correct_email_address', return_path is null ? {} : {return: return_path}), attr: {novalidate: 'novalidate', class: 'keyboard-keep', 'data-turbo-action': 'replace'}}) }}
             {{ form_row(form.email, {attr: {'data-email-confirmation-target': 'typed'}}) }}
-            <button type="submit" class="btn btn-primary w-100 mt-3">{{ 'email_confirmation.correct.submit'|trans }}</button>
-            {# The same form: the address in the field is sent as it is, and the receiving server is asked once more #}
-            {% if not trying_again %}<button type="submit" class="btn btn-outline-secondary w-100 mt-2">{{ 'email_confirmation.correct.again'|trans }}</button>{% endif %}
+            {# The second one sends the same form: the address in the field as it is, and the receiving server is asked once more.
+               Under each other as wide as the column on a computer too, like every sign-in page #}
+            {{ include('form/_end.html.twig', {
+                main: 'email_confirmation.correct.submit'|trans,
+                second: trying_again ? null : {words: 'email_confirmation.correct.again'|trans},
+                form: form,
+                class: 'form-end-column',
+            }, with_context = false) }}
         {{ form_end(form) }}
 
         <p class="fs-sm mt-4 mb-0"><a class="text-decoration-none" href="{{ path('contact') }}">{{ 'two_factor.challenge.contact'|trans }}</a> · <a class="text-decoration-none" href="{{ path('logout') }}" data-turbo="false">{{ 'two_factor.challenge.log_out'|trans }}</a></p>

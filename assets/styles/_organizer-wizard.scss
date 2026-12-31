@@ -348,6 +348,12 @@ a.wz-step-line {
     }
 }
 
+.wz-kinds--two {
+    @include media-breakpoint-up(xl) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 // The whole card is the link (_way.html.twig)
 .wz-way-card {
     display: block;
@@ -489,18 +495,6 @@ a.wz-step-line {
     background: $fill;
     color: $mng-ink;
     font-size: 1.25rem;
-
-    .mng-option:has(> .mng-option-label > input:checked) & {
-        background: $card;
-        color: $primary;
-    }
-}
-
-.mng-option-label > .wz-icon--small {
-    width: 2rem;
-    height: 2rem;
-    border-radius: .625rem;
-    font-size: 1.0625rem;
 }
 
 // Choices beside their question: two or three beside each other while a word still fits
@@ -510,36 +504,53 @@ a.wz-step-line {
     gap: .625rem;
 }
 
-// A title alone stands in the middle of its picture
-.wz-choices .mng-option-label:has(> .wz-icon):not(:has(.mng-option-text)) {
-    align-items: center;
+// An answer with an icon (_choices.html.twig): the head of the cards that lead on, the text from the card's edge. The radio lies
+// over the whole card unseen, so a tap, the keyboard and a screen reader have it as before
+.mng-option-label.wz-answer {
+    display: block;
+    height: 100%;
+    padding: 1rem;
 
     > input {
-        margin-top: 0;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: inherit;
+    }
+
+    > input:checked ~ .wz-way-card-head > .wz-way-card-icon {
+        color: $icon-on;
+    }
+
+    > input:checked ~ .wz-answer-tick {
+        display: block;
+    }
+
+    > .wz-way-card-head {
+        padding-right: 1rem;
+    }
+
+    > .wz-way-card-head:nth-last-child(2) {
+        margin-bottom: 0;
     }
 }
 
-// Narrow cards beside each other: the line under the title over the whole card, not in a column of a word
-.wz-choices:not(.wz-choices--column) .mng-option-label:has(> .wz-icon):has(.mng-option-text) {
-    @include media-breakpoint-up(md) {
-        display: grid;
-        grid-template-columns: auto auto minmax(0, 1fr);
-        align-items: center;
-        gap: .375rem .75rem;
+.wz-answer-tick {
+    display: none;
+    position: absolute;
+    top: .625rem;
+    right: .625rem;
+    color: $primary;
+    font-size: 1.125rem;
+    line-height: 1;
+}
 
-        > input {
-            margin-top: 0;
-        }
-
-        > :last-child {
-            display: contents;
-        }
-
-        .mng-option-text {
-            grid-column: 1 / -1;
-            margin-top: 0;
-        }
-    }
+// Refused and still without an answer: the circles are not there to be red
+.wz-choices--refused:not(:has(input:checked)) > .mng-option {
+    border-color: $field-error;
 }
 
 // Three or more: one under another, two columns would leave a hole
@@ -547,9 +558,11 @@ a.wz-step-line {
     grid-template-columns: minmax(0, 1fr);
 }
 
-// A word or two each
+// A word or two each: three fill one line where there is room
 .wz-choices--short {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.75rem), 1fr));
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 // Long names, many of them
@@ -1008,7 +1021,7 @@ html:has(.wz-bar) {
     display: inline-block;
 }
 
-.wz-choices--wide {
+.wz-choices--wide:not(.wz-choices--column) {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
 }
 
@@ -1829,31 +1842,6 @@ html.platform-android .wz-main--form {
 
 .wz-side-name {
     font-weight: 600;
-}
-
-.wz-ways {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-    gap: .75rem;
-    margin-bottom: 1rem;
-}
-
-.wz-way {
-    display: flex;
-    gap: .875rem;
-    padding: 1rem;
-    border: 1px solid $mng-edge;
-    border-radius: $mng-radius;
-    background: $card;
-    box-shadow: $mng-shadow;
-    color: $mng-ink;
-    text-decoration: none;
-
-    &:hover {
-        border-color: $pale;
-        background: $fill-old;
-        color: $mng-ink;
-    }
 }
 
 .wz-actions {

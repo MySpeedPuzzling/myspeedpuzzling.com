@@ -6,6 +6,10 @@
     Inputs:
       - puzzle_id, name; image (null|string), ratio (null|float), brand (null|string, for the picture's alt), names
         (null|PuzzleNames: the name in the viewer's language stands below). Without puzzle_id: a row without a picture and a link
+      - query (null|string, optional): the text somebody looks for: marked in the names, with "Matched: …" (puzzle/_name.html.twig)
+      - name_language (null|string, optional): the language of `name`, where it is not the page's
+      - in_link (bool, optional): the row stands inside a link or an option that is one: the picture says nothing, the name is
+        enough. With link: false
       - picture (markup, optional): instead of the puzzle's - a whole box, no puzzle_id with it
       - secret (bool, optional): the picture is kept secret for now - a tile instead of it. Pass no puzzle_id with it: nothing on
         the page may lead to the puzzle
@@ -29,11 +33,12 @@
       - meta_testid (optional)
 #}
 {%- set linked = puzzle_id|default(null) is not null -%}
+{%- set shown_name -%}{% if query|default(null) is not null %}{{ highlight(name, query) }}{% else %}{{ name }}{% endif %}{%- endset -%}
 {%- set result_url = linked and result_id|default(null) is not null ? path('puzzle_result_detail', {timeId: result_id}) : null -%}
 {%- set puzzle_url = linked ? href|default(path('puzzle_detail', {puzzleId: puzzle_id})) : null -%}
 <div class="puzzle-row puzzle-row-compact{{ result_url is not null ? ' puzzle-row-result' }}"{% if result_url is not null %} data-controller="row-link" data-action="click->row-link#open"{% endif %}>
     {% if linked %}
-        {{ include('puzzle/_row_picture.html.twig', {puzzle_id: puzzle_id, name: name, brand: brand|default(null), image: image|default(null), ratio: ratio|default(null), statuses: statuses|default(null), with_difficulty: with_difficulty ?? false, tier: tier|default(null), compact: not (picture_56 ?? false), small: picture_56 ?? false, position: position|default(999), href: result_url is not null ? puzzle_url : null, opens_card: result_url is not null ? opens_card|default(null) : null}, with_context = false) }}
+        {{ include('puzzle/_row_picture.html.twig', {puzzle_id: puzzle_id, name: name, brand: brand|default(null), image: image|default(null), ratio: ratio|default(null), statuses: statuses|default(null), with_difficulty: with_difficulty ?? false, tier: tier|default(null), compact: not (picture_56 ?? false), small: picture_56 ?? false, position: position|default(999), href: result_url is not null ? puzzle_url : null, opens_card: result_url is not null ? opens_card|default(null) : null, silent: in_link ?? false}, with_context = false) }}
     {% elseif picture|default('') is not empty %}
         {{ picture }}
     {% elseif secret ?? false %}
@@ -42,11 +47,11 @@
     <div class="puzzle-row-body{{ note|default(null) ? ' puzzle-row-noted' }}">
         <div class="puzzle-row-head">
             {% if linked and (link ?? true) -%}
-                <a class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %} data-turbo-frame="{{ frame|default('_top') }}"{% if waiting|default(null) %} data-window-waiting="{{ waiting }}"{% endif %} href="{{ puzzle_url }}"{{ opens_card|default('')|raw }} title="{{ name }}">{{ lead|default('') }}{{ name }}</a>
+                <a class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %} data-turbo-frame="{{ frame|default('_top') }}"{% if waiting|default(null) %} data-window-waiting="{{ waiting }}"{% endif %} href="{{ puzzle_url }}"{{ opens_card|default('')|raw }} title="{{ name }}">{{ lead|default('') }}{{ shown_name }}</a>
             {%- else -%}
-                <span class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %} title="{{ name }}">{{ lead|default('') }}{{ name }}</span>
+                <span class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %}{% if name_language|default(null) %} lang="{{ name_language }}"{% endif %} title="{{ name }}">{{ lead|default('') }}{{ shown_name }}</span>
             {%- endif %}
-            {% if names|default(null) is not null %}{{ include('puzzle/_name.html.twig', {name: name, alternative_names: names}, with_context = false) }}{% endif %}
+            {% if names|default(null) is not null %}{{ include('puzzle/_name.html.twig', {name: name, alternative_names: names, query: query|default(null)}, with_context = false) }}{% endif %}
         </div>
         {% if number|default(null) is not null %}
             {% set tag = result_url is not null ? 'a' : 'div' %}

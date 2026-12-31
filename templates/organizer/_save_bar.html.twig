@@ -3,15 +3,16 @@
     on a phone always, unless the form adds something), `attr` (the button's), `on_change` (true = a page read first: the bar
     comes when a panel's own Save is not enough, and says what is not saved - on a phone only that something is not),
     `cancel` (the address of Cancel, for a form that adds something: the button on the left with Cancel as in every such
-    form - the bar only on a phone).
+    form - the bar only on a phone; no Cancel in the apps, Back is at the top).
 #}
 {% if on_change|default(false) %}<noscript><style>.mng-savebar--on-change { display: flex !important; }</style></noscript>{% endif %}
 {% set cancel = cancel|default(null) %}
+{% set shows_cancel = cancel and page_shows_cancel() %}
 <div class="mng-savebar{{ cancel ? ' mng-savebar--adds' }}{{ on_change|default(false) ? ' mng-savebar--on-change' }}">
     <span class="mng-savebar-state" role="status"><span class="mng-from-md">{{ 'organizer.unsaved'|trans }}<span data-organizer-edit-form-target="names"></span></span><span class="mng-below-md">{{ 'organizer.not_saved_pill'|trans }}</span></span>
     <div class="mng-savebar-do">
         {% if not cancel %}<button type="button" class="mng-quiet mng-savebar-undo" data-action="organizer-edit-form#undo"><span class="mng-from-md">{{ 'organizer.undo'|trans }}</span><span class="mng-below-md">{{ 'organizer.undo_short'|trans }}</span></button>{% endif %}
-        <button type="submit" class="btn btn-primary"{% if attr|default %} {{ attr|raw }}{% endif %}>{% if cancel or not label|default %}{{ label|default('organizer.save'|trans) }}{% else %}<span class="mng-from-md">{{ label }}</span> <span class="mng-below-md">{{ 'organizer.save'|trans }}</span>{% endif %}</button>
-        {% if cancel %}<a href="{{ cancel }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>{% endif %}
+        {# Alone on a phone it stays at the right, where it stands beside Cancel #}<button type="submit" class="btn btn-primary{{ cancel and not shows_cancel ? ' ms-auto ms-md-0' }}"{% if attr|default %} {{ attr|raw }}{% endif %}>{% if cancel or not label|default %}{{ label|default('organizer.save'|trans) }}{% else %}<span class="mng-from-md">{{ label }}</span> <span class="mng-below-md">{{ 'organizer.save'|trans }}</span>{% endif %}</button>
+        {% if shows_cancel %}<a href="{{ cancel }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>{% endif %}
     </div>
 </div>

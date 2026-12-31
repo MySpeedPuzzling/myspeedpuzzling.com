@@ -340,6 +340,27 @@ const scenarios = {
         await clock.advance(DOUBLE_CLICK_MS);
         assert.deepEqual([answers, isOpen()], [[false, true], false], 'one question at a time');
     },
+    async 'leaving: the answer that stays is the main button and the last one, the next question looks as always'() {
+        await open();
+        const answers = [];
+        const looks = () => [...$('#question').querySelectorAll('button')].map((button) => [button.textContent, ['btn-delete', 'btn-primary', 'btn-outline-secondary', 'question-no'].filter((name) => button.classList.contains(name))]);
+        const asked = () => ask('Leave the page? Photos are still uploading.', { yes: 'Leave', no: 'Stay here', leaving: true }).then((yes) => answers.push(yes));
+        asked();
+        assert.deepEqual(looks(), [['Leave', ['btn-delete']], ['Stay here', ['btn-primary']]]);
+        assert.equal(document.activeElement.textContent, 'Stay here');
+        press(part('yes'));
+        await clock.advance(DOUBLE_CLICK_MS);
+        asked();
+        await clock.advance(DOUBLE_CLICK_MS);
+        press(part('no'));
+        await clock.advance(DOUBLE_CLICK_MS);
+        ask('Delete it?', { yes: 'Delete', danger: true }).then((yes) => answers.push(yes));
+        assert.deepEqual(looks(), [['Cancel', ['btn-outline-secondary', 'question-no']], ['Delete', ['btn-delete']]]);
+        await clock.advance(DOUBLE_CLICK_MS);
+        press(part('no'));
+        await clock.advance(DOUBLE_CLICK_MS);
+        assert.deepEqual(answers, [false, true, false], 'Stay here, Leave, Cancel');
+    },
     async 'a button a script listens to waits for the answer, then is pressed once'() {
         await open();
         const button = $('#live button');

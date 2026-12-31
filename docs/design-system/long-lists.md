@@ -84,7 +84,7 @@ words above the list are the same code as on a page with every row (`collection_
   - The empty places and the room above the rows (`padding-top` on Back) never have a transition: with less motion asked for
     (`_reduced-motion.scss`) every change of a style is one, and a height measured right after it was set is still the old one.
     The page froze (`withLessMotion` in `tests/far-rows-browser.mjs`).
-  - Rows go and come by whole lines: two stand beside each other on a computer.
+  - Rows go and come by whole lines: two stand beside each other from 744 px on (`$puzzle-rows-two`).
   - The row with the focus or an open menu stays, with its neighbours, so Tab goes on from there. A tick is an id; Shift and a tap tick
     the rows between also when they are not in the page.
   - A fling past hundreds of rows does not ask for them; what is asked for is what somebody stops at. The rows' room shows the grey

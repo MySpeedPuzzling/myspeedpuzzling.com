@@ -86,8 +86,8 @@ On phones (below 576 px) the rows and their lines run from one side of the scree
 narrowed computer window gets 18 px, because half of its scrollbar lies over each side. That is the rule for every list
 (DESIGN.md "The Edge to Edge Rule", mixin `list-edge-to-edge` in `assets/styles/_mixins.scss`).
 
-- **`_puzzle_item.html.twig`** (the list around it is `.row.puzzle-rows`): below `lg` a plain row with a line under it,
-  from `lg` two columns of white cards, two side by side equally tall (`.puzzle-rows`, the library too). The picture and the name link the puzzle; in the apps the whole row does. The
+- **`_puzzle_item.html.twig`** (the list around it is `.row.puzzle-rows`): below `lg` a plain row with a line under it - from
+  744 px (`$puzzle-rows-two`) two of them beside each other -, from `lg` two columns of white cards, two side by side equally tall (`.puzzle-rows`, the library too). The picture and the name link the puzzle; in the apps the whole row does. The
   picture's link holds the discs (the apps lift a row's links above the stretched name link - the picture alone would cover them). Under the
   name the second name and "Matched: …", behind the brand the code the search found it by, under it the box whose name was found
   ([multi-box](multi-box/README.md) "part 6"), under the facts "Used at N
@@ -120,6 +120,9 @@ narrowed computer window gets 18 px, because half of its scrollbar lies over eac
   puzzle. The discs on the picture are optional and smaller (20 and 18 px). With `.puzzle-rows-compact-whole` (a round's few puzzles)
   the name is never cut. `messaging/_puzzle.html.twig` is that row for the puzzle people write about: `link: false` over a message
   being written, price - kind - condition below the facts.
+  In a link that is already there (a hit of the site search) `in_link: true`: the row brings no link of its own and its picture is
+  silent for a screen reader. `query` marks the typed text in the name, `name_language` is the language of a name found in
+  another one.
   With `.puzzle-rows-compact-alone` the one puzzle a card is about ("Check your results"): its name is the card's title, 16 px and
   never cut, the facts 14 px, no number. The picture 48 px, the name (at most two lines) with one number at the end of its line and a short note under the number, no lines between the rows, the
   whole row opens the puzzle. The facts below have the full width in a narrow list, pieces and brand first; a fact with

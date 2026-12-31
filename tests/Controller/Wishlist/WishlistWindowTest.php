@@ -168,14 +168,12 @@ final class WishlistWindowTest extends WebTestCase
         $this->seedCollectionVisibility($friend, true);
         $this->seedOwned($friend, $last);
         $this->seedListing($friend, $last);
-        // "Confirm your e-mail" would go before the offers
-        $this->database->executeStatement('UPDATE user_account SET email_verified_at = registered_at WHERE user_id = (SELECT user_id FROM player WHERE id = :id)', ['id' => self::PLAYER]);
         $this->signIn(self::PLAYER);
         $page = $this->browser->request('GET', self::pageOf(self::PLAYER));
 
         self::assertCount(50, self::rowsOf($page));
         self::assertNotContains($last, self::rowsOf($page));
-        self::assertStringStartsWith('1 of your 300 wishlist puzzles is on the marketplace right now.', $page->filter('[data-testid="wishlist-offers"]')->text());
+        self::assertStringStartsWith('1 is on the marketplace', $page->filter('[data-testid="wishlist-offers"]')->text());
         self::assertSame(json_encode([$last]), $page->filter('[data-testid="ask-to-borrow"]')->attr('data-collection-selection-puzzles-param'));
 
         foreach (['offers', 'favorites'] as $filter) {

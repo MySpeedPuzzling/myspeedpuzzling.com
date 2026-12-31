@@ -391,8 +391,8 @@ a.popular-event-link:hover .popular-event-name {
 
 // ---- the rows ---------------------------------------------------------------------------------------------------------
 
-// A puzzle in a list (_puzzle-row.scss) with its place in the chart on the picture. Two columns from lg (Bootstrap
-// columns: rows appended by "Show more" keep their places), one below.
+// A puzzle in a list (_puzzle-row.scss) with its place in the chart on the picture. Two columns from a
+// tablet held upright (Bootstrap columns: rows appended by "Show more" keep their places), one below.
 .popular-rows {
     @include puzzle-list;
     --#{$prefix}gutter-x: 2.5rem;
@@ -409,6 +409,16 @@ a.popular-event-link:hover .popular-event-name {
 
     .popular-rows > :last-child .popular-row {
         border-bottom: 0;
+    }
+
+    .popular-rows {
+        @include two-plain-puzzle-rows {
+            --#{$prefix}gutter-x: 1.25rem;
+
+            > :nth-last-child(2):nth-child(odd) .popular-row {
+                border-bottom: 0;
+            }
+        }
     }
 }
 

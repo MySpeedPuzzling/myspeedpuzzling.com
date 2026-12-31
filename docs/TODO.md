@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Reminders of rounds and events (`docs/features/event-reminders.md`, 2026-12-30)
+
+- [ ] After 28 February 2027: online events are reminded of by themselves from 1 March (`GetDueEventReminders::ONLINE_EVENTS_FROM`).
+  Take the constant and its condition out, and look at the first online event with it.
+
 ## The list under a field on a phone (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard", 2026-12-30)
 
 - [ ] Walk the add form with `LISTS_TO_KEYBOARD` on real phones: Safari, Chrome, both apps; Brand → Puzzle → save, the ×, "Done" and Back
@@ -33,6 +38,9 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] Forms that catch only `HandlerFailedException` still end on the 500 page when the database refuses at the flush or the commit: that
   error comes after the handler and is not wrapped (`doctrine_transaction`). The first message catches both; one answer for all forms is open.
+
+## The site search in dark (`docs/features/site-search.md`, 2026-12-30)
+- [ ] The marked word, "Your copy" and "Show all" take the colour links have everywhere in dark (`#bcaeff`, 6.4 : 1), today `#9d8bff` (4.6 : 1)
 
 ## Remember my filters (`docs/design-system/filters.md`, 2026-12-29)
 
@@ -217,7 +225,16 @@ On both phones with an app 1.4.0:
 ## A lock beside every name (`docs/features/list-of-times.md`, 2026-12-26)
 - [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
 
+## Ends of forms made by hand (`docs/design-system/forms.md` "The end of a form", 2026-12-30)
+- [ ] After 28 February 2027: the pages of `OTHER_PAGES` in `tests/HandMadeFormEndGuardTest.php` (registration, personal links, online events, leagues, seating) get `form/_end` or `.two-answers`, and leave that list
+- [ ] The page where an app asks for access (`oauth2/consent.html.twig`) has the device's typeface: it is a document of its own and never loads Rubik (`base.html.twig` does)
+- [ ] After 28 February 2027: no Cancel on the apps' pages of online events, the Results desk, the participants sheet, leagues and an event's own registration questions either: `staysAsBefore()` in `CancelOnPages` goes
+- [ ] A walk in both apps: a few forms without Cancel (edit a collection, lend, add a round), Back with something typed, "Later" on "Finish your profile"
+- [ ] "Same picture?" in "Report a duplicate" (`puzzle-report/_report_duplicate_form.html.twig`) gets `.two-answers`
+
 ## A refused form shows its topmost mistake (`docs/design-system/forms.md`, 2026-12-30)
+- [ ] A refused field keeps its red edge and the sentence under it while it is being filled in again, until the form is sent once more. The cards
+  with an icon in the wizards lose the red as soon as one is chosen: decide it once for every field, in the shared field
 - [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet: `PAGES_AS_BEFORE` in `assets/refused_form.js` goes, with its scenario in `tests/first-mistake-harness.mjs`
 
 ## Back on the web (`.claude/rules/frontend.md` "Turbo Configuration", 2026-12-24)
@@ -317,6 +334,8 @@ On both phones with an app 1.4.0:
 - [ ] After 28 February: the pages of online events, the displays, the projector stopwatch and results entry get the one link colour. Then `links_as_before` in
   `base.html.twig`, `links-as-before` on two `<body>`s and in `_links.scss`, and its test in `LinkColourGuardTest` go; once nobody else asks
   them, `OnlineEventPages`, its Twig function and its test too
+- [ ] After 28 February: the line of a scrolled window stands .5rem below its title on those pages, the Results desk and the participants
+  sheet too: the rule with `--window-title-room: 0px` in `_window.scss` goes
 - [ ] After 28 February: no grey 0 on the letter of the phone's header on those pages either: `#messages-number` under `links-as-before`
   in `app.scss` goes
 - [ ] After 28 February: the pages of online events get the ring in the button too: `body.links-as-before` in `assets/sending.js`, `inMiddle` in
@@ -4585,7 +4604,10 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] The admin pages (approvals, merge and change requests, reports, imports) still have solid red buttons, too; no hurry.
 - [ ] Participants sheet: the row "All / Not in any round / Not linked" is a dark chip; it becomes the pale coral pill of the players' pages (`.filter-pill` with `aria-pressed`).
 - [ ] Participants sheet: when phones get the ticks too, Stop in "3 of 12 done" (`runInDialog()`) becomes a white button with its frame there; now it stands in the place of Cancel, as plain words.
-- [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`) or an event's photos while they upload (`event_photos_upload_controller.js`): all together, `turbo:before-visit` needs its answer at once.
+- [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`): all together, `turbo:before-visit` needs its answer at once, so the visit is stopped first and goes on after "yes", as `event_photos_upload_controller.js` does.
+- [ ] A code at the check-in desk that could not be claimed (`claim_qr_controller.js`): an `alert()`, it becomes `say()` of `assets/floating_message.js`.
+
+What goes is taken off the list in `BrowserBoxGuardTest`.
 
 ## The list behind ⋯ on the organiser pages (`docs/features/organizer-pages.md`, DESIGN.md "The List Rule", 2026-12-24)
 

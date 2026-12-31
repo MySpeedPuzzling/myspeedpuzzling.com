@@ -6,8 +6,10 @@ namespace SpeedPuzzling\Web\Results\SiteSearch;
 
 use SpeedPuzzling\Web\Results\ArtistOption;
 use SpeedPuzzling\Web\Results\OwnCopy;
+use SpeedPuzzling\Web\Results\OwnPuzzleMarks;
 use SpeedPuzzling\Web\Results\PlayerIdentification;
 use SpeedPuzzling\Web\Results\PuzzleBoxView;
+use SpeedPuzzling\Web\Results\PuzzleDifficultyResult;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 
 /**
@@ -45,6 +47,9 @@ readonly final class SiteSearchResults
      * @param list<PuzzleBoxView> $boxes boxes named like the text, above the puzzles - in no number of the chips
      * @param null|string $correctedQuery the text the results are for, when the typed one found nothing and a typing mistake
      *     in it was repaired
+     * @param null|OwnPuzzleMarks $marks the signed-in viewer's ticks and hearts of the puzzles shown, null for a guest
+     * @param array<string, int> $myTimes the viewer's best solo times of the puzzles shown, seconds by puzzle id
+     * @param null|array<string, PuzzleDifficultyResult> $difficulties of the puzzles shown, by puzzle id - null: not a member
      */
     public function __construct(
         public string $query,
@@ -60,6 +65,9 @@ readonly final class SiteSearchResults
         public array $ownCopies = [],
         public array $boxes = [],
         public null|string $correctedQuery = null,
+        public null|OwnPuzzleMarks $marks = null,
+        public array $myTimes = [],
+        public null|array $difficulties = null,
     ) {
     }
 
@@ -87,6 +95,14 @@ readonly final class SiteSearchResults
             && $this->brands === []
             && $this->events === []
             && $this->artists === [];
+    }
+
+    /**
+     * The difficulty is for members; a puzzle not rated yet says so
+     */
+    public function showsDifficulty(): bool
+    {
+        return $this->difficulties !== null;
     }
 
     public function ownCopyOf(string $puzzleId): null|OwnCopy

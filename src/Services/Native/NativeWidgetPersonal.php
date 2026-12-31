@@ -92,7 +92,7 @@ final readonly class NativeWidgetPersonal
             if ($own !== null) {
                 $rating = [
                     'pieces' => PlayerHeader::TIER_PIECES_COUNT,
-                    'rating' => (int) round($own['elo_rating']),
+                    'rating' => (int) round($own['elo_rating'] * 1000),
                     'rank' => $own['rank'],
                     'total' => $own['total'],
                 ];

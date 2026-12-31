@@ -18,7 +18,7 @@
                     {% embed 'form/_section.html.twig' %}
                         {% block fields %}{{ form_row(form.code, {attr: {class: 'text-uppercase'}}) }}{% endblock %}
                     {% endembed %}
-                    {{ include('form/_end.html.twig', {main: 'claim_voucher.submit'|trans, cancel: is_web() ? {href: path('membership')} : null}, with_context: false) }}
+                    {{ include('form/_end.html.twig', {main: 'claim_voucher.submit'|trans, cancel: {href: path('membership')}}, with_context: false) }}
                 {{ form_end(form) }}
 
                 <p class="text-muted small mt-4">

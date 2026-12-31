@@ -254,6 +254,9 @@ the system's animation scale) comes with the Android drawer; the pages' part is 
   `prefers-reduced-motion: reduce` - on Android only after the app restarts (checked on the emulator, research I).
 - `assets/styles/_reduced-motion.scss`, imported last in `app.scss`: every element's transitions and animations take
   .01ms and run once. Not `none`: Bootstrap's modals and our controllers wait for `transitionend` / `animationend`.
+- `assets/styles/_reduced-motion-first.scss`, imported before every style: `* { transition-property: none }`, which every declared
+  `transition` overrides. Without it the .01ms made a transition of every style a script sets, and a script that measured right
+  after found the old size (2026-12-30: a big list froze the page).
   Delays stay (some mean "only if it takes long"). Busy indicators keep turning - Bootstrap's spinners, the copy photo
   upload, the participants sheet's saving icon; a new spinner joins that list.
 - Scripts: `assets/reduced_motion.js` - `scrollBehavior()` for every `scrollIntoView` / `scrollTo` (a jump instead of a

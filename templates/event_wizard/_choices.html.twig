@@ -1,19 +1,35 @@
 {#
     A radio field as option cards. `field` (an expanded choice's view), `labelledby` (the id of the question), `texts`
-    (value → one line), `icons` (value → one of our own, own_icon(), or bi-…), `titles` (value → instead of the choice's label), `class`, `hooks` (value →
-    raw attributes of the card), `without` (values not offered here). The choices' names, values and ids are the form's.
+    (value → one line), `icons` (value → a name for _icon_named.html.twig), `titles` (value → instead of the choice's label), `class`,
+    `hooks` (value → raw attributes of the card), `without` (values not offered here). The choices' names, values and ids are the form's.
+
+    Two answers stand side by side while a word fits, three and more one under another. With `icons` the icon stands beside the title
+    and the text starts at the card's edge; the radio covers the card unseen, a tick in the corner says what is chosen.
 #}
-<div class="wz-choices{{ class|default ? ' ' ~ class }}" role="radiogroup"{% if labelledby|default %} aria-labelledby="{{ labelledby }}"{% endif %}>
-    {% for choice in field|filter(choice => choice.vars.value not in without|default([])) %}
+{%- set choices = field|filter(choice => choice.vars.value not in without|default([])) -%}
+{%- set class = [choices|length > 2 ? 'wz-choices--column', class|default(''), icons|default({}) and field.vars.errors|length > 0 ? 'wz-choices--refused']|filter(name => name)|join(' ') -%}
+<div class="wz-choices{{ class ? ' ' ~ class }}" role="radiogroup"{% if labelledby|default %} aria-labelledby="{{ labelledby }}"{% endif %}>
+    {% for choice in choices %}
         {%- set value = choice.vars.value -%}
+        {%- set icon = (icons|default({}))[value] ?? null -%}
+        {%- set title = (titles|default({}))[value] ?? (choice.vars.choice_translation_domain is defined and choice.vars.choice_translation_domain is same as(false) ? choice.vars.label : choice.vars.label|trans(choice.vars.label_translation_parameters)) -%}
+        {%- set text = (texts|default({}))[value] ?? null -%}
         <div class="mng-option"{% if (hooks|default({}))[value] is defined %} {{ hooks[value]|raw }}{% endif %}>
-            <label class="mng-option-label" for="{{ choice.vars.id }}">
+            <label class="mng-option-label{{ icon ? ' wz-answer' }}" for="{{ choice.vars.id }}">
                 <input type="radio" class="form-check-input{{ field.vars.errors|length > 0 ? ' is-invalid' }}" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ value }}"{{ choice.vars.checked ? ' checked' }}{{ choice.vars.required or field.vars.required ? ' required' }}{{ choice.vars.disabled ? ' disabled' }}>
-                {% if (icons|default({}))[value] is defined %}<span class="wz-icon wz-icon--small" aria-hidden="true">{% if icons[value] starts with 'bi-' %}<i class="bi {{ icons[value] }}"></i>{% else %}{{ own_icon(icons[value], 'line') }}{% endif %}</span>{% endif %}
-                <span>
-                    <span class="mng-option-title">{{ (titles|default({}))[value] ?? (choice.vars.choice_translation_domain is defined and choice.vars.choice_translation_domain is same as(false) ? choice.vars.label : choice.vars.label|trans(choice.vars.label_translation_parameters)) }}</span>
-                    {% if (texts|default({}))[value] is defined %}<span class="mng-option-text">{{ texts[value] }}</span>{% endif %}
-                </span>
+                {% if icon %}
+                    <span class="wz-way-card-head">
+                        <span class="wz-way-card-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}</span>
+                        <span class="wz-way-card-title mng-option-title">{{ title }}</span>
+                    </span>
+                    {% if text is not null %}<span class="mng-option-text">{{ text }}</span>{% endif %}
+                    <i class="bi bi-check-circle-fill wz-answer-tick" aria-hidden="true"></i>
+                {% else %}
+                    <span>
+                        <span class="mng-option-title">{{ title }}</span>
+                        {% if text is not null %}<span class="mng-option-text">{{ text }}</span>{% endif %}
+                    </span>
+                {% endif %}
             </label>
         </div>
         {% do choice.setRendered %}

@@ -356,7 +356,7 @@ The client controller is `event_photos_upload_controller.js`, modelled on `copy_
 - a queue with concurrency 3;
 - per-tile progress, Waiting and Retry;
 - a summary line "38 of 40 uploaded, 2 failed: Retry";
-- the page asks before leaving while the queue runs (`beforeunload` on the web; in the apps pull-to-refresh is off on the page, 6.7).
+- the page asks before leaving while the queue runs: a link with the site's own question, a reload or a closed tab with the browser's (`beforeunload`). When the last photo is up while the question is open, it closes and the tapped page opens; when one failed, the page stays; in the apps with the system's box, and pull-to-refresh is off on the page (6.7).
 
 There is no multipart fallback. Without `DIRECT_PHOTO_UPLOADS` the upload button is hidden and replaced with a one-line note.
 
@@ -854,6 +854,7 @@ It is shown in a sheet or dialog, never inline, and needs an explicit tap. The c
 - `photo-gallery-select-harness.mjs`: select, count, the bar, the add URL carries the ids.
 - `photo-gallery-order-harness.mjs`: reorder posts the full order and rolls back on failure.
 - `event-photos-upload-harness.mjs`: queue of 3, attach + discard per file, retry, never more than 3 tokens held, leave warning while running.
+- `event-photos-order-harness.mjs`: an order that is not saved puts the photos back, on a touch screen too.
 - `photo-viewer-items-harness.mjs`: per-item report, open and add URLs, no player id for masked items.
 - `share-link-harness.mjs`: native → `navigator.share` → clipboard order; the native payload has no `imageUrl`; the two-tap flow after a POST.
 

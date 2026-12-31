@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
     BigSpeaker, CallPictures, GIVES_BACK_AFTER_MS, LOOK_EVERY_MS, PLACE_KEPT_MS, SIGNS, STAYS_BIG_MS, StepLadder,
 } from '../assets/online/call_plan.js';
-import { signsBetween } from '../assets/online/call_measurement_peers.js';
+import { SignReader } from '../assets/online/call_measurement_peers.js';
 import { LEVEL_EVERY_MS, VoiceActivity } from '../assets/online/voice_activity.js';
 
 const results = {};
@@ -138,15 +138,28 @@ await scenario('after a quiet minute one step comes back, the last one first', (
     assert.deepEqual(run(GOOD, 3 * GIVES_BACK_AFTER_MS), ['80 +fewer', '140 +small']);
 });
 
-await scenario('given back twice and needed again: it stays, until the person asks', () => {
+await scenario('a step comes back once: after its second fall it stays for the rest of the round', () => {
     const { run, ladder, at } = ladderAt();
-    const down = () => run(LOST, 10000).length;
-    const back = () => run(GOOD, GIVES_BACK_AFTER_MS).length;
-    assert.deepEqual([down(), back(), down(), back(), down()], [1, 1, 1, 1, 1]);
-    assert.deepEqual(run(GOOD, 30 * 60000), []);
+    assert.deepEqual(run(LOST, 10000), ['10 -small']);
+    assert.deepEqual(run(GOOD, GIVES_BACK_AFTER_MS), ['70 +small']);
+    assert.deepEqual(run(LOST, 10000), ['80 -small']);
+    assert.deepEqual(run(GOOD, 60 * 60000), []);
     ladder.showAgain(at());
-    assert.equal(ladder.view().big, 'small', 'a tap shows the pictures again, it does not make the line better');
-    assert.equal(run(GOOD, GIVES_BACK_AFTER_MS).length, 1);
+    assert.deepEqual(run(GOOD, 60 * 60000), [], 'a tap makes no line better');
+});
+
+await scenario('every step has its own second chance', () => {
+    const { run } = ladderAt();
+    run(LOST, 10000);
+    run(GOOD, GIVES_BACK_AFTER_MS);
+    assert.deepEqual(run(LOST, 20000), ['80 -small', '90 -fewer']);
+    assert.deepEqual(run(GOOD, 10 * 60000), ['150 +fewer']);
+});
+
+await scenario('a big picture that comes slowly is a thin line, one that is sent slowly is not', () => {
+    assert.deepEqual(ladderAt().run({ bigRate: { now: 4, usual: 20 } }, 10000), ['10 -small']);
+    assert.deepEqual(ladderAt().run({ bigRate: { now: 8, usual: 9 } }, 60000), []);
+    assert.deepEqual(ladderAt().run({ bigRate: { now: 12, usual: 30 } }, 60000), []);
 });
 
 await scenario('"Show again" brings the pictures back from the pause', () => {
@@ -159,10 +172,10 @@ await scenario('"Show again" brings the pictures back from the pause', () => {
 
 await scenario('a step that stays does not hold back another one, "fewer" never comes back before "alone"', () => {
     const { run, ladder } = ladderAt(['fewer', 'alone']);
-    ladder.givenBack.set('alone', 2);
+    ladder.givenBack.set('alone', 1);
     assert.deepEqual(run(GOOD, 5 * GIVES_BACK_AFTER_MS), []);
     const other = ladderAt(['fewer', 'small']);
-    other.ladder.givenBack.set('small', 2);
+    other.ladder.givenBack.set('small', 1);
     assert.deepEqual(other.run(GOOD, 2 * GIVES_BACK_AFTER_MS), ['65 +fewer']);
 });
 
@@ -178,20 +191,52 @@ await scenario('time away is no quiet time and no bad look', () => {
 
 // ---- readings of the connection
 
+/** Readings every 5 s; each = [groups, options] */
+function read(...readings) {
+    const reader = new SignReader();
+
+    return readings.map(([groups, options], index) => reader.read(groups, index * 5000, { tracks: new Set(['on']), ...options }));
+}
+
 const reading = (id, track, counters) => ({ id, kind: 'received', track, counters: { framesDecoded: 0, framesDropped: 0, packetsLost: 0, packetsReceived: 0, totalFreezesDuration: 0, ...counters }, values: {} });
 
 await scenario('signs come only from pictures that are wanted: one just let go stands still as well', () => {
     const before = [reading('1', 'on', {}), reading('2', 'off', {})];
     const now = [reading('1', 'on', { framesDecoded: 100, packetsReceived: 90, packetsLost: 10, totalFreezesDuration: 0.4 }), reading('2', 'off', {})];
-    assert.deepEqual(signsBetween(before, now, 5000, new Set(['on'])), { lostShare: 10, droppedShare: 0, frozenMs: 400 });
-    assert.equal(signsBetween(before, now, 5000, new Set(['on', 'off'])).frozenMs, 5000, 'a freeze that still lasts is told by no counter');
-    assert.equal(signsBetween(null, now, 5000, new Set(['on'])), null);
+    const [first, signs] = read([before], [now]);
+    assert.equal(first, null);
+    assert.deepEqual(signs, { stoodStillMs: 0, lostShare: 10, droppedShare: 0, frozenMs: 400 });
+    const both = { tracks: new Set(['on', 'off']) };
+    assert.equal(read([before, both], [now, both])[1].frozenMs, 5000, 'a freeze that still lasts is told by no counter');
+    assert.deepEqual(read([before, { tracks: new Set() }], [now])[1], { stoodStillMs: 0 }, 'asked for only now');
+});
+
+await scenario('the rate of the big picture: what arrived, beside what the same camera gave before', () => {
+    const big = { bigTrack: 'on' };
+    const at = (framesReceived, framesDecoded = framesReceived) => [reading('1', 'on', { framesReceived, framesDecoded })];
+    const rates = read([at(0)], [at(100)], [at(200), big], [at(300), big], [at(320), big], [at(420, 330), big], [at(425), { ...big, stoodStillMs: 900 }]).map((signs) => signs?.bigRate);
+    assert.deepEqual(rates, [
+        undefined,
+        undefined,
+        undefined,
+        { now: 20, usual: 20 },
+        { now: 4, usual: 20 },
+        { now: 20, usual: 20 },
+        undefined,
+    ], 'small before counts as usual; a slow device is no thin line; a page that hung says nothing');
+});
+
+await scenario('a room that got dark is a thin line for a minute at most', () => {
+    const readings = [0, 100, 200, ...Array.from({ length: 14 }, (_, index) => 230 + index * 30)].map((framesReceived) => [[reading('1', 'on', { framesReceived })], { bigTrack: 'on' }]);
+    const signs = read(...readings);
+    assert.deepEqual(signs[4].bigRate, { now: 6, usual: 20 });
+    assert.deepEqual(signs.at(-1).bigRate, { now: 6, usual: 6 });
 });
 
 await scenario('our own picture lowered because of the processor, not because of the line', () => {
     const camera = (limit) => ({ id: 'c', kind: 'camera', counters: {}, values: { limit } });
-    assert.equal(signsBetween([], [camera('cpu'), camera('none')], 5000, new Set()).slowedByProcessor, true);
-    assert.equal(signsBetween([], [camera('bandwidth')], 5000, new Set()).slowedByProcessor, false);
+    assert.equal(read([[]], [[camera('cpu'), camera('none')]])[1].slowedByProcessor, true);
+    assert.equal(read([[]], [[camera('bandwidth')]])[1].slowedByProcessor, false);
 });
 
 // ---- who is big, who is small

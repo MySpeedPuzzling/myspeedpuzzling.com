@@ -19,9 +19,11 @@ export const STAYS_BIG_MS = 5000;
 export const LOOK_EVERY_MS = 5000;
 export const BAD_LOOKS = 2;
 export const GIVES_BACK_AFTER_MS = 60_000;
-// A step given back this often and needed again stays, until the person asks for the pictures
-export const GIVES_BACK_TIMES = 2;
+// Every step comes back once: after its second fall it stays for the rest of the round, so nothing goes up and down forever
+export const GIVES_BACK_TIMES = 1;
 export const FEWER = 2;
+// Pictures a second of the big one
+export const SLOW_BELOW = 10;
 
 // A camera that is gone for a moment finds its place again
 export const PLACE_KEPT_MS = 10_000;
@@ -77,6 +79,9 @@ export const SIGNS = {
     // Only of pictures that are wanted: one just let go stands still as well
     lostShare: { of: 'line', bad: (share) => share > 5 },
     frozenMs: { of: 'line', bad: (ms) => ms > 2000 },
+    // The big picture comes slowly: a thin line without a lost packet or a freeze. `usual` = what the same camera gave before,
+    // small or big: one that sends few pictures itself (little light) is no thin line. Somebody who sits still sends as many
+    bigRate: { of: 'line', bad: ({ now, usual }) => now < SLOW_BELOW && now < usual / 2 },
     poorLine: { of: 'line', bad: (poor) => poor === true },
     // The page's own pictures of the finish and the time-lapse come before everything received
     finishGapMs: { of: 'device', bad: (ms) => ms > 300 },
@@ -167,10 +172,10 @@ export class StepLadder {
         return { step, down: false, sign: null };
     }
 
-    /** The person's tap on "Show again": what was tried before no longer counts */
+    /** The person's tap on "Show again" ends the pause, and the pause alone: a tap makes no line better */
     showAgain(atMs) {
         this.taken = this.taken.filter((one) => one !== 'paused');
-        this.givenBack.clear();
+        this.givenBack.delete('paused');
         this.badLooks.clear();
         this.quietSinceMs = atMs;
     }

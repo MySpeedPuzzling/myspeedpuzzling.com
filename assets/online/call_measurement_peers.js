@@ -5,6 +5,8 @@
  * Pure but for the WebRTC objects handed in - tests/online-call-measurement-harness.mjs.
  */
 
+import { LAG_LONG_MS } from './call_measurement.js';
+
 /**
  * @returns {{peers: Array<RTCPeerConnection>, restore: () => void}}
  */
@@ -89,6 +91,7 @@ export function groupsOf(report, prefix) {
                 track: stat.trackIdentifier ?? null,
                 counters: told({
                     framesDecoded: stat.framesDecoded,
+                    framesReceived: stat.framesReceived,
                     framesDropped: stat.framesDropped,
                     freezeCount: stat.freezeCount,
                     totalFreezesDuration: stat.totalFreezesDuration,
@@ -111,45 +114,74 @@ export function groupsOf(report, prefix) {
     return groups;
 }
 
+// How long a camera's best rate is remembered: a room that got dark is told from a thin line after that
+const USUAL_FOR_MS = 60_000;
+
 /**
  * What the received pictures and our own camera say between two readings, as signs for StepLadder.look() (call_plan.js).
- *
- * @param {Array<object>|null} before  groupsOf() of the reading before
- * @param {Set<string>} tracks  ids of the tracks wanted at both readings: a picture just let go stands still as well
  */
-export function signsBetween(before, now, spanMs, tracks) {
-    if (before === null) {
-        return null;
+export class SignReader {
+    constructor() {
+        this.before = null;
+        // Id of a received picture → [{atMs, rate}]
+        this.rates = new Map();
     }
 
-    const earlier = new Map(before.map((group) => [group.id, group]));
-    const signs = {};
-    const worst = (name, value) => {
-        if (Number.isFinite(value)) {
-            signs[name] = Math.max(signs[name] ?? 0, value);
-        }
-    };
+    /**
+     * @param {Array<object>} groups  groupsOf()
+     * @param {Set<string>} tracks  ids of the tracks wanted now; judged is only what was wanted at the reading before as
+     *   well: a picture just let go stands still, one just asked for has not begun
+     * @param {?string} bigTrack  the big one of them
+     * @param {number} stoodStillMs  how long the page itself hung: it reads nothing then, so nothing is said of the line
+     * @returns {object|null} null = the first reading
+     */
+    read(groups, atMs, { tracks, bigTrack = null, stoodStillMs = 0 }) {
+        const { before } = this;
+        this.before = { atMs, tracks, bigTrack, groups: new Map(groups.map((group) => [group.id, group])) };
 
-    for (const { id, kind, track, counters, values } of now) {
-        const from = earlier.get(id)?.counters;
-
-        if (kind === 'camera' && values.limit) {
-            signs.slowedByProcessor = signs.slowedByProcessor === true || values.limit === 'cpu';
-        }
-
-        if (kind !== 'received' || from === undefined || !tracks.has(track)) {
-            continue;
+        if (before === null) {
+            return null;
         }
 
-        const grown = (name) => counters[name] - from[name];
-        const share = (part, whole) => (part + whole > 0 ? (Math.max(0, part) / (Math.max(0, part) + whole)) * 100 : NaN);
-        worst('lostShare', share(grown('packetsLost'), grown('packetsReceived')));
-        worst('droppedShare', share(grown('framesDropped'), grown('framesDecoded')));
-        // A freeze is counted once it is over: no new picture at all is one that still lasts
-        worst('frozenMs', grown('framesDecoded') === 0 ? spanMs : grown('totalFreezesDuration') * 1000);
+        const spanMs = atMs - before.atMs;
+        const signs = { stoodStillMs };
+        const worst = (name, value) => {
+            if (Number.isFinite(value)) {
+                signs[name] = Math.max(signs[name] ?? 0, value);
+            }
+        };
+
+        for (const { id, kind, track, counters, values } of groups) {
+            const from = before.groups.get(id)?.counters;
+
+            if (kind === 'camera' && values.limit) {
+                signs.slowedByProcessor = signs.slowedByProcessor === true || values.limit === 'cpu';
+            }
+
+            if (kind !== 'received' || from === undefined || !tracks.has(track) || !before.tracks.has(track)) {
+                continue;
+            }
+
+            const grown = (name) => counters[name] - from[name];
+            const share = (part, whole) => (part + whole > 0 ? (Math.max(0, part) / (Math.max(0, part) + whole)) * 100 : NaN);
+            worst('lostShare', share(grown('packetsLost'), grown('packetsReceived')));
+            worst('droppedShare', share(grown('framesDropped'), grown('framesDecoded')));
+            // A freeze is counted once it is over: no new picture at all is one that still lasts
+            worst('frozenMs', grown('framesDecoded') === 0 ? spanMs : grown('totalFreezesDuration') * 1000);
+
+            // Pictures that arrived, whether they were opened or not: a slow device is no thin line
+            const rate = (Number.isFinite(grown('framesReceived')) ? grown('framesReceived') : grown('framesDecoded')) / (spanMs / 1000);
+            const earlier = (this.rates.get(id) ?? []).filter((one) => atMs - one.atMs <= USUAL_FOR_MS);
+
+            if (track === bigTrack && before.bigTrack === bigTrack && stoodStillMs <= LAG_LONG_MS && earlier.length > 0) {
+                signs.bigRate = { now: rate, usual: Math.max(...earlier.map((one) => one.rate)) };
+            }
+
+            this.rates.set(id, [...earlier, { atMs, rate }]);
+        }
+
+        return signs;
     }
-
-    return signs;
 }
 
 export function rttOf(report) {

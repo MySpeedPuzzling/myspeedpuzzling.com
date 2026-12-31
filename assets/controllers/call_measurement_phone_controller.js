@@ -2,7 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { MeasurementLog, TYPED, measurementPlan, resultText, resultToSave, stepAt } from '../online/call_measurement.js';
 import { ResultOutbox } from '../online/call_measurement_outbox.js';
-import { hookPeers, limitSending, readPeers, signsBetween } from '../online/call_measurement_peers.js';
+import { hookPeers, limitSending, readPeers, SignReader } from '../online/call_measurement_peers.js';
 import { MeasurementApi, joinMeasurement } from '../online/call_measurement_room.js';
 import { CallPictures, StepLadder } from '../online/call_plan.js';
 import { Camera } from '../online/camera.js';
@@ -48,6 +48,7 @@ export default class extends Controller {
         this.participants = [];
         this.ladder = new StepLadder();
         this.callPictures = new CallPictures();
+        this.signs = new SignReader();
         this.timers = [];
         this.lagMs = 0;
         this.onVisibility = () => this.visibilityChanged();
@@ -100,6 +101,7 @@ export default class extends Controller {
             // A second run in this tab starts with every picture again
             this.ladder = new StepLadder();
             this.callPictures = new CallPictures();
+            this.signs = new SignReader();
             await this.describeDevice();
             this.measure();
         } catch (e) {
@@ -442,7 +444,7 @@ export default class extends Controller {
         }
 
         this.shownBefore = shown === null ? null : { frames: shown, at };
-        this.lookAtRules(at, groups);
+        this.lookAtRules(at, groups, this.lagMs);
 
         this.log.sample(at, {
             groups,
@@ -462,27 +464,26 @@ export default class extends Controller {
     }
 
     /** The step that follows our own rules (call_plan.js): what this reading says, and what they do about it */
-    lookAtRules(at, groups) {
+    lookAtRules(at, groups, stoodStillMs) {
         const step = stepAt(this.plan, at - this.log.data.startedAtMs)?.step;
-        const tracks = new Set([...this.tiles.values()].map((tile) => tile.track.mediaStreamTrack?.id));
+        const idOf = (tile) => tile?.track.mediaStreamTrack?.id ?? null;
+        const signs = this.signs.read(groups, at, {
+            tracks: new Set([...this.tiles.values()].map(idOf)),
+            bigTrack: idOf(this.tiles.get(this.bigKey)),
+            stoodStillMs,
+        });
 
         if (step?.ownRules) {
-            const wanted = new Set([...tracks].filter((id) => this.tracksBefore?.has(id)));
-            const signs = signsBetween(this.groupsBefore ?? null, groups, at - this.groupsAt, wanted);
             const changed = this.ladder.look(signs, at);
-            const big = groups.filter((group) => group.kind === 'received' && group.track === this.tiles.get(this.bigKey)?.track.mediaStreamTrack?.id)
-                .map((group) => `${group.values.size}, ${group.counters.framesDecoded - (this.groupsBefore?.find((one) => one.id === group.id)?.counters.framesDecoded ?? group.counters.framesDecoded)} pictures`);
-            this.log.moment(at, 'reading', `big: ${big.join(' / ') || 'none'}; signs: ${JSON.stringify(signs)}`);
+            const { element } = this.tiles.get(this.bigKey) ?? {};
+            // The computer's own count beside it: did it really send as many as before?
+            this.log.moment(at, 'reading', `big: ${element ? `${element.videoWidth}x${element.videoHeight}` : 'none'}, sent ${this.source?.fps ?? 'not told'} a second; signs: ${JSON.stringify(signs, (name, value) => (typeof value === 'number' ? Math.round(value * 10) / 10 : value))}`);
 
             if (changed !== null) {
                 this.log.moment(at, 'step', `STEP ${changed.down ? 'down' : 'back'}: ${changed.step}${changed.sign === null ? '' : ` (${changed.sign})`}`);
                 this.receive(step);
             }
         }
-
-        this.groupsBefore = groups;
-        this.groupsAt = at;
-        this.tracksBefore = tracks;
     }
 
     save() {

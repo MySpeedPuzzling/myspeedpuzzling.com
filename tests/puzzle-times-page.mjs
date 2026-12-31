@@ -170,6 +170,7 @@ export const inThePage = ({ server, laysOut }) => {
             button('down').click();
             await pause(50);
             check('the others wait for it', button('more').getAttribute('aria-disabled'), 'true');
+            check('it works, for now without a ring', [button('down').hasAttribute('data-working'), document.querySelector('.btn-ring')], [true, null]);
             button('chart').click();
             await drawn('ranking');
             await pause(700);

@@ -656,7 +656,6 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
 // whole page anew
 [data-times-board-box] button[aria-disabled="true"] {
     pointer-events: none;
-    opacity: .65;
 }
 
 [data-times-board-box] [data-bringing] > [data-show-more-wheel] {

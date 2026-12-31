@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
+import { hideRing, showRing } from '../button_ring.js';
 import { announce } from '../live_region.js';
 
 /* stimulusFetch: 'lazy' */
@@ -281,7 +282,14 @@ export default class extends Controller {
     busy(tapped) {
         if (this.box !== null) {
             this.revealButtons().forEach((button) => button.setAttribute('aria-disabled', 'true'));
-            tapped?.setAttribute('data-bringing', '');
+
+            // "Show more" has a wheel of its own, a button of the gap row turns the site's ring once it takes longer than a blink
+            if (tapped?.querySelector('[data-show-more-wheel]')) {
+                tapped.setAttribute('data-bringing', '');
+            } else if (tapped) {
+                showRing(tapped, { onDrawn: () => announce(document.getElementById('toast-container')?.dataset.workingText ?? '') });
+            }
+
             return;
         }
 
@@ -303,6 +311,7 @@ export default class extends Controller {
             if (this.box !== null) {
                 button.removeAttribute('aria-disabled');
                 button.removeAttribute('data-bringing');
+                hideRing(button);
                 return;
             }
 

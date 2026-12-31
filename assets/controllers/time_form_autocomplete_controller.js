@@ -8,6 +8,7 @@ import { sayNothingFoundInList } from '../tom_select_nothing_found.js';
 import { ownIcon, ownIconHtml } from '../own_icon.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { focusWithListShut, showThisField } from '../first_wrong_field.js';
+import { focusNextField } from '../list_over_keyboard.js';
 import { isTouchFirst } from '../datepicker_locale.js';
 import { KEYBOARD_UP } from '../native_keyboard_keep.js';
 import { checkTypedBarcode, typedDigits } from '../typed_barcode.js';
@@ -849,9 +850,9 @@ export default class extends Controller {
 
             if (this._puzzleWait && !this._puzzleErrorShown()) {
                 // The list opens with its loading sign
-                puzzleTom.control_input.focus();
+                focusNextField(puzzleTom.control_input, () => puzzleTom.control_input.focus());
             } else {
-                focusWithListShut(puzzleTom);
+                focusNextField(puzzleTom.control_input, () => focusWithListShut(puzzleTom));
             }
         });
     }

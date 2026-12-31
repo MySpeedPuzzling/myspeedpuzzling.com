@@ -114,6 +114,8 @@ async function phone({ body = 'lists-to-keyboard', touch = true, app = false, ro
 
     const { installListOverKeyboard } = await import('../assets/list_over_keyboard.js');
     installListOverKeyboard();
+    const { installListSwipe } = await import('../assets/list_swipe.js');
+    installListSwipe();
     const keyboard = (up) => { viewport.height = up ? seen : PAGE; viewport.dispatchEvent(new window.Event('resize')); };
 
     return {
@@ -267,6 +269,88 @@ const scenarios = {
         second.blur();
         await wait(150);
         assert.equal(page(), 0);
+    },
+    async 'a chosen brand gives its puzzles the focus: the browser moves nothing beside us, but does where the page is not up'() {
+        const { document, first, second, tap, keyboard, page, wait } = await phone();
+        const { focusNextField } = await import('../assets/list_over_keyboard.js');
+        const { prototype } = document.defaultView.HTMLElement;
+        const { focus } = prototype;
+        const asked = [];
+        prototype.focus = function (options) {
+            if (this === second.control_input) asked.push(options?.preventScroll === true);
+            focus.call(this, options);
+        };
+        const next = () => focusNextField(second.control_input, () => second.control_input.focus());
+
+        await tap(first.control_input);
+        keyboard(true);
+        next();
+        await wait(150);
+        assert.ok(asked.length > 0 && !asked.includes(false), JSON.stringify(asked));
+        assert.deepEqual([document.activeElement === second.control_input, page()], [true, 588 - HEAD - 8]);
+        second.blur();
+        await wait(150);
+        assert.equal(Object.hasOwn(second.control_input, 'focus'), false, 'left: its next focus scrolls as always');
+
+        // No field is up: the browser brings it into view as always
+        asked.length = 0;
+        next();
+        await wait(150);
+        assert.deepEqual([asked[0], Object.hasOwn(second.control_input, 'focus')], [false, false]);
+        second.blur();
+        await wait(150);
+
+        // A field that nobody can bring up
+        await tap(first.control_input);
+        second.wrapper.parentElement.insertAdjacentHTML('beforeend', '<dialog open></dialog>');
+        document.querySelector('dialog').append(second.wrapper);
+        asked.length = 0;
+        next();
+        assert.deepEqual([asked.at(-1), Object.hasOwn(second.control_input, 'focus')], [false, false]);
+    },
+    async 'a swipe on a list whose rows are all in sight stops, every other touch goes on'() {
+        // Down, up, a long list at its end, sideways, two fingers, a zoomed page, no longer to be stopped, a tap
+        const swipe = ({ document }, list, moves, { fingers = 1, cancelable = true } = {}) => {
+            const touch = (type, x, y) => {
+                const event = new document.defaultView.Event(type, { bubbles: true, cancelable: type === 'touchmove' && cancelable });
+                Object.defineProperty(event, 'touches', { value: Array.from({ length: fingers }, () => ({ clientX: x, clientY: y })) });
+                list.firstElementChild.dispatchEvent(event);
+
+                return event.defaultPrevented;
+            };
+            touch('touchstart', 100, 300);
+
+            return moves.map(([x, y]) => touch('touchmove', x, y));
+        };
+        const down = [[101, 303], [102, 340]];
+        const up = [[100, 298], [100, 250]];
+        const rowsOf = ({ first }, all, seen, at = 0) => {
+            Object.defineProperties(first.dropdown_content, { scrollHeight: { value: all, configurable: true }, clientHeight: { value: seen, configurable: true } });
+            first.dropdown_content.scrollTop = at;
+
+            return first.dropdown_content;
+        };
+
+        for (const app of [false, true]) {
+            const the = await phone({ app });
+            await the.tap(the.first.control_input);
+            const short = rowsOf(the, 170, 170);
+            assert.deepEqual([swipe(the, short, down), swipe(the, short, up)], [[true, true], [true, true]]);
+            assert.deepEqual(swipe(the, short, [[110, 302], [160, 340]]), [false, false], 'sideways');
+            assert.deepEqual(swipe(the, short, down, { fingers: 2 }), [false, false], 'two fingers');
+            assert.deepEqual(swipe(the, short, down, { cancelable: false }), [false, false], 'the browser scrolls already');
+            assert.deepEqual(swipe(the, short, []), [], 'a tap');
+            the.document.defaultView.visualViewport.scale = 2;
+            assert.deepEqual(swipe(the, short, down), [false, false], 'zoomed');
+            the.document.defaultView.visualViewport.scale = 1;
+            // Its style keeps the page still, and a finger that turns round scrolls it
+            assert.deepEqual([swipe(the, rowsOf(the, 616, 137), down), swipe(the, rowsOf(the, 616, 137, 479), up)], [[false, false], [false, false]], 'a long list');
+        }
+
+        // The pages that stay as they are
+        const the = await phone({ body: 'links-as-before' });
+        await the.tap(the.first.control_input);
+        assert.deepEqual(swipe(the, rowsOf(the, 170, 170), down), [false, false]);
     },
     async 'who scrolled meanwhile stays there'() {
         const { first, tap, page, scrollTo, wait } = await phone();

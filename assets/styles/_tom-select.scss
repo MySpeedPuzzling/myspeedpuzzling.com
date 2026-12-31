@@ -211,6 +211,12 @@
     max-height: 200px;
     scroll-behavior: smooth;
 }
+@media (pointer: coarse) {
+    // At its top or its end: the page behind the list stays (where nothing scrolls: `assets/list_swipe.js`)
+    .lists-to-keyboard .ts-dropdown-content {
+        overscroll-behavior: contain;
+    }
+}
 
 .ts-wrapper.plugin-drag_drop .ts-dragging {
     color: transparent !important;

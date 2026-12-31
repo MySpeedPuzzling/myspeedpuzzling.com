@@ -22,6 +22,7 @@ that would otherwise be forgotten. Newest section on top.
 ## The list under a field on a phone (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard", 2026-12-30)
 
 - [ ] Walk the add form with `LISTS_TO_KEYBOARD` on real phones: Safari, Chrome, both apps; Brand → Puzzle → save, the ×, "Done" and Back
+  (31 December: walked on the simulator and the emulator; an iPhone's flick of 33 ms at a tap on Minutes with the list open is WebKit's own and stays)
 - [ ] The brand field of the scanner's "Puzzle not found" sheet in a real Safari: the list above the keyboard, the page behind back in its place
 - [ ] Left as it is: on a very short Android phone (450 px of page) Brand moves a second time in the app, by 27 px, and its × shows for half a second
 - [ ] Then `LISTS_TO_KEYBOARD=everybody`, a few weeks later the switch goes

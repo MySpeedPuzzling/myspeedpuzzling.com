@@ -546,6 +546,24 @@ sending:
   "rename": "名前を変更"
   "rename_suffix": "、名前を変更"
   "untitled": "ストップウォッチ · %date%"
+  "people":
+    "ask": "誰かと一緒に解きますか？"
+    "add": "人を追加"
+    "with": "%names%さんと一緒"
+    "with_more": "%names%さん、ほか%count%人と一緒"
+    "in_result": "一緒に記録に入ります"
+    "started_at": "%time%に開始"
+    "continued_at": "%time%に再開"
+    "stopped_at": "%time%に停止"
+    "stopped_on": "%date%に停止"
+    "start_any_day": "今すぐでも、別の日でも開始できます。"
+    "delete_confirm": "この準備済みのストップウォッチを削除しますか？"
+    "back_to_zero": "0:00に戻す"
+    "back_to_zero_confirm": "0:00に戻しますか？計測したタイムは失われますが、パズルと人はそのまま残ります。"
+    "prepared": "準備済み"
+    "open": "開く"
+    "open_label": "「%title%」を開く"
+    "saved_for": "%names%さんの記録にもなり、ベルのお知らせに届きます。"
   "puzzle":
     "ask": "どのパズルですか？"
     "ask_hint": "今選んでおくと、タイムを追加するときに入力済みになります。"
@@ -15751,6 +15769,23 @@ borrow_request:
         not_owned: "もう持っていません"
         declined: "今回は見送ります"
         remove_from_collection: "コレクションからも削除する"
+# Notifications that are off until the player says yes (docs/features/quiet-notices.md)
+quiet_notice:
+    yes: "次から知らせる"
+    no: "今はいいです"
+    done: "設定しました。次からお知らせします。"
+    done_phone_off: "設定しました。このスマートフォンの通知はまだオフです。"
+    settings: "設定"
+    turn_on: "オンにする"
+    failed: "うまくいきませんでした。ページを読み込み直してください。"
+    wishlist_offers:
+        offer: "ウィッシュリストのパズルが出品されたら、お知らせできます。"
+        line:
+            sell: "ウィッシュリストの%puzzle%が販売中です"
+            swap: "ウィッシュリストの%puzzle%が交換に出ています"
+            both: "ウィッシュリストの%puzzle%が販売または交換に出ています"
+            free: "ウィッシュリストの%puzzle%が無料で譲られています"
+            several: "{0,1}ウィッシュリストのパズルが出品されました|[2,Inf[ウィッシュリストのパズルに新しい出品が%count%件あります"
 wishlist_availability:
     offers: "%count%件の出品"
     ships_to_you: "あなたの国へ発送可"
@@ -20923,6 +20958,7 @@ native_app:
             round_soon: "あなたのラウンドがまもなく始まります"
             event_tomorrow: "明日はイベントです"
             event_changed: "参加するイベントに変更があります"
+            wishlist_offers: "ウィッシュリストから"
             stopwatch_running: "ストップウォッチがまだ動いています"
         categories:
             messages:
@@ -20967,6 +21003,9 @@ native_app:
             stopwatch_running:
                 label: "ストップウォッチがまだ動いています"
                 help: "12時間後に、止め忘れのお知らせをします"
+            wishlist_offers:
+                label: "ウィッシュリストのパズルが出品されました"
+                help: "あなたに届く新しい出品を、1日1回までお知らせします"
         settings:
             expired: "フォームの有効期限が切れました。もう一度お試しください。"
         card:

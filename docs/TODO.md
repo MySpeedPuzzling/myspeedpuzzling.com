@@ -738,10 +738,9 @@ On both phones with an app 1.4.0:
       full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
       desktop Chrome.
 
-- [ ] Together (docs "Together", `STOPWATCH_TOGETHER` off): the row with the people on the stopwatch's page, "Prepared" among the
-      other ones, "Back to 0:00", the people in the save form. `GetStopwatchPeople::ofStopwatches()` is there for the list of all.
+- [ ] Together (docs "Together", `STOPWATCH_TOGETHER` off): a walk on real phones, then the switch.
 - Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
-  list of the other stopwatches will show it.
+  list of the other stopwatches shows it.
 
 ## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
 
@@ -4682,8 +4681,6 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] The same list draws the ring of a waiting gap button in `_times.scss`, because an element put in styles the whole page anew in Chrome.
       The site's `:has()` rules no longer do that (`docs/design-system/long-lists.md` "What a change costs"), so `showRing()`
       (`button_ring.js`) can take over again
-- [ ] Marketplace cards: `offer_comment_controller.js` changes the page and reads a width card by card, as the cut comments did before
-      #2115. The cards come in steps, so it stays small; one shared observer like `expandable_text_controller.js` when it is touched
 
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 

@@ -70,6 +70,7 @@ const { Application } = await import('@hotwired/stimulus');
 const { default: Stopwatch } = await import('../assets/controllers/stopwatch_controller.js');
 const { default: LiveCard } = await import('../assets/controllers/native_live_card_controller.js');
 
+const WHEN = { result: 'in the result', started: 'started %time%', continued: 'continued %time%', stopped: 'stopped %time%', stoppedOn: 'stopped on %date%' };
 const WORDS = { running: 'Running', stopped: 'Stopped', stoppedLine: 'Stopped: %time%', best: 'Your best', bestLine: 'Your best: %time%', open: 'Open', continue: 'Continue' };
 const MARKET = { name: null, title: 'Autumn Market, 1000 pieces', shortTitle: 'Autumn Market', bestSeconds: 4865, stoppedAtMs: null };
 const PLAIN = { name: null, title: 'Stopwatch', shortTitle: 'Stopwatch', bestSeconds: null, stoppedAtMs: null };
@@ -105,7 +106,7 @@ const appSays = (event, data) => window.HotwireNative.web.receive({ id: app.mess
 
 const attributes = (prefix, values) => Object.entries(values).map(([name, value]) => ` data-${prefix}-${name}-value="${String(typeof value === 'object' ? JSON.stringify(value) : value).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join('');
 
-function page({ own = null, rows = [], facts = {}, shown = true, element = true, name = '' } = {}) {
+function page({ own = null, rows = [], facts = {}, shown = true, element = true, name = '', together = false } = {}) {
     const iso = (at) => (at === null ? '' : new Date(at).toISOString());
     const row = (entry) => `<li data-stopwatch-shelf-id="${entry.id}" data-stopwatch-shelf-title="${entry.title}" data-stopwatch-shelf-running="${entry.running ? 1 : 0}" data-stopwatch-shelf-lap-count="${entry.laps}" data-stopwatch-shelf-total-ms="${entry.totalMs}" data-stopwatch-shelf-last-start="${iso(entry.lastStartAt)}">
         <button id="continue-${entry.id}" data-action="stopwatch#continueOther" data-stopwatch-stopwatch-id-param="${entry.id}" data-stopwatch-url-param="/en/stopwatch/${entry.id}"></button>
@@ -124,6 +125,7 @@ function page({ own = null, rows = [], facts = {}, shown = true, element = true,
         'fallback-title': 'Autumn Market',
         'label-switch-one': '%title% is still running',
         'label-needs-connection': 'Needs the connection',
+        ...(together ? { 'puzzle-before-start': true, 'when-texts': WHEN } : {}),
     })}>
         <h2 data-stopwatch-target="nameDisplay"><button data-action="stopwatch#editName"><span data-stopwatch-target="titleText">${name || 'Autumn Market'}</span></button></h2>
         <input class="d-none" data-stopwatch-target="nameInput" data-action="blur->stopwatch#saveName" value="${name}">
@@ -131,6 +133,9 @@ function page({ own = null, rows = [], facts = {}, shown = true, element = true,
         <button id="start" data-stopwatch-target="startBtn" data-action="stopwatch#start"></button>
         <button id="stop" data-stopwatch-target="pauseBtn" data-action="stopwatch#pause"></button>
         <button id="continue" data-stopwatch-target="resumeBtn" data-action="stopwatch#resume"></button>
+        ${together ? `<button id="zero" data-action="stopwatch#backToZero" data-stopwatch-confirm-param="Back to 0:00?" data-native-confirm-button="Back"></button>
+            <div data-stopwatch-target="people"><a id="people" data-stopwatch-target="peopleLink" data-url="/en/stopwatch-people/00000000-0000-0000-0000-000000000000" data-new-url="/en/stopwatch-people/new" data-action="stopwatch#openPeople" href="#"><small data-stopwatch-target="peopleWhen"></small></a></div>
+            <p class="d-none" data-stopwatch-target="prepared"></p>` : ''}
         <div class="d-none" data-stopwatch-target="syncStatus"><span data-stopwatch-target="syncText"></span></div>
         <ul>${rows.map(row).join('')}</ul>
         <div id="question" data-stopwatch-target="switchDialog"><b data-stopwatch-target="switchTitle"></b>
@@ -197,6 +202,7 @@ const click = async (id, wait = 20) => {
 };
 const outbox = () => JSON.parse(window.localStorage.getItem('stopwatch-outbox') ?? '[]').map(({ action, stopwatchId, at, body }) => ({ action, stopwatchId, at, body }));
 const digits = () => ['hours', 'minutes', 'seconds'].map((name) => document.querySelector(`[data-stopwatch-target="${name}"]`).textContent).join(':');
+const hour = (at) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
 const isAsked = () => document.getElementById('question').classList.contains('show');
 
 const stopped = (id, more = {}) => ({ id, title: 'Winter Village', running: false, laps: 1, totalMs: 10 * MINUTE, lastStartAt: null, ...more });
@@ -242,6 +248,66 @@ const START_TOKEN = { installationId: 'install-0001', environment: 'sandbox', ca
 const SECRET = 'cd'.repeat(32);
 
 const scenarios = {
+    // --- A stopwatch for several people (docs/features/stopwatch.md "Together") ---
+
+    async 'a prepared one starts under its own id, and the server gets the same request as from any Start'() {
+        await open(page({ own: { id: SECOND, status: 'not_started', totalMs: 0, laps: 0 }, together: true }));
+        assert.equal(document.getElementById('people').getAttribute('href'), `/en/stopwatch-people/${SECOND}`);
+        assert.equal(document.querySelector('small').textContent, 'in the result');
+        assert.equal(document.getElementById('start').classList.contains('d-none'), false);
+        const tappedAt = clock.now();
+        await click('start');
+        assert.deepEqual(server.sent, [{ url: '/api/stopwatch/start', body: { stopwatchId: SECOND, puzzleId: null, tappedMsAgo: 0 } }]);
+        assert.equal(lastCard().id, `stopwatch-${SECOND}`);
+        assert.equal(document.querySelector('small').textContent, `started ${hour(tappedAt)}`);
+        assert.equal(document.querySelector('[data-stopwatch-target="prepared"]').classList.contains('d-none'), true);
+    },
+
+    async 'back to 0:00: the old card goes, the clock waits under a new id and runs from there'() {
+        await open(page({ own: { id: FIRST, running: true, lastStartAt: clock.now() - MINUTE, totalMs: 0, laps: 2 }, together: true }));
+        assert.equal(document.querySelector('small').textContent, `continued ${hour(clock.now() - MINUTE)}`);
+        device.onLine = false;
+        const stoppedAt = clock.now();
+        await click('stop');
+        assert.equal(document.querySelector('small').textContent, `stopped ${hour(stoppedAt)}`);
+        window.confirm = () => true;
+        await click('zero');
+        assert.equal(heard('end').at(-1).id, `stopwatch-${FIRST}`);
+        assert.equal(digits(), '00:00:00');
+        const newId = outbox().at(-1).body.newStopwatchId;
+        assert.notEqual(newId, FIRST);
+        assert.equal(document.getElementById('people').getAttribute('href'), `/en/stopwatch-people/${newId}`);
+        assert.equal(document.querySelector('small').textContent, 'in the result');
+        await click('start');
+        assert.equal(lastCard().id, `stopwatch-${newId}`);
+        device.onLine = true;
+        window.dispatchEvent(new window.Event('online'));
+        await clock.advance(50);
+        assert.deepEqual(server.sent.map(({ url }) => url), [`/api/stopwatch/${FIRST}/pause`, `/api/stopwatch/${FIRST}/back-to-zero`, '/api/stopwatch/start']);
+        assert.deepEqual(server.sent[1].body, { newStopwatchId: newId });
+        assert.equal(server.sent[2].body.stopwatchId, newId);
+    },
+
+    async 'the window of the people waits for a Start that is on its way'() {
+        server.up = false;
+        await open(page({ together: true }));
+        assert.equal(document.getElementById('people').getAttribute('href'), '/en/stopwatch-people/new');
+        await click('start');
+        const opened = [];
+        document.addEventListener('click', (event) => {
+            if (event.target.id === 'people' && !event.defaultPrevented) {
+                opened.push([event.target.getAttribute('href'), server.sent.length]);
+                event.preventDefault();
+            }
+        });
+        await click('people');
+        assert.deepEqual(opened, []);
+        server.up = true;
+        await click('people', 100);
+        const id = server.sent[0].body.stopwatchId;
+        assert.deepEqual(opened, [[`/en/stopwatch-people/${id}`, 1]]);
+    },
+
     // --- The card ---
 
     async 'the card of the contract, running'() {

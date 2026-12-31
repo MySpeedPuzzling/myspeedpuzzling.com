@@ -595,6 +595,24 @@ puzzle_result:
   "rename": "Přejmenovat"
   "rename_suffix": ", přejmenovat"
   "untitled": "Stopky · %date%"
+  "people":
+    "ask": "Skládáš s někým?"
+    "add": "Přidat lidi"
+    "with": "S tebou: %names%"
+    "with_more": "S tebou: %names% a\u00a0%count% další|S tebou: %names% a\u00a0%count% další|S tebou: %names% a\u00a0%count% dalších"
+    "in_result": "S tebou i ve výsledku"
+    "started_at": "Spuštěno v %time%"
+    "continued_at": "Pokračuje od %time%"
+    "stopped_at": "Zastaveno v %time%"
+    "stopped_on": "Zastaveno %date%"
+    "start_any_day": "Spusť je teď, nebo jindy."
+    "delete_confirm": "Smazat tyto připravené stopky?"
+    "back_to_zero": "Zpět na 0:00"
+    "back_to_zero_confirm": "Zpět na 0:00? Naměřený čas se ztratí, puzzle a lidé zůstanou."
+    "prepared": "Připraveno"
+    "open": "Otevřít"
+    "open_label": "Otevřít „%title%“"
+    "saved_for": "Výsledek má i %names% a najde ho pod zvonečkem.|Výsledek mají i %names% a najdou ho pod zvonečkem.|Výsledek mají i %names% a najdou ho pod zvonečkem."
   "puzzle":
     "ask": "Které puzzle to je?"
     "ask_hint": "Vyber ho teď a při přidání času už bude vyplněné."
@@ -15759,6 +15777,23 @@ borrow_request:
         not_owned: "Už ho nemám"
         declined: "Tentokrát ne"
         remove_from_collection: "Odebrat ho i z mé sbírky"
+# Notifications that are off until the player says yes (docs/features/quiet-notices.md)
+quiet_notice:
+    yes: "Příště mi dej vědět"
+    no: "Ne, díky"
+    done: "Hotovo, dáme ti vědět."
+    done_phone_off: "Hotovo. V tomhle telefonu jsou ale upozornění vypnutá."
+    settings: "Nastavení"
+    turn_on: "Zapnout"
+    failed: "To se nepovedlo. Načti prosím stránku znovu."
+    wishlist_offers:
+        offer: "Můžeme ti dát vědět, když někdo nabídne puzzle z tvého seznamu přání."
+        line:
+            sell: "%puzzle% z tvého seznamu přání je na prodej"
+            swap: "%puzzle% z tvého seznamu přání je k výměně"
+            both: "%puzzle% z tvého seznamu přání je na prodej nebo k výměně"
+            free: "%puzzle% z tvého seznamu přání je zdarma"
+            several: "{0,1}Někdo nabízí puzzle z tvého seznamu přání|[2,4]%count% nové nabídky puzzle z tvého seznamu přání|[5,Inf[%count% nových nabídek puzzle z tvého seznamu přání"
 wishlist_availability:
     offers: "{1}1 nabídka|[2,4]%count% nabídky|[0,Inf[%count% nabídek"
     ships_to_you: "Pošle k tobě"
@@ -20930,6 +20965,7 @@ native_app:
             round_soon: "Tvoje kolo brzy začíná"
             event_tomorrow: "Zítra máš akci"
             event_changed: "Na tvé akci se něco změnilo"
+            wishlist_offers: "Z tvého seznamu přání"
             stopwatch_running: "Tvoje stopky pořád běží"
         categories:
             messages:
@@ -20974,6 +21010,9 @@ native_app:
             stopwatch_running:
                 label: "Tvoje stopky pořád běží"
                 help: "Po 12 hodinách, kdyby se na ně zapomnělo"
+            wishlist_offers:
+                label: "Někdo nabízí puzzle z tvého seznamu přání"
+                help: "Nová nabídka, která se k tobě dostane, nejvýš jedno upozornění denně"
         settings:
             expired: "Formulář vypršel. Zkus to prosím znovu."
         card:

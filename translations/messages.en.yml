@@ -606,6 +606,24 @@ stopwatch:
     rename: "Rename"
     rename_suffix: ", rename"
     untitled: "Stopwatch · %date%"
+    people:
+        ask: "Solving with somebody?"
+        add: "Add people"
+        with: "With %names%"
+        with_more: "With %names% and %count% more|With %names% and %count% more"
+        in_result: "They will be in the result"
+        started_at: "Started at %time%"
+        continued_at: "Continued at %time%"
+        stopped_at: "Stopped at %time%"
+        stopped_on: "Stopped on %date%"
+        start_any_day: "Start now or another day."
+        delete_confirm: "Delete this prepared stopwatch?"
+        back_to_zero: "Back to 0:00"
+        back_to_zero_confirm: "Back to 0:00? The time is lost, the puzzle and the people stay."
+        prepared: "Prepared"
+        open: "Open"
+        open_label: "Open “%title%”"
+        saved_for: "It counts for %names% too, and they find it under the bell."
     puzzle:
         ask: "Which puzzle is this?"
         ask_hint: "Pick it now and it's filled in when you add the time."
@@ -16006,6 +16024,23 @@ borrow_request:
         not_owned: "I don't have it any more"
         declined: "Not this time"
         remove_from_collection: "Also take it out of my collection"
+# Notifications that are off until the player says yes (docs/features/quiet-notices.md)
+quiet_notice:
+    yes: "Tell me next time"
+    no: "No, thanks"
+    done: "Done, you will hear from us."
+    done_phone_off: "Done. On this phone notifications are still off."
+    settings: "Settings"
+    turn_on: "Turn them on"
+    failed: "That did not work. Please load the page again."
+    wishlist_offers:
+        offer: "We can tell you when a puzzle from your wishlist is offered."
+        line:
+            sell: "%puzzle% from your wishlist is for sale"
+            swap: "%puzzle% from your wishlist is up for swap"
+            both: "%puzzle% from your wishlist is for sale or swap"
+            free: "%puzzle% from your wishlist is being given away for free"
+            several: "{0,1}A puzzle from your wishlist is offered|[2,Inf[%count% new offers of puzzles from your wishlist"
 wishlist_availability:
     offers: "{1}1 offer|[0,Inf[%count% offers"
     ships_to_you: "Ships to you"
@@ -21187,6 +21222,7 @@ native_app:
             round_soon: "Your round starts soon"
             event_tomorrow: "Your event is tomorrow"
             event_changed: "Something changed at your event"
+            wishlist_offers: "From your wishlist"
             stopwatch_running: "Your stopwatch is still running"
         categories:
             messages:
@@ -21231,6 +21267,9 @@ native_app:
             stopwatch_running:
                 label: "Your stopwatch is still running"
                 help: "After 12 hours, in case you forgot it"
+            wishlist_offers:
+                label: "A puzzle from your wishlist is offered"
+                help: "A new offer that reaches you, one notification a day at most"
         settings:
             expired: "The form expired. Please try again."
         card:

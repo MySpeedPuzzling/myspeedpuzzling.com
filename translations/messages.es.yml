@@ -546,6 +546,24 @@ sending:
   "rename": "Renombrar"
   "rename_suffix": ", renombrar"
   "untitled": "Cronómetro · %date%"
+  "people":
+    "ask": "¿Armas con alguien?"
+    "add": "Añadir personas"
+    "with": "Con %names%"
+    "with_more": "Con %names% y %count% más|Con %names% y %count% más"
+    "in_result": "Contigo en el resultado"
+    "started_at": "Iniciado a las %time%"
+    "continued_at": "En marcha desde las %time%"
+    "stopped_at": "Parado a las %time%"
+    "stopped_on": "Parado el %date%"
+    "start_any_day": "Empieza ahora u otro día."
+    "delete_confirm": "¿Eliminar este cronómetro preparado?"
+    "back_to_zero": "Volver a 0:00"
+    "back_to_zero_confirm": "¿Volver a 0:00? El tiempo se pierde, el puzzle y las personas se quedan."
+    "prepared": "Preparado"
+    "open": "Abrir"
+    "open_label": "Abrir «%title%»"
+    "saved_for": "También cuenta para %names%, con un aviso en la campana."
   "puzzle":
     "ask": "¿Qué puzzle es?"
     "ask_hint": "Elígelo ahora y ya estará rellenado cuando añadas el tiempo."
@@ -15760,6 +15778,23 @@ borrow_request:
         not_owned: "Ya no lo tengo"
         declined: "Esta vez no"
         remove_from_collection: "Quitarlo también de mi colección"
+# Notifications that are off until the player says yes (docs/features/quiet-notices.md)
+quiet_notice:
+    yes: "Avísame la próxima vez"
+    no: "No, gracias"
+    done: "Listo, te avisaremos."
+    done_phone_off: "Listo. En este teléfono las notificaciones siguen desactivadas."
+    settings: "Ajustes"
+    turn_on: "Activarlas"
+    failed: "No ha funcionado. Vuelve a cargar la página."
+    wishlist_offers:
+        offer: "Podemos avisarte cuando se ofrezca un puzzle de tu lista de deseos."
+        line:
+            sell: "%puzzle%, de tu lista de deseos, está en venta"
+            swap: "%puzzle%, de tu lista de deseos, se ofrece para intercambio"
+            both: "%puzzle%, de tu lista de deseos, está en venta o para intercambio"
+            free: "%puzzle%, de tu lista de deseos, se regala"
+            several: "{0,1}Se ofrece un puzzle de tu lista de deseos|[2,Inf[%count% ofertas nuevas de puzzles de tu lista de deseos"
 wishlist_availability:
     offers: "{1}1 oferta|[0,Inf[%count% ofertas"
     ships_to_you: "Envía a tu país"
@@ -20934,6 +20969,7 @@ native_app:
             round_soon: "Tu ronda empieza pronto"
             event_tomorrow: "Tu evento es mañana"
             event_changed: "Algo ha cambiado en tu evento"
+            wishlist_offers: "De tu lista de deseos"
             stopwatch_running: "Tu cronómetro sigue en marcha"
         categories:
             messages:
@@ -20978,6 +21014,9 @@ native_app:
             stopwatch_running:
                 label: "Tu cronómetro sigue en marcha"
                 help: "Después de 12 horas, por si se te olvidó"
+            wishlist_offers:
+                label: "Se ofrece un puzzle de tu lista de deseos"
+                help: "Una oferta nueva que llega hasta ti, como mucho una notificación al día"
         settings:
             expired: "El formulario ha caducado. Inténtalo de nuevo."
         card:

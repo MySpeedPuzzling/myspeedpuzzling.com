@@ -89,6 +89,8 @@ export function requestFor(item, nowMs) {
             return { url: `/api/stopwatch/${id}/rename`, body: { name: body.name ?? null } };
         case 'reset':
             return { url: `/api/stopwatch/${id}/reset`, body: {} };
+        case 'back-to-zero':
+            return { url: `/api/stopwatch/${id}/back-to-zero`, body: { newStopwatchId: body.newStopwatchId } };
         default:
             return null;
     }
@@ -152,7 +154,7 @@ export function applyPending(state, items) {
             current = { ...current, status: 'paused', totalMs: body.shownTotalMs ?? elapsedAt(current, item.at), lastStartAt: null };
         } else if (item.action === 'resume' && current.status === 'paused' && (body.lap === null || body.lap === undefined || body.lap === current.laps)) {
             current = { ...current, status: 'running', laps: current.laps + 1, lastStartAt: item.at };
-        } else if (item.action === 'reset') {
+        } else if (item.action === 'reset' || item.action === 'back-to-zero') {
             current = { status: 'gone', laps: 0, totalMs: 0, lastStartAt: null };
         }
     }
@@ -167,7 +169,7 @@ export function applyPending(state, items) {
  * One exception: a page rendered just before this phone's last tap reached the server (a row's Continue opens the page
  * while its tap is on the way; the tap is acknowledged before the page connects, so it is no longer pending). The
  * server is then exactly that one tap behind this phone - a Continue (one lap fewer, paused) or a Stop (same laps,
- * running) - and the tap is seconds old: the phone's is the newer state. Another device's change never looks like that.
+ * running), or the first Start of a prepared one - and the tap is seconds old: the phone's is the newer state. Another device's change never looks like that.
  */
 export function startingState(server, anchor, pending, nowMs = Date.now()) {
     let base = server;
@@ -185,7 +187,9 @@ function isOneTapAhead(anchor, server) {
     const continued = anchor.status === 'running' && server.status === 'paused' && anchor.laps === server.laps + 1;
     const stopped = anchor.status === 'paused' && server.status === 'running' && anchor.laps === server.laps;
 
-    return continued || stopped;
+    const started = anchor.status === 'running' && server.status === 'not_started' && anchor.laps === 1;
+
+    return continued || stopped || started;
 }
 
 // --- Anchors: what the phone showed ---

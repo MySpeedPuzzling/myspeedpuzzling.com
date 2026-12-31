@@ -47,6 +47,8 @@ readonly final class EditMessagingSettings
         public null|bool $notifyQuestionAnswers = null,
         /** Null = not on the form, keep the stored preference (feed_settings.notify_followed_times) */
         public null|bool $notifyFollowedTimes = null,
+        /** Null = not on the form, keep the stored answer (docs/features/quiet-notices.md) */
+        public null|bool $notifyWishlistOffers = null,
     ) {
     }
 }

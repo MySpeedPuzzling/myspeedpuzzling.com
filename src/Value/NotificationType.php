@@ -180,6 +180,10 @@ enum NotificationType: string
     // changed stands on EventAsTold, what it is now is read when the line is shown; no actor
     case EventChanged = 'EventChanged';
 
+    // Offers of puzzles on the reader's wishlist (docs/features/quiet-notices.md): one line a day at most, about the
+    // ToldWishlistOffer rows pointing at it, as they are now - without a word once none of them is there. No actor
+    case WishlistOffers = 'WishlistOffers';
+
     // The reader's stopwatch has been running for twelve hours (docs/features/stopwatch.md "Still running"), once per
     // stopwatch. Target = the stopwatch; no actor
     case StopwatchStillRunning = 'StopwatchStillRunning';

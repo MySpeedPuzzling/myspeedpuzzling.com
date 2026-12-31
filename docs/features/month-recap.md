@@ -71,7 +71,8 @@ puts them into Photos in their order.
   default ones, never an empty page.
 - The buttons are out of sight, their place kept, until the script knows how many pages the month opens with; then they have their
   words and their width at once (`tellActions()`), also while the first pictures are on their way. Only the number can still change:
-  a page whose pictures all failed is left out.
+  a page whose pictures all failed is left out. When the script takes longer than a second, a grey shape stands in the main button's
+  place, together with the picture's grey place.
 - The service worker leaves these pictures alone (and the result picture's): its image cache has no owner and holds 200.
 - **A picture's address** is its stored path, encrypted for the player (`MonthRecapPictures`): a teammate's photo carries the
   teammate's id in its path. It **always ends in `.jpg`**, whatever the file is - CrowdSec's `http-crawl-non_statics` bans an

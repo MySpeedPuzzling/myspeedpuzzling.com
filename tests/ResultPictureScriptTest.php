@@ -176,6 +176,35 @@ final class ResultPictureScriptTest extends TestCase
         self::assertSame([false, false, false, false], self::scenario('appBar-ios')['bar']);
     }
 
+    public function testTheirRoomIsThereBeforeAnythingIsDrawn(): void
+    {
+        self::assertSame(
+            ['133 says 0px' => true, '143 says 0px' => true, '143 says 24px' => false, '144 says 0px' => false, '150 says 48px' => false, ' says 0px' => false],
+            self::scenario('roomAtOnce'),
+            'a WebView from 144 on says the height itself, sometimes a moment later: nothing is guessed there',
+        );
+    }
+
+    public function testTheButtonsSayTheirLastWordsWhileThePicturesAreOnTheirWay(): void
+    {
+        $rows = [
+            'computer' => ['save', ['label'], 'story'],
+            'phone' => ['share', ['save'], 'story'],
+            'app' => ['share', ['save'], 'story'],
+            'oldApp' => ['share', [], 'story'],
+            'appWithStories' => ['share', ['save', 'story'], 'story'],
+            'appWithoutSave' => ['share', [], 'story'],
+            'postLastTime' => ['share', ['save'], 'post'],
+            'nonsenseLastTime' => ['save', ['label'], 'story'],
+        ];
+
+        foreach ($rows as $name => [$does, $small, $format]) {
+            $scenario = self::scenario('opens-' . $name);
+            $row = ['told' => true, 'does' => $does, 'small' => $small, 'format' => $format, 'shape' => $format === 'post' ? 0.75 : 0.5625];
+            self::assertSame([['loading' => true] + $row, ['loading' => false] + $row], [$scenario['opening'], $scenario['opened']], $name);
+        }
+    }
+
     public function testInTheAppsPhotosJoinOnlyOnceThePictureIsSaved(): void
     {
         self::assertSame([['a', 'b'], ['[a!]', 'b!', '/mine!']], [self::scenario('app-saved')['sent'], self::scenario('app-saved')['shown']]);

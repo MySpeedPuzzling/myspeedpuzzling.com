@@ -139,6 +139,10 @@ filters are under "Photo".
 | Phone's browser | Share (the file itself) | Save, Text |
 | Our apps | Share (the shell's share window) | Save (into Photos), Instagram story (from 1.2.0), Text |
 
+- The buttons are out of sight, their place kept, until the script (and an app from 1.2.0) has said which of them there are; then they
+  have their words and their width at once (`tellActions()`), also while the picture is on its way. The page prints the row as near to
+  that as the server can know. When the script takes longer than a second, a grey shape stands in the main button's place, together with
+  the picture's grey place, which has the format used last time. The month's editor does the same.
 - Safari lets a page share only right after a tap, so the file is made half a second after the last change, not in the tap.
 - An app from 1.2.0 takes the picture itself, straight from the page ([share-studio.md](mobile-apps/share-studio.md)).
 - The older shells take a picture only from a path of this site, without cookies. So their picture is sent to the
@@ -157,6 +161,9 @@ filters are under "Photo".
   same picture shared again first asks whether its address is still good (the shells give up without a word); `.rpe` keeps
   Android's pull-to-refresh away (an app started before the full-screen rule opens it as an ordinary page); an Android WebView
   that does not report the system's buttons gets 3rem of room for them (`keepClearOfSystemBar()`).
+- That room is there in the first paint, in the month's editor too: `templates/result_picture/_room_for_the_bar.html.twig` asks before
+  anything is drawn, the script came later and the lower row jumped up by 48 px. Only for a WebView before 144: from 144 on every
+  WebView passes `env(safe-area-inset-bottom)` on, before that only one as large as the screen, and the editor stands under the app's bar.
 - The result page under the editor fetches its top part again once a photo joined, without a visit: it stays scrolled where it
   is, what is open over it stays open (`assets/result_picture/joined.js`, told through the
   storage: on iOS the two pages live in two WebViews).

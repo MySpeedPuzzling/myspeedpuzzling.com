@@ -11,6 +11,7 @@ use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
+use Doctrine\ORM\Mapping\OneToOne;
 use Doctrine\ORM\Mapping\UniqueConstraint;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
@@ -24,6 +25,39 @@ use SpeedPuzzling\Web\Value\TeamComposition;
 #[UniqueConstraint(columns: ['stopwatch_id', 'player_id'])]
 class StopwatchPerson
 {
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|DateTimeImmutable $joinedAt = null;
+
+    /**
+     * Left, said "Not with me" or was taken out: no list shows the row any more. It stays because it remembers who must not
+     * come back by the code
+     */
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|DateTimeImmutable $goneAt = null;
+
+    #[Column(options: ['default' => false])]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public bool $removedByOwner = false;
+
+    /**
+     * The clock of this person when everybody stops their own (StopwatchKind::Each). Their own stopwatch: deleted or reset by
+     * them, the row stays
+     */
+    #[OneToOne]
+    #[JoinColumn(onDelete: 'SET NULL')]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|Stopwatch $ownStopwatch = null;
+
+    /**
+     * How long after the common start the owner's phone stopped somebody who has no clock of their own. Not a moment: our dates
+     * keep whole seconds, and the time would come out a second shorter than the phone showed
+     */
+    #[Column(nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|int $doneAfterMilliseconds = null;
+
     public function __construct(
         #[Id]
         #[Immutable]

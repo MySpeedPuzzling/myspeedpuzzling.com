@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{# The saved results of the call's measuring page. English only, linked from its start form. #}
+{% block title %}Call measurement: results{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+    <h1 class="h4">Results of the call measurement</h1>
+    <p class="text-muted fs-sm">The newest run first, {{ constant('SpeedPuzzling\\Web\\Query\\GetCallMeasurementResults::AT_MOST') }} at most. <a href="{{ path('admin_call_measurement') }}">Start a run</a></p>
+
+    {% for result in results %}
+        <details class="border-top py-3" data-testid="call-measurement-result">
+            <summary>
+                <strong>{{ result.phone ?? 'Phone not told' }}</strong>
+                <span class="d-block fs-sm">{{ result.startedAt|date('j M Y, H:i', 'UTC') }} UTC, {{ (result.durationSeconds / 60)|round }} min ({{ result.mode }} run, {{ result.codec }}, hands-up detection {{ result.detection ? 'on' : 'off' }})</span>
+                <span class="d-block fs-sm">Battery: {{ result.batteryBefore is null ? 'not told' : result.batteryBefore ~ ' %' }} before, {{ result.batteryAfter is null ? 'not told' : result.batteryAfter ~ ' %' }} after. Warmth: {{ result.warmth is null ? 'not told' : result.warmth.value }}.</span>
+            </summary>
+            <pre class="fs-xs mt-2">{{ result.text }}</pre>
+        </details>
+    {% else %}
+        <p>No result yet.</p>
+    {% endfor %}
+{% endblock %}

@@ -18,6 +18,14 @@ export const LAG_LONG_MS = 500;
 const HISTOGRAM_BUCKET_MS = 10;
 const HISTOGRAM_BUCKETS = 200;
 
+/** What no browser tells: typed or chosen on the page, kept with the log under these names (MeasurementLog.tell()) */
+export const TYPED = {
+    phone: 'Phone (typed)',
+    batteryBefore: 'Battery at the start (typed)',
+    batteryAfter: 'Battery at the end (typed)',
+    warmth: 'Warmth of the phone (chosen)',
+};
+
 const VIEW = { small: 0, big: false, maxFps: null, smallLayerOnly: false };
 
 export const STEPS = {
@@ -463,6 +471,35 @@ function number(value, digits = 1, unit = '') {
 
 function sharesText(shares) {
     return shares.length === 0 ? 'not told' : shares.map(({ value, share: part }) => `${value} ${part} %`).join(', ');
+}
+
+const percent = (value) => (Number.isInteger(value) && value >= 0 && value <= 100 ? value : null);
+const typedPercent = (value) => (/^\d+$/.test(String(value ?? '').trim()) ? percent(Number(value)) : null);
+
+/**
+ * A finished run as our server keeps it (SaveCallMeasurementResultController): null = neither told by the browser nor typed
+ *
+ * @param {object} data  MeasurementLog.toJSON()
+ * @param {?number} endedAtMs  the last time the run was saved while it went on; null = it went to its end
+ */
+export function resultToSave(data, plan, { endedAtMs = null } = {}) {
+    const steps = plan.steps.map((planned) => data.steps[planned.key]);
+    const told = (level) => (typeof level === 'number' ? percent(Math.round(level * 100)) : null);
+    const lastedMs = Math.min(plan.totalMs, (endedAtMs ?? Infinity) - data.startedAtMs);
+
+    return {
+        runId: data.runId,
+        mode: data.mode,
+        codec: data.environment.Codec ?? 'VP8',
+        detection: data.environment['Hands-up detection'] !== 'off',
+        startedAtMs: data.startedAtMs,
+        durationSeconds: Math.max(0, Math.round(lastedMs / 1000)),
+        text: resultText(data, plan),
+        phone: data.environment[TYPED.phone] || null,
+        batteryBefore: told(steps.find((step) => typeof step?.batteryFrom === 'number')?.batteryFrom) ?? typedPercent(data.environment[TYPED.batteryBefore]),
+        batteryAfter: told(steps.filter((step) => typeof step?.batteryTo === 'number').pop()?.batteryTo) ?? typedPercent(data.environment[TYPED.batteryAfter]),
+        warmth: data.environment[TYPED.warmth] || null,
+    };
 }
 
 export function resultText(data, plan) {

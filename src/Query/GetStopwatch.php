@@ -52,8 +52,9 @@ SELECT
 FROM
   stopwatch
   LEFT JOIN puzzle ON puzzle.id = stopwatch.puzzle_id
-  LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id,
-  JSONB_ARRAY_ELEMENTS(laps::jsonb) AS lap
+  LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+  -- One that never ran has no lap, and is there all the same
+  LEFT JOIN LATERAL JSONB_ARRAY_ELEMENTS(laps::jsonb) AS lap ON true
 WHERE
     stopwatch.id = :stopwatchId
     {$ofPlayer}
@@ -116,20 +117,21 @@ SELECT
 FROM
   stopwatch
   LEFT JOIN puzzle ON puzzle.id = stopwatch.puzzle_id
-  LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id,
-  JSONB_ARRAY_ELEMENTS(laps::jsonb) AS lap
+  LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+  -- One that never ran has no lap, and is there all the same
+  LEFT JOIN LATERAL JSONB_ARRAY_ELEMENTS(laps::jsonb) AS lap ON true
 WHERE
     stopwatch.player_id = :playerId
     AND stopwatch.status != :finishedStatus
 GROUP BY
   stopwatch.id, puzzle.id, manufacturer.id
 ORDER BY
-  -- The one running first, then the puzzle worked on most recently
+  -- The one running first, then the puzzle worked on most recently, last the ones that never ran
   stopwatch.status = :runningStatus DESC,
   COALESCE(
     (stopwatch.laps->(jsonb_array_length(stopwatch.laps::jsonb) - 1)->>'end')::timestamp,
     (stopwatch.laps->(jsonb_array_length(stopwatch.laps::jsonb) - 1)->>'start')::timestamp
-  ) DESC
+  ) DESC NULLS LAST
 SQL;
 
         $data = $this->database

@@ -9,7 +9,8 @@ import { session } from '@hotwired/turbo';
  * reads it, so it may stay after a sign-out. What was typed is never in it. An entry in a form this file does not know is ignored.
  *
  * It is written when the person changes something, never because a list was opened - except for what the list has (`seen`),
- * once a puzzle was added: that visit shows the whole list, so the new puzzle is there, and the next one is filtered again.
+ * once a puzzle was added: that visit shows the whole list, so the new puzzle is there, and the next one is filtered again. A list
+ * filtered in the browser also says how high its pills are (`room`), so the next first paint keeps that room for them.
  */
 const PREFIX = 'msp-filters:';
 const VERSION = 1;
@@ -88,6 +89,8 @@ export class RememberedFilters {
     changed(params, more = {}) {
         const entry = this.read();
         const next = { ...entry, chosen: withoutTyped(params), ...more };
+        // Other pills: how high they are is said once they stand there
+        if (next.chosen !== entry?.chosen) delete next.room;
 
         if (entry !== null && JSON.stringify(next) !== JSON.stringify(entry)) this.write({ ...next, seen: withNewest(this.seen, entry.seen) });
     }
@@ -97,6 +100,13 @@ export class RememberedFilters {
         const entry = this.read();
 
         if (entry !== null && entry.path !== path) this.write({ ...entry, path });
+    }
+
+    /** The pills of these filters stand there, this high. Not of others: a link's, or those another tab has changed meanwhile */
+    tookRoom(params, room) {
+        const entry = this.read();
+
+        if (entry !== null && entry.chosen === withoutTyped(params) && JSON.stringify(entry.room) !== JSON.stringify(room)) this.write({ ...entry, room });
     }
 
     /** @returns {boolean} whether it is on now: a browser that keeps nothing leaves the switch off */
@@ -211,7 +221,17 @@ export function saidLastTime() {
     return Boolean(visit) && isLeftHere() && withTheLine.has(visit.action === 'restore' ? visit.restorationIdentifier : here);
 }
 
+/** How high the row of pills is, and for what it holds: templates/filters/_remembered_opens.html.twig keeps the room only where all is the same */
+export const roomOf = (list, row) => ({
+    height: row.getBoundingClientRect().height,
+    width: window.innerWidth,
+    language: document.documentElement.lang,
+    // Grows with the reader's letters in the browser and in both apps (docs/features/mobile-apps/native-chrome.md)
+    letters: window.getComputedStyle(list).fontSize,
+});
+
 /** The list's rows waited out of sight (templates/filters/_remembered_rows.html.twig): they are right now */
 export function showRows(list) {
     list.classList.remove('opens-later');
+    list.style.removeProperty('--filter-row-height');
 }

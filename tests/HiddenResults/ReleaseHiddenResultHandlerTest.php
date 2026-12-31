@@ -67,6 +67,20 @@ final class ReleaseHiddenResultHandlerTest extends KernelTestCase
         ));
     }
 
+    public function testWhoSolvedItTooHearsOfItWhenItIsShownNotBefore(): void
+    {
+        $this->db()->executeStatement("UPDATE player SET favorite_players = '[]'");
+        $told = "SELECT COUNT(*) FROM notification WHERE type = 'TimeAddedWithYou' AND player_id = :p";
+        $until = $this->inDays(2);
+        $id = $this->saveHidden($until, payloadOverrides: ['groupPlayers' => ['#admin']]);
+        self::assertSame(0, $this->rowCount($told, ['p' => PlayerFixture::PLAYER_ADMIN]));
+
+        $this->moveClockTo($until->releaseAt->modify('+5 seconds'));
+        self::assertSame(HiddenResultReleaseOutcome::Released, $this->release($id));
+
+        self::assertSame(1, $this->rowCount($told . ' AND target_solving_time_id = :t', ['p' => PlayerFixture::PLAYER_ADMIN, 't' => $id]));
+    }
+
     public function testShowNowReleasesBeforeTheMoment(): void
     {
         $id = $this->saveHidden($this->inDays(5));

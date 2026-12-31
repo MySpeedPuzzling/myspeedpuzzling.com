@@ -23,8 +23,9 @@
     <span class="ns-ways" data-testid="topic-ways">
         {% for way in topic.ways %}
             {# In an app that is not allowed yet, the phone joins once it is (native_push_controller.js) #}
-            {% if way.value != 'phone' or phones is not empty or push_app %}
-                <span class="ns-way"{% if way.value == 'phone' and phones is empty %} data-native-push-target="way" hidden{% endif %}>{{ include('_icon_named.html.twig', {name: way.icon}, with_context = false) }}{{ ('notification_settings.way.' ~ way.value)|trans }}</span>
+            {% set on_lock_screen = topic.topic.value == 'lock-screen' %}
+            {% if way.value != 'phone' or phones is not empty or push_app or on_lock_screen %}
+                <span class="ns-way"{% if way.value == 'phone' and phones is empty and not on_lock_screen %} data-native-push-target="way" hidden{% endif %}>{{ include('_icon_named.html.twig', {name: way.icon}, with_context = false) }}{{ ('notification_settings.way.' ~ way.value)|trans }}</span>
             {% endif %}
         {% else %}
             {{ 'notification_settings.switched_off'|trans }}

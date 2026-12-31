@@ -921,8 +921,8 @@ readonly final class ApprovePuzzleMergeRequestHandler
                 $inventory['conversations'][] = $conversation->id->toString();
             }
 
-            // Stopwatches cascade-delete with the puzzle: without this, merging silently
-            // throws away a timer somebody is running right now.
+            // A stopwatch loses its puzzle when that is deleted: without this, a timer somebody is
+            // running right now would no longer say which puzzle it is.
             $stopwatches = $this->entityManager->getRepository(Stopwatch::class)->findBy(['puzzle' => $puzzleToMerge]);
             foreach ($stopwatches as $stopwatch) {
                 $stopwatch->puzzle = $survivorPuzzle;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Twig;
 
+use SpeedPuzzling\Web\Services\Calendar\GoogleCalendarLink;
 use SpeedPuzzling\Web\Services\OrganizerMoment;
 use SpeedPuzzling\Web\Services\RoundWeekOf;
 use SpeedPuzzling\Web\Results\EventRound;
@@ -41,6 +42,7 @@ final class ZonedDateTimeTwigExtension extends AbstractExtension
             new TwigFunction('week_first_day', $this->weekOf->firstDay(...)),
             new TwigFunction('timezone_name', $this->formatter->timezoneName(...)),
             new TwigFunction('rounds_zone', $this->roundsZone(...)),
+            new TwigFunction('google_calendar_link', GoogleCalendarLink::to(...)),
         ];
     }
 

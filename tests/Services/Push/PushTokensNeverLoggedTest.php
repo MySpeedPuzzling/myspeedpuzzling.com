@@ -12,15 +12,23 @@ use Psr\Clock\ClockInterface;
 use Sentry\Breadcrumb;
 use Sentry\Event;
 use Sentry\ExceptionDataBag;
+use SpeedPuzzling\Web\Message\RegisterLiveCardToken;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
+use SpeedPuzzling\Web\Message\RemoveLiveCardToken;
 use SpeedPuzzling\Web\Message\RemovePushDevice;
 use SpeedPuzzling\Web\Services\Push\ApnsClient;
 use SpeedPuzzling\Web\Services\Push\FcmClient;
 use SpeedPuzzling\Web\Services\Push\PushDeliveryResult;
+use SpeedPuzzling\Web\Services\Sentry\AuthorizationHeaderSentryScrubber;
 use SpeedPuzzling\Web\Services\Sentry\GenericObjectSerializer;
 use SpeedPuzzling\Web\Services\Sentry\PushTokenSentryScrubber;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\PushHttpMock;
+use SpeedPuzzling\Web\Value\LiveCard;
+use SpeedPuzzling\Web\Value\LiveCardEvent;
+use SpeedPuzzling\Web\Value\LiveCardPush;
+use SpeedPuzzling\Web\Value\LiveCardSide;
+use SpeedPuzzling\Web\Value\LiveCardTokenCall;
 use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\PushEnvironment;
 use SpeedPuzzling\Web\Value\PushMessage;
@@ -42,6 +50,10 @@ final class PushTokensNeverLoggedTest extends TestCase
 {
     private const string APNS_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9011223344556677889900aabbccddeeff';
     private const string FCM_TOKEN = 'dXyZ1234AbCd:APA91bHunTesTTokenForTheLogTestAbcdefghijklmnopqrstuvwxyz0123456789_-ABCDEFGHIJ';
+
+    // A lock screen card's token: longer than a phone's, Apple names no length
+    private const string CARD_TOKEN = '80a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9080a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9080a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9011';
+    private const string SECRET = '5e4d3c2b1a5e4d3c2b1a5e4d3c2b1a5e4d3c2b1a5e4d3c2b1a5e4d3c2b1a5e4d';
 
     private static null|Process $server = null;
     private static string $baseUrl = '';
@@ -109,6 +121,57 @@ final class PushTokensNeverLoggedTest extends TestCase
         self::assertSame(PushDeliveryResult::Transient, $result);
         self::assertNotSame([], $handler->getRecords());
         self::assertStringNotContainsString(self::APNS_TOKEN, self::everything($handler));
+    }
+
+    public function testTheLockScreenCardsLogNoTokenEither(): void
+    {
+        $handler = new TestHandler();
+        $logger = new Logger('app', [$handler]);
+        $push = new LiveCardPush(LiveCardEvent::Update, new LiveCard('stopwatch-1', LiveCard::STOPWATCH, 2, 'Stopwatch', LiveCardSide::countingUp('Running', 0), null, null, null, 'Open', 'open', '/en/stopwatch/1', 'Stopwatch', 'Running', null));
+        $until = TestClock::now()->modify('+1 hour');
+
+        self::assertSame(PushDeliveryResult::DeadToken, $this->apns(self::productionClient(), $logger)->sendLiveCard(self::CARD_TOKEN, PushEnvironment::Sandbox, $push, $until, 'token-1'));
+
+        $unreachable = 'http://127.0.0.1:' . self::freePort();
+        $client = new ApnsClient(self::productionClient(), PushHttpMock::credentials(), new ArrayAdapter(), self::clock(), $logger, $unreachable, $unreachable);
+        self::assertSame(PushDeliveryResult::Transient, $client->sendLiveCard(self::CARD_TOKEN, PushEnvironment::Production, $push, $until, 'token-1'));
+
+        $fcm = new FcmClient(self::productionClient(), PushHttpMock::credentials(), new ArrayAdapter(), self::clock(), $logger, self::$baseUrl, self::$baseUrl . '/token');
+        self::assertSame(PushDeliveryResult::DeadToken, $fcm->sendLiveCard(self::FCM_TOKEN, $push, $until, 'device-2'));
+
+        self::assertGreaterThanOrEqual(3, count($handler->getRecords()));
+        self::assertStringNotContainsString(self::CARD_TOKEN, self::everything($handler));
+        self::assertStringNotContainsString(self::FCM_TOKEN, self::everything($handler));
+    }
+
+    public function testTheTokenAndTheSecretOfACardReachNoEvent(): void
+    {
+        $serializer = new GenericObjectSerializer();
+        $call = LiveCardTokenCall::fromJson((string) json_encode(['installationId' => 'install-0001', 'environment' => 'sandbox', 'cardId' => null, 'token' => self::CARD_TOKEN]));
+        self::assertNotNull($call);
+        $hash = hash('sha256', self::SECRET);
+        $serialized = (string) json_encode([
+            $serializer(new RegisterLiveCardToken('p', 'install-0001', PushEnvironment::Sandbox, null, self::CARD_TOKEN, $hash)),
+            $serializer(new RemoveLiveCardToken('t', self::CARD_TOKEN)),
+            $serializer($call),
+        ]);
+
+        $event = Event::createEvent();
+        // The app's own call, the secret in its header; and the body of either address
+        $event->setRequest([
+            'url' => 'https://myspeedpuzzling.com/native/live-card/token',
+            'method' => 'POST',
+            'headers' => ['Authorization' => ['Bearer ' . self::SECRET]],
+            'data' => ['installationId' => 'install-0001', 'cardId' => null, 'token' => 'short', 'environment' => 'sandbox'],
+        ]);
+        $event->setExceptions([new ExceptionDataBag(new \RuntimeException('An exception occurred while executing a query: ... with params ["' . self::CARD_TOKEN . '", "' . $hash . '"]'))]);
+        $scrubbed = new PushTokenSentryScrubber()->scrub(new AuthorizationHeaderSentryScrubber()->scrub($event));
+        $everything = $serialized . json_encode([$scrubbed->getRequest(), array_map(static fn (ExceptionDataBag $bag): string => $bag->getValue(), $scrubbed->getExceptions())], JSON_UNESCAPED_SLASHES);
+
+        foreach ([self::CARD_TOKEN, self::SECRET, $hash, '"short"'] as $secret) {
+            self::assertStringNotContainsString($secret, $everything);
+        }
+        self::assertStringContainsString('install-0001', $everything);
     }
 
     public function testFcmAsWiredLogsNoToken(): void

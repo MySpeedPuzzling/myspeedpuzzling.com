@@ -33,6 +33,13 @@ const ZBAR = { src: '/zbar-wasm.js', global: 'zbarWasm' };
 const POLYFILL = { src: '/barcode-detector-polyfill.js', global: 'barcodeDetectorPolyfill' };
 const tags = () => [...document.head.querySelectorAll('script')];
 
+// What viewer_zoom.js asks of a gallery whose open slide has this picture
+const viewer = (picture, plugin) => {
+    const container = document.createElement('div');
+
+    return { index: 0, plugins: [plugin, {}], $container: { get: () => container }, getSlideItem: () => ({ find: () => ({ first: () => ({ get: picture }) }) }) };
+};
+
 const scenarios = {
     // First: afterwards the decoder is there
     async 'the decoder: a failed download is tried again'() {
@@ -72,11 +79,50 @@ const scenarios = {
     async 'the photo viewer: a double tap before the picture loaded'() {
         const { default: Zoom } = await import('lightgallery/plugins/zoom/lg-zoom.es5.js');
         const picture = { getBoundingClientRect: () => ({ width: 5000, height: 10 }), offsetHeight: 10, offsetWidth: 5000 };
-        const slide = { find: () => ({ first: () => ({ get: () => picture }) }) };
         const plugin = Object.create(Zoom.prototype);
-        plugin.core = { index: 0, getSlideItem: () => slide };
+        plugin.core = viewer(() => picture, plugin);
         assert.throws(() => plugin.getDragAllowedAxises(1), TypeError, 'lightGallery does it itself now: viewer_zoom.js can go');
-        readyToZoom({ plugins: [plugin, {}] });
+        readyToZoom(plugin.core);
+        assert.deepEqual(plugin.getDragAllowedAxises(1), { allowX: true, allowY: false });
+    },
+    // The slide of a picture that failed has none at all; one that is loading has it without a size
+    async 'the photo viewer: no zoom before the picture is there, all of it afterwards'() {
+        const { default: Zoom } = await import('lightgallery/plugins/zoom/lg-zoom.es5.js');
+        const measured = { getBoundingClientRect: () => ({ width: 5000, height: 10 }), offsetHeight: 10, offsetWidth: 5000 };
+        let picture;
+        let zoomed = 0;
+        const plugin = Object.create(Zoom.prototype);
+        plugin.core = viewer(() => picture, plugin);
+        assert.throws(() => plugin.getDragAllowedAxises(1), /getBoundingClientRect/, 'lightGallery does it itself now');
+        plugin.setActualSize = () => { zoomed++; };
+        readyToZoom(plugin.core);
+
+        const container = plugin.core.$container.get();
+        const item = container.appendChild(document.createElement('div'));
+        let heard = 0;
+        item.addEventListener('touchstart', () => { heard++; });
+        const touch = (fingers) => {
+            const event = Object.assign(new Event('touchstart', { bubbles: true, cancelable: true }), { touches: Array.from({ length: fingers }) });
+            item.dispatchEvent(event);
+
+            return [heard, event.defaultPrevented];
+        };
+
+        assert.deepEqual(plugin.getDragAllowedAxises(1), { allowX: false, allowY: false });
+
+        for (picture of [undefined, { ...measured, complete: false, naturalWidth: 0 }, { ...measured, complete: true, naturalWidth: 0 }]) {
+            heard = 0;
+            plugin.setActualSize(0);
+            assert.equal(zoomed, 0);
+            assert.deepEqual(touch(2), [0, true], 'neither the plugin nor the page takes two fingers');
+            assert.deepEqual(touch(1), [1, false], 'one finger still swipes to the next photo');
+        }
+
+        picture = { ...measured, complete: true, naturalWidth: 800 };
+        heard = 0;
+        plugin.setActualSize(0);
+        assert.equal(zoomed, 1);
+        assert.deepEqual(touch(2), [1, false]);
         assert.deepEqual(plugin.getDragAllowedAxises(1), { allowX: true, allowY: false });
     },
     // Left while it opened, closed by its form's answer before the wait was over

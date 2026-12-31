@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Results\DraftState;
 use SpeedPuzzling\Web\Results\EditionRoundDetail;
 use SpeedPuzzling\Web\Results\EventsPage\ManageRef;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Services\Calendar\OwnEventCalendars;
 use SpeedPuzzling\Web\Services\EventDetail\EventPagePuzzles;
 use SpeedPuzzling\Web\Services\EventDetail\EventPageResultsResolver;
 use SpeedPuzzling\Web\Services\EventDetail\RoundsTimelineBuilder;
@@ -73,6 +74,7 @@ final class EventDetailController extends AbstractController
         readonly private EventPhotosEntry $eventPhotosEntry,
         readonly private EventCollectionOnPage $eventCollectionOnPage,
         readonly private CompetitorsOpenRound $competitorsOpenRound,
+        readonly private OwnEventCalendars $ownEventCalendars,
     ) {
     }
 
@@ -217,6 +219,8 @@ final class EventDetailController extends AbstractController
             'difficulty_data' => $this->getPuzzleDifficulty->forPuzzleList(EventPagePuzzles::difficultyIds($rounds, $puzzles)),
             'puzzle_statuses' => $puzzleStatuses,
             'attendance' => $attendance,
+            // "Add to my calendar": one statement, only for somebody going to an event that is not online and not over
+            'own_calendar' => $this->ownEventCalendars->onPage($competitionId, $loggedPlayer?->playerId, $attendance, $isPubliclyVisible, $competitionEvent->isOnline, $eventTitle->isPast),
             'can_add_time' => $canAddTime,
             // "You're in it" on the viewer's own rounds of today, the running one as a card
             'own_rounds_today' => $this->getOwnRoundsToday->onEventPage($competitionId, $loggedPlayer?->playerId, $attendance, $timeline),

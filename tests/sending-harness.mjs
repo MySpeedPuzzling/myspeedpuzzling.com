@@ -26,11 +26,12 @@ const page = (title) => `<!DOCTYPE html><html><head><title>${title}</title><styl
     <form id="wish" action="/wish" method="post" data-puzzle-toggle="wish"><button class="btn">Wish</button></form>
     <div data-controller="results-import-check"><form id="check" action="/check" method="post"><button class="btn">Check</button></form></div>
     <form id="browser" action="/browser" method="post" data-turbo="false"><button class="btn" data-box="0,0,358,44" data-words="150,12,58,20">Pay</button></form>
+    <div class="show-more"><form id="board" class="lb-reveal-form" action="/rows" method="get" data-turbo-stream><button class="btn" data-box="0,0,358,44" data-words="150,12,58,20">Show 50 more</button></form></div>
     <a id="file" class="btn" data-turbo="false" href="/export.csv" data-box="0,0,358,44" data-words="150,12,58,20">CSV</a>
     <a id="top" class="btn" data-turbo="false" href="#top" data-box="0,0,358,44" data-words="150,12,58,20">Back to top</a>
     <a id="page" class="btn" href="/page" data-box="0,0,358,44" data-words="150,12,58,20">Page</a>
     <dialog id="question"></dialog>
-    <div id="toast-container" data-working-text="Loading" data-not-sent="Not sent" data-not-sent-words="Words still here" data-lost-action="Check if it worked"></div>
+    <div id="toast-container" data-working-text="Loading" data-not-sent="Not sent" data-not-sent-words="Words still here" data-lost-action="Check if it worked" data-slow-text="It takes long." data-again-text="Try again"></div>
     <template id="floating-message-template"><div data-kind="trouble"><p data-floating-message-text></p></div></template>
     </body></html>`;
 const { window } = new JSDOM(page('Page'), { url: 'https://msp.test/here', pretendToBeVisual: true });
@@ -68,11 +69,17 @@ process.on('unhandledRejection', (error) => {
     }
 });
 
-const server = { got: [], down: false, takes: 0, status: 200, redirected: true };
+const server = { got: [], stopped: 0, down: false, takes: 0, status: 200, redirected: true };
 globalThis.fetch = window.fetch = async (url, options = {}) => {
     const to = new URL(String(url.url ?? url));
     server.got.push(to.pathname + (String(options.body ?? '').includes('more=1') ? '+more' : ''));
-    await new Promise((resolve) => { setTimeout(resolve, server.takes); });
+    await new Promise((resolve, reject) => {
+        setTimeout(resolve, server.takes);
+        options.signal?.addEventListener('abort', () => {
+            server.stopped += 1;
+            reject(Object.assign(new Error('Stopped'), { name: 'AbortError' }));
+        });
+    });
     if (server.down) {
         throw new TypeError('Failed to fetch');
     }
@@ -92,6 +99,8 @@ await import(pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/tur
 const { installSending } = await import('../assets/sending.js');
 const { hideRing, showRing } = await import('../assets/button_ring.js');
 installSending();
+const { installShowMoreLate } = await import('../assets/show_more_late.js');
+installShowMoreLate();
 
 const $ = (selector) => document.querySelector(selector);
 const press = (element) => element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
@@ -105,7 +114,7 @@ async function open(answer = {}) {
     clock.reset();
     document.documentElement.innerHTML = new window.DOMParser().parseFromString(page('Page'), 'text/html').documentElement.innerHTML;
     window.history.replaceState(window.history.state, '', '/here');
-    Object.assign(server, { got: [], down: false, takes: 0, status: 200, redirected: true }, answer);
+    Object.assign(server, { got: [], stopped: 0, down: false, takes: 0, status: 200, redirected: true }, answer);
     online = true;
     hidden = false;
     window.dispatchEvent(new window.Event('pageshow'));
@@ -165,6 +174,26 @@ const scenarios = {
         $('#search').requestSubmit();
         await clock.advance(100);
         assert.deepEqual(server.got, ['/search', '/search']);
+    },
+    async 'a leaderboard that takes long: "Try again" stops the first question before it asks once more'() {
+        await open({ takes: 60000 });
+        const button = $('#board button');
+        const words = () => [...document.querySelectorAll('.show-more-late')].map((line) => line.textContent);
+        press(button);
+        await clock.advance(500);
+        // The end of `show-more-late` (_show-more.scss), ten seconds after the tap
+        const late = () => ring('#board').dispatchEvent(Object.assign(new window.Event('animationend', { bubbles: true }), { animationName: 'show-more-late' }));
+        late();
+        assert.deepEqual([words(), server.got, server.stopped], [['It takes long.Try again'], ['/rows'], 0]);
+        press($('.show-more-late button'));
+        await clock.advance(100);
+        assert.deepEqual([words(), server.got, server.stopped, said()], [[], ['/rows', '/rows'], 1, []], 'nothing says that it failed');
+        await clock.advance(500);
+        assert.notEqual(ring('#board'), null, 'the ring turns for the second one');
+        late();
+        server.takes = 0;
+        await clock.advance(60000);
+        assert.deepEqual([words(), ring('#board'), button.disabled, server.got.length], [[], null, false, 2]);
     },
     async 'the name and value of the button go with the form'() {
         await open();

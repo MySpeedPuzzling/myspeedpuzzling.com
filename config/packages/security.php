@@ -125,6 +125,12 @@ return App::config([
                 'stateless' => true,
                 'security' => false,
             ],
+            // The iPhone app itself telling a lock screen card's token (TakeLiveCardTokenController): no cookies, its own secret
+            'live_card_token' => [
+                'pattern' => '^/native/live-card/token$',
+                'stateless' => true,
+                'security' => false,
+            ],
             'api' => [
                 'pattern' => '^/api/v1/',
                 'stateless' => true,

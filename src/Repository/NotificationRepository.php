@@ -236,6 +236,32 @@ readonly final class NotificationRepository
     }
 
     /**
+     * "Something changed" at an event with nothing left ahead of $before
+     *
+     * @return list<Notification>
+     */
+    public function unreadEventChangesOfEventsOver(DateTimeImmutable $before): array
+    {
+        /** @var list<Notification> $unread */
+        $unread = $this->entityManager->createQueryBuilder()
+            ->select('notification')
+            ->from(Notification::class, 'notification')
+            ->innerJoin('notification.targetCompetitionParticipant', 'participant')
+            ->innerJoin('participant.competition', 'competition')
+            ->where('notification.type = :type')
+            ->andWhere('notification.readAt IS NULL')
+            ->andWhere('competition.dateFrom IS NULL OR competition.dateFrom < :before')
+            ->andWhere('competition.dateTo IS NULL OR competition.dateTo < :before')
+            ->andWhere('NOT EXISTS (SELECT round.id FROM ' . CompetitionRound::class . ' round WHERE round.competition = competition AND round.startsAt > :before)')
+            ->setParameter('type', NotificationType::EventChanged)
+            ->setParameter('before', $before)
+            ->getQuery()
+            ->getResult();
+
+        return $unread;
+    }
+
+    /**
      * "Your stopwatch passed 12 hours" of one that does not run any more
      *
      * @return list<Notification>
@@ -248,8 +274,10 @@ readonly final class NotificationRepository
             ->from(Notification::class, 'notification')
             ->join('notification.targetStopwatch', 'stopwatch')
             ->where('notification.targetStopwatch IS NOT NULL')
+            ->andWhere('notification.type = :type')
             ->andWhere('notification.readAt IS NULL')
             ->andWhere('stopwatch.status <> :running')
+            ->setParameter('type', NotificationType::StopwatchStillRunning)
             ->setParameter('running', StopwatchStatus::Running)
             ->getQuery()
             ->getResult();

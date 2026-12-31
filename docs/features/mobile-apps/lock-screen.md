@@ -138,6 +138,8 @@ The page knows from the user agent whether the app has `live-card`; older apps a
 - **Stopped**: the card says so for 2 hours, then it goes (Android `setTimeoutAfter`; iPhone: a delayed message on our server).
 - **Started on another device**: no card until its page is opened in the app. Our server starts no stopwatch's card by a push, but the
   iPhone app takes such a push for either kind.
+- **Android's chip** (the promoted Live Update): a stopwatch, running or stopped, and a round with a clock. A round that is over is an
+  ordinary quiet notification: Google keeps the chip for what is still going on.
 - **Swiped away**: stays away until the person starts or continues again. Google asks for it, and it is what a person means.
 - **Signed out, or somebody else signs in**: every card goes at once.
 - **The best time** is the player's own best solo time of that puzzle: their own number, so free for everybody. The rank and other
@@ -160,7 +162,40 @@ A push that starts an iPhone card: `"attributes-type": "LiveCardAttributes"`, `"
 `"content-state"` = the whole card. **These names are fixed from the first release on**: an installed app knows no others.
 
 APNs: `apns-push-type: liveactivity`, topic `<bundle id>.push-type.liveactivity`, `event` start / update / end, `timestamp` in seconds,
-priority 5 for counts and 10 for a start, stop or end. Android: an FCM data message; the app draws and compares `rev`.
+priority 5 for counts and 10 for a start, stop or end. Android: an FCM message with
+`data` only, never a `notification` part (that one would be drawn by the system), priority high. One key, `live_card`, whose value is JSON
+text: `{"event": "start" or "update", "card": {…}}` or `{"event": "end", "id": "…", "rev": n}`. The app draws and compares `rev`. An
+`update` changes only a card this phone has; `start` is for a round, and sent again when the round itself
+starts: a phone that missed the first one gets its card then, one that has the card takes it as an update. **These names are fixed from the first release on, too.**
+
+### The website's side, as built: the page tells the app
+
+- **`assets/live_card.js`** puts the card together and knows nothing of the page: state to card, `atMs` with the breaks taken out, `rev` (the one
+  place of the formula, `revisionOf()`), `goneAtMs`, best time, progress, and what was shown last on this phone (`localStorage`, per player) - so a page that
+  opens after a stopwatch was saved, reset or stopped elsewhere can put the card right.
+- **`native_live_card_controller.js`** is the bridge component. Two elements (`templates/native/_live_card.html.twig`), printed only for an app that
+  names `live-card`: a quiet one on every page of a signed-in player (`base.html.twig`), the stopwatch's own one with the facts. The settings page has the third.
+- **The stopwatch page says what happened in an event** (`stopwatch:changed`, after the tap is in the outbox) and hears `live-card:tap`. It never
+  waits for the app: the card is composed and sent in a later turn, every error is swallowed. A page without the element behaves the same.
+- **A tap the app noted** goes the way of a finger (`_doNotedTap()`): the same anchors, outbox and question. Read once, at most 10 minutes old, a moment
+  ahead of the page's clock counts as now, a Continue noted before the last Stop is dropped. When it belongs to another page of the stopwatch it goes along in
+  `sessionStorage`; offline that page cannot come, and the page says it needs the connection. Somebody else's stopwatch never opens, so its tap has nowhere to go.
+- **What the card may say** is decided on the server (`Services\LiveCard\StopwatchCards`): own name, else the puzzle with its pieces, else "Stopwatch". A puzzle a
+  competition keeps secret is not named and has no best time, not even for its organisers who see it on the page. The best time is the one of
+  `GetPlayerBestSoloTimes`; a result hidden until later is not in it.
+- **Saved** (any form that finishes a stopwatch): `SavedStopwatchLiveCardSubscriber` leaves the card's id in the session, the next page sends `end`.
+- Pins: `LiveCardScriptTest` (the real page, bridge and library with an app that answers, throws, never answers; offline), `LiveCardPageTest`, `NotificationSettingsTest`.
+
+### The website's side, as built: the server tells the other phones
+
+Which phones hear of a change, tokens, the secret and what an operator can switch off:
+`push-notifications.md` "Lock screen cards: which phones hear of a change". What this contract left open and how it was decided:
+
+- **A push that starts a card carries an `alert`** (title and body): Apple starts none without. `LiveCardPush` refuses to be built without
+  one. It also asks for `input-push-token`, without which iOS 18 gives the started card no token of its own. Nothing sends a start yet.
+- **An `end` carries a whole card** on the iPhone (Apple wants a last state) and `dismissal-date` = now, or the card would stay for up to four hours.
+- **Which phone made the change** is read from the installation's cookie of the request, not from the session: it is there for Android as well (set
+  by the registration of `push`) and outlives a renewed session.
 
 ### Kept open: one stopwatch for several people
 

@@ -145,8 +145,8 @@ Then **look at every screenshot** (storyboard.md "Rules for every picture": who 
 
 What the repository cannot hold:
 
-- **The hero account's sign-in** (password, second factor) - ask Jan. It must be a member, with puzzles lent to "Grandma" and
-  "Puzzle club" (`LENT_TO`, translated by the script), a shelf with unsolved puzzles, and `BOARD_PUZZLE` solved.
+- **The hero account's sign-in** (password, second factor) - ask Jan. It must be a member, with puzzles lent to "Grandma",
+  "Puzzle club", "Tom" and "Anna" (`LENT_TO`, translated by the script), a shelf with unsolved puzzles, and `BOARD_PUZZLE` solved.
 - **Who agreed to be shown** - kept outside the repository.
 
 The script stops, and says why, when the app shows another page (signed out) or the page lacks what the picture needs. Its errors

@@ -29,7 +29,7 @@ PREDICTION_PUZZLE = "019b9072-a8ff-79ee-a16e-e8431411575a"  # not solved by the 
 PICKER_SEED = "9b4ac941"  # which puzzle of the shelf the picker shows
 YEAR = 2026
 EVENT = "Puzzlemeisterschaft 2027"  # the first event on `10-community`; past events leave the list: choose another then
-LENT_TO = ("Grandma", "Puzzle club")  # the hero's made-up borrowers, translated below
+LENT_TO = ("Grandma", "Puzzle club", "Tom", "Anna")  # the hero's made-up borrowers, translated below
 
 # Sandbox, `activity`: how many seconds ago each of the chosen results looks saved. The page lists only the newest hundred,
 # so results cannot be named by id: the script takes the first ones with a picture, a new player and a new puzzle
@@ -40,8 +40,9 @@ def six(en, cs, de, es, fr, ja) -> dict[str, str]:
     return dict(en=en, cs=cs, de=de, es=es, fr=fr, ja=ja)
 
 
-BORROWERS = six(LENT_TO, ("Babičce", "Puzzle klubu"), ("Oma", "Puzzleclub"), ("Abuela", "Club de puzzles"),
-                ("Mamie", "Club de puzzle"), ("おばあちゃん", "パズルクラブ"))
+BORROWERS = six(LENT_TO, ("Babičce", "Puzzle klubu", "Tomovi", "Anně"), ("Oma", "Puzzleclub", "Tom", "Anna"),
+                ("Abuela", "Club de puzzles", "Tom", "Anna"), ("Mamie", "Club de puzzle", "Tom", "Anna"),
+                ("おばあちゃん", "パズルクラブ", "トムさん", "アンナさん"))
 PUZZLE = six("/en/puzzle/", "/puzzle/", "/de/puzzle/", "/es/puzzle/", "/fr/puzzle/", "/ja/パズル/")
 STATISTICS = six("/en/player-statistics/", "/statistiky-hrace/", "/de/spieler-statistiken/", "/es/estadisticas-jugador/",
                  "/fr/statistiques-joueur/", "/ja/プレイヤー統計/")

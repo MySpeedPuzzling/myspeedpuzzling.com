@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LiveComponentBrowserRequests;
+use SpeedPuzzling\Web\Tests\LoadsAsTheBrowser;
 use SpeedPuzzling\Web\Tests\PopularPuzzlesSeeding;
 use SpeedPuzzling\Web\Tests\RememberedFiltersRequests;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -33,6 +34,7 @@ use Symfony\UX\LiveComponent\Metadata\UrlMapping;
 final class RememberedListsTest extends WebTestCase
 {
     use LiveComponentBrowserRequests;
+    use LoadsAsTheBrowser;
     use PopularPuzzlesSeeding;
     use RememberedFiltersRequests;
 
@@ -106,6 +108,13 @@ final class RememberedListsTest extends WebTestCase
                 self::assertSame($rows, $this->rows($name, $shownAgain), $name);
                 self::assertSame(['chosen' => $chosen, 'private' => null, 'opened' => false, 'typed' => false], $this->state($shownAgain));
                 self::assertCount(0, $shownAgain->filter('[data-testid="remembered-note"]'));
+            }
+
+            // By a cookie the first answer has them: a new visit, and pulled to refresh at the address without them
+            foreach ([false, true] as $isAgain) {
+                $loaded = $this->list($name, $this->loadedByTheBrowser($this->client, $url, $name, $this->entry($chosen), $isAgain));
+                self::assertSame($rows, $this->rows($name, $loaded), $name);
+                self::assertSame(['chosen' => $chosen, 'private' => null, 'opened' => $isAgain === false, 'typed' => false], $this->state($loaded));
             }
 
             // Back: as it was left, with the line, or the rows would stand higher by it

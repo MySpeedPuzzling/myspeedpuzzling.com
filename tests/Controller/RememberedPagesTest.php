@@ -6,10 +6,12 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
-use SpeedPuzzling\Web\Services\RememberedPages;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\LoadsAsTheBrowser;
 use SpeedPuzzling\Web\Tests\RememberedFiltersRequests;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\RememberedFiltersCookie;
+use SpeedPuzzling\Web\Value\RememberedLists;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -20,6 +22,7 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class RememberedPagesTest extends WebTestCase
 {
+    use LoadsAsTheBrowser;
     use RememberedFiltersRequests;
 
     private const string PAGE = '[data-controller~="remembered-page"]';
@@ -64,6 +67,14 @@ final class RememberedPagesTest extends WebTestCase
         self::assertTrue($this->state($opened)['opened']);
         self::assertSame($address, $opened->attr('data-remembered-page-address-value'));
         $this->assertLine(true, $opened);
+
+        // By a cookie, when the browser loads the page itself: a new visit, and pulled to refresh at the address without them
+        foreach ([false, true] as $isAgain) {
+            $loaded = $this->loadedByTheBrowser($this->client, $url, $list, $this->entry($chosen), $isAgain)->filter(self::PAGE);
+            self::assertSame($this->state($opened), $this->state($loaded));
+            self::assertSame($address, $loaded->attr('data-remembered-page-address-value'));
+            $this->assertLine(true, $loaded);
+        }
 
         // The same page from its own address: a link somebody sent has no line, but the board is the same one
         $linked = $this->visit($address);
@@ -170,6 +181,10 @@ final class RememberedPagesTest extends WebTestCase
 
         $this->client->request('GET', '/en/records?type=pairs&pieces=500', server: $this->kept('records', 'first_try=1'));
         self::assertResponseRedirects('/en/ladder/pairs/500-pieces?first_try=1');
+
+        // The board has a cookie of its own: with the filters in its address it would look like a link, and nothing were said of last time
+        $this->loadedByTheBrowser($this->client, '/en/records?type=pairs&pieces=500', 'records', $this->entry('first_try=1'));
+        self::assertResponseRedirects('/en/ladder/pairs/500-pieces');
     }
 
     public function testACountrysPlayersRememberNothing(): void
@@ -185,9 +200,19 @@ final class RememberedPagesTest extends WebTestCase
     {
         $script = (string) file_get_contents(dirname(__DIR__, 2) . '/assets/remembered_lists.js');
 
-        foreach (RememberedPages::FILTERS as $list => $filters) {
-            self::assertMatchesRegularExpression("/^    '?" . preg_quote($list, '/') . "'?: \\{\\n        names: \\['" . implode("', '", $filters) . "'\\],\\n        alwaysSaid: true,/m", $script);
+        self::assertGreaterThan(0, preg_match_all("/^    '?([a-z-]+)'?: \\{\\n        names:/m", $script, $lists));
+        self::assertSame(array_keys(RememberedLists::FILTERS), $lists[1]);
+
+        foreach (RememberedLists::FILTERS as $list => $filters) {
+            $line = "/^    '?" . preg_quote($list, '/') . "'?: \\{\\n        names: \\['" . implode("', '", $filters) . "'\\],\\n";
+            self::assertMatchesRegularExpression($line . '/m', $script);
+            self::assertSame(in_array($list, RememberedLists::ALWAYS_SAID, true) ? 1 : 0, preg_match($line . '        alwaysSaid: true,/m', $script), $list);
         }
+
+        $cookie = (string) file_get_contents(dirname(__DIR__, 2) . '/assets/remembered_cookie.js');
+        self::assertStringContainsString("const PREFIX = '" . RememberedFiltersCookie::PREFIX . "';", $cookie);
+        self::assertSame(1, preg_match('/const IN_NO_COOKIE = (\{.+\});/', $cookie, $private));
+        self::assertSame(RememberedLists::IN_NO_COOKIE, json_decode((string) preg_replace(['/(\w+):/', "/'/"], ['"$1":', '"'], $private[1]), true));
     }
 
     private function visit(string $url, string $list = '', string $chosen = '', string $player = PlayerFixture::PLAYER_WITH_STRIPE): Crawler

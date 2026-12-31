@@ -29,9 +29,9 @@
                 waits ||= order !== undefined && !!localStorage.getItem(order);
                 const entry = kept === undefined ? null : JSON.parse(localStorage.getItem(kept));
                 // A list the server filters says what its address brought: with a filter in it the rows are right already, but for the private ones
-                const said = JSON.parse(list.querySelector('[data-state]')?.dataset.state ?? '{}').chosen ?? '';
+                const { chosen: said = '', opened = false } = JSON.parse(list.querySelector('[data-state]')?.dataset.state ?? '{}');
                 const again = sessionStorage.getItem('msp-last-page') === location.pathname || ['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type);
-                let lacksTheLine = alwaysSaid !== undefined && again && said !== '' && entry?.chosen === said;
+                let lacksTheLine = alwaysSaid !== undefined && !opened && again && said !== '' && entry?.chosen === said;
                 // A page whose address is its filters has the line here already, out of sight
                 const line = list.querySelector('[data-remembered-page-target="note"]');
                 if (lacksTheLine && line) {

@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayersPerCountry;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\RememberedPages;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\CountryFilterOptions;
 use SpeedPuzzling\Web\Value\CountryCode;
@@ -84,7 +85,11 @@ final class RecordsController extends AbstractController
 
         // /records naming a preset board is that board, its filters with it (the sheet's form is sent to /records)
         if ($route === 'records' && $filter->presetRoute() !== null && ($filter->lockedAsked === [] || $asked !== $request)) {
-            return $this->redirect($this->address($filter));
+            // That board's own address brings them in a cookie of its own (Value\RememberedFiltersCookie). In its address they would look
+            // like a link somebody sent, and nothing would be said of last time
+            $isByCookie = $asked !== $request && $request->headers->has(RequestedKeptRows::HEADER) === false;
+
+            return $this->redirect($this->address($isByCookie ? RecordsFilter::fromRequest($request, $isMember, $pathType, $pathPieces, $pathCountry) : $filter));
         }
 
         $noFilters = $filter->with(period: RecordsPeriod::AllTime, firstTryOnly: false, unboxedOnly: false);

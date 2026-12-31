@@ -55,6 +55,26 @@ final class AuthorizationHeaderSentryScrubberTest extends KernelTestCase
         self::assertSame([RequestedKeptRows::HEADER => [AuthorizationHeaderSentryScrubber::WITHHELD]], (new AuthorizationHeaderSentryScrubber())->scrub($event)->getRequest()['headers']);
     }
 
+    /**
+     * "Remember my filters" for a page the browser loads itself: nothing of it is stored here
+     */
+    public function testTheFiltersKeptInTheBrowserAreWithheld(): void
+    {
+        $event = Event::createEvent();
+        $event->setRequest([
+            'cookies' => ['msp_look' => 'dark', 'msp_kept_marketplace' => 'condition-new', 'msp_kept_players' => ['condition-new']],
+            'headers' => ['Cookie' => ['msp_look=dark; msp_kept_marketplace=condition-new; other=1'], 'cookie' => 'msp_kept_players=condition-new'],
+        ]);
+        $request = (new AuthorizationHeaderSentryScrubber())->scrub($event)->getRequest();
+
+        self::assertStringNotContainsString('condition-new', (string) json_encode($request));
+        self::assertSame(['msp_look' => 'dark', 'msp_kept_marketplace' => AuthorizationHeaderSentryScrubber::WITHHELD, 'msp_kept_players' => AuthorizationHeaderSentryScrubber::WITHHELD], $request['cookies']);
+        self::assertSame([
+            'Cookie' => ['msp_look=dark; msp_kept_marketplace=' . AuthorizationHeaderSentryScrubber::WITHHELD . '; other=1'],
+            'cookie' => 'msp_kept_players=' . AuthorizationHeaderSentryScrubber::WITHHELD,
+        ], $request['headers']);
+    }
+
     public function testTheConfiguredHooksStripItFromEventsTransactionsAndBreadcrumbs(): void
     {
         $container = self::getContainer();

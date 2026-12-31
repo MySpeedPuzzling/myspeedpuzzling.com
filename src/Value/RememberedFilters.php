@@ -74,6 +74,36 @@ final readonly class RememberedFilters
         return $this->player === $playerId;
     }
 
+    public function hasPrivate(): bool
+    {
+        return $this->collection !== null || $this->ownFields !== [];
+    }
+
+    /**
+     * @param list<string> $names
+     */
+    public function names(array $names): bool
+    {
+        return array_intersect_key($this->said, array_flip($names)) !== [];
+    }
+
+    /**
+     * An address says these filters and no others. A Live component writes the ones that are off too: "unboxed=0", "country="
+     *
+     * @param array<mixed> $query
+     * @param list<string> $names every filter an address of the list can hold
+     */
+    public function isIn(array $query, array $names): bool
+    {
+        $isOn = static fn (mixed $value): bool => in_array($value, ['', '0', []], true) === false;
+        $inAddress = array_filter(array_intersect_key($query, array_flip($names)), $isOn);
+        $kept = array_filter($this->said, $isOn);
+        ksort($inAddress);
+        ksort($kept);
+
+        return $inAddress === $kept;
+    }
+
     public function text(string $name): string
     {
         return $this->textOrNull($name) ?? '';

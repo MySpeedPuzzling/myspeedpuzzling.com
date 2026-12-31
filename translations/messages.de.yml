@@ -6798,6 +6798,32 @@ registration_answers:
     write_to_them: "Schreib der Organisation"
     closed_meanwhile: "Der letzte Tag für Änderungen ist vorbei. Es wurde nichts geändert."
 
+# The card of a competition round on the phone's lock screen (docs/features/mobile-apps/lock-screen.md "A round")
+round_card:
+    your_table: "Dein Tisch"
+    starts_in: "%round% beginnt in"
+    starts_soon: "%round% beginnt bald"
+    round_with_table: "%round%: Tisch %table%"
+    round_at_table: "%round%, Tisch %table%"
+    format: "{1}%category%, 1 Minute|[0,Inf[%category%, %count% Minuten"
+    find_table: "Meinen Tisch finden"
+    get_ready: "Vorbereiten"
+    open_round: "Runde öffnen"
+    open_results: "Ergebnisse öffnen"
+    running: "Läuft"
+    round_running: "%round% läuft"
+    limit: "Limit"
+    time_left: "Verbleibende Zeit"
+    finished: "Fertig"
+    done_of_total: "%done% von %total%"
+    have_finished:
+        solo: "%done% von %total% Personen sind fertig"
+        duo: "%done% von %total% Paaren sind fertig"
+        team: "%done% von %total% Teams sind fertig"
+    your_time: "Deine Zeit"
+    place: "Platz"
+    place_of_total: "%place% von %total%"
+
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
     spot_given:
@@ -24970,6 +24996,7 @@ notification_settings:
         lock-screen:
             name: "Auf dem Sperrbildschirm"
             help: "Laufende Stoppuhr, deine Bestzeit"
+            help_with_competitions: "Laufende Stoppuhr, deine Wettbewerbe, deine Bestzeit"
     lock_screen:
         forbidden: "Dein Handy erlaubt der App das nicht. Du kannst es in den Handy-Einstellungen erlauben."
     phone:

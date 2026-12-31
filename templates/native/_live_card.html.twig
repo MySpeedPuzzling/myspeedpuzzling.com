@@ -4,12 +4,19 @@
 
     Inputs:
       - card (optional): StopwatchPageCard, the stopwatch page; without it every other page of a signed-in player, which only
-        ends the cards of the stopwatches saved before it and, on an iPhone, registers the cards' tokens (Android has none)
+        ends the cards of the stopwatches saved before it, shows the card of the player's round of today and, on an iPhone,
+        registers the cards' tokens (Android has none)
       - player_id
 -#}
 {% if card|default(null) is null %}
+    {% set round = round_card(logged_user.profile.playerId) %}
     <div hidden data-controller="native-live-card"
          data-native-live-card-ended-value="{{ live_cards_ended()|json_encode|e('html_attr') }}"
+         {%- if round is not null %}
+
+         data-native-live-card-round-value="{{ round|json_encode|e('html_attr') }}"
+         data-native-live-card-server-now-value="{{ 'now'|date('Uv') }}"
+         {%- endif %}
          {%- if is_ios() %}
 
          data-native-live-card-player-id-value="{{ logged_user.profile.playerId }}"

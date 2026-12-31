@@ -6878,6 +6878,32 @@ registration_answers:
     write_to_them: "Napiš organizátorům"
     closed_meanwhile: "Poslední den pro změny už uplynul. Nic se nezměnilo."
 
+# The card of a competition round on the phone's lock screen (docs/features/mobile-apps/lock-screen.md "A round")
+round_card:
+    your_table: "Tvůj stůl"
+    starts_in: "%round% začíná za"
+    starts_soon: "%round% brzy začíná"
+    round_with_table: "%round%: stůl %table%"
+    round_at_table: "%round%, stůl %table%"
+    format: "{1}%category%, 1 minuta|[2,4]%category%, %count% minuty|[0,Inf[%category%, %count% minut"
+    find_table: "Najít můj stůl"
+    get_ready: "Připravit se"
+    open_round: "Otevřít kolo"
+    open_results: "Otevřít výsledky"
+    running: "Běží"
+    round_running: "%round% běží"
+    limit: "Limit"
+    time_left: "Zbývá"
+    finished: "Hotovo"
+    done_of_total: "%done% z %total%"
+    have_finished:
+        solo: "Hotovo: %done% z %total% lidí"
+        duo: "Hotovo: %done% z %total% dvojic"
+        team: "Hotovo: %done% z %total% týmů"
+    your_time: "Tvůj čas"
+    place: "Místo"
+    place_of_total: "%place% z %total%"
+
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
     spot_given:
@@ -24970,6 +24996,7 @@ notification_settings:
         lock-screen:
             name: "Na zamčené obrazovce"
             help: "Běžící stopky, tvůj nejlepší čas"
+            help_with_competitions: "Běžící stopky, tvoje soutěže, tvůj nejlepší čas"
     lock_screen:
         forbidden: "Telefon tohle aplikaci nedovoluje. Povolit to jde v nastavení telefonu."
     phone:

@@ -41,6 +41,17 @@ readonly final class NotificationRepository
         return $this->entityManager->find(Notification::class, $notificationId);
     }
 
+    /**
+     * "Your round starts soon", the last one if the round was put off
+     */
+    public function findRoundReminder(string $playerId, string $roundId): null|Notification
+    {
+        return $this->entityManager->getRepository(Notification::class)->findOneBy(
+            ['player' => $playerId, 'targetCompetitionRound' => $roundId, 'type' => NotificationType::RoundStartsSoon],
+            ['notifiedAt' => 'DESC'],
+        );
+    }
+
     public function save(Notification $notification): void
     {
         $this->entityManager->persist($notification);

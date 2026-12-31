@@ -80,7 +80,7 @@ SQL,
             [
                 'from' => self::utc($now->modify('+' . self::ROUND_MINUTES_AT_LEAST . ' minutes')),
                 'to' => self::utc($now->modify('+' . self::ROUND_MINUTES_AT_MOST . ' minutes')),
-                'onlineToo' => $now >= new DateTimeImmutable(self::ONLINE_EVENTS_FROM, new DateTimeZone('UTC')) ? 'true' : 'false',
+                'onlineToo' => self::isOnlineToo($now) ? 'true' : 'false',
                 'type' => NotificationType::RoundStartsSoon->value,
             ],
         );
@@ -157,7 +157,7 @@ SQL,
                 'from' => self::utc($now->modify('-1 day')),
                 'to' => self::utc($now->modify('+3 days')),
                 'toldSince' => self::utc($now->modify('-2 days')),
-                'onlineToo' => $now >= new DateTimeImmutable(self::ONLINE_EVENTS_FROM, new DateTimeZone('UTC')) ? 'true' : 'false',
+                'onlineToo' => self::isOnlineToo($now) ? 'true' : 'false',
                 'type' => NotificationType::EventTomorrow->value,
             ],
         );
@@ -194,6 +194,14 @@ SQL,
         }
 
         return array_values($due);
+    }
+
+    /**
+     * Whether anything may come to the phones of people in an online event yet
+     */
+    public static function isOnlineToo(DateTimeImmutable $now): bool
+    {
+        return $now >= new DateTimeImmutable(self::ONLINE_EVENTS_FROM, new DateTimeZone('UTC'));
     }
 
     private static function utc(DateTimeImmutable $at): string

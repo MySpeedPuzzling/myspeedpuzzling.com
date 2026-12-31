@@ -3,7 +3,7 @@
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 import { visit } from '@hotwired/turbo';
 import { sendToNative } from '../native_bridge.js';
-import { carriedTap, carryTap, createLiveCard, endOfShownCard, readTap, shownCardWithoutBest } from '../live_card.js';
+import { cardOnThisPhone, carriedTap, carryTap, createLiveCard, endOfShownCard, readTap, shownCardWithoutBest } from '../live_card.js';
 import { createCardTokens } from '../live_card_tokens.js';
 
 /*
@@ -13,8 +13,9 @@ import { createCardTokens } from '../live_card_tokens.js';
  *  - `stopwatch` (the stopwatch page): hears `stopwatch:changed` of stopwatch_controller.js and sends the card; hands a tap the
  *    app noted (voice, a tile, the card's Continue) to the page as `live-card:tap`, which goes the way of a finger
  *  - `settings` (Settings, "On the lock screen"): whether the phone allows it, and what a switch turned off takes away
- *  - `page` (the layout of every page of a signed-in player): ends the cards of the stopwatches this answer saved, and gives
- *    our server the tokens an iPhone has for its cards, so that a change made elsewhere reaches them
+ *  - `page` (the layout of every page of a signed-in player): ends the cards of the stopwatches this answer saved, shows the
+ *    player's round of today to a phone our push did not reach, and gives our server the tokens an iPhone has for its cards,
+ *    so that a change made elsewhere reaches them
  *
  * The tap's clock, the outbox and the screen never wait for any of it: the stopwatch only tells (an event), everything here
  * runs in a later turn, and an app that throws or never answers is ignored.
@@ -34,6 +35,7 @@ export default class extends BridgeComponent {
         pageUrlTemplate: String,
         newUrl: String,
         ended: Array,
+        round: Object,
         registerUrl: String,
         csrfToken: String,
     };
@@ -48,6 +50,10 @@ export default class extends BridgeComponent {
 
         if (this.modeValue === 'page') {
             this.endedValue.forEach((id) => this.tell([{ event: 'end', data: { id } }]));
+
+            if (this.hasRoundValue) {
+                this.tell([{ event: 'show', data: { card: cardOnThisPhone(this.roundValue, Date.now() - this.serverNowValue), tapped: false } }]);
+            }
 
             if (this.registerUrlValue !== '') {
                 this.takeTokens();
@@ -218,6 +224,8 @@ export default class extends BridgeComponent {
             this.tell(endOfShownCard(window.localStorage));
         } else if (field.name === 'lock_screen[best_time]') {
             this.tell(shownCardWithoutBest(window.localStorage, this.wordsValue));
+        } else if (field.name === 'lock_screen[competitions]' && this.hasRoundValue) {
+            this.tell([{ event: 'end', data: { id: this.roundValue.id } }]);
         }
     }
 }

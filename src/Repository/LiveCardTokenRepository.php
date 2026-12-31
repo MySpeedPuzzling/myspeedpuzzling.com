@@ -80,6 +80,24 @@ readonly final class LiveCardTokenRepository
             ->getResult();
     }
 
+    /**
+     * With their players, in one statement
+     *
+     * @param list<string> $ids
+     * @return list<LiveCardToken>
+     */
+    public function findAllByIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        /** @var list<LiveCardToken> */
+        return $this->entityManager->createQuery('SELECT phone, player FROM ' . LiveCardToken::class . ' phone JOIN phone.player player WHERE phone.id IN (:ids) ORDER BY phone.id')
+            ->setParameter('ids', $ids)
+            ->getResult();
+    }
+
     public function save(LiveCardToken $token): void
     {
         $this->entityManager->persist($token);

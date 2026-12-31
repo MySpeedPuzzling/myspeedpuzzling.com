@@ -6799,6 +6799,32 @@ registration_answers:
     write_to_them: "Escribe a la organización"
     closed_meanwhile: "El último día para hacer cambios ya pasó. No se cambió nada."
 
+# The card of a competition round on the phone's lock screen (docs/features/mobile-apps/lock-screen.md "A round")
+round_card:
+    your_table: "Tu mesa"
+    starts_in: "%round% empieza en"
+    starts_soon: "%round% empieza pronto"
+    round_with_table: "%round%: mesa %table%"
+    round_at_table: "%round%, mesa %table%"
+    format: "{1}%category%, 1 minuto|[0,Inf[%category%, %count% minutos"
+    find_table: "Buscar mi mesa"
+    get_ready: "Prepararme"
+    open_round: "Abrir la ronda"
+    open_results: "Abrir resultados"
+    running: "En marcha"
+    round_running: "%round% está en marcha"
+    limit: "Límite"
+    time_left: "Tiempo restante"
+    finished: "Han terminado"
+    done_of_total: "%done% de %total%"
+    have_finished:
+        solo: "Han terminado %done% de %total% personas"
+        duo: "Han terminado %done% de %total% parejas"
+        team: "Han terminado %done% de %total% equipos"
+    your_time: "Tu tiempo"
+    place: "Puesto"
+    place_of_total: "%place% de %total%"
+
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
     spot_given:
@@ -24973,6 +24999,7 @@ notification_settings:
         lock-screen:
             name: "En la pantalla de bloqueo"
             help: "Cronómetro en marcha, tu mejor tiempo"
+            help_with_competitions: "Cronómetro en marcha, tus competiciones, tu mejor tiempo"
     lock_screen:
         forbidden: "Tu teléfono no permite que la app muestre esto. Puedes permitirlo en los ajustes del teléfono."
     phone:

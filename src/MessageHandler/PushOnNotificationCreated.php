@@ -22,6 +22,10 @@ use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\PushMessage;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Query\GetRoundCard;
+use SpeedPuzzling\Web\Query\GetRoundCardPhones;
+use SpeedPuzzling\Web\Repository\NotificationRepository;
+use SpeedPuzzling\Web\Services\LiveCard\LiveCardPushSwitch;
 use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -53,6 +57,10 @@ readonly final class PushOnNotificationCreated
         private RateLimiterFactoryInterface $pushQaPerPlayerLimiter,
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
+        private NotificationRepository $notificationRepository,
+        private GetRoundCard $getRoundCard,
+        private GetRoundCardPhones $getRoundCardPhones,
+        private LiveCardPushSwitch $liveCardPushSwitch,
     ) {
     }
 
@@ -128,6 +136,10 @@ readonly final class PushOnNotificationCreated
             return true;
         }
 
+        if ($type === NotificationType::RoundStartsSoon) {
+            $deviceIds = $this->withoutPhonesRemindedByCard($playerId, $deviceIds, $notificationId);
+        }
+
         $player = $this->playerRepository->get($playerId);
         $message = ($type === NotificationType::ResultReactions ? $this->allApplause($player, $notification->notifiedAt) : null)
             ?? $this->pushComposer->forNotification($notification, $notificationId, $player->locale);
@@ -137,6 +149,28 @@ readonly final class PushOnNotificationCreated
         }
 
         return true;
+    }
+
+    /**
+     * An iPhone whose lock screen gets the round's card hears "Your round starts soon" from it (LookAtRoundCard): one alert, never two.
+     * Android's card says nothing aloud, so its phones keep this push
+     *
+     * @param list<string> $deviceIds
+     * @return list<string>
+     */
+    private function withoutPhonesRemindedByCard(string $playerId, array $deviceIds, string $notificationId): array
+    {
+        $roundId = $this->liveCardPushSwitch->isOn ? $this->notificationRepository->find($notificationId)?->targetCompetitionRound?->id->toString() : null;
+
+        if ($roundId === null) {
+            return $deviceIds;
+        }
+
+        $byCard = $this->getRoundCardPhones->remindedByCard($deviceIds);
+
+        return $byCard === [] || $this->getRoundCard->people($roundId, [$playerId]) === []
+            ? $deviceIds
+            : array_values(array_diff($deviceIds, $byCard));
     }
 
     /**

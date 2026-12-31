@@ -713,6 +713,7 @@ puzzle_result:
   "required_field": "Toto pole je povinné!"
   "empty_group_error": "Nelze vytvořit skupinu pouze sám se sebou, to pak není skupinové skládání :-)"
   "empty_group_player": "Jeden z puzzlerů je prázdný - vyplň jeho jméno nebo kód, případně ho odeber."
+  "puzzler_name_too_long": "Jméno jednoho z puzzlerů je moc dlouhé - vejde se nejvýš %max% znaků."
   "too_high_ppm": "Zkontroluj si prosím zadaný čas, takhle rychle puzzle určitě složit nejde! Čas se zadává ve formátu HH:MM:SS. Tenhle čas by byl nový světový rekord! :-)"
   "could_not_save": "Při ukládání se něco pokazilo. Než to zkusíš znovu, podívej se do svých výsledků – výsledek už tam možná je."
   "ppm_warning_title": "Ověř prosím zadaný čas"

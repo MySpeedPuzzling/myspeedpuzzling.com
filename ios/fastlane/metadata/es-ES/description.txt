@@ -1,4 +1,4 @@
-MySpeedPuzzling es el diario de puzzles para quien disfruta armando puzzles, con o sin cronómetro. Registra cada puzzle que completes, mira cuánto mejoras, supera tu récord personal y compárate con más de 13000 puzzleros de todo el mundo. Además, pone orden en tu biblioteca de puzzles: los que tienes, tu lista de deseos y los que prestas, vendes o intercambias. Con más de 610 000 tiempos registrados en más de 49000 puzzles, es la mayor base de datos pública de tiempos de puzzles del mundo.
+MySpeedPuzzling es el diario de puzzles para quien disfruta armando puzzles, con o sin cronómetro. Registra cada puzzle que completes, mira cuánto mejoras, supera tu récord personal y compárate con más de 13000 puzzleros de todo el mundo. Además, pone orden en tu biblioteca de puzzles: los que tienes, tu lista de deseos y los que prestas, vendes o intercambias. Con más de 630 000 tiempos registrados en más de 51000 puzzles, es la mayor base de datos pública de tiempos de puzzles del mundo.
 
 Registra y cronometra cada puzzle
 • Cronómetro integrado, o añade un tiempo que hayas medido tú
@@ -30,7 +30,7 @@ Clasificaciones en cada puzzle
 • Consigue logros de Bronce a Diamante y muéstralos en tu perfil
 
 Una base de datos de puzzles con tiempos reales
-• Más de 49000 puzzles de más de 1900 marcas
+• Más de 51000 puzzles de más de 1900 marcas
 • Tiempos reales de la comunidad en cada puzzle, para saber cuánto se tarda antes de abrir la caja
 • Busca por nombre, marca, número de piezas o código de barras
 • ¿Falta un puzzle? Añádelo para todos

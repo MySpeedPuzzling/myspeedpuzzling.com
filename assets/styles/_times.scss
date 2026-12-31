@@ -621,7 +621,7 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
         background-image: none;
     }
 
-    button {
+    button:not(.ls-again) {
         width: 100%;
         min-height: 44px;
         border: 0;
@@ -658,7 +658,7 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     pointer-events: none;
 }
 
-[data-times-board-box] [data-bringing] > [data-show-more-wheel] {
+[data-times-board-box] [data-bringing] [data-show-more-wheel] {
     display: inline-block !important;
 }
 
@@ -1117,7 +1117,7 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
         padding: .5rem var(--times-side) !important;
     }
 
-    .times-left-out button {
+    .times-left-out button:not(.ls-again) {
         min-height: 40px;
     }
 }

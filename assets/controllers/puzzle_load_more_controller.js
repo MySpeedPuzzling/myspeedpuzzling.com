@@ -55,6 +55,9 @@ export default class extends Controller {
 
     connect() {
         this.watchRenders();
+        // "Try again" (show_more_late.js): this one is let go, then the button is pressed again
+        this.letGo = () => this.asking?.abort();
+        this.element.addEventListener('show-more:again', this.letGo);
 
         // A copy taken while a page loaded: the button is ready again (that load ended with the page it was on)
         this.loading = false;
@@ -86,6 +89,8 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.element.removeEventListener('show-more:again', this.letGo);
+
         if (this.component) {
             this.component.off('render:started', this.dropAppended);
             this.component = null;
@@ -282,8 +287,10 @@ export default class extends Controller {
                 return;
             }
 
+            const asking = this.asking = new AbortController();
             const response = await fetch(url, {
                 headers: { 'Accept': 'application/json' },
+                signal: asking.signal,
             });
 
             if (!response.ok) {
@@ -330,7 +337,12 @@ export default class extends Controller {
             } else {
                 this.footerTarget.replaceChildren();
             }
+        } catch (error) {
+            if (!this.asking?.signal.aborted) {
+                throw error;
+            }
         } finally {
+            this.asking = null;
             this.loading = false;
             this.ready();
         }

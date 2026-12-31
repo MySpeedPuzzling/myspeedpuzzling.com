@@ -8,6 +8,7 @@ import { DOUBLE_CLICK_MS } from '../question.js';
 import { disposeBootstrapInstance } from '../left_page_release.js';
 import { onlySetAside } from '../form_set_aside.js';
 import { playerFace, playerFaceHtml } from '../player_face.js';
+import { showWaitingRows } from '../waiting_rows.js';
 
 /**
  * Solo / Pair / Team picker of the add/edit time form - docs/features/pairs-and-teams/README.md.
@@ -1299,7 +1300,7 @@ export default class extends Controller {
             const texts = this.textsValue;
             const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
-            this.tomSelect = new TomSelect(this.searchTarget, {
+            const options = {
                 valueField: 'key',
                 labelField: 'label',
                 // value = "#CODE": typing the code the way it is written on a profile finds the person too
@@ -1376,7 +1377,10 @@ export default class extends Controller {
                     this.tomSelect.clearOptions();
                     this.refreshSearchOptions();
                 },
-            });
+            };
+
+            showWaitingRows(options, { kind: 'player' });
+            this.tomSelect = new TomSelect(this.searchTarget, options);
 
             // Real people first, "Add as a guest" last: a guest has no account and never sees the result
             realMatchesFirst(this.tomSelect);

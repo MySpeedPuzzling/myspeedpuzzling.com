@@ -11,7 +11,8 @@
     shown, total: null|int - null = not known, nothing is said. Never a count query only for this
     show_all: null|map - the attributes of "Show all"; the 500 are checked here
     any_length: bool - "Show all" above 500 too: the rows are in the page already
-    loading: null|string - `data-loading` of the wheel in the button (a Live action); a script takes `data-show-more-wheel`, and after
+    loading: null|string - `data-loading` of the ring in the button (a Live action); a script takes `data-show-more-wheel` (and hears
+      `show-more:again`, assets/show_more_late.js), and after
       its rows writes `data-show-more-label`, `data-show-more-count` and hides `data-show-more-all`
 -#}
 {%- set total = total|default(null) -%}
@@ -35,8 +36,8 @@
     {%- set link = button.href is defined %}
     <{{ link ? 'a' : 'button' }}{% if not link %} type="{{ button.type ?? 'button' }}"{% endif %} class="btn btn-outline-secondary show-more-button" data-show-more-target="button"
         {%- for name, value in button|filter((value, name) => link or name != 'type') %} {{ name }}{% if value is not same as(true) %}="{{ value }}"{% endif %}{% endfor %}>
-        <span data-show-more-label>{{ step is null ? words|default('show_more'|trans) : 'show_more_end.step'|trans({'%count%': step}) }}</span>
-        <span class="spinner-border spinner-border-sm d-none" aria-hidden="true" data-show-more-wheel{% if loading|default(null) %} data-loading="{{ loading }}"{% endif %}></span>
+        <span class="show-more-words"><span data-show-more-label>{{ step is null ? words|default('show_more'|trans) : 'show_more_end.step'|trans({'%count%': step}) }}</span>
+        <span class="btn-ring show-more-ring d-none" aria-hidden="true" data-show-more-wheel{% if loading|default(null) %} data-loading="{{ loading }}"{% endif %}></span></span>
     </{{ link ? 'a' : 'button' }}>
     {% if counted %}
         <p class="show-more-count">

@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
+import { showWaitingRows } from '../waiting_rows.js';
 
 /**
  * "Which puzzle is this?" on the stopwatch page (stopwatch.html.twig): one field across every brand - a name, a brand
@@ -23,7 +24,7 @@ export default class extends Controller {
         this.modal = this.element.closest('.modal');
         this.modal?.addEventListener('shown.bs.modal', this.onShown);
 
-        this.tomSelect = new TomSelect(this.inputTarget, {
+        const options = {
             maxItems: 1,
             create: false,
             valueField: 'value',
@@ -40,10 +41,13 @@ export default class extends Controller {
                 option: (data) => `<div>${data.text}</div>`,
                 item: (data, escape) => `<div>${escape(data.name)}</div>`,
                 no_results: () => `<div class="no-results">${this.escape(this.noResultsLabelValue)}</div>`,
-                loading: () => '<div class="spinner-border spinner-border-sm m-2" role="status"></div>',
             },
             onChange: (value) => this.picked(value),
-        });
+        };
+
+        // Only one query's results are listed
+        showWaitingRows(options, { kind: 'puzzle', replaces: true });
+        this.tomSelect = new TomSelect(this.inputTarget, options);
 
         // Capture: before Tom Select
         this.tomSelect.control_input.addEventListener('keydown', this.onKeyDown, true);
@@ -62,11 +66,17 @@ export default class extends Controller {
 
         try {
             const response = await fetch(url, { headers: { Accept: 'application/json' } });
-            const data = response.ok ? await response.json() : { results: [] };
+
+            if (!response.ok) {
+                this.tomSelect.clearOptions();
+                callback();
+
+                return;
+            }
+
+            const data = await response.json();
             const results = Array.isArray(data.results) ? data.results : [];
 
-            // Only this query's results - an earlier query's must not stay listed
-            this.tomSelect.clearOptions();
             callback(results);
 
             if (this.pendingEnter && results.length === 1) {

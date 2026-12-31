@@ -29,7 +29,7 @@ PREDICTION_PUZZLE = "019b9072-a8ff-79ee-a16e-e8431411575a"  # not solved by the 
 PICKER_SEED = "9b4ac941"  # which puzzle of the shelf the picker shows
 YEAR = 2026
 EVENT = "Puzzlemeisterschaft 2027"  # the first event on `10-community`; past events leave the list: choose another then
-LENT_TO = ("Grandma", "Puzzle club")  # the hero's made-up borrowers, translated below
+LENT_TO = ("Grandma", "Puzzle club", "Tom", "Anna")  # the hero's made-up borrowers, translated below
 
 # Sandbox, `activity`: how many seconds ago each of the chosen results looks saved. The page lists only the newest hundred,
 # so results cannot be named by id: the script takes the first ones with a picture, a new player and a new puzzle
@@ -40,8 +40,9 @@ def six(en, cs, de, es, fr, ja) -> dict[str, str]:
     return dict(en=en, cs=cs, de=de, es=es, fr=fr, ja=ja)
 
 
-BORROWERS = six(LENT_TO, ("Babičce", "Puzzle klubu"), ("Oma", "Puzzleclub"), ("Abuela", "Club de puzzles"),
-                ("Mamie", "Club de puzzle"), ("おばあちゃん", "パズルクラブ"))
+BORROWERS = six(LENT_TO, ("Babičce", "Puzzle klubu", "Tomovi", "Anně"), ("Oma", "Puzzleclub", "Tom", "Anna"),
+                ("Abuela", "Club de puzzles", "Tom", "Anna"), ("Mamie", "Club de puzzle", "Tom", "Anna"),
+                ("おばあちゃん", "パズルクラブ", "トムさん", "アンナさん"))
 PUZZLE = six("/en/puzzle/", "/puzzle/", "/de/puzzle/", "/es/puzzle/", "/fr/puzzle/", "/ja/パズル/")
 STATISTICS = six("/en/player-statistics/", "/statistiky-hrace/", "/de/spieler-statistiken/", "/es/estadisticas-jugador/",
                  "/fr/statistiques-joueur/", "/ja/プレイヤー統計/")
@@ -64,6 +65,15 @@ BAR = r"""var bar=document.querySelector('.compact-bar');if(bar)['transition:non
 # "All 440": the first filter of the statistics
 ALL_RESULTS = r"""var m=[].slice.call(document.querySelectorAll('a,button,label')).filter(function(e){return !/Karma/.test(e.textContent)&&/^\D+\s\d{3,4}$/.test(e.textContent.trim())&&e.getBoundingClientRect().height>0})[0];
 """
+# Only people who agreed may be seen: the first AGREED rows of BOARD_PUZZLE's leaderboard, none of PREDICTION_PUZZLE's. The rows
+# keep their height, so the page does not move
+AGREED = 5
+
+
+def only_rows(count: int) -> str:
+    return (f"document.querySelectorAll('#puzzle-times tr.lb-row').forEach(function(r,i){{if(i>={count})r.style.visibility='hidden'}});")
+
+
 # The chart of everybody's times is a member's; the page has a hidden canvas too
 CHART = "[].slice.call(document.querySelectorAll('canvas')).filter(function(c){return c.getBoundingClientRect().height>0})[0]"
 # Runs before every script: its errors, also late ones, are ours - they must not reach the page's error beacon
@@ -124,11 +134,12 @@ def lent(platform: str, code: str) -> str:
              f"var names={names};var w=document.createTreeWalker(document.querySelector('#lent-list-container'),4),n;"
              "while(n=w.nextNode())names[0].forEach(function(v,i){n.data=n.data.replace(v,names[1][i])});")
     # Everything between the player's header and the Lent out / Borrowed switch goes
-    hide = "visibility='hidden'" if platform == "ios" else "display='none'"
+    # Taken away whole, the heading never goes under the bar: no name there. In German and Spanish the iPhone's bar cuts it
+    hide = "visibility='hidden'" if platform == "ios" and code not in ("de", "es") else "display='none'"
     above = ("var t=document.querySelector('#lent-tab').parentElement,p=t.previousElementSibling;"
              "while(p&&!p.querySelector('.player-head-name,.compact-bar-name')){p.style." + hide + ";p=p.previousElementSibling}")
     if platform == "ios":
-        return words + above + "t.style.marginTop='200px';" + scroll_to("t", HEADER + "+12")
+        return words + above + f"t.style.marginTop='{200 if 'visibility' in hide else 420}px';" + scroll_to("t", HEADER + "+12")
     return words + above + BAR + scroll_to("t", HEADER + "+12")
 
 
@@ -152,14 +163,14 @@ def ios(name: str, code: str) -> Page:
     return {
         "year": lambda: Page(f"{STATISTICS[code]}{person('year')}?year={YEAR}",
                              CLEAN + ALL_RESULTS + hide_above("m") + scroll_to("m", 6), tab=4),
-        "board": lambda: Page(PUZZLE[code] + BOARD_PUZZLE, CLEAN + scroll_to(CHART, 190), tab=1),
+        "board": lambda: Page(PUZZLE[code] + BOARD_PUZZLE, CLEAN + only_rows(AGREED) + scroll_to(CHART, 190), tab=1),
         "board-rows": lambda: Page(PUZZLE[code] + BOARD_PUZZLE, CLEAN + FACES + scroll_to("document.querySelector('#puzzle-times')", 200),
                                    tab=1, probe=FACES_PROBE),
         "cmp-d": lambda: Page(compare, CLEAN + hide_above(head) + scroll_to(head, 12), tab=3),
         "cmp-f": lambda: Page(compare, CLEAN + hide_above(chart) + scroll_to(chart, 12), tab=3),
         "lent": lambda: Page(LENT[code] + person("hero"), CLEAN + lent("ios", code), tab=4),
         "prediction": lambda: Page(PUZZLE[code] + PREDICTION_PUZZLE,
-                                   CLEAN + PREDICTED + scroll_to("e", 90) + "setTimeout(function(){" + BAR + "},700);", tab=1),
+                                   CLEAN + only_rows(0) + PREDICTED + scroll_to("e", 90) + "setTimeout(function(){" + BAR + "},700);", tab=1),
         "picker": lambda: Page(f"{PICKER[code]}?source=mine&solved=never&seed={PICKER_SEED}", CLEAN + "window.scrollTo(0,0);",
                                tab=4, ready="performance.now()>6000"),
         "10-community": lambda: Page(EVENTS[code], CLEAN + scroll_to(
@@ -174,16 +185,16 @@ var f=[].slice.call(document.querySelectorAll('turbo-frame')).find(function(e){r
 
 def android(name: str, code: str) -> Page:
     return {
-        "year": lambda: Page(f"{STATISTICS[code]}{person('year')}?year={YEAR}", CLEAN + ALL_RESULTS + BAR + scroll_to("m", HEADER + "+12")),
-        "board": lambda: Page(PUZZLE[code] + BOARD_PUZZLE, CLEAN + scroll_to(CHART, 78)),
+        "year": lambda: Page(f"{STATISTICS[code]}{person('year')}?year={YEAR}", CLEAN + ALL_RESULTS + BAR + scroll_to("m", HEADER + "+12"), settle=4),
+        "board": lambda: Page(PUZZLE[code] + BOARD_PUZZLE, CLEAN + only_rows(AGREED) + scroll_to(CHART, 78)),
         "lent": lambda: Page(LENT[code] + person("hero"), CLEAN + lent("android", code)),
-        "prediction": lambda: Page(PUZZLE[code] + PREDICTION_PUZZLE, CLEAN + PREDICTED + BAR + scroll_to("e", 90), settle=3),
+        "prediction": lambda: Page(PUZZLE[code] + PREDICTION_PUZZLE, CLEAN + only_rows(0) + PREDICTED + BAR + scroll_to("e", 90), settle=3),
         "picker": lambda: Page(f"{PICKER[code]}?source=mine&solved=never&seed={PICKER_SEED}", CLEAN + "window.scrollTo(0,0);"),
         # Only the chosen event and what follows it: a jump far down leaves the emulator's WebView half drawn
         "10-community": lambda: Page(EVENTS[code], CLEAN + f"var name='{EVENT}',year='{YEAR + 1}';" + r"""
 var t=[].slice.call(document.querySelectorAll('li.ev-row')).filter(function(e){return e.textContent.indexOf(name)>=0})[0];
 var n=t;while(n&&n!==document.body){var p=n.previousElementSibling;while(p){if(!p.contains(document.querySelector('[id^=native-nav-badge-]'))&&!(n===t&&!p.matches('li.ev-row'))&&p.textContent.slice(0,40).indexOf(year)<0)p.style.display='none';p=p.previousElementSibling}n=n.parentElement}
-window.scrollTo({top:0,behavior:'instant'});return new Promise(function(d){setTimeout(function(){window.scrollTo({top:t.getBoundingClientRect().top+scrollY-44,behavior:'instant'});d(1)},1500)});""",
+window.scrollTo({top:0,behavior:'instant'});return new Promise(function(d){setTimeout(function(){window.scrollTo({top:t.getBoundingClientRect().top+scrollY-ROOM_ABOVE,behavior:'instant'});d(1)},1500)});""".replace("ROOM_ABOVE", "39" if code == "ja" else "44"),
                                      settle=4, own_picture=True),
         "progress": lambda: Page(f"/{code}/insights", CLEAN + r"""return new Promise(function(done){var f=[].slice.call(document.querySelectorAll('turbo-frame')).filter(function(e){return /improvement/.test(e.id+e.getAttribute('src'))})[0];if(f)f.scrollIntoView();
 setTimeout(function(){""" + CLEAN + scroll_to("document.querySelector('#insights-improvement .ins-take')||document.querySelector('#insights-improvement')", HEADER + "+12")

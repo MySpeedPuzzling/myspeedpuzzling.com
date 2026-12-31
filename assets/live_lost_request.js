@@ -4,6 +4,17 @@ import { say } from './floating_message.js';
 const LEFT_ALONE = ['MultiscanTray'];
 const LEAVING_MS = 10000;
 
+// The element of a component → its request that is on its way
+const onTheirWay = new WeakMap();
+
+/** "Try again" of somebody who waits for a part of the page: it answers again, as after a lost request, and nothing is said */
+export function askLiveAgain(element) {
+    const request = onTheirWay.get(element.closest('[data-controller~="live"]'));
+    request?.giveUp();
+
+    return request !== undefined;
+}
+
 /**
  * A Live component whose request never came back (weak network, offline) answers again. The library has no path for a fetch
  * that failed: the component stayed busy and ignored every later tap until the page was loaded anew. Here the lost request
@@ -62,8 +73,18 @@ export function installLiveLostRequest(doc = document) {
 
         backend.makeRequest = (...sent) => {
             const request = makeRequest(...sent);
+            let isGivenUp = false;
+            const givenUp = new Promise((resolve, reject) => {
+                request.giveUp = () => {
+                    isGivenUp = true;
+                    reject(new Error('Given up'));
+                };
+            });
+            onTheirWay.set(component.element, request);
+            const isOver = () => onTheirWay.get(component.element) === request && onTheirWay.delete(component.element);
+            request.promise.then(isOver, isOver);
 
-            request.promise = request.promise.catch(() => {
+            request.promise = Promise.race([request.promise, givenUp]).catch(() => {
                 if (component.backendRequest !== request) {
                     // Given up already, another one is on its way
                     return new Promise(() => {});
@@ -77,7 +98,10 @@ export function installLiveLostRequest(doc = document) {
 
                     if (controls.displayError) {
                         controls.displayError = false;
-                        tell(component, request);
+
+                        if (!isGivenUp) {
+                            tell(component, request);
+                        }
                     }
                 };
 

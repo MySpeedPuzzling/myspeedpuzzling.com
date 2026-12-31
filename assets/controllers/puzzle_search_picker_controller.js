@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
+import { showWaitingRows } from '../waiting_rows.js';
 
 /**
  * "Find the puzzle" above a brand + puzzle picker (time_form_autocomplete) - the creation wizard's puzzle pickers
@@ -32,7 +33,7 @@ export default class extends Controller {
             this.hideBrandPath();
         }
 
-        this.tomSelect = new TomSelect(this.inputTarget, {
+        const options = {
             maxItems: 1,
             create: false,
             valueField: 'value',
@@ -48,10 +49,15 @@ export default class extends Controller {
                 option: (data) => `<div>${data.text}</div>`,
                 item: (data, escape) => `<div>${escape(data.name)}</div>`,
                 no_results: () => `<div class="no-results">${this.escape(this.noResultsLabelValue)}</div>`,
+                // The online events' pages (waiting_rows.js leaves them alone)
                 loading: () => '<div class="spinner-border spinner-border-sm m-2" role="status"></div>',
             },
             onChange: (value) => this.picked(value),
-        });
+        };
+
+        // Only one query's results are listed
+        showWaitingRows(options, { kind: 'puzzle', replaces: true });
+        this.tomSelect = new TomSelect(this.inputTarget, options);
 
         this.markSearch();
 
@@ -71,11 +77,18 @@ export default class extends Controller {
 
         try {
             const response = await fetch(url, { headers: { Accept: 'application/json' } });
-            const data = response.ok ? await response.json() : { results: [] };
+
+            if (!response.ok) {
+                this.tomSelect.clearOptions();
+                callback();
+                this.showBrandPath();
+
+                return;
+            }
+
+            const data = await response.json();
             const results = Array.isArray(data.results) ? data.results : [];
 
-            // Only this query's results - an earlier query's must not stay listed
-            this.tomSelect.clearOptions();
             callback(results);
 
             if (results.length === 0) {

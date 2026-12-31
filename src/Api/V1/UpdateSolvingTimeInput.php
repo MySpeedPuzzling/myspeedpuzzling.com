@@ -7,7 +7,10 @@ namespace SpeedPuzzling\Web\Api\V1;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Put;
 use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
+use SpeedPuzzling\Web\Services\PuzzlersGrouping;
+use SpeedPuzzling\Web\Value\TeamComposition;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 #[ApiResource(
     shortName: 'UpdateSolvingTime',
@@ -80,4 +83,14 @@ final class UpdateSolvingTimeInput
     // round); null keeps the result's stored limit (unfinished-results-plan.md "Typed time limit")
     #[Assert\Range(min: 1, max: 600)]
     public null|int $timeLimitMinutes = null;
+
+    #[Assert\Callback]
+    public function validateGroupPlayers(ExecutionContextInterface $context): void
+    {
+        if ($this->wasSent('groupPlayers') && PuzzlersGrouping::hasTooLongName($this->groupPlayers)) {
+            $context->buildViolation(sprintf('A name in group_players can have at most %d characters.', TeamComposition::LONGEST_GUEST_NAME))
+                ->atPath('group_players')
+                ->addViolation();
+        }
+    }
 }

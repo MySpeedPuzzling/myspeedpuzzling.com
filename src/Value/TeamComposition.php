@@ -17,6 +17,13 @@ readonly final class TeamComposition
     public const string ANONYMOUS_PREFIX = 'a:';
 
     /**
+     * Characters of a guest's name. The member's key is a column of 255: the prefix, the name and "#2" of a second guest of
+     * that name have to fit. What is typed longer is refused (PuzzlersGrouping::hasTooLongName()); a name from elsewhere - an
+     * organiser's list, a profile - is cut here, the result itself keeps it whole
+     */
+    public const int LONGEST_GUEST_NAME = 250;
+
+    /**
      * @param non-empty-list<TeamCompositionMember> $members Sorted by member key
      */
     private function __construct(
@@ -94,7 +101,7 @@ readonly final class TeamComposition
 
     private static function cleanGuestName(string $name): string
     {
-        return trim((string) preg_replace('/\s+/u', ' ', $name));
+        return trim(mb_substr(trim((string) preg_replace('/\s+/u', ' ', $name)), 0, self::LONGEST_GUEST_NAME));
     }
 
     /**
@@ -109,6 +116,7 @@ readonly final class TeamComposition
             $name = (string) preg_replace('/\p{Mn}+/u', '', $decomposed);
         }
 
-        return mb_strtolower($name);
+        // A decomposed name can be longer than the one typed
+        return mb_substr(mb_strtolower($name), 0, self::LONGEST_GUEST_NAME);
     }
 }

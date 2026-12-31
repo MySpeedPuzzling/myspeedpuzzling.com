@@ -822,13 +822,21 @@ export class FarRows {
 
         event.preventDefault();
 
-        const first = this.lines[this.steps.limit];
+        const { limit: before } = this.steps;
+        const first = this.lines[before];
+        // "Try again" (show_more_late.js): this one is let go, then the button is pressed again
+        const letGo = () => {
+            this.steps.raise(before);
+            this.stop?.abort();
+        };
 
+        this.places.end.addEventListener('show-more:again', letGo);
         this.steps.raise(limit);
         this.wheel(true);
 
         const came = await this.show();
 
+        this.places.end.removeEventListener('show-more:again', letGo);
         this.wheel(false);
 
         if (!came) return;

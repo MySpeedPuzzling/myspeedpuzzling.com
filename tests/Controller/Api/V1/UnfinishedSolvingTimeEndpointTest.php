@@ -78,6 +78,7 @@ final class UnfinishedSolvingTimeEndpointTest extends WebTestCase
         yield 'all pieces' => [['round_id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, 'pieces_placed' => 500], 'pieces_placed'];
         yield 'zero pieces' => [['round_id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, 'pieces_placed' => 0], 'pieces_placed'];
         yield 'a total within the limit' => [['round_id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, 'pieces_placed' => 479, 'time' => '45:00'], 'time'];
+        yield 'a name no team can keep' => [['round_id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, 'pieces_placed' => 479, 'group_players' => [str_repeat('a', 251)]], 'group_players'];
         // No pairs round for the puzzle at the event: its time limit is asked (unfinished-results-plan.md "Typed time limit")
         yield 'a pair on a solo round' => [['round_id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, 'pieces_placed' => 479, 'group_players' => ['Guest Friend']], 'time_limit_minutes'];
         yield 'a typed limit out of range' => [['competition_id' => CompetitionFixture::COMPETITION_WJPC_2024, 'puzzle_id' => PuzzleFixture::PUZZLE_500_05, 'pieces_placed' => 479, 'time_limit_minutes' => 601], 'time_limit_minutes'];

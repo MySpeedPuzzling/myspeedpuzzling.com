@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { sayNothingFoundInList } from '../tom_select_nothing_found.js';
+import { sayNotLoaded, showWaitingRows } from '../waiting_rows.js';
 
 /**
  * Tunes the TomSelect instance of the "Competition / event" picker (add-time, edit-time, stopwatch finish).
@@ -165,6 +166,7 @@ export default class extends Controller {
                 this._loadList();
             };
             tomSelect.on('focus', retry);
+            sayNotLoaded(tomSelect, retry);
         } else if (!this._listApplied) {
             this._listApplied = true;
 
@@ -252,7 +254,12 @@ export default class extends Controller {
         sayNothingFoundInList(options, event.target, (query) => (this._listUrl === '' || this._list !== null)
             && (this.editionsUrlValue === '' || this._editionsAnswered === query));
 
+        // The page's events, or the editions that are searched for
+        const rows = { kind: 'event', whole: () => this._loadingShown };
+
         if (this.editionsUrlValue === '') {
+            showWaitingRows(options, rows);
+
             return;
         }
 
@@ -298,11 +305,16 @@ export default class extends Controller {
                     }
 
                     this._editionsAnswered = json ? typed : null;
-                    callback(fetched, json?.optgroups || []);
+
+                    if (json) {
+                        callback(fetched, json.optgroups || []);
+                    } else {
+                        callback();
+                    }
                 })
                 .catch(() => {
                     this._editionsAnswered = null;
-                    callback([], []);
+                    callback();
                 });
         };
 
@@ -321,12 +333,14 @@ export default class extends Controller {
                 return item.fetchedFor === typed ? FETCHED_EDITION_SCORE : 0;
             };
         };
+
+        showWaitingRows(options, rows);
     }
 
     _onConnect(event) {
         const tomSelect = event.detail.tomSelect;
 
-        // Opened before the add form's list is here: a spinner instead of an empty list, until _applyList(); here
+        // Opened before the add form's list is here: grey rows instead of an empty list, until _applyList(); here
         // already (handed over in _onPreConnect()) or could not be had before TomSelect was there: settled now
         if (tomSelect && this._listUrl !== '') {
             if (this._listPromise) {

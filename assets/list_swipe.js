@@ -5,6 +5,10 @@
  */
 import { listsFillTheScreen } from './list_end.js';
 
+// Grey rows on their way are cut off, not scrolled; the words over them scroll with large letters (_waiting-rows.scss)
+const scrolls = (list, touched) => [list, touched.closest('.ts-waiting__late')]
+    .some((part) => part !== null && part.scrollHeight > part.clientHeight && getComputedStyle(part).overflowY !== 'hidden');
+
 export function installListSwipe() {
     // null: the finger is none of ours
     let from = null;
@@ -14,10 +18,10 @@ export function installListSwipe() {
     };
 
     const move = (event) => {
-        const { currentTarget: list, touches } = event;
+        const { currentTarget: list, target, touches } = event;
 
         // Two fingers zoom, and a zoomed page is moved with one
-        if (from === null || touches.length !== 1 || !listsFillTheScreen() || (window.visualViewport?.scale ?? 1) > 1.01 || list.scrollHeight > list.clientHeight) {
+        if (from === null || touches.length !== 1 || !listsFillTheScreen() || (window.visualViewport?.scale ?? 1) > 1.01 || scrolls(list, target)) {
             from = null;
 
             return;

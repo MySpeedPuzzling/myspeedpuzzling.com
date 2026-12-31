@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { playerFaceHtml } from '../player_face.js';
+import { fetchFirstRows, showWaitingRows } from '../waiting_rows.js';
 
 /**
  * "Who's with you" of a group in the partner finder listing form (templates/partner_finder/_listing_form.html.twig,
@@ -28,17 +29,21 @@ export default class extends Controller {
 
         this.fieldTarget.hidden = false;
 
-        Promise.all([import('tom-select'), this.loadSuggestions()]).then(([{ default: TomSelect }, people]) => {
+        import('tom-select').then(({ default: TomSelect }) => {
             if (!this.element.isConnected || this.tomSelect) {
                 return;
             }
 
-            this.tomSelect = new TomSelect(this.pickerTarget, this.options());
+            const options = this.options();
+            showWaitingRows(options, { kind: 'person' });
+            this.tomSelect = new TomSelect(this.pickerTarget, options);
             this.selectedValue.forEach(person => this.tomSelect.addOption({ ...person, favorite: 0, suggested: 1 }));
-            people.forEach(person => this.tomSelect.addOption({ ...person, favorite: person.favorite ? 1 : 0, suggested: 1 }));
             this.tomSelect.setValue(this.selectedValue.map(person => person.key), true);
             this.tomSelect.on('change', () => this.write());
             this.limit();
+            fetchFirstRows(this.tomSelect, () => this.loadSuggestions(), people => {
+                people.forEach(person => this.tomSelect?.addOption({ ...person, favorite: person.favorite ? 1 : 0, suggested: 1 }));
+            });
         }).catch(() => {
             // Nothing to pick with - the listing keeps its co-members (the hidden field is untouched)
             this.fieldTarget.hidden = true;
@@ -123,9 +128,7 @@ export default class extends Controller {
     loadSuggestions() {
         return fetch(this.suggestionsUrlValue, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
             .then(response => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
-            .then(data => (data.people || []).filter(person => this.pickable(person) && !person.hidden))
-            // The search by name and code still works without them
-            .catch(() => []);
+            .then(data => (data.people || []).filter(person => this.pickable(person) && !person.hidden));
     }
 
     search(query) {

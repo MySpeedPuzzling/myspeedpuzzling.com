@@ -693,7 +693,7 @@ again did start the camera on the emulator; "won't reopen until a restart" was n
 
 Now (`time_form_autocomplete_controller.js`, `_searchPuzzleByEan()` / `_lookUpEan()`):
 - the sheet closes **with the read**, before the lookup;
-- after 250 ms without an answer the line above the form says "Looking up <code> …" (grey, spinner);
+- after 250 ms without an answer the line above the form says "Looking up <code> …" (grey);
 - no answer within 15 s (headers and body), an error status or a body that is no lookup answer → "We could not look up
   the barcode <code> (no connection?). Try again, or search by name." with **Try again** (asks again, no camera);
 - an answer to an older scan (the scanner opened again meanwhile) is not shown;

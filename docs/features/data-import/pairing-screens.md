@@ -273,7 +273,7 @@ overview.
 **The script** (`data_import_answers_controller.js`, on the element around the screen -
 `_answers_controller.html.twig`) sends every `<form data-import-answer>` itself:
 
-- the tapped button turns (a spinner, "Saving…" for a screen reader), every button of its card
+- the tapped button has its ring ("Saving…" for a screen reader), every button of its card
   (`data-import-answers-scope`) is off, `aria-busy`; a second tap sends nothing;
 - answers go one after another, in the order tapped; a card whose answer is still on its way stays switched off on a
   screen that was rendered again meanwhile; while an answer for the whole screen is on its way no other is sent;

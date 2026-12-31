@@ -2,6 +2,7 @@
 // under the toasts. The picture takes whatever height the controls leave, so nothing on the page scrolls
 
 $rpe-stage: $gray-300 !default; // round the picture
+$rpe-wait: $edge !default; // the picture on its way, on the grey round it
 $rpe-tick-edge: $text-soft !default; // on its white disc, so dark in every look
 
 .rpe {
@@ -141,20 +142,49 @@ $rpe-tick-edge: $text-soft !default; // on its white disc, so dark in every look
     }
 }
 
+// The place of the picture while it is on its way: grey, in its format, after a second (docs/design-system/loading.md). A picture
+// that is drawn already stays, and fades while the next one comes
 .rpe-wait {
-    color: $primary;
+    container-type: size;
     display: none;
-    left: calc(50% - 1rem);
+    inset: 0;
     position: absolute;
-    top: 38%;
     z-index: 3;
+
+    // As big as the picture will be: result_picture_controller.js and month_recap_controller.js leave the same room round it
+    &::before {
+        aspect-ratio: 9 / 16;
+        background: $rpe-wait;
+        border-radius: 10px;
+        content: "";
+        height: calc(100% - 24px);
+        height: min(100cqh - 24px, (100cqw - 24px) * 16 / 9);
+        left: 50%;
+        position: absolute;
+        top: 50%;
+        transform: translate(-50%, -50%);
+    }
+
+    // A month's first picture, over its dots (_month-recap.scss)
+    &--post {
+        bottom: 1.125rem;
+
+        &::before {
+            aspect-ratio: 3 / 4;
+            height: min(100cqh - 24px, (100cqw - 64px) * 4 / 3);
+        }
+    }
 }
 
-// The pictures are on their way: the page is there, its buttons wait. The wheel only after a moment
+// The pictures are on their way: the page is there, its buttons wait
 .rpe.is-loading {
     .rpe-wait {
-        animation: spinner-border .75s linear infinite, rpe-late 0s .4s both;
+        animation: rpe-late 0s $loading-wait both;
         display: block;
+    }
+
+    .rpe-canvas {
+        visibility: hidden;
     }
 
     .rpe-tabs,
@@ -189,9 +219,20 @@ $rpe-tick-edge: $text-soft !default; // on its white disc, so dark in every look
     }
 }
 
-.rpe.is-fetching .rpe-wait {
-    animation: spinner-border .75s linear infinite, rpe-late 0s .4s both;
-    display: block;
+.rpe.is-fetching {
+    // Only its words for a screen reader
+    .rpe-wait {
+        display: block;
+        pointer-events: none;
+
+        &::before {
+            content: none;
+        }
+    }
+
+    .rpe-canvas {
+        animation: ls-fade .2s $loading-wait forwards;
+    }
 }
 
 @keyframes rpe-late {
@@ -404,9 +445,7 @@ $rpe-tick-edge: $text-soft !default; // on its white disc, so dark in every look
     }
 
     .rpe-thumb__add--wait {
-        background: $fill;
-        color: $text-soft;
-        font-size: 1rem;
+        background: $shape-bar;
     }
 
     .rpe &[aria-pressed="true"] {

@@ -154,14 +154,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Android, Add tab: "Add puzzle" on a collection's page opens the plain first form and forgets the collection - Android's rule for the
   add form in `NativePathConfiguration` also takes `?mode=collection&collection=…`, the iPhone's leaves such addresses out
 
-## Typed texts longer than their column (`tests/FormTextLengthTest.php`, 2026-12-31)
-
-- [ ] A team mate typed by name (`group_players[]`: add and edit a result, pairs and teams, API v1) has no limit, the column takes 255
-  characters: a longer name is an error page. One check in `PuzzlersGrouping`, said by each of those pages
-- [ ] A name typed at a table of the seating plan (`RoundTableManager::assignManualName()`) has none either
-- [ ] Deleting an account leaves the player's name (up to 255 characters) in columns of 200 (messages, offers, loans, feature requests:
-  `DeletePlayerHandler`): a name of more than 200 would stop the deletion (read, not tried). Cut it there, or widen the columns
-
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 
 - [ ] After 28 February 2027: an unfinished result's PPM in a round's results gets two decimals like everywhere else -
@@ -171,6 +163,11 @@ that would otherwise be forgotten. Newest section on top.
   kept going - `is-not-narrow` goes from the same two templates and its rule from `assets/styles/_times.scss`
 - [ ] After 28 February 2027: the standings of an online event name the rounds not published yet on a phone too - `names_waiting`
   goes from `standing/_public_table.html.twig` with `isOnline` of `PublicStandingHead` and `PublicStandingTableView`
+
+## The month's picture editor while it opens (`docs/design-system/loading.md`, 2026-12-31)
+
+- [ ] Its main button says "Share", then "Save 3 pages", and gets narrower when "This page" comes beside it: its final words and width from the
+      start, where the page can know them.
 
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
@@ -388,6 +385,8 @@ On both phones with an app 1.4.0:
   in `app.scss` goes
 - [ ] After 28 February: the pages of online events get the ring in the button too: `body.links-as-before` in `assets/sending.js`, `inMiddle` in
   `assets/question.js` and `assets/button_ring.js` go (`docs/design-system/buttons.md` "While it works")
+- [ ] After 28 February: the lists of pickers show grey rows while they load on those pages too: `isAsBefore` in `assets/waiting_rows.js` and the wheel in
+  `puzzle_search_picker_controller.js` go. The wheels of the Results desk, the participants sheet, venue and compete: the list in `TurningWheelGuardTest`
 - [ ] After 28 February: Start and Stop get the darker green and red of your own stopwatch (`$success-button`, `$danger-button`,
   `components/_stopwatch.scss`) on the pages of an online event and on the organisers' round stopwatch too
 - [ ] After 28 February: a picker of one thing keeps its height without the cursor on those pages too: the condition with
@@ -3106,6 +3105,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] iPhone app, iOS 26.1 with Reduce Motion: the selected tab's coral is missing for up to four frames when the page under the
       bar jumps from dark to white during a tap ([native-chrome.md](features/mobile-apps/native-chrome.md) "Tab bar look";
       iOS 27.2 does not do it). Also there: a look at the bar on a real iPhone, and with VoiceOver's own voice.
+- [ ] Both apps, after 1.5.0: after a switch between the light and the dark look, a page kept open in another tab shows the old look
+      for a moment when it is first opened again (seen on a real phone with a 1.5.0 test build, 2026-12-31; far better than
+      1.4.0, accepted for 1.5.0). To find out: can the kept page be repainted before it is shown.
 - [ ] Android app: the same question for its tab bar - the pink tile behind the active tab has 1.2:1 against the white bar
       (Jan 2026-12-15: separately, it does not block iOS).
 - [x] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator

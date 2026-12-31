@@ -347,6 +347,20 @@ const scenarios = {
             assert.deepEqual([swipe(the, rowsOf(the, 616, 137), down), swipe(the, rowsOf(the, 616, 137, 479), up)], [[false, false], [false, false]], 'a long list');
         }
 
+        // Grey rows on their way are cut off, the words over them scroll where they do not fit
+        const waits = await phone();
+        await waits.tap(waits.first.control_input);
+        const grey = rowsOf(waits, 505, 83);
+        grey.style.overflowY = 'hidden';
+        assert.deepEqual([swipe(waits, grey, down), swipe(waits, grey, up)], [[true, true], [true, true]], 'grey rows');
+        const late = waits.document.createElement('div');
+        late.className = 'ts-waiting__late';
+        late.style.overflowY = 'auto';
+        grey.prepend(late);
+        assert.deepEqual(swipe(waits, grey, up), [true, true], 'words that fit');
+        Object.defineProperties(late, { scrollHeight: { value: 200 }, clientHeight: { value: 112 } });
+        assert.deepEqual(swipe(waits, grey, up), [false, false], 'words that scroll');
+
         // The pages that stay as they are
         const the = await phone({ body: 'links-as-before' });
         await the.tap(the.first.control_input);

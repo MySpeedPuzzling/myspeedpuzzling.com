@@ -17,8 +17,8 @@ use Symfony\Component\Process\Process;
  */
 final class ImportAnswersScriptTest extends TestCase
 {
-    private const array WAITS = ['busy' => 'true', 'disabled' => [true, true], 'spinners' => 1, 'spinnerText' => 'SAVING', 'failed' => []];
-    private const array AS_IT_WAS = ['busy' => null, 'disabled' => [false, false], 'spinners' => 0, 'spinnerText' => null, 'failed' => []];
+    private const array WAITS = ['busy' => 'true', 'disabled' => [true, true], 'rings' => 1, 'says' => 'SAVING', 'failed' => []];
+    private const array AS_IT_WAS = ['busy' => null, 'disabled' => [false, false], 'rings' => 0, 'says' => null, 'failed' => []];
 
     public function testATapIsSentOnceTheCardWaitsAndFocusGoesToTheCardThatMovedUp(): void
     {

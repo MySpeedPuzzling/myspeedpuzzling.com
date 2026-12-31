@@ -43,6 +43,8 @@ registerHooks({
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/import/1/puzzles/probably?part=differs', pretendToBeVisual: true });
 const { window } = dom;
+// jsdom measures no text (assets/button_ring.js asks where a button's words stand)
+window.Range.prototype.getClientRects = () => [];
 const clock = createVirtualClock();
 installVirtualClock(clock, [window]);
 
@@ -192,8 +194,8 @@ const look = (id) => {
     return {
         busy: element.getAttribute('aria-busy'),
         disabled: [...element.querySelectorAll('button')].map((button) => button.disabled),
-        spinners: element.querySelectorAll('[data-import-answers-spinner]').length,
-        spinnerText: element.querySelector('[data-import-answers-spinner]')?.textContent ?? null,
+        rings: element.querySelectorAll('[data-working]').length,
+        says: element.querySelector('[data-import-answers-working]')?.textContent ?? null,
         failed: [...element.querySelectorAll('[data-import-answers-failed]')].map((line) => `${line.getAttribute('role')}: ${line.textContent}`),
     };
 };

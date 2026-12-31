@@ -247,6 +247,21 @@ export const inThePage = ({ server, laysOut, TOTAL }) => {
                 await pause(100);
                 check('the browser holds on again', document.documentElement.style.overflowAnchor, '');
             },
+            async showAllLeavesWhoeverScrolledOnWhereTheyAre() {
+                document.getElementById('leaderboard-row-time-602').scrollIntoView({ block: 'center' });
+                await pause(100);
+                server.wait = 600;
+                button('all').click();
+                await pause(100);
+                // Up over the gap, the end of the list still in sight
+                document.getElementById('leaderboard-row-time-100').scrollIntoView({ block: 'center' });
+                await pause(100);
+                const stood = topOf('time-100');
+                await until('every row', () => listed().length === TOTAL);
+                check('the row over the gap', topOf('time-100'), stood);
+                await pause(100);
+                check('and it stays', topOf('time-100'), stood);
+            },
             // The browser holds on to nothing from the tap on. However it ends, it does again
             async itHoldsOnAgainWhateverComes() {
                 const holds = () => document.documentElement.style.overflowAnchor !== 'none';

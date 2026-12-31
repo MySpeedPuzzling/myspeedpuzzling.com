@@ -38,7 +38,8 @@ export function installFrameMore(doc = document) {
         const ring = button.querySelector('[data-show-more-wheel]') ?? button.appendChild(newRing(doc));
         button.parentElement.querySelectorAll('.show-more-late').forEach((words) => words.remove());
         ring.classList.remove('d-none');
-        const letGo = keepsPlaceUntilNow();
+        // Only at the end of a list. Earlier comments come above what somebody may be reading by then: there the browser's hold keeps it
+        const letGo = link.closest('.show-more') === null ? () => {} : keepsPlaceUntilNow();
         going.set(frame, {
             link,
             button,

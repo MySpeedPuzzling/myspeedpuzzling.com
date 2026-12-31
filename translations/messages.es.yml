@@ -15803,6 +15803,8 @@ quiet_notice:
             both: "%puzzle%, de tu lista de deseos, está en venta o para intercambio"
             free: "%puzzle%, de tu lista de deseos, se regala"
             several: "{0,1}Se ofrece un puzzle de tu lista de deseos|[2,Inf[%count% ofertas nuevas de puzzles de tu lista de deseos"
+    month_ready:
+        offer: "¿Te avisamos cuando esté listo tu próximo mes?"
 wishlist_availability:
     offers: "{1}1 oferta|[0,Inf[%count% ofertas"
     ships_to_you: "Envía a tu país"
@@ -20978,6 +20980,7 @@ native_app:
             event_tomorrow: "Tu evento es mañana"
             event_changed: "Algo ha cambiado en tu evento"
             wishlist_offers: "De tu lista de deseos"
+            month_ready: "Tu mes en puzzles"
             stopwatch_running: "Tu cronómetro sigue en marcha"
         categories:
             messages:
@@ -21025,6 +21028,9 @@ native_app:
             wishlist_offers:
                 label: "Se ofrece un puzzle de tu lista de deseos"
                 help: "Una oferta nueva que llega hasta ti, como mucho una notificación al día"
+            month_ready:
+                label: "Tu mes está listo"
+                help: "En los primeros días de un mes nuevo: el anterior en imágenes, listo para compartir"
         settings:
             expired: "El formulario ha caducado. Inténtalo de nuevo."
         card:

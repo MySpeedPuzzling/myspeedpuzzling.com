@@ -11,6 +11,7 @@ namespace SpeedPuzzling\Web\Value;
 enum QuietNotice: string
 {
     case WishlistOffers = 'wishlist_offers';
+    case MonthReady = 'month_ready';
 
     public function kind(): NotificationKind
     {

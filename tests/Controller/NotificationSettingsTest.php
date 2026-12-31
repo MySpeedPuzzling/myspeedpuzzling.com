@@ -418,6 +418,7 @@ final class NotificationSettingsTest extends WebTestCase
     public static function provideQuietNotices(): iterable
     {
         yield 'wishlist' => [QuietNotice::WishlistOffers, 'notifyWishlistOffers', 'notifyFaster'];
+        yield 'month' => [QuietNotice::MonthReady, 'notifyMonthReady', 'notifyReactions'];
     }
 
     public function testWithoutTheScriptATopicStillSavesWithAFlash(): void
@@ -535,7 +536,7 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertSame(['followed' => true, 'marketplace' => false], $this->storedPush());
 
         // All kinds, without the script: what is not ticked is off
-        $on = array_filter(PushCategory::cases(), static fn (PushCategory $category): bool => !in_array($category, [PushCategory::Comments, PushCategory::Faster, PushCategory::WishlistOffers], true));
+        $on = array_filter(PushCategory::cases(), static fn (PushCategory $category): bool => !in_array($category, [PushCategory::Comments, PushCategory::Faster, PushCategory::WishlistOffers, PushCategory::MonthReady], true));
         $browser->request('POST', self::URL, [
             '_token' => $phoneToken,
             'categories' => array_fill_keys(array_map(static fn (PushCategory $category): string => $category->value, $on), '1'),

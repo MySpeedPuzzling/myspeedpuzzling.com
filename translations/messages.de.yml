@@ -15803,6 +15803,8 @@ quiet_notice:
             both: "%puzzle% von deiner Wunschliste steht zum Verkauf oder Tausch"
             free: "%puzzle% von deiner Wunschliste wird verschenkt"
             several: "{0,1}Ein Puzzle von deiner Wunschliste wird angeboten|[2,Inf[%count% neue Angebote für Puzzles von deiner Wunschliste"
+    month_ready:
+        offer: "Sollen wir dir Bescheid sagen, wenn dein nächster Monat fertig ist?"
 wishlist_availability:
     offers: "{1}1 Angebot|[0,Inf[%count% Angebote"
     ships_to_you: "Versand zu dir"
@@ -20975,6 +20977,7 @@ native_app:
             event_tomorrow: "Deine Veranstaltung ist morgen"
             event_changed: "Bei deiner Veranstaltung hat sich etwas geändert"
             wishlist_offers: "Von deiner Wunschliste"
+            month_ready: "Dein Monat in Puzzles"
             stopwatch_running: "Deine Stoppuhr läuft noch"
         categories:
             messages:
@@ -21022,6 +21025,9 @@ native_app:
             wishlist_offers:
                 label: "Ein Puzzle von deiner Wunschliste wird angeboten"
                 help: "Ein neues Angebot, das dich erreicht, höchstens eine Benachrichtigung am Tag"
+            month_ready:
+                label: "Dein Monat ist fertig"
+                help: "An den ersten Tagen eines neuen Monats: der letzte in Bildern, fertig zum Teilen"
         settings:
             expired: "Das Formular ist abgelaufen. Bitte versuche es noch einmal."
         card:

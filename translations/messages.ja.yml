@@ -15794,6 +15794,8 @@ quiet_notice:
             both: "ウィッシュリストの%puzzle%が販売または交換に出ています"
             free: "ウィッシュリストの%puzzle%が無料で譲られています"
             several: "{0,1}ウィッシュリストのパズルが出品されました|[2,Inf[ウィッシュリストのパズルに新しい出品が%count%件あります"
+    month_ready:
+        offer: "次の月のまとめができたら、お知らせしましょうか？"
 wishlist_availability:
     offers: "%count%件の出品"
     ships_to_you: "あなたの国へ発送可"
@@ -20967,6 +20969,7 @@ native_app:
             event_tomorrow: "明日はイベントです"
             event_changed: "参加するイベントに変更があります"
             wishlist_offers: "ウィッシュリストから"
+            month_ready: "パズルのひと月"
             stopwatch_running: "ストップウォッチがまだ動いています"
         categories:
             messages:
@@ -21014,6 +21017,9 @@ native_app:
             wishlist_offers:
                 label: "ウィッシュリストのパズルが出品されました"
                 help: "あなたに届く新しい出品を、1日1回までお知らせします"
+            month_ready:
+                label: "月のまとめができました"
+                help: "新しい月の最初の数日に、先月のまとめ画像ができたことをお知らせします"
         settings:
             expired: "フォームの有効期限が切れました。もう一度お試しください。"
         card:

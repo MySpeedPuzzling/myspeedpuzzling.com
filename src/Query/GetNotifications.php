@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\ResultSocial\ResultCommentRules;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaRules;
 use SpeedPuzzling\Web\Value\BellCount;
+use SpeedPuzzling\Web\Value\MonthRecapCalendar;
 use SpeedPuzzling\Web\Value\NotificationList;
 use SpeedPuzzling\Web\Value\NotificationLook;
 use SpeedPuzzling\Web\Value\NotificationType;
@@ -1500,7 +1501,7 @@ SELECT combined_notifications.*, page.position, page.fold, page.fold_size, page.
     FROM page notification
     -- … and the one about the reader's unlisted puzzles: it has no target either, and nothing of them is read here
     -- … the one about their running stopwatch, which withStopwatch() adds, and offers of what they wish for (withWishlistOffers())
-    WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound', 'StopwatchStillRunning', 'WishlistOffers')
+    WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound', 'StopwatchStillRunning', 'WishlistOffers', 'MonthReady')
 
     UNION ALL
 
@@ -4137,14 +4138,20 @@ SQL;
     /**
      * The same for the quiet notices (docs/features/quiet-notices.md), apart from the rest: the count asks it only once there is one (countWithQuiet())
      * - WishlistOffers: one of its offers is still there for the reader (WishlistOfferRules).
+     * - MonthReady: the card of its month was neither hidden nor shared (month-recap.md "The card").
      */
     private function quietRowsShown(): string
     {
         $anyWishlistOffer = $this->getToldWishlistOffers->sqlAnyIsThere();
+        $monthTold = MonthRecapCalendar::sqlMonthToldAt('notification.notified_at');
 
         return <<<SQL
 
     AND (notification.type <> 'WishlistOffers' OR {$anyWishlistOffer})
+    AND (notification.type <> 'MonthReady' OR NOT EXISTS (
+        SELECT 1 FROM month_recap_card month_card
+        WHERE month_card.player_id = :playerId AND month_card.month = {$monthTold} AND (month_card.hidden_at IS NOT NULL OR month_card.shared_at IS NOT NULL)
+    ))
 SQL;
     }
 

@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Services\EventChangeWords;
 use SpeedPuzzling\Web\Services\EventReminderWords;
 use SpeedPuzzling\Web\Services\RoundNames;
+use SpeedPuzzling\Web\Services\MonthRecap\MonthRecapFacts;
+use SpeedPuzzling\Web\Value\MonthRecapCalendar;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PushCategory;
@@ -414,6 +416,14 @@ final readonly class PushComposer
                     default => $this->path('marketplace', ['onMyWishlist' => 1]),
                 },
             ],
+            NotificationType::MonthReady => (function () use ($n): array {
+                $month = MonthRecapCalendar::monthToldAt($n->notifiedAt);
+
+                return [
+                    $this->trans('month_recap.card.title', ['%month%' => MonthRecapFacts::monthName($month, $this->translator->getLocale())]),
+                    $this->path('month_recap', ['month' => $month->format('Y-m')]),
+                ];
+            })(),
             // Never composed, see forNotification()
             NotificationType::TeammateLeft, NotificationType::NamedAsTeammate => ['', $notifications],
             NotificationType::EventCommunityPhotosAdded => [

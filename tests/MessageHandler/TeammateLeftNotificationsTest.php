@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\ClaimParticipant;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Results\PlayerNotification;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -116,7 +117,7 @@ final class TeammateLeftNotificationsTest extends RoundRegistrationTestCase
     {
         $this->database->executeStatement("UPDATE competition SET date_from = '2027-02-01', date_to = NULL WHERE id = ?", [self::EVENT]);
         $this->team(self::TEAM, self::SECOND, $this->rowOf(self::REGULAR), $this->rowOf(self::ADMIN));
-        $this->database->executeStatement('UPDATE competition_participant SET name_hidden_at = now() WHERE id = ?', [$this->rowOf(self::REGULAR)]);
+        $this->database->executeStatement('UPDATE competition_participant SET name_hidden_at = ' . TestClock::SQL_NOW . ' WHERE id = ?', [$this->rowOf(self::REGULAR)]);
 
         $this->leave();
 

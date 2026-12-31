@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\CompetitionParticipantExporter;
 use SpeedPuzzling\Web\Services\CompetitionParticipantImporter;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionParticipantFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\ColumnMapping;
 use SpeedPuzzling\Web\Value\ParticipantImportField;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -45,7 +46,7 @@ final class CompetitionParticipantExportRegistrationTest extends KernelTestCase
         self::bootKernel();
         $database = self::getContainer()->get(Connection::class);
         self::assertNotContains(CompetitionParticipantExporter::HIDDEN_HEADER, $this->exportedRows()[0]);
-        $database->executeStatement('UPDATE competition_participant SET name_hidden_at = now() WHERE id = ?', [CompetitionParticipantFixture::PARTICIPANT_CONNECTED]);
+        $database->executeStatement('UPDATE competition_participant SET name_hidden_at = ' . TestClock::SQL_NOW . ' WHERE id = ?', [CompetitionParticipantFixture::PARTICIPANT_CONNECTED]);
 
         $rows = $this->exportedRows();
         $column = array_search(CompetitionParticipantExporter::HIDDEN_HEADER, $rows[0], true);

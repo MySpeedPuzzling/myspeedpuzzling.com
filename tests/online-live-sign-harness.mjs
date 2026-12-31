@@ -708,13 +708,17 @@ const pageScenarios = {
 
             // Refused faster than the browser gives the camera
             page.part('start').click();
+            link.options.onStatus('connecting');
             link.options.onStatus('unavailable');
             await settle();
             assert.deepEqual([page.solid(), says()[1]], [['start'], 'That did not work. Try again.']);
             assert.deepEqual([page.server.acts, page.server.beats], [[], []], 'the server never counted them');
 
             // Switched on again: the next tap is live
-            await page.tap('start');
+            page.part('start').click();
+            // Inside the tap, as the real link says it (RoomLink.connect()): the refusal before is over
+            link.options.onStatus('connecting');
+            await settle();
             link.options.onStatus('connected');
             await page.connect();
             assert.deepEqual([page.sign()[0], page.server.acts, says()], ['live', ['join'], ['', '']]);

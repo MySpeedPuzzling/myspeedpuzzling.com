@@ -28,7 +28,7 @@
             {{ include('previously_owned/_empty.html.twig') }}
         {% else %}
             <p class="fs-sm text-muted mb-2" id="previously-owned-count" data-testid="previously-owned-count">{{ 'previously_owned.count'|trans({'%count%': entries|length}) }}</p>
-            <ul class="puzzle-rows-compact">
+            <ul class="puzzle-rows-compact puzzle-rows-compact-two">
                 {% for row in entries %}
                     {% set count %}{{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}{% endset %}
                     {% set left %}

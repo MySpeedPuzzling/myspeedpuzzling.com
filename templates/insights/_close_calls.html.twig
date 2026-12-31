@@ -31,7 +31,7 @@
     {% set shown = calls.items|filter(item => item.targetRank is not null and this.puzzle(item.puzzleId) is not null) %}
     {% if shown is not empty %}
         {% set max_share = max(shown|map(item => (item.targetGapShare ?? 0))|merge([0.01])) %}
-        <ul class="puzzle-rows-compact" data-testid="insights-close-calls-list">
+        <ul class="puzzle-rows-compact puzzle-rows-compact-bars" data-testid="insights-close-calls-list">
             {% for item in shown %}
                 {% set puzzle = this.puzzle(item.puzzleId) %}
                 {{ include('insights/_result_row.html.twig', {

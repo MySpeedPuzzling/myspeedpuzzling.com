@@ -94,6 +94,14 @@ $puzzle-rows-compact-narrow: 312px;
     }
 }
 
+// Two beside each other, as the other lists of puzzles ("Previously owned")
+.puzzle-rows-compact-two {
+    @media (min-width: $puzzle-rows-two) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 1.5rem;
+    }
+}
+
 .puzzle-row.puzzle-row-compact {
     --puzzle-row-picture: 48px;
     column-gap: .625rem;

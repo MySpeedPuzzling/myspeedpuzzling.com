@@ -27,16 +27,22 @@
 {#- One line for one person or an unclaimed team, else a line for each of them, of a team for two whose names fit whole -#}
 {%- set lines = named|length + (nameless ? 1 : 0) > 1 or claim_button|trim is not empty -%}
 {%- set with_puzzle = puzzle|default('')|trim is not empty -%}
+{#- "You" stands beside the name. A name over 14 letters leaves it no room there in the narrower columns: before the facts or
+    under the name then (`times-row-long-you`). On a phone a row with a picture never has the room (_times.scss) -#}
+{%- set own_names = own and logged_user.profile is not null ? named|filter(person => person.playerId is not null and person.playerId == logged_user.profile.playerId) : [] -%}
+{%- set long_you = own_names is not empty and player_display_name(own_names|first.playerName, own_names|first.playerCode ?? null)|length > 14 -%}
+{%- set you_before_facts = own and (with_puzzle or long_you) -%}
+{%- set dated = when|default(null) is not null and when.finishedAt is not null -%}
 {#- Right behind the fastest: one number, where there is no column for each -#}
 {%- set same_gap = behind_fastest|default(null) is not null and behind_fastest is same as behind_above|default(null) -%}
 {#- The gaps as the narrow list says them: the facts beside them keep that much room free (_times.scss) -#}
 {%- set gap_texts = (same_gap ? [behind_above] : [behind_fastest|default(null), behind_above|default(null)])|filter(seconds => seconds is not null)|map(seconds => seconds|plainTime) -%}
-<tr id="{{ row_id }}" class="lb-row times-row{{ with_puzzle ? ' times-row-puzzle' : (lines ? ' times-row-lines') ~ (team ? ' times-row-team') }}{{ named is empty ? ' times-row-faceless' }}{{ own ? ' is-own' }}{{ class|default('') is not empty ? ' ' ~ class }}" role="row" data-controller="row-link" data-action="click->row-link#open"{% if testid|default(null) %} data-testid="{{ testid }}"{% endif %}>
+<tr id="{{ row_id }}" class="lb-row times-row{{ with_puzzle ? ' times-row-puzzle' : (lines ? ' times-row-lines') ~ (team ? ' times-row-team') }}{{ named is empty ? ' times-row-faceless' }}{{ long_you ? ' times-row-long-you' }}{{ not dated ? ' times-row-undated' }}{{ own ? ' is-own' }}{{ class|default('') is not empty ? ' ' ~ class }}" role="row" data-controller="row-link" data-action="click->row-link#open"{% if testid|default(null) %} data-testid="{{ testid }}"{% endif %}>
     <td class="times-place" role="cell"{% if place_title|default(null) %} title="{{ place_title }}"{% endif %}>{{ place }}</td>
     <td class="times-people" role="cell">
         {%- for line in team ? named|batch(2) : named|map(person => [person]) -%}
             <span class="times-line">
-                {%- for person in line %}{{ include('_leaderboard_player.html.twig', {player: person, small: lines or with_puzzle, says_you: true}, with_context = false) }}{% endfor -%}
+                {%- for person in line %}{{ include('_leaderboard_player.html.twig', {player: person, small: lines or with_puzzle, says_you: true, marks_you: long_you}, with_context = false) }}{% endfor -%}
             </span>
         {%- endfor -%}
         {%- if nameless -%}
@@ -51,14 +57,13 @@
 
     <td class="times-more" role="none">
         <span class="times-under" role="none"{% if gap_texts is not empty %} data-gaps="{{ gap_texts|join(' ') }}" style="--times-signs: {{ gap_texts|length }}"{% endif %}><span class="times-date" role="cell">
-            {%- if when|default(null) is not null and when.finishedAt is not null -%}
+            {%- if dated -%}
                 <time datetime="{{ result_date_machine(when.finishedAt, when.datePrecision) }}">{{ result_date(when.finishedAt, when.datePrecision, 'digits') }}</time>
             {%- endif -%}
         </span>
         <span class="times-facts" role="cell">
-            {%- if pills|default('')|trim is not empty or (own and with_puzzle) %}<span class="times-pills">
-                {#- "You" stands beside the name; a narrow row with a picture has no room for it there -#}
-                {%- if own and with_puzzle %}{{ include('_label.html.twig', {kind: 'you', label: 'result_row.you'|trans, class: 'times-you'}, with_context = false) }}{% endif -%}
+            {%- if pills|default('')|trim is not empty or you_before_facts %}<span class="times-pills{{ pills|default('')|trim is empty ? ' times-pills-you' }}">
+                {%- if you_before_facts %}{{ include('_label.html.twig', {kind: 'you', label: 'result_row.you'|trans, class: 'times-you'}, with_context = false) }}{% endif -%}
                 {{- pills|default('') -}}
             </span>{% endif -%}
             {%- if facts|default('')|trim is not empty %}<span class="times-rest">{{ facts }}</span>{% endif -%}

@@ -145,6 +145,14 @@ const { default: HomeFeed } = await import('../assets/controllers/home_feed_cont
 const application = Application.start(window.document.documentElement);
 application.register('home-feed', HomeFeed);
 const settle = (ms = 50) => new Promise((resolve) => setTimeout(resolve, ms));
+// What takes several turns of the clock takes longer on a busy machine: waited for, at most two seconds, then settled
+const until = async (isThere) => {
+    for (let turns = 0; turns < 100 && !isThere(); turns += 1) {
+        await settle(20);
+    }
+
+    await settle();
+};
 await settle();
 
 const element = window.document.querySelector('[data-controller="home-feed"]');
@@ -212,7 +220,7 @@ if (input.scroll === true) {
 
             if (input.tapped === 'silent') {
                 tap(words.querySelector('button'));
-                await settle();
+                await until(() => fetched.length > scrolled.tapped.asked);
             }
 
             scrolled.tapped.end = { ids: ids(), asked: fetched.length, words: window.document.querySelectorAll('.show-more-late').length, ring: window.document.querySelectorAll('.show-more-ring:not(.d-none)').length, room: next.isConnected && next.classList.contains('has-room') };

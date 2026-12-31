@@ -44,6 +44,7 @@ use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\PushEnvironment;
 use SpeedPuzzling\Web\Value\PushMessage;
 use SpeedPuzzling\Web\Value\PushPlatform;
+use SpeedPuzzling\Web\Value\QuietNotice;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -657,6 +658,38 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         self::assertNotFalse($this->database->fetchOne('SELECT 1 FROM push_device WHERE id = :id', ['id' => $deviceId]));
     }
 
+    /**
+     * Told at five to ten in the evening, the phone is switched on in the night (docs/features/quiet-notices.md)
+     */
+    public function testAQuietNoticeRingsNobodyAtNight(): void
+    {
+        $clock = self::getContainer()->get(ClockInterface::class);
+        // From noon to 20:55 UTC
+        $clock->sleep(8 * 3600 + 55 * 60);
+        // 21:55 in London, summer time
+        $this->database->executeStatement("UPDATE player SET timezone = 'Europe/London' WHERE id = ?", [PlayerFixture::PLAYER_REGULAR]);
+        $deviceId = $this->registerDevice(PlayerFixture::PLAYER_REGULAR);
+        $expiry = static fn (): string => (string) preg_replace('/^.*apns-expiration: (\d+).*$/is', '$1', implode("\n", PushHttpMock::requests()[0]['headers']));
+
+        foreach (QuietNotice::cases() as $notice) {
+            PushHttpMock::reset();
+            $this->deliver($deviceId, category: $notice->push());
+            self::assertSame((string) new DateTimeImmutable('2026-10-14 21:00:00 UTC')->getTimestamp(), $expiry(), $notice->value);
+        }
+
+        // Others wait as long as ever
+        PushHttpMock::reset();
+        $this->deliver($deviceId);
+        self::assertSame((string) new DateTimeImmutable('2026-10-14 21:55:00 UTC')->getTimestamp(), $expiry());
+
+        // A worker that comes to it later than that
+        PushHttpMock::reset();
+        $toldAt = $clock->now();
+        $clock->sleep(600);
+        $this->deliver($deviceId, $toldAt, PushCategory::WishlistOffers);
+        self::assertSame([], PushHttpMock::requests());
+    }
+
     public function testTheApnsPayloadCarriesTheTapTarget(): void
     {
         $payload = ApnsClient::payload(new PushMessage(PushCategory::Catalogue, 'T', 'B', '/en/puzzle/abc', 'notification-x'));
@@ -676,11 +709,11 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         }
     }
 
-    private function deliver(string $deviceId, null|DateTimeImmutable $createdAt = null): void
+    private function deliver(string $deviceId, null|DateTimeImmutable $createdAt = null, PushCategory $category = PushCategory::Messages): void
     {
         self::getContainer()->get(DeliverPushHandler::class)(new DeliverPush(
             $deviceId,
-            new PushMessage(PushCategory::Messages, 'Messages', 'Hi there', '/en/notifications', 'notification-1'),
+            new PushMessage($category, 'Messages', 'Hi there', '/en/notifications', 'notification-1'),
             $createdAt ?? self::getContainer()->get(ClockInterface::class)->now(),
         ));
     }

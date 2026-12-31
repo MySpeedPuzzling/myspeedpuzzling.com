@@ -10,6 +10,7 @@ Shipped: *a puzzle from your wishlist*. To come: *your month is ready*, *a year 
 - **One answer per player and kind**: `quiet_notice_answer` (`QuietNoticeAnswer`, kind = `Value\QuietNotice`): yes or no, and since when.
   No row = never asked. The bell's switch in Settings → Notifications (`MessagingSettingsFormType`, `notifyWishlistOffers`) and the
   answer to the offer are this same row, so whoever ever switched it anywhere is never offered it again.
+  Off in the settings while there is no row writes none: without the script a page saves all of its switches, also those nobody touched.
 - **The offer** (`notifications/_quiet_notice_offer.html.twig`, only while `quiet_notice_to_offer()`): one quiet status line where the notice
   fits, "Tell me next time" and "No, thanks". A Turbo Frame of its own: `AnswerQuietNoticeController` answers with "Done, you will hear
   from us" or with nothing. It is no notice in a box, so it may stand beside one (DESIGN.md "The One Notice Rule").
@@ -17,7 +18,7 @@ Shipped: *a puzzle from your wishlist*. To come: *your month is ready*, *a year 
   In an app that may not notify yet the line says so and leads to the topic's page, where "Turn on" stands on top.
 - **Only what happens after the yes** is told (`answered_at`). The same answer again does not move it.
 - **From 8 to 22** by the player's own clock (`Value\DayHours`, `TimezoneIdentifier::daysOf()`: their time zone, else their country's main
-  one, else UTC).
+  one, else UTC). The push ends at 22:00 of that day too: a phone switched on at night stays quiet (`DeliverPushHandler`).
 - Sent by `myspeedpuzzling:send-reminders` (every five minutes, lily). A message that fails there keeps no other back.
 - The apps in use have no Android channel for them: they borrow one (`PushCategory::androidChannel()`).
 

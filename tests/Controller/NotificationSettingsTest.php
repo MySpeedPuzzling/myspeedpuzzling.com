@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Controller\Native\RegisterPushDeviceController;
 use SpeedPuzzling\Web\Controller\PushNotificationSettingsController;
 use SpeedPuzzling\Web\Message\EditLockScreenSettings;
@@ -20,6 +21,7 @@ use SpeedPuzzling\Web\Value\ContentDigestFrequency;
 use SpeedPuzzling\Web\Value\EmailNotificationFrequency;
 use SpeedPuzzling\Web\Value\FeatureRequestEmails;
 use SpeedPuzzling\Web\Value\PushCategory;
+use SpeedPuzzling\Web\Value\QuietNotice;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -344,6 +346,44 @@ final class NotificationSettingsTest extends WebTestCase
         $crawler = $browser->request('GET', self::URL . '/puzzlers');
         self::assertCount(1, $crawler->filter('[name="notification_topic[notifyFaster]"]:not([checked])'));
         self::assertCount(0, $crawler->filter('[data-flash="success"]'), 'an autosave leaves no flash behind');
+    }
+
+    /**
+     * Without the script a page sends all of its switches: whoever flips another one has said nothing about a notice they were
+     * never asked about, and is still offered it (docs/features/quiet-notices.md)
+     */
+    #[DataProvider('provideQuietNotices')]
+    public function testAnotherSwitchIsNoAnswerToAQuietNotice(QuietNotice $notice, string $field, string $another): void
+    {
+        $browser = $this->signedIn();
+        $url = self::URL . '/' . $notice->kind()->topic()->value;
+        $answer = static fn (): mixed => self::getContainer()->get(Connection::class)->fetchOne('SELECT is_on FROM quiet_notice_answer WHERE player_id = ? AND notice = ?', [PlayerFixture::PLAYER_REGULAR, $notice->value]);
+        $save = static function (string $name, bool $isOn) use ($browser, $url): void {
+            $form = $browser->request('GET', $url)->filter('form[name="notification_topic"]')->form();
+            $switch = $form["notification_topic[$name]"];
+            self::assertInstanceOf(ChoiceFormField::class, $switch);
+            $isOn ? $switch->tick() : $switch->untick();
+            $browser->submit($form);
+            self::assertResponseRedirects($url, 303);
+        };
+
+        $save($another, false);
+        self::assertFalse($answer(), 'no row at all');
+
+        $save($field, true);
+        self::assertTrue($answer());
+
+        $save($field, false);
+        self::assertFalse($answer());
+        self::assertSame(1, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM quiet_notice_answer WHERE player_id = ? AND notice = ?', [PlayerFixture::PLAYER_REGULAR, $notice->value]), 'Switched off by them: an answer, never offered again');
+    }
+
+    /**
+     * @return iterable<string, array{QuietNotice, string, string}>
+     */
+    public static function provideQuietNotices(): iterable
+    {
+        yield 'wishlist' => [QuietNotice::WishlistOffers, 'notifyWishlistOffers', 'notifyFaster'];
     }
 
     public function testWithoutTheScriptATopicStillSavesWithAFlash(): void

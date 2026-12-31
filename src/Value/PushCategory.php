@@ -96,7 +96,7 @@ enum PushCategory: string
             // The round has started by then
             self::RoundSoon => 900,
             self::EventTomorrow => 6 * 3600,
-            // Worth it all day, and no longer than it is day
+            // ... and never later than ten in the evening by the reader's clock (DeliverPushHandler)
             self::WishlistOffers => 6 * 3600,
             default => 3600,
         };

@@ -22,6 +22,14 @@ final class DayHours
         return $hour >= self::FROM && $hour < self::UNTIL;
     }
 
+    /**
+     * Ten in the evening of the day $moment is in
+     */
+    public static function endOf(DateTimeImmutable $moment, DateTimeZone $zone): DateTimeImmutable
+    {
+        return $moment->setTimezone($zone)->setTime(self::UNTIL, 0);
+    }
+
     public static function isSameDay(DateTimeImmutable $one, DateTimeImmutable $other, DateTimeZone $zone): bool
     {
         return $one->setTimezone($zone)->format('Y-m-d') === $other->setTimezone($zone)->format('Y-m-d');

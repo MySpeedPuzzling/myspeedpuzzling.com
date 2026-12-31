@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
+use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
@@ -38,7 +39,10 @@ final class EventWizardPuzzleFormData
         #[Assert\Positive(message: 'organizer_form.positive')]
         #[Assert\LessThanOrEqual(1440)]
         public null|int $minutesLimit = null,
+        // An id, or the typed name of a new one - as long as its column
+        #[Assert\Length(max: PuzzleNames::MAX_NAME_LENGTH, maxMessage: 'puzzle_names.name_too_long')]
         public null|string $brand = null,
+        #[Assert\Length(max: PuzzleNames::MAX_NAME_LENGTH, maxMessage: 'puzzle_names.name_too_long')]
         public null|string $puzzle = null,
         #[Assert\Range(min: 1, max: 99999, notInRangeMessage: 'organizer_form.number_range')]
         public null|int $piecesCount = null,

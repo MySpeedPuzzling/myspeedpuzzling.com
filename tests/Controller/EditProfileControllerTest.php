@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\UserAccount;
@@ -60,6 +61,37 @@ final class EditProfileControllerTest extends WebTestCase
             // The one of every page, for what is open over it ("Back closes what is open")
             self::assertCount($guards, $crawler->filter('[data-native-leave-guard-windows-value="true"]'), $userAgent);
         }
+    }
+
+    /**
+     * Longer than its column is a mistake at the field, never an error page - and what was typed stays
+     */
+    #[TestWith(['/en/edit-profile'])]
+    #[TestWith(['/en/finish-profile'])]
+    public function testATextLongerThanItsColumnIsRefusedAtItsField(string $address): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $form = $browser->request('GET', $address)->filter('form[name="edit_profile_form"]')->form();
+        $tooLong = array_fill_keys(['name', 'city', 'facebook', 'instagram', 'twitch'], str_repeat('é', 256));
+
+        foreach ($tooLong as $field => $text) {
+            $form['edit_profile_form[' . $field . ']'] = $text;
+        }
+
+        $bio = str_repeat('About me. ', 200);
+        $form['edit_profile_form[bio]'] = $bio;
+        $crawler = $browser->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+
+        foreach ($tooLong as $field => $text) {
+            self::assertSame('Use at most 255 characters.', $crawler->filter('#edit_profile_form_' . $field . '_error1')->text(), $field);
+            self::assertSame($text, $crawler->filter('#edit_profile_form_' . $field)->attr('value'), $field);
+        }
+
+        self::assertSame(trim($bio), trim($crawler->filter('#edit_profile_form_bio')->text(normalizeWhitespace: false)));
     }
 
     /**

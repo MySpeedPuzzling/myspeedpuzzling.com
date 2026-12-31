@@ -62,7 +62,7 @@ final class EventWizardSeriesTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
 
         $this->browser->request('GET', '/en/new-event?kind=series');
-        self::assertResponseRedirects('/en/new-event/series/basics');
+        self::assertStringStartsWith('/en/new-event/series/basics?draft=', (string) $this->browser->getResponse()->headers->get('Location'));
     }
 
     public function testSeriesPathEndToEnd(): void
@@ -217,6 +217,31 @@ final class EventWizardSeriesTest extends WebTestCase
 
         self::assertSame($first, $this->browser->getResponse()->headers->get('Location'));
         self::assertSame($before + 1, $this->rowCount('SELECT COUNT(*) FROM competition_series'));
+    }
+
+    /**
+     * As EventWizardTest::testTheWayBackToTheFirstStepShowsTheDraftAndSavesIt()
+     */
+    public function testTheWayBackToTheFirstStepShowsTheSeriesAndSavesIt(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $before = $this->rowCount('SELECT COUNT(*) FROM competition_series');
+
+        $firstStep = (string) $this->browser->request('GET', '/en/new-event')->filter('#event-wizard-kind-series')->attr('href');
+        $values = ['event_wizard_series_basics_form[name]' => 'First Name Nights', 'event_wizard_series_basics_form[isOnline]' => '0'];
+        $this->browser->submit($this->browser->request('GET', $firstStep)->filter('form[name="event_wizard_series_basics_form"]')->form(), $values);
+        self::assertResponseStatusCodeSame(303);
+        $next = (string) $this->browser->getResponse()->headers->get('Location');
+
+        $crawler = $this->browser->request('GET', $firstStep);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('First Name Nights', $crawler->filter('input[name="event_wizard_series_basics_form[name]"]')->attr('value'));
+        $form = $crawler->filter('form[name="event_wizard_series_basics_form"]')->form();
+        $this->browser->submit($form, ['event_wizard_series_basics_form[name]' => 'Second Name Nights']);
+        self::assertResponseRedirects($next, 303);
+
+        self::assertSame($before + 1, $this->rowCount('SELECT COUNT(*) FROM competition_series'));
+        self::assertSame(1, $this->rowCount("SELECT COUNT(*) FROM competition_series WHERE name = 'Second Name Nights'"));
     }
 
     public function testBasicsRefusesAMissingNameWith422(): void

@@ -863,6 +863,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   Back showed it empty, as if nothing had been saved, or opened the same conversation again.
 - **Why this one:** ours: an ordinary result does the same already, and a sent form is no place to go back to. Going one page back from
   the profile leaves no second Home over the first. Home after signing up: ours too, reason not recorded.
+- **The event wizard is different** (31 December): Back after its first step shows that step with what was saved, on the website too.
+  Ours: a step is a place to go back to, as the page's own "Back" does. An empty page there made a second draft.
 - **Turned down:** a second Home over the form: two more Backs to get to where one was. The same on the website: a browser's
   Back loads the form again everywhere, and people know it.
 

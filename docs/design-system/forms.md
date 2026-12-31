@@ -84,6 +84,10 @@ Three shared parts also stand on pages without our fields: `puzzle/_code_inputs.
 `puzzle/_names_editor.html.twig` (moderators) look like the rest of the form when the page gives them a `mark`, and
 `event_wizard/_puzzle_search.html.twig` ("Find the puzzle") with `own: true`: both wizards give it.
 
+A typed text says how long it may be: `#[Assert\Length(max: …, maxMessage: 'organizer_form.too_long')]`, never more than its column
+takes (`#[Column]` without a length: 255). Without it a longer text is an error page and everything typed is gone.
+`FormTextLengthTest` finds a new field without one.
+
 Several short fields in one row (a round: who competes, start, limit, team size): their errors stand together right under the row,
 before any message, and each field points at its own with `aria-describedby`.
 

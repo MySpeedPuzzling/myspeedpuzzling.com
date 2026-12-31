@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\EventWizard;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\TestWith;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
@@ -80,7 +81,7 @@ final class EventWizardTest extends WebTestCase
         self::assertCount(count(EventWizardEntryChoice::cases()), $cards);
 
         foreach ($cards->links() as $link) {
-            self::assertStringEndsWith('organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND, $link->getUri());
+            self::assertStringContainsString('organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND, $link->getUri());
         }
 
         // Back of the first step leads to the same address: a browser goes back to it, the apps close the step's screen
@@ -231,27 +232,27 @@ final class EventWizardTest extends WebTestCase
         $organization = '&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND;
 
         $this->browser->request('GET', '/en/new-event?kind=one_round' . $organization);
-        self::assertResponseRedirects('/en/new-event/basics?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
+        self::assertSame('/en/new-event/basics?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND, $this->ledTo());
 
         // Several rounds has its wizard path since W5 - how they are played is asked on Structure
         $this->browser->request('GET', '/en/new-event?kind=several_rounds' . $organization);
-        self::assertResponseRedirects('/en/new-event/basics?path=several_rounds&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
+        self::assertSame('/en/new-event/basics?path=several_rounds&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND, $this->ledTo());
 
         // The series path (W3)
         $this->browser->request('GET', '/en/new-event?kind=series' . $organization);
-        self::assertResponseRedirects('/en/new-event/series/basics?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
+        self::assertSame('/en/new-event/series/basics?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND, $this->ledTo());
 
         // "Something else" - the calendar path (no rounds), no longer the classic form
         $this->browser->request('GET', '/en/new-event?kind=other' . $organization);
-        self::assertResponseRedirects('/en/new-event/basics?path=calendar&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
+        self::assertSame('/en/new-event/basics?path=calendar&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND, $this->ledTo());
 
         // The cards lead to the very same places, without the way round
         $crawler = $this->browser->request('GET', '/en/new-event?' . ltrim($organization, '&'));
 
         foreach (EventWizardEntryChoice::cases() as $way) {
-            $card = $crawler->filter('#event-wizard-kind-' . $way->value)->attr('href');
+            $card = (string) $crawler->filter('#event-wizard-kind-' . $way->value)->attr('href');
             $this->browser->request('GET', '/en/new-event?kind=' . $way->value . $organization);
-            self::assertResponseRedirects($card, message: $way->value);
+            self::assertSame(self::withoutDraft($card), $this->ledTo(), $way->value);
         }
 
         // The classic form's "Recurring" (?recurring=1) leads to the series path
@@ -473,6 +474,92 @@ final class EventWizardTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
         self::assertStringNotContainsString($draftId, (string) $this->browser->getResponse()->headers->get('Location'));
         self::assertSame($before + 2, $this->dbInt('SELECT COUNT(*) FROM competition'));
+    }
+
+    /**
+     * The browser's Back and the arrow of the apps lead to the address the event was started at: it shows what was saved,
+     * and saving it again changes that draft
+     */
+    #[TestWith(['one_round', 'puzzle'])]
+    #[TestWith(['several_rounds', 'structure'])]
+    #[TestWith(['other', 'review'])]
+    public function testTheWayBackToTheFirstStepShowsTheDraftAndSavesIt(string $kind, string $nextStep): void
+    {
+        $this->browser = $this->newClient();
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $before = $this->dbInt('SELECT COUNT(*) FROM competition');
+
+        $firstStep = (string) $this->browser->request('GET', '/en/new-event')->filter('#event-wizard-kind-' . $kind)->attr('href');
+        $crawler = $this->browser->request('GET', $firstStep);
+        $form = $crawler->filter('form[name="event_wizard_basics_form"]')->form();
+        $form['event_wizard_basics_form[name]'] = 'First Name Cup';
+        $form['event_wizard_basics_form[isOnline]'] = '0';
+        $form['event_wizard_basics_form[location]'] = 'Library, Brno';
+        $form['event_wizard_basics_form[dateFrom]'] = '15.06.2027';
+
+        if ($kind === 'one_round') {
+            $form['event_wizard_basics_form[startTime]'] = '10:00';
+        }
+
+        if ($kind === 'other') {
+            $type = $form['event_wizard_basics_form[eventTypes]'];
+            self::assertIsArray($type);
+            $convention = $type[1];
+            self::assertInstanceOf(ChoiceFormField::class, $convention);
+            $convention->tick();
+        }
+
+        $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(303);
+        $next = (string) $this->browser->getResponse()->headers->get('Location');
+        self::assertStringEndsWith('/' . $nextStep, $next);
+
+        // Back: no redirect (the apps would change screens), the draft with its values, on the draft's own address
+        $crawler = $this->browser->request('GET', $firstStep);
+        self::assertResponseStatusCodeSame(200);
+        $form = $crawler->filter('form[name="event_wizard_basics_form"]')->form();
+        self::assertSame('First Name Cup', $crawler->filter('input[name="event_wizard_basics_form[name]"]')->attr('value'));
+        self::assertSame(str_replace('/' . $nextStep, '/basics', $next), parse_url($form->getUri(), PHP_URL_PATH));
+
+        $form['event_wizard_basics_form[name]'] = 'Second Name Cup';
+        $this->browser->submit($form);
+        self::assertResponseRedirects($next, 303);
+
+        self::assertSame($before + 1, $this->dbInt('SELECT COUNT(*) FROM competition'));
+        self::assertSame(1, $this->dbInt("SELECT COUNT(*) FROM competition WHERE name = 'Second Name Cup'"));
+
+        // Somebody else at the same address starts an event of their own
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
+        $crawler = $this->browser->request('GET', $firstStep);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('', (string) $crawler->filter('input[name="event_wizard_basics_form[name]"]')->attr('value'));
+    }
+
+    /**
+     * The same card of the chooser opened in two tabs: both pages carry one id, each is an event of its own
+     */
+    public function testTwoEventsTypedInTwoTabsAreBothKept(): void
+    {
+        $this->browser = $this->newClient();
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $before = $this->dbInt('SELECT COUNT(*) FROM competition');
+
+        $firstStep = (string) $this->browser->request('GET', '/en/new-event')->filter('#event-wizard-kind-one_round')->attr('href');
+        $form = $this->browser->request('GET', $firstStep)->filter('form[name="event_wizard_basics_form"]')->form();
+
+        foreach (['Morning Cup', 'Evening Cup'] as $name) {
+            $this->browser->submit($form, [
+                'event_wizard_basics_form[name]' => $name,
+                'event_wizard_basics_form[isOnline]' => '0',
+                'event_wizard_basics_form[location]' => 'Library, Brno',
+                'event_wizard_basics_form[dateFrom]' => '15.06.2027',
+                'event_wizard_basics_form[startTime]' => '10:00',
+            ]);
+            self::assertResponseStatusCodeSame(303);
+        }
+
+        self::assertSame($before + 2, $this->dbInt('SELECT COUNT(*) FROM competition'));
+        self::assertSame(2, $this->dbInt("SELECT COUNT(*) FROM competition WHERE name IN ('Morning Cup', 'Evening Cup')"));
     }
 
     public function testADraftWithoutARoundGetsOneOnlyOnce(): void
@@ -943,6 +1030,24 @@ final class EventWizardTest extends WebTestCase
         $this->browser->request('POST', '/en/new-event/' . $competitionId . '/review', ['action' => 'publish', '_token' => 'nope']);
         self::assertResponseStatusCodeSame(422);
         self::assertTrue($this->database()->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
+    }
+
+    /**
+     * Where the last answer led - without the id a first step carries for its draft, which has to be there
+     */
+    private function ledTo(): string
+    {
+        self::assertResponseStatusCodeSame(302);
+
+        return self::withoutDraft((string) $this->browser->getResponse()->headers->get('Location'));
+    }
+
+    private static function withoutDraft(string $address): string
+    {
+        $without = (string) preg_replace('/[?&]draft=[0-9a-f-]{36}$/', '', $address);
+        self::assertSame(str_contains($address, '/basics') && str_contains($address, '/new-event/'), $without !== $address, $address);
+
+        return $without;
     }
 
     /**

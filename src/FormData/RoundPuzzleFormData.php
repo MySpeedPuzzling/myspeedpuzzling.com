@@ -8,6 +8,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
+use SpeedPuzzling\Web\Value\PuzzleNames;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -20,8 +21,10 @@ final class RoundPuzzleFormData
      */
     public function __construct(
         #[Assert\NotBlank(message: 'organizer_form.brand_required')]
+        #[Assert\Length(max: PuzzleNames::MAX_NAME_LENGTH, maxMessage: 'puzzle_names.name_too_long')]
         public null|string $brand = null,
         #[Assert\NotBlank(message: 'organizer_form.puzzle_required')]
+        #[Assert\Length(max: PuzzleNames::MAX_NAME_LENGTH, maxMessage: 'puzzle_names.name_too_long')]
         public null|string $puzzle = null,
         public null|string $puzzleName = null,
         #[Assert\Range(notInRangeMessage: 'organizer_form.number_range', min: 1, max: 99999)]

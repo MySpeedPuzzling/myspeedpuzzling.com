@@ -31,8 +31,11 @@ final class PuzzleAddFormData
     public PuzzleAddMode $mode = PuzzleAddMode::SpeedPuzzling;
 
     // Puzzle selection (all modes)
+    // An id, or the typed name of a new one - as long as its column
+    #[Length(max: PuzzleNames::MAX_NAME_LENGTH, maxMessage: 'puzzle_names.name_too_long')]
     public null|string $brand = null;
 
+    #[Length(max: PuzzleNames::MAX_NAME_LENGTH, maxMessage: 'puzzle_names.name_too_long')]
     public null|string $puzzle = null;
 
     // New puzzle fields (all modes when creating new)

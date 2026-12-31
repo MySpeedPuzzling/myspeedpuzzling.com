@@ -146,9 +146,17 @@ that would otherwise be forgotten. Newest section on top.
 ## Back after a form that leads on, in the apps (`docs/features/mobile-apps/native-chrome.md`, 2026-12-28)
 
 - [ ] Copying an event: Back on the new event shows the copy form again, and sending it once more makes a second copy
-  (`DuplicateCompetitionController`; the form could take its own place in the way back, `data-turbo-action="replace"`)
+  (`DuplicateCompetitionController`; the form could take its own place in the way back, `data-turbo-action="replace"`). The event wizard's `?draft=` does not fit it: the copy opens its rounds, not this form
+- [ ] After 28 February 2027: "An online evening" shows an empty form on the way back too, and saving it makes a second evening - the
+  event wizard's `?draft=` (`creation-wizard.md` "Back after the first step") fits it, its form carries a `draftId` already
 - [ ] Android, Add tab: "Add puzzle" on a collection's page opens the plain first form and forgets the collection - Android's rule for the
   add form in `NativePathConfiguration` also takes `?mode=collection&collection=…`, the iPhone's leaves such addresses out
+
+## Typed texts longer than their column (`tests/FormTextLengthTest.php`, 2026-12-31)
+
+- [ ] A team mate typed by name (`group_players[]`: add and edit a result, pairs and teams, API v1) has no limit, the column takes 255
+  characters: a longer name is an error page. One check in `PuzzlersGrouping`, said by each of those pages
+- [ ] A name typed at a table of the seating plan (`RoundTableManager::assignManualName()`) has none either
 
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 

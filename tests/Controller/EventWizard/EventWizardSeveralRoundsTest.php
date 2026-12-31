@@ -45,11 +45,11 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('input[name="structure"]'));
 
         $this->browser->request('GET', '/en/new-event?kind=several_rounds');
-        self::assertResponseRedirects('/en/new-event/basics?path=several_rounds');
+        self::assertStringStartsWith('/en/new-event/basics?path=several_rounds&draft=', (string) $this->browser->getResponse()->headers->get('Location'));
 
         // A link that names the answer still carries it there
         $this->browser->request('GET', '/en/new-event?kind=several_rounds&structure=every_round_counts');
-        self::assertResponseRedirects('/en/new-event/basics?path=several_rounds&structure=every_round_counts');
+        self::assertStringStartsWith('/en/new-event/basics?path=several_rounds&structure=every_round_counts&draft=', (string) $this->browser->getResponse()->headers->get('Location'));
 
         $crawler = $this->browser->request('GET', '/en/new-event/basics?path=several_rounds&structure=qualification');
         self::assertResponseIsSuccessful();

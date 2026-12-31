@@ -1,0 +1,33 @@
+{#-
+    Unfinished results (docs/features/competitions-management/unfinished-results-plan.md "Puzzle detail page"): after every ranked
+    row, most pieces first, no rank. They are the end of the list: they show once no ranked row is left below, so "Show more"
+    and "Show all" reach them like any further row (PuzzleTimes, PuzzleTimesRowsController).
+    Inputs: rows (not empty), pieces_count, category ('solo' | 'duo' | 'group')
+-#}
+<tr class="times-section" role="row" data-testid="unfinished-section"><td role="cell">{{ 'unfinished_result.section'|trans }}</td></tr>
+{%- for unfinished_row in rows %}
+    {%- set lead = unfinished_row[0] %}
+    {{- include('times/_row.html.twig', {
+        row_id: 'unfinished-row-' ~ lead.timeId,
+        testid: 'unfinished-row',
+        class: 'times-row-unfinished',
+        place: '–',
+        place_title: 'unfinished_result.no_rank'|trans,
+        own: logged_user.profile is not null and lead.containsPlayer(logged_user.profile.playerId),
+        people: lead.players,
+        team_name: lead.teamName,
+        claim: {time_id: lead.timeId, competition_id: lead.competitionId},
+        pills: include('times/_pills.html.twig', {time: lead}, with_context = false),
+        facts: include('times/_facts.html.twig', {
+            time: lead,
+            attempts: unfinished_row|length,
+            is_pair: category == 'duo',
+            team_page_label: lead.isSolo or lead.nobodyClaimed ? null : (category == 'duo' ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans,
+            more: include('_unfinished_result_facts.html.twig', {placed: lead.piecesPlaced, total: pieces_count, finished_later: lead.finishedLaterSeconds, time_limit: lead.timeLimitSeconds, limit_seconds: lead.placedInSeconds, people: lead.players|length, kept_going: lead.keptGoingSeconds is not null}, with_context = false),
+        }, with_context = false),
+        when: lead,
+        value: include('_unfinished_result_badge.html.twig', {placed: lead.piecesPlaced, total: pieces_count, quiet_unit: true}, with_context = false),
+        href: path('puzzle_result_detail', {timeId: lead.timeId}),
+        label: 'puzzle_times.leaderboard.result_detail'|trans({'%time%': 'unfinished_result.pieces'|trans({'%placed%': lead.piecesPlaced|plain_number, '%total%': pieces_count|plain_number})}),
+    }, with_context = false) }}
+{%- endfor %}

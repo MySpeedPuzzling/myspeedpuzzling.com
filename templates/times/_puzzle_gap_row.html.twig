@@ -1,0 +1,15 @@
+{#-
+    The gap row of one puzzle's times, the one of the leaderboards: it opens from both ends, each button a GET form answered with
+    its new rows only (PuzzleTimesRowsController).
+    Inputs: window (LeaderboardWindow with a gap), list_mark, url, params (PuzzleTimes::revealParamsOf())
+-#}
+{{ include('leaderboards/_gap_row.html.twig', {
+    id: 'puzzle-times-gap-' ~ list_mark,
+    count: window.gapsBefore|first,
+    reveal: window.gapReveal,
+    reveal_above: window.gapRevealAbove,
+    total: window.totalRows,
+    colspan: 1,
+    form: {action: url, params: params|merge({step: 'down'}), stream: true},
+    form_above: {action: url, params: params|merge({step: 'up'}), stream: true},
+}, with_context = false) }}

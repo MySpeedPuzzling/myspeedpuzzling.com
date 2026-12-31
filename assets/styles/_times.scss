@@ -636,6 +636,71 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     }
 }
 
+// "Show ranks 26–75", on the leaderboards and among one puzzle's times: the ground of "139 more", across the whole list
+.times-table .lb-gap-row,
+.times-table .lb-gap-row > td {
+    display: block;
+}
+
+.times-table .lb-gap-row > td {
+    border-block: 1px solid $border-color;
+    background: $fill;
+    font-size: .875rem;
+}
+
+.times-table .lb-gap-row + .times-row {
+    background-image: none;
+}
+
+// While a tap's rows are on their way (times_board_controller.js): attributes, because a class or `disabled` has Chrome style the
+// whole page anew
+[data-times-board-box] button[aria-disabled="true"] {
+    pointer-events: none;
+}
+
+[data-times-board-box] [data-bringing] > [data-show-more-wheel] {
+    display: inline-block !important;
+}
+
+// The ring of _button-ring.scss, in the place and size button_ring.js gives it: where the arrow is, else where the words are
+[data-times-board-box] .lb-reveal-icon {
+    position: relative;
+}
+
+[data-times-board-box] [data-bringing="icon"] > .lb-reveal-icon::before {
+    opacity: 0;
+}
+
+[data-times-board-box] [data-bringing="words"] {
+    -webkit-text-fill-color: transparent;
+}
+
+[data-times-board-box] [data-bringing="icon"] > .lb-reveal-icon::after,
+[data-times-board-box] [data-bringing="words"]::after {
+    --ring: max(12px, 1em);
+    position: absolute;
+    top: calc(50% - var(--ring) / 2);
+    left: calc(50% - var(--ring) / 2);
+    box-sizing: border-box;
+    width: var(--ring);
+    height: var(--ring);
+    border: 2px solid currentcolor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+    animation: spinner-border .75s linear infinite;
+}
+
+[data-times-board-box] [data-bringing="words"]::after {
+    --ring: .875em;
+}
+
+// The first row a tap brought has the focus
+.times-table .times-row:focus-visible {
+    @include focus-ring($inside: true);
+}
+
 .times-section {
     display: block;
     padding: .75rem var(--times-side) .35rem;
@@ -1254,10 +1319,6 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
         @media (min-width: 992px) {
             scroll-margin-top: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + var(--times-tabs) + 4rem);
         }
-
-        &:focus-visible {
-            @include focus-ring($inside: true);
-        }
     }
 
     // Places 1 to 3 keep their gold, silver and bronze ground
@@ -1272,22 +1333,6 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     .lb-rank-podium {
         width: $times-name;
         height: $times-name;
-    }
-
-    // "Show ranks 26–75": the ground of "139 more", across the whole list
-    .lb-gap-row,
-    .lb-gap-row > td {
-        display: block;
-    }
-
-    .lb-gap-row > td {
-        border-block: 1px solid $border-color;
-        background: $fill;
-        font-size: .875rem;
-    }
-
-    .lb-gap-row + .times-row {
-        background-image: none;
     }
 }
 

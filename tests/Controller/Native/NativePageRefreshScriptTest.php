@@ -79,6 +79,24 @@ final class NativePageRefreshScriptTest extends TestCase
     }
 
     /**
+     * One puzzle's times in steps (times_board_controller.js, PuzzleTimesRowsController) on the web and in the apps: rows from both
+     * ends, and none of them between the rows of a list that is drawn anew. The same scenarios in a real browser:
+     * tests/puzzle-times-browser.mjs
+     */
+    public function testOnePuzzlesTimesOpenInStepsAndStartAnewWithTheirList(): void
+    {
+        $scenarios = ['itOpensFromBothEnds', 'anotherListStartsFromItsTop', 'theSameListDrawnAgainKeepsItsRows', 'anAnswerThatComesTooLateHasNoPlace', 'withoutAnAnswerTheButtonWorksAgain', 'twoTapsAtOnceAreOne'];
+
+        foreach ($scenarios as $name) {
+            foreach ([false, true] as $app) {
+                $result = $this->harness(['scenario' => 'times', 'start' => 'times', 'real' => true, 'name' => $name, 'app' => $app]);
+                self::assertTrue($result['done'], $name);
+                self::assertSame($app, $result['held'], "{$name}: the apps' background refresh leaves the opened rows alone, the web has none");
+            }
+        }
+    }
+
+    /**
      * A full Times board (class B since 2026-12-07, native-chrome.md "Times boards as B"): the gap row's reveal by a real
      * Turbo Stream answer (LadderRowsController) with the real times_board_controller.js. The rows it brings are the
      * script's, not the board's Live render: from the tap on, the board holds a `data-msp-refresh-hold` mark, so the

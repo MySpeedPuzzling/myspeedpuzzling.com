@@ -19,6 +19,7 @@ import { createRequire, registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 import { serve } from './harness-serve.mjs';
+import { answer as timesAnswer, drawnAnew, inThePage as timesInThePage, page as timesPage } from './puzzle-times-page.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -167,7 +168,7 @@ async function run(input) {
 
     const START = input.start ?? 'b';
     const pageOptions = { notices: input.notices ?? null, flash: input.flash ?? false, launcher: input.launcher ?? null, hold: input.hold ?? false, pill: input.pill ?? null };
-    const firstPage = { board: () => boardPage('v1'), a: () => (input.notices !== undefined ? otherPage('faq v1', 'no-preview').replace('<main>', `<main><div id="msp-account-notices">${input.notices}</div>`) : otherPage('faq v1', 'no-preview')), c: () => cPage(input.notices ?? null), live: () => livePage('v1', { picker: input.picker ?? false, second: input.second ?? false, list: input.list ?? '', grid: input.grid ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '', ...pageOptions }));
+    const firstPage = { times: () => `<!DOCTYPE html><html><head><title>Times</title></head><body><main>${timesPage()}</main></body></html>`, board: () => boardPage('v1'), a: () => (input.notices !== undefined ? otherPage('faq v1', 'no-preview').replace('<main>', `<main><div id="msp-account-notices">${input.notices}</div>`) : otherPage('faq v1', 'no-preview')), c: () => cPage(input.notices ?? null), live: () => livePage('v1', { picker: input.picker ?? false, second: input.second ?? false, list: input.list ?? '', grid: input.grid ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '', ...pageOptions }));
     const dom = new JSDOM(firstPage(), { url: 'https://msp.test/en/puzzle/1', pretendToBeVisual: true });
     const w = dom.window;
     previousWindow = w;
@@ -183,7 +184,7 @@ async function run(input) {
         globalThis[key] = w[key];
     }
     // A real Turbo form submission (the board's reveal) builds the form's data with jsdom's FormData, as a browser would
-    globalThis.FormData = START === 'board' ? w.FormData : nodeFormData;
+    globalThis.FormData = ['board', 'times'].includes(START) ? w.FormData : nodeFormData;
     for (const key of ['addEventListener', 'removeEventListener', 'dispatchEvent', 'requestAnimationFrame', 'cancelAnimationFrame', 'getComputedStyle', 'scrollTo']) {
         globalThis[key] = w[key].bind(w);
     }
@@ -230,6 +231,8 @@ async function run(input) {
     // A component's own request: the server's render of it (v3), or what a scenario says
     let componentAnswer = () => ({ status: 200, body: START === 'board' ? boardRoot('v3') : liveRoot('v3') });
     let componentsOffline = false;
+    // One puzzle's times (tests/puzzle-times-page.mjs): what its scenarios say of the server
+    const timesServer = { wait: 0, fails: false };
     const fetchStub = async (url, options = {}) => {
         const target = new URL(String(url.url ?? url), 'https://msp.test');
         const headers = url.headers ?? options.headers ?? {};
@@ -245,6 +248,9 @@ async function run(input) {
             if (componentsOffline) {
                 throw new TypeError('Failed to fetch');
             }
+            if (START === 'times') {
+                return new Response(drawnAnew(target.pathname, sent), { status: 200, headers: { 'Content-Type': 'application/vnd.live-component+html' } });
+            }
             const { status, body } = componentAnswer();
             return new Response(body, { status, headers: { 'Content-Type': status === 200 ? 'application/vnd.live-component+html' : 'text/html' } });
         }
@@ -253,6 +259,13 @@ async function run(input) {
             return new Response(`<div id="msp-account-notices">${input.freshNotices ?? ''}</div>`, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
         }
         requests.push({ path: target.pathname, accept: String(accept ?? '') });
+        if (target.pathname === '/times-rows') {
+            await new Promise((resolve) => setTimeout(resolve, timesServer.wait));
+            if (timesServer.fails) {
+                throw new TypeError('Failed to fetch');
+            }
+            return new Response(timesAnswer(target.searchParams), { status: 200, headers: { 'Content-Type': 'text/vnd.turbo-stream.html; charset=utf-8' } });
+        }
         // The board's reveal: `rowsOffline` - no connection; `rowsDelayMs` - the answer takes a while (Turbo may cancel it)
         if (target.pathname === '/en/ladder-rows') {
             if (input.rowsOffline) {
@@ -366,7 +379,7 @@ async function run(input) {
         live = await import('../vendor/symfony/ux-live-component/assets/dist/live_controller.js');
         const application = Application.start();
         application.register('live', live.default);
-        if (START === 'board') {
+        if (START === 'board' || START === 'times') {
             // `app: false`: the web (no hold - the web has no page cache)
             w.isNativeApp = input.app !== false;
             application.register('times-board', (await import('../assets/controllers/times_board_controller.js')).default);
@@ -917,6 +930,13 @@ async function run(input) {
             out.focusedAfter = [...focused];
             break;
         }
+        // One puzzle's times: the scenarios of tests/puzzle-times-page.mjs, each on a page of its own (`name`)
+        case 'times':
+            await settle(150);
+            await clock.runUntil(timesInThePage({ server: timesServer, laysOut: false })[input.name]());
+            out.done = true;
+            out.held = $('[data-msp-refresh-hold]') !== null;
+            break;
         // Rows keyed by id or not: a row that arrives above on a page shown again (outside a component Turbo's morph, inside
         // one the library's own) - does the node the player looked at keep its row, or is it rewritten by position?
         case 'row-identity': {
@@ -1043,7 +1063,7 @@ async function run(input) {
 }
 
 // Turbo rethrows a failed request after handling it (a browser logs the unhandled rejection; node would stop there)
-const expectedRejection = (input, error) => input.rowsOffline === true && error instanceof TypeError;
+const expectedRejection = (input, error) => (input.rowsOffline === true || input.name === 'withoutAnAnswerTheButtonWorksAgain') && error instanceof TypeError;
 
 if (process.argv.includes('--serve')) {
     await serve(run, { tolerate: expectedRejection });

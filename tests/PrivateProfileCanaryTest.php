@@ -1718,6 +1718,26 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * ... and in the rows a tap brings there (PuzzleTimesRowsController)
+     */
+    public function testAPrivatePlayerIsNotInTheRowsThePuzzlePageAddsForAStranger(): void
+    {
+        $browser = self::createClient();
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_1000_04, 3);
+        $this->seedSoloTime(PuzzleFixture::PUZZLE_1000_04, self::OWNER, 6000);
+        $rows = PuzzleTimesOnScreen::rowsAfterTheFirst($browser, PuzzleFixture::PUZZLE_1000_04);
+        self::assertStringContainsString('id="leaderboard-row-', $rows, 'No rows, no canary.');
+        self::assertStringNotContainsString(self::OWNER, $rows, 'guest');
+
+        foreach ([...array_fill_keys(self::STRANGERS, false), self::FRIEND => true] as $viewer => $sees) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $rows = PuzzleTimesOnScreen::rowsAfterTheFirst($browser, PuzzleFixture::PUZZLE_1000_04);
+            self::assertSame($sees, str_contains($rows, self::OWNER_NAME), $viewer);
+            self::assertSame($sees, str_contains($rows, self::OWNER), $viewer);
+        }
+    }
+
+    /**
      * A public player on the board turns private after the snapshot was built: gone at once for everybody - the guest,
      * strangers and a friend on his own allow list (global rankings stay closed to private players, friends included) -
      * on the board and in the rows its "Show more" adds (LadderRowsController). The snapshot keeps his best time; who

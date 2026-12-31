@@ -54,6 +54,7 @@ final class PuzzleLinksOpenTheCardTest extends TestCase
         ],
         'the puzzle\'s own page, its parts and what is opened from it: the way back' => [
             'components/PuzzleTimes.html.twig',
+            'times/_puzzle_row.html.twig',
             'puzzle/_box_strip.html.twig',
             'puzzle/_box_tiles.html.twig',
             'puzzle/_card.html.twig',

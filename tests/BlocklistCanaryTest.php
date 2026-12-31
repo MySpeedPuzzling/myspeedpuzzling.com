@@ -1535,6 +1535,32 @@ final class BlocklistCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * The rows a tap on "Show more" or on the gap row brings on the puzzle page (PuzzleTimesRowsController), the unfinished
+     * ones after the last of them included
+     */
+    public function testABlockedPlayerIsNowhereInTheRowsThePuzzlePageAdds(): void
+    {
+        $browser = self::createClient();
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_1000_04, 3);
+        $this->seedSoloTime(PuzzleFixture::PUZZLE_1000_04, self::BLOCKED, 6000);
+        $this->seedSoloTime(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_REGULAR, 6000);
+        $this->seedSoloTime(PuzzleFixture::PUZZLE_9000, self::BYSTANDER, 6001);
+        $this->seedUnfinishedResult(self::BLOCKED, PuzzleFixture::PUZZLE_9000, 321);
+        $this->block();
+
+        foreach ([self::BYSTANDER => true, self::BLOCKER => false] as $viewer => $sees) {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            foreach ([PuzzleFixture::PUZZLE_1000_04, PuzzleFixture::PUZZLE_9000] as $puzzle) {
+                $rows = PuzzleTimesOnScreen::rowsAfterTheFirst($browser, $puzzle);
+                self::assertStringContainsString('id="leaderboard-row-', $rows, 'No rows, no canary.');
+                self::assertSame($sees, str_contains($rows, self::BLOCKED_NAME), $viewer);
+                self::assertSame($sees, str_contains($rows, self::BLOCKED), $viewer);
+            }
+        }
+    }
+
     public function testBlockedPlayersUnfinishedResultsAreNowhereOnThePuzzlePage(): void
     {
         $browser = self::createClient();

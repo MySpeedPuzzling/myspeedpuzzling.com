@@ -1,12 +1,15 @@
 {# One switch for the prediction and the times (docs/features/insights/estimates.md "One switch"): a tap re-renders this
    component on the tab and - for a viewer whose card knows kinds - sends the switch's form into the card's frame, which also
    remembers the tab. The controller keeps the two together #}
+{# A tap on "Show more" or on the gap row brings only its rows (PUZZLE_TIMES_IN_STEPS); what was opened then stands beside "Show more" #}
+{% set in_steps = this.inSteps and this.times is not empty %}
+{% set reveal_url = path('puzzle_times_rows', {puzzleId: this.puzzleId, category: this.category}) %}
 <div {{ attributes.defaults(this.hasEstimateCard ? {
     'data-controller': 'puzzle-kind-switch',
     'data-puzzle-kind-switch-kind-value': this.estimateCard.tab.value|default(''),
     'data-puzzle-kind-switch-card-url-value': path('puzzle_estimate_card', {puzzleId: this.puzzleId}),
     'data-action': 'turbo:submit-start->puzzle-kind-switch#tapped turbo:submit-end->puzzle-kind-switch#answered turbo:frame-load->puzzle-kind-switch#follow turbo:frame-missing->puzzle-kind-switch#keep',
-} : {}).defaults({'data-kept-rows': this.keptRows}) }}>
+} : {}).defaults({'data-kept-rows': in_steps ? null : this.keptRows}) }}>
     {% if this.hasSwitch %}
     {% if this.cardHasKinds %}
         {# A POST: the tab is remembered for every puzzle page (ChangeEstimateCardTabController) #}
@@ -429,7 +432,6 @@
         {%- set lb_social_return = path('puzzle_detail', {puzzleId: this.puzzleId}) %}
 
         {% set list_space = this.relaxRows|length > 0 ? 'mb-4' : 'mb-5' %}
-        {%- set team_page_label = (this.category == 'duo' ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans -%}
         {# A row opens the result detail (date, PPM, every attempt, chart) in the modal, loaded on demand
            (docs/features/puzzle-leaderboard-chart.md, docs/features/puzzle-result-detail.md); its look is times/_row #}
         {% if this.times|length > 0 or this.unfinishedRows|length > 0 %}
@@ -440,57 +442,36 @@
                 {{ include('times/_my_place.html.twig', {rank: filters_on > 0 ? this.myRank : null, with_share: filters_on > 0, total: this.times|length, row_id: 'leaderboard-row-' ~ this.myRowKey}, with_context = false) }}
             </div>
         {% endif %}
-        <div class="times-list mt-2 {{ rowsBelowCount > 0 ? 'mb-3' : list_space }}">
-            <table class="times-table{{ this.category != 'solo' ? ' times-table-teams' }}" role="table" id="puzzle-times" style="--times-digits: {{ this.times|length|plain_number|length }}">
+        {# In steps a tap brings its rows by itself (PuzzleTimesRowsController). They are not this component's: before it draws the
+           list anew the script empties the box around it (times_board_controller.js) #}
+        {% if in_steps %}<div class="{{ list_space }}" id="puzzle-times-box" data-times-board-box>{% endif %}
+        <div class="times-list mt-2 {{ in_steps or rowsBelowCount > 0 ? 'mb-3' : list_space }}">
+            <table class="times-table{{ this.category != 'solo' ? ' times-table-teams' }}" role="table" id="puzzle-times" style="--times-digits: {{ this.times|length|plain_number|length }}"{% if in_steps %} data-controller="times-board" data-times-board-nothing-more-value="{{ 'leaderboards.nothing_more'|trans }}"{% endif %}>
                 {{ include('times/_head.html.twig', {explains: this.times|length > 1, social: true}, with_context = false) }}
 
-                <tbody role="rowgroup">
+                <tbody role="rowgroup"{% if in_steps %} id="puzzle-times-rows-{{ this.listMark }}"{% endif %}>
                 {# Only the top rows are rendered (PuzzleTimes::DEFAULT_LIMIT), the rest comes with the button below the table.
                    A viewer further down sees their own row with its neighbours, after a "⋯ N more" row that reveals exactly
                    the rows it counts (revealGap) - the button under the table continues after the viewer's rows instead. #}
                 {%~ for timeId, aggregated_solver in this.visibleTimes %}
                     {%~ if this.gapsBefore[timeId] is defined %}
-                        {{~ include('times/_left_out.html.twig', {count: this.gapsBefore[timeId], action: 'revealGap'}, with_context = false) }}
+                        {%~ if in_steps %}
+                            {{~ include('times/_puzzle_gap_row.html.twig', {window: this.window, list_mark: this.listMark, url: reveal_url, params: this.revealParams}, with_context = false) }}
+                        {%~ else %}
+                            {{~ include('times/_left_out.html.twig', {count: this.gapsBefore[timeId], action: 'revealGap'}, with_context = false) }}
+                        {%~ endif %}
                     {%~ endif %}
 
-                    {%~ set best = aggregated_solver[0] %}
-                    {%~ set people = best.players is defined ? best.players : [best] %}
-                    {#~ The row's result: applause + comments, the last of its facts (none on a masked row) #}
-                    {%~ set row_social %}
-                        {{- include('result_social/_compact_social.html.twig', {
-                            time_id: best.timeId,
-                            rx: lb_social.rx[best.timeId|lower]|default(null),
-                            rc: lb_social.rc[best.timeId|lower]|default(null),
-                            people: people,
-                            return_url: lb_social_return,
-                            surface: 'lb',
-                        }) -}}
-                    {% endset %}
-                    {#~ An imported result nobody has claimed already shows its team's name in the people cell - no fact repeating it #}
-                    {%~ set nobody_claimed = best.players is defined and best.players|filter(p => p.anonymousSlot is null) is empty %}
-                    {%~ set gap_to_leader = this.leaderTime is not null and best.time > this.leaderTime ? best.time - this.leaderTime : null %}
-                    {{~ include('times/_row.html.twig', {
-                        row_id: 'leaderboard-row-' ~ timeId,
-                        place: this.ranks[timeId]|plain_number,
-                        own: logged_user.profile is not null and logged_user.profile.playerId in people|map(person => person.playerId),
-                        people: people,
-                        team_name: best.teamName ?? null,
-                        claim: {time_id: best.timeId, competition_id: best.competitionId},
-                        pills: include('times/_pills.html.twig', {time: best}, with_context = false),
-                        facts: include('times/_facts.html.twig', {
-                            time: best,
-                            attempts: aggregated_solver|length,
-                            photos: this.photoCounts[best.timeId] ?? 0,
-                            is_pair: this.category == 'duo',
-                            team_page_label: best.players is defined and not nobody_claimed ? team_page_label : null,
-                        }, with_context = false),
-                        social: row_social,
-                        when: best,
-                        behind_fastest: gap_to_leader,
-                        behind_above: this.gapsToFaster[timeId] ?? gap_to_leader,
-                        value: best.time|puzzlingTime,
-                        href: path('puzzle_result_detail', {timeId: best.timeId}),
-                        label: 'puzzle_times.leaderboard.result_detail'|trans({'%time%': best.time|puzzlingTime}),
+                    {{~ include('times/_puzzle_row.html.twig', {
+                        row_key: timeId,
+                        attempts: aggregated_solver,
+                        rank: this.ranks[timeId],
+                        leader_time: this.leaderTime,
+                        gap_to_faster: this.gapsToFaster[timeId] ?? null,
+                        photos: this.photoCounts[aggregated_solver[0].timeId] ?? 0,
+                        category: this.category,
+                        puzzle_id: this.puzzleId,
+                        social: lb_social,
                     }, with_context = false) }}
                 {%~ endfor %}
 
@@ -498,37 +479,16 @@
                     after every ranked row, most pieces first, no rank. They are the end of the list, so they show once no
                     ranked row is left below - "Show more" / "Show all" reach them like any further row. #}
                 {%~ if this.unfinishedRows|length > 0 and rowsBelowCount == 0 %}
-                    <tr class="times-section" role="row" data-testid="unfinished-section"><td role="cell">{{ 'unfinished_result.section'|trans }}</td></tr>
-                    {%~ for unfinished_row in this.unfinishedRows %}
-                        {%~ set lead = unfinished_row[0] %}
-                        {{~ include('times/_row.html.twig', {
-                            row_id: 'unfinished-row-' ~ lead.timeId,
-                            testid: 'unfinished-row',
-                            class: 'times-row-unfinished',
-                            place: '–',
-                            place_title: 'unfinished_result.no_rank'|trans,
-                            own: logged_user.profile is not null and lead.containsPlayer(logged_user.profile.playerId),
-                            people: lead.players,
-                            team_name: lead.teamName,
-                            claim: {time_id: lead.timeId, competition_id: lead.competitionId},
-                            pills: include('times/_pills.html.twig', {time: lead}, with_context = false),
-                            facts: include('times/_facts.html.twig', {
-                                time: lead,
-                                attempts: unfinished_row|length,
-                                is_pair: this.category == 'duo',
-                                team_page_label: lead.isSolo or lead.nobodyClaimed ? null : team_page_label,
-                                more: include('_unfinished_result_facts.html.twig', {placed: lead.piecesPlaced, total: this.piecesCount, finished_later: lead.finishedLaterSeconds, time_limit: lead.timeLimitSeconds, limit_seconds: lead.placedInSeconds, people: lead.players|length, kept_going: lead.keptGoingSeconds is not null}, with_context = false),
-                            }, with_context = false),
-                            when: lead,
-                            value: include('_unfinished_result_badge.html.twig', {placed: lead.piecesPlaced, total: this.piecesCount, quiet_unit: true}, with_context = false),
-                            href: path('puzzle_result_detail', {timeId: lead.timeId}),
-                            label: 'puzzle_times.leaderboard.result_detail'|trans({'%time%': 'unfinished_result.pieces'|trans({'%placed%': lead.piecesPlaced|plain_number, '%total%': this.piecesCount|plain_number})}),
-                        }, with_context = false) }}
-                    {%~ endfor %}
+                    {{~ include('times/_puzzle_unfinished_rows.html.twig', {rows: this.unfinishedRows, pieces_count: this.piecesCount, category: this.category}, with_context = false) }}
                 {%~ endif %}
                 </tbody>
             </table>
         </div>
+        {% if in_steps %}
+            {{ include('times/_puzzle_more.html.twig', {window: this.window, list_mark: this.listMark, url: reveal_url, params: this.revealParams, kept_rows: this.keptRows}, with_context = false) }}
+            <div id="puzzle-times-said-{{ this.listMark }}"></div>
+        </div>
+        {% endif %}
         {% elseif filters_on > 0 %}
             <div class="{{ list_space }}">
                 {{ include('_nothing_found.html.twig', {
@@ -550,7 +510,7 @@
             <div class="mt-3 mb-5">{{ include('_status_line.html.twig', {icon: 'place', text: (this.hiddenAttemptStandings is empty ? 'times_list.nobody_yet' : 'times_list.nobody_else_yet')|trans, testid: 'be-first-to-solve'}, with_context = false) }}</div>
         {% endif %}
 
-        {% if rowsBelowCount > 0 %}
+        {% if rowsBelowCount > 0 and not in_steps %}
             {# Buttons, not links: pages 2..N of one puzzle would be near-duplicate URLs wasting crawl budget #}
             <div class="{{ list_space }}">
                 {{ include('_show_more.html.twig', {

@@ -110,6 +110,7 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
 
         self::assertSame(17, $boards, 'Records and its 16 preset boards');
         self::assertFalse(NativeSnapshotPolicy::refreshes('ladder_rows'), 'the rows of a reveal - a Turbo Stream, no page');
+        self::assertFalse(NativeSnapshotPolicy::refreshes('puzzle_times_rows'), 'the same on the puzzle page');
     }
 
     public function testEveryRefreshRouteHasAReason(): void

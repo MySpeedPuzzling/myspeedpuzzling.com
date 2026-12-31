@@ -132,26 +132,17 @@ final class MspTabBarController: HotwireTabBarController {
         updateContrast(attempts: 10)
     }
 
-    private var windowSize: (width: CGFloat, isWide: Bool)?
-
-    /// Tabs at the bottom in a wide window that has no room for all of them (TabsPlace.bottomWhereNotAllFits). UIKit moves them
-    /// as when a window gets narrow: the screens stay, only the bar changes. Called by RootController before each layout
-    func placeTabs(width: CGFloat, isWide: Bool, bottomWhereNotAllFits: Bool = TabsPlace.bottomWhereNotAllFits) {
-        windowSize = (width, isWide)
-        guard bottomWhereNotAllFits, traitCollection.userInterfaceIdiom == .pad else { return }
-        let atBottom = isWide && !TabsPlace.allFits(HotwireTab.all.map { HotwireTab.title($0.name) }, in: width)
+    /// Tabs at the bottom in a wide window that has no room for all of them (TabsPlace.topFrom). UIKit moves them as when a window
+    /// gets narrow: the screens stay, only the bar changes. Called by RootController before each layout
+    func placeTabs(width: CGFloat, isWide: Bool) {
+        guard traitCollection.userInterfaceIdiom == .pad else { return }
+        let atBottom = TabsPlace.isHeldAtBottom(width: width, isWide: isWide)
         guard atBottom != traitOverrides.contains(UITraitHorizontalSizeClass.self) else { return }
         if atBottom {
             traitOverrides.horizontalSizeClass = .compact
         } else {
             traitOverrides.remove(UITraitHorizontalSizeClass.self)
         }
-    }
-
-    /// The tabs have other words
-    func placeTabsAgain() {
-        guard let windowSize else { return }
-        placeTabs(width: windowSize.width, isWide: windowSize.isWide)
     }
 
     /// The bar lays its buttons out after this controller's own layout: tried again until they are there (at most a second)

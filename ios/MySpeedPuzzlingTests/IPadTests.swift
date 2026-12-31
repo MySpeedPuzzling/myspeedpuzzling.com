@@ -88,8 +88,18 @@ final class IPadTests: XCTestCase {
 
     // MARK: The strip at the top
 
-    private let words = ["en": ["Home", "Puzzles", "Add", "Community", "Me"], "de": ["Start", "Puzzles", "Hinzufügen", "Community", "Ich"],
-                         "fr": ["Accueil", "Puzzles", "Ajouter", "Communauté", "Moi"]]
+    private let languages = ["en", "cs", "de", "es", "fr", "ja"]
+    /// `native_app.welcome.sign_in` of the site: a guest's bar has it in words
+    private let signIn = ["en": "Sign in", "cs": "Přihlásit se", "de": "Anmelden", "es": "Iniciar sesión", "fr": "Se connecter", "ja": "サインイン"]
+
+    /// The app's own words, so a longer one is measured too
+    private func words(_ language: String) throws -> [String] {
+        let bundle = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)), language)
+        return try ["home", "puzzles", "add", "community", "profile"].map { tab in
+            let word = bundle.localizedString(forKey: "tab.\(tab)", value: nil, table: nil)
+            return try XCTUnwrap(word == "tab.\(tab)" ? nil : word, "\(language) \(tab)")
+        }
+    }
 
     /// Our buttons share the strip with the five tabs. Drawn at the widths of all iPads (the large one of CI has room for them), at
     /// the top and at the bottom, with both badges
@@ -114,32 +124,32 @@ final class IPadTests: XCTestCase {
         }
     }
 
-    /// TabsPlace says from which width everything fits: from there on the system hides nothing behind "…" or ">" and nothing touches,
-    /// and it does not say so much too late. A guest's bar has "Sign in" in words
-    func testWhereTheRuleSaysThatAllFitsItDoes() async throws {
+    /// At TabsPlace.topFrom all fits in each of the six languages, for a player, inside a tab and for a guest: the system hides
+    /// nothing behind "…" or ">" and nothing touches. Then it looks how much narrower it could be (printed, with pictures)
+    func testAllFitsInEveryLanguageWhereTheTabsGoToTheTop() async throws {
         try XCTSkipUnless(isPad, "An iPad only")
         guard #available(iOS 18.0, *) else { throw XCTSkip("The tabs are at the bottom") }
-        NavBadgeStore.shared.update(["messages": 2, "notifications": 12])
+        NavBadgeStore.shared.update(["messages": 12, "notifications": 12])
         defer { NavBadgeStore.shared.update(["messages": 0, "notifications": 0]) }
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        try XCTSkipIf(scene.screen.bounds.width < 1000, "Needs the large iPad's room")
-        for (language, bar) in [("en", Bar.tab), ("de", .tab), ("fr", .tab), ("en", .page), ("de", .page), ("en", .guest), ("de", .guest), ("fr", .guest)] {
-            let titles = try XCTUnwrap(words[language])
-            var (rule, system): (CGFloat?, CGFloat?) = (nil, nil)
-            for width in stride(from: CGFloat(744), through: 1000, by: 8) {
-                // A new one each time: the system keeps what it has hidden while a window grows
-                let (tabs, stack) = try self.tabs(language, bar: bar, atTop: true, look: .light)
-                let window = try show(tabs, width: width)
-                try await Task.sleep(for: .milliseconds(250))
-                let complete = try isComplete(window, stack)
-                window.isHidden = true
-                let fits = TabsPlace.allFits(titles, in: width)
-                if complete { system = system ?? width } else { system = nil }
-                if fits { rule = rule ?? width }
-                if fits { XCTAssertTrue(complete, "\(language) \(bar) \(width): something is hidden") }
+        try XCTSkipIf(scene.screen.bounds.width < 1024, "Needs the large iPad's room")
+        for language in languages {
+            for bar in [Bar.tab, .page, .guest] {
+                var narrowest: CGFloat?
+                for width in stride(from: CGFloat(1024), through: 744, by: -8) {
+                    // A new one each time: the system keeps what it has hidden while a window grows
+                    let (tabs, stack) = try self.tabs(language, bar: bar, atTop: true, look: .light)
+                    let window = try show(tabs, width: width)
+                    defer { window.isHidden = true }
+                    try await Task.sleep(for: .milliseconds(250))
+                    let complete = try isComplete(window, stack)
+                    if width >= TabsPlace.topFrom { XCTAssertTrue(complete, "\(language) \(bar) \(width): something is hidden") }
+                    keepPicture(of: window, "fits \(language) \(bar) \(Int(width)) \(complete ? "all" : "not all")")
+                    guard complete else { break }
+                    narrowest = width
+                }
+                print("STRIP fits \(language) \(bar): from \(narrowest ?? 0)")
             }
-            print("STRIP fits \(language) \(bar): the system from \(system ?? 0), our rule from \(rule ?? 0)")
-            if bar == .tab { XCTAssertLessThan(try XCTUnwrap(rule) - (try XCTUnwrap(system)), 40, "\(language): the tabs go down without need") }
         }
     }
 
@@ -154,15 +164,14 @@ final class IPadTests: XCTestCase {
         return !isCut && !hides && !ours.contains { $0.height > 27 && $0.intersects(tabs) }
     }
 
-    func testWhatFitsGoesByTheWordsAndTheWidth() throws {
-        let (english, german) = (try XCTUnwrap(words["en"]), try XCTUnwrap(words["de"]))
-        for titles in [english, german] {
-            XCTAssertFalse(TabsPlace.allFits(titles, in: 744), "the mini upright")
-            XCTAssertTrue(TabsPlace.allFits(titles, in: 1024), "the 13 inch upright")
-            XCTAssertTrue(TabsPlace.allFits(titles, in: 1133), "the mini on its side")
+    func testAMiniAndAnElevenInchHeldUprightHaveTheTabsAtTheBottom() {
+        for width in [CGFloat(744), 768, 810, 820, 834] {
+            XCTAssertTrue(TabsPlace.isHeldAtBottom(width: width, isWide: true), "\(width) upright")
         }
-        XCTAssertTrue(TabsPlace.allFits(english, in: 834), "the 11 inch upright")
-        XCTAssertFalse(TabsPlace.allFits(german, in: 834), "longer words")
+        for width in [CGFloat(1024), 1032, 1080, 1133, 1180, 1210, 1376] {
+            XCTAssertFalse(TabsPlace.isHeldAtBottom(width: width, isWide: true), "\(width): the 13 inch, or on its side")
+        }
+        XCTAssertFalse(TabsPlace.isHeldAtBottom(width: 500, isWide: false), "narrow: at the bottom by itself")
     }
 
     /// The tabs change their place while a window is dragged: the screen in front stays what it is, it does not go and come
@@ -181,7 +190,7 @@ final class IPadTests: XCTestCase {
         defer { window.isHidden = true }
         let widest = try XCTUnwrap(window.windowScene).screen.bounds.width
 
-        for width in [CGFloat(744), 1024, 760, 1024, 744] where width <= widest {
+        for width in [CGFloat(744), 1024, 834, 1024, 744] where width <= widest {
             window.frame.size.width = width
             window.layoutIfNeeded()
             try await Task.sleep(for: .milliseconds(600))
@@ -190,17 +199,6 @@ final class IPadTests: XCTestCase {
         }
         print("STRIP moves", screen.log)
         XCTAssertEqual(screen.log, ["comes"])
-    }
-
-    func testTheSwitchAndANarrowWindowLeaveTheTabsToTheSystem() throws {
-        try XCTSkipUnless(isPad, "An iPad only")
-        let tabs = MspTabBarController()
-        tabs.placeTabs(width: 744, isWide: true, bottomWhereNotAllFits: false)
-        XCTAssertFalse(tabs.traitOverrides.contains(UITraitHorizontalSizeClass.self), "switched off")
-        tabs.placeTabs(width: 744, isWide: true)
-        XCTAssertTrue(tabs.traitOverrides.contains(UITraitHorizontalSizeClass.self))
-        tabs.placeTabs(width: 500, isWide: false)
-        XCTAssertFalse(tabs.traitOverrides.contains(UITraitHorizontalSizeClass.self), "narrow: at the bottom by itself")
     }
 
     /// A name or a title would get a row of its own under the tabs, also an empty one
@@ -271,8 +269,8 @@ final class IPadTests: XCTestCase {
     private func tabs(_ language: String, bar: Bar, atTop: Bool, look: Look) throws -> (UITabBarController, UINavigationController) {
         let tabs = UITabBarController()
         if !atTop { tabs.traitOverrides.horizontalSizeClass = .compact }
-        let stack = try stack(bar, signIn: ["de": "Anmelden", "fr": "Se connecter"][language] ?? "Sign in", pageName: bar == .page ? "Neuschwanstein im Winter" : nil)
-        tabs.viewControllers = try XCTUnwrap(words[language]).enumerated().map { index, title in
+        let stack = try stack(bar, signIn: signIn[language] ?? "?", pageName: bar == .page ? "Neuschwanstein im Winter" : nil)
+        tabs.viewControllers = try words(language).enumerated().map { index, title in
             let screen = index == 0 ? stack : UIViewController()
             let images = TabIcons.images(tab: ["home", "puzzles", "add", "community", "profile"][index], look: look)
             screen.tabBarItem = UITabBarItem(title: title, image: images.idle, selectedImage: images.selected)

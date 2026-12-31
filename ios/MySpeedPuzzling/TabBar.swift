@@ -213,7 +213,6 @@ extension MspTabBarController {
             // Said by name: from the second change on VoiceOver kept the name before (iOS 26.1 and 27.2)
             item.accessibilityLabel = title
         }
-        placeTabsAgain()
     }
 
     /// The Profile tab's picture changed (or went back to a guest's icon). iOS 26.1+ through the tab's UITabBarItem,
@@ -271,22 +270,16 @@ enum TabsPlace {
         isAtTop(idiom: controller.traitCollection.userInterfaceIdiom, width: controller.traitCollection.horizontalSizeClass)
     }
 
-    /// On (Jan, 2026-12-31): in a window without room for everything the tabs stand at the bottom, so Messages and Notifications
-    /// stay in sight with their dots. Off = as the system does it: what does not fit goes behind "…" and ">" (ipad.md)
-    static let bottomWhereNotAllFits = true
+    /// The tabs stand at the top only in a window at least this wide, else at the bottom, so Messages and Notifications stay in
+    /// sight with their dots (Jan, 2026-12-31): the system would put what does not fit behind "…" and ">". One width for every
+    /// language: from here on all fits in the longest one, and never under 840, so every 11 inch iPad held upright has them at the
+    /// bottom. IPadTests fails when a word gets too long for it
+    static let topFrom: CGFloat = 960
 
-    /// Pure: the five words in the middle of the strip, and beside them room for the most buttons a page of ours has - for a
-    /// guest's fewer ones too, so the tabs do not move when somebody signs in. By the words, so by the language
-    static func allFits(_ titles: [String], in width: CGFloat) -> Bool {
-        let tabs = titles.reduce(0) { $0 + ($1 as NSString).size(withAttributes: [.font: tabFont]).width + tabPadding }
-        return tabs + 2 * besideTabs <= width
+    /// Pure: a wide window (UIKit would put the tabs at the top) without room for everything
+    static func isHeldAtBottom(width: CGFloat, isWide: Bool) -> Bool {
+        isWide && width < topFrom
     }
-
-    private static let tabFont = UIFont.systemFont(ofSize: 17, weight: .medium)
-    private static let tabPadding: CGFloat = 33
-    /// Search, Messages and Notifications with the edge and a gap (☰ and the logo on the left need less); the tabs are in the
-    /// middle, so on both sides. IPadTests measures where the system starts to hide something
-    private static let besideTabs: CGFloat = 200
 }
 
 /// iOS 26+ (review R1-2): the page scrolls on under the floating Liquid Glass tab bar, as native lists do - the glass

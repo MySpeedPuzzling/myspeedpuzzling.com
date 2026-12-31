@@ -43,6 +43,21 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   }
 }
 
+// The same below 768 px: 320 px are 20rem at normal letters, 400 px 25rem. The apps are in the mixin above from 768 px on, here before it
+@mixin offer-large-letters-phone {
+  @each $from in (320, 400, 500, 620) {
+    @media (min-width: #{$from}px) and (max-width: #{$from * .0625rem - .02rem}) {
+      @content;
+    }
+  }
+
+  @include media-breakpoint-down(md) {
+    :where([data-letters]) & {
+      @content;
+    }
+  }
+}
+
 .offer-grid,
 .offers-waiting {
   --#{$prefix}gutter-x: .75rem;
@@ -658,6 +673,11 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
     --offer-gap: .5rem;
   }
 
+  // The gap would grow with the letters and take the name's room beside "Message"
+  @include offer-large-letters-wide {
+    --offer-gap: 12px;
+  }
+
   @include media-breakpoint-up(md) {
     border-top: 1px solid $offer-line;
   }
@@ -729,7 +749,15 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   }
 }
 
-// One line, never broken inside a word
+// One line, never broken inside a word. With large letters there is a second line, and only a word longer than the line is broken
+@mixin offer-seller-in-two-lines {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .offer-seller-name {
   align-self: end;
   min-width: 0;
@@ -739,6 +767,14 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  @include offer-large-letters-phone {
+    @include offer-seller-in-two-lines;
+  }
+
+  @include offer-large-letters-wide {
+    @include offer-seller-in-two-lines;
+  }
 }
 
 .offer-rating {
@@ -804,6 +840,10 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   grid-area: 1 / 3 / 3 / 4;
   display: flex;
   align-items: center;
+
+  @include offer-large-letters-wide {
+    gap: 8px; // the flag's margin takes them back: it stands clear of the button
+  }
 }
 
 // 44 x 44 px to touch, drawn narrower: the room comes from the gap on its left and from under Message on its right

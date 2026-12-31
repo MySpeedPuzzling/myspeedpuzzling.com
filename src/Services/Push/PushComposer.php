@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Results\NotificationFoldPeople;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderUrls;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
+use SpeedPuzzling\Web\Services\EventChangeWords;
 use SpeedPuzzling\Web\Services\EventReminderWords;
 use SpeedPuzzling\Web\Services\RoundNames;
 use SpeedPuzzling\Web\Value\NotificationType;
@@ -46,6 +47,7 @@ final readonly class PushComposer
         private PuzzlingTimeFormatter $puzzlingTimeFormatter,
         private RoundNames $roundNames,
         private EventReminderWords $eventReminderWords,
+        private EventChangeWords $eventChangeWords,
     ) {
     }
 
@@ -396,6 +398,10 @@ final readonly class PushComposer
                 $this->eventReminderWords->of($n),
                 $this->eventPath($n->participantLinkCompetitionSlug, $n->participantLinkSeriesSlug),
             ],
+            NotificationType::EventChanged => [
+                $this->eventChangeWords->of($n),
+                $this->eventPath($n->participantLinkCompetitionSlug, $n->participantLinkSeriesSlug),
+            ],
             NotificationType::StopwatchStillRunning => [
                 $this->trans('stopwatch.still_running.' . ($n->stopwatch?->name === null ? 'unnamed' : 'named'), ['%name%' => $n->stopwatch->name ?? '']),
                 $n->stopwatch !== null ? $this->path('stopwatch', ['stopwatchId' => $n->stopwatch->id]) : $notifications,
@@ -417,6 +423,7 @@ final readonly class PushComposer
             // Reactions: "Applause"; "faster": the puzzle's name - neutral, never race-first
             title: match ($type) {
                 NotificationType::ResultReactions => $this->trans('native_app.push.title.reactions'),
+                NotificationType::EventChanged => $this->trans('native_app.push.title.event_changed'),
                 NotificationType::FasterThanYou => $n->puzzleName ?? $this->trans('native_app.push.title.faster'),
                 NotificationType::ResultComments, NotificationType::ResultCommentReplies => $n->puzzleName ?? $this->trans('native_app.push.title.comments'),
                 NotificationType::PuzzleQuestionAsked, NotificationType::PuzzleQuestionAnswered, NotificationType::PuzzleAnswerHelpful => $n->puzzleName ?? $this->trans('native_app.push.title.questions'),

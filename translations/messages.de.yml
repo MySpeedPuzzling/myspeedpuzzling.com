@@ -6798,6 +6798,16 @@ registration_answers:
     write_to_them: "Schreib der Organisation"
     closed_meanwhile: "Der letzte Tag für Änderungen ist vorbei. Es wurde nichts geändert."
 
+# "Add to my calendar" (docs/features/event-calendar.md)
+event_calendar:
+    add: "In meinen Kalender"
+    google: "Google Kalender"
+    google_round: "Google Kalender: %round%"
+    file: "Apple Kalender, Outlook und andere"
+    file_note: "{0,1}Als Datei|[2,Inf[Alle deine Runden in einer Datei"
+    time_not_known: "Die Uhrzeit steht noch nicht fest"
+    look_again: "Falls sich etwas ändert, findest du es hier: %url%"
+
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
     spot_given:
@@ -6809,6 +6819,18 @@ round_registration:
         round_soon: "%event%: %round% beginnt bald"
         event: "Mach dich bereit für %event%: %when%"
         table: "Dein Tisch: %table%"
+    changed:
+        event: "%event%: %what%"
+        day: "Neuer Tag: %day%"
+        round_time: "%round% hat eine neue Startzeit: %time%"
+        round_day_and_time: "%round% hat einen neuen Termin: %when%"
+        round_day: "%round% hat einen neuen Tag: %day%"
+        round_online: "%round% hat eine neue Uhrzeit"
+        place: "Neuer Ort: %place%"
+        table: "Dein Tisch ist jetzt %table%"
+        table_in_round: "Dein Tisch (%round%) ist jetzt %table%"
+        more: "Weitere Neuigkeiten stehen auf der Seite der Veranstaltung"
+        something: "Etwas hat sich geändert. Den aktuellen Stand zeigt die Seite der Veranstaltung"
     teammate_left:
         who: "%name%"
         pair: "%name% ist nicht mehr in deinem Paar: %round%, %event%"
@@ -20880,6 +20902,7 @@ native_app:
             waitlist: "Du hast einen Platz!"
             round_soon: "Deine Runde beginnt bald"
             event_tomorrow: "Deine Veranstaltung ist morgen"
+            event_changed: "Bei deiner Veranstaltung hat sich etwas geändert"
             stopwatch_running: "Deine Stoppuhr läuft noch"
         categories:
             messages:
@@ -20919,8 +20942,8 @@ native_app:
                 label: "Deine Runde beginnt bald"
                 help: "Etwa eine Viertelstunde vorher, mit deinem Tisch, wenn du einen hast"
             event_tomorrow:
-                label: "Deine Veranstaltung ist morgen"
-                help: "Am Nachmittag davor, mit Uhrzeit und deinem Tisch"
+                label: "Deine Veranstaltung ist morgen, oder etwas hat sich geändert"
+                help: "Am Nachmittag davor, mit Uhrzeit und deinem Tisch. Und wenn sich Uhrzeit, Ort oder dein Tisch ändern"
             stopwatch_running:
                 label: "Deine Stoppuhr läuft noch"
                 help: "Nach 12 Stunden, falls du sie vergessen hast"

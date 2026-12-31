@@ -13,6 +13,8 @@
 {% set table = page.table %}
 {% set standing = page.standing %}
 {% set event = page.event %}
+{# With large letters the rounds and standings of an online event stay as they are until after 28 February 2027 (_event-rounds.scss, docs/TODO.md) #}
+{% set page_body_class = event.isOnline ? 'online-event-rounds' : null %}
 
 {% block title %}{{ 'public_standing.meta.title'|trans({'%standing%': standing.name, '%event%': page.eventTitle.label}) }}{% endblock %}
 

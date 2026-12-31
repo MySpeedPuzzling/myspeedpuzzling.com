@@ -6869,6 +6869,16 @@ registration_answers:
     write_to_them: "Écrivez aux organisateurs"
     closed_meanwhile: "Le dernier jour pour les modifications est passé. Rien n'a été modifié."
 
+# "Add to my calendar" (docs/features/event-calendar.md)
+event_calendar:
+    add: "Ajouter à mon agenda"
+    google: "Google Agenda"
+    google_round: "Google Agenda : %round%"
+    file: "Calendrier Apple, Outlook et autres"
+    file_note: "{0,1}Dans un fichier|[2,Inf[Toutes vos manches dans un fichier"
+    time_not_known: "L'heure n'est pas encore connue"
+    look_again: "Si quelque chose change, vous le trouverez ici : %url%"
+
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
     spot_given:
@@ -6880,6 +6890,18 @@ round_registration:
         round_soon: "%event% : %round% commence bientôt"
         event: "Préparez-vous pour %event% : %when%"
         table: "Votre table : %table%"
+    changed:
+        event: "%event% : %what%"
+        day: "Nouveau jour : %day%"
+        round_time: "%round% a un nouvel horaire : %time%"
+        round_day_and_time: "%round% a une nouvelle date : %when%"
+        round_day: "%round% a un nouveau jour : %day%"
+        round_online: "%round% a un nouvel horaire"
+        place: "Nouveau lieu : %place%"
+        table: "Votre table est maintenant %table%"
+        table_in_round: "Votre table (%round%) est maintenant %table%"
+        more: "D'autres nouveautés sont sur la page de l'événement"
+        something: "Quelque chose a changé. La page de l'événement est à jour"
     teammate_left:
         who: "%name%"
         pair: "%name% n'est plus dans votre duo : %round%, %event%"
@@ -20876,6 +20898,7 @@ native_app:
             waitlist: "Vous avez une place !"
             round_soon: "Votre manche commence bientôt"
             event_tomorrow: "Votre événement est demain"
+            event_changed: "Quelque chose a changé pour votre événement"
             stopwatch_running: "Votre chronomètre tourne encore"
         categories:
             messages:
@@ -20915,8 +20938,8 @@ native_app:
                 label: "Votre manche commence bientôt"
                 help: "Environ un quart d'heure avant, avec votre table si vous en avez une"
             event_tomorrow:
-                label: "Votre événement est demain"
-                help: "L'après-midi précédent, avec l'heure et votre table"
+                label: "Votre événement est demain, ou quelque chose a changé"
+                help: "L'après-midi précédent, avec l'heure et votre table. Et quand l'heure, le lieu ou votre table changent"
             stopwatch_running:
                 label: "Votre chronomètre tourne encore"
                 help: "Au bout de 12 heures, au cas où vous l'auriez oublié"

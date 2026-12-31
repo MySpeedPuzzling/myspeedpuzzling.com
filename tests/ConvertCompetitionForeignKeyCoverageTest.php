@@ -58,6 +58,9 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         // Standings (competition toolkit A6) sum the event's rounds - an event with rounds is refused
         // (SeriesConversionBlocker::Rounds), so only an empty standing of a round-less event goes with it
         'competition_standing.competition_id' => self::CASCADES,
+        // What each participant was last told of the time, the place and their table (docs/features/event-changed.md): an event with
+        // participants converts only with dropParticipants - nobody is left to tell
+        'event_as_told.competition_id' => self::CASCADES,
         // The puzzles people bring (docs/features/collections/event-collections.md): the series takes the collection over,
         // its puzzles, people and answers with it
         'event_collection.competition_id' => self::MOVED,

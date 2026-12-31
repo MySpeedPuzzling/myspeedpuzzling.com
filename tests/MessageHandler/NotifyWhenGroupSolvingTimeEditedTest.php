@@ -53,6 +53,15 @@ final class NotifyWhenGroupSolvingTimeEditedTest extends KernelTestCase
         self::assertSame(PlayerFixture::PLAYER_PRIVATE, $groupEdits[0]->targetPlayerId);
     }
 
+    public function testMemberAddedByTheEditIsToldAsWell(): void
+    {
+        // Nobody but the tracker was in the result before
+        $this->unblockEveryone();
+        $this->handle(PlayerFixture::PLAYER_REGULAR, [PlayerFixture::PLAYER_REGULAR]);
+
+        self::assertSame(1, $this->countFor(PlayerFixture::PLAYER_PRIVATE));
+    }
+
     public function testMemberRemovedByTheEditIsToldAsWell(): void
     {
         // PLAYER_WITH_FAVORITES is no longer in TIME_12's group, but was before the edit

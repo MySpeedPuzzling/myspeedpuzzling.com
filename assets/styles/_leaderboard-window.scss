@@ -72,6 +72,16 @@ $lb-window-link: $primary-ink; // coral ink: 5.2:1 on white
     margin: 0;
 }
 
+// In the gap the form has no box: "This takes longer than usual. Try again" (assets/show_more_late.js) gets a line of its own under
+// the button, and nothing beside or above it moves
+.lb-gap-inner > .lb-reveal-form {
+    display: contents;
+}
+
+.lb-gap-inner .show-more-late {
+    width: 100%;
+}
+
 // The first row a reveal added gets the focus (leaderboard_window_controller.js)
 .lb-table tr[tabindex="-1"]:focus-visible {
     @include focus-ring($inside: true);

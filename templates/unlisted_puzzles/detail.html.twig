@@ -20,11 +20,10 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-{{ include('_page_crumbs.html.twig', {levels: (puzzle.hasImports ? [{name: 'data_import.home.title'|trans, url: path('data_imports')}] : [])|merge([
-    {name: 'unlisted_puzzles.title'|trans, url: path('unlisted_puzzles')},
-])}) }}
-
 <div class="mx-auto" style="max-width: 720px;" data-testid="unlisted-puzzle-page" data-unlisted-left="{{ puzzle.unlistedLeft }}" data-working="{{ working is not null ? working.state : '' }}">
+    {{ include('_page_crumbs.html.twig', {levels: (puzzle.hasImports ? [{name: 'data_import.home.title'|trans, url: path('data_imports')}] : [])|merge([
+        {name: 'unlisted_puzzles.title'|trans, url: path('unlisted_puzzles')},
+    ])}) }}
     <h1 class="page-title mb-1" data-testid="unlisted-puzzle-name">{{ puzzle.name }}</h1>
     <p class="text-muted mb-2 text-break facts-line">
         {%- set facts = [] -%}

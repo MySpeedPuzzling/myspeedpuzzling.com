@@ -8,9 +8,8 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-{{ include('_back_button.html.twig', {url: return_url, title: 'my_data.title'|trans, attr: {'data-testid': 'my-data-row-back'}}, with_context = false) }}
-
 <div class="mx-auto" style="max-width: 720px;">
+    {{ include('_back_button.html.twig', {url: return_url, title: 'my_data.title'|trans, attr: {'data-testid': 'my-data-row-back'}}, with_context = false) }}
     <h1 class="page-title mb-3">{{ 'my_data.row.title_result'|trans }}</h1>
 
     <div class="card card-body">

@@ -8,9 +8,8 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-{{ include('_back_button.html.twig', {url: return_url, title: context == 'collection' ? (copy.collectionName ?? 'collections.system_name'|trans) : 'my_data.title'|trans, attr: {'data-testid': 'my-data-row-back'}}, with_context = false) }}
-
 <div class="mx-auto" style="max-width: 640px;">
+    {{ include('_back_button.html.twig', {url: return_url, title: context == 'collection' ? (copy.collectionName ?? 'collections.system_name'|trans) : 'my_data.title'|trans, attr: {'data-testid': 'my-data-row-back'}}, with_context = false) }}
     <h1 class="page-title mb-3">{{ (copy.countsAsOwned ? 'your_copy.title' : 'your_copy.list_title')|trans }}</h1>
 
     <div class="card">

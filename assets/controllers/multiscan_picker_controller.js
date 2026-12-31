@@ -7,6 +7,7 @@ import { playerFaceHtml } from '../player_face.js';
 import { sameBrandName } from '../same_brand_name.js';
 import { scoreWithoutPunctuation } from '../tom_select_punctuation.js';
 import { chooseTranslation } from '../translation_choice.js';
+import { showWaitingRows } from '../waiting_rows.js';
 
 /**
  * The typeahead pickers of the multiscan tray, on a <select> bound to a
@@ -36,7 +37,7 @@ export default class extends Controller {
         const person = this.modeValue === 'person';
         const brand = this.modeValue === 'brand';
 
-        this.tomSelect = new TomSelect(this.element, {
+        const options = {
             maxItems: 1,
             // Move's "no target yet": the empty option is the placeholder, never an item to pick
             ...(this.hasPlaceholderValue && this.placeholderValue !== '' ? { placeholder: this.placeholderValue, allowEmptyOption: false } : {}),
@@ -73,7 +74,13 @@ export default class extends Controller {
                 shouldLoad: () => !this.brandsLoaded,
                 load: (query, callback) => this.loadBrands(callback),
             } : {}),
-        });
+        };
+
+        if (options.load) {
+            showWaitingRows(options, { kind: brand ? 'brand' : 'person', whole: brand });
+        }
+
+        this.tomSelect = new TomSelect(this.element, options);
 
         // Quick-add's brand like the add form's: real matches first, "Add as a new brand" last. The same for a person (a
         // name typed above the real player of that name was the easy tap that lent to nobody we know) and a collection

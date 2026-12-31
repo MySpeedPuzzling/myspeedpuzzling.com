@@ -121,12 +121,12 @@ suggest, the long message turns into one line - "EAN … isn't in our puzzle dat
   brand · pieces · brand code and "This one". A tap selects the brand and the puzzle in
   the pickers (the new-puzzle fields close as for any chosen puzzle), the other rows go and the picked one says
   "Picked. The barcode is added when you save."
-- **No suggestion, Icecat on:** "Looking it up…" with a spinner - only when the answer takes longer than 250 ms (a
+- **No suggestion, Icecat on:** "Looking it up…" - only when the answer takes longer than 250 ms (a
   cached answer shows no blip). The page gives up after 3 s (second guard; the server after 2.5 s). Found with
   catalogue puzzles: those as rows (no "Looks like" line - the row already says brand, name and pieces). Found without:
   "Looks like: Trefl · Dogs in the garden · 1000 pieces" and "Add
   it" which fills only what the player left empty - brand (ours, else Icecat's name as a typed brand), the name as a
-  new puzzle, pieces, brand code. Then the credit line. Nothing found, slow or down: the spinner line goes and the
+  new puzzle, pieces, brand code. Then the credit line. Nothing found, slow or down: the line goes and the
   page is today's.
 - **Linking:** never on the tap. When the form is **sent** with the picked suggestion still chosen, the browser posts
   the link beside the save (`fetch` with `keepalive`, the answer is not read) - `POST /{_locale}/scan-suggestion/

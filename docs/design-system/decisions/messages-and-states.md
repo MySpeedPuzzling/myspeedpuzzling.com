@@ -170,6 +170,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   what is coming, and nothing jumps.
 - **Turned down:** a small circle (says nothing about what comes); a thin line on top (an empty page under it looks broken).
 
+### An open list while it loads (30 December)
+
+- **What:** `load` for the lists under a field, "Show more" and the picture editors, which still had a wheel. No panel in the first second,
+  then grey rows; rows that are here fade; words after ten seconds and after a failure. [loading.md](../loading.md#an-open-list)
+- **The problem:** a wheel in most pickers, the word "Loading" in one, nothing in the others. Most searches had no end when the server did not
+  answer, and a failed one said "nothing found". A brand list that did not load offered only "Add as a new brand".
+- **Why this one:** ours: the field has its ring and the cursor, that is answer enough for a second. An empty white panel and grey
+  rows at once both flash with a quick answer. "Add as a new …" comes with the answer: a slow second must not lead somebody to add
+  a brand that is there.
+- **The puzzles of a brand are not cut off** after ten seconds: on a slow phone the answer may still come.
+- **A list that did not load stays said** while somebody searches beside it: a search that finds nothing says nothing about the list.
+- **The picture editors' grey card is one step darker** than the usual grey: the ground round it has that grey already (31 December).
+
 ### Progress (`prog`, 23 December, live)
 
 - **What:** one thicker bar with its number, coral for you, grey for the rest; steps are numbers.

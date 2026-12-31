@@ -114,10 +114,10 @@
     </header>
 
     <div class="rpe-work" data-result-picture-target="work">
-        <span class="rpe-wait spinner-border" role="status"><span class="visually-hidden">{{ 'result_picture.loading'|trans }}</span></span>
         {# By CSS alone: also there when the script itself never came #}
         <a class="rpe-late" href="{{ path('result_social_share', {timeId: result.timeId}) }}">{{ 'result_page.share'|trans }}</a>
         <div class="rpe-stage" data-result-picture-target="stage" data-action="pointerdown->result-picture#grabAt pointermove->result-picture#move pointerup->result-picture#release pointercancel->result-picture#release">
+            <span class="rpe-wait" role="status"><span class="visually-hidden">{{ 'result_picture.loading'|trans }}</span></span>
             <canvas class="rpe-canvas" tabindex="0" role="img" aria-label="{{ 'result_picture.preview'|trans({'%puzzle%': result.puzzleName}) }}" data-result-picture-target="canvas"
                 data-action="wheel->result-picture#zoom keydown->result-picture#nudge"></canvas>
             <div class="rpe-guide" hidden data-result-picture-target="guide"><span class="rpe-guide__corner" data-action="pointerdown->result-picture#holdCorner"></span></div>

@@ -57,7 +57,7 @@ function measured(content, room) {
     const stays = look?.position === 'sticky';
     const rows = [];
 
-    for (const row of content.querySelectorAll('.option, .create')) {
+    for (const row of content.querySelectorAll('.option, .ts-waiting__row, .create')) {
         if (row === card && stays) {
             continue;
         }

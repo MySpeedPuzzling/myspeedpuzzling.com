@@ -491,7 +491,7 @@
     padding: 0.25rem 0.75rem;
 
     // It says "Loading" itself
-    ~ .ts-dropdown-content > .spinner {
+    &:not(.ts-list-late) ~ .ts-dropdown-content > .spinner {
         display: none;
     }
 }

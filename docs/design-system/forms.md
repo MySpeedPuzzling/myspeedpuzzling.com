@@ -150,6 +150,7 @@ where the server builds it, `assets/pick_row.js` where a script does (`PickRowPa
 - What can be added new is a dashed card with the red plus, always the last row (`renderCreateOption()`, `realMatchesFirst()`): "Add as a new brand", "... puzzle",
   "... artist", "... collection", "Add as a guest". The first real match is marked, Enter takes it.
 - Chosen, the same HTML stands in the field; a brand's is put on one line there.
+- While the entries are on their way, and when they do not come: [loading.md](loading.md#an-open-list).
 - The markup is cached by browsers: a change raises `PuzzleChoicesBuilder::FORMAT_VERSION` and `AddFormBrandsController::FORMAT_VERSION`.
 
 ### On a phone the list goes down to the keyboard
@@ -169,7 +170,7 @@ the page for it a second time and leave Puzzle too low.
   (`roomBesideHelp()`): by the room, whatever the size of the letters. The card says the same as soon as somebody types. It does not scroll, so a
   swipe that starts on it does nothing (`touch-action`), or the page would move behind the list.
 - **A swipe on the rows never moves the page behind them** (website and apps, a finger only): at its top or end a list that scrolls keeps the swipe by
-  `overscroll-behavior`; where every row is in sight browsers do not ask that style and `assets/list_swipe.js` stops the finger. Taps,
+  `overscroll-behavior`; where every row is in sight browsers do not ask that style and `assets/list_swipe.js` stops the finger, as on grey rows that are cut off. Taps,
   a held finger, two fingers and a swipe sideways are left alone.
 - **The words over the field and the ×** stay as long as one row and a third of the next fit under it (7 rem). With less they make
   room; a field without a placeholder (Brand) then has its name inside until it is left (`nameInField()`). The list closes with a tap

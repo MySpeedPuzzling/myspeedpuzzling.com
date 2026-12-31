@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { pickRow } from '../pick_row.js';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 import { chooseTranslation } from '../translation_choice.js';
+import { showWaitingRows } from '../waiting_rows.js';
 
 /**
  * A puzzle's artists (docs/features/artists/README.md "Picker", templates/puzzle/_artist_picker.html.twig): a TomSelect
@@ -37,7 +38,9 @@ export default class extends Controller {
                 return;
             }
 
-            this.tomSelect = new TomSelect(this.selectTarget, this.options());
+            const options = this.options();
+            showWaitingRows(options, { kind: 'artist' });
+            this.tomSelect = new TomSelect(this.selectTarget, options);
 
             // "Add as a new artist" last, like a new brand: on top it was the easy tap that makes an artist twice
             if (this.createValue) {

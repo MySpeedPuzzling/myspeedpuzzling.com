@@ -243,13 +243,18 @@ export default class extends Controller {
 
         this._loadingOlder = true;
         button.disabled = true;
-        // The wheel of _show_more.html.twig
+        const asking = new AbortController();
+        // "Try again" (show_more_late.js): this one is let go, then the button is pressed again
+        const letGo = () => asking.abort();
+        button.addEventListener('show-more:again', letGo);
+        // The ring of _show_more.html.twig
         const wheel = button.querySelector('[data-show-more-wheel]');
         wheel?.classList.remove('d-none');
 
         try {
             const response = await fetch(`${url}?before=${encodeURIComponent(before)}`, {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                signal: asking.signal,
             });
             if (!response.ok) return;
 
@@ -283,6 +288,7 @@ export default class extends Controller {
         } finally {
             this._loadingOlder = false;
             button.disabled = false;
+            button.removeEventListener('show-more:again', letGo);
             wheel?.classList.add('d-none');
             // Still near the top after a short batch: observing again reports it at once
             if (this.loadOlderObserver && !this.loadOlderTarget.classList.contains('d-none')) {

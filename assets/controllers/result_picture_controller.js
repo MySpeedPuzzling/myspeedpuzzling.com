@@ -620,7 +620,7 @@ export default class extends Controller {
             node('button', { type: 'button', class: 'rpe-thumb rpe-thumb--square', 'data-action': 'result-picture#choosePhoto' }, node('span', { class: 'rpe-thumb__add' }, ownIcon('plus')), this.textsValue.photo.add),
             ...(this.camera ? [node('button', { type: 'button', class: 'rpe-thumb rpe-thumb--square', 'data-action': 'result-picture#takePhoto' }, node('span', { class: 'rpe-thumb__add' }, icon('camera')), this.textsValue.photo.take)] : []),
             ...added.slice(0, this.comingAt),
-            ...Array.from({ length: this.coming }, () => node('span', { class: 'rpe-thumb rpe-thumb--square' }, node('span', { class: 'rpe-thumb__add rpe-thumb__add--wait' }, node('span', { class: 'spinner-border spinner-border-sm' })), texts.new)),
+            ...Array.from({ length: this.coming }, () => node('span', { class: 'rpe-thumb rpe-thumb--square' }, node('span', { class: 'rpe-thumb__add rpe-thumb__add--wait' }), texts.new)),
             ...added.slice(this.comingAt),
             ...this.photosValue.map((url) => tile(url, url, texts.mine, kept())),
             ...(this.box !== null ? [tile('box', this.boxValue, this.textsValue.photo.box)] : []),

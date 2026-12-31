@@ -12,6 +12,8 @@
     gap: .5rem;
     width: 100%;
     min-height: 48px;
+    // Room for the ring beside the words
+    padding-inline: 2rem;
     line-height: 1.2;
     white-space: normal;
 
@@ -20,8 +22,49 @@
         width: fit-content;
         min-height: 44px;
         margin-inline: auto;
-        padding-inline: 1.5rem;
     }
+}
+
+// The ring while the rows come (docs/design-system/buttons.md "While it works"), beside the words or in the place of their ⋯ or
+// arrow: the button never grows
+.show-more-words {
+    position: relative;
+}
+
+.show-more-ring {
+    top: calc(50% - .5em);
+    right: calc(100% + .5rem);
+    width: 1em;
+    height: 1em;
+    // A quick answer shows nothing; the last one only tells assets/show_more_late.js that ten seconds have gone
+    animation: spinner-border .75s linear infinite, show-more-ring 0s .4s both, show-more-late 0s 10s;
+
+    &.is-in-place {
+        right: auto;
+        left: 0;
+
+        &:not(.d-none) + * {
+            opacity: 0;
+            transition: opacity 0s .4s;
+        }
+    }
+}
+
+@keyframes show-more-ring {
+    from { opacity: 0; }
+}
+
+// Nothing is seen of it, it takes no time
+@keyframes show-more-late {
+    to { opacity: 1; }
+}
+
+// Switched off only while it works
+.btn.btn.show-more-button:disabled {
+    --#{$prefix}btn-disabled-opacity: 1;
+    --#{$prefix}btn-disabled-color: var(--#{$prefix}btn-color);
+    --#{$prefix}btn-disabled-bg: var(--#{$prefix}btn-bg);
+    --#{$prefix}btn-disabled-border-color: var(--#{$prefix}btn-border-color);
 }
 
 .show-more-count {

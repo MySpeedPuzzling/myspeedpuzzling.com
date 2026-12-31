@@ -478,6 +478,7 @@ async function run(input) {
                 modal: () => { w.document.body.classList.add('modal-open'); },
                 search: () => { w.document.body.classList.add('global-search-shown'); },
                 busy: () => { w.document.querySelector('main').setAttribute('aria-busy', 'true'); },
+                'show-more': () => { w.document.querySelector('main').insertAdjacentHTML('beforeend', '<div class="show-more"><button>Show 50 more <span class="btn-ring show-more-ring"></span></button><p class="ls-words show-more-late">This takes longer than usual.</p></div>'); },
                 // flatpickr showing the day in a second input (TomSelect pickers are taken back to the plain field instead)
                 'date-picker': () => { w.document.querySelector('main').insertAdjacentHTML('beforeend', '<input type="hidden" class="flatpickr-input" value="2026-12-05"><input class="form-control" readonly>'); },
                 typed: () => { w.document.querySelector('main').insertAdjacentHTML('beforeend', '<form><input name="q" value=""></form>'); w.document.querySelector('input[name="q"]').value = 'typed'; },

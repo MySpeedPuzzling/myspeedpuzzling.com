@@ -47,7 +47,8 @@ export const VIEWER = 'data-msp-viewer';
 export const RESTORED = 'data-msp-snapshot';
 
 export const OPEN_OVER_THE_PAGE = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas-backdrop, dialog[open], .lg-container.lg-show, .players-card-layer:not([hidden])';
-export const BUSY = '[aria-busy="true"], [data-live-is-loading]';
+// The last one: rows on their way (_show_more.html.twig). Its ring would turn in the copy for ever, with "This takes longer than usual"
+export const BUSY = '[aria-busy="true"], [data-live-is-loading], .show-more-ring:not(.d-none)';
 // A flatpickr showing the day in a second input or the device's own picker (its field hidden either way): the copy
 // would get a third one - such a page is not kept (the Times boards' members' own dates: their page is not kept then)
 const NOT_RESTORABLE = 'input.flatpickr-input[type="hidden"]';

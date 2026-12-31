@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import * as Turbo from '@hotwired/turbo';
 import { createNotice } from '../notice.js';
+import { hideRing, showRing } from '../button_ring.js';
 
 /**
  * Answers of the import's screens that are shown in place (docs/features/data-import/pairing-screens.md "Answers in
@@ -295,7 +296,7 @@ export default class extends Controller {
         this.element.querySelectorAll('[data-import-answers-failed]').forEach((line) => line.remove());
 
         const buttons = [...scope.querySelectorAll('button, input[type="submit"]')].filter((button) => !button.disabled);
-        let spinner = null;
+        let said = null;
 
         scope.setAttribute('aria-busy', 'true');
         buttons.forEach((button) => {
@@ -303,25 +304,24 @@ export default class extends Controller {
         });
 
         if (submitter !== null) {
-            spinner = document.createElement('span');
-            spinner.className = 'spinner-border spinner-border-sm me-1';
-            spinner.setAttribute('role', 'status');
-            spinner.setAttribute('data-import-answers-spinner', '');
+            showRing(submitter);
 
             if (this.workingValue !== '') {
-                const text = document.createElement('span');
-                text.className = 'visually-hidden';
-                text.textContent = this.workingValue;
-                spinner.append(text);
+                said = document.createElement('span');
+                said.className = 'visually-hidden';
+                said.setAttribute('role', 'status');
+                said.setAttribute('data-import-answers-working', '');
+                said.textContent = this.workingValue;
+                submitter.append(said);
             }
-
-            submitter.prepend(spinner);
         }
 
         return {
             letGo: () => {
-                if (spinner !== null) {
-                    spinner.remove();
+                said?.remove();
+
+                if (submitter !== null) {
+                    hideRing(submitter);
                 }
 
                 scope.removeAttribute('aria-busy');

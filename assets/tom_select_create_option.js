@@ -69,11 +69,14 @@ const fitToRoom = (tomSelect) => {
     let rowHeight = 0;
     let cardHeight = 0;
     let searched = false;
+    let isGrey = false;
 
     const fit = () => {
         const content = tomSelect.dropdown_content;
         const card = content.querySelector('.create');
-        const rows = content.querySelectorAll('.option');
+        const found = content.querySelectorAll('.option');
+        // The grey ones while the list is on its way (waiting_rows.js)
+        const rows = found.length > 0 ? found : content.querySelectorAll('.ts-waiting__row');
 
         if (tomSelect.isOpen && card && !searched) {
             searched = true;
@@ -81,7 +84,8 @@ const fitToRoom = (tomSelect) => {
             rowHeight = 0;
         }
 
-        if (tomSelect.isOpen && rowHeight === 0 && rows.length > 0) {
+        if (tomSelect.isOpen && (rowHeight === 0 || (isGrey && found.length > 0)) && rows.length > 0) {
+            isGrey = found.length === 0;
             // The height most of the first rows have: a long name takes two lines
             const heights = Array.from(rows).slice(0, 12).map((row) => row.offsetHeight).sort((one, other) => one - other);
             rowHeight = heights.reduce((most, height) => (heights.filter((other) => other === height).length > heights.filter((other) => other === most).length ? height : most), heights[0]);

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\SetStopwatchBackToZero;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StopwatchPersonRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
+use SpeedPuzzling\Web\Services\StopwatchNews;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -22,6 +23,7 @@ readonly final class SetStopwatchBackToZeroHandler
         private PlayerRepository $playerRepository,
         private StopwatchRepository $stopwatchRepository,
         private StopwatchPersonRepository $stopwatchPersonRepository,
+        private StopwatchNews $stopwatchNews,
     ) {
     }
 
@@ -50,12 +52,18 @@ readonly final class SetStopwatchBackToZeroHandler
 
         // The puzzle it has already, so nobody asks again whether they may use it
         $new = new Stopwatch($message->newStopwatchId, $player, $old->puzzle);
-        $new->name = $old->name;
+        $new->takesAfter($old);
         $this->entityManager->persist($new);
 
         // Also who is gone: somebody taken out must not come back by way of a new stopwatch
-        foreach ($this->stopwatchPersonRepository->withThoseGone($old) as $person) {
+        $everybody = $this->stopwatchPersonRepository->withThoseGone($old);
+
+        foreach ($everybody as $person) {
             $person->goesOnWith($new);
+        }
+
+        if ($old->isShared()) {
+            $this->stopwatchNews->tell($old, $everybody, except: $player, goesOnAs: $new->id);
         }
 
         $this->entityManager->remove($old);

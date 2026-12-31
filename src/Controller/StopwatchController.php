@@ -12,10 +12,12 @@ use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetStopwatch;
 use SpeedPuzzling\Web\Query\GetStopwatchMilestones;
 use SpeedPuzzling\Web\Query\GetStopwatchPeople;
+use SpeedPuzzling\Web\Query\GetStopwatchToJoin;
 use SpeedPuzzling\Web\Results\StopwatchDetail;
 use SpeedPuzzling\Web\Services\LiveCard\StopwatchCards;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\StopwatchJoinPage;
 use SpeedPuzzling\Web\Services\StopwatchTogether;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -40,6 +42,8 @@ final class StopwatchController extends AbstractController
         readonly private StopwatchCards $stopwatchCards,
         readonly private GetStopwatchPeople $getStopwatchPeople,
         readonly private StopwatchTogether $stopwatchTogether,
+        readonly private GetStopwatchToJoin $getStopwatchToJoin,
+        readonly private StopwatchJoinPage $stopwatchJoinPage,
     ) {
     }
 
@@ -93,7 +97,10 @@ final class StopwatchController extends AbstractController
                     $puzzleId = null;
                 }
             } catch (StopwatchNotFound) {
-                return $this->redirectToRoute('stopwatch');
+                // Asked only now: the page of one's own stopwatch does not wait for it
+                $toJoin = $this->getStopwatchToJoin->byId($stopwatchId, $player->playerId);
+
+                return $toJoin !== null ? $this->stopwatchJoinPage->show($toJoin) : $this->redirectToRoute('stopwatch');
             }
         }
 

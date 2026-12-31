@@ -406,7 +406,7 @@ final class OnlineTokenRedactorTest extends TestCase
     {
         $token = str_repeat('cd34', 16);
 
-        foreach (['confirm_account_deletion' => '/delete-account/', 'password_reset' => '/password-reset/', 'undo_email_change' => '/undo-email-change/', 'stopwatch_join' => '/s/'] as $route => $path) {
+        foreach (['confirm_account_deletion' => '/delete-account/', 'password_reset' => '/password-reset/', 'undo_email_change' => '/undo-email-change/', 'stopwatch_join' => '/s/', 'stopwatch_join_by_code' => '/s/'] as $route => $path) {
             $requestStack = new RequestStack();
             $request = Request::create($path . $token, 'POST');
             $request->attributes->set('_route', $route);

@@ -740,6 +740,8 @@ On both phones with an app 1.4.0:
       desktop Chrome.
 
 - [ ] Together (docs "Together", `STOPWATCH_TOGETHER` = admins): a walk on real phones, then everybody.
+- [ ] Joining (docs "Joining"): choosing "each on their own", showing the code, the common start on every phone, the others' names.
+      Condition: no page shows a code before the waiting page of somebody without the live topic can ask by itself.
 - Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
   list of the other stopwatches shows it.
 

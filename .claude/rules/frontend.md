@@ -51,6 +51,11 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **An error page inside the site** (a link or a form that ends in 404 / 500) runs no script again: Turbo would run `app.js` a second
   time, so its tags carry `data-turbo-eval="false"` and `error_page.js` brings the late styles along; a page of another build loads in
   full. It starts at its top (Turbo scrolls no error page). A new head script that must run once per document gets the attribute too. Guards: `ErrorPageScriptTest`, `ErrorPagesTest`
+- **An address no route knows (or a wrong method) is refused before the sign-in is read**: `logged_user.profile` is null there for a
+  signed-in player too. What the frame says to guests only ("Sign in", the newsletter) or tells the apps about the sign-in
+  (`auth-state`, `widget`, `msp-native-auth`) asks `viewer_is_known()` first (`ViewerIsKnown`, `ErrorPageViewerTest`); in place of the face
+  or "Sign in" stands a plain "Me", the phone bar's address (`desk_bar/_me_unknown`). The sign-in is
+  not read for it: mostly bots ask for such addresses, their page costs no session and no query.
 - **A form that leads to a place** (`redirectToRoute(…, ['_fragment' => 'hidden-results'])`) needs nothing more: `fetch()` drops the
   `#…` of a redirect, so `AnchorAfterFormSubscriber` names the place in the header `X-Page-Anchor` of the page the redirect ends at
   (session, only for the request that follows, known by Turbo's `Accept` of a form), and `anchor_after_form.js` goes there in

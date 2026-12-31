@@ -44,7 +44,7 @@
         {% endif %}<meta name="turbo-cache-control" content="{{ native_snapshot_cache_control() }}">{{ native_snapshot_refresh_meta() }}
         {% if is_native_app() %}
             {# Signed in or not, for the apps' other tabs (assets/app.js, native_auth_gate_controller.js); the viewer (player + membership) drops every tab's page cache when it changes (native_page_cache.js) #}
-            <meta name="msp-native-auth" content="{{ logged_user.profile is not null ? 'in' : 'out' }}" data-msp-viewer="{{ logged_user.profile is not null ? logged_user.profile.playerId ~ (logged_user.profile.activeMembership ? ':member' : '') : '' }}">
+            {% if viewer_is_known() %}<meta name="msp-native-auth" content="{{ logged_user.profile is not null ? 'in' : 'out' }}" data-msp-viewer="{{ logged_user.profile is not null ? logged_user.profile.playerId ~ (logged_user.profile.activeMembership ? ':member' : '') : '' }}">{% endif %}
             {# The chosen language this page was rendered for: a tab left in the one before loads again when it is shown (assets/native_language.js) #}
             <meta name="msp-language" content="{{ native_language() }}"{% if native_keeps_page() %} data-keeps-page{% endif %}>
         {% endif %}
@@ -319,7 +319,7 @@
                         </a>{{ is_web() ? include('desk_bar/_tools.html.twig') }}
 
                         {% if logged_user.profile is null %}
-                            {% if is_web() %}
+                            {% if is_web() and viewer_is_known() %}
                             <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2" href="{{ path('register') }}" aria-label="{{ 'menu.register'|trans }}">
                                 <div class="navbar-tool-icon-box">
                                     <i class="navbar-tool-icon ci-add-user" aria-hidden="true"></i>
@@ -332,6 +332,14 @@
                                     {{ own_icon('signin', 'line', 'bi navbar-tool-icon navbar-tool-door') }}
                                 </div>
                                 <div class="navbar-tool-text ms-n3"><small>{{ 'menu.sign_in'|trans }}</small></div>
+                            </a>
+                            {% elseif is_web() %}
+                            {# Nobody knows who is here: the place of the phone bar's "Me", which leads a player to their page and a guest to the sign-in #}
+                            <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2" rel="nofollow" href="{{ path('me') }}" aria-label="{{ 'native_app.titles.profile'|trans }}">
+                                <div class="navbar-tool-icon-box">
+                                    {{ own_icon('one', 'line', 'bi navbar-tool-icon navbar-tool-door') }}
+                                </div>
+                                <div class="navbar-tool-text ms-n3"><small>{{ 'native_app.titles.profile'|trans }}</small></div>
                             </a>
                             {% endif %}
                         {% else %}
@@ -409,7 +417,7 @@
                                     <a class="notifications-dropdown-footer d-block text-center fs-sm fw-medium px-3 py-2 border-top" href="{{ path('notifications') }}" data-notifications-dropdown-target="all">{{ 'notifications.show_all'|trans }}</a>
                                 </div>
                             </div>
-                        {% endif %}{{ is_web() and logged_user.profile is not null ? include('desk_bar/_me.html.twig') }}{# A guest has no notifications - no bell #}
+                        {% endif %}{{ is_web() and logged_user.profile is not null ? include('desk_bar/_me.html.twig') }}{{ is_web() and not viewer_is_known() ? include('desk_bar/_me_unknown.html.twig') }}{# A guest has no notifications - no bell #}
 
                         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-expanded="false" aria-controls="navbarCollapse" aria-label="{{ 'accessibility.toggle_navigation'|trans }}">
                             <span class="toggler-bar"></span>
@@ -547,7 +555,7 @@
         {# No footer in the native apps: a web page's footer inside an app screen reads as a website #}
         {% if is_web() %}
         <footer class="site-footer">
-            {% if logged_user.profile is null %}
+            {% if logged_user.profile is null and viewer_is_known() %}
                 {# Auth pages empty it: its e-mail field would be the only other text input
                    there, and iOS Password AutoFill reads the page as a login form #}
                 {% block footer_newsletter %}{{ include('_footer_newsletter.html.twig') }}{% endblock %}
@@ -637,10 +645,10 @@
                hold everything (docs/features/mobile-apps/native-chrome.md); an older shell keeps the slim header
                widget: the personal home-screen widget's read-only token, '' signed out (native_widget_controller.js,
                docs/features/mobile-apps/widget.md "Personal widget") #}
-            {% if native_bridge_component('auth-state') %}
+            {% if native_bridge_component('auth-state') and viewer_is_known() %}
                 <div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value="{{ logged_user.profile is not null ? 'true' : 'false' }}" data-native-auth-state-account-value="{{ logged_user.profile is not null ? logged_user.profile.playerId }}"{% if logged_user.profile is not null and native_bridge_component('top-bar') %} data-native-auth-state-avatar-value="{{ include('native/_face_address.html.twig', {profile: logged_user.profile}, with_context = false)|trim }}" data-native-auth-state-initials-value="{{ (logged_user.profile.playerName ?? logged_user.profile.code)|default('?')|first|upper }}"{% endif %}></div>
             {% endif %}
-            {% if native_bridge_component('widget') %}
+            {% if native_bridge_component('widget') and viewer_is_known() %}
                 <div hidden data-controller="native-widget" data-native-widget-token-value="{{ logged_user.profile is not null ? native_widget_token() }}" data-native-widget-account-value="{{ logged_user.profile is not null ? logged_user.profile.playerId }}"></div>
             {% endif %}
             {# app-language: the tab labels and the other native texts follow the language chosen in the menu

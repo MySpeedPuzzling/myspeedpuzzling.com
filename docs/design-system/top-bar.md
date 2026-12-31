@@ -26,6 +26,9 @@ setting up to twice the size, 320 to 390 px, all six languages: where there is n
 Logo · Home, Puzzles, Marketplace, Community, Leaderboards, Events, More · search · Add, stopwatch, (shield), messages, bell · Me.
 A guest: … More · search · the globe with the language · Sign in · Create an account.
 
+An address no route knows: nobody knows who is there (`viewer_is_known()`), so a plain Me without a menu stands at the end
+(`desk_bar/_me_unknown.html.twig`), the phone bar's address: a player's page, for a guest the sign-in.
+
 - **Me** is everything that is yours, in groups: Your puzzling, Your puzzles, Account; its head opens the profile, its foot
   logs out. **More** is the rest of the site: Discover, Help, Take part, and the languages at its foot.
 - **The page you are on** has its word in dark with a coral line under it, its icon filled (`on`), its line in the menu

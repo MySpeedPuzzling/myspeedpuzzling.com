@@ -283,7 +283,7 @@
                         {% endfor %}
                     </select>
                 {% endif %}
-                <div data-results-desk-tools>{{ include('event_manage/_round_menu.html.twig', {item: item, competition: competition, back: {return: path('results_desk', {roundId: round_id}), return_title: 'results_desk.title'|trans}, current: 'desk'}, with_context: false) }}</div>
+                <div class="mng-round-tools" data-results-desk-tools>{{ include('event_manage/_round_menu.html.twig', {item: item, competition: competition, back: {return: path('results_desk', {roundId: round_id}), return_title: 'results_desk.title'|trans}, current: 'desk'}, with_context: false) }}</div>
             {% endblock %}
         {% endembed %}
 

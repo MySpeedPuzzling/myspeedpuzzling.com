@@ -643,7 +643,7 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            opacity: 0.6;
+            opacity: var(--tile-shows, 0.6);
             transition: opacity 0.15s ease-in-out;
         }
 
@@ -659,11 +659,9 @@
         }
 
         &:has(input:checked) {
-            box-shadow: $ring-chosen;
+            --tile-shows: 1;
 
-            img {
-                opacity: 1;
-            }
+            box-shadow: $ring-chosen;
 
             .listing-photo-picker-state {
                 background: var(--#{$prefix}primary);

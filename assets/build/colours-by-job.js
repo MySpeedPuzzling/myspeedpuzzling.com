@@ -56,7 +56,7 @@ const EXCEPTIONS = {
         ['.mng-toggle &::after', 'white', 'stays-white'],
         ['.mng-menu-list', 'white', 'raised'],
         ['.mng-menu-list', 'gray-900', 'shadow-tone'],
-        ['> li:not(:has(.mng-menu-item--danger)) + li:not([hidden]):has(.mng-menu-item--danger)', 'gray-300', 'line'],
+        ['> li:not(:first-child, [hidden]):has(.mng-menu-item--danger)', 'gray-300', 'line'],
     ],
     '_partner-finder-gate.scss': [['.pfg-logo', 'white', 'logo-ground']],
     '_player-statistics.scss': [['.pstats-picker__month &.is-active &::after', 'white', 'stays-white']],

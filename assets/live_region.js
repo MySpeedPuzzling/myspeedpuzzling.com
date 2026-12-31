@@ -19,11 +19,13 @@ export function announce(text) {
         document.body.appendChild(region);
     }
 
-    region.textContent = '';
+    // The text node stays: one that comes or goes has Chrome style the whole page anew (`:has()` rules on `body`)
+    const words = region.firstChild ?? region.appendChild(document.createTextNode(''));
+    words.data = '';
     clearTimeout(timer);
 
     // A changed text is announced; after a focus move, so both are read
     timer = setTimeout(() => {
-        region.textContent = text;
+        words.data = text;
     }, 100);
 }

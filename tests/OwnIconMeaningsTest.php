@@ -392,6 +392,7 @@ final class OwnIconMeaningsTest extends TestCase
                 'assets/displays/' => self::ORGANISER,
                 'assets/controllers/password_toggle_controller.js' => 'shows and hides a password, a control',
                 'assets/controllers/results_desk_controller.js' => self::ORGANISER,
+                'assets/participants_sheet/' => self::ORGANISER,
                 'templates/admin/' => 'administration',
                 'templates/competition_toolkit/' => self::ORGANISER,
                 'templates/manage_round_stopwatch.html.twig' => self::ORGANISER,
@@ -579,7 +580,7 @@ final class OwnIconMeaningsTest extends TestCase
         ];
 
         yield 'A language is the sign of our own set, no globe and no flag - the globe is the whole world' => [
-            'glyph' => '~\bbi-(?:globe2?|translate)(?![\w-])~',
+            'glyph' => '~\bbi-(?:globe2?|translate)(?![\w-])|own_icon\(\'world\'~',
             'words' => '~language~i',
             'allowed' => [
                 'templates/_footer.html.twig' => 'on the pages of online events, ' . self::LATER,

@@ -357,6 +357,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Not in the add and edit form:** ours. There the search picks one date of a series. After the choice the page stayed up, and
   the line that says what was chosen stood under the head.
 
+### The page goes back at once, then one pixel for Safari (31 December, ours)
+
+- **What:** the page goes back in one move with the keyboard, as everywhere. Safari on an iPhone gets one pixel and back once the keyboard has gone.
+  [forms.md](../forms.md) "On a phone the list goes down to the keyboard"
+- **The problem:** after our move back Safari gave the page's head the taps of a strip in the middle of the page, on the add form in 6 of 6 rounds on an
+  iPhone simulator. A tap on Brand opened Home.
+- **Why this one:** nobody sees it, and the fault was gone in every round on the three pages tried (add form, Edit profile, new event).
+- **Turned down:** going back only when the keyboard has gone. It repairs the fault too, but the page jumps a second time, a third of a second later.
+
 ## Forms
 
 ### Fields (`fld`, 23 December, live)
@@ -708,7 +717,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   lines behind the face.
 - **Why this one:** turn the tablet and it is still the same bar. The price is one tap more for Leaderboards and Events, on the
   narrowest tablets for Marketplace and the stopwatch too.
-- **Community goes last,** and a guest's globe before it: Sign in and Create an account always stay in view.
+- **Community goes last,** and a guest's languages before it: Sign in and Create an account always stay in view.
 - **Lines of 44 px** in the menus under a finger, also on a tablet on its side.
 - **The rows of shortcuts** on Puzzles and Community go there, as on a computer: the bar and More have the same places.
 - **On a computer with very large letters** words move too, before the header of before comes back: else a tablet would change its header when turned.
@@ -825,6 +834,23 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the first button on a line of its own on every phone with large letters (two rows where one is enough); smaller
   letters in buttons (somebody asked their phone for large ones); the words cut at a hyphen (half a button's name); the others always
   round with large letters (in the apps "Edit" and "Scan" have room and lost their words, "New" lay over the scanner's icon).
+
+### The search of a list with large letters (31 December)
+
+- **What:** the field grows with the reader's letters and keeps the room it has over and under its words at normal ones: 44 px, 68 px
+  on a phone with letters twice as big. The glass, the × and the barcode sign stand in its middle.
+- **The problem:** it was 44 px high whatever the letters, so big words filled it from edge to edge.
+- **Why one rule:** every list has the same field. At normal letters nothing moves.
+- **Stays:** the pages of online events, the Results desk, the participants sheet and the competitors' list wait for March 2027.
+
+### A seller's name on an offer with large letters (31 December)
+
+- **What:** it may take a second line, also beside "Message" on a computer. What needs more ends in "…"; a word longer than the line is broken
+  without a hyphen. In a wide window the flag stands clear of "Message", and the gap beside the face does not grow with the letters.
+- **The problem:** one line left "Maximilia…" of a long name beside "Message".
+- **Why two lines:** most names fit, and the card keeps its shape. At normal letters nothing moves: one line.
+- **Turned down:** "Message" under the name on a computer too. Every card would be higher for a few very long names, and the whole name is one
+  tap away on the seller's page.
 
 ### Folds (`fold`, `dfold`, 23 December, live)
 

@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Query\GetRegistrationRounds;
 use SpeedPuzzling\Web\Results\RegistrationChangeWindow;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\OwnRegistrationAnswers;
+use SpeedPuzzling\Web\Services\Calendar\OwnEventCalendars;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\OrganisersContactUrl;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
@@ -61,6 +62,7 @@ final class MyRegistrationController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
         private readonly ParticipantsSheetLiveUpdates $sheetLiveUpdates,
+        private readonly OwnEventCalendars $ownEventCalendars,
     ) {
     }
 
@@ -129,6 +131,7 @@ final class MyRegistrationController extends AbstractController
             'competition' => $competition,
             'competition_url' => $competitionUrl,
             'attendance' => $attendance,
+            'own_calendar' => $isRegistered ? $this->ownEventCalendars->onPage($competitionId, $profile->playerId, $attendance, true, $competition->isOnline, false) : null,
             'registration' => $registration,
             'is_registered' => $isRegistered,
             'named_by' => $namedBy,

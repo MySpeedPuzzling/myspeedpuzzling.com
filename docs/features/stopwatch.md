@@ -25,6 +25,20 @@ start (from the puzzle's page) or at Finish.
   only what is inside it. The rename field is exactly as tall as the title line. Walked: card top and Start / Stop /
   "Add time" at the same pixel in every state, on a puzzle's page too. The second line keeps its height whatever it
   holds; "· Change" never shortens - only the puzzle's words do (item 05).
+- **"Display always on" says what the player wants**, not what the browser holds just now (`ScreenWakeLock`, the online
+  competitions' own): every browser takes the screen lock from a hidden page, so after the phone was locked or another tab was
+  open it is asked for again and the switch stays on all the time. Start and Continue ask for it, Stop lets it go (the switch
+  goes off, as ever). Switched off by the player it stays off through Stop, Continue and Back, until it is switched on. Lost
+  while the page is in sight it is asked for once more (a frozen iPhone page hears "visible" before it hears of the lost lock);
+  refused, or lost again without having been away: off, never a false "on". Safari may refuse without a tap, and choosing the puzzle
+  loads the page again: the next tap anywhere on the page asks. Pinned in `tests/live-card-harness.mjs`.
+- **With large letters, and on the narrowest phones (up to 328 px)** the block is as tall as its words, but still one height
+  before Start, running and stopped: what a state hides keeps its place there (`visibility`), so the clock and its button
+  stand still. Brand and pieces stay whole, "Change" takes a line of its own when there is no room. With large letters only:
+  the title takes up to three lines (the rename field lies over it) and the big buttons have less room at their sides, so no
+  word breaks. On every screen the digits
+  are never wider than the card (`cqi`): a browser's own letter size makes the rem in their size grow past the screen, and the
+  first and last digit were cut off.
 - **The picker** is the site's puzzle search (name, brand code, EAN; a scanner's digits + Enter pick the one
   result), the results in the dialog right under the field (item 04): a phone's web a tall sheet
   (`modal-sheet-sm-down`, the site's `data-modal-sheet`: 12px of the page above it) so the first results fit
@@ -92,6 +106,12 @@ The rule: **the moment of the tap is the time**, and the screen never waits for 
   the time is safe and needs the connection. A row's Continue and the puzzle picker need the server: offline they say so.
 - Reset asks first everywhere: the site's question on the web, the system's box in the apps (`assets/question.js`).
 - Also closed: Stop / Continue / rename of somebody else's stopwatch (only reset checked the owner) answer 404.
+- **Who may**: `Stopwatch::isUsedBy()` (see, name, say which puzzle; the read side asks `GetStopwatch::byId()` with the
+  player's id) and `isOwnedBy()` (start, stop, continue, delete). The same person today. In doubt ask `isOwnedBy()`: a
+  forgotten place is then closed, not open. `StopwatchAccessTest` pins every address for owner, somebody else and nobody.
+- **One that never ran** (`not_started`, no lap): nothing makes one yet. The queries return it, last in the list; Start
+  with its id starts it at the tap's moment (any other repeated Start changes nothing); it has no time to save (404).
+- **A deleted puzzle** leaves the stopwatch and its time (`ON DELETE SET NULL`); a merge moves it to the kept puzzle.
 - Not done: a reload while offline shows the site's offline page (the stopwatch page is not kept offline by the service
   worker) - the taps are safe in the outbox and sent when the page is opened again online.
 
@@ -109,12 +129,21 @@ The rule: **the moment of the tap is the time**, and the screen never waits for 
 
 ## The join address
 
-`https://myspeedpuzzling.com/s/<32 lower-case hex characters>` (route `stopwatch_join`, one address for all languages) belongs to a
-planned stopwatch for several people: its QR code leads there. The address exists before the feature because the Android app compiles
-the links it opens into its build (`NativeAppLinks`, with the apps 1.6.0). Until then every code gets the page "This code is no longer
-valid"; nothing is looked up. A code is a secret (whoever has it may join): redacted in the logs and in Sentry (`OnlineTokenRedactor`),
-never cached, no Google Analytics (`PrivateAddress`), no referrer to other sites. Keep all of that when the feature comes, and let the
-GET change nothing.
+`https://myspeedpuzzling.com/s/<32 lower-case hex characters>` (route `stopwatch_join`, one address for all languages): the QR code of a
+stopwatch for several people leads there. Until joining is built every code gets the page "This code is no longer valid"; nothing is
+looked up. A code is a secret (whoever has it may join): redacted in the logs and in Sentry (`OnlineTokenRedactor`), never cached, no
+Google Analytics (`PrivateAddress`), no referrer to other sites. Keep all of that when joining comes, and let the GET change nothing.
+
+**In the apps:** a scanned code opens in the app, tab Add (`NativeAppLinks`): on the iPhone in every version, on Android from 1.6.0
+(its list of links is part of the app); an older Android app leaves it to the browser. A long press on such a link offers no menu.
+
+## On the lock screen (apps 1.6.0)
+
+The running or just stopped stopwatch as a card on the phone's lock screen, with the player's own best time for the puzzle: the page tells the app after
+every change, and does what was tapped on the card or said to the phone, with the moment of that tap. The contract, the cases and what is where:
+docs/features/mobile-apps/lock-screen.md. For the stopwatch page two things matter: the tap, the outbox and the screen come first (the page only says
+`stopwatch:changed`), and a stopwatch is started or continued in one place, whoever asks for it. A change made on another device reaches the
+card by a push (docs/features/mobile-apps/push-notifications.md "Lock screen cards"), once `LIVE_CARD_PUSHES` is on.
 
 ## Pins
 
@@ -125,3 +154,49 @@ labels, the live region, web "device" / app "phone", sheet on the web / full-scr
 (node harness `tests/stopwatch-sync-harness.mjs`: order after a flaky reconnect, nothing lost, redirect never sent,
 backoff, timeout, duplicates, reload without a jump, a page one tap behind, the switch at the answer), `ApiStopwatchControllersTest` (Start
 with the page's id twice = one stopwatch, 409 for another player, a lost Stop/Continue sent again skipped, owner checks).
+
+## Together
+
+A stopwatch for several people is there for admins (switch `STOPWATCH_TOGETHER`):
+
+- **The list** (`stopwatch_person`): a player or a guest by name, in the order they were added. The owner has no row. It is read exactly
+  as the add form reads its people (`PuzzlersGrouping`: "#CODE", a name, "Anna, Ben" are two), and as many
+  (`PuzzlersGrouping::MOST_CO_PUZZLERS`), because it becomes the people of the result. Goes with the stopwatch; a deleted account
+  leaves it.
+- **Prepared** = `not_started` with people: `PrepareStopwatch`. The window makes the id, a second tap finds the same one.
+- **Added and taken off** any time before the result is saved, by the owner (`AddStopwatchPeople`, `RemoveStopwatchPerson`).
+- **A player taken off keeps a row that no list shows** (`gone_at`, `removed_by_owner`), a guest's is deleted. Once people can join by
+  a code it is what keeps somebody out whom the owner took out. Adding them again clears it, and "Back to 0:00" takes it along. Their
+  place is free at once. Every statement on the table says what it does with these rows (`StopwatchPeopleGoneCoverageTest`).
+- **Columns for joining** that nothing writes yet: `stopwatch.kind` (`StopwatchKind`), `countdown_seconds`, `join_nonce`,
+  `join_token_hash`, `join_token_expires_at`; `stopwatch_person.joined_at`, `own_stopwatch_id`, `done_after_milliseconds` (a length,
+  not a moment: dates keep whole seconds, and the time would be a second shorter than the phone showed).
+- **One without people costs nothing more**, page or tap: `StopwatchQueryBudgetTest` pins its statements.
+- **Back to 0:00** (`SetStopwatchBackToZero`, `POST /api/stopwatch/{id}/back-to-zero` `{"newStopwatchId": "…"}`): a new stopwatch that
+  never ran, with the same puzzle, name and people. A new id, so a tap of the old one still in the outbox changes nothing.
+- **Two windows** (`StopwatchPeopleWindow`, `templates/stopwatch_people/`): "Who is solving with you?" with the teams and people the
+  add form's picker offers (`StopwatchPeopleSuggestions`; a pair is its one person, nothing archived) and the players' search
+  (`stopwatch_people_controller.js`), and "Who is solving" with a × for everybody but the player.
+- **Who sees what:** only the owner sees the list. A private player is their code, hat and glasses; a blocked one is not offered. Who
+  was on the list before a block stays there: the owner put them there, and a result being edited keeps them too.
+
+On the stopwatch's page (`stopwatch.html.twig`, `stopwatch_people/_row.html.twig`), all of it only with the switch on or people in the list:
+
+- **Before Start** the puzzle can be chosen and changed. Nothing is saved by looking around: without a stopwatch the pick opens the page
+  of a stopwatch on that puzzle. Adding people is what prepares one.
+- **One row under the clock** in every state: "Solving with somebody? Add people", or who it is with and when it was started,
+  continued or stopped. The script writes the time in the device's own zone. The clock and its button stay where they are.
+- **No name is cut** in the row and in the list (`_with.html.twig`, `names_fit_controller.js`): two lines, then "With Eva, Tom and 3 more".
+  The server writes every shorter text, the script only measures which one fits. Four lines with large letters.
+- **Start takes the prepared one's own id**, so it stays one stopwatch with its people. The request is the same as from any Start.
+- **The window needs a stopwatch the server knows:** a tap on the row sends what waits in the outbox first; offline it says so.
+- **"Back to 0:00"** instead of Reset with people. It goes through the outbox like a tap, so it works offline and comes before the
+  next Start. The lock screen card of the old one ends.
+- **No rank, no names to catch up with, no best time** (page and lock screen card) with people: those are solo times.
+- **Among the other stopwatches** a prepared one says "Prepared" and has "Open", never a start of its own. It stands by when it was
+  prepared (read from its id) and folds under "Older" after 30 days like the others.
+- **The save form** opens with the people filled in, each can be taken out there. Its handlers know nothing of the list.
+- **The saved result** names the others with an account, who find it under the bell. A guest has no profile it could count for. The
+  names are those of the people right above it (a private player is "Hidden Puzzler"), and somebody who has blocked the player is named
+  like everybody else: a missing name would tell of the block. A result kept back ("Don't show this result yet") is no result yet:
+  it leads to the profile, not to this page, and nobody hears of it before its moment.

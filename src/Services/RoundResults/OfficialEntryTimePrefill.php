@@ -201,7 +201,7 @@ readonly final class OfficialEntryTimePrefill
             $viewerKey = $viewerName !== null && trim($viewerName) !== '' ? ParticipantNameKey::of($viewerName) : null;
             $matching = array_keys(array_filter(
                 $members,
-                static fn (PublishedRoundEntrant $member): bool => $viewerKey !== null && ParticipantNameKey::of($member->recordedName) === $viewerKey,
+                static fn (PublishedRoundEntrant $member): bool => $viewerKey !== null && $member->isNameHidden === false && ParticipantNameKey::of($member->recordedName) === $viewerKey,
             ));
 
             if ($memberChoice !== null && isset($members[$memberChoice])) {

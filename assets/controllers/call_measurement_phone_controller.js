@@ -1,6 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { MeasurementLog, measurementPlan, resultText, stepAt } from '../online/call_measurement.js';
+import { MeasurementLog, TYPED, measurementPlan, resultText, resultToSave, stepAt } from '../online/call_measurement.js';
+import { ResultOutbox } from '../online/call_measurement_outbox.js';
 import { hookPeers, limitSending, readPeers } from '../online/call_measurement_peers.js';
 import { MeasurementApi, joinMeasurement } from '../online/call_measurement_room.js';
 import { Camera } from '../online/camera.js';
@@ -13,6 +14,7 @@ import { VoiceActivity } from '../online/voice_activity.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 
 const SAVED = 'msp-call-measurement';
+const PHONE_NAME = 'msp-call-measurement-phone';
 const SAMPLE_EVERY_MS = 5000;
 const LAG_EVERY_MS = 100;
 // A round takes a regular picture every 30 s
@@ -25,15 +27,21 @@ const SMALL = { width: 320, height: 180 };
 
 /**
  * The filming phone of the call's measuring page (/admin/call): films, takes every picture a real round takes, sends its
- * camera and receives the step's pictures. Nothing it films is kept or uploaded: pictures are counted and let go.
+ * camera and receives the step's pictures. Nothing it films is kept or uploaded: pictures are counted and let go. The
+ * finished result goes to our server by itself (ResultOutbox).
  */
 export default class extends Controller {
-    static targets = ['setup', 'mode', 'codec', 'detection', 'battery', 'running', 'video', 'line', 'step', 'pictures', 'result', 'text', 'batteryAfter', 'error', 'errorText', 'copied'];
+    static targets = ['setup', 'mode', 'codec', 'detection', 'battery', 'last', 'running', 'video', 'line', 'step', 'pictures', 'result', 'text', 'batteryAfter', 'warmth', 'phone', 'outbox', 'outboxText', 'sendAgain', 'error', 'errorText', 'copied'];
 
-    static values = { url: String, csrfToken: String, detector: Object };
+    static values = { url: String, resultUrl: String, csrfToken: String, detector: Object };
 
     connect() {
         this.api = new MeasurementApi({ url: this.urlValue, csrfToken: this.csrfTokenValue, from: 'phone' });
+        this.outbox = new ResultOutbox({
+            storage: localStorage,
+            api: new MeasurementApi({ url: this.resultUrlValue, csrfToken: this.csrfTokenValue, from: 'phone' }),
+            onChange: (state) => this.showOutbox(state),
+        });
         this.tiles = new Map();
         this.participants = [];
         this.timers = [];
@@ -50,7 +58,9 @@ export default class extends Controller {
         document.addEventListener('visibilitychange', this.onVisibility);
         window.addEventListener('pagehide', this.onPageHide);
         window.addEventListener('pageshow', this.onPageShow);
+        this.phoneTarget.value = localStorage.getItem(PHONE_NAME) ?? '';
         this.goOnAfterReload();
+        this.outbox.send();
     }
 
     disconnect() {
@@ -71,6 +81,7 @@ export default class extends Controller {
             stepMs: Number(query.get('step')) * 1000 || null,
             settleMs: Number(query.get('settle')) * 1000 || null,
         };
+        localStorage.setItem(PHONE_NAME, this.phoneTarget.value);
         this.unlockSound();
 
         try {
@@ -103,15 +114,22 @@ export default class extends Controller {
         }
     }
 
-    /** The page was loaded again in the middle of a run: it goes on by itself, and the load is counted */
-    async goOnAfterReload() {
-        let saved = null;
-
+    /** What a tab of this browser saved last - another tab's run too */
+    saved() {
         try {
-            saved = JSON.parse(localStorage.getItem(SAVED) ?? 'null');
+            return JSON.parse(localStorage.getItem(SAVED) ?? 'null');
         } catch (e) {
             // Nothing usable
+            return null;
         }
+    }
+
+    /**
+     * The page was loaded again in the middle of a run: it goes on by itself, and the load is counted. A run that is over
+     * never comes back by itself: the page starts a new one, its result waits behind a button.
+     */
+    async goOnAfterReload() {
+        const saved = this.saved();
 
         if (saved === null) {
             return;
@@ -120,9 +138,7 @@ export default class extends Controller {
         const plan = measurementPlan(saved.log.mode, saved.settings);
 
         if (stepAt(plan, Date.now() - saved.log.startedAtMs) === null) {
-            this.plan = plan;
-            this.log = new MeasurementLog({ plan, saved: saved.log });
-            this.showResult();
+            this.offerLast(saved);
 
             return;
         }
@@ -132,11 +148,8 @@ export default class extends Controller {
 
             if (run === null) {
                 // Closed meanwhile: what was measured until then is still worth reading
-                this.finished = true;
-                this.plan = plan;
-                this.log = new MeasurementLog({ plan, saved: saved.log });
-                this.log.tell('Cut short', 'the run was closed before its end');
-                this.showResult();
+                saved.log.environment['Cut short'] = 'the run was closed before its end';
+                this.offerLast(saved);
 
                 return;
             }
@@ -154,6 +167,26 @@ export default class extends Controller {
         } catch (e) {
             this.fail(e);
         }
+    }
+
+    offerLast(saved) {
+        this.last = saved;
+        this.lastTarget.hidden = false;
+    }
+
+    showLast() {
+        const { environment } = this.last.log;
+        this.finished = true;
+        this.endedAtMs = this.last.atMs ?? null;
+        this.settings = this.last.settings;
+        this.plan = measurementPlan(this.last.log.mode, this.last.settings);
+        this.log = new MeasurementLog({ plan: this.plan, saved: this.last.log });
+        // What was typed then is typed still; a run from before the page asked for the phone's name takes the one above
+        this.phoneTarget.value = environment[TYPED.phone] || this.phoneTarget.value;
+        this.batteryAfterTarget.value = environment[TYPED.batteryAfter] ?? '';
+        this.warmthTarget.value = environment[TYPED.warmth] ?? '';
+        this.showResult();
+        this.saveResult();
     }
 
     unlockSound() {
@@ -259,6 +292,10 @@ export default class extends Controller {
             this.judge = other?.judge ?? null;
             this.source = other?.source ?? null;
 
+            if (other?.voice === false) {
+                this.log?.tell('Voice of the computer', 'missing for a while, so "voice recognised" is too low');
+            }
+
             if (run === null) {
                 this.log?.event('the run was closed on the server');
             }
@@ -276,7 +313,8 @@ export default class extends Controller {
         this.log.tell('Camera', `${settings.width}x${settings.height} at ${settings.frameRate}`);
         this.log.tell('Codec', this.run.codec);
         this.log.tell('Hands-up detection', this.run.detection ? 'on' : 'off');
-        this.log.tell('Battery at the start (typed)', this.batteryTarget.value);
+        this.log.tell(TYPED.phone, this.phoneTarget.value.trim());
+        this.log.tell(TYPED.batteryBefore, this.batteryTarget.value);
         this.batteryManager = await navigator.getBattery?.().catch(() => null) ?? null;
     }
 
@@ -415,8 +453,19 @@ export default class extends Controller {
 
     save() {
         if (this.log && this.finished !== true) {
-            localStorage.setItem(SAVED, JSON.stringify({ atMs: Date.now(), log: this.log.toJSON(), settings: this.settings }));
+            this.keep();
         }
+    }
+
+    /** Never over a run that another tab began later */
+    keep() {
+        const other = this.saved();
+
+        if (other !== null && other.log.startedAtMs > this.log.data.startedAtMs) {
+            return;
+        }
+
+        localStorage.setItem(SAVED, JSON.stringify({ atMs: this.finished ? this.endedAtMs : Date.now(), log: this.log.toJSON(), settings: this.settings }));
     }
 
     showStep() {
@@ -554,8 +603,9 @@ export default class extends Controller {
 
     async finish() {
         this.finished = true;
-        localStorage.setItem(SAVED, JSON.stringify({ log: this.log.toJSON(), settings: this.settings }));
+        this.endedAtMs = Date.now();
         this.showResult();
+        this.saveResult();
         // The computer takes the result from the last beat, then the meeting is closed: every open minute costs
         await this.beat({ step: 'finished', result: this.textTarget.value });
         this.stopEverything();
@@ -580,12 +630,42 @@ export default class extends Controller {
         this.setupTarget.hidden = true;
         this.runningTarget.hidden = true;
         this.resultTarget.hidden = false;
-        this.log.tell('Battery at the end (typed)', this.batteryAfterTarget.value);
+        this.log.tell(TYPED.phone, this.phoneTarget.value.trim());
+        this.log.tell(TYPED.batteryAfter, this.batteryAfterTarget.value);
+        this.log.tell(TYPED.warmth, this.warmthTarget.value);
         this.textTarget.value = resultText(this.log.toJSON(), this.plan);
     }
 
     retell() {
         this.showResult();
+        this.saveResult();
+    }
+
+    /** On the phone first, then to our server */
+    saveResult() {
+        try {
+            this.keep();
+            this.outbox.put(resultToSave(this.log.toJSON(), this.plan, { endedAtMs: this.endedAtMs }));
+        } catch (e) {
+            // The phone's storage is full: the text is there to be copied
+            this.fail(e);
+
+            return;
+        }
+
+        this.sendResults();
+    }
+
+    sendResults() {
+        this.outbox.send();
+    }
+
+    showOutbox({ waiting, saved, error }) {
+        this.outboxTarget.hidden = false;
+        this.sendAgainTarget.hidden = waiting === 0;
+        this.outboxTextTarget.textContent = waiting === 0
+            ? `Saved: ${saved === 1 ? 'the result is' : `${saved} results are`} in the list.`
+            : `Not saved yet${waiting > 1 ? ` (${waiting} results)` : ''}: ${error ?? 'something was typed meanwhile'}.`;
     }
 
     async copy() {
@@ -595,7 +675,6 @@ export default class extends Controller {
     }
 
     again() {
-        localStorage.removeItem(SAVED);
         window.location.reload();
     }
 

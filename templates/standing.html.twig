@@ -13,6 +13,8 @@
 {% set table = page.table %}
 {% set standing = page.standing %}
 {% set event = page.event %}
+{# With large letters the rounds and standings of an online event stay as they are until after 28 February 2027 (_event-rounds.scss, docs/TODO.md) #}
+{% set page_body_class = event.isOnline ? 'online-event-rounds' : null %}
 
 {% block title %}{{ 'public_standing.meta.title'|trans({'%standing%': standing.name, '%event%': page.eventTitle.label}) }}{% endblock %}
 
@@ -50,7 +52,7 @@
     {# Competition toolkit v2 S4: the table part follows the event's public standings signal (standing_live_controller.js) #}
     <div data-controller="standing-live" data-standing-live-url-value="{{ path('public_standing_table', {standingId: standing.id, _locale: app.request.locale}) }}" data-standing-live-topic-value="{{ page.liveTopic }}" data-standing-live-hub-value="{{ mercure_public_url }}">
         <turbo-frame id="standing-table" target="_top" data-standing-live-target="frame">
-            {{- include(table.table.stages is not null ? 'standing/_public_stages.html.twig' : 'standing/_public_table.html.twig', {calm: true, names_waiting: not event.isOnline}) -}}
+            {{- include(table.table.stages is not null ? 'standing/_public_stages.html.twig' : 'standing/_public_table.html.twig', {calm: true, names_waiting: not event.isOnline, you_goes_under: not event.isOnline}) -}}
         </turbo-frame>
         <p class="small text-muted mb-0" aria-live="polite" data-standing-live-target="status" data-standing-live-updated="{{ 'public_standing.live.updated'|trans }}"></p>
     </div>

@@ -1,0 +1,32 @@
+{#
+    "Add to my calendar" for somebody going (docs/features/event-calendar.md), quiet: never the screen's one coral button.
+    An iPhone and its app: one tap, the phone's own calendar takes the file. Everywhere else a list: Google per entry, and the file
+    for every other calendar. Not at an online event.
+
+    - own_calendar: null|SpeedPuzzling\Web\Results\OwnEventCalendar (OwnEventCalendars)
+#}
+{%- if own_calendar -%}
+    {%- set file = path('own_event_calendar', {competitionId: own_calendar.competitionId|lower}) -%}
+    {%- set words -%}{{ own_icon('cal', 'line', 'bi me-1') }}{{ 'event_calendar.add'|trans }}{%- endset -%}
+    {%- if own_calendar.isOneTap -%}
+        <a href="{{ file }}" class="btn btn-sm btn-outline-secondary" data-turbo="false" rel="nofollow" data-add-to-calendar="file">{{ words }}</a>
+    {%- else -%}
+        <div class="dropdown d-inline-block" data-add-to-calendar="list">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ words }}</button>
+            <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: 'event_calendar.add'|trans, note: own_calendar.eventName}, with_context = false) }}>
+                {%- for entry in own_calendar.entries %}
+                    <li><a class="dropdown-item" href="{{ google_calendar_link(entry) }}" target="_blank" rel="noopener noreferrer nofollow" data-calendar-google>
+                        {{- include('action_list/_line.html.twig', {
+                            icon: 'bi-google',
+                            label: own_calendar.entries|length > 1 ? 'event_calendar.google_round'|trans({'%round%': round_name(entry.roundName, entry.roundGeneratedName)}) : 'event_calendar.google'|trans,
+                            note: entry.when ?? event_dates(entry.firstDay, entry.lastDay),
+                        }, with_context = false) -}}
+                    </a></li>
+                {%- endfor %}
+                <li><a class="dropdown-item" href="{{ file }}" data-turbo="false" rel="nofollow" data-calendar-file>
+                    {{- include('action_list/_line.html.twig', {icon: 'cal', label: 'event_calendar.file'|trans, note: 'event_calendar.file_note'|trans({'%count%': own_calendar.entries|length})}, with_context = false) -}}
+                </a></li>
+            </ul>
+        </div>
+    {%- endif -%}
+{%- endif -%}

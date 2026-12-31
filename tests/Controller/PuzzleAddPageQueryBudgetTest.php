@@ -43,6 +43,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * not read. A member still reads them.
  *
  * +1 with a puzzle given since the form asks for the photo of a box nobody has sent yet: one yes or no (IsBoxPhotoMissing).
+ *
+ * +1 after a stopwatch only: who solved with the player, by the stopwatch's index (GetStopwatchPeople). Read whatever
+ * STOPWATCH_TOGETHER says: a list that exists is always in the form.
  */
 final class PuzzleAddPageQueryBudgetTest extends WebTestCase
 {
@@ -59,7 +62,7 @@ final class PuzzleAddPageQueryBudgetTest extends WebTestCase
         yield 'add time of a puzzle' => ['/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01, 10];
         yield 'add time, relax' => ['/en/puzzle-add?mode=relax', 4];
         yield 'add time, collection' => ['/en/puzzle-add?mode=collection', 4];
-        yield 'stopwatch finish' => ['/en/save-stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED, 11];
+        yield 'stopwatch finish' => ['/en/save-stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED, 12];
         // The deep link's one statement (visibility, and whether it is an edition)
         yield 'add time from a one-time event page' => ['/en/puzzle-add?competition=' . EventDetailFixture::COMPETITION_HILLTOP_WEEKEND, 6];
         yield 'add time from an edition page' => ['/en/puzzle-add?competition=' . EventsPageFixture::EDITION_SPRINT_SEASON, 6];

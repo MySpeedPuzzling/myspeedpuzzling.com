@@ -12,6 +12,8 @@ readonly final class NotConnectedCompetitionParticipant
         public string $id,
         public string $name,
         public null|CountryCode $countryCode,
+        /** The organisers hid the name (hidden-names.md) - nobody can pick it as theirs */
+        public bool $isNameHidden = false,
     ) {
     }
 
@@ -20,6 +22,7 @@ readonly final class NotConnectedCompetitionParticipant
      *     id: string,
      *     name: string,
      *     country: null|string,
+     *     name_hidden: bool,
      * } $row
      */
     public static function fromDatabaseRow(array $row): self
@@ -28,6 +31,7 @@ readonly final class NotConnectedCompetitionParticipant
             id: $row['id'],
             name: $row['name'],
             countryCode: CountryCode::fromCode($row['country']),
+            isNameHidden: $row['name_hidden'],
         );
     }
 }

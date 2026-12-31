@@ -26,8 +26,7 @@ readonly final class GetEventReminderFacts
         $isOnline = EventIsOnline::sql('c', 'cs');
         $start = RoundStartSql::start('cr');
         $startKnown = RoundStartSql::isTimeKnown('cr');
-        $number = 'COALESCE(cpr.table_number, team.table_number)';
-        $label = TableLabelSql::label('cr', $number);
+        $table = PersonsTableSql::name('c', 'cr', 'cpr', 'team');
 
         /** @var false|array{date_from: null|string, country: null|string, series_country: null|string, is_online: bool, starts_at: null|string, start_known: null|bool, timezone: null|string, table_name: null|string} $row */
         $row = $this->database->fetchAssociative(
@@ -40,8 +39,7 @@ SELECT
     {$start} AS starts_at,
     {$startKnown} AS start_known,
     cr.timezone,
-    -- Players see their table on the competitor pages: without those the numbers are the organiser's own (GetCompetitorPage)
-    CASE WHEN c.competitor_pages AND cr.table_numbers_off = false THEN COALESCE({$label}, CAST({$number} AS VARCHAR)) END AS table_name
+    {$table} AS table_name
 FROM competition_participant cp
 INNER JOIN competition c ON c.id = cp.competition_id
 LEFT JOIN competition_series cs ON cs.id = c.series_id

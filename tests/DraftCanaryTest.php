@@ -53,6 +53,7 @@ use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 use SpeedPuzzling\Web\Query\GetPublicOnlineGiveaways;
+use SpeedPuzzling\Web\Query\GetRoundCard;
 use SpeedPuzzling\Web\Services\Stage\StagePresence;
 
 /**
@@ -2107,6 +2108,41 @@ final class DraftCanaryTest extends WebTestCase
                 self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent(), 'A draft\'s claim link names the person');
             }
         }
+    }
+
+    /**
+     * "Something changed" (docs/features/event-changed.md): the bell line and the push of somebody going there
+     */
+    public function testWhatChangedAtADraftIsNotInTheBell(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $ids = ['event' => OrganizationFixture::COMPETITION_DRAFT_NIGHT, 'player' => PlayerFixture::PLAYER_REGULAR, 'row' => Uuid::uuid7()->toString(), 'line' => Uuid::uuid7()->toString()];
+        $connection->executeStatement("UPDATE competition SET location = 'Canary Hall' WHERE id = ?", [$ids['event']]);
+        $connection->insert('competition_participant', ['id' => $ids['row'], 'name' => 'Regular', 'competition_id' => $ids['event'], 'player_id' => $ids['player'], 'source' => 'self_joined']);
+        $connection->executeStatement("INSERT INTO notification (id, player_id, type, notified_at, target_competition_participant_id) VALUES (?, ?, 'EventChanged', " . TestClock::SQL_NOW . ', ?)', [$ids['line'], $ids['player'], $ids['row']]);
+        $connection->insert('event_as_told', ['id' => Uuid::uuid7()->toString(), 'player_id' => $ids['player'], 'competition_id' => $ids['event'], 'notification_id' => $ids['line'], 'changes' => '[{"kind": "place", "round": null, "day": false}]']);
+        TestingLogin::asPlayer($browser, $ids['player']);
+
+        foreach ([false, true] as $draft) {
+            $this->setDraft(self::COMPETITION, $ids['event'], $draft);
+            $browser->request('GET', '/en/notifications');
+            self::assertResponseIsSuccessful();
+            self::assertSame($draft ? 0 : 1, substr_count((string) $browser->getResponse()->getContent(), 'New place: Canary Hall'), $draft ? 'What changed at a draft is in the bell' : 'No canary: the line is not there');
+        }
+    }
+
+    /**
+     * The card of a competition round on the lock screen (docs/features/mobile-apps/lock-screen.md "A round")
+     */
+    public function testARoundOfADraftHasNoCardOnTheLockScreen(): void
+    {
+        self::createClient();
+        $people = fn (): array => self::getContainer()->get(GetRoundCard::class)->people(CompetitionRoundFixture::ROUND_WJPC_FINAL);
+        self::assertNotSame([], $people(), 'No canary: nobody has a card');
+
+        $this->setDraft(self::COMPETITION, CompetitionFixture::COMPETITION_WJPC_2024, true);
+        self::assertSame([], $people(), 'A draft is on a lock screen');
     }
 
     /**

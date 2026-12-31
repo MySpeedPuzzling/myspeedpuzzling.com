@@ -30,6 +30,9 @@ final class OnlineEventPagesTest extends KernelTestCase
             'manage_round_stopwatch',
             'stopwatch',
             'stopwatch_join',
+            'stopwatch_people',
+            'stopwatch_people_add',
+            'stopwatch_people_new',
             'stopwatch_puzzle',
         ],
         'no page: it leads on, or a script reads it' => [
@@ -49,6 +52,9 @@ final class OnlineEventPagesTest extends KernelTestCase
             'competitor_withdraw_time_proposal',
             'delete_competition_display',
             'duplicate_competition_display',
+            // The lock screen card of the player's own stopwatch, nothing of an online event
+            'native_live_card_register',
+            'native_live_card_token',
             'regenerate_competition_display_token',
             'reset_round_stopwatch',
             'reset_stopwatch',
@@ -61,6 +67,7 @@ final class OnlineEventPagesTest extends KernelTestCase
             'start_stopwatch',
             'stop_round_stopwatch',
             'stop_stopwatch',
+            'stopwatch_people_remove',
             'upload_competition_display_image',
             'use_display_from_another_event',
         ],

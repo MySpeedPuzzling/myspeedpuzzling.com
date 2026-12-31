@@ -32,6 +32,8 @@ readonly final class StopwatchDetail
         public null|DateTimeInterface $firstStart = null,
         // Laps so far - the page's Stop and Continue name the lap they were tapped on (stopwatch_sync.js)
         public int $lapCount = 0,
+        // When one that never ran was prepared, null when its id does not say
+        public null|DateTimeInterface $preparedAt = null,
     ) {
         $interval = $totalSeconds;
 
@@ -43,11 +45,20 @@ readonly final class StopwatchDetail
     }
 
     /**
-     * When the player last worked on it: the last Stop, or the last Start while it runs
+     * When the player last worked on it: the last Stop, or the last Start while it runs. One that never ran: when it was
+     * prepared
      */
     public function lastActivity(): DateTimeInterface
     {
-        return $this->lastEnd ?? $this->lastStart;
+        return $this->status === StopwatchStatus::NotStarted ? $this->day() : $this->lastEnd ?? $this->lastStart;
+    }
+
+    /**
+     * The day it is called by when it has no name and no puzzle
+     */
+    public function day(): DateTimeInterface
+    {
+        return $this->firstStart ?? $this->preparedAt ?? $this->lastStart;
     }
 
     /**
@@ -65,6 +76,7 @@ readonly final class StopwatchDetail
      *     manufacturer_name?: null|string,
      *     first_start_time?: null|string,
      *     lap_count?: int,
+     *     prepared_at?: null|string,
      * } $row
      */
     public static function fromDatabaseRow(array $row, DateTimeImmutable $now): self
@@ -102,6 +114,7 @@ readonly final class StopwatchDetail
             manufacturerName: $row['manufacturer_name'] ?? null,
             firstStart: isset($row['first_start_time']) ? new DateTimeImmutable($row['first_start_time']) : null,
             lapCount: $row['lap_count'] ?? 0,
+            preparedAt: isset($row['prepared_at']) ? new DateTimeImmutable($row['prepared_at']) : null,
         );
     }
 }

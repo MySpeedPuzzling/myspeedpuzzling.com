@@ -900,7 +900,7 @@ readonly class LeagueReader
                     'missingPieces' => $entry['missingPieces'],
                     'lineUp' => $entry['lineUp'],
                     'hidden' => false,
-                    'people' => array_map(static fn (array $member): LeagueViewPerson => self::publicPerson(OfficialEntrantsView::entrant($member['name'], $member['country'], $member['playerId'], $member['playerCode'], null, null, $member['playerIsPrivate'], $viewer, PublicNames::full(), null)), $entry['members']),
+                    'people' => array_map(static fn (array $member): LeagueViewPerson => self::publicPerson(OfficialEntrantsView::entrant($member['name'], $member['country'], $member['playerId'], $member['playerCode'], null, null, $member['playerIsPrivate'], $viewer, PublicNames::full(''), null, false)), $entry['members']),
                     'eventDivisionId' => $entry['divisionId'],
                 ];
             }
@@ -1044,7 +1044,7 @@ readonly class LeagueReader
                 }
 
                 $roster[$team['entrantId']][$person->playerId ?? 'name:' . ParticipantNameKey::of($person->name)] ??= self::publicPerson(
-                    OfficialEntrantsView::entrant($person->name, $person->country, $person->playerId, $person->playerCode, $person->playerCountry, null, $person->playerIsPrivate, $viewer, $person->names, $person->playerName),
+                    OfficialEntrantsView::entrant($person->name, $person->country, $person->playerId, $person->playerCode, $person->playerCountry, null, $person->playerIsPrivate, $viewer, $person->names, $person->playerName, $person->isNameHidden),
                 );
             }
         }

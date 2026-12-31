@@ -105,7 +105,16 @@ final class SettingsPagesTest extends WebTestCase
         $notifications = $router->generate('push_notification_settings', ['_locale' => $locale]);
         self::seedPhone(PlayerFixture::PLAYER_WITH_STRIPE);
 
+        // The lock screen is a topic of the apps that have its cards
+        if ($userAgent !== null) {
+            $browser->setServerParameter('HTTP_USER_AGENT', str_replace('bridge-components: [', 'bridge-components: [live-card ', $userAgent));
+        }
+
         foreach (NotificationTopic::cases() as $topic) {
+            if ($userAgent === null && $topic === NotificationTopic::LockScreen) {
+                continue;
+            }
+
             $crawler = $browser->request('GET', $notifications . '/' . $topic->value);
             self::assertResponseIsSuccessful($topic->value);
             self::assertStringContainsString('noindex', (string) $crawler->filter('meta[name="robots"]')->attr('content'), $topic->value);

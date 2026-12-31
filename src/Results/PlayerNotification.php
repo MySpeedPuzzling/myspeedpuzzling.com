@@ -183,8 +183,14 @@ readonly final class PlayerNotification
         public null|BoxSuggestionNews $boxSuggestion = null,
         // RoundStartsSoon, EventTomorrow: the time and the table
         public null|EventReminderFacts $reminder = null,
+        // EventChanged: what changed, and what it is now
+        public null|EventOfPersonNow $eventNow = null,
         // StopwatchStillRunning
         public null|NotifiedStopwatch $stopwatch = null,
+        // WishlistOffers
+        public null|ToldWishlistOffers $wishlistOffers = null,
+        // YearAgo
+        public null|ToldYearAgo $yearAgo = null,
         public NotificationPlace $place = new NotificationPlace(),
     ) {
     }
@@ -371,7 +377,10 @@ readonly final class PlayerNotification
             puzzleIsSecret: ($row['puzzle_is_secret'] ?? null) === true,
             id: is_string($row['notification_id'] ?? null) ? $row['notification_id'] : null,
             reminder: ($row['reminder'] ?? null) instanceof EventReminderFacts ? $row['reminder'] : null,
+            eventNow: ($row['event_now'] ?? null) instanceof EventOfPersonNow ? $row['event_now'] : null,
             stopwatch: ($row['stopwatch'] ?? null) instanceof NotifiedStopwatch ? $row['stopwatch'] : null,
+            wishlistOffers: ($row['wishlist_offers'] ?? null) instanceof ToldWishlistOffers ? $row['wishlist_offers'] : null,
+            yearAgo: ($row['year_ago'] ?? null) instanceof ToldYearAgo ? $row['year_ago'] : null,
             place: NotificationPlace::fromDatabaseRow($row),
         );
     }
@@ -677,6 +686,14 @@ readonly final class PlayerNotification
     public function isEventReminderNotification(): bool
     {
         return $this->participantLinkCompetitionId !== null && in_array($this->notificationType, [NotificationType::RoundStartsSoon, NotificationType::EventTomorrow], true);
+    }
+
+    /**
+     * "Something changed" at the reader's event (docs/features/event-changed.md), on the same fields
+     */
+    public function isEventChangedNotification(): bool
+    {
+        return $this->participantLinkCompetitionId !== null && $this->notificationType === NotificationType::EventChanged;
     }
 
     /** `round_registration.teammate_left.*` */

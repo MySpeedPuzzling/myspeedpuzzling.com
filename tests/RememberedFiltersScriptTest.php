@@ -54,6 +54,14 @@ final class RememberedFiltersScriptTest extends TestCase
         self::assertSame(['back' => true, 'link' => false, 'refreshInPlace' => true, 'reload' => true, 'browserBack' => true, 'typed' => false], self::$facts['leftHere']);
     }
 
+    /** How high the pills of these filters are: other pills have another height, so it never outlives them */
+    public function testTheRoomOfThePillsIsKeptWithTheirFilters(): void
+    {
+        $room = ['height' => 83, 'width' => 1280, 'language' => 'en', 'letters' => '16px'];
+
+        self::assertSame(['kept' => $room, 'writes' => 1, 'opens' => self::KEPT, 'ofOthers' => $room, 'typed' => $room, 'changed' => null, 'off' => 0], self::$facts['room']);
+    }
+
     public function testNobodyElseOnTheSameDeviceGetsThem(): void
     {
         self::assertSame([

@@ -13,6 +13,10 @@ February 2027 are over they keep the header of before there (`has-tablet-bar` is
 setting up to twice the size, 320 to 390 px, all six languages: where there is no room its words take a second line. A `font-size` written on
 `<html>` shows it too wide, but nobody has that: the rem of a media query follows the setting alone.
 
+**The signs beside the logo** with larger letters: the number of messages and of the bell stays on the bottom of its button, inside the bar, and
+grows to 24 px at most (it lay on the page's title). Where a browser makes only words larger (`text-size-adjust`), signs and numbers keep their
+size: some signs are letters of an icon font, others drawings, and only the letters grew.
+
 | Part | File |
 |---|---|
 | The words and More | `templates/desk_bar/_words.html.twig` |
@@ -27,7 +31,7 @@ setting up to twice the size, 320 to 390 px, all six languages: where there is n
 ## What stands in it
 
 Logo · Home, Puzzles, Marketplace, Community, Leaderboards, Events, More · search · Add, stopwatch, (shield), messages, bell · Me.
-A guest: … More · search · the globe with the language · Sign in · Create an account.
+A guest: … More · search · the language (its sign `lang` and two letters) · Sign in · Create an account.
 
 An address no route knows: nobody knows who is there (`viewer_is_known()`), so a plain Me without a menu stands at the end
 (`desk_bar/_me_unknown.html.twig`), the phone bar's address: a player's page, for a guest the sign-in.
@@ -90,7 +94,7 @@ The bar gives things up one after the other, only as many as it has to:
 1. the search's field (always under 1200 px), then the word Add;
 2. below 992 px: Events, then Leaderboards. They stand at the top of More;
 3. a size of the letters and some space (from 992 px before any word goes, so at normal letters a computer keeps all its words);
-4. Marketplace, then the stopwatch - for a guest the globe, whose languages are then at the foot of More as a player's always are;
+4. Marketplace, then the stopwatch - for a guest the languages, which are then at the foot of More as a player's always are;
 5. Community, the very last. Home, Puzzles, search, Add, messages, bell and Me stay, and so do a guest's Sign in and Create an account;
 6. the header of before (`html.desk-off`), for letters so large that even that is too wide. So its parts stay in `base.html.twig`.
 

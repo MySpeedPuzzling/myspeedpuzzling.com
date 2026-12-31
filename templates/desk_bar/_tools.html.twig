@@ -6,8 +6,8 @@
 {%- import 'desk_bar/_macros.html.twig' as desk -%}
 <a class="desk-only desk-search" data-action="site-search-overlay#open" href="{{ path('site_search') }}" aria-keyshortcuts="/ Control+K Meta+K" title="{{ 'menu.search'|trans }}">{{ own_icon('search') }}<span>{{ 'menu.search'|trans }}</span></a>
 {%- if logged_user.profile is null -%}
-    {%- set globe -%}{{ own_icon('world') }}<span aria-hidden="true">{{ app.request.locale|upper }}</span>{%- endset -%}
-    {{- desk.toggle('languages', 'desk-only desk-tool desk-tool--globe desk-tool--moves', globe, false, 'footer.language'|trans) -}}
+    {%- set language -%}{{ own_icon('lang') }}<span aria-hidden="true">{{ app.request.locale|upper }}</span>{%- endset -%}
+    {{- desk.toggle('languages', 'desk-only desk-tool desk-tool--globe desk-tool--moves', language, false, 'footer.language'|trans) -}}
     {%- set languages -%}<ul class="desk-menu-lines">{{ include('desk_bar/_languages.html.twig', {class: 'desk-menu-line', check: true}) }}</ul>{%- endset -%}
     {{- desk.panel('languages', languages, 'end', {'data-controller': 'locale-preference'}) -}}
     {%- if viewer_is_known() -%}

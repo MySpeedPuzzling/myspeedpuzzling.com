@@ -108,6 +108,7 @@
                                     highlight_query: this.search|trim,
                                     with_card: false,
                                     says_you: true,
+                                    marks_you: true,
                                     profile_params: {return: app.request.uri, return_title: 'puzzle_intelligence.elo.title'|trans},
                                 }) }}
                             </td>
@@ -126,7 +127,7 @@
         </div>
 
         {% if this.rowsBelowCount > 0 %}
-            {{ include('leaderboards/_show_more.html.twig', {count: this.showMoreCount, live_action: 'showMore'}) }}
+            {{ include('leaderboards/_show_more.html.twig', {rows: '[id^="rating-row-"]', count: this.showMoreCount, live_action: 'showMore'}) }}
         {% endif %}
 
         {# Only in the response to a tap on the gap row or "Show more": focus the first new row, announce the rows #}

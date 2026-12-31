@@ -17,9 +17,10 @@
       - with_card (bool, optional, default true): a tap on the name opens the player card (player_card()); off where the row
                 around the name opens a card of its own (the MSP Rating ladder)
       - says_you (bool, optional): the pill "You" after the viewer's own name (times/_row.html.twig)
-      - marks_you (bool, optional): with "You" the line has the class `lb-player-you` too, for a list that places the pill itself
+      - marks_you (bool, optional): with "You" the line has the class `lb-player-you` too: the pill goes under the name where there is no room beside it
       - wraps (bool, optional): the name goes on on the next line instead of ending in "…" - the people of one result, in a
                 holder `lb-people` (_people.scss), and the rows of a round's results
+      - player.isNameHidden (optional): the organisers of the event hid the name (hidden-names.md) - the same look as a private player
       - player.profileName (optional): a linked player's MySpeedPuzzling name, shown after an event's shortened name
 
     The name truncates with an ellipsis instead of widening the table - the row must never scroll sideways; the whole name is
@@ -27,7 +28,7 @@
 #}
 {%- from 'puzzle_intelligence/_macros.html.twig' import skill_icon -%}
 {%- set is_viewer = logged_user.profile is not null and player.playerId is not null and player.playerId == logged_user.profile.playerId -%}
-{%- set hidden = (player.isPrivate ?? false) and not is_viewer -%}
+{%- set hidden = ((player.isPrivate ?? false) and not is_viewer) or (player.isNameHidden ?? false) -%}
 {%- set country_code = player.playerCountry is null ? null : (player.playerCountry.name ?? player.playerCountry) -%}
 {%- set country_name = player.playerCountry.value is defined ? player.playerCountry.localizedName(app.request.locale) : null -%}
 {%- set name = player_display_name(player.playerName, player.playerCode ?? null) -%}

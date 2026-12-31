@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Message\PrepareStopwatch;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use DateTimeImmutable;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\JoinOnlineRound;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
+use SpeedPuzzling\Web\Tests\LiveCard\SaysRoundCards;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -70,10 +72,12 @@ use SpeedPuzzling\Web\Message\GrantModeratorRole;
  */
 final class BlocklistCanaryTest extends WebTestCase
 {
+    use SaysRoundCards;
     use WithRankingData;
 
     use AnalyticsStudioTesting;
     use ComparisonSeeding;
+    use ToldOfferSeeding;
     use InteractsWithLiveComponents;
     use UnfinishedResultSeeding;
     use RelaxSolveSeeding;
@@ -1187,6 +1191,36 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertSame('0 offers', $offers);
         self::assertStringContainsString('with ' . self::BLOCKED_NAME, $box);
         self::assertSame('1 offer', $card(self::BYSTANDER)[0]);
+    }
+
+    /**
+     * "From your wishlist" in the bell (docs/features/quiet-notices.md), told before the block: gone from the list and the number
+     */
+    public function testAnOfferOfABlockedSellerIsNoLineFromTheWishlist(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $puzzle = $this->seedPuzzle(500, 'Wished canary', $this->seedManufacturer('Wished canary brand'));
+        $listing = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "INSERT INTO sell_swap_list_item (id, player_id, puzzle_id, listing_type, condition, added_at, reserved, published_on_marketplace)
+             VALUES (:id, :seller, :puzzle, 'swap', 'like_new', " . TestClock::SQL_NOW . ', false, true)',
+            ['id' => $listing, 'seller' => self::BLOCKED, 'puzzle' => $puzzle],
+        );
+        $database->insert('wish_list_item', ['id' => Uuid::uuid7()->toString(), 'player_id' => self::BLOCKER, 'puzzle_id' => $puzzle, 'added_at' => '2026-01-01 12:00:00']);
+        $database->executeStatement('UPDATE player SET country = NULL WHERE id = ?', [self::BLOCKER]);
+        $database->delete('notification', ['player_id' => self::BLOCKER]);
+        self::seedToldOffer(self::BLOCKER, $listing);
+        $unread = static fn (): int => self::getContainer()->get(GetNotifications::class)->bellForReader(self::BLOCKER)->aboutYou;
+        self::assertSame(1, $unread());
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+
+        self::assertStringContainsString('Wished canary', $browser->request('GET', '/en/notifications')->text(), 'No canary: the offer is not told of before the block.');
+        $database->executeStatement('UPDATE notification SET read_at = NULL WHERE player_id = ?', [self::BLOCKER]);
+        $this->block();
+
+        self::assertSame(0, $unread());
+        self::assertStringNotContainsString('Wished canary', $browser->request('GET', '/en/notifications')->text());
     }
 
     private function block(): void
@@ -4762,5 +4796,52 @@ final class BlocklistCanaryTest extends WebTestCase
 
         $this->blockBetween(self::BLOCKED, self::BLOCKER);
         $named(self::BLOCKER);
+    }
+
+    /**
+     * The card of a round on the lock screen is read by whoever holds the phone: it says nothing of the partner at all
+     */
+    public function testTheCardOfARoundNeverNamesABlockedPartner(): void
+    {
+        self::createClient();
+        $this->pairInARound(self::BLOCKER, self::BLOCKED, self::BLOCKED_NAME);
+        $said = $this->everythingTheRoundCardSaysTo(self::BLOCKER);
+
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $said);
+        self::assertStringNotContainsString(self::BLOCKED, $said);
+    }
+
+    /**
+     * The people of a stopwatch (docs/features/stopwatch.md "Together"): the window does not offer a blocked player. Who was put on
+     * the list before stays there, as in the form of a result - the owner did it themselves
+     */
+    public function testAStopwatchOffersNoBlockedPlayer(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $database = self::getContainer()->get(Connection::class);
+            $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::BLOCKED]);
+            self::assertIsString($code);
+            $database->executeStatement('UPDATE player SET favorite_players = :people WHERE id = :id', ['people' => json_encode([self::BLOCKED]), 'id' => self::BLOCKER]);
+            $stopwatchId = Uuid::uuid7();
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new PrepareStopwatch($stopwatchId, PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID, null, ['#' . $code]));
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+
+            $browser->request('GET', '/en/stopwatch-people/new');
+            self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'Not offered before the block either - no canary.');
+
+            $this->block();
+            $browser->request('GET', '/en/stopwatch-people/new');
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
+            self::assertStringNotContainsString('#' . strtoupper($code), (string) $browser->getResponse()->getContent());
+
+            $browser->request('GET', '/en/stopwatch-people/' . $stopwatchId->toString());
+            self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 }

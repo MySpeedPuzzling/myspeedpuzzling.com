@@ -4,6 +4,8 @@ import { visit } from '@hotwired/turbo';
 import { haptic } from '../haptics.js';
 import { disposeBootstrapInstance } from '../left_page_release.js';
 import { ask } from '../question.js';
+import { dateLocale } from '../date_locale.js';
+import { ScreenWakeLock } from '../online/wake_lock.js';
 import {
     browserRandomBytes,
     elapsedAt,
@@ -30,6 +32,9 @@ const RESET_WAIT_MS = 4000;
  * the screen changes at once and nothing waits for the network - the tap goes into the outbox (stopwatch_sync.js), which
  * keeps it on the phone and sends it, in order, whenever it can. Asked "X is still running" (another stopwatch runs),
  * the answer's tap is the moment for both: the other one stops and this one starts at the same instant.
+ *
+ * The apps' lock screen card (native_live_card_controller.js) only hears what was done, after the outbox has it: `_tell()`. A tap
+ * the app noted (voice, a tile, the card's Continue) comes back as `live-card:tap` with its moment and goes the way of a finger.
  */
 export default class extends Controller {
     static targets = [
@@ -43,6 +48,7 @@ export default class extends Controller {
         'wakeLockToggle', 'wakeLockCheckbox',
         'otherStopwatches',
         'rankDisplay',
+        'nameInstead', 'people', 'peopleLink', 'peopleWhen', 'prepared',
     ];
 
     static values = {
@@ -85,13 +91,26 @@ export default class extends Controller {
         labelSyncDropped: String,
         labelSyncFinishWaits: String,
         labelNeedsConnection: String,
+        // A stopwatch for several people (docs/features/stopwatch.md "Together") - nothing of it is there while it is switched off
+        puzzleBeforeStart: Boolean,
+        puzzleUrlTemplate: String,
+        newUrl: String,
+        lastEnd: String,
+        whenTexts: Object,
+        // The player switched "Display always on" off here: Start and Continue leave it off (kept by Turbo's Back)
+        screenMaySleep: Boolean,
     };
 
     connect() {
         this._outbox = stopwatchOutbox();
         this._serverOffset = this._calculateServerOffset();
         this._rafId = null;
-        this._wakeLock = null;
+        this._wakeLock = new ScreenWakeLock({ onChange: () => this._showWakeLock() }).attach();
+        this._askedOnceMore = false;
+        this._onAwayOrBack = () => { this._askedOnceMore = false; };
+        this._onTap = (event) => this._askWithTap(event);
+        document.addEventListener('visibilitychange', this._onAwayOrBack);
+        document.addEventListener('pointerup', this._onTap);
         this._currentMilestoneIndex = 0;
         this._lastRank = null;
         this._asking = false;
@@ -118,7 +137,7 @@ export default class extends Controller {
 
         if (this.statusValue === 'running') {
             this._startRaf();
-            this._requestWakeLock();
+            this._keepScreenOn();
         } else {
             this._renderTime(this._totalPreviousMs);
         }
@@ -141,14 +160,13 @@ export default class extends Controller {
         this._renderSync(this._outbox.state());
         this._outbox.drain();
 
-        this._visibilityHandler = () => {
-            if (document.visibilityState === 'visible' && this.statusValue === 'running' && this._wakeLock === null) {
-                if (this.hasWakeLockCheckboxTarget && this.wakeLockCheckboxTarget.checked) {
-                    this._requestWakeLock();
-                }
-            }
-        };
-        document.addEventListener('visibilitychange', this._visibilityHandler);
+        // A tap from before the card's script was there is told as one, once
+        this._untoldTap = false;
+        this._onCardReady = () => this._tellWhatIsShown();
+        this._onNotedTap = (event) => this._doNotedTap(event);
+        document.addEventListener('live-card:ready', this._onCardReady);
+        document.addEventListener('live-card:tap', this._onNotedTap);
+        this._tellWhatIsShown();
 
         this._swallowSpaceKeyUp = false;
         this._keyDownHandler = (event) => this._onKeyDown(event);
@@ -159,14 +177,18 @@ export default class extends Controller {
 
     disconnect() {
         this._stopRaf();
-        this._releaseWakeLock();
+        this._wakeLock.release();
+        this._wakeLock.detach();
+        document.removeEventListener('visibilitychange', this._onAwayOrBack);
+        document.removeEventListener('pointerup', this._onTap);
         this._unsubscribeSync?.();
         this._clearSyncTimers();
         window.clearTimeout(this._noteTimer);
         window.clearInterval(this._rowsTick);
         window.removeEventListener('online', this._onOnlineChange);
         window.removeEventListener('offline', this._onOnlineChange);
-        document.removeEventListener('visibilitychange', this._visibilityHandler);
+        document.removeEventListener('live-card:ready', this._onCardReady);
+        document.removeEventListener('live-card:tap', this._onNotedTap);
         document.removeEventListener('keydown', this._keyDownHandler);
         document.removeEventListener('keyup', this._keyUpHandler);
 
@@ -219,6 +241,11 @@ export default class extends Controller {
         }
 
         this._applyState(state);
+
+        if (state.status === 'paused') {
+            const lastStop = this._outbox.pendingFor(id).filter((item) => item.action === 'pause').pop();
+            this._stoppedAt = lastStop?.at ?? (this.lastEndValue ? new Date(this.lastEndValue).getTime() + this._serverOffset : null);
+        }
 
         // What this page shows becomes the anchor: a reload (picking the puzzle) goes on from exactly this
         if (this.stopwatchIdValue && this.statusValue) {
@@ -278,20 +305,24 @@ export default class extends Controller {
     }
 
     _startAt(at) {
-        const stopwatchId = uuidv7(at, browserRandomBytes);
+        // A prepared one is there already: started by its own id it stays one stopwatch, with its people
+        const isPrepared = this.statusValue === 'not_started' && this.stopwatchIdValue !== '';
+        const stopwatchId = isPrepared ? this.stopwatchIdValue : uuidv7(at, browserRandomBytes);
 
         this.stopwatchIdValue = stopwatchId;
         this._applyState({ status: 'running', laps: 1, totalMs: 0, lastStartAt: at });
         this._updateFinishLink();
         this._updateButtons();
         this._startRaf();
-        this._requestWakeLock();
+        this._keepScreenOn();
         this._saveAnchor(at);
 
         this._outbox.add({ action: 'start', stopwatchId, at, body: { puzzleId: this.puzzleIdValue || null } });
 
         // The address of this stopwatch: a reload comes back to it (not to a fresh one, nor "New stopwatch")
         history.replaceState(history.state, '', this._pageUrl(stopwatchId));
+
+        this._tell('started', stopwatchId, this._currentState(), at);
     }
 
     _pauseAt(at) {
@@ -301,13 +332,15 @@ export default class extends Controller {
         const lap = this._lapCount;
 
         this._stopRaf();
+        this._stoppedAt = at;
         this._applyState({ status: 'paused', laps: lap, totalMs: shownTotalMs, lastStartAt: null });
         this._updateButtons();
         this._renderTime(shownTotalMs);
-        this._releaseWakeLock();
+        this._wakeLock.release();
         this._saveAnchor(at);
 
         this._outbox.add({ action: 'pause', stopwatchId: this.stopwatchIdValue, at, body: { shownTotalMs, lap } });
+        this._tell('stopped', this.stopwatchIdValue, this._currentState(), at);
     }
 
     _resumeAt(at) {
@@ -316,10 +349,11 @@ export default class extends Controller {
         this._applyState({ status: 'running', laps: lap + 1, totalMs: this._totalPreviousMs, lastStartAt: at });
         this._updateButtons();
         this._startRaf();
-        this._requestWakeLock();
+        this._keepScreenOn();
         this._saveAnchor(at);
 
         this._outbox.add({ action: 'resume', stopwatchId: this.stopwatchIdValue, at, body: { lap } });
+        this._tell('started', this.stopwatchIdValue, this._currentState(), at);
     }
 
     // Completed! Add time: the add form reads the time from the server, so the taps go first
@@ -349,11 +383,15 @@ export default class extends Controller {
         if (!await ask(event.params.confirm, { yes, danger: true, opener: button })) return;
         if (this.stopwatchIdValue !== stopwatchId) return;
 
+        // A prepared one is deleted with its puzzle and people, so the page after it has none of them
+        const url = event.params.then ?? this.resetUrlValue;
+
         this._stopRaf();
-        this._releaseWakeLock();
+        this._wakeLock.release();
 
         saveAnchor(localStorage, stopwatchId, null, Date.now());
         this._outbox.add({ action: 'reset', stopwatchId, at: Date.now(), body: {} });
+        this._tell('over', stopwatchId);
 
         if (navigator.onLine === false) {
             // Offline: a fresh stopwatch right here, the reset is sent later
@@ -363,7 +401,41 @@ export default class extends Controller {
         }
 
         const waited = new Promise((resolve) => window.setTimeout(resolve, RESET_WAIT_MS));
-        Promise.race([this._outbox.drain(), waited]).then(() => window.location.replace(this.resetUrlValue));
+        Promise.race([this._outbox.drain(), waited]).then(() => window.location.replace(url));
+    }
+
+    /**
+     * For several people: the time goes, the puzzle, the name and the people stay. The stopwatch goes on under a new id, made
+     * here, so a tap that waits somewhere for the old one changes nothing. Like every tap it is done at once and sent when it
+     * can be, before the next Start
+     */
+    async backToZero(event) {
+        const oldId = this.stopwatchIdValue;
+        const button = event.currentTarget;
+        if (!oldId || this.statusValue !== 'paused') return;
+
+        const yes = button.getAttribute('data-native-confirm-button');
+        if (!await ask(event.params.confirm, { yes, danger: true, opener: button })) return;
+        if (this.stopwatchIdValue !== oldId || this.statusValue !== 'paused') return;
+
+        const at = Date.now();
+        const newStopwatchId = uuidv7(at, browserRandomBytes);
+
+        saveAnchor(localStorage, oldId, null, at);
+        this._outbox.add({ action: 'back-to-zero', stopwatchId: oldId, at, body: { newStopwatchId } });
+        this._tell('over', oldId);
+
+        this.stopwatchIdValue = newStopwatchId;
+        this.lapCountValue = 0;
+        this.totalMillisecondsValue = 0;
+        this.lastStartValue = '';
+        this._applyState({ status: 'not_started', laps: 0, totalMs: 0, lastStartAt: null });
+        this._updateFinishLink();
+        this._updateButtons();
+        this._renderTime(0);
+        this._saveAnchor(at);
+        history.replaceState(history.state, '', this._pageUrl(newStopwatchId));
+        this.startBtnTarget.focus({ preventScroll: true });
     }
 
     _showFresh() {
@@ -379,6 +451,67 @@ export default class extends Controller {
         this._applyState({ status: '', laps: 0, totalMs: 0, lastStartAt: null });
         this._renderTime(0);
         this._updateButtons();
+        // Whoever was in it was in the one that is gone
+        this._toggleTarget('people', !this.hasPeopleWhenTarget);
+    }
+
+    // --- Who solves with the player ---
+
+    // The windows are the server's: it must have heard of this stopwatch first
+    openPeople(event) {
+        if (navigator.onLine === false) {
+            event.preventDefault();
+            this._showNote(this.labelNeedsConnectionValue);
+
+            return;
+        }
+
+        if (this._outbox.state().pending === 0) return;
+
+        event.preventDefault();
+        const link = event.currentTarget;
+
+        this._outbox.tryNow().then(() => {
+            if (this._outbox.state().pending === 0) {
+                link.click();
+            } else {
+                this._showNote(this.labelSyncNotSentValue);
+            }
+        });
+    }
+
+    // The row comes again when somebody was taken out in the window
+    peopleLinkTargetConnected() {
+        if (this._lapCount !== undefined) this._renderPeople();
+    }
+
+    _renderPeople() {
+        if (this.hasPeopleLinkTarget) {
+            const { url, newUrl } = this.peopleLinkTarget.dataset;
+            this.peopleLinkTarget.setAttribute('href', this.stopwatchIdValue ? url.replace('00000000-0000-0000-0000-000000000000', this.stopwatchIdValue) : newUrl);
+        }
+
+        this._renderWhen();
+    }
+
+    // "Started at 14:05", "Stopped at 15:31" in the device's own time
+    _renderWhen() {
+        if (!this.hasPeopleWhenTarget || !this.whenTextsValue.result) return;
+
+        const texts = this.whenTextsValue;
+        const locale = dateLocale(document.documentElement.lang);
+        const time = (at) => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
+        let text = texts.result;
+
+        if (this.statusValue === 'running') {
+            text = (this._lapCount > 1 ? texts.continued : texts.started).replace('%time%', time(this._lastStartTimestamp));
+        } else if (this.statusValue === 'paused' && this._stoppedAt) {
+            text = new Date(this._stoppedAt).toDateString() === new Date(Date.now()).toDateString()
+                ? texts.stopped.replace('%time%', time(this._stoppedAt))
+                : texts.stoppedOn.replace('%date%', new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(this._stoppedAt));
+        }
+
+        if (this.peopleWhenTarget.textContent.trim() !== text) this.peopleWhenTarget.textContent = text;
     }
 
     // --- The shelf: the other stopwatches ---
@@ -389,8 +522,9 @@ export default class extends Controller {
         this.element.querySelectorAll('[data-stopwatch-shelf-id]').forEach((row) => {
             const id = row.dataset.stopwatchShelfId;
             const running = row.dataset.stopwatchShelfRunning === '1';
+            const prepared = 'stopwatchShelfPrepared' in row.dataset;
             const server = {
-                status: running ? 'running' : 'paused',
+                status: running ? 'running' : (prepared ? 'not_started' : 'paused'),
                 laps: Number(row.dataset.stopwatchShelfLapCount) || 0,
                 totalMs: Number(row.dataset.stopwatchShelfTotalMs) || 0,
                 lastStartAt: running && row.dataset.stopwatchShelfLastStart
@@ -416,8 +550,13 @@ export default class extends Controller {
         }
 
         const running = state.status === 'running';
+        const prepared = state.status === 'not_started';
         row.dataset.stopwatchShelfRunning = running ? '1' : '0';
-        row.querySelector('[data-stopwatch-shelf-continue]')?.classList.toggle('d-none', running);
+        // Started on this phone and not through yet: a row like the others
+        row.toggleAttribute('data-stopwatch-shelf-prepared', prepared);
+        row.querySelector('[data-stopwatch-shelf-open]')?.classList.toggle('d-none', !prepared);
+        row.querySelector('.stopwatch-other-time')?.classList.toggle('d-none', prepared);
+        row.querySelector('[data-stopwatch-shelf-continue]')?.classList.toggle('d-none', running || prepared);
         row.querySelector('[data-stopwatch-shelf-stop]')?.classList.toggle('d-none', !running);
 
         // Changed on this phone (maybe not through yet) - the row says what the phone knows
@@ -460,9 +599,14 @@ export default class extends Controller {
 
         const stopwatchId = event.params.stopwatchId;
         const url = event.params.url;
-        const entry = this._rows.get(stopwatchId);
 
-        if (!stopwatchId || !url || !entry || entry.state.status !== 'paused' || this._asking) return;
+        this._continueRowAt(this._rows.get(stopwatchId), url, tappedAt);
+    }
+
+    _continueRowAt(entry, url, tappedAt) {
+        if (!url || !entry || entry.state.status !== 'paused' || this._asking) return;
+
+        const stopwatchId = entry.id;
 
         // Opening another stopwatch needs the server's page
         if (navigator.onLine === false) {
@@ -476,6 +620,7 @@ export default class extends Controller {
             entry.state = { ...entry.state, status: 'running', laps: lap + 1, lastStartAt: at };
             saveAnchor(localStorage, stopwatchId, entry.state, at);
             this._outbox.add({ action: 'resume', stopwatchId, at, body: { lap } });
+            this._tell('started', stopwatchId, entry.state, at);
 
             visit(url);
         });
@@ -500,18 +645,78 @@ export default class extends Controller {
         saveAnchor(localStorage, entry.id, entry.state, at);
         this._outbox.add({ action: 'pause', stopwatchId: entry.id, at, body: { shownTotalMs, lap } });
         this._renderRow(entry);
+        this._tell('stopped', entry.id, entry.state, at);
     }
 
     async deleteOther(event) {
         const stopwatchId = event.params.stopwatchId;
         if (!stopwatchId) return;
 
-        if (!await ask(this.labelDeleteConfirmValue, { yes: this.labelDeleteValue, danger: true, opener: event.currentTarget })) return;
+        if (!await ask(event.params.confirm ?? this.labelDeleteConfirmValue, { yes: this.labelDeleteValue, danger: true, opener: event.currentTarget })) return;
 
         saveAnchor(localStorage, stopwatchId, null, Date.now());
         this._outbox.add({ action: 'reset', stopwatchId, at: Date.now(), body: {} });
         this._rows.get(stopwatchId)?.row.remove();
         this._rows.delete(stopwatchId);
+        this._tell('over', stopwatchId);
+    }
+
+    // --- The lock screen card of the apps: it hears what was done, and hands in taps the app noted ---
+
+    /**
+     * Only an event: without the apps' script nobody listens, and what a listener throws never comes back here. True when
+     * somebody heard it.
+     */
+    _tell(cause, stopwatchId, state = null, at = Date.now()) {
+        const isThisOne = stopwatchId === this.stopwatchIdValue;
+        const heard = !document.dispatchEvent(new CustomEvent('stopwatch:changed', {
+            cancelable: true,
+            detail: {
+                cause,
+                stopwatchId,
+                state: state === null ? null : { ...state },
+                at,
+                // A row's own name (undefined here) is in what the server gave the card
+                name: isThisOne && this.hasNameInputTarget ? this.nameInputTarget.defaultValue.trim() || null : undefined,
+                others: [...this._rows.values()].map((entry) => ({ stopwatchId: entry.id, state: { ...entry.state } })),
+                pending: this._outbox.items().map((item) => item.stopwatchId),
+            },
+        }));
+
+        if (heard || cause === 'started' || cause === 'stopped') {
+            this._untoldTap = !heard && cause === 'started' && isThisOne;
+        }
+
+        return heard;
+    }
+
+    _tellWhatIsShown() {
+        this._tell(this._untoldTap ? 'started' : 'opened', this.stopwatchIdValue, this._currentState());
+    }
+
+    // Taken (preventDefault) = done here, or nothing to do; else the app's script opens the page that can do it
+    _doNotedTap(event) {
+        const { action, stopwatchId, at } = event.detail;
+        const isFresh = !this.statusValue || this.statusValue === 'not_started';
+
+        if (this._asking) {
+            event.preventDefault();
+        } else if (action === 'start' && isFresh) {
+            event.preventDefault();
+            this._decide(null, at, { title: null }, (decidedAt) => this._startAt(decidedAt));
+        } else if (action === 'continue' && stopwatchId === this.stopwatchIdValue) {
+            event.preventDefault();
+
+            if (this.statusValue === 'paused') {
+                this._decide(stopwatchId, at, { title: this._currentTitle() }, (decidedAt) => this._resumeAt(decidedAt));
+            }
+        } else if (action === 'continue' && this._rows.has(stopwatchId)) {
+            event.preventDefault();
+            this._continueRowAt(this._rows.get(stopwatchId), this._pageUrl(stopwatchId), at);
+        } else if (navigator.onLine === false) {
+            event.preventDefault();
+            this._showNote(this.labelNeedsConnectionValue);
+        }
     }
 
     // --- Another stopwatch running: ask, then act at the answer's tap ---
@@ -611,7 +816,7 @@ export default class extends Controller {
     // --- Which puzzle is this? ---
 
     openPuzzlePicker() {
-        if (!this.stopwatchIdValue || !this.hasPuzzlePickerTarget) return;
+        if ((!this.stopwatchIdValue && !this.puzzleBeforeStartValue) || !this.hasPuzzlePickerTarget) return;
 
         if (navigator.onLine === false) {
             this._showNote(this.labelNeedsConnectionValue);
@@ -642,7 +847,14 @@ export default class extends Controller {
 
     async _savePuzzle(puzzleId) {
         const stopwatchId = this.stopwatchIdValue;
-        if (!stopwatchId) return;
+
+        if (!stopwatchId) {
+            // Nothing to save before Start: the page of a stopwatch on that puzzle, so looking around leaves nothing behind
+            Modal.getInstance(this.puzzlePickerTarget)?.hide();
+            visit(puzzleId === null ? this.newUrlValue : this.puzzleUrlTemplateValue.replace('__PUZZLE_ID__', puzzleId), { action: 'replace' });
+
+            return;
+        }
 
         this._togglePuzzleError(false);
 
@@ -704,6 +916,7 @@ export default class extends Controller {
 
         if (changed && this.stopwatchIdValue) {
             this._outbox.add({ action: 'rename', stopwatchId: this.stopwatchIdValue, at: Date.now(), body: { name } });
+            this._tell('renamed', this.stopwatchIdValue, this._currentState());
         }
     }
 
@@ -719,13 +932,13 @@ export default class extends Controller {
         }
     }
 
-    async toggleWakeLock() {
-        if (!this.hasWakeLockCheckboxTarget) return;
+    toggleWakeLock() {
+        this.screenMaySleepValue = !this.wakeLockCheckboxTarget.checked;
 
-        if (this.wakeLockCheckboxTarget.checked) {
-            await this._requestWakeLock();
+        if (this.screenMaySleepValue) {
+            this._wakeLock.release();
         } else {
-            this._releaseWakeLock();
+            this._keepScreenOn();
         }
     }
 
@@ -1016,9 +1229,13 @@ export default class extends Controller {
                 titleButton?.setAttribute('tabindex', '-1');
             }
         }
-        this._toggleTarget('pickCompact', status === 'running');
+        this._toggleTarget('pickCompact', status === 'running' || (this.puzzleBeforeStartValue && !started));
         this._toggleTarget('puzzleAsk', status === 'paused');
-        this._toggleTarget('puzzleChange', started);
+        this._toggleTarget('puzzleChange', started || this.puzzleBeforeStartValue);
+        // A name is written once it runs
+        this._toggleTarget('nameInstead', started || !this.puzzleBeforeStartValue);
+        this._toggleTarget('prepared', status === 'not_started');
+        this._renderPeople();
     }
 
     _toggleTarget(name, show) {
@@ -1029,7 +1246,7 @@ export default class extends Controller {
     }
 
     _hideWakeLockIfUnsupported() {
-        if (!('wakeLock' in navigator) && this.hasWakeLockToggleTarget) {
+        if (!this._wakeLock.isSupported() && this.hasWakeLockToggleTarget) {
             this.wakeLockToggleTarget.classList.add('d-none');
         }
     }
@@ -1156,30 +1373,46 @@ export default class extends Controller {
 
     // --- Wake Lock ---
 
-    async _requestWakeLock() {
-        if (!('wakeLock' in navigator)) return;
-        try {
-            this._wakeLock = await navigator.wakeLock.request('screen');
-            this._wakeLock.addEventListener('release', () => {
-                this._wakeLock = null;
-                this._syncWakeLockCheckbox();
-            });
-            this._syncWakeLockCheckbox();
-        } catch {
-            this._syncWakeLockCheckbox();
+    // While the clock runs, unless the player switched it off here
+    _keepScreenOn() {
+        if (!this.screenMaySleepValue) {
+            this._askedOnceMore = false;
+            this._wakeLock.request();
         }
     }
 
-    _releaseWakeLock() {
-        if (this._wakeLock) {
-            this._wakeLock.release();
-            this._wakeLock = null;
-            this._syncWakeLockCheckbox();
+    // Safari grants the first lock only from a tap, and choosing the puzzle loads the page again: the next tap anywhere asks.
+    // The switch asks for itself - granted before its own click, the click would turn it off
+    _askWithTap(event) {
+        const { state, wanted } = this._wakeLock;
+
+        if (wanted && ['denied', 'released'].includes(state) && !(this.hasWakeLockToggleTarget && this.wakeLockToggleTarget.contains(event.target))) {
+            this._wakeLock.request();
         }
     }
 
-    _syncWakeLockCheckbox() {
+    /**
+     * The switch says what the player wants, not what the browser holds just now: every browser takes the lock from a hidden page
+     * (the phone locked, another tab) and ScreenWakeLock asks again on the way back, so nothing changes here meanwhile. It is off
+     * only when nobody wants it (Stop, switched off) or when a page in sight gets none.
+     *
+     * A lock that goes while the page is in sight is asked for once more: a phone that froze the page tells it "visible" first and
+     * of the lost lock after that. Lost again without having been away, it stays off - a browser that grants and takes at once is
+     * not asked for ever
+     */
+    _showWakeLock() {
         if (!this.hasWakeLockCheckboxTarget) return;
-        this.wakeLockCheckboxTarget.checked = this._wakeLock !== null;
+
+        const { state, wanted } = this._wakeLock;
+        const isLostInSight = wanted && state === 'released' && document.visibilityState === 'visible';
+
+        if (state === 'active') {
+            this.wakeLockCheckboxTarget.checked = true;
+        } else if (isLostInSight && !this._askedOnceMore) {
+            this._askedOnceMore = true;
+            this._wakeLock.request();
+        } else if (!wanted || state === 'denied' || isLostInSight) {
+            this.wakeLockCheckboxTarget.checked = false;
+        }
     }
 }

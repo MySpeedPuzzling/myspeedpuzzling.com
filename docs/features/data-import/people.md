@@ -35,9 +35,9 @@ Read from the form's own code:
   filtered out of the group (`assembleGroup()`, lines 41-45).
 - `AddPuzzleSolvingTimeHandler` (`src/MessageHandler/AddPuzzleSolvingTimeHandler.php:160`) calls exactly that and
   adds no check of its own. The code format is `PlayerCodeFormData`'s: `[a-zA-Z0-9]{3,8}`.
-- What the partner is told by a typed result: **nothing addressed to them**. `NotifyWhenPuzzleSolved` tells
-  *followers* of the result's people (`SubscribedPlayerAddedTime`); a co-member only hears of it (`TimeAddedWithYou`) if they follow the
-  tracker. A deleted group result (`DeletePuzzleSolvingTimeHandler`) tells nobody anything; it recalculates the
+- What the partner is told by a typed result: **one bell row**, "X added your shared result for Y" (`TimeAddedWithYou`,
+  `NotifyWhenPuzzleSolved`; since 2026-12-31 whether they follow somebody in the group or not, never to who blocks one of
+  them). *Followers* of the result's people get `SubscribedPlayerAddedTime`. An import writes neither. A deleted group result (`DeletePuzzleSolvingTimeHandler`) tells nobody anything; it recalculates the
   members' achievements and compensates XP.
 - The picker's suggestions (`/{_locale}/my-co-puzzlers.json`, `GetCoPuzzlers`) and its search are conveniences; the
   rule is the code.

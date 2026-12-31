@@ -21,6 +21,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Doctrine\GeneratedRoundNameDoctrineType;
 use SpeedPuzzling\Web\Events\CompetitionRoundsChanged;
 use SpeedPuzzling\Web\Events\OfficialRoundResultsPublished;
+use SpeedPuzzling\Web\Events\RoundStopwatchChanged;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleFormatRefused;
 use SpeedPuzzling\Web\Exceptions\RoundStopwatchRefused;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
@@ -698,6 +699,7 @@ class CompetitionRound implements EntityWithEvents
         }
         $this->stopwatchStatus = RoundStopwatchStatus::RUNNING;
         $this->stopwatchStoppedAt = null;
+        $this->recordThat(new RoundStopwatchChanged($this->id));
     }
 
     /**
@@ -737,6 +739,7 @@ class CompetitionRound implements EntityWithEvents
         $this->stopwatchFirstStartedAt = $startsAt;
         $this->stopwatchStatus = RoundStopwatchStatus::SCHEDULED;
         $this->stopwatchStoppedAt = null;
+        $this->recordThat(new RoundStopwatchChanged($this->id));
     }
 
     /**
@@ -796,6 +799,7 @@ class CompetitionRound implements EntityWithEvents
 
         $this->stopwatchStatus = RoundStopwatchStatus::STOPPED;
         $this->stopwatchStoppedAt = $storedEnd;
+        $this->recordThat(new RoundStopwatchChanged($this->id));
     }
 
     public function resetStopwatch(): void
@@ -804,6 +808,7 @@ class CompetitionRound implements EntityWithEvents
         $this->stopwatchFirstStartedAt = null;
         $this->stopwatchStatus = null;
         $this->stopwatchStoppedAt = null;
+        $this->recordThat(new RoundStopwatchChanged($this->id));
     }
 
     /**

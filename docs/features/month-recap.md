@@ -69,6 +69,10 @@ puts them into Photos in their order.
   those that did not come; once they are here the next tap makes the pages anew.
   A change made meanwhile counts at once and shares the same 8 s. A page whose chosen pictures did not come shows its own
   default ones, never an empty page.
+- The buttons are out of sight, their place kept, until the script knows how many pages the month opens with; then they have their
+  words and their width at once (`tellActions()`), also while the first pictures are on their way. Only the number can still change:
+  a page whose pictures all failed is left out. When the script takes longer than a second, a grey shape stands in the main button's
+  place, together with the picture's grey place.
 - The service worker leaves these pictures alone (and the result picture's): its image cache has no owner and holds 200.
 - **A picture's address** is its stored path, encrypted for the player (`MonthRecapPictures`): a teammate's photo carries the
   teammate's id in its path. It **always ends in `.jpg`**, whatever the file is - CrowdSec's `http-crawl-non_statics` bans an
@@ -82,5 +86,6 @@ puts them into Photos in their order.
 
 ## Left out on purpose
 
-- The notification and any e-mail: waits for Jan.
+- An e-mail about it: waits for Jan. The notification came in December 2026, off until a yes ([quiet-notices.md](quiet-notices.md) "Your month is ready"):
+  × or sharing ends it as well, and the offer to be told next time stands under the card.
 - "Instagram story" for a recap: Instagram's story editor takes one background, not ten pages. The share window has Instagram.

@@ -4,35 +4,35 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\PHPStan;
 
-use PHPStan\Reflection\ReflectionProvider;
-use PHPStan\Rules\Rule;
-use PHPStan\Testing\RuleTestCase;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Process;
 
-/**
- * @extends RuleTestCase<SystemClockRule>
- */
-final class SystemClockRuleTest extends RuleTestCase
+final class SystemClockRuleTest extends TestCase
 {
-    private const string FIXTURE = __DIR__ . '/Fixture/SystemClockReads.php';
-
-    protected function getRule(): Rule
-    {
-        return new SystemClockRule(self::getContainer()->getByType(ReflectionProvider::class));
-    }
-
+    /**
+     * In a process of its own, without opcache: inside a test worker PHPStan (2.4) invalidates every file the worker has
+     * loaded, and a CLI process never gets that memory back - about 350 of a worker's 512 MB of opcache were lost
+     * (2026-12-31, docs/ci-pipeline.md "Worker memory").
+     */
     public function testReportsEveryReadOfTheSystemClockAndNothingElse(): void
     {
-        $expected = [];
+        $process = new Process([
+            PHP_BINARY,
+            '-d',
+            'opcache.enable_cli=0',
+            'vendor/bin/phpunit',
+            '--no-configuration',
+            '--bootstrap=vendor/autoload.php',
+            '--do-not-record-test-run-history',
+            '--colors=never',
+            // Exit code 0 only when the analysis really ran
+            '--fail-on-empty-test-suite',
+            '--fail-on-skipped',
+            __DIR__ . '/SystemClockRuleAnalysis.php',
+        ], dirname(__DIR__, 2), timeout: 120);
+        $process->run();
 
-        foreach (file(self::FIXTURE) ?: [] as $index => $line) {
-            if (preg_match('~// reported: (.+)$~', rtrim($line), $match) === 1) {
-                $expected[] = [sprintf(SystemClockRule::MESSAGE, $match[1]), $index + 1];
-            }
-        }
-
-        self::assertCount(45, $expected, 'The fixture lost its "// reported:" markers.');
-
-        $this->analyse([self::FIXTURE], $expected);
+        self::assertSame(0, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
     }
 
     public function testAMomentIsRelativeWhenItIsCountedFromNow(): void

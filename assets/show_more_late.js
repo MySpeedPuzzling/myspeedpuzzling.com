@@ -15,12 +15,12 @@ export function installShowMoreLate(doc = document) {
         pressed = target.closest?.('button, a') ?? null;
     }, true);
 
-    doc.addEventListener('animationend', ({ animationName, target: ring }) => {
+    doc.addEventListener('animationend', ({ animationName, pseudoElement = '', target: ring }) => {
         if (animationName !== 'show-more-late') {
             return;
         }
 
-        const { slowText = '', againText = '' } = doc.getElementById('toast-container')?.dataset ?? {};
+        const { slowText = '' } = doc.getElementById('toast-container')?.dataset ?? {};
         const button = ring.closest('button, a');
 
         if (button === null || slowText === '') {
@@ -28,44 +28,77 @@ export function installShowMoreLate(doc = document) {
         }
 
         const again = pressed !== null && button.closest('.show-more')?.contains(pressed) ? pressed : button;
-        let isAskedAgain = false;
-        const words = doc.createElement('p');
-        words.className = 'ls-words show-more-late';
-        words.append(slowText);
-
-        const tryAgain = doc.createElement('button');
-        tryAgain.type = 'button';
-        tryAgain.className = 'ls-again';
-        tryAgain.textContent = againText;
-        tryAgain.addEventListener('click', () => {
-            isAskedAgain = true;
+        let askedAgain = null;
+        const words = wordsUnder(button, slowText, (tap) => {
+            askedAgain = tap;
 
             if (!askLiveAgain(button)) {
                 button.dispatchEvent(new CustomEvent('show-more:again', { bubbles: true }));
             }
         });
-        words.append(tryAgain);
-        button.after(words);
-        announce(slowText);
 
         // The ring goes when the answer is there, or when it was given up. What is seen counts, not the class: one puzzle's times show
-        // it by an attribute (times_board_controller.js)
+        // it by an attribute (times_board_controller.js), and in their gap the stylesheet alone draws it (_times.scss)
+        const turns = pseudoElement === ''
+            ? () => ring.isConnected && doc.defaultView.getComputedStyle(ring).display !== 'none'
+            : () => button.isConnected && button.hasAttribute('data-bringing');
         const observer = new MutationObserver(() => {
-            if (ring.isConnected && doc.defaultView.getComputedStyle(ring).display !== 'none') {
+            if (turns()) {
                 return;
             }
 
             observer.disconnect();
             words.remove();
 
-            if (isAskedAgain && again.isConnected) {
+            if (askedAgain !== null && again.isConnected) {
                 // Whoever let the question go is done with it first: a task later
-                setTimeout(() => {
-                    again.focus({ preventScroll: true });
-                    again.click();
-                });
+                setTimeout(() => pressAgain(again, askedAgain));
             }
         });
         observer.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-bringing'] });
     });
+}
+
+/**
+ * A sentence and "Try again" on a line of their own under the button, said to a screen reader too
+ *
+ * @returns {HTMLElement} the line; whoever asked for it takes it away
+ */
+export function wordsUnder(button, text, onAgain) {
+    const doc = button.ownerDocument;
+    const words = doc.createElement('p');
+    words.className = 'ls-words show-more-late';
+    words.append(text);
+
+    const tryAgain = doc.createElement('button');
+    tryAgain.type = 'button';
+    tryAgain.className = 'ls-again';
+    tryAgain.textContent = doc.getElementById('toast-container')?.dataset.againText ?? '';
+    tryAgain.addEventListener('click', onAgain);
+    words.append(tryAgain);
+    button.after(words);
+    announce(text);
+
+    // At the end of a window or of the screen the line would stand under the edge. Who scrolled on meanwhile is left where they are
+    if (isSeen(button)) {
+        words.scrollIntoView({ block: 'nearest' });
+    }
+
+    return words;
+}
+
+/**
+ * The way "Try again" was pressed goes with it: a press by a script alone counts as one by a key, and the first new row would get the
+ * frame that is there for the keyboard (new_rows.js)
+ */
+export function pressAgain(button, tap) {
+    const { MouseEvent } = button.ownerDocument.defaultView;
+    button.focus({ preventScroll: true });
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: tap.detail }));
+}
+
+function isSeen(button) {
+    const { left, top, width, height } = button.getBoundingClientRect();
+
+    return button.contains(button.ownerDocument.elementFromPoint?.(left + width / 2, top + height / 2) ?? null);
 }

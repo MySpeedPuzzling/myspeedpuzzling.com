@@ -1,6 +1,7 @@
 // The measuring page's counting (assets/online/call_measurement.js) run under node by OnlineCallMeasurementScriptTest.
 import assert from 'node:assert/strict';
-import { MeasurementLog, STEPS, gapWithin95, measurementPlan, resultRows, resultText, stepAt } from '../assets/online/call_measurement.js';
+import { registerHooks } from 'node:module';
+import { MeasurementLog, STEPS, gapWithin95, measurementPlan, resultRows, resultText, resultToSave, stepAt } from '../assets/online/call_measurement.js';
 import { groupsOf, hookPeers, limitSending } from '../assets/online/call_measurement_peers.js';
 
 const T0 = 1_800_000_000_000;
@@ -221,6 +222,337 @@ await scenario('connections are noted while they are made and the browser gets i
     assert.deepEqual(peers, [made]);
     restore();
     assert.equal(target.RTCPeerConnection, Native);
+});
+
+// ---- the computer's page (call_measurement_pictures_controller.js)
+
+registerHooks({
+    resolve: (specifier, context, nextResolve) => (specifier === '@hotwired/stimulus'
+        ? { url: 'data:text/javascript,export class Controller {}', format: 'module', shortCircuit: true }
+        : nextResolve(specifier, context)),
+});
+
+const { default: PicturesPage } = await import('../assets/controllers/call_measurement_pictures_controller.js');
+
+/** The page with a run waiting; `clicked`: whether the browser lets it make sound - if not, resume() never answers */
+function picturesPage({ clicked }) {
+    const contexts = [];
+    globalThis.AudioContext = class {
+        constructor() {
+            this.state = 'suspended';
+            this.clicked = clicked;
+            contexts.push(this);
+        }
+
+        addEventListener(type, listener) {
+            this.changed = listener;
+        }
+
+        resume() {
+            if (!this.clicked) {
+                return new Promise(() => {});
+            }
+
+            this.state = 'running';
+            this.changed();
+
+            return Promise.resolve();
+        }
+
+        close() {
+            return Promise.resolve();
+        }
+    };
+    const said = [];
+    const joined = [];
+    const page = Object.assign(new PicturesPage(), {
+        api: { ask: async (what) => { said.push(what); return { run: { id: 'r1', codec: 'VP8' }, other: { step: 'big4' } }; } },
+        people: [],
+        over: new Set(),
+        readBefore: new Map(),
+        picturesValue: 9,
+        lineTarget: {},
+        judgeTarget: {},
+        resultTarget: {},
+        silentTarget: { hidden: true },
+        joinAs: async (index) => { joined.push(index); },
+    });
+
+    return { page, said, joined, contexts };
+}
+
+const turn = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+
+await scenario('the computer\'s page loaded again without a click joins all the same and says that the voice is missing', async () => {
+    const { page, said, joined, contexts } = picturesPage({ clicked: false });
+    page.look();
+    await turn();
+    assert.equal(joined.length, 10, 'one host and nine puzzlers');
+    assert.equal(page.busy, false, 'the next look is not kept out');
+    assert.equal(page.silentTarget.hidden, false);
+    await page.look();
+    assert.equal(said.at(-1).says.voice, false, 'the phone writes it into its result');
+
+    contexts[0].clicked = true;
+    page.startVoice();
+    assert.equal(page.silentTarget.hidden, true);
+    await page.look();
+    assert.equal(said.at(-1).says.voice, true);
+    assert.equal(contexts.length, 1);
+});
+
+await scenario('the computer\'s page with sound allowed says nothing, and nothing once the run is over', async () => {
+    const { page, joined } = picturesPage({ clicked: true });
+    await page.look();
+    assert.deepEqual([joined.length, page.silentTarget.hidden, page.hasVoice()], [10, true, true]);
+
+    const silent = picturesPage({ clicked: false }).page;
+    await silent.look();
+    silent.leave();
+    assert.equal(silent.silentTarget.hidden, true, 'no run, no voice needed');
+});
+
+const { default: PhonePage } = await import('../assets/controllers/call_measurement_phone_controller.js');
+
+const SAVED = 'msp-call-measurement';
+const shortSteps = { mode: 'short', stepMs: 60000, settleMs: 10000 };
+const runSaved = (runId, startedAtMs) => ({ atMs: Date.now(), log: new MeasurementLog({ runId, plan, startedAtMs }).toJSON(), settings: shortSteps });
+const finishedRun = () => runSaved('old-run', Date.now() - plan.totalMs - 1000);
+
+/** A phone's browser: its tabs share what is saved. `openRun` = the run the server still has open */
+function phone({ saved = null, openRun = null } = {}) {
+    // What reached the server; `online` false = it does not answer
+    const server = { online: true, results: [] };
+    const storage = new Map(saved === null ? [] : [[SAVED, JSON.stringify(saved)]]);
+    const stub = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    const document = { visibilityState: 'visible', removeEventListener: () => {} };
+    const window = { removeEventListener: () => {}, location: {} };
+    stub('localStorage', {
+        getItem: (key) => storage.get(key) ?? null,
+        setItem: (key, value) => { storage.set(key, value); },
+        removeItem: (key) => { storage.delete(key); },
+    });
+    stub('document', document);
+    stub('window', window);
+    stub('fetch', async (url, { body }) => {
+        if (url !== '/result') {
+            return { ok: true, json: async () => ({ run: openRun }) };
+        }
+
+        if (!server.online) {
+            throw new Error('No connection');
+        }
+
+        server.results.push(JSON.parse(body));
+
+        return { ok: true, json: async () => ({ saved: true }) };
+    });
+
+    const openTab = () => {
+        const listeners = {};
+        const listen = (type, listener) => { listeners[type] = listener; };
+        document.addEventListener = listen;
+        window.addEventListener = listen;
+        const page = Object.assign(new PhonePage(), {
+            urlValue: '/',
+            resultUrlValue: '/result',
+            csrfTokenValue: 'token',
+            setupTarget: { hidden: false },
+            phoneTarget: { value: '' },
+            warmthTarget: { value: '' },
+            outboxTarget: { hidden: true },
+            outboxTextTarget: {},
+            sendAgainTarget: { hidden: true },
+            lastTarget: { hidden: true },
+            runningTarget: { hidden: true },
+            resultTarget: { hidden: true },
+            batteryAfterTarget: { value: '' },
+            textTarget: { value: '' },
+            errorTarget: { hidden: true },
+            errorTextTarget: {},
+            unlockSound: () => {},
+            openCamera: async () => {},
+            join: async () => {},
+            measure: () => { page.measures = true; },
+        });
+        page.connect();
+
+        return {
+            page,
+            // The order of a real browser: pagehide first, then hidden
+            close: () => {
+                listeners.pagehide();
+                document.visibilityState = 'hidden';
+                listeners.visibilitychange();
+                document.visibilityState = 'visible';
+            },
+        };
+    };
+
+    return { openTab, window, server, saved: () => JSON.parse(storage.get(SAVED) ?? 'null') };
+}
+
+const showsStart = (page) => !page.setupTarget.hidden && page.resultTarget.hidden && page.textTarget.value === '';
+
+await scenario('a finished run, the page loaded again: the start form, and the result only when asked for', async () => {
+    const browser = phone({ saved: finishedRun() });
+    let tab = browser.openTab();
+    await turn();
+    assert.equal(showsStart(tab.page), true);
+    assert.equal(tab.page.lastTarget.hidden, false);
+
+    tab.page.showLast();
+    assert.equal(tab.page.resultTarget.hidden, false);
+    assert.match(tab.page.textTarget.value, /old-run/);
+    assert.equal(tab.page.plan.totalMs, plan.totalMs, 'with the length of its own steps');
+    tab.page.batteryAfterTarget.value = '66';
+    tab.page.retell();
+    assert.match(tab.page.textTarget.value, /Battery at the end \(typed\): 66/);
+
+    // "New run"
+    browser.window.location.reload = () => {
+        tab.close();
+        tab = browser.openTab();
+    };
+    tab.page.again();
+    await turn();
+    assert.equal(showsStart(tab.page), true);
+    assert.equal(tab.page.log, undefined);
+    assert.deepEqual(browser.saved().settings, shortSteps);
+});
+
+await scenario('nothing saved: no last result to show', async () => {
+    const { page } = phone().openTab();
+    await turn();
+    assert.deepEqual([showsStart(page), page.lastTarget.hidden], [true, true]);
+});
+
+await scenario('an unfinished run goes on by itself after the page was loaded again', async () => {
+    const browser = phone({ saved: runSaved('running', Date.now() - 90000), openRun: { id: 'running', codec: 'VP8' } });
+    const { page } = browser.openTab();
+    await turn();
+    assert.equal(page.measures, true);
+    assert.equal(page.lastTarget.hidden, true);
+    assert.equal(page.log.data.boots, 2);
+    page.save();
+    assert.equal(browser.saved().log.boots, 2);
+});
+
+await scenario('a run closed before its end waits behind the button too, and says so', async () => {
+    const { page } = phone({ saved: runSaved('closed', Date.now() - 90000) }).openTab();
+    await turn();
+    assert.deepEqual([showsStart(page), page.lastTarget.hidden, page.measures], [true, false, undefined]);
+    page.showLast();
+    assert.match(page.textTarget.value, /Cut short: the run was closed before its end/);
+});
+
+await scenario('an old tab never writes over the run another tab began later', async () => {
+    const browser = phone({ saved: finishedRun() });
+    const finished = browser.openTab();
+    finished.page.showLast();
+    // Its run was closed by the new one's start, it does not know yet
+    const overtaken = browser.openTab();
+    Object.assign(overtaken.page, { log: new MeasurementLog({ runId: 'overtaken', plan, startedAtMs: Date.now() - 60000 }), settings: shortSteps });
+    overtaken.page.save();
+    assert.equal(browser.saved().log.runId, 'overtaken', 'a running run of its own is saved');
+
+    const running = browser.openTab();
+    Object.assign(running.page, { log: new MeasurementLog({ runId: 'new-run', plan, startedAtMs: Date.now() }), settings: shortSteps });
+    running.page.save();
+    finished.close();
+    overtaken.close();
+    assert.equal(browser.saved().log.runId, 'new-run');
+    running.close();
+    assert.equal(browser.saved().log.runId, 'new-run');
+});
+
+await scenario('a finished run goes to the server by itself, and again with what is typed after the end', async () => {
+    const browser = phone();
+    const { page } = browser.openTab();
+    page.settings = shortSteps;
+    page.plan = plan;
+    page.phoneTarget.value = 'the cheap one';
+    page.log = new MeasurementLog({ runId: 'done', plan, startedAtMs: Date.now() - plan.totalMs });
+    page.log.tell('Codec', 'H264');
+    page.log.tell('Hands-up detection', 'off');
+    page.log.tell('Battery at the start (typed)', '79');
+    page.beat = async () => {};
+    page.stopEverything = () => {};
+    page.closeRun = async () => {};
+    page.finish();
+    await turn();
+    await turn();
+    const [first] = browser.server.results;
+    assert.deepEqual(
+        [first.runId, first.mode, first.codec, first.detection, first.phoneName, first.batteryBefore, first.batteryAfter, first.warmth, first.durationSeconds],
+        ['done', 'short', 'H264', false, 'the cheap one', 79, undefined, undefined, plan.totalMs / 1000],
+    );
+    assert.match(page.outboxTextTarget.textContent, /^Saved/);
+    assert.equal(page.sendAgainTarget.hidden, true);
+
+    page.batteryAfterTarget.value = '66';
+    page.warmthTarget.value = 'warm';
+    page.retell();
+    await turn();
+    await turn();
+    const second = browser.server.results.at(-1);
+    assert.deepEqual([browser.server.results.length, second.batteryAfter, second.warmth], [2, 66, 'warm']);
+    assert.match(second.text, /Battery at the end \(typed\): 66/);
+});
+
+await scenario('a result that did not reach the server stays on the phone, over a reload and the next run, until it is saved', async () => {
+    const browser = phone({ saved: finishedRun() });
+    browser.server.online = false;
+    const tab = browser.openTab();
+    tab.page.phoneTarget.value = 'the old one';
+    tab.page.showLast();
+    await turn();
+    await turn();
+    assert.match(tab.page.outboxTextTarget.textContent, /^Not saved yet: No connection/);
+    assert.equal(tab.page.sendAgainTarget.hidden, false);
+    assert.match(tab.page.textTarget.value, /old-run/, 'copying keeps working');
+    tab.close();
+
+    // The next run takes the place of the last one
+    const next = browser.openTab();
+    await turn();
+    await turn();
+    assert.match(next.page.outboxTextTarget.textContent, /^Not saved yet/);
+    Object.assign(next.page, { log: new MeasurementLog({ runId: 'next', plan, startedAtMs: Date.now() }), settings: shortSteps });
+    next.page.save();
+    assert.equal(browser.saved().log.runId, 'next');
+
+    browser.server.online = true;
+    next.page.sendResults();
+    await turn();
+    await turn();
+    assert.deepEqual(browser.server.results.map(({ runId, phoneName: name }) => [runId, name]), [['old-run', 'the old one']]);
+    assert.match(next.page.outboxTextTarget.textContent, /^Saved/);
+    next.page.sendResults();
+    await turn();
+    assert.equal(browser.server.results.length, 1, 'once');
+});
+
+await scenario('the last result shown again brings back what was typed, so nothing is told away', async () => {
+    const saved = finishedRun();
+    Object.assign(saved.log.environment, { 'Phone (typed)': 'mine', 'Battery at the end (typed)': '66', 'Warmth of the phone (chosen)': 'hot' });
+    const browser = phone({ saved });
+    const { page } = browser.openTab();
+    page.showLast();
+    await turn();
+    const [sent] = browser.server.results;
+    assert.deepEqual([sent.phoneName, sent.batteryAfter, sent.warmth], ['mine', 66, 'hot']);
+    assert.match(sent.text, /Battery at the end \(typed\): 66/);
+});
+
+await scenario('battery: what the browser tells goes before what is typed; a run cut short is as long as it was measured', () => {
+    const log = newLog();
+    log.tell('Battery at the start (typed)', '12');
+    [[15000, 0.8], [20000, 0.79], [plan.totalMs - 5000, 0.61]].forEach(([ms, level]) => log.sample(T0 + ms, { battery: { level, charging: false } }));
+    const result = resultToSave(log.toJSON(), plan, { endedAtMs: T0 + 90000 });
+    assert.deepEqual([result.batteryBefore, result.batteryAfter, result.durationSeconds], [80, 61, 90]);
+    assert.equal(resultToSave(newLog().toJSON(), plan).batteryBefore, null, 'neither told nor typed');
+    assert.equal(resultToSave(newLog().toJSON(), plan).durationSeconds, plan.totalMs / 1000);
 });
 
 process.stdout.write(JSON.stringify(results));

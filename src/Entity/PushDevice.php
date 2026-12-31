@@ -30,6 +30,9 @@ use SpeedPuzzling\Web\Value\PushPlatform;
 #[Index(columns: ['token'])]
 class PushDevice
 {
+    /** The first version with the bridge component `live-card` */
+    public const string DRAWS_LIVE_CARDS_FROM = '1.6.0';
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -62,6 +65,20 @@ class PushDevice
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $lastSeenAt,
     ) {
+    }
+
+    /**
+     * Cards on the lock screen (docs/features/mobile-apps/lock-screen.md). Anything but plain numbers is a version we do not know.
+     */
+    public function drawsLiveCards(): bool
+    {
+        return self::isVersionWithLiveCards($this->appVersion);
+    }
+
+    public static function isVersionWithLiveCards(string $appVersion): bool
+    {
+        return preg_match('/^\d+(\.\d+)+$/D', $appVersion) === 1
+            && version_compare($appVersion, self::DRAWS_LIVE_CARDS_FROM, '>=');
     }
 
     /**

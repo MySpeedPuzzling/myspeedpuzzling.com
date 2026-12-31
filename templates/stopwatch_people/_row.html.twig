@@ -1,0 +1,40 @@
+{#
+    Under the clock: who solves with the player ("With Eva and Tom", when it was started or stopped), or the offer to add
+    somebody. Every state of the stopwatch has the row at the same place and as tall.
+    stopwatch (null|StopwatchDetail: none yet), people (list<StopwatchPersonOnList>), puzzle_id (null|string), timezone (null|string).
+    The script writes the small line again at a tap and in the device's own time (stopwatch_controller.js #_renderWhen), and gives the
+    link the id of a stopwatch started on this page
+#}
+{%- set no_id = '00000000-0000-0000-0000-000000000000' -%}
+{%- set new_url = path('stopwatch_people_new', puzzle_id is not null ? {puzzle: puzzle_id} : {}) -%}
+{%- if people is empty -%}
+    {%- set url = path('stopwatch_people_add', {stopwatchId: no_id}) -%}
+    <p class="swp-ask" data-testid="stopwatch-add-people">
+        {{ own_icon('pair', 'line', 'bi') }}
+        <span>{{ 'stopwatch.people.ask'|trans }} <a class="link-button link-button--quiet text-nowrap" href="{{ stopwatch is null ? new_url : url|replace({(no_id): stopwatch.stopwatchId}) }}" rel="nofollow" data-turbo-frame="modal-frame" data-turbo-prefetch="false" data-stopwatch-target="peopleLink" data-new-url="{{ new_url }}" data-url="{{ url }}" data-action="stopwatch#openPeople">{{ 'stopwatch.people.add'|trans }}</a></span>
+    </p>
+{%- else -%}
+    {%- set url = path('stopwatch_people', {stopwatchId: no_id}) -%}
+    {%- set status = stopwatch.status.value -%}
+    <a class="swp-with" href="{{ url|replace({(no_id): stopwatch.stopwatchId}) }}" rel="nofollow" data-turbo-frame="modal-frame" data-turbo-prefetch="false" data-stopwatch-target="peopleLink" data-new-url="{{ new_url }}" data-url="{{ url }}" data-action="stopwatch#openPeople" data-testid="stopwatch-with">
+        <span class="swp-with__faces" aria-hidden="true">
+            {%- for person in people|slice(0, 3) %}{{ include('stopwatch_people/_face.html.twig', {person: person, size: 32}, with_context = false) }}{% endfor -%}
+        </span>
+        <span class="swp-with__words">
+            {{ include('stopwatch_people/_with.html.twig', {people: people, class: 'swp-with__names'}, with_context = false) }}
+            <span class="swp-with__when" data-stopwatch-target="peopleWhen">
+                {%- if status == 'running' -%}
+                    {{ (stopwatch.lapCount > 1 ? 'stopwatch.people.continued_at' : 'stopwatch.people.started_at')|trans({'%time%': stopwatch.lastStart|format_time('short', timezone: timezone)}) }}
+                {%- elseif status == 'paused' and stopwatch.lastEnd is not null -%}
+                    {%- set today = now()|format_date('short', timezone: timezone) == stopwatch.lastEnd|format_date('short', timezone: timezone) -%}
+                    {{ today
+                        ? 'stopwatch.people.stopped_at'|trans({'%time%': stopwatch.lastEnd|format_time('short', timezone: timezone)})
+                        : 'stopwatch.people.stopped_on'|trans({'%date%': stopwatch.lastEnd|format_date('medium', timezone: timezone)}) }}
+                {%- else -%}
+                    {{ 'stopwatch.people.in_result'|trans }}
+                {%- endif -%}
+            </span>
+        </span>
+        <i class="bi bi-chevron-right swp-with__go" aria-hidden="true"></i>
+    </a>
+{%- endif -%}

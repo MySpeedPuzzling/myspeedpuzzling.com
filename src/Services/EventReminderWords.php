@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use DateTimeImmutable;
-use IntlDateFormatter;
-use IntlDatePatternGenerator;
-use SpeedPuzzling\Web\Results\EventReminderFacts;
 use SpeedPuzzling\Web\Results\PlayerNotification;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\NotificationType;
-use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -21,8 +18,7 @@ readonly final class EventReminderWords
 {
     public function __construct(
         private TranslatorInterface $translator,
-        private LocaleSwitcher $localeSwitcher,
-        private DateLocale $dateLocale,
+        private EventDateWords $eventDateWords,
         private RoundNames $roundNames,
     ) {
     }
@@ -30,42 +26,39 @@ readonly final class EventReminderWords
     public function of(PlayerNotification $notification): string
     {
         $facts = $notification->reminder;
-        $time = $facts?->saysTheTime() === true && $facts->startsAt !== null ? $this->date($facts->startsAt, $facts, 'Hmm') : null;
-        $parameters = ['%event%' => $notification->participantLinkCompetitionName ?? ''];
+        $startsAt = $facts?->saysTheTime() === true ? $facts->startsAt : null;
+        $event = $notification->participantLinkCompetitionName ?? '';
 
-        if ($notification->notificationType === NotificationType::EventTomorrow) {
-            $sentence = $facts?->day === null
-                ? $parameters['%event%']
-                : $this->translator->trans('round_registration.reminder.event', [
-                    ...$parameters,
-                    '%when%' => $this->date($facts->day, $facts, $time === null ? 'EEEEdMMMM' : 'EEEEdMMMMHmm'),
-                ]);
-        } else {
-            $sentence = $this->translator->trans('round_registration.reminder.' . ($time === null ? 'round_soon' : 'round'), [
-                ...$parameters,
-                '%round%' => $this->roundNames->shown($notification->roundName ?? '', $notification->roundGeneratedName),
-                '%time%' => $time ?? '',
+        if ($notification->notificationType !== NotificationType::EventTomorrow) {
+            return $this->ofRound($event, $notification->roundName ?? '', $notification->roundGeneratedName, $startsAt, $facts->timezone ?? 'UTC', $facts?->table);
+        }
+
+        $sentence = $facts?->day === null
+            ? $event
+            : $this->translator->trans('round_registration.reminder.event', [
+                '%event%' => $event,
+                '%when%' => $this->eventDateWords->of($facts->day, $facts->timezone, $startsAt === null ? EventDateWords::DAY : EventDateWords::DAY_AND_TIME),
             ]);
-        }
 
-        if ($facts?->table === null) {
-            return $sentence;
-        }
-
-        return $sentence . $this->sentenceEnd() . $this->translator->trans('round_registration.reminder.table', ['%table%' => $facts->table]);
+        return $this->withTable($sentence, $facts?->table);
     }
 
-    private function date(DateTimeImmutable $moment, EventReminderFacts $facts, string $skeleton): string
+    /**
+     * @param null|DateTimeImmutable $startsAt null = it is said without a clock
+     */
+    public function ofRound(string $event, string $roundName, null|GeneratedRoundName $generatedName, null|DateTimeImmutable $startsAt, string $timezone, null|string $table): string
     {
-        $locale = $this->dateLocale->shown($this->localeSwitcher->getLocale());
-        $pattern = new IntlDatePatternGenerator($locale)->getBestPattern($skeleton);
-        $formatted = new IntlDateFormatter($locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, $facts->timezone, pattern: is_string($pattern) ? $pattern : null)->format($moment);
-
-        return is_string($formatted) ? $formatted : $moment->format('H:i');
+        return $this->withTable($this->translator->trans('round_registration.reminder.' . ($startsAt === null ? 'round_soon' : 'round'), [
+            '%event%' => $event,
+            '%round%' => $this->roundNames->shown($roundName, $generatedName),
+            '%time%' => $startsAt !== null ? $this->eventDateWords->of($startsAt, $timezone, EventDateWords::TIME) : '',
+        ]), $table);
     }
 
-    private function sentenceEnd(): string
+    private function withTable(string $sentence, null|string $table): string
     {
-        return $this->localeSwitcher->getLocale() === 'ja' ? '。' : '. ';
+        return $table === null
+            ? $sentence
+            : $sentence . $this->eventDateWords->sentenceEnd() . $this->translator->trans('round_registration.reminder.table', ['%table%' => $table]);
     }
 }

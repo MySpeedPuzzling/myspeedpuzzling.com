@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Results;
 
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\FormData\MessagingSettingsFormData;
+use SpeedPuzzling\Web\Results\LockScreenSettings;
 use SpeedPuzzling\Web\Results\NotificationTopicOverview;
 use SpeedPuzzling\Web\Value\ContentDigestFrequency;
 use SpeedPuzzling\Web\Value\FeatureRequestEmails;
@@ -49,6 +50,7 @@ final class NotificationTopicOverviewTest extends TestCase
             'puzzling' => ['bell', 'phone', 'email'],
             'puzzles' => ['bell', 'phone'],
             'news' => ['email'],
+            'lock-screen' => ['phone'],
         ], self::ways(NotificationKind::cases(), new MessagingSettingsFormData(), PushCategory::cases()));
     }
 
@@ -73,7 +75,27 @@ final class NotificationTopicOverviewTest extends TestCase
             'puzzles' => ['bell', 'phone'],
             // Nothing: the page says "Off"
             'news' => [],
+            // No push: a switch of its own
+            'lock-screen' => ['phone'],
         ], self::ways(NotificationKind::cases(), $stored, [PushCategory::Catalogue]));
+    }
+
+    public function testTheLockScreenIsOffWithoutTheStopwatch(): void
+    {
+        $kinds = [NotificationKind::LockScreenStopwatch, NotificationKind::LockScreenBestTime];
+        $ways = static function (LockScreenSettings $lockScreen) use (&$kinds): array {
+            return NotificationTopicOverview::all($kinds, new MessagingSettingsFormData(), [], $lockScreen)[0]->ways;
+        };
+
+        self::assertSame([NotificationWay::Phone], $ways(new LockScreenSettings()));
+        self::assertSame([NotificationWay::Phone], $ways(new LockScreenSettings(['best_time' => false])));
+        // The best time stands on the stopwatch's card
+        self::assertSame([], $ways(new LockScreenSettings(['stopwatch' => false])));
+
+        // A round has a card of its own, once there are such cards
+        $kinds[] = NotificationKind::LockScreenCompetitions;
+        self::assertSame([NotificationWay::Phone], $ways(new LockScreenSettings(['stopwatch' => false])));
+        self::assertSame([], $ways(new LockScreenSettings(['stopwatch' => false, 'competitions' => false])));
     }
 
     public function testWhatIsOffInTheBellDoesNotReachThePhone(): void
@@ -97,8 +119,8 @@ final class NotificationTopicOverviewTest extends TestCase
             NotificationTopicOverview::all($kinds, new MessagingSettingsFormData(), []),
         );
 
-        self::assertSame([false, false, false, false, false], $hides(NotificationKind::cases()));
-        self::assertSame([false, false, true, false, false], $hides(array_values(array_filter(
+        self::assertSame([false, false, false, false, false, false], $hides(NotificationKind::cases()));
+        self::assertSame([false, false, true, false, false, false], $hides(array_values(array_filter(
             NotificationKind::cases(),
             static fn (NotificationKind $kind): bool => $kind !== NotificationKind::Comments,
         ))));

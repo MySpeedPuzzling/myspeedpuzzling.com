@@ -12,8 +12,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The address of a shared stopwatch's QR code (docs/features/stopwatch.md "The join address"): one for all languages, a
- * token of 32 lower-case hex characters. The address comes before the feature, because the Android app compiles the links it
- * opens into its build. No code exists yet, so every one of them is told to be no longer valid; nothing is looked up.
+ * token of 32 lower-case hex characters. The address comes before joining does, because the Android app compiles the links it
+ * opens into its build (1.6.0). No code exists yet, so every one of them is told to be no longer valid; nothing is looked up.
  *
  * Whoever has a code may join: the address is private like an account link's (OnlineTokenRedactor, PrivateAddress by the
  * name `{token}`), never cached (NativeAuthPageSubscriber) and never sent to another site.

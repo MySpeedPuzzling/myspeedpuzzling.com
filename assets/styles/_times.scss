@@ -14,6 +14,7 @@ $times-puzzles: 640px; // Records: the time right after the name
 $times-signs-beside: 720px; // applause and comments beside the gaps, not under them
 $times-picture: 52px;
 $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of 390
+$times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the name: from 115 % on 360 px, 130 % on 390; under 20rem = 320 px at normal letters
 
 // A list that is no event's has its columns only where they fit the letters too: with large ones it goes back a look instead of cutting
 // the names. The second numbers are the first ones at a computer's letters (18 px). An event's list goes by its width alone
@@ -34,13 +35,6 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
 
     @container times-event (max-width: #{$times-wide - .02px}) {
         @content;
-    }
-}
-
-// One's own time on a puzzle's page has "You" twice, beside the name and before the facts: a look shows one of them
-@mixin times-you-beside-the-name {
-    .times-row:not(.times-row-puzzle) :is(.times-you, .times-pills-you) {
-        display: none;
     }
 }
 
@@ -229,6 +223,20 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     .lb-avatar {
         align-self: flex-start;
         margin: 7px 2px 0 0;
+    }
+
+    .lb-player-you {
+        @include you-goes-under(calc(28px + 2px + .375rem), .375rem);
+        min-height: $times-name;
+
+        &.lb-player-sm {
+            --you-face: calc(22px + 2px + .375rem);
+        }
+
+        > .lb-avatar {
+            // The line is as high as the name, the face reaches over it
+            margin-bottom: -20px;
+        }
     }
 
     a.lb-name,
@@ -689,7 +697,8 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     border-radius: 50%;
     content: "";
     pointer-events: none;
-    animation: spinner-border .75s linear infinite;
+    // The second one only tells assets/show_more_late.js that ten seconds have gone since the tap (the ring comes after .4 s)
+    animation: spinner-border .75s linear infinite, show-more-late 0s 9.6s;
 }
 
 [data-times-board-box] [data-bringing="words"]::after {
@@ -763,12 +772,28 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
 
 // The face stands beside the name only, so the line under them has the whole width
 @include times-narrow {
-    @include times-you-beside-the-name;
-
     .times-row:not(.times-row-event, .board-row) .lb-avatar {
         width: 22px;
         height: 22px;
         margin-top: 0;
+    }
+
+    .times-row:not(.times-row-event, .board-row) .lb-player-you {
+        --you-face: calc(22px + 2px + .375rem);
+    }
+
+    // Records: "You" stands before the facts, nothing goes under the name
+    .times-row-puzzle .lb-player-you {
+        flex-wrap: nowrap;
+
+        > .lb-name.lb-name {
+            max-width: none;
+        }
+    }
+
+    // As high as its two lines when "You" stands under the name
+    .times-row.is-own:not(.times-row-event, .board-row) > .times-people {
+        height: auto;
     }
 
     // 20 px for letters of 12 px, without a unit: the line grows with them (iOS Dynamic Type, Android's font size)
@@ -1035,16 +1060,8 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
             background-color: $primary-tint;
         }
 
-        &.is-own:is(.times-row-lines, .times-row-puzzle):not(.times-row-long-you) .lb-player {
-            flex-wrap: wrap;
-            row-gap: 2px;
-            height: auto;
-            min-height: $times-name;
-        }
-
-        // Before the facts, so a long name keeps its line and the row its height
-        &.times-row-long-you .lb-player > .label-pill,
-        &:not(.times-row-long-you) :is(.times-you, .times-pills-you) {
+        // Records says it before the facts on a phone only
+        :is(.times-you, .times-pills-you) {
             display: none;
         }
     }
@@ -1159,33 +1176,6 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
 
 // --- Everything in one line
 @container times-one-line (min-width: #{$times-line}) and (min-width: 46.3rem) {
-    @include times-you-beside-the-name;
-
-    // "You" under a long name, not under the face
-    .times-row.times-row-long-you .lb-player-you {
-        display: grid;
-        grid-template-columns: auto minmax(0, max-content) auto;
-        justify-content: start;
-        height: auto;
-
-        > .lb-name {
-            grid-row: 1;
-            grid-column: 2;
-        }
-
-        > .rank-icon {
-            grid-row: 1;
-            grid-column: 3;
-        }
-
-        > .label-pill {
-            display: inline-flex;
-            grid-row: 2;
-            grid-column: 2;
-            justify-self: start;
-        }
-    }
-
     .times-table {
         --times-gap: .4rem;
         --times-date-under: 0;
@@ -1258,8 +1248,21 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
             padding-left: 30px;
         }
 
-        &:not(.times-row-lines, .times-row-long-you) .lb-player {
+        &:not(.times-row-lines) .lb-player {
             height: 28px;
+        }
+
+        &:not(.times-row-lines) .lb-player-you {
+            height: auto;
+            min-height: 28px;
+        }
+
+        .lb-player-you {
+            row-gap: .375rem;
+
+            > .lb-avatar {
+                margin-bottom: 0;
+            }
         }
     }
 
@@ -1549,7 +1552,7 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
             content: none;
         }
 
-        &:not(.times-row-long-you) .lb-player > .label-pill {
+        .lb-player > .label-pill {
             display: inline-flex;
         }
 
@@ -1733,6 +1736,12 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     .lb-avatar {
         align-self: center;
         margin: 0 2px 0 0;
+    }
+
+    // The face reaches over the name's line, so the row grows by "You" alone where it stands under the name
+    .lb-player-you > .lb-avatar {
+        margin-block: -3px;
+        margin-left: calc(-1 * var(--you-face) - .25px);
     }
 }
 
@@ -2184,6 +2193,35 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     }
 }
 
+// "You" goes under one's own name by itself where the line has no room for both, on every width. An online event's rows wait until after
+// 28 February 2027 (docs/TODO.md)
+.times-list-event:not(:where(.online-event-rounds *, .links-as-before *)) .times-row-event.is-own .lb-player:not(.lb-anonymous-team, .lb-anonymous-more) {
+    @include you-goes-under(calc(28px + 2px + .375rem), .375rem);
+
+    // The mark's own edge is the room above it: a space between the lines would count for the spacer below too
+    row-gap: 0;
+
+    &.lb-player-sm {
+        --you-face: calc(22px + 2px + .375rem);
+    }
+
+    // The line is as wide as its words, so that only they can be tapped. A hair of room to spare: the browsers' rounding would break a
+    // name that fits exactly. Where a name has the whole line it goes under it, without a height
+    &::after {
+        content: '';
+        order: 2;
+        width: .25px;
+        margin-left: -.375rem;
+    }
+}
+
+// A small phone's face
+@container times (max-width: 345px) {
+    .times-list-event:not(:where(.online-event-rounds *, .links-as-before *)) .times-row-event.is-own:not(.times-row-several, .times-row-faceless) .lb-player:not(.lb-anonymous-team, .lb-anonymous-more) {
+        --you-face: calc(24px + 2px + .375rem);
+    }
+}
+
 .times-fact {
     color: $text;
     line-height: $times-facts;
@@ -2360,6 +2398,7 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
         .lb-rank-podium {
             width: calc(1.375rem * var(--letters, 1));
             height: calc(1.375rem * var(--letters, 1));
+            line-height: 1.375rem;
         }
 
         > .times-time {
@@ -2467,6 +2506,10 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
             margin: 0 2px 0 0;
         }
 
+        .lb-player-you > .lb-avatar {
+            margin-left: calc(-1 * var(--you-face) - .25px);
+        }
+
         .lb-name,
         .lb-event-name,
         .result-pill > span {
@@ -2520,6 +2563,13 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
         .lb-rank-podium {
             width: calc(1.375rem * var(--letters, 1));
             height: calc(1.375rem * var(--letters, 1));
+            line-height: 1.375rem;
+        }
+
+        // A browser's large letters leave a line height in px as it is
+        .lb-value-number,
+        .lb-value-secondary {
+            line-height: 1.35;
         }
 
         .lb-name {
@@ -2527,6 +2577,133 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
             line-height: 1.35;
             white-space: normal;
             overflow-wrap: anywhere;
+        }
+    }
+}
+
+// A row of a round: the same two storeys (a list without places begins with the names). An online event's rows wait until after
+// 28 February 2027 (docs/TODO.md): the class is on the <body> of its page, of its edition, its series and its rounds
+.times-list-event:not(:where(.online-event-rounds *)) .times-row.times-row-event {
+    @include large-letters($times-two-storeys-round, times, $screen: $times-two-storeys-round) {
+        display: flex;
+        flex-flow: row wrap;
+        align-items: center;
+        gap: .25rem .75rem;
+        padding-block: .5rem;
+
+        > .times-place {
+            flex: none;
+        }
+
+        .lb-rank-podium {
+            width: calc(1.375rem * var(--letters, 1));
+            height: calc(1.375rem * var(--letters, 1));
+            line-height: 1.375rem;
+        }
+
+        > .times-time {
+            order: 1;
+            margin-left: auto;
+            line-height: 1.35;
+
+            &:empty {
+                display: none;
+            }
+        }
+
+        > .times-people {
+            order: 2;
+            flex: 0 0 100%;
+        }
+
+        // Its parts stand in the row itself: the facts and the gaps side by side where both fit, then the puzzles and the button
+        .times-under,
+        .times-said {
+            display: contents;
+        }
+
+        // Over the line that a button and the gaps share in a row without facts
+        > .times-more,
+        &.times-row-no-facts.times-row-with-actions > .times-more {
+            display: contents !important;
+        }
+
+        .times-facts {
+            order: 3;
+            flex: 0 1 auto;
+            gap: .25rem .75rem;
+            padding: 0;
+
+            &:empty {
+                display: none;
+            }
+        }
+
+        .times-gaps,
+        &.times-row-no-facts.times-row-with-actions .times-gaps {
+            order: 4;
+            gap: 0 .75rem;
+            height: auto;
+            max-width: 100%;
+            margin: 0;
+        }
+
+        &.times-row-gapless .times-gaps {
+            display: none;
+        }
+
+        .times-puzzles,
+        .times-do {
+            order: 5;
+            flex: 0 0 100%;
+            padding-left: 0;
+        }
+
+        .times-gap,
+        .times-fact,
+        .official-entry-puzzle {
+            line-height: 1.6667;
+        }
+
+        .lb-player {
+            align-items: center;
+
+            > .rank-icon,
+            > .label-pill {
+                margin-top: 0;
+            }
+        }
+
+        .lb-name {
+            line-height: 1.35;
+        }
+
+        // In the middle of the name's first line
+        .lb-avatar {
+            margin: calc((1.35 * .9375rem * var(--letters, 1) - 28px) / 2) 2px 0 0;
+        }
+
+        .lb-player-sm .lb-avatar {
+            margin-top: calc((1.35 * .9375rem * var(--letters, 1) - 22px) / 2);
+        }
+    }
+}
+
+.times-list-event.times-list-unranked:not(:where(.online-event-rounds *)) .times-row.times-row-event {
+    @include large-letters($times-two-storeys-round, times, $screen: $times-two-storeys-round) {
+        > .times-people {
+            order: 0;
+        }
+
+        > .times-time {
+            margin-left: 0;
+        }
+
+        // A button in the time's place stands on a line of its own, after the fact it belongs to
+        &.times-row-with-button > .times-time {
+            order: 5;
+            flex: 0 0 100%;
+            text-align: left;
         }
     }
 }

@@ -185,10 +185,12 @@ final class StopwatchRevealRemovalTest extends WebTestCase
         $counts['delete event'] = $this->statementsOf(new DeleteCompetition(CompetitionFixture::COMPETITION_WJPC_2024));
 
         self::assertSame([
-            'schedule' => 8,
-            'cancel' => 7,
-            'start' => 8,
-            'stop' => 8,
+            // 8, 7, 8, 8 + two empty savepoints around RoundStopwatchChanged, which puts the look at the round's lock screen card in the
+            // queue (mobile-apps/lock-screen.md "A round") - nothing else, and with LIVE_CARD_PUSHES off not even that
+            'schedule' => 12,
+            'cancel' => 11,
+            'start' => 12,
+            'stop' => 12,
             'remove' => 20,
             'set' => 16,
             // 20 + the reads of the event's standings (competition toolkit A6) and advancement steps (A8), which lose the round

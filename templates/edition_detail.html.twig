@@ -1,5 +1,8 @@
 {% extends 'base.html.twig' %}
 
+{# A round's rows with large letters stay as they are on the pages of an online event until after 28 February 2027 (_times.scss, docs/TODO.md) #}
+{% set page_body_class = event.isOnline ? 'online-event-rounds' : null %}
+
 {# The full name - the series in front unless the edition's name mentions it - plus the year when the name
    has none; "Results" once the edition is over and has results here (see EventTitle::saysResults()) - official ones too (official-results.md) #}
 {% block title %}

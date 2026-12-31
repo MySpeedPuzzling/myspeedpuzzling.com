@@ -48,6 +48,8 @@ The rules: "The One Button Rule", "The Focus Rule". Why: [decisions](decisions/c
   two. Only the stopwatch and ⋯ go without a word, always with an `aria-label`.
 - **The small button's words** (`.btn-xs`) are 12 px at normal letters on every width and grow with the reader's own beyond that (mixin
   `px-that-grows`, also the number between − and + in "Your copy"). A size in plain px stays small for somebody who needs large letters.
+- **A button's height is a `min-height`**, never a `height`: "Message" on an offer is 36 px at normal letters and higher with large ones. A
+  search field beside a button is as high as the button (`.directory-search`).
 - **A small button to touch** (`.btn-hit` beside `.btn-sm` / `.btn-xs`): 44 px to hit (48 in the Android app) around what is drawn smaller.
   `.btn-quiet`, `.link-button` and "‹ Back to …" (`.btn-back`) have it already. A row of such buttons that can wrap has
   `.btn-hit-row` around it: its lines stand just far enough apart (9 px, 13 px in the Android app) that no two hit areas overlap.
@@ -82,8 +84,15 @@ script of its own (`showRing(button)`, `hideRing(button)`; `atMost` where nobody
 - **Saving a result** draws the same ring itself (`submit_prevention_controller.js`: it also waits for photos and sends a lost save once
   more). How far the photos are stands in a line above Save, whose room is always there: `.save-progress`.
 - **"Show more", "139 more" and the gap of a leaderboard** have the same ring left of the words, or in the place of their ⋯ or arrow; the button
-  does not grow (`.show-more-ring`, only hidden and shown). After ten seconds "This takes longer than usual. Try again" stands under it, also for a list a
-  script brings: `assets/show_more_late.js`; such a script stops its request when it hears `show-more:again`. The apps
+  does not grow (`.show-more-ring`, only hidden and shown; in the gap among one puzzle's times the stylesheet draws it). After ten seconds "This takes
+  longer than usual. Try again" stands under it, also for a list a script brings: `assets/show_more_late.js`; such a script stops its request when
+  it hears `show-more:again`. The boards whose buttons send a form (Records, Level, Achievements, Karma) need nothing of their own:
+  `assets/sending.js` stops the form, and only then the button is pressed once more, so no row comes twice. A link that brings the rows into a
+  frame needs nothing either (`assets/frame_more.js`): ring, ten seconds, a second tap asks nothing, and when no rows come "This did not load. Try
+  again" under the button, never "Content missing" in the place of the list. The words come into view when the button is seen. A quiet line that brings more ("Show earlier comments", "Show more"
+  among those who applauded) has the attribute `data-brings-more`, the same words and a small ring behind its last word; nothing moves for it. Home's
+  feed loads by itself; its "Show more" (a page that failed or took 15 seconds, or the web past a week) has the ring and the same words after a
+  tap (`home_feed_controller.js`). The apps
   keep no copy for Back of a page whose ring turns (`BUSY` in `assets/native_page_cache.js`); the website keeps none at all.
 - **Without it:** what shows by itself that it works (the round switches of a puzzle turn at once), any other action of a Live Component, online events' pages until after 28 February, and for good the results desk, the participants sheet and the round stopwatch.
 

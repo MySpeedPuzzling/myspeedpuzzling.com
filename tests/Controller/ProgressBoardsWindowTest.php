@@ -55,6 +55,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertStringContainsString('is-own', (string) $crawler->filter('#board-row-' . self::VIEWER)->attr('class'));
         self::assertStringContainsString('1739 XP', $crawler->filter('#board-row-' . self::VIEWER)->text());
         self::assertStringContainsString('Lv ', $crawler->filter('#board-row-' . self::VIEWER)->text());
+        self::assertCount(1, $crawler->filter('.lb-player-you'), '"You" goes under the name where there is no room beside it');
 
         $position = $crawler->filter('[data-testid="lb-position"]');
         self::assertStringContainsString('#132 of 151 worldwide', $position->text());
@@ -62,6 +63,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertStringContainsString('63 XP to the top 100', $position->text());
         self::assertCount(1, $position->filter('a[href="#board-row-' . self::VIEWER . '"]'), 'Jump to me');
         self::assertStringContainsString('Show 17 more', $crawler->filter('.lb-show-more')->text());
+        self::assertNotCount(0, $crawler->filter((string) $crawler->filter('.lb-show-more')->attr('data-show-more-list-value')), 'The rows its button keeps in place');
         self::assertCount(0, $crawler->filter('[data-testid="lb-not-on-board"], [data-controller="leaderboard-window"]'));
 
         // One of them only on a session's first page: what the viewer organizes, for the menu (ViewerOrganizing)

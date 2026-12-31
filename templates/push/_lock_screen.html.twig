@@ -1,0 +1,36 @@
+{#
+    Settings → Notifications → On the lock screen, only in an app that has the cards (docs/features/mobile-apps/lock-screen.md "The
+    switches"). Whether the phone allows them only the app knows (native_live_card_controller.js); a switch turned off takes the
+    card away at once.
+
+    Inputs: kinds (list<NotificationKind>), settings (LockScreenSettings), player_id
+#}
+{% import 'settings/_rows.html.twig' as rows %}
+{% set round = round_card(player_id) %}
+<div data-controller="native-live-card"
+     data-native-live-card-mode-value="settings"
+     data-native-live-card-player-id-value="{{ player_id }}"
+     {%- if round is not null %}
+
+     data-native-live-card-round-value="{{ round|json_encode|e('html_attr') }}"
+     {%- endif %}
+
+     data-native-live-card-words-value="{{ stopwatch_card_words()|json_encode|e('html_attr') }}"
+     data-native-live-card-page-url-template-value="{{ path('stopwatch', {stopwatchId: '__STOPWATCH_ID__'}) }}"
+     data-native-live-card-new-url-value="{{ path('stopwatch', {new: 1}) }}"
+     data-action="change->native-live-card#switched"
+>
+    <div class="ns-group ns-kind" data-native-live-card-target="forbidden" data-testid="lock-screen-forbidden" hidden>
+        <div class="ns-row ns-row-static ns-row-action">
+            <span class="ns-row-main"><span class="ns-row-help ns-row-help-plain">{{ 'notification_settings.lock_screen.forbidden'|trans }}</span></span>
+            {% if native_bridge_component('app-settings') %}
+                <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0" data-action="native-live-card#openPhoneSettings">{{ 'notification_settings.phone.open_settings'|trans }}</button>
+            {% endif %}
+        </div>
+    </div>
+    <div class="ns-group ns-kind" data-testid="lock-screen-switches">
+        {% for kind in kinds %}
+            {{ rows.switch('lock-screen-' ~ kind.lockScreen.value, 'lock_screen[' ~ kind.lockScreen.value ~ ']', settings.isOn(kind.lockScreen), kind.nameKey|trans, {help: kind.helpKey|trans}) }}
+        {% endfor %}
+    </div>
+</div>

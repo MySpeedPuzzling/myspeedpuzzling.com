@@ -19,11 +19,13 @@ use SpeedPuzzling\Web\Services\ResultSocial\ResultCommentRules;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaRules;
 use SpeedPuzzling\Web\Value\BellCount;
+use SpeedPuzzling\Web\Value\MonthRecapCalendar;
 use SpeedPuzzling\Web\Value\NotificationList;
 use SpeedPuzzling\Web\Value\NotificationLook;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
+use SpeedPuzzling\Web\Value\QuietNotice;
 
 readonly final class GetNotifications
 {
@@ -35,7 +37,10 @@ readonly final class GetNotifications
         private PuzzleQaFeature $puzzleQaFeature,
         private GetPublicParticipantNames $getPublicParticipantNames,
         private GetEventReminderFacts $getEventReminderFacts,
+        private GetEventsOfPeopleNow $getEventsOfPeopleNow,
         private GetForgottenStopwatches $getForgottenStopwatches,
+        private GetToldWishlistOffers $getToldWishlistOffers,
+        private GetYearAgoResults $getYearAgoResults,
     ) {
     }
 
@@ -91,43 +96,25 @@ readonly final class GetNotifications
 
     private function bell(string $playerId, string $notHidden): BellCount
     {
-        $socialShown = $this->socialRowsShown();
-        $cap = self::BADGE_CAP;
-        $aboutYou = NotificationList::AboutYou->sql('type');
+        $aboutYou = $this->sqlUnread($notHidden, NotificationList::AboutYou);
         $followedTimes = NotificationList::FollowedTimes->sql('type');
 
         $query = <<<SQL
-SELECT
-    (SELECT COUNT(*) FROM (
-        SELECT 1
-        FROM notification
-        WHERE player_id = :playerId
-            AND read_at IS NULL
-            AND {$aboutYou}
-            {$notHidden}
-            {$socialShown}
-        LIMIT {$cap}
-    ) unread) AS about_you,
-    EXISTS (
-        SELECT 1
-        FROM notification
-        WHERE player_id = :playerId
-            AND read_at IS NULL
-            AND {$followedTimes}
-            {$notHidden}
-    ) AS finishes
+SELECT counted.*, EXISTS (
+    SELECT 1
+    FROM notification
+    WHERE player_id = :playerId
+        AND read_at IS NULL
+        AND {$followedTimes}
+        {$notHidden}
+) AS finishes
+FROM ({$aboutYou}) counted
 SQL;
 
-        /** @var array{about_you: int, finishes: bool} $row */
-        $row = $this->database
-            ->executeQuery($query, [
-                'playerId' => $playerId,
-                // The puzzle Q&A arm reads whether the question's puzzle is secret now (socialRowsShown())
-                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            ])
-            ->fetchAssociative();
+        /** @var array{unread: int, quiet: int, finishes: bool} $row */
+        $row = $this->database->executeQuery($query, $this->unreadParameters($playerId))->fetchAssociative();
 
-        return new BellCount($row['about_you'], $row['finishes']);
+        return new BellCount($row['quiet'] === 0 ? $row['unread'] : $this->countWithQuiet($playerId, $notHidden, NotificationList::AboutYou), $row['finishes']);
     }
 
     /**
@@ -173,40 +160,68 @@ SQL,
 
     private function countUnread(string $playerId, string $notHidden, null|NotificationList $list, null|DateTimeImmutable $since = null): int
     {
+        /** @var array{unread: int, quiet: int} $row */
+        $row = $this->database->executeQuery($this->sqlUnread($notHidden, $list, $since), $this->unreadParameters($playerId, $since))->fetchAssociative();
+
+        return $row['quiet'] === 0 ? $row['unread'] : $this->countWithQuiet($playerId, $notHidden, $list, $since);
+    }
+
+    /**
+     * The count again, now asking the quiet notices whether they are still there. Only with one of them among the rows counted: planning
+     * their conditions takes longer than the count itself, on every page of everybody, and hardly anybody has such a line unread.
+     */
+    private function countWithQuiet(string $playerId, string $notHidden, null|NotificationList $list, null|DateTimeImmutable $since = null): int
+    {
+        /** @var array{unread: int, quiet: int} $row */
+        $row = $this->database
+            ->executeQuery($this->sqlUnread($notHidden . $this->quietRowsShown(), $list, $since), $this->unreadParameters($playerId, $since))
+            ->fetchAssociative();
+
+        return $row['unread'];
+    }
+
+    /**
+     * One row: what is unread, up to BADGE_CAP, and how many quiet notices (docs/features/quiet-notices.md) are among it
+     */
+    private function sqlUnread(string $shown, null|NotificationList $list, null|DateTimeImmutable $since = null): string
+    {
         $onlyList = $list === null ? '' : 'AND ' . $list->sql('type');
         $isNew = $since === null ? 'read_at IS NULL' : '(read_at IS NULL OR read_at >= :since::timestamp)';
         $socialShown = $this->socialRowsShown();
+        $quietTypes = "'" . implode("', '", array_map(static fn (QuietNotice $notice): string => $notice->line()->value, QuietNotice::cases())) . "'";
         $cap = self::BADGE_CAP;
 
-        $query = <<<SQL
-SELECT COUNT(*) FROM (
-    SELECT 1
+        return <<<SQL
+SELECT COUNT(*) AS unread, COUNT(*) FILTER (WHERE capped.type IN ({$quietTypes})) AS quiet
+FROM (
+    SELECT type
     FROM notification
     WHERE player_id = :playerId
         AND {$isNew}
         {$onlyList}
-        {$notHidden}
+        {$shown}
         {$socialShown}
     LIMIT {$cap}
-) unread
+) capped
 SQL;
+    }
 
-        $count = $this->database
-            ->executeQuery($query, [
-                'playerId' => $playerId,
-                // The puzzle Q&A arm reads whether the question's puzzle is secret now (socialRowsShown())
-                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            ] + ($since === null ? [] : ['since' => self::utc($since)]))
-            ->fetchOne();
-        assert(is_int($count));
-
-        return $count;
+    /**
+     * @return array<string, string>
+     */
+    private function unreadParameters(string $playerId, null|DateTimeImmutable $since = null): array
+    {
+        return [
+            'playerId' => $playerId,
+            // The puzzle Q&A arm reads whether the question's puzzle is secret now (socialRowsShown())
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ] + ($since === null ? [] : ['since' => self::utc($since)]);
     }
 
     public function getOldestUnreadNotifiedAtForPlayer(string $playerId): null|DateTimeImmutable
     {
         $notHidden = $this->notHidden();
-        $socialShown = $this->socialRowsShown();
+        $socialShown = $this->socialRowsShown() . $this->quietRowsShown();
 
         $query = <<<SQL
 SELECT MIN(notified_at)
@@ -362,7 +377,7 @@ SQL;
             . ' OR NOT ' . PuzzleQaRules::sqlNoBlockEitherWay('qa_player.id', 'notification.player_id') . ')';
 
         $notHidden = $this->notHidden();
-        $socialShown = $this->socialRowsShown();
+        $socialShown = $this->socialRowsShown() . $this->quietRowsShown();
         // Also an approved puzzle hidden by hand (PuzzleSecrecy does not call it secret): until 2026-12 the row showed its
         // brand only, naming it must not tell more than its own page does
         $puzzleIsSecret = '(' . PuzzleSecrecy::sqlSecret('puzzle') . ' OR (puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp))';
@@ -590,6 +605,8 @@ SELECT combined_notifications.*, page.position, page.fold, page.fold_size, page.
         LIMIT 1
     ) newest_comment ON true
     WHERE notification.target_solving_time_id IS NOT NULL
+        -- The reader's own, with nobody to name: below, with the ones without a person
+        AND notification.type <> 'YearAgo'
         {$solvingTimeNotHidden}
     GROUP BY notification.id, notification.player_id, notification.notified_at, notification.read_at, notification.type, notification.actor_player_id, puzzle_solving_time.id, puzzle.id, manufacturer.id, player.id, named.id, named.name, named.code, named.avatar, named.country, newest_comment.id, newest_comment.content, newest_comment.named_id, newest_comment.named_name, newest_comment.named_code, newest_comment.named_avatar, newest_comment.named_country
 
@@ -1486,8 +1503,9 @@ SELECT combined_notifications.*, page.position, page.fold, page.fold_size, page.
         NULL::json AS box_suggestion
     FROM page notification
     -- … and the one about the reader's unlisted puzzles: it has no target either, and nothing of them is read here
-    -- … and the one about their running stopwatch, which withStopwatch() adds
-    WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound', 'StopwatchStillRunning')
+    -- … the one about their running stopwatch, which withStopwatch() adds, offers of what they wish for (withWishlistOffers())
+    -- and their own result a year ago (withYearAgo())
+    WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound', 'StopwatchStillRunning', 'WishlistOffers', 'MonthReady', 'YearAgo')
 
     UNION ALL
 
@@ -2110,7 +2128,7 @@ SELECT combined_notifications.*, page.position, page.fold, page.fold_size, page.
     INNER JOIN competition ON competition.id = competition_round.competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
     WHERE notification.target_competition_round_id IS NOT NULL
-        AND notification.type NOT IN ('TeammateLeft', 'SpotGiven', 'NamedAsTeammate', 'RoundStartsSoon', 'EventTomorrow')
+        AND notification.type NOT IN ('TeammateLeft', 'SpotGiven', 'NamedAsTeammate', 'RoundStartsSoon', 'EventTomorrow', 'EventChanged')
 
     UNION ALL
 
@@ -3301,7 +3319,8 @@ SELECT combined_notifications.*, page.position, page.fold, page.fold_size, page.
             SELECT 1 FROM user_block between_them
             WHERE (between_them.blocker_id = notification.player_id AND between_them.blocked_id = notification.actor_player_id)
                 OR (between_them.blocker_id = notification.actor_player_id AND between_them.blocked_id = notification.player_id)
-        ) THEN NULL ELSE competition_participant.name END AS participant_link_participant_name,
+        ) THEN NULL WHEN notification.type IN ('TeammateLeft', 'NamedAsTeammate') AND competition_participant.name_hidden_at IS NOT NULL THEN ''
+        ELSE competition_participant.name END AS participant_link_participant_name,
         (
             notification.type = 'ParticipantListedYou'
             AND competition_participant.player_id = notification.player_id
@@ -3693,11 +3712,12 @@ SQL;
             ->executeQuery($query, $parameters)
             ->fetchAllAssociative();
 
-        return array_map(fn (array $row): PlayerNotification => PlayerNotification::fromDatabaseRow($this->withStopwatch($this->withReminderFacts($this->withPublicName($row)))), $data);
+        return array_map(fn (array $row): PlayerNotification => PlayerNotification::fromDatabaseRow($this->withEventNow($this->withYearAgo($this->withWishlistOffers($this->withStopwatch($this->withReminderFacts($this->withPublicName($row))), $playerId), $playerId), $playerId)), $data);
     }
 
     /**
-     * Who left a pair or team, or named the reader as a teammate, by the name the event's public pages show (participant-names-privacy.md): one statement per
+     * Who left a pair or team, or named the reader as a teammate, by the name the event's public pages show (participant-names-privacy.md;
+     * '' from the statement = hidden by the organisers, hidden-names.md): one statement per
      * event of such a line, none for a page without one
      *
      * @param array<string, mixed> $row
@@ -3710,7 +3730,7 @@ SQL;
         $competitionId = $row['participant_link_competition_id'] ?? null;
 
         if (in_array($row['notification_type'] ?? null, [NotificationType::TeammateLeft->value, NotificationType::NamedAsTeammate->value], true) && is_string($name) && is_string($competitionId)) {
-            $row['participant_link_participant_name'] = $this->getPublicParticipantNames->ofEvent($competitionId)->name($name);
+            $row['participant_link_participant_name'] = $this->getPublicParticipantNames->ofEvent($competitionId)->name($name, $name === '');
         }
 
         return $row;
@@ -3735,6 +3755,24 @@ SQL;
     }
 
     /**
+     * What changed at the reader's event and what it is now (docs/features/event-changed.md): one statement per such line
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function withEventNow(array $row, string $playerId): array
+    {
+        $competitionId = $row['participant_link_competition_id'] ?? null;
+
+        if (($row['notification_type'] ?? null) === NotificationType::EventChanged->value && is_string($competitionId)) {
+            $row['event_now'] = $this->getEventsOfPeopleNow->ofPerson($playerId, $competitionId);
+        }
+
+        return $row;
+    }
+
+    /**
      * @param array<string, mixed> $row
      *
      * @return array<string, mixed>
@@ -3743,6 +3781,38 @@ SQL;
     {
         if (($row['notification_type'] ?? null) === NotificationType::StopwatchStillRunning->value && is_string($row['notification_id'] ?? null)) {
             $row['stopwatch'] = $this->getForgottenStopwatches->ofNotification($row['notification_id']);
+        }
+
+        return $row;
+    }
+
+    /**
+     * The offers a line "from your wishlist" is about, as they are now (docs/features/quiet-notices.md): one statement per such line
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function withWishlistOffers(array $row, string $playerId): array
+    {
+        if (($row['notification_type'] ?? null) === NotificationType::WishlistOffers->value && is_string($row['notification_id'] ?? null)) {
+            $row['wishlist_offers'] = $this->getToldWishlistOffers->ofNotification($row['notification_id'], $playerId);
+        }
+
+        return $row;
+    }
+
+    /**
+     * The result a line "A year ago today" is about, as it is now (docs/features/quiet-notices.md): one statement per such line
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function withYearAgo(array $row, string $playerId): array
+    {
+        if (($row['notification_type'] ?? null) === NotificationType::YearAgo->value && is_string($row['notification_id'] ?? null)) {
+            $row['year_ago'] = $this->getYearAgoResults->ofNotification($row['notification_id'], $playerId);
         }
 
         return $row;
@@ -3972,7 +4042,8 @@ SQL;
      *   "you have a spot" (SpotGivenNotifications) are written only while Competition::isPubliclyVisible().
      *   DraftVisibilityCoverageTest does not ask about this file any more: a new kind about an event decides here.
      *   Only TeammateLeft, SpotGiven, NamedAsTeammate and the reminders ask at every reading too: the page they open is not found while it is hidden.
-     * Other types skip the subqueries - NamedAsTeammate leaves with a block between the two, and as TeammateLeft, SpotGiven and the reminders while its event is not public.
+     * - The quiet notices: quietRowsShown().
+     * Other types skip the subqueries - NamedAsTeammate leaves with a block between the two, and as TeammateLeft, SpotGiven, the reminders and EventChanged while its event is not public.
      *
      * The reader's own flags are read by `reader.id = :playerId` - every caller binds it and picks only that reader's
      * rows - never correlated to `notification.player_id`: Postgres hashes a correlated EXISTS, a seq scan of the whole
@@ -4074,12 +4145,35 @@ SQL;
             OR (between_them.blocker_id = notification.actor_player_id AND between_them.blocked_id = :playerId)
     ))
     -- ... and like "Kim is no longer in your pair" and "You have a spot" only while the event is public: the page it opens is not found meanwhile
-    AND (notification.type NOT IN ('NamedAsTeammate', 'TeammateLeft', 'SpotGiven', 'RoundStartsSoon', 'EventTomorrow') OR EXISTS (
+    AND (notification.type NOT IN ('NamedAsTeammate', 'TeammateLeft', 'SpotGiven', 'RoundStartsSoon', 'EventTomorrow', 'EventChanged') OR EXISTS (
         SELECT 1
         FROM competition_participant about_them
         INNER JOIN competition c ON c.id = about_them.competition_id
         LEFT JOIN competition_series cs ON cs.id = c.series_id
         WHERE about_them.id = notification.target_competition_participant_id AND {$eventIsPublic}
+    ))
+SQL;
+    }
+
+    /**
+     * The same for the quiet notices (docs/features/quiet-notices.md), apart from the rest: the count asks it only once there is one (countWithQuiet())
+     * - WishlistOffers: one of its offers is still there for the reader (WishlistOfferRules).
+     * - MonthReady: the card of its month was neither hidden nor shared (month-recap.md "The card").
+     * - YearAgo: the result is still a nice memory of the reader's (YearAgoRules).
+     */
+    private function quietRowsShown(): string
+    {
+        $anyWishlistOffer = $this->getToldWishlistOffers->sqlAnyIsThere();
+        $yearAgoIsThere = $this->getYearAgoResults->sqlIsThere();
+        $monthTold = MonthRecapCalendar::sqlMonthToldAt('notification.notified_at');
+
+        return <<<SQL
+
+    AND (notification.type <> 'WishlistOffers' OR {$anyWishlistOffer})
+    AND (notification.type <> 'YearAgo' OR {$yearAgoIsThere})
+    AND (notification.type <> 'MonthReady' OR NOT EXISTS (
+        SELECT 1 FROM month_recap_card month_card
+        WHERE month_card.player_id = :playerId AND month_card.month = {$monthTold} AND (month_card.hidden_at IS NOT NULL OR month_card.shared_at IS NOT NULL)
     ))
 SQL;
     }

@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\LibraryList;
 
 /**
- * The gate of "Solved puzzles" and "Unsolved puzzles", as OpenCollection is of a collection: is their owner there for this viewer, and
+ * The gate of "Solved puzzles", "Unsolved puzzles" and the wishlist, as OpenCollection is of a collection: is their owner there for this viewer, and
  * may the viewer see the list. The page, the answers it fetches (list data, rows) and the list on paper all ask here, so none of them
  * can tell more than the page.
  */

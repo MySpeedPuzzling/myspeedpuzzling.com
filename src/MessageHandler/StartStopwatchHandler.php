@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -38,15 +39,22 @@ readonly final class StartStopwatchHandler
     {
         $player = $this->playerRepository->getByUserIdCreateIfNotExists($message->userId);
 
-        // The page makes the id: a Start sent again (its answer was lost) finds its stopwatch and changes nothing
+        $tappedAt = $this->clock->now()->modify(sprintf('-%d milliseconds', $message->tappedMillisecondsAgo));
+
+        // The page makes the id: a Start sent again (its answer was lost) finds its stopwatch and changes nothing. One that
+        // never ran starts now, with the puzzle it has
         try {
             $existing = $this->stopwatchRepository->get($message->stopwatchId->toString());
 
-            if ($existing->player->id->equals($player->id)) {
-                return;
+            if ($existing->isOwnedBy($player) === false) {
+                throw new StopwatchAlreadyStarted();
             }
 
-            throw new StopwatchAlreadyStarted();
+            if ($existing->status === StopwatchStatus::NotStarted) {
+                $existing->start($tappedAt);
+            }
+
+            return;
         } catch (StopwatchNotFound) {
             // A new one
         }
@@ -64,7 +72,7 @@ readonly final class StartStopwatchHandler
             $puzzle,
         );
 
-        $stopwatch->start($this->clock->now()->modify(sprintf('-%d milliseconds', $message->tappedMillisecondsAgo)));
+        $stopwatch->start($tappedAt);
 
         $this->entityManager->persist($stopwatch);
     }

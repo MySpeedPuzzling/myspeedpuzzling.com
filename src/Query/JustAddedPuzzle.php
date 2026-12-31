@@ -122,6 +122,8 @@ readonly final class JustAddedPuzzle
         // Only a suggestion the system made to somebody - read through the redirect, like after every merge
         'unlisted_puzzle.refused_suggestion_puzzle_id' => false,
         'unlisted_puzzle.suggested_puzzle_id' => false,
+        // Only that a wish and an offer met - both are counted themselves
+        'told_wishlist_offer.puzzle_id' => false,
         // Compared with the older puzzle's artists (record())
         'puzzle_artist.puzzle_id' => false,
         // Only ever a puzzle of the round (competition_round_puzzle)

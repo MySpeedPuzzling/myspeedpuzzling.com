@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { SheetModel } from '../../assets/participants_sheet/sheet_model.js';
 import {
+    NAME_HIDDEN,
+    hideName,
     MAX_CHANGES_PER_GROUP,
     addPerson,
     buildAction,
@@ -109,6 +111,19 @@ export default function (test) {
         }
 
         assert.equal(setField(model(), 'p-ana', 'phone', ' ').groups.length, 0, 'nothing to nothing');
+    });
+
+    test('a name is hidden from the public and shown again, the name itself untouched (hidden-names.md)', () => {
+        const m = model();
+        const hide = hideName(m, 'p-ana', true);
+        assert.deepEqual(hide.groups[0].changes, [{ op: 'field', participant: 'p-ana', field: 'nameHidden', from: null, to: NAME_HIDDEN }]);
+        assert.deepEqual(hide.label, { key: 'hide_name' });
+        assert.equal(hideName(m, 'p-ana', false).groups.length, 0, 'shown already');
+        m.applyLocalMany(hide.groups);
+        assert.equal(m.person('p-ana').nameHidden, NAME_HIDDEN);
+        assert.equal(m.person('p-ana').name, 'Ana Example');
+        assert.deepEqual(hideName(m, 'p-ana', false).groups[0].changes, [{ op: 'field', participant: 'p-ana', field: 'nameHidden', from: NAME_HIDDEN, to: null }]);
+        assert.deepEqual(setField(model(), 'p-ana', 'nameHidden', 'maybe').errors.map((e) => e.reason), ['invalid_change']);
     });
 
     test('the results guard and the connect rule are checked on what the page knows', () => {

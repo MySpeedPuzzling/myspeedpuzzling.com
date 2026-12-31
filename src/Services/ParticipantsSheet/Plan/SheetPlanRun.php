@@ -69,7 +69,7 @@ use SpeedPuzzling\Web\Value\SheetChangeStatus;
  * The working state is plain arrays on purpose: saving and restoring it around a group is an assignment (copy on
  * write), whatever the group did.
  *
- * @phpstan-type Person array{name: string, country: null|string, externalId: null|string, playerId: null|string, note: null|string, email: null|string, phone: null|string, answers: array<string, null|string>, deleted: bool, selfJoined: bool, markAsImported: bool, waitlisted: bool, new: bool}
+ * @phpstan-type Person array{name: string, country: null|string, externalId: null|string, playerId: null|string, note: null|string, email: null|string, phone: null|string, nameHidden: null|string, answers: array<string, null|string>, deleted: bool, selfJoined: bool, markAsImported: bool, waitlisted: bool, new: bool}
  * @phpstan-type Entry array{id: null|string, present: bool, team: null|string, ownData: bool, division: null|string}
  * @phpstan-type Team array{roundId: string, name: null|string, new: bool, deleted: bool, division: null|string}
  * @phpstan-type Round array{name: string, category: RoundCategory, teamSize: null|int}
@@ -197,6 +197,7 @@ final class SheetPlanRun
                 'note' => $participant['organizerNote'],
                 'email' => $participant['email'] ?? null,
                 'phone' => $participant['phone'] ?? null,
+                'nameHidden' => ($participant['nameHidden'] ?? false) ? SheetChangeField::NAME_IS_HIDDEN : null,
                 // Only those these changes wrote
                 'answers' => [],
                 'deleted' => $participant['deletedAt'] !== null,
@@ -436,6 +437,7 @@ final class SheetPlanRun
             'note' => null,
             'email' => null,
             'phone' => null,
+            'nameHidden' => null,
             'answers' => [],
             'deleted' => false,
             'selfJoined' => false,
@@ -555,6 +557,12 @@ final class SheetPlanRun
                 $current = $person['phone'];
                 $from = $from !== null && RegistrationPhone::canonicalize($from) !== '' ? RegistrationPhone::canonicalize($from) : null;
                 break;
+
+            case SheetChangeField::NameHidden:
+                $to = $to === SheetChangeField::NAME_IS_HIDDEN ? $to : null;
+                $current = $person['nameHidden'];
+                $from = $from === SheetChangeField::NAME_IS_HIDDEN ? $from : null;
+                break;
         }
 
         if ($current === $to) {
@@ -576,6 +584,7 @@ final class SheetPlanRun
             SheetChangeField::Note => $person['note'] = $to,
             SheetChangeField::Email => $person['email'] = $to,
             SheetChangeField::Phone => $person['phone'] = $to,
+            SheetChangeField::NameHidden => $person['nameHidden'] = $to,
         };
 
         $this->people[$id] = $person;
@@ -743,6 +752,7 @@ final class SheetPlanRun
                 }
 
                 $person['phone'] = $this->people[$id]['phone'];
+                $person['nameHidden'] = $this->people[$id]['nameHidden'];
             }
         }
 
@@ -784,6 +794,7 @@ final class SheetPlanRun
         }
 
         $phone = $this->people[$keepId]['phone'];
+        $nameHidden = $this->people[$keepId]['nameHidden'];
 
         foreach ($this->people as $otherId => $other) {
             if ($otherId === $keepId || $other['deleted'] || $other['playerId'] !== $playerId) {
@@ -792,6 +803,8 @@ final class SheetPlanRun
 
             // The number they gave at the registration goes along (CompetitionParticipant::takeRegistrationAnswersOf())
             $phone ??= $other['phone'];
+            // Hidden from the public stays hidden under the other name too (hidden-names.md)
+            $nameHidden ??= $other['nameHidden'];
             $other['phone'] = null;
 
             $this->recordTeamsOf($otherId);
@@ -816,6 +829,7 @@ final class SheetPlanRun
 
         $keep = $this->people[$keepId];
         $keep['phone'] = $phone;
+        $keep['nameHidden'] = $nameHidden;
         $this->people[$keepId] = $keep;
 
         return null;
@@ -1768,6 +1782,7 @@ final class SheetPlanRun
                 SheetChangeField::Note => $this->people[(string) $change->participantId]['note'] ?? null,
                 SheetChangeField::Email => $this->people[(string) $change->participantId]['email'] ?? null,
                 SheetChangeField::Phone => $this->people[(string) $change->participantId]['phone'] ?? null,
+                SheetChangeField::NameHidden => $this->people[(string) $change->participantId]['nameHidden'] ?? null,
                 null => null,
             },
             SheetChangeOp::Player => $this->people[(string) $change->participantId]['playerId'] ?? null,
@@ -1879,6 +1894,10 @@ final class SheetPlanRun
                     $operation['phone'] = $person['phone'];
                 }
 
+                if ($person['nameHidden'] !== null) {
+                    $operation['nameHidden'] = true;
+                }
+
                 if ($person['answers'] !== []) {
                     $operation['ownAnswers'] = $this->writtenAnswers($id, $person['answers']);
                 }
@@ -1918,6 +1937,10 @@ final class SheetPlanRun
 
             if ($person['phone'] !== $before['phone']) {
                 $operation['phone'] = $person['phone'];
+            }
+
+            if ($person['nameHidden'] !== $before['nameHidden']) {
+                $operation['nameHidden'] = $person['nameHidden'] !== null;
             }
 
             if ($person['answers'] !== []) {

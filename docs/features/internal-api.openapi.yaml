@@ -6362,7 +6362,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         playerId: { type: string, format: uuid }
-        category: { type: string, description: PushCategory value (messages, marketplace, together, events, catalogue, followed, reactions, faster, comments, questions). }
+        category: { type: string, description: PushCategory value (messages, marketplace, together, added_with_you, events, catalogue, followed, reactions, faster, comments, questions). }
         notificationType: { type: [string, "null"], description: NotificationType value; null for a chat message. }
         notificationId: { type: [string, "null"], format: uuid, description: The notification record it came from; null for a chat message and a followed player's time. }
         devices: { type: integer, description: How many phones it was sent to. }

@@ -29,6 +29,8 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
         'src/MessageHandler/BackfillFeedEventsHandler.php' => 'Home feed backfill: a result logged more than 7 days after its solve day is left out (make_interval(days => ...)) - no round, no reveal moment.',
         'src/Controller/OnlineVenue/OnlineVenueController.php' => 'The venue\'s "Which one are you here for?" (venue.md "As built: A1"): events ordered by how far their first start is from now (byNearestStart()) - an order, no reveal moment; nothing about a puzzle.',
         'src/Query/OnlineAutomaticResult.php' => 'Whether an official result was written by the automatic online confirmation: result_entered_at within a minute after online_entry.auto_confirmed_at - no reveal moment.',
+        'src/MessageHandler/TellEventChangesHandler.php' => '"Something changed" (event-changed.md): how long nobody may have edited an event before its people are told, shorter right before a round - no reveal moment, nothing of a puzzle.',
+        'src/MessageHandler/SendEventRemindersHandler.php' => 'The lock screen card of a round (lock-screen.md "A round"): a planned look three minutes late is taken up again - no reveal moment; a card names no puzzle.',
         'src/Value/RoundPuzzleReveal.php' => 'The one place: PHP and SQL of the reveal moment.',
         'src/Value/RoundDay.php' => 'The latest start of a round whose day is not known yet (its week\'s last day) - RoundPuzzleReveal adds the delay to it; no reveal moment of its own.',
         'src/Services/EventDetail/RoundsTimelineBuilder.php' => 'The rounds timeline: a round is over once its time limit has run (past/live/next) - no reveal moment; the round puzzles come from GetEditionRounds, revealed by RoundPuzzleReveal.',
@@ -50,6 +52,7 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
         'src/Query/GetAdvanceMediaPastRetention.php' => 'A solve in advance (venue-parts.md §7): its pictures go a number of days after the round\'s end (start + limit) - a prune, no reveal moment.',
         'src/Services/OnlineAdvance/AdvanceRunRelease.php' => 'A solve in advance (venue-parts.md §7): whether a round that never ran on the clock is over by its plan (start + limit), so a host may release its results by hand - no reveal moment.',
         'src/Services/Sandbox/SandboxResultPlanner.php' => 'Sandbox only: when a made-up result was solved and saved - no round, no reveal moment.',
+        'src/Services/Calendar/OwnEventCalendars.php' => '"Add to my calendar" (event-calendar.md): when a round ends (start + limit) - no reveal moment, nothing of a puzzle.',
     ];
 
     /**

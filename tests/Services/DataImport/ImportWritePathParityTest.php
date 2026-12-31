@@ -233,8 +233,10 @@ final class ImportWritePathParityTest extends KernelTestCase
 
         // --- What happens around the row ---
 
-        // Followers: told about a typed result, never about an imported one
-        self::assertSame(1, $this->notificationsAbout($typedId));
+        $members = $groupPlayers !== [] && in_array(self::REGISTERED_PARTNER_CODE, $groupPlayers, true) ? [self::REGISTERED_PARTNER] : [];
+
+        // The follower and the registered people of the group: told about a typed result, never about an imported one
+        self::assertSame(1 + count($members), $this->notificationsAbout($typedId));
         self::assertSame(0, $this->notificationsAbout($importedId));
 
         // "Remove from my wish list when solved": honoured both ways - by the event's handler, by the writer itself
@@ -246,7 +248,6 @@ final class ImportWritePathParityTest extends KernelTestCase
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM solving_time_tombstone WHERE solving_time_id IN (:a, :b)', ['a' => $typedId, 'b' => $importedId]));
 
         // The jobs: per result by the form, none by the writer - the batch's follow-up queues them
-        $members = $groupPlayers !== [] && in_array(self::REGISTERED_PARTNER_CODE, $groupPlayers, true) ? [self::REGISTERED_PARTNER] : [];
         $awaitsPrediction = $seconds !== null && $groupPlayers === [];
 
         self::assertSame([$typedId], $this->awardedTimeIds($typedQueue));

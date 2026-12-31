@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Doctrine\ORM\EntityManagerInterface;
-use SpeedPuzzling\Web\Exceptions\CanNotResetStopwatchForDifferentPlayer;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Message\ResetStopwatch;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -24,15 +23,15 @@ readonly final class ResetStopwatchHandler
 
     /**
      * @throws StopwatchNotFound
-     * @throws CanNotResetStopwatchForDifferentPlayer
      */
     public function __invoke(ResetStopwatch $message): void
     {
         $player = $this->playerRepository->getByUserIdCreateIfNotExists($message->userId);
         $stopwatch = $this->stopwatchRepository->get($message->stopwatchId->toString());
 
-        if ($stopwatch->player->userId !== $player->userId) {
-            throw new CanNotResetStopwatchForDifferentPlayer();
+        // Somebody else's stopwatch is not there for this player
+        if ($stopwatch->isOwnedBy($player) === false) {
+            throw new StopwatchNotFound();
         }
 
         $this->entityManager->remove($stopwatch);

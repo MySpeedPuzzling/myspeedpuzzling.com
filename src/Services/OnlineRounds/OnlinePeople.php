@@ -695,7 +695,8 @@ final class OnlinePeople implements ResetInterface
                 continue;
             }
 
-            $shown = $row['playerId'] !== null
+            // Nothing of a profile behind a name the organisers hid (hidden-names.md)
+            $shown = $row['nameHidden'] === false && $row['playerId'] !== null
                 && ($row['isPrivate'] === false || $row['playerId'] === $viewerPlayerId || in_array($row['playerId'], $relations['revealed'], true));
             $entrant = OfficialEntrantsView::entrant(
                 $row['name'],
@@ -708,6 +709,7 @@ final class OnlinePeople implements ResetInterface
                 $viewerPlayerId,
                 $names,
                 $row['playerName'],
+                $row['nameHidden'],
             );
 
             $people[] = [

@@ -131,14 +131,14 @@ export default function (test) {
     test('counts per filter follow the search', () => {
         const m = model();
         const filters = offeredFor(FILTERS, m.competition);
-        assert.deepEqual(filters.map((filter) => filter.key), ['all', 'no_round', 'joined', 'not_linked', 'asks', 'linked_themselves', 'duplicates', 'removed']);
-        assert.deepEqual(filterCounts(m, filters), { all: 13, no_round: 1, joined: 0, not_linked: 12, asks: 0, linked_themselves: 0, duplicates: 0, removed: 1 });
-        assert.deepEqual(filterCounts(m, filters, 'example'), { all: 2, no_round: 1, joined: 0, not_linked: 1, asks: 0, linked_themselves: 0, duplicates: 0, removed: 0 });
+        assert.deepEqual(filters.map((filter) => filter.key), ['all', 'no_round', 'joined', 'not_linked', 'asks', 'linked_themselves', 'duplicates', 'hidden', 'removed']);
+        assert.deepEqual(filterCounts(m, filters), { all: 13, no_round: 1, joined: 0, not_linked: 12, asks: 0, linked_themselves: 0, duplicates: 0, hidden: 0, removed: 1 });
+        assert.deepEqual(filterCounts(m, filters, 'example'), { all: 2, no_round: 1, joined: 0, not_linked: 1, asks: 0, linked_themselves: 0, duplicates: 0, hidden: 0, removed: 0 });
     });
 
     test('a managed in-person event offers the registration filters and columns; online: no check-in', () => {
         const managed = { registrationManaged: true, isOnline: false };
-        assert.deepEqual(offeredFor(FILTERS, managed).map((filter) => filter.key), ['all', 'no_round', 'joined', 'not_linked', 'asks', 'linked_themselves', 'waitlist', 'not_paid', 'paid', 'checked_in', 'not_checked_in', 'duplicates', 'removed']);
+        assert.deepEqual(offeredFor(FILTERS, managed).map((filter) => filter.key), ['all', 'no_round', 'joined', 'not_linked', 'asks', 'linked_themselves', 'waitlist', 'not_paid', 'paid', 'checked_in', 'not_checked_in', 'duplicates', 'hidden', 'removed']);
         assert.ok(!offeredFor(FILTERS, { registrationManaged: true, isOnline: true }).some((filter) => filter.key.includes('checked')));
         assert.deepEqual(offeredFor(COLUMN_OPTIONS, { registrationManaged: false }).map((column) => column.key), ['name', 'country', 'player', 'rounds', 'externalId', 'source', 'joined', 'note', 'email', 'invited']);
         assert.ok(offeredFor(COLUMN_OPTIONS, managed).some((column) => column.key === 'registered'));
@@ -153,15 +153,15 @@ export default function (test) {
         const m = new SheetModel(state, { now: () => 0 });
         const which = (filter) => m.people({ includeRemoved: true }).filter((row) => matchesFilter(m, row, filter)).map((row) => row.id);
 
-        assert.deepEqual(offeredFor(FILTERS, m.competition, m.rounds()).map((filter) => filter.key), ['all', 'no_round', 'no_solo', 'multi_solo', 'joined', 'not_linked', 'asks', 'linked_themselves', 'duplicates', 'removed']);
+        assert.deepEqual(offeredFor(FILTERS, m.competition, m.rounds()).map((filter) => filter.key), ['all', 'no_round', 'no_solo', 'multi_solo', 'joined', 'not_linked', 'asks', 'linked_themselves', 'duplicates', 'hidden', 'removed']);
         assert.deepEqual(which('multi_solo'), ['p-kim']);
         assert.ok(which('no_solo').includes('p-jo') && !which('no_solo').includes('p-pat') && !which('no_solo').includes('p-ana'));
         assert.ok(!which('no_solo').includes('p-ola'), 'removed people only under Removed');
 
         // Only solo rounds: "In no solo round" = "Not in any round" - not offered; one solo round: no "2+"
         const soloOnly = [{ id: 'a', category: 'solo' }, { id: 'b', category: 'solo' }];
-        assert.deepEqual(offeredFor(FILTERS, {}, soloOnly).map((filter) => filter.key), ['all', 'no_round', 'multi_solo', 'joined', 'not_linked', 'asks', 'linked_themselves', 'duplicates', 'removed']);
-        assert.deepEqual(offeredFor(FILTERS, {}, [{ id: 'a', category: 'solo' }, { id: 'p', category: 'duo' }]).map((filter) => filter.key), ['all', 'no_round', 'no_solo', 'joined', 'not_linked', 'asks', 'linked_themselves', 'duplicates', 'removed']);
+        assert.deepEqual(offeredFor(FILTERS, {}, soloOnly).map((filter) => filter.key), ['all', 'no_round', 'multi_solo', 'joined', 'not_linked', 'asks', 'linked_themselves', 'duplicates', 'hidden', 'removed']);
+        assert.deepEqual(offeredFor(FILTERS, {}, [{ id: 'a', category: 'solo' }, { id: 'p', category: 'duo' }]).map((filter) => filter.key), ['all', 'no_round', 'no_solo', 'joined', 'not_linked', 'asks', 'linked_themselves', 'duplicates', 'hidden', 'removed']);
     });
 
     test('BR4: the round select - "In Pairs" (any place in it) / "Not in Pairs"; with the filters and the search', () => {
@@ -174,7 +174,7 @@ export default function (test) {
         assert.ok(!visiblePeople(m, 'all', '', null, 'out:r-pairs').includes('p-kim'));
         assert.deepEqual(visiblePeople(m, 'all', 'kim', null, 'out:r-pairs'), []);
         assert.ok(matchesRoundFilter(m, m.person('p-ana'), 'in:r-gone'), 'a round that is gone filters nothing');
-        assert.deepEqual(filterCounts(m, offeredFor(FILTERS, m.competition), '', 'in:r-solo'), { all: 2, no_round: 0, joined: 0, not_linked: 1, asks: 0, linked_themselves: 0, duplicates: 0, removed: 0 });
+        assert.deepEqual(filterCounts(m, offeredFor(FILTERS, m.competition), '', 'in:r-solo'), { all: 2, no_round: 0, joined: 0, not_linked: 1, asks: 0, linked_themselves: 0, duplicates: 0, hidden: 0, removed: 0 });
     });
 
     test('BR4: sorting by name, country, external ID (numbers as numbers), registered, joined - empty values last both ways', () => {

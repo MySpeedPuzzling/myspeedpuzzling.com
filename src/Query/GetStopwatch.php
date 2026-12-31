@@ -48,12 +48,15 @@ SELECT
   (laps->0->>'start')::timestamp AS first_start_time,
   jsonb_array_length(laps::jsonb) AS lap_count,
   (laps->(jsonb_array_length(laps::jsonb) - 1)->>'start')::timestamp AS last_start_time,
-  (laps->(jsonb_array_length(laps::jsonb) - 1)->>'end')::timestamp AS last_end_time
+  (laps->(jsonb_array_length(laps::jsonb) - 1)->>'end')::timestamp AS last_end_time,
+  -- A prepared one gets its id when it is made
+  uuid_extract_timestamp(stopwatch.id) AT TIME ZONE 'UTC' AS prepared_at
 FROM
   stopwatch
   LEFT JOIN puzzle ON puzzle.id = stopwatch.puzzle_id
-  LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id,
-  JSONB_ARRAY_ELEMENTS(laps::jsonb) AS lap
+  LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+  -- One that never ran has no lap, and is there all the same
+  LEFT JOIN LATERAL JSONB_ARRAY_ELEMENTS(laps::jsonb) AS lap ON true
 WHERE
     stopwatch.id = :stopwatchId
     {$ofPlayer}
@@ -76,6 +79,7 @@ SQL;
          *     first_start_time: null|string,
          *     lap_count: int,
          *     stopwatch_name: null|string,
+         *     prepared_at: null|string,
          * } $row
          */
         $row = $this->database
@@ -112,24 +116,28 @@ SELECT
   (laps->0->>'start')::timestamp AS first_start_time,
   jsonb_array_length(laps::jsonb) AS lap_count,
   (laps->(jsonb_array_length(laps::jsonb) - 1)->>'start')::timestamp AS last_start_time,
-  (laps->(jsonb_array_length(laps::jsonb) - 1)->>'end')::timestamp AS last_end_time
+  (laps->(jsonb_array_length(laps::jsonb) - 1)->>'end')::timestamp AS last_end_time,
+  -- A prepared one gets its id when it is made
+  uuid_extract_timestamp(stopwatch.id) AT TIME ZONE 'UTC' AS prepared_at
 FROM
   stopwatch
   LEFT JOIN puzzle ON puzzle.id = stopwatch.puzzle_id
-  LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id,
-  JSONB_ARRAY_ELEMENTS(laps::jsonb) AS lap
+  LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+  -- One that never ran has no lap, and is there all the same
+  LEFT JOIN LATERAL JSONB_ARRAY_ELEMENTS(laps::jsonb) AS lap ON true
 WHERE
     stopwatch.player_id = :playerId
     AND stopwatch.status != :finishedStatus
 GROUP BY
   stopwatch.id, puzzle.id, manufacturer.id
 ORDER BY
-  -- The one running first, then the puzzle worked on most recently
+  -- The one running first, then the puzzle worked on most recently; one that never ran by when it was prepared
   stopwatch.status = :runningStatus DESC,
   COALESCE(
     (stopwatch.laps->(jsonb_array_length(stopwatch.laps::jsonb) - 1)->>'end')::timestamp,
-    (stopwatch.laps->(jsonb_array_length(stopwatch.laps::jsonb) - 1)->>'start')::timestamp
-  ) DESC
+    (stopwatch.laps->(jsonb_array_length(stopwatch.laps::jsonb) - 1)->>'start')::timestamp,
+    uuid_extract_timestamp(stopwatch.id) AT TIME ZONE 'UTC'
+  ) DESC NULLS LAST
 SQL;
 
         $data = $this->database
@@ -158,13 +166,8 @@ SQL;
              *     manufacturer_name: null|string,
              *     first_start_time: null|string,
              *     lap_count: int,
-         *     lap_count: int,
-         *     puzzle_image: null|string,
-         *     puzzle_pieces_count: null|int,
-         *     manufacturer_name: null|string,
-         *     first_start_time: null|string,
-         *     lap_count: int,
              *     stopwatch_name: null|string,
+             *     prepared_at: null|string,
              * } $row
              */
 

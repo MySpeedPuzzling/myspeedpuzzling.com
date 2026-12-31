@@ -25,7 +25,11 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
 - **Large letters on a phone** (from 165 % at 390 px, 130 % at 360 px, 115 % at 320 px) make two storeys of a row, as in a player's
   results: the place, the puzzle's picture and the time on top; under them the names, each on lines of its own and whole, the puzzle, the
   date, facts and gaps; applause and comments always at the end on the right. The boards of players: place and number on top, the name
-  under them. The results of a round keep their rows, names wrap there anyway.
+  under them. The rows of a round too: place and time on top, the names, the facts and gaps, the puzzles, the button (a list without
+  places begins with the names), already from 130 % at 390 px and 115 % at 360 px, because their gaps
+  stand beside the name. The rows of online events wait until after 28 February 2027 (`online-event-rounds` on the `<body>`),
+  with "You" under one's own name at every width too. The public standings follow the same limits (`standing-two-storeys` in
+  `_event-rounds.scss`): place and result on top, the names whole under them, then the team and the line of rounds.
 - **Large letters on a tablet or a computer** take a list back to the look before, down to the phone's, before a name is cut: the widths
   above are asked in `rem` too (`times-wide`, `times-narrow` in `_times.scss`). An event's lists go by their width alone.
 - On a phone it runs from edge to edge (`list-edge-room`); on a wider screen it is a white card. In our iPhone app the lines
@@ -46,9 +50,12 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   column of their own from 720 px. There is room for three digits. "2 new" is a dot on the bubble, its label and title say the words. The
   same part stands in the results of a player, Recent activity (`result-row.md`) and the feed's group rows.
 - **Names** (DESIGN.md "The Full Name Rule"): a name is cut only when it is alone on its line and still too long. About 22 letters
-  fit beside every column; in the one line of 839 px they are cut after about 19. "You" stands beside the name. With a name
-  over 14 letters (`times-row-long-you`) it stands before the facts from 560 to 834 px and under the name in the one line. A team stands two to a line only where both names fit whole, else each has a line of
-  its own. So the two gap columns are as narrow as their numbers; the words of the first one begin above the column before it.
+  fit beside every column; in the one line of 839 px they are cut after about 19. "You" stands beside one's own name and goes under
+  it by itself where the line has no room for both (`lb-player-you`): no letters are counted, because the room depends on the
+  letters, the column, the tier sign and the word in each language. The row is one line higher then. Records on a phone say it
+  before the facts. A team stands two to a line only where both names fit whole, else each has a line of its own. So the two gap
+  columns are as narrow as their numbers; the words of the first one begin above the
+  column before it.
 - **Room for the date**: a day with its year ("28 Sept 2024", "2024/10/28") and a gap over ten hours ("12:15:05") stand side by
   side in every language; the facts give the room, never the names.
 - **Applause and comments under a finger**: 33 px high and 44 px wide, never over the name above them, because a tap on applause sends
@@ -102,6 +109,8 @@ The same card, lines and own row with three cells: place, name, number (`.times-
   name and a number are all a row has. "My months" and the lists of puzzles in Insights end there too.
 - **The second fact** (the rating's change, "Lv 34", "12 achievements") stands under the number (`leaderboards/_value.html.twig`).
 - **The place's movement** (▲ 3, ▼ 2, New) is on the MSP Rating only (`.board-table-moves`): a line of its own under the place. Its column fits the longest "New" of the languages (French). The other boards' places are as wide as their digits.
+- **"You" goes under one's own name by itself** where the line has no room for both, as in the lists of times (the mixin
+  `you-goes-under`). So do the public standings, those of online events after 28 February 2027.
 - A lost place or a falling rating is `$text-soft`: grey, never red, and readable on the coral row too.
 - **The unit** ("XP", "AP", "karma") stands with every number on a phone, where the names of the columns are for screen readers only.
   From a screen of 576 px the head of the column says it and the row keeps it for screen readers.

@@ -14,11 +14,15 @@ enum PushCategory: string
     case Messages = 'messages';
     case Marketplace = 'marketplace';
     case Together = 'together';
+    // Somebody saved a pair or team result with the player in it (docs/features/mobile-apps/push-notifications.md "A result added
+    // with you"): its own switch, on by default - the followed puzzlers' times it came from are off
+    case AddedWithYou = 'added_with_you';
     case Events = 'events';
     // A spot from the waitlist: its own switch, so that nobody misses it for having switched the other event news off
     // (docs/features/competitions-management/registration.md "A spot from the waitlist")
     case Waitlist = 'waitlist';
-    // Reminders of the player's own round and event (docs/features/event-reminders.md)
+    // Reminders of the player's own round and event (docs/features/event-reminders.md); EventTomorrow also says that
+    // something changed there (docs/features/event-changed.md)
     case RoundSoon = 'round_soon';
     case EventTomorrow = 'event_tomorrow';
     // The player's stopwatch passed twelve hours (docs/features/stopwatch.md "Still running")
@@ -26,6 +30,12 @@ enum PushCategory: string
     case Catalogue = 'catalogue';
     // "A puzzler you follow added a time" - 99.7 % of all notifications, so off until the player turns it on
     case Followed = 'followed';
+    // An offer of a puzzle on the player's wishlist (docs/features/quiet-notices.md)
+    case WishlistOffers = 'wishlist_offers';
+    // "Your December is ready" (docs/features/quiet-notices.md)
+    case MonthReady = 'month_ready';
+    // "A year ago today you finished ..." (docs/features/quiet-notices.md)
+    case YearAgo = 'year_ago';
     // 👏 on the player's results (docs/features/home-feed/phase-3-reactions-share.md) - listed only while applause is
     // shown to the player (not opted out)
     case Reactions = 'reactions';
@@ -41,7 +51,28 @@ enum PushCategory: string
 
     public function enabledByDefault(): bool
     {
-        return $this !== self::Followed && $this !== self::Faster;
+        return !in_array($this, [self::Followed, self::Faster, self::WishlistOffers, self::MonthReady, self::YearAgo], true);
+    }
+
+    /**
+     * On for a player whose stored switches these are. "Puzzling together" said "results others add with you" before that had a
+     * switch of its own: whoever switched it off has the new one off too, until they touch it
+     *
+     * @param array<mixed> $stored PushCategory value => on; one missing here was never touched
+     */
+    public function isOnIn(array $stored): bool
+    {
+        $own = $stored[$this->value] ?? null;
+
+        if (is_bool($own)) {
+            return $own;
+        }
+
+        if ($this === self::AddedWithYou && ($stored[self::Together->value] ?? null) === false) {
+            return false;
+        }
+
+        return $this->enabledByDefault();
     }
 
     /**
@@ -65,8 +96,8 @@ enum PushCategory: string
     public function tab(): string
     {
         return match ($this) {
-            self::Messages, self::Marketplace, self::Together, self::Followed => 'community',
-            self::Events, self::Waitlist, self::RoundSoon, self::EventTomorrow, self::StopwatchRunning, self::Reactions, self::Faster, self::Comments, self::Questions => 'home',
+            self::Messages, self::Marketplace, self::WishlistOffers, self::Together, self::AddedWithYou, self::Followed => 'community',
+            self::Events, self::Waitlist, self::RoundSoon, self::EventTomorrow, self::StopwatchRunning, self::Reactions, self::Faster, self::Comments, self::Questions, self::MonthReady, self::YearAgo => 'home',
             self::Catalogue => 'puzzles',
         };
     }
@@ -78,7 +109,9 @@ enum PushCategory: string
     public function androidChannel(): string
     {
         return match ($this) {
-            self::Waitlist, self::RoundSoon, self::EventTomorrow, self::StopwatchRunning => self::Events->value,
+            self::Waitlist, self::RoundSoon, self::EventTomorrow, self::StopwatchRunning, self::MonthReady, self::YearAgo => self::Events->value,
+            self::WishlistOffers => self::Marketplace->value,
+            self::AddedWithYou => self::Together->value,
             default => $this->value,
         };
     }
@@ -92,6 +125,8 @@ enum PushCategory: string
             // The round has started by then
             self::RoundSoon => 900,
             self::EventTomorrow => 6 * 3600,
+            // ... and never later than ten in the evening by the reader's clock (DeliverPushHandler)
+            self::WishlistOffers, self::MonthReady, self::YearAgo => 6 * 3600,
             default => 3600,
         };
     }
@@ -159,8 +194,12 @@ enum PushCategory: string
 
             NotificationType::SpotGiven => self::Waitlist,
             NotificationType::RoundStartsSoon => self::RoundSoon,
-            NotificationType::EventTomorrow => self::EventTomorrow,
+            NotificationType::EventTomorrow,
+            NotificationType::EventChanged => self::EventTomorrow,
             NotificationType::StopwatchStillRunning => self::StopwatchRunning,
+            NotificationType::WishlistOffers => self::WishlistOffers,
+            NotificationType::MonthReady => self::MonthReady,
+            NotificationType::YearAgo => self::YearAgo,
 
             NotificationType::PuzzleChangeRequestApproved,
             NotificationType::PuzzleChangeRequestPictureIsBox,
@@ -180,8 +219,8 @@ enum PushCategory: string
             NotificationType::ModeratorRoleRevoked,
             NotificationType::ModeratorInvitationReceived => self::Catalogue,
 
-            NotificationType::SubscribedPlayerAddedTime,
-            NotificationType::TimeAddedWithYou => self::Followed,
+            NotificationType::TimeAddedWithYou => self::AddedWithYou,
+            NotificationType::SubscribedPlayerAddedTime => self::Followed,
 
             NotificationType::ResultReactions => self::Reactions,
             NotificationType::FasterThanYou => self::Faster,

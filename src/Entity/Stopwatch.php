@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Entity;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
@@ -13,18 +14,25 @@ use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Attribute\HasDeleteDomainEvent;
 use SpeedPuzzling\Web\Doctrine\LapsArrayDoctrineType;
+use SpeedPuzzling\Web\Events\StopwatchChanged;
+use SpeedPuzzling\Web\Events\StopwatchDeleted;
 use SpeedPuzzling\Web\Exceptions\StopwatchAlreadyFinished;
 use SpeedPuzzling\Web\Exceptions\StopwatchAlreadyStarted;
 use SpeedPuzzling\Web\Exceptions\StopwatchCouldNotBeFinished;
 use SpeedPuzzling\Web\Exceptions\StopwatchCouldNotBePaused;
 use SpeedPuzzling\Web\Exceptions\StopwatchCouldNotBeResumed;
 use SpeedPuzzling\Web\Value\Lap;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 
 #[Entity]
-class Stopwatch
+#[HasDeleteDomainEvent(StopwatchDeleted::class)]
+class Stopwatch implements EntityWithEvents
 {
+    use HasEvents;
+
     public const int SHOWN_TIME_TOLERANCE_MILLISECONDS = 10_000;
 
     /**
@@ -41,6 +49,33 @@ class Stopwatch
     #[Column(nullable: true)]
     public null|string $name = null;
 
+    #[Column(length: 16, enumType: StopwatchKind::class, options: ['default' => StopwatchKind::Own->value])]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public StopwatchKind $kind = StopwatchKind::Own;
+
+    /**
+     * How long after the tap on Start the clock begins, so that every phone can count down to the same moment
+     */
+    #[Column(type: Types::SMALLINT, options: ['default' => 0])]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public int $countdownSeconds = 0;
+
+    /**
+     * What the code for joining is made from, together with the app's secret: showing it again shows the same one. The code
+     * itself is never kept, only its SHA-256
+     */
+    #[Column(length: 32, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|string $joinNonce = null;
+
+    #[Column(length: 64, unique: true, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|string $joinTokenHash = null;
+
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|DateTimeImmutable $joinTokenExpiresAt = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -51,18 +86,38 @@ class Stopwatch
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         public Player $player,
         #[ManyToOne]
-        #[JoinColumn(onDelete: 'CASCADE')]
+        // The measured time stays when its puzzle is deleted
+        #[JoinColumn(onDelete: 'SET NULL')]
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         public null|Puzzle $puzzle,
     ) {
     }
 
+    /**
+     * May this player use it: see it, name it, say which puzzle it is. The read side's same question: GetStopwatch::byId()
+     * with a player's id
+     */
+    public function isUsedBy(Player $player): bool
+    {
+        return $this->isOwnedBy($player);
+    }
+
+    /**
+     * Is it this player's own: only the owner starts, stops, continues and deletes it. Ask this one when in doubt
+     */
+    public function isOwnedBy(Player $player): bool
+    {
+        return $this->player->id->equals($player->id);
+    }
+
     public function start(DateTimeImmutable $now): void
     {
-
         if ($this->status !== StopwatchStatus::NotStarted) {
             throw new StopwatchAlreadyStarted();
         }
+
+        // Not only a new one: a stopwatch may stand there for a while before its first Start
+        $this->recordThat(new StopwatchChanged($this->id));
 
         $this->laps[] = Lap::start($now);
         $this->status = StopwatchStatus::Running;
@@ -85,6 +140,7 @@ class Stopwatch
 
         $this->laps[] = Lap::start($now);
         $this->status = StopwatchStatus::Running;
+        $this->recordThat(new StopwatchChanged($this->id));
     }
 
     /**
@@ -120,6 +176,7 @@ class Stopwatch
 
         $this->laps[$lastKey] = $lap->finish($end);
         $this->status = StopwatchStatus::Paused;
+        $this->recordThat(new StopwatchChanged($this->id));
     }
 
     /**
@@ -138,6 +195,7 @@ class Stopwatch
 
         $this->status = StopwatchStatus::Finished;
         $this->puzzle = $puzzle;
+        $this->recordThat(new StopwatchChanged($this->id));
     }
 
     /**
@@ -153,11 +211,13 @@ class Stopwatch
         }
 
         $this->puzzle = $puzzle;
+        $this->recordThat(new StopwatchChanged($this->id));
     }
 
     public function rename(null|string $name): void
     {
         $this->name = $name;
+        $this->recordThat(new StopwatchChanged($this->id));
     }
 
     /**

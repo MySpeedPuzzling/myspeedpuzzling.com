@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+
+/**
+ * "Who is solving with you?" of a stopwatch: what is ticked and what is offered while typing. The real controller in jsdom
+ * (tests/stopwatch-people-harness.mjs), one run for everything
+ */
+final class StopwatchPeopleScriptTest extends TestCase
+{
+    public function testTickingAndSearching(): void
+    {
+        $node = new ExecutableFinder()->find('node');
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/stopwatch-people-harness.mjs']);
+        $process->mustRun();
+
+        /** @var array<string, array<string, mixed>> $facts */
+        $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+
+        // [ticked, is "Add" still off]
+        self::assertSame([
+            'start' => [[], true],
+            'taken' => [['#EVA,Tom', '#EVA', 'Tom'], false],
+            'other' => ['#EVA,Tom', '#EVA,#JAN', '#EVA', 'Tom', '#JAN'],
+            'without' => ['#EVA,#JAN', '#EVA', '#JAN'],
+            'given' => [[], true],
+        ], $facts['team'], 'A team is ticked as long as everybody in it is');
+
+        // [what cannot be ticked, is "That is the maximum" still hidden]
+        self::assertSame([
+            'start' => ['A,B,C'],
+            'full' => [['A,B', 'A', 'B'], ['A,B,C', 'C'], false],
+            'again' => [['A,B,C'], true],
+        ], $facts['room'], 'Room for two');
+
+        self::assertSame(['start' => 4, 'searched' => ['C,D'], 'all' => [6, true, 'B,D']], $facts['teams']);
+
+        self::assertSame([
+            'seen' => ['Žofie'],
+            // Neither who is there already nor the player
+            'offered' => ['<b>Zoe</b>#ZOE', '#K7PLM2', 'zoas a guest'],
+            'added' => [['#ZOE'], '&lt;b&gt;Zoe&lt;/b&gt;', '', '#ZOE'],
+            'known' => [],
+            'code' => [],
+            'hidden' => false,
+            'several' => ['Aunt Zoeas a guest', 'Benas a guest'],
+            'guest' => [['Aunt Zoe', '#K7PLM2', '#ZOE'], 'Aunt Zoein the result'],
+            'offline' => ['#ABCas a guest'],
+        ], $facts['search']);
+
+        self::assertSame([
+            'chosen' => true,
+            'written' => [false, 'Aunt Zoe is not added'],
+            'filtered' => [true, true],
+        ], $facts['send'], 'A name written and not added is not lost without a word');
+    }
+}

@@ -30,6 +30,12 @@
         line-height: 1;
     }
 
+    // A character of a font: the app's large letters draw it larger, but no width of ours grows with it
+    > .bi {
+        width: auto;
+        min-width: 13px;
+    }
+
     // Our line is drawn for 24px; this small it would fade beside the words
     > .own-icon svg {
         stroke-width: 1.8;

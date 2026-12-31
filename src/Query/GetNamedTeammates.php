@@ -52,15 +52,19 @@ readonly final class GetNamedTeammates
     {
         $isPublic = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $isGoing = CompetitionParticipantGoing::sql('asker');
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('asker');
+        $nameOrder = GetPublicParticipantNames::sqlOrder('asker');
         $onlyPlayer = $playerId !== null ? 'AND named.player_id = :playerId' : '';
 
-        /** @var list<array{player_id: string, asker_id: string, asker_name: string, asker_player_id: string, answered_at: string, participant_names: null|string, round_id: string, round_name: string, generated_name: null|string, starts_at: string, timezone: null|string, start_time_known: bool, day_known: bool, stopwatch_status: null|string, stopwatch_started_at: null|string, country_code: null|string, series_country_code: null|string, was_told: bool}> $rows */
+        /** @var list<array{player_id: string, asker_id: string, asker_name: string, asker_name_hidden: bool, asker_player_id: string, answered_at: string, participant_names: null|string, round_id: string, round_name: string, generated_name: null|string, starts_at: string, timezone: null|string, start_time_known: bool, day_known: bool, stopwatch_status: null|string, stopwatch_started_at: null|string, country_code: null|string, series_country_code: null|string, was_told: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT DISTINCT
     named.player_id,
     asker.id AS asker_id,
     asker.name AS asker_name,
+    {$nameHidden} AS asker_name_hidden,
+    {$nameOrder} AS asker_name_order,
     asker.player_id AS asker_player_id,
     answer.answered_at,
     c.participant_names,
@@ -125,7 +129,7 @@ WHERE c.id = :competitionId
         WHERE (between_them.blocker_id = named.player_id AND between_them.blocked_id = asker.player_id)
             OR (between_them.blocker_id = asker.player_id AND between_them.blocked_id = named.player_id)
     )
-ORDER BY round.starts_at, round.id, asker_name, asker_id, named.player_id
+ORDER BY round.starts_at, round.id, asker_name_order, asker_id, named.player_id
 SQL,
             [
                 'competitionId' => $competitionId,
@@ -152,7 +156,7 @@ SQL,
                 $named[] = new NamedTeammate(
                     $row['player_id'],
                     $row['asker_id'],
-                    $this->getPublicParticipantNames->forEvent($competitionId, $row['participant_names'])->name($row['asker_name']),
+                    $this->getPublicParticipantNames->forEvent($competitionId, $row['participant_names'])->name($row['asker_name'], $row['asker_name_hidden']),
                     $row['asker_player_id'],
                     $row['round_id'],
                     $row['round_name'],

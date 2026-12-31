@@ -21,7 +21,9 @@ enum NotificationKind: string
 
     case Messages = 'messages';
     case Together = 'together';
+    case AddedWithYou = 'added_with_you';
     case Marketplace = 'marketplace';
+    case WishlistOffers = 'wishlist_offers';
     case Faster = 'faster';
     case Followed = 'followed';
 
@@ -30,6 +32,8 @@ enum NotificationKind: string
     case StopwatchRunning = 'stopwatch_running';
     case ResultsTwice = 'results_twice';
     case ActivityEmail = 'activity_email';
+    case MonthReady = 'month_ready';
+    case YearAgo = 'year_ago';
 
     case Questions = 'questions';
     case Catalogue = 'catalogue';
@@ -37,14 +41,32 @@ enum NotificationKind: string
     case Newsletter = 'newsletter';
     case FeatureRequests = 'feature_requests';
 
+    case LockScreenStopwatch = 'lock_screen_stopwatch';
+    case LockScreenCompetitions = 'lock_screen_competitions';
+    case LockScreenBestTime = 'lock_screen_best_time';
+
     public function topic(): NotificationTopic
     {
         return match ($this) {
             self::EventTomorrow, self::RoundSoon, self::Waitlist, self::Events => NotificationTopic::Events,
-            self::Messages, self::Together, self::Marketplace, self::Faster, self::Followed => NotificationTopic::Puzzlers,
-            self::Reactions, self::Comments, self::StopwatchRunning, self::ResultsTwice, self::ActivityEmail => NotificationTopic::Puzzling,
+            self::Messages, self::Together, self::AddedWithYou, self::Marketplace, self::WishlistOffers, self::Faster, self::Followed => NotificationTopic::Puzzlers,
+            self::Reactions, self::Comments, self::StopwatchRunning, self::ResultsTwice, self::ActivityEmail, self::MonthReady, self::YearAgo => NotificationTopic::Puzzling,
             self::Questions, self::Catalogue => NotificationTopic::Puzzles,
             self::Newsletter, self::FeatureRequests => NotificationTopic::News,
+            self::LockScreenStopwatch, self::LockScreenCompetitions, self::LockScreenBestTime => NotificationTopic::LockScreen,
+        };
+    }
+
+    /**
+     * No message at all: what the phone's lock screen shows while something runs (docs/features/mobile-apps/lock-screen.md)
+     */
+    public function lockScreen(): null|LockScreenSwitch
+    {
+        return match ($this) {
+            self::LockScreenStopwatch => LockScreenSwitch::Stopwatch,
+            self::LockScreenCompetitions => LockScreenSwitch::Competitions,
+            self::LockScreenBestTime => LockScreenSwitch::BestTime,
+            default => null,
         };
     }
 
@@ -64,6 +86,9 @@ enum NotificationKind: string
     public function bellFields(): array
     {
         return match ($this) {
+            self::WishlistOffers => ['notifyWishlistOffers'],
+            self::MonthReady => ['notifyMonthReady'],
+            self::YearAgo => ['notifyYearAgo'],
             self::Faster => ['notifyFaster'],
             self::Followed => ['notifyFollowedTimes'],
             self::Reactions => ['notifyReactions'],
@@ -139,7 +164,7 @@ enum NotificationKind: string
     public function nameKey(): string
     {
         return match ($this) {
-            self::ResultsTwice => "notification_settings.kind.{$this->value}",
+            self::ResultsTwice, self::LockScreenStopwatch, self::LockScreenCompetitions, self::LockScreenBestTime => "notification_settings.kind.{$this->value}",
             self::ActivityEmail => 'activity_digest.settings.label',
             self::Newsletter => 'edit_profile.newsletter_enabled',
             self::FeatureRequests => 'edit_profile.feature_request_emails',
@@ -158,6 +183,7 @@ enum NotificationKind: string
             self::ActivityEmail => 'activity_digest.settings.help',
             self::Newsletter => 'edit_profile.newsletter_help',
             self::FeatureRequests => 'edit_profile.feature_request_emails_help',
+            self::LockScreenStopwatch, self::LockScreenCompetitions, self::LockScreenBestTime => "notification_settings.kind.{$this->value}_help",
             default => "native_app.push.categories.{$this->value}.help",
         };
     }

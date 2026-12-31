@@ -13,9 +13,12 @@ const AT_MOST_MS = 110 * 60000;
 /**
  * The computer of the call's measuring page (/admin/call/pictures): waits for a phone's run, joins it as one host with a
  * voice and nine puzzlers with made-up pictures, and watches the phone's camera as a host would. Leaves by itself.
+ *
+ * Loaded again in the middle of a run it joins at once, without the voice: a browser lets a page make sound only after a
+ * click on it. Until then the page says so and offers "Start the voice".
  */
 export default class extends Controller {
-    static targets = ['line', 'judge', 'result'];
+    static targets = ['line', 'judge', 'result', 'silent'];
 
     static values = { url: String, csrfToken: String, pictures: Number };
 
@@ -31,6 +34,8 @@ export default class extends Controller {
     disconnect() {
         clearInterval(this.timer);
         this.leave();
+        this.audioContext?.close().catch(() => {});
+        this.audioContext = null;
     }
 
     async look() {
@@ -62,14 +67,33 @@ export default class extends Controller {
         this.joinedAt = Date.now();
         this.phoneSeenAt = Date.now();
         this.hook = hookPeers();
-        this.audioContext ??= new AudioContext();
-        await this.audioContext.resume();
+        // Never waited for: on a page nobody clicked yet the answer does not come, and the pictures need no sound
+        this.startVoice();
 
         // One after another: each one's connections are told apart by when they were made
         for (let index = 0; index <= this.picturesValue; index += 1) {
             this.say(`Joining as ${index + 1} of ${this.picturesValue + 1}`);
             await this.joinAs(index);
         }
+    }
+
+    /** Also the button's: a click is what the browser asks for. The made-up voice runs already and is heard from then on */
+    startVoice() {
+        if (!this.audioContext) {
+            this.audioContext = new AudioContext();
+            this.audioContext.addEventListener('statechange', () => this.showVoice());
+        }
+
+        this.audioContext.resume().catch(() => {});
+        this.showVoice();
+    }
+
+    hasVoice() {
+        return this.audioContext?.state === 'running';
+    }
+
+    showVoice() {
+        this.silentTarget.hidden = !this.run || this.hasVoice();
     }
 
     async joinAs(index) {
@@ -103,7 +127,7 @@ export default class extends Controller {
         const { run, other } = await this.api.ask({
             do: 'beat',
             run: this.run.id,
-            says: { identities: this.people.map((person) => person.identity), judge, source },
+            says: { identities: this.people.map((person) => person.identity), judge, source, voice: this.hasVoice() },
         });
 
         if (other !== null) {
@@ -181,6 +205,7 @@ export default class extends Controller {
         this.participants = [];
         this.phone = null;
         this.readBefore = new Map();
+        this.showVoice();
     }
 
     say(text) {

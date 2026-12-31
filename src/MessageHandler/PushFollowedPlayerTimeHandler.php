@@ -50,8 +50,10 @@ readonly final class PushFollowedPlayerTimeHandler
         $members = $solvingTime->memberPlayerIds();
 
         foreach ($playerIds as $playerId) {
-            // Their own pair/team time stands among the news about them, the others' behind the bell's line
-            $isMember = in_array($playerId, $members, true);
+            // Somebody in the result is told by PushTimeAddedWithYouHandler
+            if (in_array($playerId, $members, true)) {
+                continue;
+            }
 
             $this->pushFanOut->send(
                 $playerId,
@@ -61,9 +63,8 @@ readonly final class PushFollowedPlayerTimeHandler
                     $publicTracker?->code,
                     $solvingTime->puzzle->name,
                     $this->playerRepository->get($playerId)->locale,
-                    withThem: $isMember,
                 ),
-                $isMember ? NotificationType::TimeAddedWithYou : NotificationType::SubscribedPlayerAddedTime,
+                NotificationType::SubscribedPlayerAddedTime,
             );
         }
     }

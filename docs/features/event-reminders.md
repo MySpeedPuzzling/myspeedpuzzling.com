@@ -34,4 +34,9 @@ Two lines in the bell, each with a push and a switch of its own (on by default):
 An unopened reminder is marked read two hours (round) or a day and a half (event) after it was written, so that it does not
 count as news. A push waits for a phone without a signal 15 minutes (round) or six hours (event), not the usual hour.
 
+What changes after they were told: [event-changed.md](event-changed.md).
+
 Tests: `EventRemindersTest`.
+
+**With the card on the lock screen** (apps 1.6.0, `mobile-apps/push-notifications.md` "The card of a round"): "Your round starts soon" reaches an
+iPhone that can start cards with the card, in the same words (`EventReminderWords::ofRound()`), and not a second time as a push. The line in the bell is the same.

@@ -21,7 +21,7 @@
      data-copuzzler-picker-archive-url-value="{{ path('my_co_puzzlers_archive') }}"
      data-copuzzler-picker-archive-token-value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ArchiveCoPuzzlerTeamController::CSRF_TOKEN_ID')) }}"
      data-copuzzler-picker-locale-value="{{ app.request.locale }}"
-     data-copuzzler-picker-max-value="15"
+     data-copuzzler-picker-max-value="{{ constant('SpeedPuzzling\\Web\\Services\\PuzzlersGrouping::MOST_CO_PUZZLERS') }}"
      data-copuzzler-picker-recent-days-value="{{ constant('SpeedPuzzling\\Web\\Query\\GetCoPuzzlers::RECENT_DAYS') }}"
      data-copuzzler-picker-default-mode-value="{{ picker_without_solo ? 'pair' : 'solo' }}"
      {% if picker_initial_mode in ['pair', 'team'] %}data-copuzzler-picker-initial-mode-value="{{ picker_initial_mode }}"{% endif %}

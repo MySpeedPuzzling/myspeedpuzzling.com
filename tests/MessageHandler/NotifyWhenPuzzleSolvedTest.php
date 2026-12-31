@@ -16,9 +16,11 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\EditMessagingSettings;
 use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
+use SpeedPuzzling\Web\Message\PushTimeAddedWithYou;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -134,8 +136,9 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
 
         $notifiedPlayers = array_column($this->notificationsOf($timeId), 'player_id');
 
+        // And the two in the team, the private one too; a guest has no account
         self::assertEqualsCanonicalizing(
-            [PlayerFixture::PLAYER_WITH_FAVORITES, ...$adminOnlyFollowers],
+            [PlayerFixture::PLAYER_WITH_FAVORITES, ...$adminOnlyFollowers, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_PRIVATE],
             $notifiedPlayers,
         );
         self::assertEmpty(array_intersect($privateOnlyFollowers, $notifiedPlayers));
@@ -192,9 +195,75 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
         $timeId = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_01, ['#player2']);
 
         self::assertEqualsCanonicalizing(
-            [$followers[1], PlayerFixture::PLAYER_WITH_FAVORITES],
+            [$followers[1], PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_PRIVATE],
             array_column($this->notificationsOf($timeId), 'player_id'),
         );
+    }
+
+    /**
+     * Who is in the result hears of it without following anybody, whoever saved it - also somebody private to them. Their phones are
+     * asked as what they are, never as followers too
+     */
+    public function testEverybodyInTheGroupIsToldAlsoWithoutFollowingAnybody(): void
+    {
+        $this->database->executeStatement("UPDATE player SET favorite_players = '[]'");
+        // UserBlockFixture: the regular player blocks the private one
+        $this->database->executeStatement('DELETE FROM user_block');
+
+        $timeId = $this->addTime(self::PLAYER_PRIVATE_USER_ID, PuzzleFixture::PUZZLE_1500_01, ['#admin', '#player1', 'Guest Puzzler']);
+
+        self::assertEqualsCanonicalizing(
+            [PlayerFixture::PLAYER_ADMIN => 'TimeAddedWithYou', PlayerFixture::PLAYER_REGULAR => 'TimeAddedWithYou'],
+            array_column($this->notificationsOf($timeId), 'type', 'player_id'),
+        );
+        self::assertCount(2, $this->notificationsOf($timeId));
+        self::assertSame([], $this->playersAskedForAPushAbout($timeId));
+        self::assertEquals(array_column($this->notificationsOf($timeId), 'id', 'player_id'), $this->membersAskedForAPushAbout($timeId));
+
+        $this->follow(PlayerFixture::PLAYER_ADMIN, [PlayerFixture::PLAYER_REGULAR]);
+        $timeId = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_02, ['#admin', '#player2']);
+
+        self::assertCount(2, $this->notificationsOf($timeId));
+        self::assertSame([], $this->playersAskedForAPushAbout($timeId));
+        self::assertEqualsCanonicalizing([PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_PRIVATE], array_keys($this->membersAskedForAPushAbout($timeId)));
+    }
+
+    /**
+     * An online round's result goes to the profiles by itself, official times are saved together: no phone is asked
+     */
+    public function testAResultNobodyTypedJustNowAsksNoPhoneOfTheGroup(): void
+    {
+        $this->database->executeStatement("UPDATE player SET favorite_players = '[]'");
+
+        $online = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_01, ['#admin'], SolvingTimeSource::OnlineRound);
+        self::assertSame([PlayerFixture::PLAYER_ADMIN], array_column($this->notificationsOf($online), 'player_id'), 'The bell has it.');
+        self::assertSame([], $this->membersAskedForAPushAbout($online));
+
+        foreach ([SolvingTimeSource::OfficialEntry, SolvingTimeSource::Bulk] as $source) {
+            $several = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_02, ['#admin'], $source);
+            self::assertSame([], $this->notificationsOf($several), $source->value);
+            self::assertSame([], $this->membersAskedForAPushAbout($several), $source->value);
+            $this->database->executeStatement('DELETE FROM puzzle_solving_time WHERE id = :id', ['id' => $several->toString()]);
+        }
+
+        self::assertCount(1, $this->membersAskedForAPushAbout($this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_02, ['#admin'], SolvingTimeSource::Api)));
+    }
+
+    public function testAMemberWhoBlocksSomebodyInTheGroupIsNotTold(): void
+    {
+        $this->database->executeStatement("UPDATE player SET favorite_players = '[]'");
+        $this->block(PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_PRIVATE);
+
+        $timeId = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_01, ['#admin', '#player2']);
+
+        self::assertSame([PlayerFixture::PLAYER_PRIVATE], array_column($this->notificationsOf($timeId), 'player_id'));
+    }
+
+    public function testWithGuestsOnlyThereIsNobodyToTell(): void
+    {
+        $this->database->executeStatement("UPDATE player SET favorite_players = '[]'");
+
+        self::assertSame([], $this->notificationsOf($this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_01, ['Guest Puzzler', 'Another Guest'])));
     }
 
     /**
@@ -315,6 +384,27 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
         return [];
     }
 
+    /**
+     * @return array<string, string> player => their bell row
+     */
+    private function membersAskedForAPushAbout(UuidInterface $timeId): array
+    {
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+
+        foreach ($transport->getSent() as $envelope) {
+            $message = $envelope->getMessage();
+
+            if ($message instanceof PushTimeAddedWithYou && $message->solvingTimeId->equals($timeId)) {
+                self::assertFalse($message->wasHidden);
+
+                return $message->notificationIds;
+            }
+        }
+
+        return [];
+    }
+
     private function allow(string $ownerId, string $viewerId): void
     {
         $this->database->executeStatement(
@@ -364,7 +454,7 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
     /**
      * @param array<string> $groupPlayers
      */
-    private function addTime(string $userId, string $puzzleId, array $groupPlayers = []): UuidInterface
+    private function addTime(string $userId, string $puzzleId, array $groupPlayers = [], null|SolvingTimeSource $createdVia = null): UuidInterface
     {
         $timeId = Uuid::uuid7();
 
@@ -380,6 +470,7 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
             finishedAt: null,
             firstAttempt: false,
             unboxed: false,
+            createdVia: $createdVia,
         ));
 
         return $timeId;

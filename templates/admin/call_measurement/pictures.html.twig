@@ -9,6 +9,10 @@
         <h1 class="h4">Pictures for the phone</h1>
         <p>Keep this page open and in front. It joins as soon as a phone starts at <strong>/admin/call</strong> and leaves by itself.</p>
         <p class="fw-bold" data-call-measurement-pictures-target="line"></p>
+        <p data-call-measurement-pictures-target="silent" hidden>
+            The phone gets the pictures, but no voice yet: this page was opened or loaded again without a click.
+            <button type="button" class="btn btn-primary" data-action="call-measurement-pictures#startVoice">Start the voice</button>
+        </p>
         <p data-call-measurement-pictures-target="judge"></p>
         <pre class="fs-xs" data-call-measurement-pictures-target="result"></pre>
     </div>

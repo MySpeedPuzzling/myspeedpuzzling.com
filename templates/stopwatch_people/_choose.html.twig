@@ -1,0 +1,83 @@
+{#
+    Teams and people to tick, and a search for anybody else (stopwatch_people_controller.js). Everything offered is in the page: the
+    script ticks a team's people, looks through the names and adds who was found or written.
+    choice (PeopleToChoose), stopwatch_id, error (null|string), url, own_code, in_window
+#}
+{%- import _self as swp -%}
+{%- macro meta(together) -%}{{ together > 0 ? 'copuzzler_picker.times_together'|trans({'%count%': together}) }}{%- endmacro -%}
+<form method="post" action="{{ url }}" id="stopwatch-people" novalidate{% if in_window %} data-turbo-frame="modal-frame"{% endif %}
+      data-controller="stopwatch-people"
+      data-action="submit->stopwatch-people#sending"
+      data-stopwatch-people-search-url-value="{{ path('player_search_autocomplete', {format: 'co-puzzler'}) }}"
+      data-stopwatch-people-room-value="{{ choice.room }}"
+      data-stopwatch-people-me-value="{{ own_code }}"
+      data-stopwatch-people-texts-value="{{ {
+          addGuest: 'copuzzler_picker.add_guest'|trans,
+          guestNote: 'stopwatch_people.guest_note'|trans,
+          notAdded: 'stopwatch_people.not_added'|trans,
+      }|json_encode }}">
+    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\StopwatchPeopleWindow::CSRF_TOKEN_ID')) }}">
+    <input type="hidden" name="stopwatch" value="{{ stopwatch_id }}">
+
+    {{ include('filters/_search.html.twig', {
+        id: 'stopwatch-people-search',
+        value: '',
+        placeholder: 'copuzzler_picker.search_placeholder'|trans,
+        stays: true,
+        attributes: {'data-stopwatch-people-target': 'query', 'data-action': 'input->stopwatch-people#typed keydown.enter->stopwatch-people#enter'},
+    }, with_context = false) }}
+    <div role="alert" data-stopwatch-people-target="problem"{{ error is null ? ' hidden' }}><p class="invalid-feedback d-block mb-0">{{ error }}</p></div>
+
+    <ul class="swp-list" data-stopwatch-people-target="found" hidden></ul>
+
+    {%- if choice.teams is not empty -%}
+        <section data-stopwatch-people-target="section">
+            <h3 class="swp-title" id="swp-teams">{{ 'copuzzler_picker.your_teams'|trans }}</h3>
+            <ul class="swp-list" aria-labelledby="swp-teams">
+                {%- for team in choice.teams -%}
+                    {%- set faces -%}
+                        <span class="swp-faces" aria-hidden="true">
+                            {%- for person in team.people|slice(0, 2) %}{{ include('stopwatch_people/_face.html.twig', {person: person, size: 28}, with_context = false) }}{% endfor -%}
+                        </span>
+                    {%- endset -%}
+                    {{- include('stopwatch_people/_choice.html.twig', {
+                        target: 'team',
+                        face: faces,
+                        label: team.label,
+                        meta: swp.meta(team.resultsTogether),
+                        value: team.value,
+                        chosen: false,
+                        text: team.label ~ ' ' ~ team.people|map(person => person.label)|join(' '),
+                        hidden: loop.index > 4,
+                    }, with_context = false) -}}
+                {%- endfor -%}
+            </ul>
+            {%- if choice.teams|length > 4 -%}
+                <button type="button" class="link-button link-button--quiet swp-more" data-stopwatch-people-target="more" data-action="stopwatch-people#showAll">{{ 'copuzzler_picker.show_all'|trans({'%count%': choice.teams|length}) }}</button>
+            {%- endif -%}
+        </section>
+    {%- endif -%}
+
+    <section data-stopwatch-people-target="section"{{ choice.people is empty ? ' hidden' }}>
+        <h3 class="swp-title" id="swp-people">{{ 'copuzzler_picker.people'|trans }}</h3>
+        <ul class="swp-list" aria-labelledby="swp-people" data-stopwatch-people-target="people">
+            {%- for person in choice.people -%}
+                {{- include('stopwatch_people/_choice.html.twig', {
+                    target: 'person',
+                    face: include('stopwatch_people/_face.html.twig', {person: person, size: 44}, with_context = false),
+                    label: person.label,
+                    meta: swp.meta(person.resultsTogether),
+                    value: person.value,
+                    chosen: choice.isChosen(person),
+                    text: person.isGuest ? person.label : person.label ~ ' ' ~ person.value,
+                }, with_context = false) -}}
+            {%- endfor -%}
+        </ul>
+    </section>
+
+    <p class="swp-note" role="status" data-stopwatch-people-target="full" hidden>{{ 'copuzzler_picker.full'|trans }}</p>
+
+    <template data-stopwatch-people-target="line">
+        {{- include('stopwatch_people/_choice.html.twig', {target: 'person', face: '', label: '', meta: '', value: '', chosen: true, text: ''}, with_context = false) -}}
+    </template>
+</form>

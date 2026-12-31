@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services;
 use SpeedPuzzling\Web\Message\EditMessagingSettings;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
+use SpeedPuzzling\Web\Repository\QuietNoticeAnswerRepository;
 use SpeedPuzzling\Web\Services\MessagingSettingsForms;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\NotificationKind;
@@ -46,6 +47,7 @@ final class MessagingSettingsFormsTest extends KernelTestCase
             $container->get(FormFactoryInterface::class),
             $bus,
             $container->get(FeedSettingsRepository::class),
+            $container->get(QuietNoticeAnswerRepository::class),
         );
     }
 

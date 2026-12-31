@@ -68,6 +68,11 @@ stops and whether a list has an empty line, so it is never changed for the look.
 Two fields of which one is needed: no marks, a grey sentence above both. Two ways to one answer of which only one is on the screen:
 the star stands at what is visible (a round's puzzle in "An online evening": the search alone, else brand and puzzle).
 
+## The search of a list
+
+`filters/_search.html.twig`, its look `_search-field.scss`. Its height is `--search-field`: 44 px, more only with large letters. What stands
+in the field or beside it takes its height from there, never 44 px by hand.
+
 ## By hand
 
 | Partial | |
@@ -169,6 +174,10 @@ page's head with its words above it and an × beside them (`closeList()`: what w
 field is left the page is back where it was, unless somebody has scrolled or writes in another field already. From Brand the cursor
 goes on to Puzzle, and that one comes up in the same way: only for this step the focus does not scroll (`focusNextField()`), as Safari would move
 the page for it a second time and leave Puzzle too low.
+
+Safari on an iPhone: a page moved while the keyboard is still leaving has its head drawn at the top, but the head takes the taps of a strip further
+down, until the page is moved again (a tap on Brand opened Home). So once the keyboard has gone the page moves by one pixel and back
+(`settle()` in `assets/list_over_keyboard.js`): nobody sees it, nothing is put into the page, and a page that somebody has scrolled since stays where it is.
 
 - **It ends inside a row**, a third to a half of it showing, whatever the rows' height (`listHeight()` in `assets/list_end.js`). So the end of the
   list moves a little while somebody types.

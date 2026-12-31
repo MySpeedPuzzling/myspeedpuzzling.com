@@ -14,7 +14,7 @@
     {% endif %}
 
     <div class="d-flex flex-column {{ message.isOwnMessage ? 'align-items-end' : 'align-items-start' }}" style="max-width: 75%;">
-        <div class="px-3 py-2 rounded-3 chat-bubble {{ message.isOwnMessage ? 'bg-primary text-white chat-bubble--own' : 'chat-bubble--other' }}">
+        <div class="px-3 py-2 chat-bubble {{ message.isOwnMessage ? 'bg-primary text-white chat-bubble--own' : 'chat-bubble--other' }}">
             <div style="white-space: pre-wrap; word-break: break-word;">{{ message.content|chat_links }}</div>
         </div>
         <div class="chat-meta text-muted mt-1" style="font-size: 0.7rem;">

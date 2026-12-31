@@ -7,18 +7,20 @@ namespace SpeedPuzzling\Web\Value;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 
 /**
- * A list of a player's library that is worked out, not kept as a collection, and has a visibility of its own (Services\OpenLibraryList)
+ * A list of a player's library that is no collection and has a visibility of its own (Services\OpenLibraryList)
  */
 enum LibraryList
 {
     case Solved;
     case Unsolved;
+    case Wishlist;
 
     public function visibilityOf(PlayerProfile $owner): CollectionVisibility
     {
         return match ($this) {
             self::Solved => $owner->solvedPuzzlesVisibility,
             self::Unsolved => $owner->unsolvedPuzzlesVisibility,
+            self::Wishlist => $owner->wishListVisibility,
         };
     }
 }

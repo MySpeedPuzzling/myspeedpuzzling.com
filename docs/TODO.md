@@ -4,10 +4,29 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The card of a round on the lock screen (`docs/features/mobile-apps/lock-screen.md` "A round", 2026-12-31)
+
+- [ ] On a real iPhone and a real Android phone, against APNs and FCM themselves, before `LIVE_CARD_PUSHES=1`: what the phone does with a start when
+  Live Activities are off in its settings (does it still say the alert?), whether the card's token comes with the app closed, the second start at the
+  beginning of the round, one round after another, the countdown at 0:00, the count every minute
+- [ ] `own_round` in the apps opens the competition page without what the path configuration says for `compete_page` (no pull to refresh), like
+  the personal link `compete_link`. A rule for it, or the app follows the redirect
+- [ ] After 28 February 2027: `GetRoundCard::people()` loses its condition with `GetDueEventReminders::ONLINE_EVENTS_FROM`
+
+## Puzzle chess (`docs/features/puzzle-chess.md`, 2026-12-31)
+
+- [ ] A whole game on a real iPhone and a real Android phone, in the browser and in both apps: two hands at once, the locked phone, Back in the app's
+  bar, a pull to refresh, large letters
+- [ ] The whole screen in the apps: `NativePathConfiguration::FULL_SCREEN_STORY_ROUTES` and the bundled lists of `ios/` and `android/`, with the room
+  over Android's three buttons
+- [ ] Without a signal the apps show their own "no connection" screen instead of the page: they run no service worker
+- [ ] Before `everybody`, on the sandbox: the page without a signal on a real iPhone and Android phone (open, play, reload, play on)
+- [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
+
 ## Reminders of rounds and events (`docs/features/event-reminders.md`, 2026-12-30)
 
 - [ ] After 28 February 2027: online events are reminded of by themselves from 1 March (`GetDueEventReminders::ONLINE_EVENTS_FROM`).
-  Take the constant and its condition out, and look at the first online event with it.
+  Take the constant and its condition out (`GetEventsOfPeopleNow` too), and look at the first online event with it.
 
 ## The number next to the name (`docs/features/list-of-times.md`, 2026-12-31)
 
@@ -170,13 +189,10 @@ that would otherwise be forgotten. Newest section on top.
   parameter from `_unfinished_result_ppm.html.twig`
 - [ ] After 28 February 2027: a narrow list of an online event's round shows the PPM of an unfinished result too, also of somebody who
   kept going - `is-not-narrow` goes from the same two templates and its rule from `assets/styles/_times.scss`
+- [ ] After 28 February 2027: "You" goes under one's own name in the standings of an online event too - `you_goes_under` goes from
+  `standing.html.twig`, `standing/table_fragment.html.twig` and the two tables, which ask `calm` alone then
 - [ ] After 28 February 2027: the standings of an online event name the rounds not published yet on a phone too - `names_waiting`
   goes from `standing/_public_table.html.twig` with `isOnline` of `PublicStandingHead` and `PublicStandingTableView`
-
-## The month's picture editor while it opens (`docs/design-system/loading.md`, 2026-12-31)
-
-- [ ] Its main button says "Share", then "Save 3 pages", and gets narrower when "This page" comes beside it: its final words and width from the
-      start, where the page can know them.
 
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
@@ -184,15 +200,29 @@ that would otherwise be forgotten. Newest section on top.
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] After 28 February 2027: the same in the header's own two rules in `assets/styles/app.scss` (the mixin `narrow-phone-header` and
-  `@media (max-width: 18.75rem)`): until then the header of an online event's page is wider than a phone with large letters
+  `@media (max-width: 18.75rem)`), in the number of messages and the bell and in `.navbar-tool-icon-box` below them: until then the header
+  of an online event's page is wider than a phone with large letters (an organiser at 320 px from 165 %, up to 390 px at 200 %)
+- [ ] The number of messages in the header from 100 on: "99+" in the wide shape, like the bell (three digits fill the round one to its edges;
+  `messaging/_unread_badge.html.twig`). Look at 320 px then: the bell beside it has to be seen
+- [ ] After 28 February 2027: `online-event-rounds` goes (`_times.scss`, `_event-rounds.scss`, `page_body_class` of five pages): the rows of a round
+  and of a standing stand on two storeys with large letters at online events too, and "You" goes under one's own name there
+- [ ] A round at 320 px and normal letters: a long word in somebody's name still breaks ("Christophe / r"). The two gaps keep their column
+  that wide, though there is room to the left of the time: they could go under both columns there. Tried on 31 December 2026: a column that
+  asks for its longest word (`minmax(min-content, 1fr)`) moved rows where nothing was broken, and most of the broken words stayed
+- [ ] A public standing with one round, or one finished round, says the missing pieces twice under each other: in the line of rounds ("R1 … • 150 pieces
+  missing (4.)") and on a line of its own. Once is enough, in the line of rounds
+- [ ] A public standing by stages: "Qualified for …" starts a few pixels further right than "Stage 1: …"
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `footer-large-letters` (`_footer.scss`) goes: until then the footer
   of an online event's page is wider than a tablet's window with large letters
 - [ ] After 28 February 2027: `body:not(.links-as-before)` around `.btn-xs` in `assets/styles/app.scss` goes: small buttons grow with the
   reader's letters on the pages of online events too
-- [ ] Marketplace on a computer at 200 % letters: a long seller's name is still cut beside "Message". It could have a line of its own as on a
-  phone (`offer-seller--message` in `_offer-card.scss`)
-- [ ] The rule `.puzzle-row-side` in `assets/styles/app.scss` ("Ask to borrow" below the heart with large letters) moves to
-  `_puzzle-row.scss` once the repair of the `:has()` rules there is on main
+- [ ] After 28 February 2027: `:not(.links-as-before, .desk-as-before)` and `:where(:not(.competitor-list-search *))` in `_search-field.scss` go:
+  the search grows with the reader's letters on those pages too. In the participants sheet's list on a phone the glass then stands in the middle of the words again
+- [ ] The signs in the filter pills (Filters, Pieces, Brand…) stay small beside large words, as the one in "Message" did
+- [ ] Community at 320 px in German at 200 % letters: the grey ground under "Woche, Monat, Nov…" ends before its words, the last one stands
+  outside it
+- [ ] Somebody else's collection on a wide computer window at 200 % letters: "Ask to borrow" still leaves the puzzle's name little room, the
+  page stops growing before the window does (`puzzle-row-without-room` in `_puzzle-row.scss`)
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `with-the-keyboard` goes, the two pills are away while somebody types
   on the pages of online events too
 - [ ] With "reduced motion" on the phone the two pills (Compare, "Your event is live") still slide away and back: there they should only fade
@@ -202,12 +232,15 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] At 200 % letters the arrow of a long word ("Achievements", German "Bibliothek") stands past the end of its line in the player's
       card (`players/_card_shortcuts.html.twig`, `card-button-line` in `assets/styles/players/_card.scss`): 320 px German, 390 px
       English. No word is cut.
+- [ ] The marketplace in German at 200 % letters: the button "Schätzungen für: Du" above the offers breaks its words, at 320 px "Du" stands as
+      "D" over "u", at 412 px its first word is broken too. It takes the whole width of the line, and a line ends only between words
+      (`templates/insights/line_up/_estimates_for_control.html.twig`).
+- [ ] An offer at 320 px and 200 % letters: a short name and the price almost touch ("Puzzle 8", "35 £"). At least 12 px between them, else
+      the name goes to a second line (`.offer-top` in `assets/styles/_offer-card.scss`).
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
 
 ## The bell: news first, one line for the times (`docs/features/notifications.md` "Two lists", 2026-12-28)
-- [ ] A pair or team partner who follows nobody in the result is not told that a time was added with them - who is told did
-      not change here.
 - [ ] Walk in the iPhone app (Android done 2026-12-29): tap the line, then Back - the list stands at the same height, the dot is
       gone, nothing jumps; also with a long list, where the line stands far down.
 - [ ] Later step, not decided: those times only in Home. Needs first how often the line and its page are opened.
@@ -219,7 +252,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Remove the kill switch `ADD_FORM_KEEPS_TYPED` once it has been live a few weeks without trouble.
 
 ## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
-- [ ] The language gets the sign `lang` there too, not the globe (`world`): `desk_bar/_tools` and `desk_bar/_words`, on every page, those of online events too
+- [ ] A guest's language button gets its two letters ("DE") back where a word that moved into More has left room for them, as on a tablet at 820 px
 - [ ] After 28 February 2027: also from 576 to 991 px on the pages of online events, the Results desk and the participants sheet (`tablet_bar_is_on()` and `has-tablet-bar` go)
 - [ ] Then only letters too large for the shortest bar still get the header of before (`html.desk-off`). Give them another answer and delete it: `.topbar`, `#navbarCollapse`, `desk-off`, the old half of `base.html.twig`, mode `dropdown` of `_account_menu_items.html.twig`
 
@@ -265,6 +298,7 @@ On both phones with an app 1.4.0:
 - [ ] After 28 February 2027: `PushNotificationSettingsController` no longer saves the three forms of the page before (`FORMER_BELL_FORM`, `FORMER_EMAIL_FORM`, the plain `categories[]`), nobody has that page open any more
 - [ ] The Android channel "Events und Ergebnisse" (`android/app/src/main/res/values-de/strings.xml`) says "Veranstaltungen" like the website, with app version 1.5.0
 - [ ] A walk in both apps: the state row allowed, not asked and forbidden, a topic and Back, the phone's switches after the first permission
+- [ ] After 28 February 2027: decide whether an online round's result that goes to the profiles by itself is told on the partners' phones too: the condition with `SolvingTimeSource::OnlineRound` in `NotifyWhenPuzzleSolved` (push-notifications.md "A result added with you")
 
 ## Ends of forms made by hand (`docs/design-system/forms.md` "The end of a form", 2026-12-30)
 - [ ] After 28 February 2027: the pages of `OTHER_PAGES` in `tests/HandMadeFormEndGuardTest.php` (registration, personal links, online events, leagues, seating) get `form/_end` or `.two-answers`, and leave that list
@@ -478,6 +512,7 @@ On both phones with an app 1.4.0:
 - [ ] The streak reads UTC's day (`ActivityCalendarStreakCalculator`), the calendar's marked day is the viewer's: on an American evening that day can hold a result while the flame still says "not today".
 
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
+- [ ] Letters at 200 % on a phone: the tier sign of a name on two lines stands at the right edge, far from it. Right after the name's last word, for every player
 - [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more`, `.lb-relax-heading`, `.lb-relax-note` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
   no user left: remove them together with the next change of the standings embed (it shares the file, so its CSS changes with it)
 - [ ] The same for `.lb-table .official-profile-action` and `.lb-table .official-entry-puzzles` there (the results of a round are the list of times now)
@@ -703,6 +738,10 @@ On both phones with an app 1.4.0:
 - [ ] Walk "Which puzzle is this?" inside both apps with the keyboard up (iOS: the app's own bottom sheet; Android: the
       full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
       desktop Chrome.
+
+- [ ] Together (docs "Together", `STOPWATCH_TOGETHER` = admins): a walk on real phones, then everybody.
+- Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
+  list of the other stopwatches shows it.
 
 ## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
 
@@ -1320,6 +1359,7 @@ every modal and sheet on the site and in the apps and unify:
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 
+- [ ] On a phone "Show more" is as wide as its words; every other "Show more" is as wide as its list (`.show-more-button`)
 - [ ] After the deploy (Claude): the prune crontab line on lily (`47 3 * * *`; no system-cards cron in v1), then
   `myspeedpuzzling:feed:backfill --days=1` at night (timed), then `--days=30`; read-only `EXPLAIN` of the feed
   statements on production before the flag goes on
@@ -1512,6 +1552,14 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Imported sheet results (`event_imported_result.name`, event results import) still show the sheet's full names on events that shorten names.
 - [ ] League team names typed by organisers are shown as typed (often built from members' last names) - decide whether to offer a hint on the league teams page.
 - [ ] JSON surfaces (competitor state, standings JSON, studio) carry the shortened name but not the linked profile's name - add it if a client asks.
+
+## Hidden names (`docs/features/competitions-management/hidden-names.md`, 2026-12-31)
+
+- [ ] "Delete name…" for admins: for a formal request, finds every place of the name (own entry, the sheet's change trail, link log,
+  imported results, partners' names) and removes it for good, for the organiser too. An import then says that the event has a deleted name.
+- [ ] A quiet "Don't want your name here?" under public results that says who to write to.
+- [ ] Names of people removed from an event: erase them after a while (90 days, like the sheet's change trail)?
+- [ ] An organiser's text for the registration that says results are public, and by what name.
 
 ## Home feed ordering (`docs/features/home-feed/ranking.md`, 2026-12-09)
 
@@ -4642,8 +4690,6 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] The same list draws the ring of a waiting gap button in `_times.scss`, because an element put in styles the whole page anew in Chrome.
       The site's `:has()` rules no longer do that (`docs/design-system/long-lists.md` "What a change costs"), so `showRing()`
       (`button_ring.js`) can take over again
-- [ ] Marketplace cards: `offer_comment_controller.js` changes the page and reads a width card by card, as the cut comments did before
-      #2115. The cards come in steps, so it stays small; one shared observer like `expandable_text_controller.js` when it is touched
 
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 

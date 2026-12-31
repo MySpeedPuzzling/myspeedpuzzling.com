@@ -106,6 +106,9 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 #[AsMessageHandler]
 final class DeletePlayerHandler
 {
+    /** `length: 200` of senderName, initiatorName, sellerName, authorName, reviewerName... */
+    private const int KEPT_NAME_LENGTH = 200;
+
     public function __construct(
         private readonly SellerOffersLock $sellerOffersLock,
         private readonly EntityManagerInterface $entityManager,
@@ -170,7 +173,8 @@ final class DeletePlayerHandler
 
         $player = $this->playerRepository->get($message->playerId);
         $playerId = $player->id->toString();
-        $playerName = $player->name ?? $player->code;
+        // What stays of them elsewhere keeps the name as plain text, in columns shorter than the name's own
+        $playerName = mb_substr($player->name ?? $player->code, 0, self::KEPT_NAME_LENGTH);
         // Read before anything is removed - the rows holding the paths go with the player
         $storedFiles = $player->avatar !== null ? [$player->avatar] : [];
 

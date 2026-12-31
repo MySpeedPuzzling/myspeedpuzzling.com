@@ -15,6 +15,9 @@ use SpeedPuzzling\Web\Value\PuzzlersGroup;
 
 readonly final class PuzzlersGrouping
 {
+    /** Characters of a co-puzzler typed by name, as in a spreadsheet import */
+    public const int LONGEST_GUEST_NAME = 200;
+
     public function __construct(
         private PlayerRepository $playerRepository,
     ) {
@@ -131,6 +134,17 @@ readonly final class PuzzlersGrouping
         }
 
         return $inputs;
+    }
+
+    /**
+     * Whether one of the names typed is longer than a pair or team can keep - asked by every form that takes the inputs, so
+     * it is a mistake there and not a failed save
+     *
+     * @param array<mixed> $teamPlayers
+     */
+    public static function hasTooLongName(array $teamPlayers): bool
+    {
+        return array_any(self::splitInputs($teamPlayers), static fn (string $input): bool => mb_strlen($input) > self::LONGEST_GUEST_NAME);
     }
 
     private function getPuzzlerFromUserInput(string $playerCodeOrName): Puzzler

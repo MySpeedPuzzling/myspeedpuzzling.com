@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\PairsAndTeams;
 
 use SpeedPuzzling\Web\Exceptions\CanNotAssembleEmptyGroup;
 use SpeedPuzzling\Web\Message\PreparePuzzlingTeam;
+use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -45,6 +46,12 @@ final class PreparePuzzlingTeamController extends AbstractController
             $request->request->all('group_players'),
             static fn(mixed $groupPlayer): bool => is_string($groupPlayer) && trim($groupPlayer) !== '',
         ));
+
+        if (PuzzlersGrouping::hasTooLongName($groupPlayers)) {
+            $this->addFlash('danger', $this->translator->trans('forms.puzzler_name_too_long', ['%max%' => PuzzlersGrouping::LONGEST_GUEST_NAME]));
+
+            return $this->redirectToRoute('pairs_and_teams');
+        }
 
         try {
             $this->messageBus->dispatch(new PreparePuzzlingTeam($player->playerId, $groupPlayers, $request->request->getString('team_name')));

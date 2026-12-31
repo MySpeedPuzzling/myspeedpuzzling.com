@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Services\FirstTry\FirstTryFormCheck;
 use SpeedPuzzling\Web\Services\PhotoStash\EmptyPhotoParts;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
+use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\SecretPuzzleRefusalMessage;
@@ -249,6 +250,10 @@ final class EditTimeController extends AbstractController
         // explicitly - that is what makes render() answer 422 instead of a 200 Turbo Drive discards
         if ($isGroupPuzzlersValid === false && $editTimeForm->isSubmitted()) {
             $editTimeForm->addError(new FormError($this->translator->trans('forms.empty_group_player')));
+        }
+
+        if ($editTimeForm->isSubmitted() && PuzzlersGrouping::hasTooLongName($groupPlayers)) {
+            $editTimeForm->addError(new FormError($this->translator->trans('forms.puzzler_name_too_long', ['%max%' => PuzzlersGrouping::LONGEST_GUEST_NAME])));
         }
 
         // docs/features/first-try-integrity.md + docs/features/duplicate-results.md (Layer 2)

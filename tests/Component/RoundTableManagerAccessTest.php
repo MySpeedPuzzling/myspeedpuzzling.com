@@ -32,6 +32,19 @@ final class RoundTableManagerAccessTest extends WebTestCase
         self::assertNull($this->spotPlayerName(TableLayoutFixture::SPOT_MANUAL_NAME));
     }
 
+    public function testANameLongerThanItsColumnLeavesTheSeatOpen(): void
+    {
+        $component = $this->component(PlayerFixture::PLAYER_ADMIN, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
+        $component->call('startEditSpot', ['spotId' => TableLayoutFixture::SPOT_EMPTY]);
+        self::assertStringContainsString('maxlength="255"', $component->render()->toString());
+
+        $component->call('assignManualName', ['spotId' => TableLayoutFixture::SPOT_EMPTY, 'playerName' => str_repeat('a', 256)]);
+        self::assertNull($this->spotPlayerName(TableLayoutFixture::SPOT_EMPTY));
+
+        $component->call('assignManualName', ['spotId' => TableLayoutFixture::SPOT_EMPTY, 'playerName' => str_repeat('a', 255)]);
+        self::assertSame(str_repeat('a', 255), $this->spotPlayerName(TableLayoutFixture::SPOT_EMPTY));
+    }
+
     public function testPlayerWhoDoesNotManageTheEventIsDenied(): void
     {
         try {

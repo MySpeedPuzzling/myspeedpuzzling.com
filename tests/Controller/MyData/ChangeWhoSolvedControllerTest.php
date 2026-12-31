@@ -49,6 +49,10 @@ final class ChangeWhoSolvedControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('[data-testid="who-solved-problem"]');
 
+        $browser->request('POST', self::URL, ['_token' => 'csrf-token', 'confirm' => '1', 'timeIds' => [self::TIME], 'group_players' => [str_repeat('a', 201)]], [], self::FRAME);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-testid="who-solved-problem"]', 'use at most 200 characters');
+
         $browser->request('POST', self::URL, ['_token' => 'csrf-token', 'confirm' => '1', 'timeIds' => [self::TIME], 'group_players' => ['Nicole <b>K</b>']], [], self::FRAME);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', (string) $browser->getResponse()->getContent());

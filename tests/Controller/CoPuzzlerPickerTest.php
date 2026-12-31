@@ -114,6 +114,25 @@ final class CoPuzzlerPickerTest extends WebTestCase
     }
 
     /**
+     * Commas divide people, so it is each name that counts and not what was typed as a whole
+     */
+    public function testANameLongerThanAPairCanKeepIsAMistakeOfTheForm(): void
+    {
+        $browser = self::pickerClient(PlayerFixture::PLAYER_WITH_STRIPE);
+        $data = $this->formData($this->requestAddForm($browser), puzzle: PuzzleFixture::PUZZLE_1500_01);
+        $longest = str_repeat('é', 200);
+
+        $crawler = $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => $data, 'group_players' => [$longest . 'é']]);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('form[name="puzzle_add_form"]', 'use at most 200 characters');
+        self::assertSame([$longest . 'é'], $crawler->filter('input[name="group_players[]"]')->each(static fn(Crawler $input): null|string => $input->attr('value')));
+
+        $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => $data, 'group_players' => [$longest . ', ' . str_repeat('b', 200)]]);
+        $this->assertResponseRedirects();
+        self::assertSame(1, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM puzzling_team_member WHERE guest_name = :name', ['name' => $longest]));
+    }
+
+    /**
      * A tab still open with the old rows (gone since 2026-12-27) sends the same field: "#CODE" of a player picked from the
      * list or typed by hand, a name for somebody without an account - and no `team_name` at all
      */

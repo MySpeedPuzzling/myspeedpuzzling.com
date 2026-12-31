@@ -357,6 +357,11 @@ final class PairsAndTeamsControllerTest extends WebTestCase
         $this->assertResponseRedirects();
         $browser->followRedirect();
         $this->assertSelectorTextContains('body', 'Pick at least one person');
+
+        $browser->request('POST', '/en/pairs-and-teams/new', ['_token' => $this->token($browser), 'group_players' => [str_repeat('a', 201)]]);
+        $this->assertResponseRedirects();
+        $browser->followRedirect();
+        $this->assertSelectorTextContains('body', 'use at most 200 characters');
     }
 
     public function testRenameNotificationIsListedWithWhoDidIt(): void

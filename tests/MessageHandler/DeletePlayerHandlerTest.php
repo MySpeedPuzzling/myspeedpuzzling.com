@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TrackerlessTimeSeeding;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\ModerationAction;
@@ -190,6 +191,34 @@ final class DeletePlayerHandlerTest extends KernelTestCase
             $time->team->puzzlers,
         ));
         self::assertContains($privateName, $anonymizedNames);
+    }
+
+    /**
+     * A name may have 255 characters, what stays of the account elsewhere is kept in columns of 200
+     */
+    public function testAnAccountWithTheLongestNameIsDeletedToo(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $players = [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_REGULAR];
+        $connection->executeStatement(
+            "UPDATE player SET name = repeat('Ž', 255) WHERE id IN (:ids)",
+            ['ids' => $players],
+            ['ids' => ArrayParameterType::STRING],
+        );
+        $this->entityManager->clear();
+
+        foreach ($players as $playerId) {
+            $this->messageBus->dispatch(new DeletePlayer($playerId));
+            $this->entityManager->clear();
+            self::assertNull($this->entityManager->find(Player::class, $playerId));
+        }
+
+        $kept = str_repeat('Ž', 200);
+
+        foreach (['chat_message' => 'sender_name', 'conversation' => 'initiator_name', 'sold_swapped_item' => 'seller_name', 'puzzling_team_member' => 'guest_name'] as $table => $column) {
+            self::assertGreaterThan(0, $connection->fetchOne("SELECT COUNT(*) FROM {$table} WHERE {$column} = :name", ['name' => $kept]), $table);
+            self::assertSame(0, $connection->fetchOne("SELECT COUNT(*) FROM {$table} WHERE length({$column}) > 200"), $table);
+        }
     }
 
     public function testDeletedMemberStaysInThePairAsAGuest(): void

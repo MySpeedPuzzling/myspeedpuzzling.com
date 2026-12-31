@@ -1347,6 +1347,7 @@ every modal and sheet on the site and in the apps and unify:
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 
+- [ ] On a phone "Show more" is as wide as its words; every other "Show more" is as wide as its list (`.show-more-button`)
 - [ ] After the deploy (Claude): the prune crontab line on lily (`47 3 * * *`; no system-cards cron in v1), then
   `myspeedpuzzling:feed:backfill --days=1` at night (timed), then `--days=30`; read-only `EXPLAIN` of the feed
   statements on production before the flag goes on

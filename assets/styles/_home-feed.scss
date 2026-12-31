@@ -1541,15 +1541,26 @@ $hf-chips-fade: 28px;
 
 .hf-next {
     display: flex;
-    justify-content: center;
+    // "This takes longer than usual. Try again" stands under the button
+    flex-direction: column;
+    align-items: center;
     min-height: 1px;
 }
 
 // The next page's place is held from the start (the skeleton's height), so nothing below the list moves when the
 // skeleton or the page arrives; the next page is asked for 1.5 screens ahead, so it is usually in before it is seen.
 // The skeleton fades in only after 300 ms of waiting - never a pop
-.hf-next:not([data-manual="true"]) {
+// Also when "Show more" takes the place of the shapes: nothing moves
+.hf-next:not([data-manual="true"]),
+.hf-next.has-room {
     min-height: 112px;
+}
+.hf-show-more {
+    // Like .show-more-button: room for the ring, and it stays beside the words when they break in large letters
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 2rem;
 }
 
 .hf-skeleton {

@@ -286,7 +286,7 @@ final class PuzzledCardRendererTest extends PuzzledCardTestCase
 
         $full = $renderer->describe(self::facts(PuzzledTier::Full), 'en');
         self::assertSame('The Metronome. Puzzles in 11 of the 12 months', $full['line']);
-        self::assertSame('1,234 puzzles, 1,246,345 pieces, 1,234 hours on the clock', $full['numbers']);
+        self::assertSame("1234 puzzles, 1\u{00A0}246\u{00A0}345 pieces, 1234 hours on the clock", $full['numbers']);
 
         self::assertSame('The Metronome. Month after month, keeping the rhythm', $renderer->describe(self::facts(PuzzledTier::Full, reason: false), 'en')['line']);
         self::assertSame('Piece by piece, my puzzle year', $renderer->describe(self::facts(PuzzledTier::Short), 'en')['line']);
@@ -294,7 +294,7 @@ final class PuzzledCardRendererTest extends PuzzledCardTestCase
 
         $community = $renderer->describe(self::facts(PuzzledTier::Community), 'ja');
         self::assertStringNotContainsString('≈', $full['numbers']);
-        self::assertStringContainsString('6,789', $community['numbers']);
+        self::assertStringContainsString('6789 ', $community['numbers']);
         self::assertStringContainsString('、', $community['numbers']);
     }
 
@@ -687,7 +687,7 @@ final class PuzzledCardRendererTest extends PuzzledCardTestCase
         self::assertSame('Puzzles in every month of the year', $renderer->why(self::facts(PuzzledTier::Full, reason: new RecapPersonalityReason(12, 12)), 'en'));
         self::assertSame('Month after month, keeping the rhythm', $renderer->why(self::facts(PuzzledTier::Full, reason: false), 'en'));
         self::assertSame('Month after month, keeping the rhythm', $renderer->why(self::facts(PuzzledTier::Full, reason: new RecapPersonalityReason(0, 40)), 'en'));
-        self::assertSame('1,234 of 1,500 puzzles at events', $renderer->why(self::facts(PuzzledTier::Full, personality: PuzzledPersonality::EventRegular, reason: new RecapPersonalityReason(1234, 1500)), 'en'));
+        self::assertSame('1234 of 1500 puzzles at events', $renderer->why(self::facts(PuzzledTier::Full, personality: PuzzledPersonality::EventRegular, reason: new RecapPersonalityReason(1234, 1500)), 'en'));
         self::assertSame('1 of 40 puzzles at an event', $renderer->why(self::facts(PuzzledTier::Full, personality: PuzzledPersonality::EventRegular, reason: new RecapPersonalityReason(1, 40)), 'en'));
         self::assertSame('68% of puzzles at the weekend', $renderer->why(self::facts(PuzzledTier::Full, personality: PuzzledPersonality::Weekender, reason: new RecapPersonalityReason(27, 40)), 'en'));
         self::assertSame("3 z mých 40 puzzlí byla na akcích", $renderer->why(self::facts(PuzzledTier::Full, personality: PuzzledPersonality::EventRegular, reason: new RecapPersonalityReason(3, 40)), 'cs'));

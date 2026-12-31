@@ -8,7 +8,7 @@
     <p class="pz-mid">{{ 'puzzled.story.pieces.unit'|trans({'%count%': recap.pieces}) }}</p>
     {%- if plan.squareMetres >= 1 -%}
         {%- set size = plan.squareMetres >= 15 ? 'flat' : (plan.squareMetres >= 4 ? 'table_tennis' : 'table') -%}
-        <p class="pz-t">{{ ('puzzled.story.pieces.area.' ~ size)|trans({'%area%': plan.squareMetres|format_number}) }}</p>
+        <p class="pz-t">{{ ('puzzled.story.pieces.area.' ~ size)|trans({'%area%': plan.squareMetres|plain_number}) }}</p>
     {%- endif -%}
 {%- endset -%}
 {%- if plan.guess is not null -%}
@@ -20,7 +20,7 @@
         <p class="pz-t pz-ask-hint">{{ 'puzzled.story.pieces.tap'|trans }}</p>
         <div class="pz-opts" role="group" aria-label="{{ (voice ~ 'pieces.question')|trans({'%year%': year, '%player%': ownerName}) }}">
             {%- for option in plan.guess -%}
-                <button type="button" data-puzzled-guess-target="option" data-action="puzzled-guess#answer" data-correct="{{ option.correct ? '1' : '0' }}" data-message="{{ (voice ~ 'pieces.feedback.' ~ option.feedback)|trans({'%player%': ownerName}) }}">{{ 'puzzled.story.pieces.about'|trans({'%pieces%': option.pieces|format_number}) }}</button>
+                <button type="button" data-puzzled-guess-target="option" data-action="puzzled-guess#answer" data-correct="{{ option.correct ? '1' : '0' }}" data-message="{{ (voice ~ 'pieces.feedback.' ~ option.feedback)|trans({'%player%': ownerName}) }}">{{ 'puzzled.story.pieces.about'|trans({'%pieces%': option.pieces|plain_number}) }}</button>
             {%- endfor -%}
         </div>
     </div>

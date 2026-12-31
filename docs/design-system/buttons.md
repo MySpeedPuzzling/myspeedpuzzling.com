@@ -109,4 +109,5 @@ place and colours stay as walked, also in the Android app (`$btn-kept` in `compo
 - Never around what is only read: a line, a notice or a heading that only a script can give the focus to (`tabindex="-1"`), so that a
   screen reader reads it. One rule takes the browser's own box away there (`$focus-no-control` in `components/_buttons.scss`); a part
   needs no `outline: 0` of its own. A row that shows where the list goes on draws its ring itself.
-- The organiser pages and those of a live online round follow in March 2027 (`docs/TODO.md`).
+- The pages of a live online round, the displays, the Results desk and the participants sheet follow in March 2027 (`docs/TODO.md`):
+  `.links-as-before` and `.desk-as-before` on the page's body.

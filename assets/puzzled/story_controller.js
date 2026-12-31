@@ -1,3 +1,4 @@
+import { plainNumber } from '../plain_number.js';
 import { Controller } from '@hotwired/stimulus';
 
 /**
@@ -370,9 +371,6 @@ export default class extends Controller {
 
     countUp(element) {
         const to = Number(element.dataset.count);
-        const intl = new Intl.NumberFormat(document.documentElement.lang || undefined);
-        // The figure macro's grouping: a narrow or thin space (fr) becomes a no-break space, widened by the CSS
-        const format = { format: (value) => intl.format(value).replace(/[\u202F\u2009]/g, '\u00A0') };
 
         if (this.reduce || !Number.isFinite(to)) {
             return;
@@ -384,14 +382,14 @@ export default class extends Controller {
             start ??= now;
             const progress = Math.max(0, Math.min(1, (now - start) / duration));
             const eased = 1 - Math.pow(1 - progress, 4);
-            element.textContent = format.format(Math.round(to * eased));
+            element.textContent = plainNumber(Math.round(to * eased));
 
             if (progress < 1 && element.isConnected) {
                 requestAnimationFrame(step);
             }
         };
 
-        element.textContent = format.format(0);
+        element.textContent = plainNumber(0);
         requestAnimationFrame(step);
     }
 }

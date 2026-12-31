@@ -21,11 +21,6 @@
             facts: [pieces, 'msp_rating.window_chip'|trans, next_update],
             class: 'mb-0',
         }, with_context = false) }}
-        <p class="text-muted mb-0 fs-sm">
-            {{ 'puzzle_intelligence.elo.subtitle_portfolio'|trans }}
-            <a href="{{ path('methodology') }}#msp-rating" class="text-nowrap">{{ 'puzzle_intelligence.elo.how_it_works'|trans }}</a>
-        </p>
-
         {% if ranking_opted_out %}
             <p class="msp-head-note fs-sm mb-0">
                 {{ own_icon('hidden', 'line', 'bi me-1') -}}
@@ -101,4 +96,10 @@
     {% if remembers %}<div data-controller="remembered-list">{% endif %}
     <twig:MspRatingLadder />
     {% if remembers %}</div>{% endif %}
+
+    {# Explains the page: read once, so it stands under the list, as on Records #}
+    <p class="text-muted fs-sm mt-4 mb-0" data-testid="board-about">
+        {{ 'puzzle_intelligence.elo.subtitle_portfolio'|trans }}
+        <a href="{{ path('methodology') }}#msp-rating" class="text-nowrap">{{ 'puzzle_intelligence.elo.how_it_works'|trans }}</a>
+    </p>
 {% endblock %}

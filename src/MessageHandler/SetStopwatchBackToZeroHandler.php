@@ -53,7 +53,8 @@ readonly final class SetStopwatchBackToZeroHandler
         $new->name = $old->name;
         $this->entityManager->persist($new);
 
-        foreach ($this->stopwatchPersonRepository->ofStopwatch($old) as $person) {
+        // Also who is gone: somebody taken out must not come back by way of a new stopwatch
+        foreach ($this->stopwatchPersonRepository->withThoseGone($old) as $person) {
             $person->goesOnWith($new);
         }
 

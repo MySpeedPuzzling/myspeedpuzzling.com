@@ -24,41 +24,49 @@ $soft-teal: #5bc0de;
     filter: grayscale(80%);
 }
 
-// Chat bubble tails
+// A message's little corner stands outside its bubble, never over it: the grey is see-through in the dark, two of them on top of each
+// other are lighter than one. The bubble is square where the corner continues it. The cut reaches 1px past the edges where the two
+// meet: on half a pixel it would leave a thin gap there
+$chat-corner: 6px;
+
 .chat-bubble {
     position: relative;
+    border-radius: $border-radius-lg;
 
-    &--own::after {
+    &::after {
         content: '';
         position: absolute;
         bottom: 0;
-        right: -6px;
-        width: 12px;
-        height: 12px;
-        background: $primary-fill;
-        clip-path: polygon(0 0, 0 100%, 100% 100%);
-        border-bottom-right-radius: 2px;
+        width: $chat-corner;
+        height: $chat-corner;
+    }
+
+    &--own {
+        border-bottom-right-radius: 0;
+
+        &::after {
+            left: 100%;
+            background: $primary-fill;
+            clip-path: polygon(-1px 0, 0 0, 100% 100%, 100% calc(100% + 1px), -1px calc(100% + 1px));
+            border-bottom-right-radius: 2px;
+        }
     }
 
     &--other {
+        border-bottom-left-radius: 0;
         background-color: $fill;
 
         &::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: -6px;
-            width: 12px;
-            height: 12px;
+            right: 100%;
             background: $fill;
-            clip-path: polygon(100% 0, 0 100%, 100% 100%);
+            clip-path: polygon(calc(100% + 1px) 0, 100% 0, 0 100%, 0 calc(100% + 1px), calc(100% + 1px) calc(100% + 1px));
             border-bottom-left-radius: 2px;
         }
     }
 }
 
 // A person's messages within 5 minutes form a group (messaging/_message_list.html.twig + messaging_controller.js):
-// close together, the avatar, the time and the bubble tail only on the group's last message
+// close together, the avatar, the time and the bubble's corner only on the group's last message
 .chat-row.chat-row--joined-next {
     margin-bottom: .1875rem !important;
 
@@ -70,8 +78,12 @@ $soft-teal: #5bc0de;
         display: none;
     }
 
-    .chat-bubble::after {
-        display: none;
+    .chat-bubble {
+        border-radius: $border-radius-lg;
+
+        &::after {
+            display: none;
+        }
     }
 }
 

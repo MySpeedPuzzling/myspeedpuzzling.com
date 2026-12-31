@@ -59,6 +59,7 @@ SELECT
 FROM stopwatch_person person
 LEFT JOIN player ON player.id = person.player_id
 WHERE person.stopwatch_id IN (:stopwatchIds)
+    AND person.gone_at IS NULL
 ORDER BY person.stopwatch_id, person.position
 SQL,
             ['stopwatchIds' => $stopwatchIds],

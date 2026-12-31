@@ -42,6 +42,24 @@
     }
 }
 
+// The other answer of a line that asks: there, and never as loud as the first
+.status-line-link.is-quiet {
+    color: $text-soft;
+    font-weight: $font-weight-normal;
+}
+
+// Two answers (notifications/_quiet_notice_offer.html.twig): a row of their own on a phone, so no finger lands on the wrong one
+.status-line .status-line-answers {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+
+    @include media-breakpoint-down(md) {
+        display: flex;
+        margin-top: .375rem;
+    }
+}
+
 .status-line-note {
     display: block;
     margin-top: .125rem;

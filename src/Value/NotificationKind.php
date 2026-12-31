@@ -22,6 +22,7 @@ enum NotificationKind: string
     case Messages = 'messages';
     case Together = 'together';
     case Marketplace = 'marketplace';
+    case WishlistOffers = 'wishlist_offers';
     case Faster = 'faster';
     case Followed = 'followed';
 
@@ -45,7 +46,7 @@ enum NotificationKind: string
     {
         return match ($this) {
             self::EventTomorrow, self::RoundSoon, self::Waitlist, self::Events => NotificationTopic::Events,
-            self::Messages, self::Together, self::Marketplace, self::Faster, self::Followed => NotificationTopic::Puzzlers,
+            self::Messages, self::Together, self::Marketplace, self::WishlistOffers, self::Faster, self::Followed => NotificationTopic::Puzzlers,
             self::Reactions, self::Comments, self::StopwatchRunning, self::ResultsTwice, self::ActivityEmail => NotificationTopic::Puzzling,
             self::Questions, self::Catalogue => NotificationTopic::Puzzles,
             self::Newsletter, self::FeatureRequests => NotificationTopic::News,
@@ -82,6 +83,7 @@ enum NotificationKind: string
     public function bellFields(): array
     {
         return match ($this) {
+            self::WishlistOffers => ['notifyWishlistOffers'],
             self::Faster => ['notifyFaster'],
             self::Followed => ['notifyFollowedTimes'],
             self::Reactions => ['notifyReactions'],

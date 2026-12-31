@@ -88,6 +88,7 @@ readonly final class NotificationTopicOverview
         return match ($field) {
             'notifyFollowedTimes' => $stored->notifyFollowedTimes,
             'notifyFaster' => $stored->notifyFaster,
+            'notifyWishlistOffers' => $stored->notifyWishlistOffers,
             'notifyReactions' => $stored->notifyReactions,
             'notifyComments' => $stored->notifyComments,
             'notifyCommentReplies' => $stored->notifyCommentReplies,

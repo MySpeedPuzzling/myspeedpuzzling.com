@@ -1,0 +1,37 @@
+{#
+    A notification that is off until the player says yes, offered once (docs/features/quiet-notices.md): one quiet line where
+    it fits, "Tell me next time" and "No, thanks" in it. Both are for good - the switch is in Settings → Notifications.
+    AnswerQuietNoticeController answers with the same frame: what happened, or nothing after a no.
+
+    `notice` a value of QuietNotice; `state` offer (default), on, off, failed; `class` the space around it
+
+    Rendered only while quiet_notice_to_offer(notice).
+#}
+{% set state = state|default('offer') %}
+{% set kind = enum('SpeedPuzzling\\Web\\Value\\QuietNotice').from(notice).kind %}
+{% set topic_url = path('notification_settings_topic', {topic: kind.topic.value}) %}
+<turbo-frame id="quiet-notice-{{ notice }}" data-testid="quiet-notice-{{ notice }}" target="_top">
+    {%- if state == 'offer' -%}
+        {% embed '_status_line.html.twig' with {icon: 'bell', text: ('quiet_notice.' ~ notice ~ '.offer')|trans, small: true, class: class|default('mb-3'), notice: notice} only %}
+            {% block action %}
+                <form action="{{ path('answer_quiet_notice', {notice: notice}) }}" method="post" class="status-line-answers" data-turbo-frame="quiet-notice-{{ notice }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\AnswerQuietNoticeController::CSRF_TOKEN_ID')) }}">
+                    <button type="submit" name="answer" value="yes" class="status-line-link">{{ 'quiet_notice.yes'|trans }}</button>
+                    <button type="submit" name="answer" value="no" class="status-line-link is-quiet">{{ 'quiet_notice.no'|trans }}</button>
+                </form>
+            {% endblock %}
+        {% endembed %}
+    {%- elseif state == 'on' -%}
+        {# In an app that may not notify yet the topic's page has "Turn on" on top #}
+        {% set phone_off = is_native_app() and not push_device_registered(logged_user.profile.playerId) %}
+        <div role="status">{{ include('_status_line.html.twig', {
+            icon: 'bell',
+            text: (phone_off ? 'quiet_notice.done_phone_off' : 'quiet_notice.done')|trans,
+            link: {url: topic_url, label: (phone_off ? 'quiet_notice.turn_on' : 'quiet_notice.settings')|trans},
+            small: true,
+            class: 'mb-3',
+        }, with_context = false) }}</div>
+    {%- elseif state == 'failed' -%}
+        <div role="alert">{{ include('_status_line.html.twig', {icon: 'bell', text: 'quiet_notice.failed'|trans, small: true, class: 'mb-3'}, with_context = false) }}</div>
+    {%- endif -%}
+</turbo-frame>

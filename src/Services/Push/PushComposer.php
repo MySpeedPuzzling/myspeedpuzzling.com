@@ -406,6 +406,14 @@ final readonly class PushComposer
                 $this->trans('stopwatch.still_running.' . ($n->stopwatch?->name === null ? 'unnamed' : 'named'), ['%name%' => $n->stopwatch->name ?? '']),
                 $n->stopwatch !== null ? $this->path('stopwatch', ['stopwatchId' => $n->stopwatch->id]) : $notifications,
             ],
+            NotificationType::WishlistOffers => [
+                $this->trans('quiet_notice.wishlist_offers.line.' . ($n->wishlistOffers?->words() ?? 'several'), ['%puzzle%' => $n->wishlistOffers->name ?? '', '%count%' => $n->wishlistOffers->count ?? 0]),
+                match ($n->wishlistOffers?->count) {
+                    null => $notifications,
+                    1 => $this->path('marketplace_puzzle', ['puzzleId' => $n->wishlistOffers->puzzleId]),
+                    default => $this->path('marketplace', ['onMyWishlist' => 1]),
+                },
+            ],
             // Never composed, see forNotification()
             NotificationType::TeammateLeft, NotificationType::NamedAsTeammate => ['', $notifications],
             NotificationType::EventCommunityPhotosAdded => [

@@ -61,9 +61,11 @@ final class OfferReadersAreClassifiedTest extends TestCase
         'Query/GetRequestableListings.php' => [1, 'The offer by its own id, a box: GetOfferedBoxes.'],
         'Query/GetSellSwapListItems.php' => [10, self::ASKS_THE_RULE . ' The rows of the list by the seller, one offer by its id, and prices for Google: never a box.'],
         'Query/GetSoldSwappedHistory.php' => [2, self::OWN_ROWS],
+        'Query/GetToldWishlistOffers.php' => [2, self::BY_ID . ' A wish: WishedPuzzle::inOffer().'],
         'Query/GetTransactionRatings.php' => [5, self::ASKS_THE_RULE . ' Three read the sale by its people.'],
         'Query/GetUserPuzzleStatuses.php' => [1, self::ASKS_THE_RULE],
         'Query/GetWishlistMarketplaceAvailability.php' => [1, self::ASKS_THE_RULE],
+        'Query/GetWishlistOffersToTell.php' => [1, self::ASKS_THE_RULE],
         'Query/SearchPuzzle.php' => [1, self::ASKS_THE_RULE],
     ];
 

@@ -8,8 +8,10 @@ use SpeedPuzzling\Web\FormData\MessagingSettingsFormData;
 use SpeedPuzzling\Web\FormType\MessagingSettingsFormType;
 use SpeedPuzzling\Web\Message\EditMessagingSettings;
 use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
+use SpeedPuzzling\Web\Repository\QuietNoticeAnswerRepository;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Value\FeedCardKind;
+use SpeedPuzzling\Web\Value\QuietNotice;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -28,6 +30,7 @@ readonly final class MessagingSettingsForms
         private FormFactoryInterface $formFactory,
         private MessageBusInterface $messageBus,
         private FeedSettingsRepository $feedSettingsRepository,
+        private QuietNoticeAnswerRepository $quietNoticeAnswerRepository,
     ) {
     }
 
@@ -55,6 +58,7 @@ readonly final class MessagingSettingsForms
             ?? FeedCardKind::Questions->enabledByDefault($player->rankingOptedOut);
         $data->notifyQuestionAnswers = $feedSettings->notifyQuestionAnswers ?? true;
         $data->notifyFollowedTimes = $feedSettings->notifyFollowedTimes ?? true;
+        $data->notifyWishlistOffers = $this->quietNoticeAnswerRepository->find($player->playerId, QuietNotice::WishlistOffers)->isOn ?? false;
 
         return $data;
     }
@@ -94,6 +98,7 @@ readonly final class MessagingSettingsForms
                 $meant('askMeQuestions') ? $data->askMeQuestions : null,
                 $meant('notifyQuestionAnswers') ? $data->notifyQuestionAnswers : null,
                 $meant('notifyFollowedTimes') ? $data->notifyFollowedTimes : null,
+                $meant('notifyWishlistOffers') ? $data->notifyWishlistOffers : null,
             ),
         );
     }

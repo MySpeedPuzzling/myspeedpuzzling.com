@@ -243,6 +243,13 @@
     {%- set testid = 'stopwatch-running-notification' -%}
     {%- set who = {name: null, icon: 'time'} -%}
     {%- set text = m.sentence(path('stopwatch', {stopwatchId: n.stopwatch.id}), ('stopwatch.still_running.' ~ (n.stopwatch.name is null ? 'unnamed' : 'named'))|trans({'%name%': n.stopwatch.name})) -%}
+{%- elseif n.wishlistOffers is not null -%}
+    {#- Offers of puzzles on their wishlist (docs/features/quiet-notices.md) - no seller is named -#}
+    {%- set testid = 'wishlist-offers-notification' -%}
+    {%- set who = {name: null, icon: 'offer'} -%}
+    {%- set offers = n.wishlistOffers -%}
+    {%- set sentence -%}{{ ('quiet_notice.wishlist_offers.line.' ~ offers.words)|trans({'%puzzle%': '<b>' ~ offers.name|e ~ '</b>', '%count%': offers.count})|raw }}{%- endset -%}
+    {%- set text = m.sentence(offers.count == 1 ? path('marketplace_puzzle', {puzzleId: offers.puzzleId}) : path('marketplace', {onMyWishlist: 1}), sentence) -%}
 {%- elseif n.isEventReminderNotification or n.isEventChangedNotification -%}
     {#- The reader's round soon, their event tomorrow (docs/features/event-reminders.md), what changed there (event-changed.md) -#}
     {%- set testid = n.isEventChangedNotification ? 'event-changed-notification' : 'event-reminder-notification' -%}

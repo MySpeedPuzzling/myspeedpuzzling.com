@@ -6,7 +6,7 @@
 #}
 {%- set web = web|default(false) %}
 {%- set profile = logged_user.profile %}
-            {% if profile is null %}
+            {% if profile is null and viewer_is_known() %}
                 {% set native_return = {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')} %}
                 <section class="side-menu-guest" data-testid="side-menu-guest">
                     <h2>{{ 'native_app.welcome.meta_title'|trans }}</h2>

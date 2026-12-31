@@ -31,6 +31,7 @@ final class NativeMorePageTest extends WebTestCase
         'puzzle_add' => 'the Add tab',
         'players' => 'the Community tab',
         'my_profile' => 'the Profile tab (and the player row of the "You" page / the older shells\' More page)',
+        'me' => 'the web\'s name of the Me tab, linked only by the web header of a page that does not know who is here (is_web()); an older shell\'s "Profile" tab starts on the own profile and its More page has the rest',
         'register' => 'the sign-in buttons of the More page and the gates (with the apps\' return)',
         'notifications' => 'the bell button of the Home tab',
         'settings_appearance' => 'on both menus, only while DARK_MODE is open for the person and the app can (AppearanceTest)',

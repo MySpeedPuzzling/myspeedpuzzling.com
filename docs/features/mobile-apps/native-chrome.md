@@ -89,7 +89,7 @@ title.
 before this the other tabs kept the old account's pages after a sign-out. Now:
 
 1. `base.html.twig` renders `<div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value>`
-   for a shell that advertises `auth-state`; on every page it sends `connect {signedIn, account}`.
+   for a shell that advertises `auth-state`; on every page that knows it (not on an address no route knows, `viewer_is_known()`) it sends `connect {signedIn, account}`.
 2. The shell keeps the last value in memory for the process (iOS `AuthStateComponent.record`, Android
    `AuthStateTracker`). The first report after launch is only the baseline. When the value changes - or the account
    does while signed in (both reports name one; the e-mailed link of another address swaps accounts) - every tab

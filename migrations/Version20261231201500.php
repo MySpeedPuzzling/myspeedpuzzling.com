@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20261231174826 extends AbstractMigration
+final class Version20261231201500 extends AbstractMigration
 {
     public function getDescription(): string
     {

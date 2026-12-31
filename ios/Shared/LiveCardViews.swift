@@ -6,12 +6,14 @@ import WidgetKit
 
 /// The app's palette (MySpeedPuzzling/Palette.swift, which only the app has; LiveCardViewsTests compares the two)
 enum LiveCardLook {
-    /// White on a light phone, the menu's dark blue on a dark one
-    static func ground(_ scheme: ColorScheme) -> Color { scheme == .dark ? hex(0x1C243A) : .white }
-    static func ink(_ scheme: ColorScheme) -> Color { scheme == .dark ? hex(0xEEF1FA) : hex(0x1F2A44) }
-    static func button(_ scheme: ColorScheme) -> Color { scheme == .dark ? hex(0x7457E0) : hex(0xFE696A) }
-    static func bar(_ scheme: ColorScheme) -> Color { scheme == .dark ? hex(0x9D8BFF) : hex(0xFE696A) }
-    static func track(_ scheme: ColorScheme) -> Color { scheme == .dark ? .white.opacity(0.17) : hex(0xE3E7EF) }
+    /// One look, the dark one, on every phone. iOS keeps the ground of the look the card was made in and draws the words in the
+    /// lock screen's: on a light phone a new card was white on white until its first change (iOS 27.2). So nothing here asks for
+    /// the look, and a card stays the same from start to end, also when the phone switches or a push changes it
+    static let ground = hex(0x1C243A)
+    static let ink = hex(0xEEF1FA)
+    static let button = hex(0x7457E0)
+    static let bar = hex(0x9D8BFF)
+    static let track = Color.white.opacity(0.17)
 
     static func hex(_ value: UInt32) -> Color {
         Color(red: Double(value >> 16 & 0xFF) / 255, green: Double(value >> 8 & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
@@ -98,7 +100,6 @@ struct LiveCardLockScreen: View {
     let card: LiveCard
     /// Its time is over and nobody has taken it away yet
     var isStale = false
-    @SwiftUI.Environment(\.colorScheme) private var scheme
 
     var body: some View {
         AtMostHeight(height: liveCardMaxHeight) {
@@ -111,8 +112,9 @@ struct LiveCardLockScreen: View {
                 LiveCardContent(card: card, buttonBeside: true, showsBar: false, showsNote: false, small: true)
             }
         }
-        .foregroundStyle(LiveCardLook.ink(scheme))
+        .foregroundStyle(LiveCardLook.ink)
         .opacity(isStale ? 0.6 : 1)
+        .background(LiveCardLook.ground)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .widgetURL(LiveCardLink(card: card).url)
     }
@@ -125,7 +127,6 @@ private struct LiveCardContent: View {
     var showsNote = true
     var small = false
 
-    @SwiftUI.Environment(\.colorScheme) private var scheme
     @ScaledMetric(relativeTo: .footnote) private var titleSize: CGFloat = 13.5
     @ScaledMetric(relativeTo: .footnote) private var labelSize: CGFloat = 13
     @ScaledMetric(relativeTo: .largeTitle) private var bigSize: CGFloat = 36
@@ -150,7 +151,7 @@ private struct LiveCardContent: View {
             }
             .padding(.top, 2)
             if showsBar, card.progress?.range != nil {
-                LiveCardBar(progress: card.progress, tint: LiveCardLook.bar(scheme), track: LiveCardLook.track(scheme))
+                LiveCardBar(progress: card.progress, tint: LiveCardLook.bar, track: LiveCardLook.track)
                     .padding(.top, 5)
             }
             if showsNote, let note = card.note, !note.isEmpty {
@@ -186,7 +187,7 @@ private struct LiveCardContent: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, wide ? 6 : 5)
                     .frame(maxWidth: wide ? .infinity : nil)
-                    .background(LiveCardLook.button(scheme), in: Capsule())
+                    .background(LiveCardLook.button, in: Capsule())
             }
         }
     }
@@ -220,7 +221,6 @@ struct LiveCardTable: View {
 /// The Smart Stack of a paired Apple Watch, and CarPlay: no button in either
 struct LiveCardSmall: View {
     let card: LiveCard
-    @SwiftUI.Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -232,7 +232,7 @@ struct LiveCardSmall: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .foregroundStyle(LiveCardLook.ink(scheme))
+        .foregroundStyle(LiveCardLook.ink)
         .widgetURL(LiveCardLink(card: card).url)
     }
 }

@@ -133,7 +133,13 @@ emulator -avd msp_pixel &        # 1080 x 2400
 $CAP android build
 $CAP android open; $CAP android open --app sandbox   # sign in, the same; on the sandbox press Enter on its welcome page first
 $CAP android shoot               # 48 screenshots
+
+$CAP ios language --locales de   # the account's own language (see below); `en` again when all is taken
 ```
+
+**Signed in, the apps show every page in the language of the account**, whatever the address says. So go language by language: switch
+the account with `language` (the sandbox account too, with `--app sandbox`), shoot that language on both phones, go on, and **put it back
+to `en` at the end, also after a run that was stopped**. The language is one for both phones, so they always take the same one.
 
 Then **look at every screenshot** (storyboard.md "Rules for every picture": who is visible agreed) and run `build.sh`.
 
@@ -146,9 +152,11 @@ What the repository cannot hold:
 The script stops, and says why, when the app shows another page (signed out) or the page lacks what the picture needs. Its errors
 do not reach the page's error beacon, so a try reports nothing to Sentry.
 
-Tried on 27 Dec 2026, iPhone: `year`, `10-community`, `activity` and the leaderboard tile on the real pages; `progress`, `cmp-d` and
-`lent` only with a sandbox account. **Not tried yet, they need the hero account: `board`'s chart, `cmp-f`, `prediction` and `picker`** (and
-`lent` with real loans). Android: `year`, `10-community` and `activity`, signed out. Look at these first. `prediction` needs Solo chosen on a puzzle page (the account remembers it).
+All frames were taken with the hero account on both phones on 30 and 31 Dec 2026, `lent` still to come. `prediction` needs Solo chosen on a
+puzzle page (the account remembers it).
+
+`lent` needs open loans: lend four puzzles to **typed names, never to an account**, so nobody is told, take the pictures and return them all.
+A loan and its return each leave a line in the lending history; taking those out is the account owner's decision.
 
 When a page of the site changed, its frame scrolls to the wrong place or stops: fix its script in `pages.py`. The events frame
 needs an event ahead (`EVENT`); the picker's puzzle comes from `PICKER_SEED`; the sandbox lists only its newest hundred results,

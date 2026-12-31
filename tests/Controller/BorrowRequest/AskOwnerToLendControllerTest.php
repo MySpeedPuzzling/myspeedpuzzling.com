@@ -57,7 +57,8 @@ final class AskOwnerToLendControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter("#ask-owner-{$this->puzzle} a[href='{$this->url()}'][data-turbo-frame=modal-frame]"));
         self::assertCount(0, $crawler->filter("#ask-owner-{$lent} a"), 'Lent out: nothing to ask for');
         self::assertCount(0, $crawler->filter("#ask-owner-{$mineToo}"), 'The viewer has it already');
-        self::assertCount(1, $crawler->filter('.puzzle-row-side-asks'), 'On a narrow phone only a row with the button gives it a line of its own');
+        self::assertCount($crawler->filter('.ask-owner > a')->count(), $crawler->filter('.puzzle-row-side-asks'), 'On a narrow phone only a row with the button gives it a line of its own');
+        self::assertCount(0, $crawler->filter(".puzzle-row-side-asks > #ask-owner-{$lent}"));
         self::assertCount(1, $crawler->filter(".puzzle-row-side-asks > #ask-owner-{$this->puzzle}:not(.ask-owner-asked)"));
 
         $crawler = $this->browser->request('GET', $this->url(), server: ['HTTP_TURBO_FRAME' => 'modal-frame']);

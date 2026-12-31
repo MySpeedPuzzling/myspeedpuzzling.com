@@ -13,7 +13,7 @@
             attributes: {'data-testid': 'ask-owner-asked'},
         }, with_context = false) }}
     {% elseif borrowable.mayAskFor(puzzle_id) %}
-        <a href="{{ path('ask_owner_to_lend', {playerId: borrowable.ownerId, puzzleId: puzzle_id}) }}" class="btn btn-xs btn-outline-primary text-wrap" style="max-width: 7.5rem" data-turbo-frame="modal-frame" rel="nofollow" data-testid="ask-owner">
+        <a href="{{ path('ask_owner_to_lend', {playerId: borrowable.ownerId, puzzleId: puzzle_id}) }}" class="btn btn-xs btn-outline-primary text-wrap" data-turbo-frame="modal-frame" rel="nofollow" data-testid="ask-owner">
             <i class="bi bi-hand-index me-1" aria-hidden="true"></i>{{ 'borrow_request.ask_action_short'|trans }}
         </a>
     {% endif %}

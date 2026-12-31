@@ -63,6 +63,8 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
             '/en/player-profile/{b}',
             '/en/player-results/{a}?category=duo',
             '/en/player-results/{b}?category=duo',
+            '/en/player-result-rows/{a}?category=duo&offset=0',
+            '/en/player-result-rows/{b}?category=duo&offset=0',
             '/en/recent-activity',
             // The statistics: "My fields" counts and filters for the signed-in owner only (own-field-filters.md)
             '/en/player-statistics/{a}',
@@ -132,7 +134,7 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
 
             $this->assertCarriesNothingOfA($content, $secrets, $page);
 
-            if (str_contains($page, '/player-profile/') || str_contains($page, '/player-results/')) {
+            if (str_contains($page, '/player-profile/') || str_contains($page, '/player-results/') || str_contains($page, '/player-result-rows/')) {
                 self::assertStringContainsString($timeId, $content, "No canary: {$page} does not show the result.");
             }
         }

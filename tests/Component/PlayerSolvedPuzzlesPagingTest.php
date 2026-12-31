@@ -40,26 +40,31 @@ final class PlayerSolvedPuzzlesPagingTest extends WebTestCase
         self::assertCount(PlayerSolvedPuzzles::PAGE_SIZE, new Crawler($html)->filter('.ls-list [data-controller="row-link"]'), 'The rows fade while others come');
         self::assertCount(0, new Crawler($html)->filter('.ls-list .filter-place, .ls-list .puzzle-category-types'), 'What filters them does not');
         self::assertSame('Solo ' . array_sum(array_map(count(...), $results->soloSolvedPuzzles)), new Crawler($html)->filter('.puzzle-category-types [data-live-category-param="solo"]')->text(), 'The solo tab counts every result, a puzzle solved twice is two');
-        self::assertStringContainsString('data-live-action-param="showMore"', $html);
+        self::assertCount(1, new Crawler($html)->filter('[data-puzzle-load-more-target="button"]'));
 
         // Ranks are looked up for the rows on screen only - every shown timed solo row has one
         $shownPuzzleIds = array_map(static fn (array $group): string => $group[0]->puzzleId, array_values($results->getShownRows()));
         self::assertSame([], array_diff(array_keys($results->ranking), $shownPuzzleIds));
         self::assertNotSame([], $results->ranking);
 
-        $component->call('showMore');
+        // The size "Show more" says in the browser once its rows are there
+        $component->set('limit', 2 * PlayerSolvedPuzzles::PAGE_SIZE);
         $results = $this->resultsOf($component);
         self::assertCount(min(2 * PlayerSolvedPuzzles::PAGE_SIZE, $total), $results->getShownRows());
         self::assertGreaterThan(PlayerSolvedPuzzles::PAGE_SIZE, count($results->ranking), 'The added rows have their ranks too');
 
         $html = $component->render()->toString();
         self::assertSame($total, substr_count($html, 'data-controller="row-link"'));
-        self::assertStringNotContainsString('data-live-action-param="showMore"', $html, 'Everything shown, no button');
+        self::assertCount(0, new Crawler($html)->filter('[data-puzzle-load-more-target="button"]'), 'Everything shown, no button');
     }
 
+    /**
+     * A tab opened before the rows came one page at a time still asks for these two (docs/TODO.md)
+     */
     public function testShowAllBringsEveryRow(): void
     {
         $component = $this->results();
+        self::assertGreaterThan(PlayerSolvedPuzzles::PAGE_SIZE, count($this->resultsOf($component->call('showMore'))->getShownRows()));
         $component->call('showAllRows');
         $results = $this->resultsOf($component);
 

@@ -164,6 +164,7 @@ final class HiddenResultCanaryTest extends WebTestCase
             'puzzle page' => '/en/puzzle/' . self::PUZZLE,
             'owner\'s profile' => '/en/player-profile/' . self::OWNER,
             'owner\'s results' => '/en/player-results/' . self::OWNER,
+            'owner\'s results, the next rows' => '/en/player-result-rows/' . self::OWNER . '?offset=0',
             'owner\'s calendar' => '/en/activity-calendar/' . self::OWNER,
             'recent activity' => '/en/recent-activity',
             'solo 500 leaderboard' => '/en/ladder/solo/500-pieces',

@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Value\KeptRows;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\JsonResponse;
 
 /**
  * Back asks for a page with as many rows as were shown (assets/kept_rows.js, RequestedKeptRows): the answer holds the very
@@ -53,19 +54,19 @@ final class KeptRowsTest extends WebTestCase
 
         foreach ($lists as $name => [$url, $taps, $rows]) {
             $first = $this->listOf($name, $this->client->request('GET', $url));
-            self::assertNull($first->attr('data-kept-rows'), $name . ': nothing was opened yet');
+            self::assertNull(self::keptOf($first), $name . ': nothing was opened yet');
             $opened = $first;
 
             foreach ($taps as $tap) {
                 $opened = $this->listOf($name, $this->browserLiveRequest($this->client, $opened, $tap));
             }
 
-            $kept = (string) $opened->attr('data-kept-rows');
+            $kept = (string) self::keptOf($opened);
             $back = $this->listOf($name, $this->back($url, $kept));
 
             self::assertGreaterThan(count($this->rows($first, $rows)) + 20, count($this->rows($opened, $rows)), $name . ': the taps bring rows');
             self::assertSame($this->rows($opened, $rows), $this->rows($back, $rows), $name);
-            self::assertSame($kept, $back->attr('data-kept-rows'), $name . ': Back a second time');
+            self::assertSame($kept, self::keptOf($back), $name . ': Back a second time');
         }
     }
 
@@ -136,7 +137,7 @@ final class KeptRowsTest extends WebTestCase
 
         $opened = $this->listOf('PlayerSolvedPuzzles', $this->client->request('GET', $url));
         $opened = $this->listOf('PlayerSolvedPuzzles', $this->browserLiveRequest($this->client, $opened, 'showMore'));
-        $kept = (string) $opened->attr('data-kept-rows');
+        $kept = (string) self::keptOf($opened);
 
         self::assertSame(100, $rows($url, $kept));
 
@@ -169,13 +170,13 @@ final class KeptRowsTest extends WebTestCase
         TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $all = $this->listOf('PlayerSolvedPuzzles', $this->client->request('GET', $url));
-        self::assertNull($all->attr('data-kept-rows'));
+        self::assertNull(self::keptOf($all));
 
         // The browser says its address and gets the new one
         $this->client->setServerParameter('HTTP_X_LIVE_URL', $url);
         $filtered = $this->listOf('PlayerSolvedPuzzles', $this->browserLiveRequest($this->client, $all, updated: ['collection' => PlayerSolvedPuzzles::COLLECTION_NONE]));
         $address = (string) $this->client->getResponse()->headers->get('X-Live-Url');
-        $kept = (string) $filtered->attr('data-kept-rows');
+        $kept = (string) self::keptOf($filtered);
         $uncollected = $puzzles($filtered);
         self::assertGreaterThan(0, count($uncollected));
         self::assertLessThan(count($puzzles($all)), count($uncollected));
@@ -184,7 +185,7 @@ final class KeptRowsTest extends WebTestCase
 
         $back = $this->listOf('PlayerSolvedPuzzles', $this->back($url, $kept));
         self::assertSame($uncollected, $puzzles($back));
-        self::assertSame($kept, $back->attr('data-kept-rows'), 'Back a second time');
+        self::assertSame($kept, self::keptOf($back), 'Back a second time');
         self::assertCount(1, $back->filter('.filter-pill--chosen'));
 
         // Added on the puzzle's page
@@ -199,7 +200,7 @@ final class KeptRowsTest extends WebTestCase
 
         // A collection for members, and an own field
         $trefl = $this->listOf('PlayerSolvedPuzzles', $this->browserLiveRequest($this->client, $all, updated: ['collection' => CollectionFixture::COLLECTION_STRIPE_TREFL]));
-        $keptTrefl = (string) $trefl->attr('data-kept-rows');
+        $keptTrefl = (string) self::keptOf($trefl);
         self::assertSame($puzzles($trefl), $puzzles($this->listOf('PlayerSolvedPuzzles', $this->back($url, $keptTrefl))));
 
         $chip = $this->browserLiveRequest($this->client, $all, 'openOwnFields')->filter('[data-testid="profile-own-field"][data-field="' . $acquired . '"] [data-testid="profile-own-chip"]')->first();
@@ -208,7 +209,7 @@ final class KeptRowsTest extends WebTestCase
         $address = (string) $this->client->getResponse()->headers->get('X-Live-Url');
         self::assertStringContainsString('sort=newest', $address);
         self::assertStringNotContainsString($acquired, $address, 'Not in the address');
-        $keptOwn = (string) $own->attr('data-kept-rows');
+        $keptOwn = (string) self::keptOf($own);
         self::assertCount(1, $puzzles($own));
         self::assertSame($puzzles($own), $puzzles($this->listOf('PlayerSolvedPuzzles', $this->back($url, $keptOwn))));
 
@@ -220,7 +221,7 @@ final class KeptRowsTest extends WebTestCase
         self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM membership WHERE player_id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]);
         $lapsed = $this->listOf('PlayerSolvedPuzzles', $this->back($url, $keptTrefl));
         self::assertSame($puzzles($all), $puzzles($lapsed));
-        self::assertNull($lapsed->attr('data-kept-rows'));
+        self::assertNull(self::keptOf($lapsed));
 
         // Another account in the same tab, and nobody
         TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_REGULAR);
@@ -240,7 +241,18 @@ final class KeptRowsTest extends WebTestCase
         foreach ($keptByTheOwner as $kept) {
             $list = $this->listOf('PlayerSolvedPuzzles', $this->back($url, $kept));
             self::assertSame($all, $puzzles($list));
-            self::assertNull($list->attr('data-kept-rows'));
+            self::assertNull(self::keptOf($list));
+
+            // Nor do the rows alone, which take the same header
+            $this->back(str_replace('/player-results/', '/player-result-rows/', $url) . '?offset=0', $kept);
+            self::assertInstanceOf(JsonResponse::class, $this->client->getResponse());
+            $answer = json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($answer);
+            self::assertIsString($answer['html']);
+            self::assertSame($all, $puzzles(new Crawler('<table>' . $answer['html'] . '</table>')));
+            self::assertIsString($answer['keptRows']);
+            self::assertStringNotContainsString('"collection"', $answer['keptRows']);
+            self::assertStringNotContainsString('"own"', $answer['keptRows']);
         }
     }
 
@@ -272,6 +284,16 @@ final class KeptRowsTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         return $crawler;
+    }
+
+    /**
+     * On the list's root, or in the box a script says it anew in
+     */
+    private static function keptOf(Crawler $list): null|string
+    {
+        $inside = $list->filter('[data-kept-rows]');
+
+        return $list->attr('data-kept-rows') ?? ($inside->count() > 0 ? $inside->attr('data-kept-rows') : null);
     }
 
     private function listOf(string $component, Crawler $page): Crawler

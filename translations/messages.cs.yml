@@ -2172,6 +2172,7 @@ competition_referees:
   "settings": "Nastavení notifikací"
   "title": "Notifikace"
   "time_added_with_you": "%name% přidal(a) váš společný výsledek u %puzzle%"
+  "time_added_with_you_secret": "%name% přidal(a) výsledek s tebou. Puzzle je zatím tajné."
   "group_time_edited": "upravil(a) váš společný výsledek u"
   "group_time_edited_now": "čas je nyní"
   "no_notifications": "Tady budou tvoje oznámení. Sleduj puzzlery a jejich nové časy budou tady."
@@ -20964,6 +20965,7 @@ native_app:
             messages: "Zprávy"
             marketplace: "Tržiště a půjčování"
             together: "Skládání spolu"
+            added_with_you: "Nový výsledek s tebou"
             events: "Akce a výsledky"
             catalogue: "Databáze puzzlí"
             followed: "Lidé, které sleduješ"
@@ -20987,7 +20989,10 @@ native_app:
                 help: "Žádosti o tvoje puzzle, odpovědi na tvoje žádosti, půjčené a vrácené puzzle, hodnocení"
             together:
                 label: "Skládání spolu"
-                help: "Hledání parťáka, dvojice a týmy, výsledky, které s tebou přidají ostatní"
+                help: "Hledání parťáka, dvojice a týmy, změny společných výsledků"
+            added_with_you:
+                label: "Výsledky přidané s tebou"
+                help: "Když někdo přidá výsledek dvojice nebo týmu, ve kterém jsi"
             events:
                 label: "Akce a výsledky"
                 help: "Oficiální výsledky, seznamy účastníků akcí a tvoje importy z tabulek"

@@ -298,6 +298,7 @@ On both phones with an app 1.4.0:
 - [ ] After 28 February 2027: `PushNotificationSettingsController` no longer saves the three forms of the page before (`FORMER_BELL_FORM`, `FORMER_EMAIL_FORM`, the plain `categories[]`), nobody has that page open any more
 - [ ] The Android channel "Events und Ergebnisse" (`android/app/src/main/res/values-de/strings.xml`) says "Veranstaltungen" like the website, with app version 1.5.0
 - [ ] A walk in both apps: the state row allowed, not asked and forbidden, a topic and Back, the phone's switches after the first permission
+- [ ] After 28 February 2027: decide whether an online round's result that goes to the profiles by itself is told on the partners' phones too: the condition with `SolvingTimeSource::OnlineRound` in `NotifyWhenPuzzleSolved` (push-notifications.md "A result added with you")
 
 ## Ends of forms made by hand (`docs/design-system/forms.md` "The end of a form", 2026-12-30)
 - [ ] After 28 February 2027: the pages of `OTHER_PAGES` in `tests/HandMadeFormEndGuardTest.php` (registration, personal links, online events, leagues, seating) get `form/_end` or `.two-answers`, and leave that list

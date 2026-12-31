@@ -2114,6 +2114,7 @@ competition_referees:
   "settings": "Benachrichtigungseinstellungen"
   "title": "Benachrichtigungen"
   "time_added_with_you": "%name% hat euer gemeinsames Ergebnis eingetragen: %puzzle%"
+  "time_added_with_you_secret": "%name% hat ein Ergebnis mit dir eingetragen. Das Puzzle ist noch geheim."
   "group_time_edited": "hat euer gemeinsames Ergebnis bearbeitet:"
   "group_time_edited_now": "die Zeit ist jetzt"
   "no_notifications": "Hier stehen deine Benachrichtigungen. Folge Puzzlern, dann stehen ihre neuen Zeiten hier."
@@ -20965,6 +20966,7 @@ native_app:
             messages: "Nachrichten"
             marketplace: "Marktplatz und Verleih"
             together: "Gemeinsam puzzeln"
+            added_with_you: "Ein neues Ergebnis mit dir"
             events: "Events und Ergebnisse"
             catalogue: "Puzzle-Datenbank"
             followed: "Leute, denen du folgst"
@@ -20988,7 +20990,10 @@ native_app:
                 help: "Anfragen zu deinen Puzzles, Antworten auf deine, verliehene und zurückgegebene Puzzles, Bewertungen"
             together:
                 label: "Gemeinsam puzzeln"
-                help: "Partnersuche, Paare und Teams, Ergebnisse, die andere mit dir eintragen"
+                help: "Partnersuche, Paare und Teams, Änderungen an euren gemeinsamen Ergebnissen"
+            added_with_you:
+                label: "Ergebnisse mit dir"
+                help: "Wenn jemand ein Paar- oder Teamergebnis mit dir einträgt"
             events:
                 label: "Veranstaltungen und Ergebnisse"
                 help: "Offizielle Ergebnisse, Teilnehmerlisten von Veranstaltungen und deine Tabellen-Importe"

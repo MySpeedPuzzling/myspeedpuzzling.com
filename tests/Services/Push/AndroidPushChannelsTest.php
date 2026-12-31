@@ -46,13 +46,14 @@ final class AndroidPushChannelsTest extends TestCase
     }
 
     /**
-     * Without a channel of its own in the apps in use, a kind rides in the one of the event news
+     * Without a channel of its own in the apps in use, a kind rides in the one of the news it is closest to
      */
-    public function testTheWaitlistBorrowsTheEventsChannel(): void
+    public function testAKindWithoutAChannelBorrowsOne(): void
     {
         self::assertSame('events', PushCategory::Waitlist->androidChannel());
         self::assertSame('events', PushCategory::Events->androidChannel());
         self::assertSame('questions', PushCategory::Questions->androidChannel());
+        self::assertSame('together', PushCategory::AddedWithYou->androidChannel());
     }
 
     #[DataProvider('categories')]

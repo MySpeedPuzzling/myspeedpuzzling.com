@@ -133,7 +133,7 @@ with the page's id twice = one stopwatch, 409 for another player, a lost Stop/Co
 
 ## Together
 
-A stopwatch for several people is being prepared (switch `STOPWATCH_TOGETHER`, off). What is there:
+A stopwatch for several people is there for admins (switch `STOPWATCH_TOGETHER`):
 
 - **The list** (`stopwatch_person`): a player or a guest by name, in the order they were added. The owner has no row. It is read exactly
   as the add form reads its people (`PuzzlersGrouping`: "#CODE", a name, "Anna, Ben" are two), and as many

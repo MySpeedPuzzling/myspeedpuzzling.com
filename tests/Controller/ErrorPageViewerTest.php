@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Twig\Environment;
 
 /**
  * An address no route knows is refused before anybody's sign-in is read (ViewerIsKnown). Its page speaks neither to a guest nor to
@@ -31,7 +32,7 @@ final class ErrorPageViewerTest extends WebTestCase
 
     public function testAPageMadeBeforeTheSignInWasReadSpeaksToNobody(): void
     {
-        $browser = self::createClient(['debug' => false]);
+        $browser = $this->browser();
 
         foreach (['guest', 'player'] as $viewer) {
             if ($viewer === 'player') {
@@ -43,7 +44,7 @@ final class ErrorPageViewerTest extends WebTestCase
                 self::assertCount(0, $page->filter(self::GUEST), "$viewer $url");
                 self::assertCount(0, $page->filter(self::PLAYER), "$viewer $url");
                 // In place of both, on a tablet and on a computer: the phone bar's "Me", without a menu
-                self::assertSame(['Me', 'Me'], $page->filter('header .navbar-tool[href="/en/me"], header .desk-word[href="/en/me"]')->each(static fn (Crawler $me): string => trim($me->text())), "$viewer $url");
+                self::assertSame(['Me', 'Me'], $page->filter('header .navbar-tool[href="/en/me"], header .desk-word--me')->each(static fn (Crawler $me): string => trim($me->text())), "$viewer $url");
                 self::assertGreaterThan(0, $page->filter('header a[href="/en/search"]')->count(), "$viewer $url: the rest of the header stays");
             }
         }
@@ -51,7 +52,7 @@ final class ErrorPageViewerTest extends WebTestCase
 
     public function testAPageMadeAfterItKnowsBoth(): void
     {
-        $browser = self::createClient(['debug' => false]);
+        $browser = $this->browser();
         $guest = $this->open($browser, self::NO_SUCH_PUZZLE, 404);
         self::assertGreaterThan(0, $guest->filter('header a[href="/register"]')->count());
         self::assertCount(1, $guest->filter('.footer-newsletter'));
@@ -66,7 +67,7 @@ final class ErrorPageViewerTest extends WebTestCase
     /** "Signed out" would start every other tab over and drop what was typed there; the bar still gets the page's name */
     public function testTheAppsAreNotToldThatSomebodySignedOut(): void
     {
-        $browser = self::createClient(['debug' => false]);
+        $browser = $this->browser();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         foreach (['iOS', 'Android'] as $platform) {
@@ -86,12 +87,22 @@ final class ErrorPageViewerTest extends WebTestCase
     /** Most of these addresses are asked for by bots */
     public function testItCostsNoSessionAndNoQuery(): void
     {
-        $browser = self::createClient(['debug' => false]);
+        $browser = $this->browser();
         $this->open($browser, '/en/there-is-no-such-page', 404);
 
         self::assertFalse(self::getContainer()->get(Connection::class)->isConnected(), 'the database was asked');
         self::assertSame([], $browser->getResponse()->headers->getCookies());
         self::assertFalse($browser->getRequest()->hasSession() && $browser->getRequest()->getSession()->isStarted());
+    }
+
+    /** A kernel without debug never looks whether a template has changed since it was compiled: here it does */
+    private function browser(): KernelBrowser
+    {
+        $browser = self::createClient(['debug' => false]);
+        $browser->disableReboot();
+        self::getContainer()->get(Environment::class)->enableAutoReload();
+
+        return $browser;
     }
 
     private function open(KernelBrowser $browser, string $url, int $status, string $userAgent = 'Mozilla/5.0', string $method = 'GET'): Crawler

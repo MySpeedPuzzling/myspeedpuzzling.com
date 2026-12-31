@@ -7,6 +7,36 @@ and headless Chrome rasterise). No AI, no network except `setup.sh`. Texts come 
 [`docs/features/mobile-apps/store/captions.json`](../../docs/features/mobile-apps/store/captions.json); the storyboard
 next to it is the brief. Store art never shows prices, plans or "premium" (README D5).
 
+## Next time: the whole set again
+
+Half a minute a picture, both phones at the same time. A computer that has never done it starts with the next section.
+
+1. **First the pages, then the pictures.** Wait until every page of the set looks as it will be released, and ask the other sessions to
+   leave those pages alone until you are done; a page that changes in between means taking its picture in twelve versions again.
+2. **Numbers:** `tools/store-metadata/refresh_numbers.py` ([runbook](../../docs/features/mobile-apps/store/updating-listings.md) step 1).
+   The solve times stand in a slide, so before drawing. A new wording goes into `slides.json` and `captions.json`, all six languages.
+3. **Phones:** both on, signed in (below), `capture.py ios build` and `android build` from the code of the release.
+4. **Try one language first** (`all.py … --locales en`), look at it, repair `pages.py` where a page moved. Only then the other five.
+5. **All languages:** `capture/all.py`, both phones side by side. It goes on where it was stopped, and puts the accounts back to English.
+6. **Look:** `look.py captures` makes one overview per phone and language, and stops at a missing picture or the sandbox's orange
+   strip. What only eyes see: a cut name, a wrong language, a photo not loaded, a person who did not agree.
+7. **Draw:** `build.sh` (three minutes), `look.py drawn`, show the set to Jan, then `build.sh --install`, `check.py --screenshots both`, pull request.
+8. **Put back** what was changed for the pictures: language, loans.
+
+What went wrong before, so that it does not again:
+
+- The words of a page came out in the last language used: the sandbox account keeps a language of its own. `all.py` switches both.
+- German and Spanish names of a page are longer: look at the bar on the iPhone in those two first.
+- The emulator showed its home screen instead of the app: take that picture again.
+- The red dot at the bell comes and goes with the account's messages. It may stay.
+
+```sh
+PY=tools/store-assets/.venv/bin/python
+$PY tools/store-assets/capture/all.py --ios msp-store-shots --android emulator-5554                          # everything still missing
+$PY tools/store-assets/capture/all.py --ios msp-store-shots --android emulator-5554 --locales de --names lent   # one again
+$PY tools/store-assets/look.py captures && tools/store-assets/build.sh && $PY tools/store-assets/look.py drawn
+```
+
 ## The store pictures on a new computer
 
 A clone holds everything needed except the screenshots: they show real players and this repository is public, so the
@@ -137,9 +167,9 @@ $CAP android shoot               # 48 screenshots
 $CAP ios language --locales de   # the account's own language (see below); `en` again when all is taken
 ```
 
-**Signed in, the apps show every page in the language of the account**, whatever the address says. So go language by language: switch
-the account with `language` (the sandbox account too, with `--app sandbox`), shoot that language on both phones, go on, and **put it back
-to `en` at the end, also after a run that was stopped**. The language is one for both phones, so they always take the same one.
+**Signed in, the apps show every page in the language of the account**, whatever the address says. `capture/all.py` therefore goes language
+by language on both phones and puts the accounts back to English at the end. By hand: `language` for the account (and with `--app sandbox`
+for the sandbox's), shoot that language, and back to `en`, also after a run that was stopped.
 
 Then **look at every screenshot** (storyboard.md "Rules for every picture": who is visible agreed) and run `build.sh`.
 

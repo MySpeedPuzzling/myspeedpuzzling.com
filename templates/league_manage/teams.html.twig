@@ -59,7 +59,7 @@
             </div>
         </details>
         {# The upload writes people into the events: the home's team only #}
-        {% if on_home_team %}<a href="{{ path('league_roster_import', {leagueId: league_id}) }}" class="btn btn-outline-secondary" data-league-roster-link><i class="bi bi-upload me-1" aria-hidden="true"></i>{{ 'league_link.teams.upload'|trans }}</a>{% endif %}
+        {% if on_home_team %}<a href="{{ path('league_roster_import', {leagueId: league_id}) }}" class="btn btn-outline-secondary mng-empty-other" data-league-roster-link><i class="bi bi-upload me-1" aria-hidden="true"></i>{{ 'league_link.teams.upload'|trans }}</a>{% endif %}
     {% endset %}
     {% if live_teams is empty %}
         {% embed 'organizer/_empty.html.twig' with {icon: 'bi-people', title: 'league_link.teams.none'|trans, text: 'league_link.teams.empty'|trans, attr: 'data-league-teams-empty'} %}

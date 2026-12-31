@@ -4152,6 +4152,7 @@ privacy_policy:
             <li><strong>Result entry cookie:</strong> if you enter the results of an event as an organiser or a referee, your browser remembers for 30 days which player does it on this device (<code>msp_live_player</code>), so that the page can show the results saved there without a connection. It is deleted when you sign out.</li>[[dark_look]]
             <li><strong>Appearance cookie</strong> (<code>msp_look</code>): if you choose how the pages look (automatic, light or dark), your browser remembers your choice for 1 year. The cookie holds only that choice and we do not use it to track you.</li>[[/dark_look]]
             <li><strong>Choice cookies</strong> (<code>msp_share_format</code>, <code>msp_compare_aside</code>) remember for 1 year which shape of result picture you chose and that you moved the Compare button aside.</li>
+            <li><strong>Filter cookies</strong> (<code>msp_kept_…</code>): if you switch on “Remember my filters” on a list, your browser remembers the filters you chose there for up to 180 days after your last visit. It sends them, together with your player ID, only when you open that list or a page below it, so that the list opens with them right away. We do not store them and do not use them to track you. Filters by your own fields or collections and the words you search for are never in the cookie. It is deleted when you sign out.</li>
             <li><strong>Competition page of an online round:</strong> your browser keeps photos, taps and messages that are not sent yet until they are sent, and your settings for the page and the identifier of your device (section 22) until you clear the browser's data. Photos that could not be sent within 7 days are deleted the next time the page opens.</li>
             <li><strong>What your browser remembers for you:</strong> words you have not sent yet, such as a half-written comment, your last searches, puzzles and offers you are just choosing, your place on a page, and small choices such as how a list is sorted. Some of it goes away by itself after a short time, the rest stays until you clear the browser's data. We receive only what you send or use again, for example when you post the comment or repeat the search. Stopwatch taps and results entered without a connection are sent to us once the connection is back.</li>
             <li><strong>Google Analytics cookies</strong> (<code>_ga</code>, <code>_ga_*</code>) count visits; they are stored for up to 2 years.</li>
@@ -7155,11 +7156,49 @@ registration_question:
         changed_close: "Close"
         changed_taken_back: "No answer any more"
         changed_count: "%count% changed answer|%count% changed answers"
+        ask_button: "Ask %count% person by e-mail|Ask %count% people by e-mail"
+        ask_title: "Ask for missing answers"
+        ask_lead: "%count% person gets one e-mail, with the questions that are open for them and a link to their own page.|%count% people get one e-mail each, with the questions that are open for them and a link to their own page."
+        ask_until: "They can answer until %date%."
+        ask_see_email: "See the e-mail"
+        ask_example: "As %name% gets it."
+        ask_own_questions: "Everybody gets their own questions."
+        ask_languages: "Everybody gets their own questions, in their own language: %languages%."
+        ask_in_en: "%count% in English"
+        ask_in_cs: "%count% in Czech"
+        ask_in_de: "%count% in German"
+        ask_in_es: "%count% in Spanish"
+        ask_in_fr: "%count% in French"
+        ask_in_ja: "%count% in Japanese"
+        ask_who: "Who gets it"
+        ask_show_all: "Show all %count%"
+        ask_out: "Not asked this time"
+        ask_recently: "Asked in the last 7 days"
+        ask_yourself: "Please ask them yourself"
+        ask_left_empty: "Whoever left an optional question empty is not asked again."
+        ask_send: "Send %count% e-mail|Send %count% e-mails"
+        ask_cancel: "Cancel"
+        ask_sent: "%count% e-mail sent|%count% e-mails sent"
+        ask_nobody: "Nobody had to be asked any more."
+        ask_failed: "The e-mails could not be sent. Please try again."
+        ask_fact: "%count% asked by e-mail on %date%"
+        ask_person: "Asked by e-mail on %date%"
         action: "the answer"
         reason:
             question_not_found: "This question no longer exists."
             question_not_asked: "This person is not asked this question."
             question_changed: "The question was changed in the meantime. Please check the answer again."
+    # An e-mail to whoever still owes the organisers an answer
+    reminder:
+        partner_for: "Partner for “%round%”"
+        teammates_for: "Teammates for “%round%”"
+        not_available: "The answers can't be changed any more, so nobody can be asked."
+        refuse:
+            headline: "No more reminders from this event?"
+            before: "After that %event% sends you no more reminders about its questions. Everything else about your registration still reaches you."
+            text: "%event% will not send you reminders about its questions any more. Everything else about your registration still reaches you."
+            confirm: "No more reminders"
+            done: "You get no more reminders from this event"
     refusal:
         missing: "Please answer this question."
         missing_or_not_known: "Please answer this question, or tick “I don't know yet”."

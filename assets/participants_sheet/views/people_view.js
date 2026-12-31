@@ -112,6 +112,7 @@ import {
     suggestionAction,
 } from '../link_suggestions.js';
 import { changedAnswersHtml, openChangedAnswers } from '../changed_answers.js';
+import { askedFact, askForAnswersHtml, openAskForAnswers } from '../ask_for_answers.js';
 import {
     QUESTION_COLUMN,
     answerFilterHtml,
@@ -757,6 +758,9 @@ export class PeopleView {
             this.cleanups.push(this.context.queue.subscribe((event) => {
                 if (event?.type === 'state') {
                     this.checkCompetition();
+                    // Who was asked by e-mail is no change of a person either
+                    this.renderChanged();
+                    this.renderRegistration();
                 }
             }));
         }
@@ -1027,6 +1031,7 @@ export class PeopleView {
                 <select class="form-select form-select-sm sheet-people-round" data-people-round aria-label="${escapeHtml(this.say('round_filter_label'))}" hidden></select>
                 ${questionsOf(this.competition).length > 0 ? this.answerSelectHtml() : ''}
                 <span data-people-changed></span>
+                <span data-people-ask></span>
                 <div class="sheet-people-filters" role="group" aria-label="${escapeHtml(this.say('filters_label'))}" data-people-filters></div>
                 <button type="button" class="btn btn-sm btn-outline-secondary sheet-people-add" data-people-add><i class="bi bi-person-plus" aria-hidden="true"></i> ${escapeHtml(this.say('add_people'))}</button>
                 <div class="dropdown sheet-people-columns">
@@ -1069,6 +1074,8 @@ export class PeopleView {
         this.listen(this.toolbar, 'click', (event) => {
             if (event.target.closest('[data-changed-answers]')) {
                 this.openChanged();
+            } else if (event.target.closest('[data-ask-for-answers]')) {
+                this.openAsk();
             }
         });
         this.listen(this.searchInput, 'keydown', (event) => {
@@ -1148,6 +1155,15 @@ export class PeopleView {
 
     renderChanged() {
         replaceKeepingFocus(this.toolbar.querySelector('[data-people-changed]'), changedAnswersHtml(this.model, (key, count) => this.sayCount(key, count)));
+        replaceKeepingFocus(this.toolbar.querySelector('[data-people-ask]'), askForAnswersHtml(this.model, (key, count) => this.sayCount(key, count)));
+    }
+
+    openAsk() {
+        openAskForAnswers(this.context, {
+            say: (key, params) => this.say(key, params),
+            sayCount: (key, count) => this.sayCount(key, count),
+            notify: (text) => this.notify(text, { kind: 'info' }),
+        });
     }
 
     openChanged() {
@@ -1256,7 +1272,7 @@ export class PeopleView {
             return;
         }
 
-        const html = registrationSummaryHtml(this.model, this.competition, (key, params) => this.say(key, params), (key, count, params) => this.sayCount(key, count, params), this.roundFilter);
+        const html = registrationSummaryHtml(this.model, this.competition, (key, params) => this.say(key, params), (key, count, params) => this.sayCount(key, count, params), this.roundFilter, this.context.locale);
         replaceKeepingFocus(this.registrationElement, html, () => this.grid?.fitHeight());
     }
 
@@ -4235,7 +4251,7 @@ export function formatDate(value, locale, withTime) {
  * "Spots taken 180 / 200 · Waitlist 12 · Paid 150 · Checked in 20" and "A spot is free - Robin Example is first on the
  * waitlist · Give a spot".
  */
-export function registrationSummaryHtml(model, competition, say, sayCount, roundFilter = '') {
+export function registrationSummaryHtml(model, competition, say, sayCount, roundFilter = '', locale = 'en') {
     const people = model.people();
     const round = competition.registrationByRound === true ? model.round(parseRoundFilter(roundFilter)?.roundId ?? null) : null;
 
@@ -4254,6 +4270,12 @@ export function registrationSummaryHtml(model, competition, say, sayCount, round
 
     if (competition.isOnline !== true && competition.registrationByRound !== true) {
         items.push(say('counter_checked_in', { count: counts.checkedIn }));
+    }
+
+    const asked = askedFact(model, say, locale);
+
+    if (asked !== null) {
+        items.push(asked);
     }
 
     const first = firstInLine(people, competition.capacity ?? null);

@@ -689,6 +689,18 @@ participant_claim_invitation:
     opt_out: "You get this because the organiser of %event% added your address. <a href=\"%refusalUrl%\">Don't send me more invitations for this event</a>"
     privacy: "How we handle the data the organiser entered about you: <a href=\"%privacyUrl%\">our privacy policy</a> (section 21)."
 
+answer_reminder:
+    subject: "%event%: %count% question for you|%event%: %count% questions for you"
+    preheader: "The organisers would like to know a few things before the event."
+    title: "The organisers have a question for you|The organisers have %count% questions for you"
+    intro: "You are registered for <strong>%event%</strong> (%date%). For their planning the organisers would like to know:"
+    until: "You can answer until <strong>%date%</strong>."
+    not_known_yet: "Not sure yet? Then just choose “I don't know yet”."
+    button: "Answer the question|Answer the questions"
+    reply: "Please answer on that page: the organisers do not get a reply to this e-mail."
+    why: "The organisers of %event% asked us to send this, because you are registered there."
+    refuse: "No more reminders from this event"
+
 artist_claim_approved:
     subject: "Your artist page is approved"
     preheader: "%artistName% – add your photo, bio and links now."

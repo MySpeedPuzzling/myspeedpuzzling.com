@@ -319,19 +319,17 @@ $mng-under: rgba(33, 37, 41, .14) !default;
     margin-bottom: .75rem;
 
     > div:first-child {
-        flex: 1 1 18rem;
+        flex: 1 1 var(--mng-head-words, 18rem);
         min-width: 0;
     }
 }
 
 // Only a ⋯ menu beside it: in the corner on a phone too
 .mng-section-head:has(> .mng-row-aside > .mng-menu:only-child) {
+    --mng-head-words: 0px;
+
     flex-wrap: nowrap;
     align-items: flex-start;
-
-    > div:first-child {
-        flex-basis: 0;
-    }
 }
 
 .mng-section-title {
@@ -1000,7 +998,7 @@ $mng-under: rgba(33, 37, 41, .14) !default;
         visibility: hidden;
     }
 
-    &[open]:has(> .mng-edit-panel > .is-ready) > summary {
+    &[open]:has(> .mng-edit-panel > .is-ready) > .mng-quiet {
         visibility: hidden;
     }
 }
@@ -1634,7 +1632,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 // What deletes stands after a line, as in every list
 .mng-menu-list,
 .ev-menu-list {
-    > li:not(:has(.mng-menu-item--danger)) + li:not([hidden]):has(.mng-menu-item--danger) {
+    > li:not(:first-child, [hidden]):has(.mng-menu-item--danger) {
         margin-top: .3rem;
         padding-top: .3rem;
         background: linear-gradient($line, $line) .9rem 0 / calc(100% - 1.8rem) 1px no-repeat;
@@ -1772,7 +1770,8 @@ fieldset.field:has(> .field-choice) + fieldset.field {
         display: none;
     }
 
-    > .mng-empty-actions > :not([open]) {
+    // What stands beside the form carries .mng-empty-other
+    > .mng-empty-actions > :where(.mng-add, .mng-empty-other):not([open]) {
         display: none;
     }
 
@@ -2936,15 +2935,18 @@ html:has(.has-bar) {
     > .mng-option-label {
         padding: 0;
         cursor: default;
-
-        > input {
-            display: none;
-        }
     }
 
     > .mng-option-more {
         padding: .75rem 0 0;
         border: 0;
+    }
+}
+
+// Only where the block above counts: its list has a `:has()`
+@supports selector(:has(*)) {
+    .mng-option.mng-option--only > .mng-option-label > input {
+        display: none;
     }
 }
 
@@ -3912,7 +3914,7 @@ html:has(.has-bar) {
             margin: 1.125rem 0 0;
 
             > div:first-child {
-                flex-basis: 100%;
+                flex-basis: var(--mng-head-words, 100%);
             }
         }
 
@@ -4126,7 +4128,7 @@ html:has(.has-bar) {
             grid-area: facts;
         }
 
-        .mng-round-ways > div {
+        .mng-round-ways > .mng-round-tools {
             grid-area: menu;
         }
     }

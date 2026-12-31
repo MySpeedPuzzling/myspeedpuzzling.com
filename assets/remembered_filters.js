@@ -2,7 +2,8 @@ import { session } from '@hotwired/turbo';
 
 /**
  * "Remember my filters" (docs/design-system/filters.md): a list of the player's own opens the way they left it. Off until they
- * switch it on, one switch per list, kept in this browser only - the server never hears of it.
+ * switch it on, one switch per list, kept in this browser only. The server stores none of it: a list it filters is told what was kept with
+ * the page's own request, in a header (remembered_lists.js) or a cookie (remembered_cookie.js).
  *
  * One entry per player and list: `msp-filters:<player>:<list>`. Another player, or nobody, signed in on the same device never
  * reads it, so it may stay after a sign-out. What was typed is never in it. An entry in a form this file does not know is ignored.
@@ -124,6 +125,15 @@ export class RememberedFilters {
             storage.setItem(this.key, JSON.stringify({ ...entry, v: VERSION, at: Date.now() }));
             this.dropOldest(storage);
         });
+    }
+
+    /** Every list the server filters, whoever's it is: { list, places: its addresses } */
+    static everywhere(win = window) {
+        const { localStorage: storage } = win;
+
+        return Object.keys(storage).filter((key) => key.startsWith(PREFIX))
+            .map((key) => ({ list: key.split(':')[2], places: parse(storage.getItem(key))?.path?.split(' ') ?? [] }))
+            .filter(({ places }) => places.length > 0);
     }
 
     dropOldest(storage) {

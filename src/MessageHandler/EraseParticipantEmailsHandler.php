@@ -21,7 +21,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * competitions-management/participant-linking.md D15): erased once 60 days have passed since the end of the event's last
  * day in the event's zone (the zone of its registration, else of its or its series' country - Competition::endsAt()).
  * The registrations without an account go with them (registration.md "Deleting") - also at an event that lost its date
- * (GetGuestRegistrationsWithoutEventDate). So do the phone numbers given at a registration, with an account too; an
+ * (GetGuestRegistrationsWithoutEventDate). So do the phone numbers given at a registration and when somebody was asked for missing
+ * answers, with an account too; an
  * address the organiser wrote there has nothing to count from and stays.
  */
 #[AsMessageHandler]
@@ -107,7 +108,12 @@ readonly final class EraseParticipantEmailsHandler
         // ended events, rows not loaded one by one. Only columns nothing but the organisers' tools and the person's own page
         // read, so no participants lock - like account deletion, it spans many events in one statement.
         return $erased + (int) $this->database->executeStatement(
-            'UPDATE competition_participant SET email = NULL, phone = NULL WHERE competition_id IN (:ids) AND (email IS NOT NULL OR phone IS NOT NULL)',
+            <<<SQL
+UPDATE competition_participant
+SET email = NULL, phone = NULL, answers_reminded_at = NULL, answer_reminders = 0, answer_reminders_refused_at = NULL
+WHERE competition_id IN (:ids)
+    AND (email IS NOT NULL OR phone IS NOT NULL OR answers_reminded_at IS NOT NULL OR answer_reminders_refused_at IS NOT NULL)
+SQL,
             ['ids' => $ended],
             ['ids' => ArrayParameterType::STRING],
         );
@@ -178,7 +184,12 @@ readonly final class EraseParticipantEmailsHandler
         );
 
         return $answers + (int) $this->database->executeStatement(
-            'UPDATE competition_participant SET phone = NULL WHERE id IN (:ids) AND phone IS NOT NULL',
+            <<<SQL
+UPDATE competition_participant
+SET phone = NULL, answers_reminded_at = NULL, answer_reminders = 0, answer_reminders_refused_at = NULL
+WHERE id IN (:ids)
+    AND (phone IS NOT NULL OR answers_reminded_at IS NOT NULL OR answer_reminders_refused_at IS NOT NULL)
+SQL,
             ['ids' => $participants],
             ['ids' => ArrayParameterType::STRING],
         );

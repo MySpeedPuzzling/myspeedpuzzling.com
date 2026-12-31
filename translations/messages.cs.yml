@@ -3629,6 +3629,7 @@ recap_progress:
         <li><strong>Cookie pro zadávání výsledků:</strong> pokud jako organizátor nebo rozhodčí zadáváte výsledky akce, prohlížeč si na 30 dní zapamatuje, který hráč to na tomto zařízení dělá (<code>msp_live_player</code>), aby stránka mohla ukázat výsledky uložené v zařízení i bez připojení. Při odhlášení se smaže.</li>[[dark_look]]
         <li><strong>Cookie pro vzhled</strong> (<code>msp_look</code>): když si vyberete, jak mají stránky vypadat (automaticky, světle nebo tmavě), prohlížeč si vaši volbu pamatuje 1 rok. Cookie obsahuje jen tuto volbu a ke sledování ji nepoužíváme.</li>[[/dark_look]]
         <li><strong>Cookies pro vaše volby</strong> (<code>msp_share_format</code>, <code>msp_compare_aside</code>) si 1 rok pamatují, jaký tvar obrázku s výsledkem jste si vybrali a že jste odsunuli tlačítko Porovnat ke kraji.</li>
+        <li><strong>Cookies pro filtry</strong> (<code>msp_kept_…</code>): když u seznamu zapnete „Pamatovat si moje filtry“, prohlížeč si filtry, které jste v něm vybrali, pamatuje nejvýše 180 dní od vaší poslední návštěvy. Spolu s identifikátorem vašeho hráče je posílá jen tehdy, když otevřete tento seznam nebo stránku pod ním, aby se seznam rovnou otevřel s nimi. Neukládáme je a ke sledování je nepoužíváme. Filtry podle vlastních polí nebo sbírek a slova, která hledáte, v cookie nikdy nejsou. Při odhlášení se smaže.</li>
         <li><strong>Soutěžní stránka online kola:</strong> váš prohlížeč uchovává fotky, klepnutí a zprávy, které se ještě neodeslaly, dokud se neodešlou, a vaše nastavení stránky a identifikátor zařízení (bod 22), dokud nesmažete data prohlížeče. Fotky, které se nepodařilo odeslat do 7 dní, se smažou při dalším otevření stránky.</li>
         <li><strong>Co si pro vás pamatuje prohlížeč:</strong> text, který jste ještě neodeslali, například rozepsaný komentář, vaše poslední hledání, puzzle a nabídky, které si právě vybíráte, místo na stránce, kde jste skončili, a drobné volby, například řazení seznamu. Něco z toho po krátké době zmizí samo, zbytek zůstává, dokud nesmažete data prohlížeče. K nám se dostane jen to, co odešlete nebo znovu použijete, například když komentář odešlete nebo hledání zopakujete. Klepnutí na stopky a výsledky zadané bez připojení se nám odešlou, jakmile se připojení obnoví.</li>
         <li><strong>Cookies Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>) počítají návštěvy; ukládají se až na 2 roky.</li>
@@ -6671,11 +6672,49 @@ registration_question:
         changed_close: "Zavřít"
         changed_taken_back: "Už bez odpovědi"
         changed_count: "%count% změněná odpověď|%count% změněné odpovědi|%count% změněných odpovědí"
+        ask_button: "Zeptat se %count% člověka e-mailem|Zeptat se %count% lidí e-mailem|Zeptat se %count% lidí e-mailem"
+        ask_title: "Zeptat se na chybějící odpovědi"
+        ask_lead: "%count% člověk dostane e-mail s otázkami, na které ještě chybí odpověď, a s odkazem na svou stránku.|%count% lidé dostanou každý jeden e-mail s otázkami, na které ještě chybí odpověď, a s odkazem na svou stránku.|%count% lidí dostane každý jeden e-mail s otázkami, na které ještě chybí odpověď, a s odkazem na svou stránku."
+        ask_until: "Odpovědět jde do %date%."
+        ask_see_email: "Zobrazit e-mail"
+        ask_example: "Takhle ho dostane %name%."
+        ask_own_questions: "Každý dostane jen svoje otázky."
+        ask_languages: "Každý dostane jen svoje otázky, a ve svém jazyce: %languages%."
+        ask_in_en: "%count% anglicky"
+        ask_in_cs: "%count% česky"
+        ask_in_de: "%count% německy"
+        ask_in_es: "%count% španělsky"
+        ask_in_fr: "%count% francouzsky"
+        ask_in_ja: "%count% japonsky"
+        ask_who: "Kdo ho dostane"
+        ask_show_all: "Zobrazit všechny (%count%)"
+        ask_out: "Tentokrát bez e-mailu"
+        ask_recently: "E-mail v posledních 7 dnech"
+        ask_yourself: "Zeptej se jich prosím osobně"
+        ask_left_empty: "Kdo nechal nepovinnou otázku prázdnou, toho se znovu neptáme."
+        ask_send: "Odeslat %count% e-mail|Odeslat %count% e-maily|Odeslat %count% e-mailů"
+        ask_cancel: "Zrušit"
+        ask_sent: "Odeslán %count% e-mail|Odeslány %count% e-maily|Odesláno %count% e-mailů"
+        ask_nobody: "Už nebylo koho se ptát."
+        ask_failed: "E-maily se nepodařilo odeslat. Zkus to prosím znovu."
+        ask_fact: "Dotázáno e-mailem %date%: %count%"
+        ask_person: "Dotaz e-mailem odeslán %date%"
         action: "odpověď"
         reason:
             question_not_found: "Tato otázka už neexistuje."
             question_not_asked: "Tohoto člověka se na tuto otázku neptáte."
             question_changed: "Otázka se mezitím změnila. Zkontroluj prosím odpověď znovu."
+    # An e-mail to whoever still owes the organisers an answer
+    reminder:
+        partner_for: "Partner pro „%round%“"
+        teammates_for: "Spoluhráči pro „%round%“"
+        not_available: "Odpovědi už nejde měnit, takže se není koho ptát."
+        refuse:
+            headline: "Už žádné připomínky z této akce?"
+            before: "Potom ti %event% už nebude posílat připomínky ke svým otázkám. Všechno ostatní k tvé registraci ti bude chodit dál."
+            text: "%event% ti už nepošle připomínky ke svým otázkám. Všechno ostatní k tvé registraci ti bude chodit dál."
+            confirm: "Už žádné připomínky"
+            done: "Z této akce už ti žádné připomínky nepřijdou"
     refusal:
         missing: "Odpověz prosím na tuto otázku."
         missing_or_not_known: "Odpověz prosím, nebo zaškrtni „Ještě nevím“."

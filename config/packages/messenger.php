@@ -68,6 +68,7 @@ use SpeedPuzzling\Web\Message\SendListingRequestEmail;
 use SpeedPuzzling\Web\Message\SendPartnerRequestEmail;
 use SpeedPuzzling\Web\Message\SendPartnerTeamedUpEmail;
 use SpeedPuzzling\Web\Message\SendEmailChangeNotice;
+use SpeedPuzzling\Web\Message\SendAnswerReminder;
 use SpeedPuzzling\Web\Message\SendParticipantClaimInvitation;
 use SpeedPuzzling\Web\Message\SendPlayerContentDigest;
 use SpeedPuzzling\Web\Message\SettleToDoItems;
@@ -195,6 +196,7 @@ return App::config([
                 // Never breaks the change of the address itself
                 SendEmailChangeNotice::class => 'async',
                 SendParticipantClaimInvitation::class => 'async',
+                SendAnswerReminder::class => 'async',
                 // The join link's e-mails, after the commit (docs/features/online-competitions/join-link.md D5, D7)
                 SendOnlineJoinLinkEmail::class => 'async',
                 SendCompetitionJoinInviteEmail::class => 'async',

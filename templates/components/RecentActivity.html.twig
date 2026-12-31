@@ -31,7 +31,7 @@
             {%- set with_menu = viewer_id is not null and this.items|filter(item => item.isEditableBy(viewer_id) or item.isReleasableBy(viewer_id)) is not empty -%}
             {%- set page_url = this.isOnProfile ? path('player_profile', {playerId: this.playerId}) : path('recent_activity') %}
             <div class="result-rows{{ this.isOnProfile ? '' : ' mt-4' }}">
-                <table class="result-table{{ this.isOnProfile ? '' : ' result-table-people' }}">
+                <table class="result-table{{ this.isOnProfile ? '' : ' result-table-people' }}{{ with_menu ? ' result-table-menu' }}">
                     {{ include('result/_list_head.html.twig', {feed: true, with_who: not this.isOnProfile, with_menu: with_menu}, with_context = false) }}
                     <tbody>
                         {% for item in this.items %}
@@ -44,7 +44,7 @@
                                player's own profile the puzzle leads: a solo result needs no name there #}
                             {{ include('result/_row.html.twig', {
                                 row_id: 'activity-' ~ row_id_prefix ~ '-' ~ item.id,
-                                row_class: this.showLimit > 0 and loop.index > this.showLimit ? 'ra-extra' : '',
+                                row_class: this.showLimit > 0 and not loop.last and loop.index == this.showLimit ? 'ra-last' : (this.showLimit > 0 and loop.index > this.showLimit ? 'ra-extra' : ''),
                                 result: item,
                                 feed: true,
                                 by_day_solved: this.byDaySolved,

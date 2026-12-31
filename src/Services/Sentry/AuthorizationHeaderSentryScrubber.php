@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\Sentry;
 
 use Sentry\Breadcrumb;
 use Sentry\Event;
+use SpeedPuzzling\Web\Value\RememberedFiltersCookie;
 
 /**
  * No bearer credential goes to Sentry. With `send_default_pii` the SDK copies every request header into the event
@@ -17,7 +18,8 @@ use Sentry\Event;
  * and in `headers` / `request.headers` of a breadcrumb's metadata when one carries them. The header's name stays, so an
  * event still shows that the request was authenticated.
  *
- * The same for what Back asks for again (RequestedKeptRows): it names private filters of the player's own list.
+ * The same for what Back asks for again (RequestedKeptRows): it names private filters of the player's own list. And for the cookies with
+ * the filters somebody keeps in their browser (RememberedFiltersCookie): nothing of them is stored here.
  */
 final readonly class AuthorizationHeaderSentryScrubber
 {
@@ -31,6 +33,17 @@ final readonly class AuthorizationHeaderSentryScrubber
 
         if (isset($request['headers']) && is_array($request['headers'])) {
             $request['headers'] = self::scrubHeaders($request['headers']);
+        }
+
+        if (isset($request['cookies']) && is_array($request['cookies'])) {
+            foreach (array_keys($request['cookies']) as $name) {
+                if (str_starts_with((string) $name, RememberedFiltersCookie::PREFIX)) {
+                    $request['cookies'][$name] = self::WITHHELD;
+                }
+            }
+        }
+
+        if ($request !== []) {
             $event->setRequest($request);
         }
 
@@ -63,9 +76,16 @@ final readonly class AuthorizationHeaderSentryScrubber
         foreach ($headers as $name => $value) {
             if (in_array(strtolower(trim((string) $name)), self::SECRET_HEADERS, true)) {
                 $headers[$name] = is_array($value) ? array_map(static fn (): string => self::WITHHELD, $value) : self::WITHHELD;
+            } elseif (strtolower(trim((string) $name)) === 'cookie') {
+                $headers[$name] = is_array($value) ? array_map(self::scrubCookies(...), $value) : self::scrubCookies($value);
             }
         }
 
         return $headers;
+    }
+
+    private static function scrubCookies(mixed $value): mixed
+    {
+        return is_string($value) ? preg_replace('/(^|[;\s])(' . RememberedFiltersCookie::PREFIX . '\w+)=[^;]*/', '$1$2=' . self::WITHHELD, $value) : $value;
     }
 }

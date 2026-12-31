@@ -193,6 +193,7 @@ $desk-field: $fill;
 
             > span:last-child::after {
                 content: "";
+                display: var(--desk-word-line, block);
                 position: absolute;
                 right: var(--word-space);
                 bottom: 0;
@@ -714,8 +715,8 @@ $desk-field: $fill;
 
 // A page with a small bar of its own under this one: one line at a time, the lower one says more
 @include desk-bar(':has(.compact-bar.is-visible, .player-header--slim.is-stuck)') {
-    .desk-word > span:last-child::after {
-        display: none;
+    .desk-word {
+        --desk-word-line: none;
     }
 }
 

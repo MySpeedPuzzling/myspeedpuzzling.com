@@ -167,7 +167,7 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
     }
 
     // Both in one switch: the drawing takes exactly the same 24 px line, so the words stay on one height
-    &:has(.bi) .own-icon > svg {
+    &.seg-switch--glyphs .own-icon > svg {
         display: block;
     }
 

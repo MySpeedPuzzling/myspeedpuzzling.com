@@ -108,6 +108,8 @@ LEFT JOIN LATERAL (
 ) rounds ON TRUE
 WHERE (
         cp.phone IS NOT NULL
+        OR cp.answers_reminded_at IS NOT NULL
+        OR cp.answer_reminders_refused_at IS NOT NULL
         OR (c.registration_has_own_questions AND EXISTS (SELECT 1 FROM competition_registration_answer answer WHERE answer.participant_id = cp.id))
         OR (c.registration_has_own_questions AND EXISTS (SELECT 1 FROM competition_registration_change changed WHERE changed.participant_id = cp.id))
         OR EXISTS (SELECT 1 FROM competition_team_wish wish WHERE wish.asked_by_id = cp.id)

@@ -171,6 +171,7 @@ but they need warm-up and steady volume we don't have. Every stream stays on SES
 | Complaint, `unread_digest` | `email_notifications_enabled = false` |
 | Complaint, `result_review` | `result_emails_enabled = false` |
 | Complaint, `participant_claim_invitation` (participant-linking.md R8) or `guest_registration_*` (competitions-management/registration.md "Without an account") - mail to an address somebody else may have typed; both kinds stop | `email_suppression` row `source = invitation_complaint`: no claim invitation to the address from any event any more - **nothing else held back** (not `isInEffect()` / `MailboxFullRule::sqlInEffect()`: no banner, notifications still go); a bounce or a full inbox later turns it into that source; the complaint is kept in `invitations_complained_at` (also set on an address already suppressed, and a delivery lifting a full inbox leaves the row as `invitation_complaint`) |
+| Complaint, `answer_reminder` (competitions-management/registration.md "Asking by e-mail") | `email_suppression` row `source = answer_reminder_complaint`: no such e-mail from any event any more - **nothing else held back**, the claim invitations neither; kept in `answer_reminders_complained_at` like the one above |
 | Complaint, anything transactional | `complained_at` only |
 | Reject / Rendering Failure | warning (→ Sentry) |
 

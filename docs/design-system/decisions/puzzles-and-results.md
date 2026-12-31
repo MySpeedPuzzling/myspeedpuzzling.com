@@ -1004,6 +1004,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **From 300 puzzles on**, for its owner first: a smaller page is quick as it is, prints whole and needs no second request.
 - **A remembered order waits for the list** (an empty place, then grey shapes) instead of being told to the server by a cookie: a
   guest's page is kept in a shared cache and must not hang on one, and rows in the wrong order that jump are worse than a moment's wait.
+  "Remember my filters" does have a cookie since 31 December (`docs/design-system/filters.md`): there a signed-in player's own page is
+  filtered on the server, and a guest's page never looks at it.
 - **The rows of the screen and 40 on both sides, 150 at most:** one question brings them on a phone, and that is several flicks of a
   finger. The empty places have the height of what is missing, so the scroll bar stays true.
 - **The browser remembers which rows stood first in an order** and asks for them together with the list. Turned down: one answer with the

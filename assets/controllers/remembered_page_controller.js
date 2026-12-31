@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { session } from '@hotwired/turbo';
 import { RememberedFilters, isLoadedAgain, isPulled, saidLastTime, saysLastTime, showRows } from '../remembered_filters.js';
+import { forgetPlaces, tellTheServer, tellsWhileOpen } from '../remembered_cookie.js';
 import { choseByHand, filtersIn, tookByHand } from '../remembered_lists.js';
 
 // Not a word from the server: the page as it is
@@ -38,6 +39,7 @@ export default class extends Controller {
 
         this.switchTarget.checked = remembered.isOn;
         // The page in another language: the next visit's request knows its address
+        if (entry?.path && entry.path !== this.placesValue) forgetPlaces(this.about(), entry.path.split(' '));
         remembered.isAt(this.placesValue);
 
         const isAsKept = entry !== null && chosen !== '' && entry.chosen === chosen;
@@ -46,10 +48,12 @@ export default class extends Controller {
             // Pairs instead of Solo, 1000 pieces instead of 500: the filters are still the ones from last time
             this.show(isAsKept && lineAt !== null);
             remembered.changed(chosen, this.more());
+            this.beginTelling();
 
             return;
         }
 
+        this.beginTelling();
         const isRestored = session.navigator?.currentVisit?.action === 'restore';
 
         if (opened && !isRestored) {
@@ -77,6 +81,13 @@ export default class extends Controller {
     disconnect() {
         window.clearTimeout(this.noAnswer);
         document.addEventListener('turbo:load', forgetWhenGone, { once: true });
+        this.stopTelling?.();
+        this.stopTelling = null;
+    }
+
+    beginTelling() {
+        const about = this.about();
+        this.stopTelling = tellsWhileOpen((how) => tellTheServer(about, this.placesValue.split(' '), how));
     }
 
     opens(remembered, list) {
@@ -98,6 +109,7 @@ export default class extends Controller {
 
     remember({ currentTarget }) {
         currentTarget.checked = this.remembered().turn(currentTarget.checked, this.state().chosen, this.more());
+        tellTheServer(this.about(), this.placesValue.split(' '), { isOpen: true });
     }
 
     state() {

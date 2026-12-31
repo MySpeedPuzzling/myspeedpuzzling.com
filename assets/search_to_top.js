@@ -5,6 +5,7 @@
  * long as it needs it (`keepRoom`).
  */
 import { OWN_SCROLLER } from './native_keyboard_keep.js';
+import { scrollBehavior } from './reduced_motion.js';
 
 const PHONE = '(hover: none) and (pointer: coarse) and (max-width: 767.98px)';
 
@@ -183,6 +184,32 @@ export function bringUpInSheet(box, above = () => 0) {
             }
         },
     };
+}
+
+/**
+ * The page goes on by `by` while somebody types: what comes under the field is behind the keyboard. A page that ends too early for
+ * that gets the room at its end first.
+ */
+export function goOn(field, by) {
+    const page = document.scrollingElement;
+
+    if (!page) {
+        return;
+    }
+
+    if (page.scrollTop + by > page.scrollHeight - page.clientHeight && wanted() && inPage(field)) {
+        keepRoom(field, page);
+    }
+
+    const { pageTop = 0 } = window.visualViewport ?? {};
+
+    // iOS moves its own view over a page that ends too early for the field, and drops that way with the next scroll: the page takes it
+    // over first, nothing is seen of it. Chrome's view stays where it is
+    if (window.isNativeApp === true && pageTop > page.scrollTop) {
+        jumpTo(page, pageTop);
+    }
+
+    window.scrollTo({ top: page.scrollTop + by, behavior: scrollBehavior() });
 }
 
 /** Back to where the page was before bringUp() */

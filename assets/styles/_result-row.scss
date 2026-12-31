@@ -24,14 +24,14 @@ $result-table-wide-more: 1220px;
     }
 
     @container result-table (max-width: #{$result-table-narrow-more - .02px}) {
-        &:has(.result-col-place),
+        &.result-table-place,
         &.result-table-people {
             @content;
         }
     }
 
     @container result-table (max-width: #{$result-table-narrow-most - .02px}) {
-        &.result-table-people:has(.result-col-menu) {
+        &.result-table-people.result-table-menu {
             @content;
         }
     }
@@ -43,13 +43,13 @@ $result-table-wide-more: 1220px;
 
 @mixin result-table-wide {
     @container result-table (min-width: #{$result-table-wide}) {
-        &:not(:has(.result-col-place)):not(.result-table-people) {
+        &:not(.result-table-place):not(.result-table-people) {
             @content;
         }
     }
 
     @container result-table (min-width: #{$result-table-wide-more}) {
-        &:has(.result-col-place),
+        &.result-table-place,
         &.result-table-people {
             @content;
         }
@@ -623,7 +623,7 @@ $you-edge-in-row: $primary !default;
             }
 
             // One piece with the last words, so they go to the next line together
-            .result-row-best-time > :last-child::after,
+            .result-row-best-time > :where(.text-nowrap, .rank-share):last-child::after,
             .result-row-best-time:not(:has(> *))::after,
             .result-row-rank .rank-share::after {
                 content: '';
@@ -813,7 +813,7 @@ $you-edge-in-row: $primary !default;
 
         // Two pills beside each other as soon as the name can spare the room
         @container result-table (min-width: #{$result-table-ppm}) {
-            &:has(.result-col-place):has(.social-compact) .result-col-labels {
+            &.result-table-place:has(.social-compact) .result-col-labels {
                 width: 190px;
             }
         }
@@ -873,7 +873,7 @@ $you-edge-in-row: $primary !default;
         }
 
         &:last-child > td,
-        .ra-list:not(.is-expanded) &:not(.ra-extra):has(+ .ra-extra) > td {
+        .ra-list:not(.is-expanded) &.ra-last > td {
             &:first-child {
                 border-bottom-left-radius: $card-border-radius;
             }
@@ -1012,7 +1012,7 @@ $you-edge-in-row: $primary !default;
             // With more than one line under it (an unfinished result) the room above would double the row: all of it in the middle.
             // A wide table has the room
             @container result-table (max-width: #{$result-table-wide-more - .02px}) {
-                &:has(> .result-row-under > small + small) {
+                &.result-row-number--lines {
                     grid-template-rows: auto;
 
                     > * {
@@ -1060,7 +1060,7 @@ $you-edge-in-row: $primary !default;
             --result-social: 88px;
         }
 
-        &:has(.result-col-place) {
+        &.result-table-place {
             --result-place: 124px;
         }
 
@@ -1069,7 +1069,7 @@ $you-edge-in-row: $primary !default;
             --result-when: 146px;
         }
 
-        &:has(.result-col-menu) {
+        &.result-table-menu {
             --result-menu-column: 56px;
         }
 
@@ -1128,7 +1128,7 @@ $you-edge-in-row: $primary !default;
             }
 
             .result-row:last-child,
-            .ra-list:not(.is-expanded) & .result-row:not(.ra-extra):has(+ .ra-extra) {
+            .ra-list:not(.is-expanded) & .result-row.ra-last {
                 border-bottom-right-radius: $card-border-radius;
                 border-bottom-left-radius: $card-border-radius;
             }

@@ -3551,6 +3551,7 @@ badges:
         <li><strong>Cookie para introducir resultados:</strong> si introduces los resultados de un evento como organizador o árbitro, tu navegador recuerda durante 30 días qué jugador lo hace en este dispositivo (<code>msp_live_player</code>), para que la página pueda mostrar los resultados guardados en él sin conexión. Se borra al cerrar la sesión.</li>[[dark_look]]
         <li><strong>Cookie de apariencia</strong> (<code>msp_look</code>): si eliges cómo se ven las páginas (automático, claro u oscuro), tu navegador recuerda tu elección durante 1 año. La cookie solo contiene esa elección y no la usamos para rastrearte.</li>[[/dark_look]]
         <li><strong>Cookies de tus elecciones</strong> (<code>msp_share_format</code>, <code>msp_compare_aside</code>): recuerdan durante 1 año qué formato de imagen del resultado elegiste y que apartaste el botón Comparar.</li>
+        <li><strong>Cookies de filtros</strong> (<code>msp_kept_…</code>): si activas «Recordar mis filtros» en una lista, tu navegador recuerda los filtros que elegiste en ella hasta 180 días después de tu última visita. Los envía, junto con tu identificador de jugador, solo cuando abres esa lista o una página que depende de ella, para que la lista se abra directamente con ellos. No los guardamos ni los usamos para rastrearte. Los filtros por tus propios campos o colecciones y las palabras que buscas nunca están en la cookie. Se borra al cerrar la sesión.</li>
         <li><strong>Página de competición de una ronda online:</strong> tu navegador guarda las fotos, los toques y los mensajes que aún no se han enviado hasta que se envían, y tus ajustes de la página y el identificador de tu dispositivo (sección 22) hasta que borres los datos del navegador. Las fotos que no se pudieron enviar en 7 días se borran la próxima vez que se abre la página.</li>
         <li><strong>Lo que tu navegador recuerda por ti:</strong> los textos que aún no has enviado, como un comentario a medio escribir, tus últimas búsquedas, los puzzles y las ofertas que estás eligiendo, tu lugar en una página y pequeñas elecciones, como el orden de una lista. Una parte desaparece sola al poco tiempo; el resto permanece hasta que borres los datos del navegador. Solo recibimos lo que envías o vuelves a usar, por ejemplo, cuando publicas el comentario o repites la búsqueda. Los toques del cronómetro y los resultados introducidos sin conexión se nos envían en cuanto vuelve la conexión.</li>
         <li><strong>Cookies de Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>): cuentan las visitas y se guardan hasta 2 años.</li>
@@ -6592,11 +6593,49 @@ registration_question:
         changed_close: "Cerrar"
         changed_taken_back: "Ya sin respuesta"
         changed_count: "%count% respuesta cambiada|%count% respuestas cambiadas"
+        ask_button: "Preguntar a %count% persona por correo|Preguntar a %count% personas por correo"
+        ask_title: "Pedir las respuestas que faltan"
+        ask_lead: "%count% persona recibe un correo con las preguntas que tiene pendientes y un enlace a su propia página.|%count% personas reciben un correo cada una, con las preguntas que tienen pendientes y un enlace a su propia página."
+        ask_until: "Se puede responder hasta el %date%."
+        ask_see_email: "Ver el correo"
+        ask_example: "Así lo recibe %name%."
+        ask_own_questions: "Cada persona recibe sus propias preguntas."
+        ask_languages: "Cada persona recibe sus propias preguntas, en su idioma: %languages%."
+        ask_in_en: "%count% en inglés"
+        ask_in_cs: "%count% en checo"
+        ask_in_de: "%count% en alemán"
+        ask_in_es: "%count% en español"
+        ask_in_fr: "%count% en francés"
+        ask_in_ja: "%count% en japonés"
+        ask_who: "Quién lo recibe"
+        ask_show_all: "Mostrar los %count%"
+        ask_out: "Esta vez no se les pregunta"
+        ask_recently: "Preguntados en los últimos 7 días"
+        ask_yourself: "Pregúntales tú directamente"
+        ask_left_empty: "A quien dejó vacía una pregunta opcional no se le vuelve a preguntar."
+        ask_send: "Enviar %count% correo|Enviar %count% correos"
+        ask_cancel: "Cancelar"
+        ask_sent: "%count% correo enviado|%count% correos enviados"
+        ask_nobody: "Ya no hacía falta preguntar a nadie."
+        ask_failed: "No se han podido enviar los correos. Inténtalo de nuevo."
+        ask_fact: "%count% con pregunta por correo el %date%"
+        ask_person: "Pregunta enviada por correo el %date%"
         action: "la respuesta"
         reason:
             question_not_found: "Esta pregunta ya no existe."
             question_not_asked: "A esta persona no se le hace esta pregunta."
             question_changed: "La pregunta ha cambiado mientras tanto. Revisa de nuevo la respuesta."
+    # An e-mail to whoever still owes the organisers an answer
+    reminder:
+        partner_for: "Pareja para «%round%»"
+        teammates_for: "Compañeros para «%round%»"
+        not_available: "Las respuestas ya no se pueden cambiar, así que no se puede preguntar a nadie."
+        refuse:
+            headline: "¿No quieres más recordatorios de este evento?"
+            before: "Después, %event% ya no te enviará recordatorios sobre sus preguntas. Todo lo demás sobre tu inscripción te seguirá llegando."
+            text: "%event% no te enviará más recordatorios sobre sus preguntas. Todo lo demás sobre tu inscripción te seguirá llegando."
+            confirm: "No más recordatorios"
+            done: "No recibirás más recordatorios de este evento"
     refusal:
         missing: "Responde a esta pregunta."
         missing_or_not_known: "Responde a esta pregunta o marca «Todavía no lo sé»."

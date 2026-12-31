@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\RegistrationQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestionRound;
 
@@ -16,6 +17,8 @@ readonly final class RegistrationQuestionAsked
         public RegistrationQuestion $question,
         /** @var list<RegistrationQuestionRound> by start */
         public array $rounds = [],
+        // Somebody registered before that never saw it
+        public null|DateTimeImmutable $createdAt = null,
     ) {
     }
 }

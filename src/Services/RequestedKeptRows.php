@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services;
 use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\OwnFieldFilter;
 use SpeedPuzzling\Web\Value\RememberedFilters;
+use SpeedPuzzling\Web\Value\RememberedFiltersCookie;
 use SpeedPuzzling\Web\Value\RowsAroundPlace;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -84,7 +85,8 @@ final readonly class RequestedKeptRows
     }
 
     /**
-     * "Remember my filters" on a list the server filters: a visit inside the site brings what the browser kept (assets/remembered_lists.js)
+     * "Remember my filters" on a list the server filters: a visit inside the site brings what the browser kept (assets/remembered_lists.js),
+     * a page the browser loads itself has it in a cookie
      */
     public function remembered(string $name): null|RememberedFilters
     {
@@ -94,7 +96,9 @@ final readonly class RequestedKeptRows
             }
         }
 
-        return null;
+        $request = $this->requestStack->getMainRequest();
+
+        return $request === null ? null : RememberedFiltersCookie::read($request, $name);
     }
 
     /**

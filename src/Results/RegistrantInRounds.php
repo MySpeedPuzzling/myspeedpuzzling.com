@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\RegistrationQuestion;
 
 /**
@@ -17,6 +18,7 @@ readonly final class RegistrantInRounds
         private bool $isWaiting,
         // Where people choose their rounds
         private null|PersonsRounds $rounds = null,
+        private null|DateTimeImmutable $registeredAt = null,
     ) {
     }
 
@@ -26,6 +28,28 @@ readonly final class RegistrantInRounds
     public function roundIds(): array
     {
         return array_map(strval(...), array_keys($this->rounds->rounds ?? []));
+    }
+
+    /**
+     * When they registered for what the question is about, so it was on their form if it existed by then. Null = never by themselves:
+     * the organisers wrote them down
+     */
+    public function registeredFor(RegistrationQuestion $question): null|DateTimeImmutable
+    {
+        if ($this->rounds === null) {
+            return $this->registeredAt;
+        }
+
+        $times = [];
+
+        foreach ($this->rounds->rounds as $roundId => $registrant) {
+            if ($registrant->registeredAt !== null && ($question->onlyChosenRounds === false || in_array($roundId, $question->roundIds, true))) {
+                $times[] = $registrant->registeredAt;
+            }
+        }
+
+        // Asked once, with the first of its rounds
+        return $times === [] ? ($question->onlyChosenRounds ? null : $this->registeredAt) : min($times);
     }
 
     /** A question for some rounds is counted by the spot in those: nobody needs a shirt for a round they only wait for */

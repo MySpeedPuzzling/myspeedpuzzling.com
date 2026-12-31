@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\ParticipantsSheet\SheetAnswerReminders;
 use SpeedPuzzling\Web\Services\RegistrationAnswersForOrganisers;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
@@ -61,7 +62,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * participant-linking.md §7.1 - the claimant's snapshot, never the profile). An event with a `pick` round (competition toolkit A4) pays
  * RoundPuzzleFormats' two statements more for those rounds' `puzzleFormat`; its entries carry their `puzzles` - and one more
  * when it is "pick 1" (PlannedRoundPuzzles: a league night's puzzle plan, `plannedPuzzles`). An event with questions of its
- * organiser pays three more for them and the answers (RegistrationAnswersForOrganisers), and one for those asked for on a free place.
+ * organiser pays three more for them and the answers (RegistrationAnswersForOrganisers), one for those asked for on a free place, and
+ * up to five for who can be asked by e-mail while people can still answer (AnswerReminders).
  */
 readonly final class GetParticipantsSheetState
 {
@@ -81,6 +83,7 @@ readonly final class GetParticipantsSheetState
         private RegistrationAnswersForOrganisers $registrationAnswers,
         private GetTeamWishes $getTeamWishes,
         private GetChangedRegistrationAnswers $getChangedRegistrationAnswers,
+        private SheetAnswerReminders $answerReminders,
     ) {
     }
 
@@ -161,6 +164,7 @@ readonly final class GetParticipantsSheetState
             changedAnswers: $event['registration_has_own_questions'] && $viewerPlayerId !== null
                 ? $this->getChangedRegistrationAnswers->forOrganiser($competitionId, $viewerPlayerId)
                 : null,
+            answerReminders: $answers !== null ? $this->answerReminders->atEvent($competitionId, $answers) : null,
         );
     }
 

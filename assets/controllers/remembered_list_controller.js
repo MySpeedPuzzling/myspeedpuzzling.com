@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { session } from '@hotwired/turbo';
 import { QUIET_RENDER } from '../native_page_refresh.js';
 import { RememberedFilters, isLeftHere, isLoadedAgain, isPulled, showRows } from '../remembered_filters.js';
+import { forgetPlaces, tellTheServer, tellsWhileOpen } from '../remembered_cookie.js';
 import { filtersIn, forTheServer, isAlwaysSaid, placeOf, withFilters } from '../remembered_lists.js';
 
 // Not a word from the server: the whole list, as without the switch
@@ -29,6 +30,7 @@ export default class extends Controller {
         // After a redirect Turbo puts the page's own address back once the page is there
         document.addEventListener('turbo:load', this.onLoad);
         this.open();
+        this.stopTelling = tellsWhileOpen((how) => this.tell(how));
         this.listenTo(this.element.querySelector('[data-controller~="live"]')?.__component);
     }
 
@@ -38,7 +40,14 @@ export default class extends Controller {
         this.component?.off('render:finished', this.onRendered);
         this.component?.off('response:error', this.onFailed);
         this.component = null;
+        this.stopTelling();
         this.show();
+    }
+
+    // The copy for a page the browser loads itself. When this one goes, the address may be the next page's already
+    tell({ isOpen }) {
+        if (isOpen && this.hasSwitchTarget) this.told = { about: this.about(), place: this.place() };
+        if (this.told) tellTheServer(this.told.about, [this.told.place], { isOpen });
     }
 
     listenTo(component) {
@@ -84,6 +93,8 @@ export default class extends Controller {
 
         this.switchTarget.checked = remembered.isOn;
         // The page in another language: the next visit's request knows its address
+        const { path } = remembered.read() ?? {};
+        if (path && path !== this.place()) forgetPlaces(this.about(), [path]);
         remembered.isAt(this.place());
 
         if (this.said.opened) {
@@ -99,9 +110,10 @@ export default class extends Controller {
         const pulled = isPulled();
         const again = pulled || isLoadedAgain() || session.navigator?.currentVisit?.action === 'replace';
 
-        const isAsKept = again && entry !== null && isSame(entry, this.said);
+        // By a cookie too (remembered_cookie.js), and another tab had the list open: it says nothing of last time then
+        const isAsKept = entry !== null && isSame(entry, this.said) && (again || entry.chosen !== '');
         // A board loaded again has its filters from the address, but not the line that says so
-        const lacksTheLine = isAsKept && isAlwaysSaid(list) && this.said.chosen !== '';
+        const lacksTheLine = isAsKept && again && isAlwaysSaid(list) && this.said.chosen !== '';
 
         // The page's own request brought them already (remembered_lists.js)
         if (isAsKept && !lacksTheLine) {
@@ -151,11 +163,13 @@ export default class extends Controller {
         // or went took the puzzle database's window with it
         if (!asked && !this.said.opened && before.typed === this.said.typed && !isSame(before, this.said)) {
             remembered.changed(this.said.chosen, this.more());
+            this.tell({ isOpen: true });
         }
     }
 
     remember({ currentTarget }) {
         currentTarget.checked = this.remembered().turn(currentTarget.checked, this.said.chosen, this.more());
+        this.tell({ isOpen: true });
     }
 
     more() {

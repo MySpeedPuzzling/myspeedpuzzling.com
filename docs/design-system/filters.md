@@ -209,12 +209,26 @@ His pick was for every list with filters. A sheet without the switch has its rea
 - **One's results, the marketplace and the puzzle database are filtered on the server**, so it is handed what was kept (`Value\RememberedFilters`) and checks it like a tap:
   - A visit inside the site brings it with the page's request, in the header Back uses too (`X-Kept-Rows`, `remembered_lists.js`), only on the page it was kept on: the first
     answer is filtered already. The script then writes the public filters into the address.
-  - A page the browser loaded itself has no such header: the rows wait, and the Live component is asked once more (`toOpen`,
-    `remembered_list_controller.js`). A failed answer: the whole list at once; none after five seconds: the whole list.
+  - A page the browser loads itself (a typed address, a reload, a pull to refresh) has no such header, so what is kept stands in a cookie too:
+    "The cookie" below. Without one the rows wait, and the Live component is asked once more (`toOpen`, `remembered_list_controller.js`). A failed answer: the whole list at once; none after five seconds: the whole list.
   - The collection and the own fields are private: ids and codes only, in the entry and in that request, never in the address, withheld from
     Sentry. A page loaded again has the address but not them, so it asks for them, without the line about last time (`again`).
   - Solo, Pairs or Teams, the order and every filter are kept, the typed search is not. The line stands while the list is the one that was
     opened (`$openedList`); changed and changed back it is the person's own.
+- **The cookie** `msp_kept_<list>` (`remembered_cookie.js`, `Value\RememberedFiltersCookie`) puts them into the first answer of every list the server filters:
+  - The entry in localStorage is the truth, the cookie its copy: written and deleted in the same breath (a change, "Clear all", the switch, another language).
+    It lives 180 days from the last visit, in Safari seven. Missing, old, too long or broken: the page asks once more, so it is never wrong, only later.
+  - **Never what is private:** with a collection or an own field on there is no cookie, nor with "Only puzzles from my ..." in the puzzle database
+    (`IN_NO_COOKIE`). What was searched for is in no entry at all.
+  - Only for a request with `Sec-Fetch-Mode: navigate`. Turbo's own carry the cookie as well, but a link has the header, and Back shows a list as it was left.
+    The service worker keeps the word, with navigation preload and without it.
+  - A filter in the address wins. `again` = the page was open when the browser asked (it is taken back when the page goes or is hidden): then the address may
+    have the kept filters already, and only a board says that they are from last time.
+  - Its path is the list's address, so a request carries one. The times of all puzzles are at `/en/puzzle/`, below the puzzle database: a puzzle's page
+    carries two. A new list must not lie below another one's address (`RememberedFiltersCookieTest`).
+  - Only for the player whose id is in it. A guest's page is the same with it and without, so a shared cache stays right; and the first page without
+    anybody signed in deletes every cookie an entry knows of (`forgetEverybody()`), the entries stay. Sentry gets it withheld.
+  - A new list goes into `LISTS` (`remembered_lists.js`) and `Value\RememberedLists`; a test compares the two. The privacy policy names the cookie (section 14).
 - **The marketplace and the puzzle database** (`Component\RemembersFilters`) are nobody's own, so some of it is different:
   - The address does not say whose they are, but the live updates every signed-in page listens to do (`/unread-count/<player>`). The entry goes
     along with that player's id, and the server takes it only for them. A guest's page has nothing of all this: a shared cache keeps it.
@@ -228,7 +242,7 @@ His pick was for every list with filters. A sheet without the switch has its rea
     and into `filtersToRemember()`.
 - **A puzzle's times, the MSP Rating and Insights** (`RemembersFilters` too, `alwaysSaid` in `LISTS`) would mislead if a filtered list looked like the whole:
   - **The line about last time is there whenever a kept filter is on**, before the first row and the numbers, also after a reload, a pull to refresh and the
-    apps' own refresh. The address of a page loaded again has the filters but not the line, so the list is asked once more. A link with the same
+    apps' own refresh. The address of a page loaded again has the filters but not the line: the cookie brings it, without one the list is asked once more. A link with the same
     filters has no line: they came with the link.
   - One switch is for the times of every puzzle: the entry knows the page as `/en/puzzle/*` (`placeOf`). Solo, Pair or Team is not kept: the page
     has its own rule for that. **Fewer than five times are always all there** (`MANY_TIMES`): that list has no filters.
@@ -237,7 +251,7 @@ His pick was for every list with filters. A sheet without the switch has its rea
 - **Players, Records and the boards of Level, Achievement Points and Karma** have no Live component: every filter there is an address
   (`Services\RememberedPages`, `remembered_page_controller.js`, `_remembered_page.html.twig`). They say so like a puzzle's times, always.
   - A visit without a filter in its address hands over what was kept, and the server reads it as if the address had said it: same checks, same
-    rows. Then the address says it too, as a link of the page would. A page the browser loaded itself is asked for once more.
+    rows. Then the address says it too, as a link of the page would. A page the browser loads itself has the cookie, without one it is asked for once more.
   - **Only what the person taps in the page changes what is kept.** A link with a filter that somebody sent keeps nothing. "Clear all" leads to
     the plain address, and there nothing is added to it.
   - One switch per page, for Records one for every type and piece count: these two stand in the address and are not kept. A country's board has its country in

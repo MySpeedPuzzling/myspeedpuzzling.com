@@ -213,7 +213,7 @@
 
             // "Link copied" would be wider than the room: the tick says it and the word stays, the new words are heard
             > .ev-action-share:has(> .bi-check2) {
-                > span {
+                > .share-link-word {
                     @include visually-hidden;
                 }
 

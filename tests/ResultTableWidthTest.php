@@ -159,8 +159,8 @@ final class ResultTableWidthTest extends TestCase
 
         $asks = [
             'social' => ':has(.social-compact)',
-            'place' => ':has(.result-col-place)',
-            'menu' => ':has(.result-col-menu)',
+            'place' => '.result-table-place',
+            'menu' => '.result-table-menu',
             'when' => ':has(.result-col-when)',
             'who' => '.result-table-people',
             'beside' => '.profile-body--columns',

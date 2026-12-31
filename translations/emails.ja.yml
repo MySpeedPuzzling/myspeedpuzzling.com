@@ -680,6 +680,18 @@ participant_claim_invitation:
     opt_out: "%event% の主催者があなたのアドレスを追加したため、このメールをお送りしています。<a href=\"%refusalUrl%\">このイベントの招待を今後送らないでください</a>"
     privacy: "主催者があなたについて入力したデータの扱いについては、<a href=\"%privacyUrl%\">プライバシーポリシー</a>（第21項）をご覧ください。"
 
+answer_reminder:
+    subject: "%event%：%count%件の質問があります"
+    preheader: "イベントの前に、主催者がいくつか確認したいことがあります。"
+    title: "主催者から%count%件の質問があります"
+    intro: "<strong>%event%</strong>（%date%）にお申し込みいただいています。準備のため、主催者が次のことを知りたがっています："
+    until: "<strong>%date%</strong>まで回答できます。"
+    not_known_yet: "まだ決まっていない場合は、「まだわかりません」を選んでください。"
+    button: "質問に答える"
+    reply: "回答は上のページからお願いします。このメールに返信しても主催者には届きません。"
+    why: "%event%にお申し込みいただいているため、主催者の依頼によりこのメールをお送りしています。"
+    refuse: "このイベントからのリマインダーを停止する"
+
 artist_claim_approved:
     subject: "アーティストページが承認されました"
     preheader: "%artistName%：写真、自己紹介、リンクを追加しましょう。"

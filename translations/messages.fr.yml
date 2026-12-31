@@ -3621,6 +3621,7 @@ competition_referees:
         <li><strong>Cookie de saisie des résultats :</strong> si vous saisissez les résultats d'un événement en tant qu'organisateur ou arbitre, votre navigateur mémorise pendant 30 jours quel joueur le fait sur cet appareil (<code>msp_live_player</code>), afin que la page puisse montrer sans connexion les résultats qui y sont enregistrés. Il est supprimé lorsque vous vous déconnectez.</li>[[dark_look]]
         <li><strong>Cookie d'apparence</strong> (<code>msp_look</code>) : si vous choisissez l'apparence des pages (automatique, claire ou sombre), votre navigateur mémorise votre choix pendant 1 an. Le cookie ne contient que ce choix et nous ne l'utilisons pas pour vous suivre.</li>[[/dark_look]]
         <li><strong>Cookies de vos choix</strong> (<code>msp_share_format</code>, <code>msp_compare_aside</code>) : ils mémorisent pendant 1 an le format d'image de résultat que vous avez choisi et le fait que vous avez écarté le bouton Comparer.</li>
+        <li><strong>Cookies de filtres</strong> (<code>msp_kept_…</code>) : si vous activez « Garder mes filtres » sur une liste, votre navigateur mémorise les filtres que vous y avez choisis jusqu'à 180 jours après votre dernière visite. Il les envoie, avec votre identifiant de joueur, uniquement lorsque vous ouvrez cette liste ou une page qui en dépend, afin que la liste s'ouvre directement avec eux. Nous ne les enregistrons pas et ne les utilisons pas pour vous suivre. Les filtres par vos propres champs ou collections et les mots que vous recherchez ne figurent jamais dans le cookie. Il est supprimé lorsque vous vous déconnectez.</li>
         <li><strong>Page de compétition d'une manche en ligne :</strong> votre navigateur garde les photos, les appuis et les messages qui ne sont pas encore envoyés jusqu'à leur envoi, et vos réglages de la page ainsi que l'identifiant de votre appareil (section 22) jusqu'à ce que vous effaciez les données du navigateur. Les photos qui n'ont pas pu être envoyées dans les 7 jours sont supprimées à la prochaine ouverture de la page.</li>
         <li><strong>Ce que votre navigateur retient pour vous :</strong> les textes que vous n'avez pas encore envoyés, par exemple un commentaire commencé, vos dernières recherches, les puzzles et les offres que vous êtes en train de choisir, votre place sur une page et de petits choix, comme l'ordre d'une liste. Une partie disparaît d'elle-même au bout de peu de temps, le reste est conservé jusqu'à ce que vous effaciez les données du navigateur. Nous ne recevons que ce que vous envoyez ou utilisez à nouveau, par exemple lorsque vous publiez le commentaire ou relancez la recherche. Les appuis sur le chronomètre et les résultats saisis sans connexion nous sont envoyés dès que la connexion est rétablie.</li>
         <li><strong>Les cookies Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>) comptent les visites ; ils sont conservés jusqu'à 2 ans.</li>
@@ -6662,11 +6663,49 @@ registration_question:
         changed_close: "Fermer"
         changed_taken_back: "Plus de réponse"
         changed_count: "%count% réponse modifiée|%count% réponses modifiées"
+        ask_button: "Demander à %count% personne par e-mail|Demander à %count% personnes par e-mail"
+        ask_title: "Demander les réponses manquantes"
+        ask_lead: "%count% personne reçoit un e-mail avec les questions auxquelles elle n'a pas encore répondu et un lien vers sa propre page.|%count% personnes reçoivent chacune un e-mail avec les questions auxquelles elles n'ont pas encore répondu et un lien vers leur propre page."
+        ask_until: "Il est possible de répondre jusqu'au %date%."
+        ask_see_email: "Voir l'e-mail"
+        ask_example: "Tel que %name% le reçoit."
+        ask_own_questions: "Chaque personne reçoit ses propres questions."
+        ask_languages: "Chaque personne reçoit ses propres questions, dans sa langue : %languages%."
+        ask_in_en: "%count% en anglais"
+        ask_in_cs: "%count% en tchèque"
+        ask_in_de: "%count% en allemand"
+        ask_in_es: "%count% en espagnol"
+        ask_in_fr: "%count% en français"
+        ask_in_ja: "%count% en japonais"
+        ask_who: "Qui le reçoit"
+        ask_show_all: "Afficher les %count%"
+        ask_out: "Pas cette fois"
+        ask_recently: "Déjà contactés ces 7 derniers jours"
+        ask_yourself: "À contacter vous-même"
+        ask_left_empty: "Une question facultative laissée vide n'est pas posée une nouvelle fois."
+        ask_send: "Envoyer %count% e-mail|Envoyer %count% e-mails"
+        ask_cancel: "Annuler"
+        ask_sent: "%count% e-mail envoyé|%count% e-mails envoyés"
+        ask_nobody: "Il n'y avait plus personne à contacter."
+        ask_failed: "Les e-mails n'ont pas pu être envoyés. Veuillez réessayer."
+        ask_fact: "%count% par e-mail le %date%"
+        ask_person: "Question envoyée par e-mail le %date%"
         action: "la réponse"
         reason:
             question_not_found: "Cette question n'existe plus."
             question_not_asked: "Cette question n'est pas posée à cette personne."
             question_changed: "La question a été modifiée entre-temps. Veuillez vérifier la réponse."
+    # An e-mail to whoever still owes the organisers an answer
+    reminder:
+        partner_for: "Partenaire pour « %round% »"
+        teammates_for: "Coéquipiers pour « %round% »"
+        not_available: "Les réponses ne peuvent plus être modifiées, il n'est donc plus possible de demander."
+        refuse:
+            headline: "Ne plus recevoir de rappels de cet événement ?"
+            before: "Ensuite, %event% ne vous enverra plus de rappels au sujet de ses questions. Vous recevrez toujours le reste concernant votre inscription."
+            text: "%event% ne vous enverra plus de rappels au sujet de ses questions. Vous recevrez toujours le reste concernant votre inscription."
+            confirm: "Plus de rappels"
+            done: "Vous ne recevrez plus de rappels de cet événement"
     refusal:
         missing: "Veuillez répondre à cette question."
         missing_or_not_known: "Répondez à cette question ou cochez « Je ne sais pas encore »."

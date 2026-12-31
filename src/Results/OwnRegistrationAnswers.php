@@ -51,15 +51,13 @@ readonly final class OwnRegistrationAnswers
         $form = static fn (array $asked): null|RegistrationQuestionForm => $asked === []
             ? null
             : RegistrationQuestionForm::ofAnswers($questions, $asked, $event->registrationByRound, $typed, $shown, $errors);
-        $endsAt = $event->dateTo ?? $event->dateFrom;
-        $lastDay = $event->registrationQuestions->answersUntil;
 
         return new self(
             open: $form($questions->open()),
             answered: $form($questions->answered()),
             all: $form($questions->theirs()),
             canChange: $registration->answersCanChange,
-            lastDay: $lastDay !== null && $endsAt !== null && $lastDay->format('Y-m-d') > $endsAt->format('Y-m-d') ? $endsAt : $lastDay,
+            lastDay: $event->registrationQuestions->lastDayForChanges($event->dateFrom, $event->dateTo),
         );
     }
 

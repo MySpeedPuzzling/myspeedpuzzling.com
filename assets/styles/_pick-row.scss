@@ -103,10 +103,10 @@
 // The room before "live" is in the space between the two, not a margin: on a line of its own it begins where the name begins
 .pick-row__words:has(> .pick-row__live) {
   word-spacing: .5rem;
+}
 
-  > * {
-    word-spacing: normal;
-  }
+.pick-row__words > * {
+  word-spacing: normal;
 }
 
 .pick-row__name {

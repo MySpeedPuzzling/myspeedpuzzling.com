@@ -138,6 +138,8 @@ The page knows from the user agent whether the app has `live-card`; older apps a
 - **Stopped**: the card says so for 2 hours, then it goes (Android `setTimeoutAfter`; iPhone: a delayed message on our server).
 - **Started on another device**: no card until its page is opened in the app. Our server starts no stopwatch's card by a push, but the
   iPhone app takes such a push for either kind.
+- **Android's chip** (the promoted Live Update): a stopwatch, running or stopped, and a round with a clock. A round that is over is an
+  ordinary quiet notification: Google keeps the chip for what is still going on.
 - **Swiped away**: stays away until the person starts or continues again. Google asks for it, and it is what a person means.
 - **Signed out, or somebody else signs in**: every card goes at once.
 - **The best time** is the player's own best solo time of that puzzle: their own number, so free for everybody. The rank and other
@@ -160,7 +162,10 @@ A push that starts an iPhone card: `"attributes-type": "LiveCardAttributes"`, `"
 `"content-state"` = the whole card. **These names are fixed from the first release on**: an installed app knows no others.
 
 APNs: `apns-push-type: liveactivity`, topic `<bundle id>.push-type.liveactivity`, `event` start / update / end, `timestamp` in seconds,
-priority 5 for counts and 10 for a start, stop or end. Android: an FCM data message; the app draws and compares `rev`.
+priority 5 for counts and 10 for a start, stop or end. Android: an FCM message with
+`data` only, never a `notification` part (that one would be drawn by the system), priority high. One key, `live_card`, whose value is JSON
+text: `{"event": "start" or "update", "card": {…}}` or `{"event": "end", "id": "…", "rev": n}`. The app draws and compares `rev`. An
+`update` changes only a card this phone has; `start` is for a round. **These names are fixed from the first release on, too.**
 
 ### Kept open: one stopwatch for several people
 

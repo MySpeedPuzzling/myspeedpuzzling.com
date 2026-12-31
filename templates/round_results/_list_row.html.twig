@@ -13,13 +13,21 @@
       - facts (markup): a `times-fact` each
       - puzzles (markup, optional): the puzzles a pick round's entry chose; actions (markup, optional): buttons
       - gap (null|TimeGap): null = nobody is behind anybody here, pieces placed for example
-      - value (markup; empty = nothing stands there), unfinished (bool, optional): the value is no time
+      - value (markup; empty = nothing stands there), unfinished (bool, optional): the value is no time;
+        with_button (bool, optional): the value is a button
 -#}
 {%- set named = people|filter(person => (person.anonymousSlot ?? null) is null) -%}
 {%- set nobody_claimed = named is empty -%}
 {%- set several = named|length > 1 -%}
 {%- set gaps_to_show = gap|default(null) is not null and not gap.isNone -%}
-<tr{% if row_id|default(null) %} id="{{ row_id }}"{% endif %} class="times-row times-row-event{{ several ? ' times-row-several' }}{{ nobody_claimed ? ' times-row-faceless' }}{{ not gaps_to_show ? ' times-row-gapless' }}{{ unfinished|default(false) ? ' times-row-unfinished' }}{{ own ? ' is-own' }}" role="row"
+{%- set said -%}
+    {%- if not nobody_claimed and named|length < people|length %}{{ include('_anonymous_puzzlers.html.twig', {players: people}, with_context = false) }}{% endif -%}
+    {{- facts|default('') -}}
+{%- endset -%}
+{%- set has_actions = actions|default('')|trim is not empty -%}
+{%- set has_puzzles = puzzles|default('')|trim is not empty -%}
+{#- What stands in the row, said by the row itself: a `:has()` in _times.scss would make every change of a long list dear -#}
+<tr{% if row_id|default(null) %} id="{{ row_id }}"{% endif %} class="times-row times-row-event{{ several ? ' times-row-several' }}{{ nobody_claimed ? ' times-row-faceless' }}{{ not gaps_to_show ? ' times-row-gapless' }}{{ unfinished|default(false) ? ' times-row-unfinished' }}{{ said is empty ? ' times-row-no-facts' }}{{ has_actions ? ' times-row-with-actions' }}{{ has_puzzles ? ' times-row-with-puzzles' }}{{ with_button|default(false) ? ' times-row-with-button' }}{{ own ? ' is-own' }}" role="row"
     {%- for name, attribute in attributes %} {{ name }}="{{ attribute }}"{% endfor %}>
     {%- if ranked %}
 
@@ -37,13 +45,10 @@
     <td class="times-more" role="none">
         <div class="times-under" role="cell">
             <div class="times-said">
-                <div class="times-facts">
-                    {%- if not nobody_claimed and named|length < people|length %}{{ include('_anonymous_puzzlers.html.twig', {players: people}, with_context = false) }}{% endif -%}
-                    {{- facts|default('') -}}
-                </div>
-                {%- if actions|default('')|trim is not empty %}<div class="times-do">{{ actions }}</div>{% endif -%}
+                <div class="times-facts">{{ said }}</div>
+                {%- if has_actions %}<div class="times-do">{{ actions }}</div>{% endif -%}
             </div>
-            {%- if puzzles|default('')|trim is not empty %}<div class="times-puzzles">{{ puzzles }}</div>{% endif -%}
+            {%- if has_puzzles %}<div class="times-puzzles">{{ puzzles }}</div>{% endif -%}
         </div>
         {%- if gap|default(null) is not null %}
 

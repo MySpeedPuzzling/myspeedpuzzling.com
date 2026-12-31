@@ -4,10 +4,11 @@
  * list of everything that is styled behind a `:has()` and styles all of it again at any change it cannot rule out: a button
  * that is disabled, an element put in (docs/design-system/long-lists.md "What a change costs").
  *
- *   node assets/build/has-rules.js [folder of the site]     {"numbered": [selector, …], "bare": […], "nameless": […]}
+ *   node assets/build/has-rules.js [folder of the site]     {"numbered": [selector, …], "bare": […], "nameless": […], "times": […]}
  *
  * numbered = counts siblings inside `:has()`; bare = looks inside it for "anything" (`> *`, `:not([hidden])`);
- * nameless = what is styled behind the `:has()` has no class, id or attribute (`:has(…) > *`, `:has(…) > span`).
+ * nameless = what is styled behind the `:has()` has no class, id or attribute (`:has(…) > *`, `:has(…) > span`);
+ * times = it has a name, but one that every row of a list of times carries (`:has(…) > .times-people`): hundreds of elements.
  * How long a page takes: assets/build/measure-put-in.swift.
  */
 const path = require('path');
@@ -81,26 +82,36 @@ const isNamed = (compound, element = /^[a-z]/i.test(compound)) => {
         || isNamed(compound.slice(close + 1), element);
 };
 
-/** The `:has()` stands at an element before the one that is styled, and that one has no name */
-const isNameless = (selector) => {
+/** What is styled, when the `:has()` stands at an element before it */
+const behindHas = (selector) => {
     const parts = cut(selector, ' >+~');
 
-    return parts.slice(0, -1).some((part) => part.includes(':has(')) && !isNamed(parts[parts.length - 1]);
+    return parts.slice(0, -1).some((part) => part.includes(':has(')) ? parts[parts.length - 1] : null;
 };
+
+const isNameless = (selector) => {
+    const styled = behindHas(selector);
+
+    return styled !== null && !isNamed(styled);
+};
+
+const isPartOfTimes = (selector) => /\.times-/.test(behindHas(selector) ?? '');
 
 const find = (css) => {
     const numbered = new Set();
     const bare = new Set();
     const nameless = new Set();
+    const times = new Set();
 
     require('postcss').parse(css).walkRules((rule) => rule.selectors.filter((selector) => selector.includes(':has(')).forEach((selector) => {
         const one = selector.replace(/\s+/g, ' ');
         insides(one).some(isNumbered) && numbered.add(one);
         insides(one).some(isBare) && bare.add(one);
         isNameless(one) && nameless.add(one);
+        isPartOfTimes(one) && times.add(one);
     }));
 
-    return { numbered: [...numbered].sort(), bare: [...bare].sort(), nameless: [...nameless].sort() };
+    return { numbered: [...numbered].sort(), bare: [...bare].sort(), nameless: [...nameless].sort(), times: [...times].sort() };
 };
 
 module.exports = { find, isNameless };

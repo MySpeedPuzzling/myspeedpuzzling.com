@@ -59,6 +59,7 @@ readonly final class MessagingSettingsForms
         $data->notifyQuestionAnswers = $feedSettings->notifyQuestionAnswers ?? true;
         $data->notifyFollowedTimes = $feedSettings->notifyFollowedTimes ?? true;
         $data->notifyWishlistOffers = $this->quietNoticeAnswerRepository->find($player->playerId, QuietNotice::WishlistOffers)->isOn ?? false;
+        $data->notifyMonthReady = $this->quietNoticeAnswerRepository->find($player->playerId, QuietNotice::MonthReady)->isOn ?? false;
 
         return $data;
     }
@@ -99,6 +100,7 @@ readonly final class MessagingSettingsForms
                 $meant('notifyQuestionAnswers') ? $data->notifyQuestionAnswers : null,
                 $meant('notifyFollowedTimes') ? $data->notifyFollowedTimes : null,
                 $meant('notifyWishlistOffers') ? $data->notifyWishlistOffers : null,
+                $meant('notifyMonthReady') ? $data->notifyMonthReady : null,
             ),
         );
     }

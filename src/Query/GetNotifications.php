@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\ResultSocial\ResultCommentRules;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaRules;
 use SpeedPuzzling\Web\Value\BellCount;
+use SpeedPuzzling\Web\Value\MonthRecapCalendar;
 use SpeedPuzzling\Web\Value\NotificationList;
 use SpeedPuzzling\Web\Value\NotificationLook;
 use SpeedPuzzling\Web\Value\NotificationType;
@@ -1489,7 +1490,7 @@ SELECT combined_notifications.*, page.position, page.fold, page.fold_size, page.
     FROM page notification
     -- … and the one about the reader's unlisted puzzles: it has no target either, and nothing of them is read here
     -- … the one about their running stopwatch, which withStopwatch() adds, and offers of what they wish for (withWishlistOffers())
-    WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound', 'StopwatchStillRunning', 'WishlistOffers')
+    WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound', 'StopwatchStillRunning', 'WishlistOffers', 'MonthReady')
 
     UNION ALL
 
@@ -4009,6 +4010,7 @@ SQL;
      *   DraftVisibilityCoverageTest does not ask about this file any more: a new kind about an event decides here.
      *   Only TeammateLeft, SpotGiven, NamedAsTeammate and the reminders ask at every reading too: the page they open is not found while it is hidden.
      * - WishlistOffers: one of its offers is still there for the reader (WishlistOfferRules).
+     * - MonthReady: the card of its month was neither hidden nor shared (month-recap.md "The card").
      * Other types skip the subqueries - NamedAsTeammate leaves with a block between the two, and as TeammateLeft, SpotGiven, the reminders and EventChanged while its event is not public.
      *
      * The reader's own flags are read by `reader.id = :playerId` - every caller binds it and picks only that reader's
@@ -4022,6 +4024,7 @@ SQL;
         $applauderNotBlocked = HiddenPlayers::sqlExcludeBlockedBy('rr.player_id', ':playerId');
         $eventIsPublic = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $anyWishlistOffer = $this->getToldWishlistOffers->sqlAnyIsThere();
+        $monthTold = MonthRecapCalendar::sqlMonthToldAt('notification.notified_at');
         $commentsForReader = self::commentsForReader('sc', 'spst');
         // A reply row stays only while its reader may still open the result (a tracker gone private, an allow list
         // changed, a block since) - the row quotes the reply and names the puzzle
@@ -4120,6 +4123,10 @@ SQL;
         WHERE about_them.id = notification.target_competition_participant_id AND {$eventIsPublic}
     ))
     AND (notification.type <> 'WishlistOffers' OR {$anyWishlistOffer})
+    AND (notification.type <> 'MonthReady' OR NOT EXISTS (
+        SELECT 1 FROM month_recap_card month_card
+        WHERE month_card.player_id = :playerId AND month_card.month = {$monthTold} AND (month_card.hidden_at IS NOT NULL OR month_card.shared_at IS NOT NULL)
+    ))
 SQL;
     }
 

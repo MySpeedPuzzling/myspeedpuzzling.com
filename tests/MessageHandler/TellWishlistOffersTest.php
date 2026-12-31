@@ -13,31 +13,20 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\UnlistedOwnership;
 use SpeedPuzzling\Web\Entity\UnlistedPuzzle;
-use SpeedPuzzling\Web\Events\NotificationCreated;
 use SpeedPuzzling\Web\Events\PuzzleListedForSale;
 use SpeedPuzzling\Web\Message\AddUnlistedPuzzle;
 use SpeedPuzzling\Web\Message\AnswerQuietNotice;
-use SpeedPuzzling\Web\Message\DeliverPush;
 use SpeedPuzzling\Web\Message\TellWishlistOffers;
-use SpeedPuzzling\Web\MessageHandler\PushOnNotificationCreated;
 use SpeedPuzzling\Web\MessageHandler\RecordListingInFeedWhenListed;
-use SpeedPuzzling\Web\Query\GetNotifications;
-use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Tests\BorrowSeeding;
 use SpeedPuzzling\Web\Tests\PushPhoneSeeding;
+use SpeedPuzzling\Web\Tests\QuietNoticeTesting;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PushCategory;
-use SpeedPuzzling\Web\Value\PushMessage;
 use SpeedPuzzling\Web\Value\QuietNotice;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedOwnershipKind;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\DomCrawler\Crawler;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\HandledStamp;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * docs/features/quiet-notices.md "A puzzle from your wishlist". Now is 14:00 in Prague, where the reader lives.
@@ -46,10 +35,10 @@ final class TellWishlistOffersTest extends KernelTestCase
 {
     use BorrowSeeding;
     use PushPhoneSeeding;
+    use QuietNoticeTesting;
 
     private MessageBusInterface $messageBus;
     private Connection $database;
-    private InMemoryTransport $async;
     private string $reader;
     private string $seller;
     private string $puzzle;
@@ -59,16 +48,13 @@ final class TellWishlistOffersTest extends KernelTestCase
         self::bootKernel();
         $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
         $this->database = self::getContainer()->get(Connection::class);
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        $this->async = $transport;
 
         $this->reader = $this->seedPlayer('Wendy Wisher');
         $this->seller = $this->seedPlayer('Sally Seller');
         $this->database->executeStatement("UPDATE player SET country = 'cz', timezone = 'Europe/Prague', locale = 'en' WHERE id IN (?, ?)", [$this->reader, $this->seller]);
         $this->puzzle = $this->wished('Harbour <b>lights</b>');
         self::seedPhone($this->reader);
-        $this->answer(true);
+        $this->answer(QuietNotice::WishlistOffers, true);
         $this->later(minutes: 1);
     }
 
@@ -76,11 +62,11 @@ final class TellWishlistOffersTest extends KernelTestCase
     {
         $listing = $this->offer($this->puzzle);
         $this->run9MinutesLater();
-        self::assertSame([], $this->said());
+        self::assertSame([], $this->said(NotificationType::WishlistOffers));
 
         $this->later(minutes: 2);
         self::assertSame(1, $this->tell());
-        self::assertSame(['Harbour <b>lights</b> from your wishlist is for sale'], $this->said());
+        self::assertSame(['Harbour <b>lights</b> from your wishlist is for sale'], $this->said(NotificationType::WishlistOffers));
         self::assertSame(1, $this->unread());
 
         $pushes = $this->pushes();
@@ -92,7 +78,7 @@ final class TellWishlistOffersTest extends KernelTestCase
         // The words are of now
         foreach (['swap' => 'is up for swap', 'both' => 'is for sale or swap', 'free' => 'is being given away for free'] as $type => $words) {
             $this->database->update('sell_swap_list_item', ['listing_type' => $type], ['id' => $listing]);
-            self::assertStringEndsWith($words, $this->said()[0]);
+            self::assertStringEndsWith($words, $this->said(NotificationType::WishlistOffers)[0]);
         }
 
         // Once
@@ -111,7 +97,7 @@ final class TellWishlistOffersTest extends KernelTestCase
         $this->offer($this->wished('Second'));
         $this->later(hours: 1);
         self::assertSame(1, $this->tell());
-        self::assertSame(['2 new offers of puzzles from your wishlist'], $this->said());
+        self::assertSame(['2 new offers of puzzles from your wishlist'], $this->said(NotificationType::WishlistOffers));
         self::assertSame([], $this->pushes());
         self::assertSame(1, $this->unread());
 
@@ -125,8 +111,8 @@ final class TellWishlistOffersTest extends KernelTestCase
         self::assertSame(0, $this->tell());
         $this->later(minutes: 30);
         self::assertSame(1, $this->tell());
-        self::assertSame('Third from your wishlist is for sale', $this->said()[0]);
-        self::assertCount(2, $this->said());
+        self::assertSame('Third from your wishlist is for sale', $this->said(NotificationType::WishlistOffers)[0]);
+        self::assertCount(2, $this->said(NotificationType::WishlistOffers));
         self::assertCount(1, $this->pushes());
 
         // Still unread a day later: the same line again, with both
@@ -134,8 +120,8 @@ final class TellWishlistOffersTest extends KernelTestCase
         $this->offer($this->wished('Fourth'));
         $this->later(minutes: 11);
         self::assertSame(1, $this->tell());
-        self::assertSame('2 new offers of puzzles from your wishlist', $this->said()[0]);
-        self::assertCount(2, $this->said());
+        self::assertSame('2 new offers of puzzles from your wishlist', $this->said(NotificationType::WishlistOffers)[0]);
+        self::assertCount(2, $this->said(NotificationType::WishlistOffers));
         $pushes = $this->pushes();
         self::assertCount(1, $pushes);
         self::assertStringStartsWith('/en/marketplace?onMyWishlist=1&', $pushes[0]->path);
@@ -146,7 +132,7 @@ final class TellWishlistOffersTest extends KernelTestCase
     {
         $this->offer($this->puzzle);
         $this->later(minutes: 11);
-        $this->answer(false);
+        $this->answer(QuietNotice::WishlistOffers, false);
 
         $statements = self::getContainer()->get('doctrine.debug_data_holder');
         $statements->reset();
@@ -179,7 +165,7 @@ final class TellWishlistOffersTest extends KernelTestCase
         $this->later(minutes: 11);
         $change($this);
         self::assertSame(0, $this->tell());
-        self::assertSame([], $this->said());
+        self::assertSame([], $this->said(NotificationType::WishlistOffers));
     }
 
     /**
@@ -197,7 +183,7 @@ final class TellWishlistOffersTest extends KernelTestCase
 
         $change($this);
 
-        self::assertSame([], $this->said());
+        self::assertSame([], $this->said(NotificationType::WishlistOffers));
         self::assertSame(0, $this->unread());
         self::assertSame([], $this->pushes());
     }
@@ -228,11 +214,11 @@ final class TellWishlistOffersTest extends KernelTestCase
     public static function provideNoNews(): iterable
     {
         yield 'after a no' => [static function (self $test): void {
-            $test->answer(false);
+            $test->answer(QuietNotice::WishlistOffers, false);
         }];
         yield 'before the yes' => [static function (self $test): void {
-            $test->answer(false);
-            $test->answer(true);
+            $test->answer(QuietNotice::WishlistOffers, false);
+            $test->answer(QuietNotice::WishlistOffers, true);
         }];
         yield 'older than the wish' => [static fn (self $test): mixed => $test->database->executeStatement("UPDATE wish_list_item SET added_at = '2026-10-14 12:05:00' WHERE player_id = ?", [$test->reader])];
         yield 'offered long ago, before the job ran again' => [static function (self $test): void {
@@ -250,7 +236,7 @@ final class TellWishlistOffersTest extends KernelTestCase
         $this->later(minutes: 11);
 
         self::assertSame(1, $this->tell());
-        self::assertCount(1, $this->said());
+        self::assertCount(1, $this->said(NotificationType::WishlistOffers));
     }
 
     /**
@@ -274,7 +260,7 @@ final class TellWishlistOffersTest extends KernelTestCase
         $this->later(minutes: 11);
 
         self::assertSame(0, $this->tell());
-        self::assertSame([], $this->said());
+        self::assertSame([], $this->said(NotificationType::WishlistOffers));
 
         // The same offer is told once the puzzle of the catalogue itself is wished for
         $this->seedWished($this->reader, $offered);
@@ -305,8 +291,8 @@ final class TellWishlistOffersTest extends KernelTestCase
         $this->later(minutes: 11);
         $this->tell();
 
-        self::assertCount(1, $this->said());
-        self::assertStringNotContainsString('Sally', $this->said()[0] . $this->pushes()[0]->body);
+        self::assertCount(1, $this->said(NotificationType::WishlistOffers));
+        self::assertStringNotContainsString('Sally', $this->said(NotificationType::WishlistOffers)[0] . $this->pushes()[0]->body);
     }
 
     public function testAnEditOrAnOfferPutBackIsNoNews(): void
@@ -347,12 +333,12 @@ final class TellWishlistOffersTest extends KernelTestCase
         $this->later(minutes: 11);
 
         self::assertSame(1, $this->tell());
-        self::assertSame(['Two harbours from your wishlist is for sale'], $this->said());
+        self::assertSame(['Two harbours from your wishlist is for sale'], $this->said(NotificationType::WishlistOffers));
         self::assertStringStartsWith('/en/marketplace/puzzle/' . $wished . '?', $this->pushes()[0]->path);
 
         // Found by nobody through a puzzle that is not out yet
         $this->database->executeStatement("UPDATE puzzle SET hide_image_until = '2027-05-01 00:00:00' WHERE id = ?", [$wished]);
-        self::assertSame([], $this->said());
+        self::assertSame([], $this->said(NotificationType::WishlistOffers));
     }
 
     private function wished(string $name): string
@@ -392,16 +378,6 @@ final class TellWishlistOffersTest extends KernelTestCase
         $this->seedBlock($blocker, $blocked);
     }
 
-    private function answer(bool $isOn): void
-    {
-        $this->messageBus->dispatch(new AnswerQuietNotice($this->reader, QuietNotice::WishlistOffers, $isOn));
-    }
-
-    private function later(int $hours = 0, int $minutes = 0): void
-    {
-        self::getContainer()->get(ClockInterface::class)->sleep($hours * 3600 + $minutes * 60);
-    }
-
     private function run9MinutesLater(): void
     {
         $this->later(minutes: 9);
@@ -410,62 +386,6 @@ final class TellWishlistOffersTest extends KernelTestCase
 
     private function tell(): int
     {
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        $handled = $this->messageBus->dispatch(new TellWishlistOffers())->last(HandledStamp::class);
-        $told = $handled?->getResult();
-        self::assertIsInt($told);
-
-        return $told;
-    }
-
-    private function read(): void
-    {
-        $this->database->executeStatement('UPDATE notification SET read_at = notified_at WHERE player_id = ?', [$this->reader]);
-    }
-
-    private function unread(): int
-    {
-        $unread = self::getContainer()->get(GetNotifications::class)->countUnreadForPlayer($this->reader);
-        self::assertSame($unread, self::getContainer()->get(GetNotifications::class)->bellForReader($this->reader)->aboutYou);
-
-        return $unread;
-    }
-
-    /**
-     * What goes to the phone for everything created since the last time
-     *
-     * @return list<PushMessage>
-     */
-    private function pushes(): array
-    {
-        $created = array_filter(array_map(static fn (Envelope $envelope): object => $envelope->getMessage(), $this->async->getSent()), static fn (object $message): bool => $message instanceof NotificationCreated);
-        $this->async->reset();
-
-        foreach ($created as $event) {
-            self::getContainer()->get(PushOnNotificationCreated::class)($event);
-        }
-
-        $pushes = array_map(static fn (Envelope $envelope): object => $envelope->getMessage(), $this->async->getSent());
-        $this->async->reset();
-
-        return array_values(array_map(static fn (DeliverPush $push): PushMessage => $push->message, array_filter($pushes, static fn (object $message): bool => $message instanceof DeliverPush)));
-    }
-
-    /**
-     * @return list<string> the sentences of the bell
-     */
-    private function said(): array
-    {
-        self::getContainer()->get(RequestStack::class)->push(Request::create('/en/notifications'));
-        $lines = array_filter(
-            self::getContainer()->get(GetNotifications::class)->forPlayer($this->reader, 50),
-            static fn (PlayerNotification $line): bool => $line->notificationType === NotificationType::WishlistOffers,
-        );
-
-        return array_values(array_map(function (PlayerNotification $line): string {
-            $row = new Crawler(self::getContainer()->get('twig')->render('notifications/_event.html.twig', ['notification' => $line, 'position' => 1, 'is_new' => false, 'social' => null]));
-
-            return $row->filter('.ntf-sentence')->text();
-        }, $lines));
+        return $this->runJob(new TellWishlistOffers());
     }
 }

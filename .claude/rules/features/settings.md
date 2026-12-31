@@ -39,6 +39,7 @@ paths:
   - "docs/features/quiet-notices.md"
   - "src/**/*QuietNotice*"
   - "src/**/*WishlistOffer*"
+  - "src/**/*MonthReady*"
   - "src/Value/DayHours.php"
   - "templates/notifications/_quiet_notice_offer.html.twig"
   - "tests/**/*QuietNotice*"
@@ -74,7 +75,7 @@ form only. A new setting goes to the page of its topic, never back to Edit profi
 
 ## Quiet notices
 
-Design of record: `docs/features/quiet-notices.md`. Nice-to-have notifications (an offer of a puzzle from the wishlist): **off until a yes, asked once**.
+Design of record: `docs/features/quiet-notices.md`. Nice-to-have notifications (an offer of a puzzle from the wishlist, the finished month): **off until a yes, asked once**.
 
 - One row per player and kind (`QuietNoticeAnswer`; none = never asked) is the bell's switch and the answer to the offer in one. Never a
   second flag or a `HintType`: whoever switched it anywhere is not offered it again. Only what happens after the yes is told.
@@ -82,7 +83,7 @@ Design of record: `docs/features/quiet-notices.md`. Nice-to-have notifications (
 - `WishlistOfferRules` alone says whether an offer is there for the reader - when told, pushed, listed and counted. It names the reader:
   the services of the viewer (`HiddenPlayers`, `PrivateProfileAccess`) hide nothing in a job or a worker.
 - One line and one push a day, 8 to 22 by the player's clock (`DayHours`).
-- Tests: `TellWishlistOffersTest`, `QuietNoticeOfferTest`.
+- Tests: `TellWishlistOffersTest`, `TellMonthReadyTest`, `QuietNoticeOfferTest`.
 
 ## The dark look
 

@@ -15995,6 +15995,8 @@ quiet_notice:
             both: "%puzzle% from your wishlist is for sale or swap"
             free: "%puzzle% from your wishlist is being given away for free"
             several: "{0,1}A puzzle from your wishlist is offered|[2,Inf[%count% new offers of puzzles from your wishlist"
+    month_ready:
+        offer: "Shall we tell you when your next month is ready?"
 wishlist_availability:
     offers: "{1}1 offer|[0,Inf[%count% offers"
     ships_to_you: "Ships to you"
@@ -21177,6 +21179,7 @@ native_app:
             event_tomorrow: "Your event is tomorrow"
             event_changed: "Something changed at your event"
             wishlist_offers: "From your wishlist"
+            month_ready: "Your month in puzzles"
             stopwatch_running: "Your stopwatch is still running"
         categories:
             messages:
@@ -21224,6 +21227,9 @@ native_app:
             wishlist_offers:
                 label: "A puzzle from your wishlist is offered"
                 help: "A new offer that reaches you, one notification a day at most"
+            month_ready:
+                label: "Your month is ready"
+                help: "On the first days of a new month: the last one in pictures, ready to share"
         settings:
             expired: "The form expired. Please try again."
         card:

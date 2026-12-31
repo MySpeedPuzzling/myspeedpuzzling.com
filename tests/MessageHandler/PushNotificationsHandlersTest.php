@@ -704,7 +704,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
             $category = PushCategory::ofNotificationType($type);
             // Off by default: followed players' times (99.7 % of all), "someone was faster than you" (D-faster-push), and what
             // comes only after a yes (docs/features/quiet-notices.md)
-            $offByDefault = in_array($type, [NotificationType::SubscribedPlayerAddedTime, NotificationType::TimeAddedWithYou, NotificationType::FasterThanYou, NotificationType::WishlistOffers], true);
+            $offByDefault = in_array($type, [NotificationType::SubscribedPlayerAddedTime, NotificationType::TimeAddedWithYou, NotificationType::FasterThanYou, NotificationType::WishlistOffers, NotificationType::MonthReady], true);
             self::assertSame($offByDefault, $category->enabledByDefault() === false, $type->value);
         }
     }

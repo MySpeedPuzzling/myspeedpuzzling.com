@@ -31,6 +31,7 @@ enum NotificationKind: string
     case StopwatchRunning = 'stopwatch_running';
     case ResultsTwice = 'results_twice';
     case ActivityEmail = 'activity_email';
+    case MonthReady = 'month_ready';
 
     case Questions = 'questions';
     case Catalogue = 'catalogue';
@@ -47,7 +48,7 @@ enum NotificationKind: string
         return match ($this) {
             self::EventTomorrow, self::RoundSoon, self::Waitlist, self::Events => NotificationTopic::Events,
             self::Messages, self::Together, self::Marketplace, self::WishlistOffers, self::Faster, self::Followed => NotificationTopic::Puzzlers,
-            self::Reactions, self::Comments, self::StopwatchRunning, self::ResultsTwice, self::ActivityEmail => NotificationTopic::Puzzling,
+            self::Reactions, self::Comments, self::StopwatchRunning, self::ResultsTwice, self::ActivityEmail, self::MonthReady => NotificationTopic::Puzzling,
             self::Questions, self::Catalogue => NotificationTopic::Puzzles,
             self::Newsletter, self::FeatureRequests => NotificationTopic::News,
             self::LockScreenStopwatch, self::LockScreenCompetitions, self::LockScreenBestTime => NotificationTopic::LockScreen,
@@ -84,6 +85,7 @@ enum NotificationKind: string
     {
         return match ($this) {
             self::WishlistOffers => ['notifyWishlistOffers'],
+            self::MonthReady => ['notifyMonthReady'],
             self::Faster => ['notifyFaster'],
             self::Followed => ['notifyFollowedTimes'],
             self::Reactions => ['notifyReactions'],

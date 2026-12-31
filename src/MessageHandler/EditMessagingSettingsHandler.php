@@ -120,6 +120,7 @@ readonly final class EditMessagingSettingsHandler
         }
 
         $this->switchQuietNotice($player, QuietNotice::WishlistOffers, $message->notifyWishlistOffers);
+        $this->switchQuietNotice($player, QuietNotice::MonthReady, $message->notifyMonthReady);
 
         $playerEmail = $newsletterChanged ? $this->playerAccountEmail->ofPlayer($player) : null;
 

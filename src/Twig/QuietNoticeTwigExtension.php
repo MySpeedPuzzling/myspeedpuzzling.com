@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Twig;
 
 use SpeedPuzzling\Web\Repository\QuietNoticeAnswerRepository;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\ContentDigestFrequency;
 use SpeedPuzzling\Web\Value\QuietNotice;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -36,6 +37,17 @@ final class QuietNoticeTwigExtension extends AbstractExtension
     {
         $player = $this->retrieveLoggedUserProfile->getProfile();
 
-        return $player !== null && $this->quietNoticeAnswerRepository->find($player->playerId, QuietNotice::from($notice)) === null;
+        if ($player === null) {
+            return false;
+        }
+
+        $quietNotice = QuietNotice::from($notice);
+
+        // The e-mail of the month says it already. The switch in the settings is there for them all the same
+        if ($quietNotice === QuietNotice::MonthReady && $player->contentDigestFrequency === ContentDigestFrequency::Monthly) {
+            return false;
+        }
+
+        return $this->quietNoticeAnswerRepository->find($player->playerId, $quietNotice) === null;
     }
 }

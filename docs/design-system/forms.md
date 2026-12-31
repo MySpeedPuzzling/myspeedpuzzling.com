@@ -140,6 +140,8 @@ where the server builds it, `assets/pick_row.js` where a script does (`PickRowPa
   have none.
 - The scanner's "Add as a new puzzle" has the same row for its brands (`multiscan_picker_controller.js`), built in the browser: its list is one for
   all languages. In its field a chosen brand has no number, and a name that was just typed has a plus in front.
+- The marked row (chosen, under the mouse, reached by the arrows) has a grey ground and letters as dark as the others (2026-12-31; the pages of
+  online events, the Results desk and the participants sheet follow after 28 February 2027).
 - What was typed is **bold**, in every list of the site. No pink ground: that is the colour of something to tap or of trouble.
 - Facts are lists of lines: `[['1000 pieces', '14872', 'EAN …'], …]`. The dots between them are drawn; a line that is too long breaks between two
   facts and never begins with a dot. No fact is cut off with "…".

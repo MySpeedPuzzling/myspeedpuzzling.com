@@ -94,6 +94,29 @@ final class EditProfileControllerTest extends WebTestCase
         self::assertSame(trim($bio), trim($crawler->filter('#edit_profile_form_bio')->text(normalizeWhitespace: false)));
     }
 
+    public function testATextAsLongAsItsColumnIsSaved(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $form = $browser->request('GET', '/en/edit-profile')->filter('form[name="edit_profile_form"]')->form();
+        $texts = array_fill_keys(['name', 'city', 'facebook', 'instagram', 'twitch'], str_repeat('é', 255));
+
+        foreach ($texts as $field => $text) {
+            $form['edit_profile_form[' . $field . ']'] = $text;
+        }
+
+        $browser->submit($form);
+
+        self::assertResponseRedirects();
+
+        $crawler = $browser->request('GET', '/en/edit-profile');
+
+        foreach ($texts as $field => $text) {
+            self::assertSame($text, $crawler->filter('#edit_profile_form_' . $field)->attr('value'), $field);
+        }
+    }
+
     /**
      * Year of birth (docs/features/player-birth-year.md): a plain select of the allowed years, newest first (the suite's
      * clock stands in 2026, so 2013 down to 1920), saved with the profile and removed by choosing "Not given"

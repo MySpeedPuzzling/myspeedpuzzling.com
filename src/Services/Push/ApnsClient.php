@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Firebase\JWT\JWT;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Value\LiveCardDelivery;
 use SpeedPuzzling\Web\Value\LiveCardEvent;
 use SpeedPuzzling\Web\Value\LiveCardPush;
 use SpeedPuzzling\Web\Value\PushEnvironment;
@@ -16,6 +17,7 @@ use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * Apple Push Notification service, token-based (docs/features/mobile-apps/push-notifications.md): an ES256 JWT signed
@@ -61,12 +63,35 @@ final readonly class ApnsClient
      */
     public function sendLiveCard(string $token, PushEnvironment $environment, LiveCardPush $push, DateTimeImmutable $expiresAt, string $tokenId): PushDeliveryResult
     {
-        return $this->deliver($token, $environment, $tokenId, [
-            'apns-topic' => $this->credentials->apnsTopic . '.push-type.liveactivity',
-            'apns-push-type' => 'liveactivity',
-            'apns-priority' => '10',
-            'apns-expiration' => (string) $expiresAt->getTimestamp(),
-        ], self::liveCardPayload($push, $this->clock->now()));
+        return $this->sendLiveCards([$tokenId => new LiveCardDelivery($token, $environment, $push)], $expiresAt)[$tokenId];
+    }
+
+    /**
+     * Side by side over one connection: all requests are on their way before the first answer is read
+     *
+     * @param array<string, LiveCardDelivery> $deliveries by the id of the token's row
+     * @return array<string, PushDeliveryResult> by the same ids
+     */
+    public function sendLiveCards(array $deliveries, DateTimeImmutable $expiresAt): array
+    {
+        $requests = [];
+
+        foreach ($deliveries as $tokenId => $delivery) {
+            $requests[$tokenId] = $this->request($delivery->token, $delivery->environment, $tokenId, [
+                'apns-topic' => $this->credentials->apnsTopic . '.push-type.liveactivity',
+                'apns-push-type' => 'liveactivity',
+                'apns-priority' => $delivery->push->isUrgent ? '10' : '5',
+                'apns-expiration' => (string) $expiresAt->getTimestamp(),
+            ], self::liveCardPayload($delivery->push, $this->clock->now()));
+        }
+
+        $results = [];
+
+        foreach ($requests as $tokenId => $request) {
+            $results[$tokenId] = $request instanceof PushDeliveryResult ? $request : $this->resultOf($request, $deliveries[$tokenId]->token, $tokenId);
+        }
+
+        return $results;
     }
 
     /**
@@ -75,6 +100,17 @@ final readonly class ApnsClient
      */
     private function deliver(string $token, PushEnvironment $environment, string $deviceId, array $headers, array $payload): PushDeliveryResult
     {
+        $request = $this->request($token, $environment, $deviceId, $headers, $payload);
+
+        return $request instanceof PushDeliveryResult ? $request : $this->resultOf($request, $token, $deviceId);
+    }
+
+    /**
+     * @param array<string, string> $headers
+     * @param array<string, mixed> $payload
+     */
+    private function request(string $token, PushEnvironment $environment, string $deviceId, array $headers, array $payload): ResponseInterface|PushDeliveryResult
+    {
         if ($this->credentials->hasApns() === false) {
             return PushDeliveryResult::NotConfigured;
         }
@@ -82,7 +118,7 @@ final readonly class ApnsClient
         $url = ($environment === PushEnvironment::Sandbox ? $this->sandboxUrl : $this->productionUrl) . '/3/device/' . rawurlencode($token);
 
         try {
-            $response = $this->httpClient->request('POST', $url, [
+            return $this->httpClient->request('POST', $url, [
                 'http_version' => '2.0',
                 'timeout' => 10,
                 'max_duration' => 20,
@@ -92,7 +128,16 @@ final readonly class ApnsClient
                 ],
                 'json' => $payload,
             ]);
+        } catch (\Throwable $exception) {
+            $this->logger->info('APNs request failed', self::context($deviceId, $token, $exception));
 
+            return PushDeliveryResult::Transient;
+        }
+    }
+
+    private function resultOf(ResponseInterface $response, string $token, string $deviceId): PushDeliveryResult
+    {
+        try {
             $status = $response->getStatusCode();
             $body = $status === 200 ? [] : $response->toArray(false);
         } catch (TransportExceptionInterface $exception) {
@@ -172,11 +217,13 @@ final readonly class ApnsClient
                 'timestamp' => $now->getTimestamp(),
                 'event' => $push->event->value,
                 'content-state' => $push->card,
+                ...($push->alertTitle !== null && $push->alertBody !== null
+                    ? ['alert' => ['title' => $push->alertTitle, 'body' => $push->alertBody, ...($push->hasSound ? ['sound' => 'default'] : [])]]
+                    : []),
                 ...match ($push->event) {
                     LiveCardEvent::Start => [
                         'attributes-type' => 'LiveCardAttributes',
                         'attributes' => ['id' => $push->card->id, 'kind' => $push->card->kind],
-                        'alert' => ['title' => $push->alertTitle, 'body' => $push->alertBody],
                         // iOS 18 gives a card started by a push its own token only when asked
                         'input-push-token' => 1,
                     ],

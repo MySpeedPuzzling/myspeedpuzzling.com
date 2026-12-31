@@ -13,6 +13,10 @@ February 2027 are over they keep the header of before there (`has-tablet-bar` is
 setting up to twice the size, 320 to 390 px, all six languages: where there is no room its words take a second line. A `font-size` written on
 `<html>` shows it too wide, but nobody has that: the rem of a media query follows the setting alone.
 
+**The signs beside the logo** with larger letters: the number of messages and of the bell stays on the bottom of its button, inside the bar, and
+grows to 24 px at most (it lay on the page's title). Where a browser makes only words larger (`text-size-adjust`), signs and numbers keep their
+size: some signs are letters of an icon font, others drawings, and only the letters grew.
+
 | Part | File |
 |---|---|
 | The words and More | `templates/desk_bar/_words.html.twig` |

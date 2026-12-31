@@ -141,6 +141,21 @@ const scenarios = {
 
         return { open: it.colours() };
     },
+    /** An iPad: the filters are 640 px wide at most, in the middle of the window */
+    wideWindow() {
+        const filters = (width) => {
+            const it = page({ body: `${EDGE}<div class="filter-sheet offcanvas-lg show" style="background-color: rgb(255, 255, 255)"></div>` });
+            Object.defineProperty(it.document.querySelector('.filter-sheet'), 'offsetWidth', { value: width });
+            it.dim(1, '<div class="offcanvas-backdrop"></div>');
+            it.say('show.bs.offcanvas');
+            it.run();
+
+            return it.colours();
+        };
+        const wide = page().window.innerWidth;
+
+        return { across: filters(wide), middle: filters(wide * .6) };
+    },
     windows() {
         const result = {};
         for (const [name, html] of Object.entries({

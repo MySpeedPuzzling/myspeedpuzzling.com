@@ -38,6 +38,24 @@ readonly final class PushDeviceRepository
         return $this->entityManager->getRepository(PushDevice::class)->findBy(['player' => $playerId], ['lastSeenAt' => 'DESC']);
     }
 
+    /**
+     * With their players, in one statement
+     *
+     * @param list<string> $ids
+     * @return list<PushDevice>
+     */
+    public function findAllByIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        /** @var list<PushDevice> */
+        return $this->entityManager->createQuery('SELECT phone, player FROM ' . PushDevice::class . ' phone JOIN phone.player player WHERE phone.id IN (:ids) ORDER BY phone.id')
+            ->setParameter('ids', $ids)
+            ->getResult();
+    }
+
     public function save(PushDevice $device): void
     {
         $this->entityManager->persist($device);

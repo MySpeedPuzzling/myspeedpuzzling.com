@@ -72,8 +72,13 @@ class PushDevice
      */
     public function drawsLiveCards(): bool
     {
-        return preg_match('/^\d+(\.\d+)+$/D', $this->appVersion) === 1
-            && version_compare($this->appVersion, self::DRAWS_LIVE_CARDS_FROM, '>=');
+        return self::isVersionWithLiveCards($this->appVersion);
+    }
+
+    public static function isVersionWithLiveCards(string $appVersion): bool
+    {
+        return preg_match('/^\d+(\.\d+)+$/D', $appVersion) === 1
+            && version_compare($appVersion, self::DRAWS_LIVE_CARDS_FROM, '>=');
     }
 
     /**

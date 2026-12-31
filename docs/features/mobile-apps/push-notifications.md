@@ -215,6 +215,39 @@ phone (`HandledOutsideTransaction`, the retries of `DeliverPush`).
 - Pins: `LiveCardPushesTest`, `LiveCardTokenTest`, `StopwatchCardComposerTest` (the page's card and the server's card are the same,
   `tests/fixtures/live-card-cases.json`).
 
+## The card of a round
+
+`lock-screen.md` "A round" says what is on it. One row per round, `round_card`: what the phones were told last, the counter (`rev`, never back)
+and when the round is looked at again.
+
+**One look, one chain** (`LookAtRoundCard`): the reminder job (`SendEventReminders`, 15 minutes before) and every change of the round's
+stopwatch (`RoundStopwatchChanged`) queue one message, whatever the size of the hall. The look compares the round with what was said:
+
+- the clock moved, stopped or set back, or the results are out: told at once;
+- anything else (a count, a table, a name): at most once a minute, and nothing when nothing changed;
+- then it plans the next look, in a minute or right at the next start or end. So a scheduled start and a new table need no hook of their own.
+  A look that is not the planned one does nothing: there is never a second chain. A lost one is taken up by the reminder job after 3 minutes.
+
+**The phones**: iPhones by the token of this round's card, else by the one that starts cards; Androids from 1.6.0 on by the player's device.
+Up to 100 of them share one `DeliverRoundCards`, which asks again who may have the card, writes each in the language of its player
+and sends them side by side. A busy provider is asked again after 30 seconds, 2 and 8 minutes, only for the phones that failed.
+
+**One alert, never two**: an iPhone that can start cards hears "Your round starts soon" with the card itself (Apple starts none without an
+alert), with a sound only when that reminder is on, and gets no ordinary push. When Apple does not take the card it gets the ordinary push after all
+(`RemindOfRoundWithoutCard`). Android gets the ordinary push and the card without a sound.
+
+**Again at the start** (`start`): whoever has the card takes it as an update, whoever missed it gets it now. **An end** goes to
+iPhones; an Android card carries its own `goneAtMs` and is told only when the round lost its clock - as an `update` whose time is over, because
+an `end` would keep the card of a round that is started again away for good.
+
+**What a round costs**: about one request per phone and minute in which the count changed. 300 phones and 90 minutes: at most 28,000
+(16,000 with a hall that finishes in the second half), in groups of 100. Counts go with Apple's priority 5, outside the app's budget. Where the
+site keeps the results back (`LiveResultsBeforePublishing`) there is no count to tell: about 1,200, and once the time is up 300 a minute while
+times are being entered. Measured with 300 phones, Apple and Google answered by a double: a look 20-50 ms and 11 statements, a hundred phones
+25-60 ms and 4 statements, the organiser's press one queued message.
+
+Behind `LIVE_CARD_PUSHES`; off, the reminders are what they were. Pins: `RoundCardsTest`.
+
 ## The bridge component `push`
 
 Shells that can push advertise `push` in the user agent (old builds don't - no card, nothing breaks; Android advertises

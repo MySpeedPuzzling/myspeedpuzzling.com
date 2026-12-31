@@ -7362,6 +7362,34 @@ registration_answers:
     write_to_them: "Write to the organisers"
     closed_meanwhile: "The last day for changes is over. Nothing was changed."
 
+# The card of a competition round on the phone's lock screen (docs/features/mobile-apps/lock-screen.md "A round")
+round_card:
+    your_table: "Your table"
+    starts_in: "%round% starts in"
+    starts_soon: "%round% starts soon"
+    round_with_table: "%round%: table %table%"
+    round_at_table: "%round%, table %table%"
+    format: "{1}%category%, 1 minute|[0,Inf[%category%, %count% minutes"
+    find_table: "Find my table"
+    get_ready: "Get ready"
+    open_round: "Open the round"
+    open_results: "Open results"
+    running: "Running"
+    round_running: "%round% is running"
+    limit: "Limit"
+    paused: "Paused"
+    left: "%time% left"
+    time_left: "Time left"
+    finished: "Finished"
+    done_of_total: "%done% of %total%"
+    have_finished:
+        solo: "%done% of %total% puzzlers have finished"
+        duo: "%done% of %total% pairs have finished"
+        team: "%done% of %total% teams have finished"
+    your_time: "Your time"
+    place: "Place"
+    place_of_total: "%place% of %total%"
+
 # "Add to my calendar" (docs/features/event-calendar.md)
 event_calendar:
     add: "Add to my calendar"
@@ -25274,6 +25302,7 @@ notification_settings:
         lock-screen:
             name: "On the lock screen"
             help: "Running stopwatch, your best time"
+            help_with_competitions: "Running stopwatch, your competitions, your best time"
     lock_screen:
         forbidden: "Your phone doesn't let the app show this. You can allow it in the phone's settings."
     phone:

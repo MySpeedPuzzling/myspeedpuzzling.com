@@ -6869,6 +6869,34 @@ registration_answers:
     write_to_them: "Écrivez aux organisateurs"
     closed_meanwhile: "Le dernier jour pour les modifications est passé. Rien n'a été modifié."
 
+# The card of a competition round on the phone's lock screen (docs/features/mobile-apps/lock-screen.md "A round")
+round_card:
+    your_table: "Votre table"
+    starts_in: "%round% commence dans"
+    starts_soon: "%round% commence bientôt"
+    round_with_table: "%round% : table %table%"
+    round_at_table: "%round%, table %table%"
+    format: "[0,1]%category%, %count% minute|]1,Inf[%category%, %count% minutes"
+    find_table: "Trouver ma table"
+    get_ready: "Se préparer"
+    open_round: "Ouvrir la manche"
+    open_results: "Ouvrir les résultats"
+    running: "En cours"
+    round_running: "%round% est en cours"
+    limit: "Limite"
+    paused: "En pause"
+    left: "reste %time%"
+    time_left: "Temps restant"
+    finished: "Terminé"
+    done_of_total: "%done% sur %total%"
+    have_finished:
+        solo: "%done% personnes sur %total% ont terminé"
+        duo: "%done% duos sur %total% ont terminé"
+        team: "%done% équipes sur %total% ont terminé"
+    your_time: "Votre temps"
+    place: "Place"
+    place_of_total: "%place% sur %total%"
+
 # "Add to my calendar" (docs/features/event-calendar.md)
 event_calendar:
     add: "Ajouter à mon agenda"
@@ -25010,6 +25038,7 @@ notification_settings:
         lock-screen:
             name: "Sur l'écran verrouillé"
             help: "Chronomètre en cours, votre meilleur temps"
+            help_with_competitions: "Chronomètre en cours, vos compétitions, votre meilleur temps"
     lock_screen:
         forbidden: "Votre téléphone ne permet pas à l'application d'afficher ceci. Vous pouvez l'autoriser dans les réglages du téléphone."
     phone:

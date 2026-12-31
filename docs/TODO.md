@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The card of a round on the lock screen (`docs/features/mobile-apps/lock-screen.md` "A round", 2026-12-31)
+
+- [ ] On a real iPhone and a real Android phone, against APNs and FCM themselves, before `LIVE_CARD_PUSHES=1`: what the phone does with a start when
+  Live Activities are off in its settings (does it still say the alert?), whether the card's token comes with the app closed, the second start at the
+  beginning of the round, one round after another, the countdown at 0:00, the count every minute
+- [ ] `own_round` in the apps opens the competition page without what the path configuration says for `compete_page` (no pull to refresh), like
+  the personal link `compete_link`. A rule for it, or the app follows the redirect
+- [ ] After 28 February 2027: `GetRoundCard::people()` loses its condition with `GetDueEventReminders::ONLINE_EVENTS_FROM`
+
 ## Reminders of rounds and events (`docs/features/event-reminders.md`, 2026-12-30)
 
 - [ ] After 28 February 2027: online events are reminded of by themselves from 1 March (`GetDueEventReminders::ONLINE_EVENTS_FROM`).

@@ -83,12 +83,19 @@ final class NotificationTopicOverviewTest extends TestCase
     public function testTheLockScreenIsOffWithoutTheStopwatch(): void
     {
         $kinds = [NotificationKind::LockScreenStopwatch, NotificationKind::LockScreenBestTime];
-        $ways = static fn (LockScreenSettings $lockScreen): array => NotificationTopicOverview::all($kinds, new MessagingSettingsFormData(), [], $lockScreen)[0]->ways;
+        $ways = static function (LockScreenSettings $lockScreen) use (&$kinds): array {
+            return NotificationTopicOverview::all($kinds, new MessagingSettingsFormData(), [], $lockScreen)[0]->ways;
+        };
 
         self::assertSame([NotificationWay::Phone], $ways(new LockScreenSettings()));
         self::assertSame([NotificationWay::Phone], $ways(new LockScreenSettings(['best_time' => false])));
         // The best time stands on the stopwatch's card
         self::assertSame([], $ways(new LockScreenSettings(['stopwatch' => false])));
+
+        // A round has a card of its own, once there are such cards
+        $kinds[] = NotificationKind::LockScreenCompetitions;
+        self::assertSame([NotificationWay::Phone], $ways(new LockScreenSettings(['stopwatch' => false])));
+        self::assertSame([], $ways(new LockScreenSettings(['stopwatch' => false, 'competitions' => false])));
     }
 
     public function testWhatIsOffInTheBellDoesNotReachThePhone(): void

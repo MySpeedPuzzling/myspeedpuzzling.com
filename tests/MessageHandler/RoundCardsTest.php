@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Events\NotificationCreated;
 use SpeedPuzzling\Web\Message\DeliverPush;
@@ -18,13 +19,16 @@ use SpeedPuzzling\Web\Message\RegisterLiveCardToken;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
 use SpeedPuzzling\Web\Message\RemindOfRoundWithoutCard;
 use SpeedPuzzling\Web\Message\SendEventReminders;
+use SpeedPuzzling\Web\Query\GetRoundCard;
 use SpeedPuzzling\Web\Services\LiveCard\RoundCards;
+use SpeedPuzzling\Web\Services\Push\PushComposer;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\PushHttpMock;
 use SpeedPuzzling\Web\Value\PushEnvironment;
 use SpeedPuzzling\Web\Value\PushPlatform;
 use SpeedPuzzling\Web\Value\RoundCardId;
+use SpeedPuzzling\Web\Value\RoundCardNews;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
@@ -454,6 +458,41 @@ final class RoundCardsTest extends RoundRegistrationTestCase
         }
     }
 
+    /**
+     * Whoever holds the phone reads it: a pair's card says nothing of the partner, whoever that is to them, and nothing of the
+     * player's own times on the site
+     */
+    public function testACardNamesNobodyAndNoPuzzle(): void
+    {
+        $this->startedWithCard();
+        $teamId = Uuid::uuid7()->toString();
+        $this->round("category = 'duo'");
+        $this->database->insert('competition_team', ['id' => $teamId, 'round_id' => self::FIRST, 'name' => 'Canary Team', 'result_seconds' => 3492]);
+        $this->database->executeStatement('UPDATE competition_participant_round SET team_id = ? WHERE round_id = ?', [$teamId, self::FIRST]);
+        $this->change("UPDATE competition_participant SET name = 'Canary Partner' WHERE id = ?", $this->rowOf(self::ADMIN));
+        $this->change("UPDATE player SET name = 'Canary Partner', is_private = true WHERE id = ?", self::ADMIN);
+        $this->database->insert('user_block', ['id' => Uuid::uuid7()->toString(), 'blocker_id' => self::REGULAR, 'blocked_id' => self::ADMIN, 'blocked_at' => $this->now()->format('Y-m-d H:i:s')]);
+        $puzzles = $this->database->fetchFirstColumn('SELECT puzzle.name FROM competition_round_puzzle INNER JOIN puzzle ON puzzle.id = competition_round_puzzle.puzzle_id WHERE round_id = ?', [self::FIRST]);
+        self::assertNotSame([], $puzzles);
+
+        foreach (['2026-10-15 08:01:00' => null, '2026-10-15 09:31:00' => null, '2026-10-15 09:40:00' => "results_published_at = '2026-10-15 09:39:30'"] as $at => $change) {
+            if ($change !== null) {
+                $this->round($change);
+            }
+
+            PushHttpMock::reset();
+            $this->clockAt($at);
+            $this->work();
+            self::assertSame(['iphone-0001 update'], array_keys($this->requests()), $at);
+
+            foreach (['Canary', ...$puzzles] as $word) {
+                self::assertStringNotContainsString(self::text($word), PushHttpMock::requests()[0]['body'], $at);
+            }
+        }
+
+        self::assertSame('58:12', ((array) $this->cardOf('iphone-0001 update')['left'])['text']);
+    }
+
     // --- A full hall ---
 
     public function testTheOrganisersRequestQueuesOneMessageWhateverTheHall(): void
@@ -502,6 +541,42 @@ SQL);
         self::assertSame(['label' => 'Dein Tisch', 'text' => '14'], $card['left']);
         self::assertSame('Meinen Tisch finden', $card['button']);
         self::assertStringStartsWith('/de/', self::text($card['path']));
+    }
+
+    public function testEveryWordOfTheCardIsThereInEveryLanguage(): void
+    {
+        $this->iPhone(self::REGULAR, 'iphone-0001');
+        $facts = self::getContainer()->get(GetRoundCard::class);
+        $cards = self::getContainer()->get(RoundCards::class);
+        $states = [
+            ['2026-10-15 07:50:00', "stopwatch_status = NULL"],
+            ['2026-10-15 08:10:00', "stopwatch_status = 'running', stopwatch_started_at = '2026-10-15 08:00:00'"],
+            ['2026-10-15 09:40:00', "results_published_at = '2026-10-15 09:39:00'"],
+        ];
+        $this->finished(self::ADMIN, 3000);
+        $this->finished(self::REGULAR, 3492);
+        $seen = [];
+
+        foreach ($states as [$at, $change]) {
+            $this->clockAt($at);
+            $this->round($change);
+
+            foreach (PushComposer::LOCALES as $locale) {
+                $this->change("UPDATE player SET locale = '{$locale}' WHERE id = ?", self::REGULAR);
+                $round = $facts->facts(self::FIRST);
+                $person = $facts->people(self::FIRST, [self::REGULAR])[self::REGULAR] ?? null;
+                self::assertNotNull($round);
+                self::assertNotNull($person);
+                $card = $cards->compose($round, $person, $cards->official($round), 1);
+                self::assertNotNull($card);
+                $said = (string) json_encode([$card, $cards->push($card, $round, $person, RoundCardNews::Reminder, true)->alertBody], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                self::assertStringNotContainsString('round_card.', $said);
+                self::assertDoesNotMatchRegularExpression('/%(round|table|done|total|count|place|category|time|event)%/', $said);
+                $seen[] = $card->button . $card->lineTitle . $card->lineText;
+            }
+        }
+
+        self::assertCount(count($states) * count(PushComposer::LOCALES), array_unique($seen));
     }
 
     // --- Helpers ---

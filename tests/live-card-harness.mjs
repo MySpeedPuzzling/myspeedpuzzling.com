@@ -138,7 +138,7 @@ function page({ own = null, rows = [], facts = {}, shown = true, element = true,
     </div>${element ? bridge({ facts, shown }) : ''}`;
 }
 
-const bridge = ({ facts = {}, shown = true, mode = 'stopwatch' } = {}) => `<div id="card" data-controller="native-live-card" data-action="change->native-live-card#switched"${attributes('native-live-card', {
+const bridge = ({ facts = {}, shown = true, mode = 'stopwatch', more = {} } = {}) => `<div id="card" data-controller="native-live-card" data-action="change->native-live-card#switched"${attributes('native-live-card', {
     mode,
     'player-id': ME,
     shown,
@@ -147,8 +147,27 @@ const bridge = ({ facts = {}, shown = true, mode = 'stopwatch' } = {}) => `<div 
     words: WORDS,
     'page-url-template': '/en/stopwatch/__STOPWATCH_ID__',
     'new-url': '/en/stopwatch?new=1',
+    ...more,
 })}><p id="forbidden" data-native-live-card-target="forbidden" hidden></p>
-    <input type="checkbox" name="lock_screen[stopwatch]" checked><input type="checkbox" name="lock_screen[best_time]" checked></div>`;
+    <input type="checkbox" name="lock_screen[stopwatch]" checked><input type="checkbox" name="lock_screen[best_time]" checked>
+    <input type="checkbox" name="lock_screen[competitions]" checked></div>`;
+
+const ROUND = {
+    v: 1,
+    id: 'round-1',
+    kind: 'round',
+    rev: 2,
+    title: 'Puzzle Cup',
+    left: { label: 'Your table', text: 'A 14' },
+    right: { label: 'Round 2 starts in', clock: { mode: 'down', atMs: T0 + 10 * MINUTE } },
+    progress: { fromMs: T0, toMs: T0 + HOUR },
+    button: 'Find my table',
+    action: 'open',
+    path: '/en/events/puzzle-cup',
+    line: { title: 'Round 2: table A 14', text: 'Pairs, 90 minutes' },
+    goneAtMs: T0 + 2 * HOUR,
+};
+const everyPageWith = (values) => `<div data-controller="native-live-card"${attributes('native-live-card', { ended: [], ...values })}></div>`;
 
 const server = { sent: [], up: true, status: 200, answer: { ok: true } };
 window.fetch = async (url, options) => {
@@ -522,6 +541,30 @@ const scenarios = {
     async 'every other page only ends what was saved, and never takes a tap'() {
         await open(`<div data-controller="native-live-card" data-native-live-card-ended-value='["stopwatch-${FIRST}"]'></div>`);
         assert.deepEqual(app.messages.map((message) => [message.event, message.data.id]), [['end', `stopwatch-${FIRST}`]]);
+    },
+
+    async 'a round of today is shown on every page, its moments on the clock of the phone'() {
+        const opened = clock.now();
+        await open(everyPageWith({ round: ROUND, 'server-now': opened + 5000 }));
+        // The phone is 5 seconds behind our server (and the page took a moment to come)
+        const { card: shown, tapped } = heard('show')[0];
+        const behind = shown.goneAtMs - ROUND.goneAtMs;
+        assert.ok(behind <= -4900 && behind >= -5000, String(behind));
+        assert.equal(tapped, false);
+        assert.deepEqual(shown, {
+            ...ROUND,
+            right: { ...ROUND.right, clock: { mode: 'down', atMs: ROUND.right.clock.atMs + behind } },
+            progress: { fromMs: ROUND.progress.fromMs + behind, toMs: ROUND.progress.toMs + behind },
+            goneAtMs: ROUND.goneAtMs + behind,
+        });
+
+        await fresh();
+        await open(bridge({ mode: 'settings', more: { round: ROUND } }));
+        const field = document.querySelector('[name="lock_screen[competitions]"]');
+        field.checked = false;
+        field.dispatchEvent(new window.Event('change', { bubbles: true }));
+        await clock.advance(20);
+        assert.deepEqual([heard('show'), heard('end').map((data) => data.id)], [[], ['round-1']]);
     },
 
     async 'settings: said when the phone forbids it, a switch turned off acts at once'() {

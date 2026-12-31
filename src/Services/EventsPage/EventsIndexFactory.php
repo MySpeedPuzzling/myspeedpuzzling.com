@@ -28,7 +28,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * sessions - they share it; the archive counts competitions by `cm ?? id`), `sid` (an edition's series entry), `u`
  * (link), `f`/`t` (Y-m-d first and last day, `t` null for one day), `lr` (long-running), `sc` (scope key: online /
  * country code / ''), `c` (country code), `p` (place label), `st` (EventOccurrenceStatus, null for a series), `r`
- * (results), `w` (waiting for approval), `x` (folded search text: names, a session's label, location, the country's
+ * (results), `rn` (how many its round pages list for this viewer - EventOccurrence::resultsCount(), 0 = only that there
+ * are some), `w` (waiting for approval), `x` (folded search text: names, a session's label, location, the country's
  * localised and English name, the year, "online", the name and short name of its organization while that is publicly
  * visible - docs/features/organizations/README.md - the names of its revealed round puzzles and of the kinds of event
  * its tags show, docs/features/events-page/event-types.md).
@@ -64,6 +65,7 @@ readonly final class EventsIndexFactory
         'p' => null,
         'st' => null,
         'r' => false,
+        'rn' => 0,
         'w' => false,
         'x' => '',
     ];
@@ -138,6 +140,7 @@ readonly final class EventsIndexFactory
             'p' => $this->placeLabel($place, $locale),
             'st' => $status->value,
             'r' => $occurrence->hasResults,
+            'rn' => $occurrence->resultsCount(),
             'w' => $occurrence->isPublic === false,
             'x' => $searchText,
         ];
@@ -165,6 +168,7 @@ readonly final class EventsIndexFactory
             'p' => $this->placeLabel($line->place, $locale),
             'st' => null,
             'r' => false,
+            'rn' => 0,
             'w' => $line->isPending,
             'x' => $this->searchText([
                 $series->name,
@@ -204,6 +208,7 @@ readonly final class EventsIndexFactory
             'p' => $card->place !== null ? $this->placeLabel($card->place, $locale) : null,
             'st' => null,
             'r' => false,
+            'rn' => 0,
             'w' => false,
             'x' => $this->searchText([
                 $card->name,

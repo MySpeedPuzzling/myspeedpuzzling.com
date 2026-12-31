@@ -2,10 +2,13 @@
     One archive line (owner: workstream A). Variables: line (?ArchiveLine), template (bool), with_year (bool), optional
     row_details, show_categories, filterable (the series page - like _row.html.twig)
     Template mode (line null): every value is an empty element with data-slot="date|title|results|place" and the link
-    data-slot="link" - fillArchiveLine() in assets/events_index.js fills exactly these ("results" is only shown or hidden).
+    data-slot="link" - fillArchiveLine() in assets/events_index.js fills exactly these ("results": shown or hidden, with
+    the number in its words - the plural message rides on the slot).
     The title link is stretched over the line.
-    A past event is quieter than a coming one: the date in words, the name (never cut), the place, "Results" with the cup.
-    results_link (optional, the series and organization pages): the "Results" of a single past occurrence links
+    A past event is quieter than a coming one: the date in words, the name (never cut), the place, "48 results" with the cup
+    (as many as the event's own round pages list, of a round with official results and added times the larger list,
+    ShownRoundResults; "Results" for a link alone).
+    results_link (optional, the series and organization pages): the results of a single past occurrence link
     straight to its results - its page shows them first (detail-pages.md "Results on the event page": one round inline,
     several the Results block, `#event-results`; a session's own `#round-<id>` card leads to its round's results). It sits
     above the stretched title link. The events page's lines (and the template its script fills) keep the plain words.
@@ -18,7 +21,7 @@
         </span>
         <span class="ev-line-foot">
             <span class="ev-line-place" data-slot="place"></span>
-            <span class="ev-line-end" data-slot="results">{{ include('event_parts/_line_results.html.twig', with_context = false) }}</span>
+            <span class="ev-line-end" data-slot="results" data-results-message="{{ browser_translation('events_page.tag.results_count')|json_encode }}">{{ include('event_parts/_line_results.html.twig', with_context = false) }}</span>
         </span>
     </li>
 {% else %}
@@ -51,7 +54,7 @@
             <span class="ev-line-place">{{ include('event_parts/_place.html.twig', {place: line.place}) }}</span>
             {% if line.hasResults %}
                 {%- set leads_to_results = results_link|default(false) and line.url and not line.isRollUp and line.stateTag is null -%}
-                <span class="ev-line-end">{{ include('event_parts/_line_results.html.twig', {url: leads_to_results ? line.url ~ ('#' in line.url ? '' : '#event-results') : null}, with_context = false) }}</span>
+                <span class="ev-line-end">{{ include('event_parts/_line_results.html.twig', {count: line.resultsCount, url: leads_to_results ? line.url ~ ('#' in line.url ? '' : '#event-results') : null}, with_context = false) }}</span>
             {% endif %}
         </span>
     </li>

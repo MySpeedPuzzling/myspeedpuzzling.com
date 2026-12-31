@@ -109,7 +109,7 @@ readonly final class OrganizationPageBuilder
             ongoing: array_map($rowOf, $ongoing),
             dateNotSet: array_map($rowOf, $dateNotSet),
             seriesCards: $this->seriesCards($series, $occurrences, $viewer, $now, $locale),
-            eventCards: $this->eventCards($items, $viewer, $locale),
+            eventCards: $this->eventCards($items, $viewer, $now, $locale),
             pastYears: $this->pastYears($past, $locale),
             followTarget: $followTarget,
             following: $followTarget !== null && $viewer !== null && $viewer->follows($followTarget),
@@ -245,7 +245,7 @@ readonly final class OrganizationPageBuilder
      *
      * @return list<OrganizationEventCard>
      */
-    private function eventCards(array $items, null|EventsViewerData $viewer, string $locale): array
+    private function eventCards(array $items, null|EventsViewerData $viewer, DateTimeImmutable $now, string $locale): array
     {
         /** @var array<string, list<Item>> $byEvent */
         $byEvent = [];
@@ -299,6 +299,8 @@ readonly final class OrganizationPageBuilder
                 isDraft: $occurrence->isDraft,
                 isPending: $occurrence->isPublic === false && $occurrence->isDraft === false,
                 eventTypes: EventTypes::shownOf($occurrence->eventTypes),
+                saysYear: $from !== null && $from->format('Y') !== $now->format('Y'),
+                isLongRun: $occurrence->isLongRunning() && $lastDay?->format('Y-m-d') === $occurrence->endDate?->format('Y-m-d'),
             );
         }
 

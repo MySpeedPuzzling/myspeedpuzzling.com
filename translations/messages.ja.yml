@@ -11437,6 +11437,7 @@ participants_sheet_people:
     "registration_closed": "登録受付終了"
     "full_waitlist": "満員 · キャンセル待ち"
     "results": "結果"
+    results_count: "{0}結果なし|]0,Inf[結果%count%件"
     "runs_until": "%date%まで開催"
     "going_count": "参加予定%count%人"
   "row":

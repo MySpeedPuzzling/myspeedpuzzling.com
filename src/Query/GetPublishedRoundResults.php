@@ -76,8 +76,11 @@ readonly final class GetPublishedRoundResults
     /**
      * SQL expression: how many ranked official results the round behind `$roundAlias` has (published or not) - entries
      * of a solo round, pairs/teams of a pair/team round, the same rows forRound() ranks.
+     *
+     * @param string $soloWhere more conditions (leading " AND") on `official_participant`, for one viewer (ShownRoundResults)
+     * @param string $teamWhere the same on `official_team`
      */
-    public static function sqlRankedEntriesCount(string $roundAlias): string
+    public static function sqlRankedEntriesCount(string $roundAlias, string $soloWhere = '', string $teamWhere = ''): string
     {
         return <<<SQL
 CASE WHEN {$roundAlias}.category = 'solo' THEN (
@@ -85,12 +88,12 @@ CASE WHEN {$roundAlias}.category = 'solo' THEN (
         FROM competition_participant_round official_entry
         INNER JOIN competition_participant official_participant ON official_participant.id = official_entry.participant_id AND official_participant.deleted_at IS NULL
         WHERE official_entry.round_id = {$roundAlias}.id
-            AND (official_entry.result_seconds IS NOT NULL OR official_entry.result_pieces_placed IS NOT NULL)
+            AND (official_entry.result_seconds IS NOT NULL OR official_entry.result_pieces_placed IS NOT NULL){$soloWhere}
     ) ELSE (
         SELECT COUNT(*)
         FROM competition_team official_team
         WHERE official_team.round_id = {$roundAlias}.id
-            AND (official_team.result_seconds IS NOT NULL OR official_team.result_pieces_placed IS NOT NULL)
+            AND (official_team.result_seconds IS NOT NULL OR official_team.result_pieces_placed IS NOT NULL){$teamWhere}
     ) END
 SQL;
     }

@@ -147,6 +147,11 @@ final class OrganizationPageTest extends WebTestCase
         self::assertSame('/en/events/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG, $open->filter('.ev-org-card-name')->attr('href'));
         self::assertStringContainsString('Residents of Riverbend Valley', $open->text());
         self::assertCount(1, $open->filter('.ev-star'));
+
+        // The date first, like the events' rows: the tile, the same in words for screen readers; a series starts with its name
+        self::assertSame('ev-leaf', $open->children()->first()->attr('class'));
+        self::assertMatchesRegularExpression('/^\w+, \d+ \w+ \d{4} – \w+, \d+ \w+ \d{4}:$/u', trim($open->filter('[data-org-event-date].visually-hidden')->text()));
+        self::assertCount(0, $lantern->filter('.ev-leaf'));
     }
 
     public function testThePastIsByYear(): void

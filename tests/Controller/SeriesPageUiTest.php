@@ -93,7 +93,7 @@ final class SeriesPageUiTest extends WebTestCase
         self::assertSame(self::SEASON_ONE . '#round-' . EventsPageFixture::ROUND_SPRINT_1, $sprint1->filter('a.ev-line-title')->attr('href'));
 
         self::assertCount(0, $sprint2->filter('.ev-line-results'), 'no results on Sprint 2');
-        self::assertSame('Results', trim($sprint1->filter('a.ev-line-results')->text()));
+        self::assertSame('1 result', trim($sprint1->filter('a.ev-line-results')->text()));
     }
 
     public function testHarborListsEverySessionAsItsOwnRowAndThePastByYear(): void

@@ -259,6 +259,57 @@ final class OrganizationPageBuilderTest extends TestCase
         self::assertNull($page->eventCards[4]->from);
     }
 
+    public function testACardSaysTheYearOnlyWhenItIsNotThisOne(): void
+    {
+        $page = $this->build([
+            $this->event('Winter Meetup', '2026-12-31'),
+            $this->event('New Year Cup', '2027-01-02'),
+        ]);
+
+        self::assertSame([false, true], array_map(static fn (OrganizationEventCard $card): bool => $card->saysYear, $page->eventCards));
+    }
+
+    public function testTheTileOfALongSpanShowsItsFirstDayOnly(): void
+    {
+        $page = $this->build([
+            $this->event('Puzzle Month', '2026-06-05', '2026-07-04'),
+            $this->event('Puzzle Weekend', '2026-06-20', '2026-06-21'),
+        ]);
+
+        self::assertSame(
+            [['2026-06-05', null], ['2026-06-20', '2026-06-21']],
+            array_map(static fn (OrganizationEventCard $card): array => [$card->leaf()->from?->format('Y-m-d'), $card->leaf()->to?->format('Y-m-d')], $page->eventCards),
+        );
+        self::assertSame([true, false], array_map(static fn (OrganizationEventCard $card): bool => $card->isLongSpan(), $page->eventCards));
+    }
+
+    public function testSessionsWeeksApartAreNoLongRun(): void
+    {
+        $rounds = array_map(static fn (string $day): OccurrenceRound => new OccurrenceRound(
+            id: 'r-' . $day,
+            name: 'Round',
+            startsAt: new DateTimeImmutable($day . ' 10:00', new DateTimeZone('UTC')),
+            zone: 'UTC',
+            hasResults: false,
+        ), ['2026-06-20', '2026-07-12']);
+        $sessions = array_map(fn (OccurrenceDates $dates): EventOccurrence => new EventOccurrence(
+            competitionId: 'c-sessions',
+            name: 'Two Saturdays',
+            slug: 'two-saturdays',
+            startDate: $dates->start,
+            endDate: $dates->end,
+            session: $dates->session,
+            lastRoundDay: $dates->lastRoundDay,
+            firstRound: $dates->firstRound,
+        ), OccurrenceDates::sessions(null, null, $rounds));
+
+        $page = $this->build([$this->event('Puzzle Month', '2026-06-15', '2026-07-14'), ...$sessions]);
+
+        self::assertSame(['Puzzle Month', 'Two Saturdays'], self::cardNames($page->eventCards));
+        self::assertSame([true, true], array_map(static fn (OrganizationEventCard $card): bool => $card->isLongSpan(), $page->eventCards));
+        self::assertSame([true, false], array_map(static fn (OrganizationEventCard $card): bool => $card->isLongRun, $page->eventCards));
+    }
+
     public function testTheHeaderStarAndPlace(): void
     {
         $viewer = new EventsViewerData(followedOrganizationIds: ['o-1']);

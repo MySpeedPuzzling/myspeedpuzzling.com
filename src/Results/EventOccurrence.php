@@ -113,6 +113,15 @@ readonly final class EventOccurrence
         return $names;
     }
 
+    /**
+     * How many results its rounds' pages list for this viewer (ShownRoundResults) - 0 also when it only has a link to its
+     * results ($hasResults)
+     */
+    public function resultsCount(): int
+    {
+        return array_sum(array_map(static fn (OccurrenceRound $round): int => $round->resultsCount, $this->rounds));
+    }
+
     public function isEdition(): bool
     {
         return $this->seriesId !== null;

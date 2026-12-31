@@ -70,7 +70,7 @@ final class EventsArchiveControllerTest extends WebTestCase
         );
         self::assertCount(1, $valley);
         self::assertSame('/en/events/valley-speed-puzzle-cup-' . $lastYear, $valley->filter('a')->attr('href'));
-        self::assertStringContainsString('Results', $valley->text());
+        self::assertMatchesRegularExpression('/^(Results|1 result|\d+ results)$/', $valley->filter('.ev-line-results')->text());
 
         // Nothing of another year, nothing upcoming
         self::assertStringNotContainsString(EventsPageFixture::COMPETITION_VALLEY_CUP_NAME . ' ' . ($lastYear - 1), $crawler->filter('main')->text());

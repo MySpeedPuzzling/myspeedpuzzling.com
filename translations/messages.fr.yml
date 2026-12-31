@@ -11530,6 +11530,7 @@ participants_sheet_people:
     "registration_closed": "Inscriptions closes"
     "full_waitlist": "Complet · liste d'attente"
     "results": "Résultats"
+    results_count: "{0}Aucun résultat|{1}1 résultat|]1,Inf[%count% résultats"
     "runs_until": "Jusqu'au %date%"
     "going_count": "%count% y va|%count% y vont"
   "row":

@@ -1657,10 +1657,6 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] The people you follow under the empty search field end with "See all" (`site_search.favorites.see_all`); every other
       list says "Show all" - the same word here, in all six languages
 
-## Events in a list (`docs/features/events-page/README.md` "Agenda row anatomy", 2026-12-24)
-- [ ] Idea: the number of a past event's results instead of the word ("48 results"). The index and the archive only know
-  `hasResults`; it needs one count per past event in `GetEventOccurrences` and in the browser's index
-
 ## Events page - organizers (`docs/features/events-page/README.md` "Organizers", 2026-12-05)
 - [ ] "by {organization}" on past lines of one-time events (archive, the search's Past) - `event_parts/_archive_line.html.twig` and the browser's `fillArchiveLine()` were owned by a parallel change
 - [ ] Browser walk: the "Organizers (N)" chip at the end of the phone's scrolling chip row and next to Online on desktop; the organizer card's look (jsdom covers only the behaviour)

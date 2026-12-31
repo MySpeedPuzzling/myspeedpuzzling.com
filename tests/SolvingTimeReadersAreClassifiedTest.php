@@ -215,6 +215,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/JustAddedPuzzle.php' => self::NEUTRAL,
         'Query/OccurrenceRounds.php' => 'history: a round "has results" when its page lists any - an unfinished result is listed there.',
         'Query/SearchComparisonTeams.php' => self::PERFORMANCE,
+        'Query/ShownRoundResults.php' => 'history: "48 results" on a past event\'s line counts what its round pages list - an unfinished result is listed there (GetRoundResults).',
         'Repository/DataImportPersonRepository.php' => self::DATA_IMPORT,
         'Repository/DataImportRowRepository.php' => self::DATA_IMPORT,
         'Repository/FinishedPhotoAnalysisRepository.php' => self::PHOTOS,

@@ -1,7 +1,9 @@
-{# "Results" with the cup at the end of a past event's line (owner: workstream A).
-   Variables: url (optional: the results themselves, above the line's stretched link) #}
+{# "48 results" with the cup at the end of a past event's line, "Results" when only a link to them is known (owner: workstream A).
+   Variables: count (optional, 0 = the word alone), url (optional: the results themselves, above the line's stretched link).
+   fillArchiveLine() in assets/events_index.js writes the words of a line made in the browser into [data-results-words] #}
+{%- set words = count|default(0) > 0 ? 'events_page.tag.results_count'|trans({'%count%': count}) : 'events_page.tag.results'|trans -%}
 {%- if url|default(null) -%}
-    <a class="ev-line-results" href="{{ url }}" data-line-results-link>{{ own_icon('place') }}{{ 'events_page.tag.results'|trans }}</a>
+    <a class="ev-line-results" href="{{ url }}" data-line-results-link>{{ own_icon('place') }}{{ words }}</a>
 {%- else -%}
-    <span class="ev-line-results">{{ own_icon('place') }}{{ 'events_page.tag.results'|trans }}</span>
+    <span class="ev-line-results">{{ own_icon('place') }}<span data-results-words>{{ words }}</span></span>
 {%- endif -%}

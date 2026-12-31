@@ -1236,6 +1236,7 @@ events_page:
         registration_closed: "Registration closed"
         full_waitlist: "Full · waitlist"
         results: "Results"
+        results_count: "{0}No results|{1}1 result|]1,Inf[%count% results"
         runs_until: "Runs until %date%"
         going_count: "%count% going|%count% going"
     row:

@@ -32,7 +32,7 @@
                             <span class="ev-place">{% if entry.c %}<span class="fi fi-{{ entry.c }} ev-flag" aria-hidden="true"></span>{% endif %}<span class="ev-place-city">{{ entry.p }}</span></span>
                         {%- endif -%}
                     </span>
-                    {% if entry.r %}<span class="ev-line-end">{{ include('event_parts/_line_results.html.twig', with_context = false) }}</span>{% endif %}
+                    {% if entry.r %}<span class="ev-line-end">{{ include('event_parts/_line_results.html.twig', {count: entry.rn}, with_context = false) }}</span>{% endif %}
                 </span>
             </li>
         {% endfor %}

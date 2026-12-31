@@ -2,10 +2,11 @@
 // stdin - scope checks, typed queries against entries, day and month checks, dates, the detail pages' times, rebuilding
 // the compact index the page ships, the archive's lines and the organizer cards - and prints the results as JSON.
 // `places`: a line's name and place as fillArchiveLine() builds them into the archive line template (jsdom, loaded only then).
+// `results`: "48 results" of a line's entries as fillResults() writes it.
 
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { createQueryMatcher, occursOn, overlapsMonth, scopeMatches, formatDays, formatDate, formatDayRange, dateLocale, formatTime, zoneLabel, visitorTime, expandEventsIndex, archiveLinesOf, matchingOrganizers, hitInScope, fillArchiveLine } from '../assets/events_index.js';
+import { createQueryMatcher, occursOn, overlapsMonth, scopeMatches, formatDays, formatDate, formatDayRange, dateLocale, formatTime, zoneLabel, visitorTime, expandEventsIndex, archiveLinesOf, matchingOrganizers, hitInScope, fillArchiveLine, fillResults } from '../assets/events_index.js';
 
 const input = JSON.parse(readFileSync(0, 'utf8'));
 
@@ -13,7 +14,7 @@ const input = JSON.parse(readFileSync(0, 'utf8'));
 const LINE_TEMPLATE = '<template><li class="ev-line" data-ev-ids=""><span class="ev-line-date" data-slot="date"></span>'
     + '<span class="ev-line-main"><a class="ev-line-title" data-slot="link" href=""><span data-slot="title"></span></a>'
     + '</span><span class="ev-line-foot"><span class="ev-line-place" data-slot="place"></span>'
-    + '<span class="ev-line-end" data-slot="results"><span class="ev-line-results">Results</span></span></span></li></template>';
+    + '<span class="ev-line-end" data-slot="results"><span class="ev-line-results"><span data-results-words>Results</span></span></span></span></li></template>';
 
 const placesOf = (cases) => {
     if (cases.length === 0) {
@@ -26,6 +27,24 @@ const placesOf = (cases) => {
 
     return cases.map(({ entry, lang, onlineLabel }) => fillArchiveLine(template, entry, { locale: dateLocale(lang), onlineLabel }))
         .map((line) => ({ name: line.querySelector('[data-slot="title"]').textContent, place: line.querySelector('[data-slot="place"]').innerHTML }));
+};
+
+// What a line says of its entries' results: null = nothing, else the words
+const resultsOf = (cases) => {
+    if (cases.length === 0) {
+        return [];
+    }
+
+    const { JSDOM } = createRequire(import.meta.url)('jsdom');
+    const { document } = new JSDOM(`<!DOCTYPE html><body>${LINE_TEMPLATE}</body>`).window;
+
+    return cases.map(({ entries, message, locale }) => {
+        const slot = document.querySelector('template').content.firstElementChild.cloneNode(true).querySelector('[data-slot="results"]');
+        slot.dataset.resultsMessage = JSON.stringify({ message, locale });
+        fillResults(slot, entries);
+
+        return slot.hidden ? null : slot.textContent;
+    });
 };
 
 // The archive of one year from a shipped index, as the events page builds it (events_page_controller.js)
@@ -57,4 +76,5 @@ process.stdout.write(JSON.stringify({
         return ids.map((id) => formatDays(entries[id], dateLocale(lang)));
     }),
     places: placesOf(input.places ?? []),
+    results: resultsOf(input.results ?? []),
 }));

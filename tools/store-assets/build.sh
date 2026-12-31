@@ -23,5 +23,27 @@ fi
 for needed in captures/ios/board.json captures/ios/ja/activity.png captures/android/ja/activity.png; do
     [ -f "$needed" ] || { echo "No $needed: take the screenshots first (README \"Take the screenshots\")." >&2; exit 1; }
 done
-"${py[@]}" slides.py --captures captures/ios --out out/ios ${ios[@]+"${ios[@]}"}
-"${py[@]}" play.py --captures captures/android --out out/android ${android[@]+"${android[@]}"}
+# Two languages at a time, three side by side: a third of the time. Each part draws in a folder of its own (the backgrounds
+# have the same names in every language)
+draw() {
+    local part="out/.part-$1"
+    rm -rf "$part"
+    "${py[@]}" slides.py --captures captures/ios --out "$part/ios" --locales "$@" ${ios[@]+"${ios[@]}"}
+    "${py[@]}" play.py --captures captures/android --out "$part/android" --locales "$@" ${android[@]+"${android[@]}"}
+    for platform in ios android; do
+        for code in "$@"; do
+            mkdir -p "out/$platform"
+            rm -rf "out/$platform/$code"
+            mv "$part/$platform/$code" "out/$platform/$code"
+        done
+    done
+    rm -rf "$part"
+}
+parts=()
+for pair in "en cs" "de es" "fr ja"; do
+    # shellcheck disable=SC2086
+    (set -e; draw $pair) & parts+=($!)
+done
+failed=
+for part in "${parts[@]}"; do wait "$part" || failed=1; done
+[ -z "$failed" ] || { echo "Not every picture was drawn, see above." >&2; exit 1; }

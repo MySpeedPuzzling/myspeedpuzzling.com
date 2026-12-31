@@ -115,14 +115,14 @@ final class IPadWalkTests: XCTestCase {
     }
 
     /// What was typed stays while the iPad turns and the tabs change their place
-    @MainActor func test07AHalfFilledForm() {
-        open("/en/edit-profile")
+    @MainActor func test07AHalfFilledResult() {
+        open("/en/puzzle-add/018d0003-0000-0000-0000-000000000001")
         let field = app.webViews.textFields.firstMatch
         guard field.waitForExistence(timeout: 20) else { return XCTFail("no field") }
         field.tap()
-        field.typeText("Q7")
+        field.typeText("12345")
         let typed = field.value as? String
-        XCTAssertTrue(typed?.contains("Q7") == true)
+        XCTAssertTrue(typed?.contains("5") == true, "typed: \(typed ?? "nothing")")
         shot("07-form-keyboard")
         bothWays("07-form")
         XCTAssertEqual(field.value as? String, typed, "nothing loaded again")

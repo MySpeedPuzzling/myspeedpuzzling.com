@@ -272,9 +272,9 @@ enum TabsPlace {
 
     /// The tabs stand at the top only in a window at least this wide, else at the bottom, so Messages and Notifications stay in
     /// sight with their dots (Jan, 2026-12-31): the system would put what does not fit behind "…" and ">". One width for every
-    /// language: from here on all fits in the longest one, and never under 840, so every 11 inch iPad held upright has them at the
+    /// language: from here on all fits in the longest one (a guest's bar in French), and never under 840, so every 11 inch iPad held upright has them at the
     /// bottom. IPadTests fails when a word gets too long for it
-    static let topFrom: CGFloat = 960
+    static let topFrom: CGFloat = 912
 
     /// Pure: a wide window (UIKit would put the tabs at the top) without room for everything
     static func isHeldAtBottom(width: CGFloat, isWide: Bool) -> Bool {

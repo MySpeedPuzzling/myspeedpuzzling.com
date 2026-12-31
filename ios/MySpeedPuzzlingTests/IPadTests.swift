@@ -125,7 +125,7 @@ final class IPadTests: XCTestCase {
     }
 
     /// At TabsPlace.topFrom all fits in each of the six languages, for a player, inside a tab and for a guest: the system hides
-    /// nothing behind "…" or ">" and nothing touches. Then it looks how much narrower it could be (printed, with pictures)
+    /// nothing behind "…" or ">" and nothing touches. Fails: a word got longer, measure anew (ipad.md "The strip at the top")
     func testAllFitsInEveryLanguageWhereTheTabsGoToTheTop() async throws {
         try XCTSkipUnless(isPad, "An iPad only")
         guard #available(iOS 18.0, *) else { throw XCTSkip("The tabs are at the bottom") }
@@ -135,22 +135,27 @@ final class IPadTests: XCTestCase {
         try XCTSkipIf(scene.screen.bounds.width < 1024, "Needs the large iPad's room")
         for language in languages {
             for bar in [Bar.tab, .page, .guest] {
-                var narrowest: CGFloat?
-                for width in stride(from: CGFloat(1024), through: 744, by: -8) {
-                    // A new one each time: the system keeps what it has hidden while a window grows
-                    let (tabs, stack) = try self.tabs(language, bar: bar, atTop: true, look: .light)
-                    let window = try show(tabs, width: width)
-                    defer { window.isHidden = true }
-                    try await Task.sleep(for: .milliseconds(250))
-                    let complete = try isComplete(window, stack)
-                    if width >= TabsPlace.topFrom { XCTAssertTrue(complete, "\(language) \(bar) \(width): something is hidden") }
-                    keepPicture(of: window, "fits \(language) \(bar) \(Int(width)) \(complete ? "all" : "not all")")
-                    guard complete else { break }
-                    narrowest = width
-                }
-                print("STRIP fits \(language) \(bar): from \(narrowest ?? 0)")
+                let fits = try await allFits(language, bar, width: TabsPlace.topFrom)
+                XCTAssertTrue(fits, "\(language) \(bar): something is hidden")
             }
         }
+        // The look for it is not blind
+        for (language, bar, width) in [("de", Bar.tab, CGFloat(744)), ("fr", .tab, 744), ("fr", .guest, 840)] {
+            let fits = try await allFits(language, bar, width: width)
+            XCTAssertFalse(fits, "\(language) \(bar) \(width): too narrow")
+        }
+    }
+
+    @available(iOS 18.0, *)
+    private func allFits(_ language: String, _ bar: Bar, width: CGFloat) async throws -> Bool {
+        // A new one each time: the system keeps what it has hidden while a window grows
+        let (tabs, stack) = try self.tabs(language, bar: bar, atTop: true, look: .light)
+        let window = try show(tabs, width: width)
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .milliseconds(400))
+        let fits = try isComplete(window, stack)
+        keepPicture(of: window, "fits \(language) \(bar) \(Int(width)) \(fits ? "all" : "not all")")
+        return fits
     }
 
     /// No "…" of the system (its glyph is the only flat one), no ">" (the tabs' row would scroll), and all apart

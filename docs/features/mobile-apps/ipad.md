@@ -46,9 +46,10 @@ version with the iPad is **released**. A TestFlight build is not that: builds up
 - **The strip at the top**: ☰ and the logo left, the five tabs in the middle (about 415 points in English, 465 in German), Search, Messages
   and Notifications right. What does not fit the system puts behind "…" (our buttons, their dots with them) and ">" (the last tab). So
   under `TabsPlace.topFrom` the tabs stand at the bottom; the screen in front stays, only the bar moves. The width is the one from which all
-  fits in the longest of the six languages, with both badges and with a guest's "Sign in", never under 840 (an upright 11" is up to 834 wide).
-  Not by the language: the same iPad would look different to two people, and a new word would move the tabs. `IPadTests` measures it on
-  the 13" and fails when a word gets too long.
+  fits in the longest of the six languages, with both badges and with a guest's "Sign in", never under 840 (an upright 11" is up to 834 wide). Measured
+  2026-12-31 on iPadOS 26, in steps of 8: en 808, cs 800, de 856, es 856, fr 912, ja 864 - so 912.
+  Not by the language: the same iPad would look different to two people, and a new word would move the tabs. `IPadTests` looks
+  at every language at that width on the 13" and fails when a word gets too long.
 - **No row under the tabs**: the page's name and Hotwire's title step aside while the tabs are at the top (`BarMiddlePlace`).
 - **The menu while the window changes**: it takes its new width where it is, open or closed, and a finger lets go of it.
 - **The window's three dots** lay over the menu's heading: the menu starts below them (iPadOS 26, `cornerAdaptation`).

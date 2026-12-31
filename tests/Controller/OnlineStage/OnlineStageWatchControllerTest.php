@@ -140,6 +140,20 @@ final class OnlineStageWatchControllerTest extends WebTestCase
         self::assertTrue($this->json($browser)['live'] ?? null);
     }
 
+    /**
+     * A camera only for the photos, Live video off (venue-parts.md §3 "As built: hosts are heard in every round")
+     */
+    public function testADayWithoutLiveVideoIsWatchedToo(): void
+    {
+        $browser = self::createClient();
+        StageWatchScene::open($browser->getContainer(), self::HOST);
+        $this->connection($browser)->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = false WHERE round_id = :id", ['id' => self::ROUND]);
+
+        $browser->request('GET', StageWatchScene::STATE);
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->json($browser)['live'] ?? null);
+    }
+
     public function testADraftIsWatchedOnlyByItsEditors(): void
     {
         $browser = self::createClient();

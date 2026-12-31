@@ -30,7 +30,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * The keys of the live video rooms (docs/features/online-competitions/venue.md §2.3-2.4) - what the key endpoints call
  * once they checked the right to a key. RealtimeKitKeys makes them: the hall of the event day, the round's studio,
  * `p:{random}` for every device of a participant (the page tells the camera device by what it publishes), `h:{random}` for
- * hosts, `s:` for viewers, `k:` for the Broadcast's commentator seats. No name goes there.
+ * hosts, `s:` for viewers, `l:` for a participant who only listens, `k:` for the Broadcast's commentator seats. No name goes there.
  * The Stage and the Broadcast (venue-parts.md §3 "As built: A0") add their own keys - stageWatcher(), stageGuest(),
  * stageHost(), program(), commentator() - each asked only by the endpoint that checked its right first (PRs S, B2, B3);
  * a page's `room` never names the stage meeting (LiveVideoRoomKind::askable()).
@@ -58,6 +58,9 @@ final readonly class LiveVideoKeys
     }
 
     /**
+     * In a round whose cameras stay with the photos (OnlineRound::puzzlersOnlyListen()) a key that hears and sees the hosts
+     * and can send nothing
+     *
      * @throws LiveVideoBanned
      * @throws RealtimeKitRequestFailed
      */
@@ -74,7 +77,10 @@ final readonly class LiveVideoKeys
         // The voices of the room as they are stored - also of somebody who solves (LoungeAccess::countingAmong()). It decides
         // nothing: a page plays participants' voices only by a list it was given since (compete_video_runtime.js waits for
         // the `heard` of its first venue answer, the hosts' pages start with the hosts alone), and what nobody sends is not heard
-        $key = $this->realtimeKitKeys->participantKey($round, $scope, $participant->id->toString(), $this->liveVideoVoices->of($scope));
+        $voices = $this->liveVideoVoices->of($scope);
+        $key = $context->onlineRound?->puzzlersOnlyListen() === true
+            ? $this->realtimeKitKeys->listenerKey($round, $scope, $participant->id->toString(), $voices)
+            : $this->realtimeKitKeys->participantKey($round, $scope, $participant->id->toString(), $voices);
 
         if ($this->isBanned($context)) {
             $this->messageBus->dispatch(new RemoveFromLiveVideo(

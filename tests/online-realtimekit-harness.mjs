@@ -28,7 +28,7 @@ import { noAnswer, PeopleDirectory } from '../assets/online/people.js';
 import { STALE_ANSWER_MS } from '../assets/online/paced_reader.js';
 import { Camera } from '../assets/online/camera.js';
 import { onTrackRelease, releaseTrackCopies } from '../assets/online/track_copies.js';
-import { RoomLink } from '../assets/online/console_room.js';
+import { REFUSED, RoomLink } from '../assets/online/console_room.js';
 import { HostPublisher } from '../assets/online/host_publisher.js';
 
 // What our server gives a participant for the day: a random number, nothing else
@@ -2338,6 +2338,11 @@ const scenarios = {
             listeners.get('online')();
             await settle();
             assert.equal(asked, 2, 'refused for good: not asked again');
+            // ... by itself: "Go live" tapped again asks
+            link.retryNow();
+            await settle();
+            await settle();
+            assert.deepEqual([asked, statuses.at(-1), REFUSED.includes(statuses.at(-1))], [3, 'unavailable', true]);
             link.close();
             assert.equal(listeners.size, 0);
         } finally {

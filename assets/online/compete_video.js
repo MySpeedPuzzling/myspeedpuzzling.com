@@ -13,9 +13,9 @@
  * by tests/online-compete-video-harness.mjs.
  */
 
-import { talkingHall, videoOn } from './compete_video_basics.js';
+import { onlyListens, talkingHall, videoOn } from './compete_video_basics.js';
 
-export { hallOn, loadSecondScreen, saveSecondScreen, STORAGE_SECOND_SCREEN, talkingHall, videoOn } from './compete_video_basics.js';
+export { hallOn, loadSecondScreen, onlyListens, saveSecondScreen, STORAGE_SECOND_SCREEN, talkingHall, videoOn } from './compete_video_basics.js';
 
 // After a failure (the video server not reachable, a dropped connection, a server error) the page tries again after these waits,
 // each ± JITTER - a hundred phones cut off together come back spread out. Never a reload.
@@ -143,6 +143,10 @@ export function hallPlan({
         return none;
     }
 
+    if (onlyListens(state)) {
+        return listeningPlan({ screen, ready, takenOver, secondScreen, inStudio, wants });
+    }
+
     if (talkingHall(state)) {
         return talkingHallPlan({ screen, ready, takenOver, secondScreen, inStudio, wants });
     }
@@ -216,6 +220,33 @@ export function talkingHallPlan({ screen, ready, takenOver = false, secondScreen
 }
 
 /**
+ * The hall of a round whose cameras stay with the photos (onlyListens()): the same phone and the same taps as the simple
+ * timer's, for the Stage alone (`stageOnly`) and with a key that sends nothing (`listen`) - no reason of the Lounge, no
+ * camera and no microphone ever brings it in:
+ * - while solving: the hosts heard (`hear`: tapped, and the Stage is live);
+ * - on every other screen of the round: the Stage live, and "Watch the stage here" tapped (`watch`) or the hosts heard in
+ *   this round (`hosts`). After Done too: there is no Lounge with a picture here that would bring the Stage by itself.
+ *
+ * @param {object} input
+ * @param {{stage?: boolean, hear?: boolean, hosts?: boolean, watch?: boolean}|null} input.wants
+ * @returns {{room: 'camera'|null, publish: false, talking: true, stageOnly?: true, listen?: true}}
+ */
+export function listeningPlan({ screen, ready, takenOver = false, secondScreen = false, inStudio = false, wants = null }) {
+    const none = { room: null, publish: false, talking: true };
+
+    if (ready !== true || takenOver || secondScreen || inStudio) {
+        return none;
+    }
+
+    const live = wants?.stage === true || wants?.hear === true;
+    const asked = SOLVING_SCREENS.includes(screen)
+        ? wants?.hear === true
+        : TALKING_SCREENS.includes(screen) && live && (wants?.watch === true || wants?.hosts === true);
+
+    return asked ? { ...none, room: 'camera', stageOnly: true, listen: true } : none;
+}
+
+/**
  * Whether a simple timer's talking camera may be open on this screen (talkingHallPlan()): never while solving, never on a
  * screen without the Stage or the Lounge
  */
@@ -252,7 +283,8 @@ export function videoHoldsCamera({ hall, inStudio = false, screen, view, serverN
  * Whether the other participants' cameras are shown: the round lets them see each other, the phone is in the hall,
  * and the participant is not solving - the waiting screen and after the finish, never during the countdown, the solve,
  * time's up or a practice (no distraction, no battery or bandwidth spent while puzzling). A second screen follows the
- * round: not while the participant is still puzzling (no Finished tap yet). "Hide" hides them on this device.
+ * round: not while the participant is still puzzling (no Finished tap yet). "Hide" hides them on this device. Never with
+ * Live video off: the round may still have "see each other" stored as on, and nobody's puzzle is on the air then.
  *
  * @param {object} input
  * @param {object|null} input.state
@@ -264,7 +296,7 @@ export function videoHoldsCamera({ hall, inStudio = false, screen, view, serverN
  * @returns {{shown: boolean, tiles: boolean}}  shown: the strip (its header with "Show"); tiles: the cameras
  */
 export function stripPlan({ state, hall, screen, view, practice = false, inStudio = false, hidden = false }) {
-    if (hall?.room === null || hall?.room === undefined || state?.round?.settings?.seeEachOther !== true || practice || inStudio) {
+    if (hall?.room === null || hall?.room === undefined || !videoOn(state) || state?.round?.settings?.seeEachOther !== true || practice || inStudio) {
         return { shown: false, tiles: false };
     }
 

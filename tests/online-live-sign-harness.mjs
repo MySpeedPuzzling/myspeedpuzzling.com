@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const { JSDOM, VirtualConsole } = require('jsdom');
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
 // The video room (RealtimeKit behind it): a session whenever the scenario says so
-const roomStub = 'data:text/javascript,export class RoomLink { constructor(options) { this.options = options; globalThis.rooms.push(this); } connect() {} close() { this.closed = true; } }; export class StageReader { hint() {} close() {} start() {} }; export const stageAct = async () => null; export const stageRefusal = () => null;';
+const roomStub = 'data:text/javascript,export const REFUSED = ["unavailable", "sign_in", "forbidden"]; export class RoomLink { constructor(options) { this.options = options; this.asked = 0; this.tokenUrl = options.tokenUrl; globalThis.rooms.push(this); } connect() {} retryNow() { this.asked += 1; } close() { this.closed = true; } }; export class StageReader { hint() {} close() {} start() {} }; export const stageAct = async () => null; export const stageRefusal = () => null;';
 
 registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -83,7 +83,7 @@ async function stagePage({ onAir = false, storage = {}, session = {}, mayNotHear
     Object.defineProperty(window.navigator, 'mediaDevices', { configurable: true, value: media });
     Object.defineProperty(globalThis, 'navigator', { configurable: true, value: window.navigator });
 
-    const server = { onAir, live: onAir, version: 1, beats: [], acts: [], mayNotHear };
+    const server = { onAir, live: onAir, sending: false, tokenUrl: '/token', version: 1, beats: [], acts: [], mayNotHear };
     const state = () => ({
         day: DAY,
         version: server.version,
@@ -98,7 +98,7 @@ async function stagePage({ onAir = false, storage = {}, session = {}, mayNotHear
         voices: [],
         lounge: { open: false },
         counts: '',
-        tokenUrl: '/token',
+        tokenUrl: server.tokenUrl,
         puzzle: null,
         wall: [],
         screenTaken: false,
@@ -121,7 +121,8 @@ async function stagePage({ onAir = false, storage = {}, session = {}, mayNotHear
             server.beats.push(body);
             // As the server derives it (StageHostView): listed with the join, live only once the page has reported its
             // camera or microphone
-            server.live = server.onAir && (body.camera || body.microphone) === true;
+            server.sending = (body.camera || body.microphone) === true;
+            server.live = server.onAir && server.sending;
 
             // A report is answered with "ok" alone, never with the stage (OnlineStageActController)
             return answer({ ok: true });
@@ -129,7 +130,8 @@ async function stagePage({ onAir = false, storage = {}, session = {}, mayNotHear
 
         server.acts.push(body.act);
         server.onAir = body.act === 'join' ? true : body.act === 'leave' ? false : server.onAir;
-        server.live = server.onAir && server.live;
+        // The report and the join count together, whichever came first (OnlineStageView)
+        server.live = server.onAir && (server.live || server.sending);
         server.version += 1;
 
         return answer(state());
@@ -573,7 +575,8 @@ const pageScenarios = {
         await withPage({}, async (page) => {
             assert.deepEqual([page.sign()[1], page.solid(), page.part('start').textContent, page.part('startOther').textContent], ['Not live', ['start'], 'Go live', 'Without camera']);
             await page.tap('start');
-            assert.equal(page.sign()[0], 'off', 'on the list, but the video is not there yet: nobody hears them');
+            assert.equal(page.sign()[0], 'off', 'the video is not there yet: nobody hears them');
+            assert.deepEqual([page.server.acts, page.server.beats], [[], []], 'and the server counts nobody yet');
             await page.connect();
             assert.deepEqual(page.sign().slice(0, 2), ['live', 'Live']);
             assert.deepEqual([page.solid(), page.heard.muted, page.server.acts], [[], false, ['join']]);
@@ -649,9 +652,9 @@ const pageScenarios = {
             controller.startOther();
             answered();
             await settle();
-            assert.deepEqual([page.asked, page.server.acts], [[{ camera: true, microphone: true }], ['join']]);
+            assert.deepEqual([page.asked, page.server.acts], [[{ camera: true, microphone: true }], []]);
             await page.connect();
-            assert.deepEqual([page.sign()[0], link()], ['live', '']);
+            assert.deepEqual([page.sign()[0], link(), page.server.acts], ['live', '', ['join']]);
 
             // Stopped: the button is there for the next time
             controller.askLeave = async () => true;
@@ -673,10 +676,85 @@ const pageScenarios = {
         await withPage({}, async (page) => {
             const room = globalThis.rooms.at(-1).options;
             room.onStatus('connected');
+            await page.connect();
             page.controller.act = async () => false;
             await page.tap('start');
             page.tick();
             assert.equal(page.part('connection').textContent, '');
+        });
+    },
+
+    async 'no video for this host: "Go live" says that it did not work, nothing stays open, and every tap asks again'() {
+        await withPage({}, async (page) => {
+            const link = globalThis.rooms.at(-1);
+            const says = () => [page.part('connection').textContent, page.part('error').hidden ? '' : page.part('error').textContent];
+            // The page was refused as it opened: only the words beside the sign
+            link.options.onStatus('unavailable');
+            await settle();
+            assert.deepEqual([says(), page.solid()], [['Live video is switched off now', ''], ['start']]);
+
+            for (let tap = 1; tap <= 2; tap++) {
+                page.part('start').click();
+                assert.equal(link.asked, tap, 'inside the tap');
+                link.options.onStatus('connecting');
+                await settle();
+                assert.deepEqual([page.solid(), page.part('connection').textContent], [[], 'Connecting to the video…']);
+                const camera = page.controller.publisher.track('camera');
+                link.options.onStatus('unavailable');
+                await settle();
+                assert.deepEqual(says(), ['Live video is switched off now', 'That did not work. Try again.']);
+                assert.deepEqual([page.solid(), page.part('bar').hidden, camera.readyState], [['start'], true, 'ended'], 'the button is back, the camera is off');
+            }
+
+            // Refused faster than the browser gives the camera
+            page.part('start').click();
+            link.options.onStatus('unavailable');
+            await settle();
+            assert.deepEqual([page.solid(), says()[1]], [['start'], 'That did not work. Try again.']);
+            assert.deepEqual([page.server.acts, page.server.beats], [[], []], 'the server never counted them');
+
+            // Switched on again: the next tap is live
+            await page.tap('start');
+            link.options.onStatus('connected');
+            await page.connect();
+            assert.deepEqual([page.sign()[0], page.server.acts, says()], ['live', ['join'], ['', '']]);
+        });
+    },
+
+    async 'live, then the server gives no new key: nobody hears the host, so the page stops and offers "Go live again"'() {
+        await withPage({}, async (page) => {
+            await liveHost(page);
+            const link = globalThis.rooms.at(-1);
+            link.options.onLost();
+            link.options.onStatus('forbidden');
+            await settle();
+            assert.deepEqual([page.solid(), page.part('start').textContent, page.part('error').textContent], [['start'], 'Go live again', 'You no longer manage this event']);
+            assert.equal(page.server.beats.at(-1).act, 'left');
+        });
+    },
+
+    async 'the video server cannot be reached: the wish waits, a tap on the bar asks at once, and the host is on the stage once it is there'() {
+        await withPage({}, async (page) => {
+            const link = globalThis.rooms.at(-1);
+            await page.tap('start');
+            link.options.onStatus('failed');
+            await settle();
+            assert.deepEqual([page.solid(), page.part('bar').hidden, page.server.acts], [[], false, []]);
+            const asked = link.asked;
+            await page.tap('hide');
+            assert.deepEqual([link.asked, page.server.acts], [asked + 1, []], 'the bar\'s own "Go live": no join before the connection either');
+            link.options.onStatus('connected');
+            await page.connect();
+            assert.deepEqual([page.sign()[0], page.server.acts], ['live', ['join']]);
+        });
+    },
+
+    async 'a new key is asked for with the address the page heard last: the day may be at its next round'() {
+        await withPage({}, async (page) => {
+            const link = globalThis.rooms.at(-1);
+            page.server.tokenUrl = '/token/second-round';
+            await page.controller.read();
+            assert.deepEqual([link.tokenUrl, globalThis.rooms.length], ['/token/second-round', 1], 'the same hall, not joined anew');
         });
     },
 

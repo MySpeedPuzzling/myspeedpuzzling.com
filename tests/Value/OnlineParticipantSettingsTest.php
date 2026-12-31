@@ -32,6 +32,8 @@ final class OnlineParticipantSettingsTest extends KernelTestCase
             'seeEachOther' => false,
             'studio' => false,
             'unfinishedMeasure' => 'left',
+            // The camera only for the photos: the hosts can be heard all the same
+            'hall' => true,
         ], $settings->toArray());
         self::assertSame(substr(sha1((string) json_encode($settings->toArray())), 0, 12), $settings->hash());
         self::assertMatchesRegularExpression('/^[0-9a-f]{12}$/', $settings->hash());
@@ -95,17 +97,22 @@ final class OnlineParticipantSettingsTest extends KernelTestCase
     }
 
     /**
-     * A simple-timer round's hall (venue-parts.md §3 "As built: A4"): `hall: true` only there - a camera round sends no
-     * such key, so its settings and hash stay exactly as they were
+     * The hall of a round without Live video (venue-parts.md §3 "As built: hosts are heard in every round"): a camera
+     * round's and a simple timer's alike say `hall: true` - told apart by `camera` alone, which is what the phone goes by
+     * (compete_video_basics.js onlyListens()). With Live video on there is no such key: those settings and their hash stay
+     * exactly as they were
      */
-    public function testASimpleTimerRoundTellsItsHall(): void
+    public function testARoundWithoutLiveVideoTellsItsHall(): void
     {
         $onlineRound = $this->onlineRound();
         $cameraRound = OnlineParticipantSettings::of($onlineRound)->toArray();
-        self::assertArrayNotHasKey('hall', $cameraRound);
+        self::assertTrue($cameraRound['hall'] ?? null);
+        self::assertArrayNotHasKey('camera', $cameraRound, 'missing = required');
+        self::assertTrue($onlineRound->puzzlersOnlyListen());
 
         self::change($onlineRound, ['videoEnabled' => true]);
         self::assertArrayNotHasKey('hall', OnlineParticipantSettings::of($onlineRound)->toArray(), 'the puzzle cameras\' hall is `video`');
+        self::assertFalse($onlineRound->puzzlersOnlyListen());
 
         $onlineRound->changeSettings(
             detectionMode: $onlineRound->detectionMode,
@@ -121,6 +128,7 @@ final class OnlineParticipantSettingsTest extends KernelTestCase
         self::assertFalse($simple['video']);
         self::assertTrue($simple['hall'] ?? null);
         self::assertSame('none', $simple['camera'] ?? null);
+        self::assertFalse($onlineRound->puzzlersOnlyListen(), 'its Lounge has microphones and cameras');
     }
 
     public function testWhatNoPhoneUsesNeverChangesTheHash(): void

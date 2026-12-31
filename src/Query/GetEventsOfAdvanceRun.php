@@ -32,7 +32,7 @@ final readonly class GetEventsOfAdvanceRun
         $events = $this->database->fetchAllKeyValue(
             <<<SQL
 SELECT person.competition_id, bool_or(EXISTS (
-    SELECT 1 FROM live_video_member member WHERE member.participant_id = person.id AND member.day BETWEEN :from AND :to
+    SELECT 1 FROM live_video_member member WHERE member.participant_id = person.id AND member.role = 'puzzler' AND member.day BETWEEN :from AND :to
 ))
 FROM ({$people}) person
 GROUP BY person.competition_id

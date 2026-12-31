@@ -132,6 +132,13 @@ that would otherwise be forgotten. Newest section on top.
   cover comes only when there is no `result_photo` row, but those rows hold photos 2-5). To see it: a result with a cover and one
   more photo, both shown to others, then Home → Photos - only the second one is there
 
+## Online rounds with a camera only for the photos (`docs/features/online-competitions/venue-parts.md` §3 "As built: hosts are heard in every round", 2026-12-31)
+
+- [ ] After 31 January 2027: an own camera and microphone in the Lounge, and coming on the stage, in a round with Live video off - only
+  once the round is over for that person. Today its Lounge is a chat and its people only hear and see the hosts.
+- [ ] "Watch live" on the event page still asks `hasHall()` (`GetEditionRounds.online_video`), though the Stage of such a round can be
+  watched.
+
 ## Get ready of an online round (`docs/features/online-competitions/venue-parts.md` §2 "As built: four short things", 2026-12-29)
 
 - [ ] The round that shows cameras while people puzzle (`settings.callsWhilePuzzling`): ask again whoever agreed before it was on, before the

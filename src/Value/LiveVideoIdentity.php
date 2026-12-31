@@ -13,6 +13,9 @@ namespace SpeedPuzzling\Web\Value;
  *   `h:{random}call` is the same host in the control room: their microphone there is a call, always heard (call(),
  *   assets/online/host_voices.js);
  * - `s:{random}` a hidden viewer of the public watch page (and of the public stage meeting, the program page);
+ * - `l:{random}` a participant who only hears and sees the hosts (OnlineRound::puzzlersOnlyListen()): a hidden viewer of the
+ *   hall, one per person and event day, kept beside their `p:` number and never told to anybody - not `s:`, whose people
+ *   are nobody's and stay when a meeting is cleared (LiveVideoPeopleRemoval);
  * - `k:{random}` a commentator seat of the Broadcast in the hall (OnlineBroadcastSeat) - never `h:`: the pages play every
  *   `h:` id that is not a call as a stage voice.
  * Who a number is, our own read says (OnlinePeople).
@@ -23,6 +26,7 @@ final readonly class LiveVideoIdentity
     public const string PARTICIPANT_PREFIX = 'p:';
     public const string HOST_PREFIX = 'h:';
     public const string VIEWER_PREFIX = 's:';
+    public const string LISTENER_PREFIX = 'l:';
     public const string COMMENTATOR_PREFIX = 'k:';
     // Never the end of a random number (hexadecimal); pages of the release before read it as one more host
     public const string CALL_SUFFIX = 'call';
@@ -30,6 +34,11 @@ final readonly class LiveVideoIdentity
     public static function newParticipant(): string
     {
         return self::PARTICIPANT_PREFIX . bin2hex(random_bytes(8));
+    }
+
+    public static function newListener(): string
+    {
+        return self::LISTENER_PREFIX . bin2hex(random_bytes(8));
     }
 
     public static function host(string $publicId): string

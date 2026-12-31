@@ -384,6 +384,10 @@ changing behaviour; update both when behaviour changes.
   `videoEnabled`) for the hall key, the Lounge, moderation and spectators; the phone joins only for a reason it has now
   (`talkingHallPlan()`), its camera = `talking_camera.js`, opened only by the Lounge's Camera after its line - never
   `camera.js`; Bring needs that camera going out (`StageGuestRules::talkingCameraIsOut()`).
+- **Hosts are heard in every round** (venue-parts.md §3 "As built: hosts are heard in every round"): keys, `settings.hall` and
+  the spectators' gate ask `OnlineRound::hostsCanBeHeard()`, never `hasHall()`. Camera for photos + Live video off =
+  `puzzlersOnlyListen()`: key role `viewer`, own number `l:` (a second `LiveVideoMember` row - a reader of somebody's number
+  filters `role = 'puzzler'`), phone `onlyListens()` / plan `listen`, nothing ever sent. A host's `join` only once connected.
 - **Solved in advance** (people read "Solved offline" everywhere, never "in advance"; venue-parts.md §7 "As built" - read it first): own page `compete_advance`, hosts' `online_advance_runs`,
   rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
   before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every

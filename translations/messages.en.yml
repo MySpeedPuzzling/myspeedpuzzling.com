@@ -650,6 +650,14 @@ stopwatch:
         pause_start: "Stop and start"
         keep: "Keep both running"
         keep_many: "Keep them all running"
+    # The apps' lock screen card (docs/features/mobile-apps/lock-screen.md)
+    card:
+        running: "Running"
+        stopped: "Stopped"
+        stopped_line: "Stopped: %time%"
+        best: "Your best"
+        best_line: "Your best: %time%"
+        open: "Open"
     status:
         not_started: "Ready to start"
         running: "Running"
@@ -25194,6 +25202,12 @@ notification_settings:
         import_emails: "By e-mail: your spreadsheet import"
     kind:
         results_twice: "Results that show up twice"
+        lock_screen_stopwatch: "Running stopwatch"
+        lock_screen_stopwatch_help: "The time counts on your lock screen while you puzzle."
+        lock_screen_competitions: "Your competitions"
+        lock_screen_competitions_help: "Your round, your table and the time."
+        lock_screen_best_time: "Your best time next to the clock"
+        lock_screen_best_time_help: "Your own solo time of the same puzzle, never anybody else's."
     topic:
         events:
             name: "Your events"
@@ -25211,6 +25225,11 @@ notification_settings:
         news:
             name: "News from us"
             help: "Newsletter, feature requests"
+        lock-screen:
+            name: "On the lock screen"
+            help: "Running stopwatch, your best time"
+    lock_screen:
+        forbidden: "Your phone doesn't let the app show this. You can allow it in the phone's settings."
     phone:
         state_label: "Phone notifications"
         allowed: "Allowed"

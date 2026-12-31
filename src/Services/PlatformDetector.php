@@ -52,6 +52,11 @@ final readonly class PlatformDetector
      */
     public const string REFERRAL_PROGRAM_APP_VERSION = '1.3.1';
 
+    /**
+     * The app shows a card on the lock screen (docs/features/mobile-apps/lock-screen.md), from 1.6.0
+     */
+    public const string LIVE_CARD_COMPONENT = 'live-card';
+
     public function __construct(
         private RequestStack $requestStack,
         private StoreBillingSettings $storeBillingSettings,

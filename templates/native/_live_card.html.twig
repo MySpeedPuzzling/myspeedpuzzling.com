@@ -1,0 +1,22 @@
+{#
+    The stopwatch on the lock screen (bridge component `live-card`, native_live_card_controller.js, docs/features/mobile-apps/lock-screen.md):
+    only for an app that has it.
+
+    Inputs:
+      - card (optional): StopwatchPageCard, the stopwatch page; without it every other page of a signed-in player, which only
+        ends the cards of the stopwatches saved before it
+      - player_id
+-#}
+{% if card|default(null) is null %}
+    <div hidden data-controller="native-live-card" data-native-live-card-ended-value="{{ live_cards_ended()|json_encode|e('html_attr') }}"></div>
+{% else %}
+    <div hidden data-controller="native-live-card"
+         data-native-live-card-mode-value="stopwatch"
+         data-native-live-card-player-id-value="{{ player_id }}"
+         data-native-live-card-shown-value="{{ card.isShown ? 'true' : 'false' }}"
+         data-native-live-card-server-now-value="{{ card.serverNowMs }}"
+         data-native-live-card-facts-value="{{ card.facts|json_encode|e('html_attr') }}"
+         data-native-live-card-words-value="{{ stopwatch_card_words()|json_encode|e('html_attr') }}"
+         data-native-live-card-page-url-template-value="{{ path('stopwatch', {stopwatchId: '__STOPWATCH_ID__'}) }}"
+         data-native-live-card-new-url-value="{{ path('stopwatch', {new: 1}) }}"></div>
+{% endif %}

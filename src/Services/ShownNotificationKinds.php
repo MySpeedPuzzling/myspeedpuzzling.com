@@ -14,7 +14,8 @@ use SpeedPuzzling\Web\Value\NotificationTopic;
 
 /**
  * The kinds of notifications a player has settings for (docs/features/notifications.md "Settings"): all but those of a
- * feature that is hidden from them - they switched applause or comments off, or it is not there yet. What is not shown is
+ * feature that is hidden from them - they switched applause or comments off, it is not there yet, or not on this device
+ * (the lock screen's cards are the apps'). What is not shown is
  * not saved either, its stored value stays (docs/features/home-feed/phase-4-comments.md).
  */
 readonly final class ShownNotificationKinds
@@ -24,6 +25,7 @@ readonly final class ShownNotificationKinds
         private CommentsVisibility $commentsVisibility,
         private PuzzleQaFeature $puzzleQaFeature,
         private XpFeatureGate $xpFeatureGate,
+        private PlatformDetector $platformDetector,
     ) {
     }
 
@@ -36,13 +38,16 @@ readonly final class ShownNotificationKinds
         $commentsShown = $this->commentsVisibility->forViewer();
         $puzzleQaVisible = $this->puzzleQaFeature->isVisible();
         $activityEmailShown = $this->xpFeatureGate->isVisibleFor($player);
+        $appHasCards = $this->platformDetector->hasBridgeComponent(PlatformDetector::LIVE_CARD_COMPONENT);
 
         return array_values(array_filter(
             NotificationKind::cases(),
             static fn (NotificationKind $kind): bool => ($topic === null || $kind->topic() === $topic)
-                && ($kind === NotificationKind::ActivityEmail
-                    ? $activityEmailShown
-                    : $kind->push()?->shownFor($reactionsShown, $commentsShown, $puzzleQaVisible) ?? true),
+                && match (true) {
+                    $kind === NotificationKind::ActivityEmail => $activityEmailShown,
+                    $kind->lockScreen() !== null => $appHasCards && $kind->lockScreen()->isOffered(),
+                    default => $kind->push()?->shownFor($reactionsShown, $commentsShown, $puzzleQaVisible) ?? true,
+                },
         ));
     }
 }

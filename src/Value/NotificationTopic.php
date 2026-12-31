@@ -16,9 +16,11 @@ enum NotificationTopic: string
     case Puzzling = 'puzzling';
     case Puzzles = 'puzzles';
     case News = 'news';
+    // Only in an app that has the cards (docs/features/mobile-apps/lock-screen.md)
+    case LockScreen = 'lock-screen';
 
     /**
-     * One of our own icons (docs/design-system/icons.md)
+     * Read by _icon_named.html.twig: one of our own icons (docs/design-system/icons.md), the phone has none
      */
     public function icon(): string
     {
@@ -28,6 +30,7 @@ enum NotificationTopic: string
             self::Puzzling => 'puzzle',
             self::Puzzles => 'box',
             self::News => 'mail',
+            self::LockScreen => 'bi-phone',
         };
     }
 }

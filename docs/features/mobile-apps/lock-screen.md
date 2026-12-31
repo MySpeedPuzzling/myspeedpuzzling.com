@@ -165,7 +165,8 @@ APNs: `apns-push-type: liveactivity`, topic `<bundle id>.push-type.liveactivity`
 priority 5 for counts and 10 for a start, stop or end. Android: an FCM message with
 `data` only, never a `notification` part (that one would be drawn by the system), priority high. One key, `live_card`, whose value is JSON
 text: `{"event": "start" or "update", "card": {…}}` or `{"event": "end", "id": "…", "rev": n}`. The app draws and compares `rev`. An
-`update` changes only a card this phone has; `start` is for a round. **These names are fixed from the first release on, too.**
+`update` changes only a card this phone has; `start` is for a round, and sent again when the round itself
+starts: a phone that missed the first one gets its card then, one that has the card takes it as an update. **These names are fixed from the first release on, too.**
 
 ### Kept open: one stopwatch for several people
 

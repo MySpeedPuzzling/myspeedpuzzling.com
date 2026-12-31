@@ -272,6 +272,7 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
             &.navbar-tool-label-dot {
                 top: 8px;
                 right: 9px;
+                width: auto; // over the larger letters of the header before (app.scss)
                 min-width: 9px;
                 height: 9px;
                 padding: 0;

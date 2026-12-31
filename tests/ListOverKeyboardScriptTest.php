@@ -26,10 +26,33 @@ final class ListOverKeyboardScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertCount(17, $results);
+        self::assertCount(19, $results);
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);
         }
+    }
+
+    /** A swipe on a list that scrolls, at its top or its end, leaves the page behind it where it is: with a finger only, never on an online event's page */
+    public function testAListAtItsEndKeepsThePageBehindIt(): void
+    {
+        $styles = file_get_contents(__DIR__ . '/../assets/styles/_tom-select.scss');
+
+        self::assertIsString($styles);
+        self::assertMatchesRegularExpression(
+            '/@media \(pointer: coarse\) \{\s*(?:\/\/[^\n]*\s*)?\.lists-to-keyboard \.ts-dropdown-content \{\s*overscroll-behavior: contain;/',
+            $styles,
+        );
+    }
+
+    /** The cursor's step from a chosen brand to its puzzles is the only one that keeps the browser from moving the page */
+    public function testOnlyTheStepFromBrandToPuzzleUsesTheFocusWithoutScrolling(): void
+    {
+        $controller = file_get_contents(__DIR__ . '/../assets/controllers/time_form_autocomplete_controller.js');
+
+        self::assertIsString($controller);
+        self::assertSame(1, preg_match('/^    _moveOnToPuzzle\(\) \{.*?^    \}/ms', $controller, $step));
+        self::assertSame(2, substr_count($step[0], 'focusNextField('));
+        self::assertSame(2, substr_count($controller, 'focusNextField('));
     }
 }

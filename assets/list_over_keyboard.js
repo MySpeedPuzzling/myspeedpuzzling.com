@@ -24,6 +24,34 @@ const LEFT_BY_KEYBOARD = 0.5;
 
 const pickerOf = (element) => (element instanceof Element ? element.closest('.ts-wrapper') : null);
 
+// The page stands up for a field now
+let isUp = () => false;
+
+/**
+ * The cursor goes on to the next field by itself, from a chosen brand to its puzzles. While the page is up for the first one it comes up for
+ * the next as well, so the focus must not move it too: Safari does that a moment later and leaves the field too low, and Tom Select gives
+ * the focus once more before anything here hears of it. Everywhere else the browser brings the field into view as always.
+ *
+ * @param {function(): void} give  gives the input the focus
+ */
+export function focusNextField(input, give) {
+    if (!isUp()) {
+        give();
+
+        return;
+    }
+
+    const still = (options) => HTMLElement.prototype.focus.call(input, { ...options, preventScroll: true });
+    input.focus = still;
+    give();
+
+    // Nobody brought it up: the browser's own way
+    if (input.focus === still) {
+        delete input.focus;
+        give();
+    }
+}
+
 export function installListOverKeyboard() {
     const viewport = window.visualViewport;
 
@@ -36,6 +64,7 @@ export function installListOverKeyboard() {
     // The page was moved up for a field: {wrapper, input, from: where it stood (null once the phone was turned), at: where it went,
     // sheet: the scanner's sheet moved instead}
     let up = null;
+    isUp = () => up !== null;
     let tallest = window.innerHeight;
     // The share of the page the last keyboard left, and until when one is expected
     let left = LEFT_BY_KEYBOARD;

@@ -14,7 +14,7 @@ $members-months: 35 50 30 60 45 70 55 40 65 80 60 90;
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 1rem;
+    border-radius: $card-border-radius;
     overflow: hidden;
     // The blurred shape keeps to the round corners in Safari
     isolation: isolate;

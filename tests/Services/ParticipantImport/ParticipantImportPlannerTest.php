@@ -103,7 +103,7 @@ final class ParticipantImportPlannerTest extends KernelTestCase
 
         self::assertTrue($plan->canBeApplied());
         self::assertSame($alex->id->toString(), $plan->rows[0]->participantId);
-        self::assertStringNotContainsStringIgnoringCase('alex', json_encode($plan->operations, JSON_THROW_ON_ERROR | JSON_PARTIAL_OUTPUT_ON_ERROR));
+        self::assertStringNotContainsStringIgnoringCase('alex', print_r($plan->operations, true));
         self::assertStringContainsString('deleted on request', implode(' ', $this->texts($plan->rows[0]->messages)));
 
         self::getContainer()->get(ParticipantImportApplier::class)->applyOperations(self::EVENT, self::operations($plan), ParticipantLinkMethod::Import, null);

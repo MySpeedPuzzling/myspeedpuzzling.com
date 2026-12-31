@@ -929,6 +929,7 @@ final class SerializedByLockMessagesTest extends TestCase
         RefreshResultInFeed::class => 'Home feed: reads an edited result and updates its feed_event row - never a participant, entry or official result',
         BackfillFeedEvents::class => 'Home feed backfill: reads a day of results, listings and published rounds and inserts feed_event rows - never a participant, entry or official result',
         PuzzleListedForSale::class => 'Home feed: reads a listing and writes one feed_event row - no event is touched',
+        DeletePersonName::class => 'a name found in a ranking takes the league\'s key first (the one lock order), and the locks of the person\'s event and of every other event it was found in with it (testDeletingANameLocksEveryEventItIsFoundIn)',
         ImportLeagueRoster::class => 'a league roster writes several venue events at once: it takes every venue\'s CompetitionParticipantsLock in moreLockKeys() besides the league\'s key (testALeagueRosterAlsoLocksEveryVenue), the handler refuses a plan touching a venue it holds no lock of, and each venue is written by ApplyParticipantImport',
         AddCompetitionRound::class => 'creates an empty round - nobody is entered, nothing official exists yet',
         SetUpOnlineTimingForRounds::class => 'online timing for the rounds of several dates of a series at once: gives personal links, so it takes every one of those events\' CompetitionParticipantsLock - the first in lockKey(), the rest in moreLockKeys(), in one order (SetUpOnlineTimingForRoundsHandlerTest)',

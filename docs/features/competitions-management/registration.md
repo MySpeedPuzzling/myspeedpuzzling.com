@@ -342,7 +342,9 @@ from "Everybody registers for themselves"). **Built so far: the data, the rules 
 3. **A waiting team keeps the order of registering**, and nobody passes it, a smaller one neither. "Give a spot" gives it to the
    whole team.
 4. **Everybody written down is a person of the event** once the team has its places: a row of the list, source
-   `team_registration`, in the team. While the team waits the names are only written on its registration, no person is made and
+   `team_registration`, in the team. **A typed name is never taken for somebody who is on the list already**, whatever it is: a
+   second person is made and the organisers see "Same name twice". The one exception is a name the same captain wrote down for
+   their pair and their team at this event. While the team waits the names are only written on its registration, no person is made and
    no public page, list or API shows them. They go with the turn: given back, the registration cancelled, the account
    deleted, or 60 days after the event with the other private data (`EraseParticipantEmailsHandler`; without a date by the rule
    for those events).

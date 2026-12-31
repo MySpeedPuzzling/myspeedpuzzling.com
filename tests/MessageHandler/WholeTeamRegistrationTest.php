@@ -178,6 +178,21 @@ final class WholeTeamRegistrationTest extends RoundRegistrationTestCase
         self::assertSame([1, 0], [$this->peopleNamed('Kim'), $this->peopleNamed('Lee')]);
     }
 
+    public function testATypedNameIsNeverTakenForSomebodyTheOrganisersHaveOnTheirList(): void
+    {
+        $this->wholeTeams();
+        $this->listed('Robin Listed');
+        $this->chooseTeam(self::REGULAR);
+        $team = $this->database->fetchOne('SELECT id FROM competition_team WHERE round_id = ?', [self::TEAMS]);
+        self::assertIsString($team);
+        // The organisers put them into the captain's team; the captain writes the same name down for their pair
+        $this->sheet(SheetChange::place(self::LISTED, self::TEAMS, SheetChange::OUT, SheetChange::teamPlace($team)));
+        $this->messageBus->dispatch(new ChooseRegistrationRounds(self::EVENT, self::REGULAR, [self::PAIRS], teams: [self::PAIRS => new TeamToRegister(null, ['robin listed'])]));
+
+        self::assertSame([self::TEAMS], array_keys($this->roundsOfRow(self::LISTED)));
+        self::assertSame([1, 1], [$this->peopleNamed('Robin Listed'), $this->peopleNamed('robin listed')]);
+    }
+
     public function testATeamGoesOnWithoutItsCaptain(): void
     {
         $this->wholeTeams();

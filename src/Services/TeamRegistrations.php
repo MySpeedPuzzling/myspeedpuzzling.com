@@ -455,6 +455,10 @@ readonly final class TeamRegistrations
     }
 
     /**
+     * Only people who came to the event by such a registration. Somebody the organisers have on their list is never taken for
+     * them by a name alone, also when they put them into the captain's other team: a second person of that name is made, and
+     * the organisers see it.
+     *
      * @return array<string, CompetitionParticipant> lower-case name => somebody in another team of the captain, not in this round
      */
     private function peopleOfOtherTeamsOf(CompetitionParticipant $captain, CompetitionTeamRegistration $registration): array
@@ -469,6 +473,7 @@ readonly final class TeamRegistrations
             foreach ($this->participantRoundRepository->findByTeam($other->team) as $entry) {
                 if (
                     $entry->participant !== $captain
+                    && $entry->participant->source === ParticipantSource::TeamRegistration
                     && $entry->participant->isGoing()
                     && $this->participantRoundRepository->findOfParticipantInRound($entry->participant->id->toString(), $registration->round->id->toString()) === null
                 ) {

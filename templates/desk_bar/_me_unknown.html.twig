@@ -1,6 +1,5 @@
 {#
     The end of the computer's top bar where nobody knows who is here (ViewerIsKnown: an address no route knows): "Me" as in the
-    phone's bar, one link without a menu. It leads a player to their page and a guest to the sign-in. The gap is the other
-    words': the one of `desk-word--me` is for a face with its ring, the word would stand 1 px lower.
+    phone's bar, one link without a menu. It leads a player to their page and a guest to the sign-in.
 #}
-<a class="desk-only desk-word desk-word--me" rel="nofollow" href="{{ path('me') }}" style="gap: 3px">{{ own_icon('one') }}<span>{{ 'native_app.titles.profile'|trans }}</span></a>
+<a class="desk-only desk-word desk-word--me desk-word--me-plain" rel="nofollow" href="{{ path('me') }}">{{ own_icon('one') }}<span>{{ 'native_app.titles.profile'|trans }}</span></a>

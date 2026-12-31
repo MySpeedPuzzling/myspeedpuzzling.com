@@ -321,6 +321,7 @@ SELECT sp.id, sp.guest_name AS name, COALESCE(p.name, '#' || UPPER(p.code)) AS p
 FROM stopwatch_person sp
 INNER JOIN stopwatch s ON s.id = sp.stopwatch_id
 INNER JOIN player p ON p.id = s.player_id
+/* Whoever is gone from it as well - their row keeps the name: gone_at IS NULL or not */
 WHERE sp.guest_name IS NOT NULL ORDER BY sp.id
 SQL,
             NamePlaceKind::ChampionshipList->value => <<<SQL

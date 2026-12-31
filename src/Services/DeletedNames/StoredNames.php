@@ -22,11 +22,11 @@ use SpeedPuzzling\Web\Entity\ParticipantSheetChangeReceipt;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzlingTeamMember;
 use SpeedPuzzling\Web\Entity\RoundUnofficialResult;
-use SpeedPuzzling\Web\Entity\StopwatchPerson;
 use SpeedPuzzling\Web\Entity\TableSpot;
 use SpeedPuzzling\Web\Entity\WjpcParticipant;
 use SpeedPuzzling\Web\Repository\LeagueRankingRepository;
 use SpeedPuzzling\Web\Repository\ResultsImportCheckRepository;
+use SpeedPuzzling\Web\Repository\StopwatchPersonRepository;
 use SpeedPuzzling\Web\Results\DeletedNames\NamePlace;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
@@ -50,6 +50,7 @@ readonly final class StoredNames
         private DeletedNamesInResultsSheet $deletedNamesInResultsSheet,
         private PuzzlingTeamMemberConversion $teamMemberConversion,
         private NamesInKeptCopies $namesInKeptCopies,
+        private StopwatchPersonRepository $stopwatchPersonRepository,
     ) {
     }
 
@@ -136,7 +137,7 @@ readonly final class StoredNames
                     break;
 
                 case NamePlaceKind::Stopwatch:
-                    $this->find(StopwatchPerson::class, $place)->deleteName($deletedName);
+                    ($this->stopwatchPersonRepository->find($place->id) ?? throw self::isGone($place))->deleteName($deletedName);
                     break;
 
                 case NamePlaceKind::ChampionshipList:
@@ -245,6 +246,11 @@ readonly final class StoredNames
     private function find(string $class, NamePlace $place): object
     {
         return $this->entityManager->find($class, $place->id)
-            ?? throw new LogicException(sprintf('The place %s was found a moment ago and is gone.', $place->reference()));
+            ?? throw self::isGone($place);
+    }
+
+    private static function isGone(NamePlace $place): LogicException
+    {
+        return new LogicException(sprintf('The place %s was found a moment ago and is gone.', $place->reference()));
     }
 }

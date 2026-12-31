@@ -20,7 +20,7 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  * their profile too, and "48 results" is read as how many took part.
  *
  * The viewer's own rows that only they see (their time while their profile is private, an official pair with somebody they
- * blocked) are not counted. A result waiting for its moment (hidden_result) is no result anywhere yet.
+ * blocked) are not counted. A result waiting for its moment (docs/features/hidden-results.md) is no result yet.
  * ShownRoundResultsTest compares the number with the pages.
  */
 readonly final class ShownRoundResults

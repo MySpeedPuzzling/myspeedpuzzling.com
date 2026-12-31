@@ -243,7 +243,7 @@
            moderators (their queues). Sign-in pages open as a native modal there - no header at all. #}
         {# native_modal_page: set above the <body> #}
         {% if not native_modal_page and not (is_native_app() and native_bridge_component('button')) %}
-        <header class="sticky-top shadow-sm{{ is_web() ? ' has-desk-bar' }}" data-controller="header-height{{ is_web() ? ' desk-menu' }}">
+        <header class="sticky-top shadow-sm{{ is_web() ? ' has-desk-bar' }}{{ tablet_bar_is_on() ? ' has-tablet-bar' }}" data-controller="header-height{{ is_web() ? ' desk-menu' }}">
             {% if is_web() or is_granted('PUZZLE_MODERATION_ACCESS') %}
             <div class="topbar topbar-light">
                 <div class="container">
@@ -507,7 +507,7 @@
             </div>
         </header>{{ is_web() ? include('desk_bar/_fit.html.twig') }}{{ phone_bar ? include('phone_bar/_bar.html.twig') }}
         {% endif %}
-        {% endblock %}
+        {% endblock %}{{ is_web() ? '<template id="desk-fitted"></template>'|raw }}
 
         <main id="main-content"{# The moderators' pages have colours dark enough to read (_moderators.scss) #}{{ (app.request.attributes.get('_canonical_route') ?? app.request.attributes.get('_route') ?? '') matches '/^(admin_|moderator_guide$)/' ? ' class="moderators-page"' }}>
             {% if old_global_search %}

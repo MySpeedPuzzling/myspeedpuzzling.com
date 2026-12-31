@@ -457,6 +457,13 @@ body {
             --header-height: 64px;
         }
     }
+
+    // A tablet has the same bar, on the pages that say so
+    @media (min-width: 576px) and (max-width: 991.98px) {
+        &:has(.has-tablet-bar):not(.desk-off) {
+            --header-height: 64px;
+        }
+    }
 }
 
 main {

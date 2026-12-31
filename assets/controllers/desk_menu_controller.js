@@ -5,7 +5,8 @@ export const OPENS_AFTER_MS = 200;
 /** Long enough to cut the corner on the way from the word to its menu */
 export const CLOSES_AFTER_MS = 500;
 
-const COMPUTER = '(min-width: 992px)';
+/** Narrower than that no page has the bar */
+const HAS_BAR = '(min-width: 576px)';
 
 /**
  * The menus of the computer's top bar: More, Me, the shield and a guest's languages (templates/desk_bar/,
@@ -210,7 +211,8 @@ export default class extends Controller {
             this.open === word ? (this.held = true) : this.show(word, true);
         }
 
-        const lines = [...this.panelOf(word).querySelectorAll('a[href]')];
+        // A word that has room in the bar is not shown in its menu
+        const lines = [...this.panelOf(word).querySelectorAll('a[href]')].filter((line) => line.getClientRects().length > 0);
         const next = lines.indexOf(at) + (event.key === 'ArrowDown' ? 1 : -1);
 
         (next < 0 ? word : lines[Math.min(next, lines.length - 1)]).focus();
@@ -251,8 +253,8 @@ export default class extends Controller {
             return;
         }
 
-        // A narrow window has its own header (and large letters today's one): the word is gone, its menu with it
-        if (window.matchMedia(COMPUTER).matches && this.open.getClientRects().length > 0) {
+        // A narrow window has its own header (and very large letters the one of before): the word is gone, its menu with it
+        if (window.matchMedia(HAS_BAR).matches && this.open.getClientRects().length > 0) {
             this.place();
         } else {
             this.close();

@@ -1,21 +1,24 @@
 {#
-    The computer's top bar, its left half: the words of the site and More (docs/design-system/top-bar.md). From 992 px and
-    on the web only - phones, tablets and the apps keep the header around it (base.html.twig includes this behind is_web()).
+    The computer's top bar, its left half: the words of the site and More (docs/design-system/top-bar.md). On the web only and
+    from 576 px - phones and the apps keep the header around it (base.html.twig includes this behind is_web()).
+    A word that does not fit stands at the top of More instead (desk_bar/_fit.html.twig): it is there twice in the page and once
+    for whoever looks, listens or goes on with the keyboard.
     The lines of Help and Take part: SiteMenuGroup, shared with the apps' menu.
 #}
 {%- import 'desk_bar/_macros.html.twig' as desk -%}
 {%- set lit = desk_bar_word() -%}
 {%- set guest = logged_user.profile is null -%}
 <nav class="desk-only desk-words" aria-label="{{ 'top_bar.label'|trans }}">
-    {%- for word in [
+    {%- set words = [
         {name: 'home', route: 'hub', icon: 'home', label: 'native_app.titles.home'},
         {name: 'puzzles', route: 'puzzles', icon: 'puzzle', label: 'native_app.titles.puzzles'},
-        {name: 'marketplace', route: 'marketplace', icon: 'offer', label: 'marketplace.title'},
-        {name: 'community', route: 'players', icon: 'team', label: 'menu.community'},
-        {name: 'leaderboards', route: 'msp_rating_ladder', icon: 'place', label: 'menu.ladder'},
-        {name: 'events', route: 'events', icon: 'event', label: 'menu.events'},
+        {name: 'marketplace', route: 'marketplace', icon: 'offer', label: 'marketplace.title', moves: true},
+        {name: 'community', route: 'players', icon: 'team', label: 'menu.community', moves: true},
+        {name: 'leaderboards', route: 'msp_rating_ladder', icon: 'place', label: 'menu.ladder', moves: true},
+        {name: 'events', route: 'events', icon: 'event', label: 'menu.events', moves: true},
     ] -%}
-        <a class="desk-word" href="{{ path(word.route) }}"{% if lit == word.name %} aria-current="{{ currentRoute == word.route ? 'page' : 'true' }}"{% endif %}>{{ own_icon(word.icon, lit == word.name ? 'on' : 'line') }}<span>{{ word.label|trans }}</span></a>
+    {%- for word in words -%}
+        <a class="desk-word{{ word.moves|default(false) ? ' desk-word--' ~ word.name }}" href="{{ path(word.route) }}"{% if lit == word.name %} aria-current="{{ currentRoute == word.route ? 'page' : 'true' }}"{% endif %}>{{ own_icon(word.icon, lit == word.name ? 'on' : 'line') }}<span>{{ word.label|trans }}</span></a>
     {%- endfor -%}
 
     {%- set more_word -%}
@@ -23,6 +26,15 @@
     {%- endset -%}
     {{- desk.toggle('more', 'desk-word', more_word, lit == 'more') -}}
     {%- set more -%}
+        <ul class="desk-moved">
+            {%- for word in words|filter(word => word.moves|default(false)) -%}
+                <li class="desk-moved--{{ word.name }}"><a href="{{ path(word.route) }}"{% if lit == word.name %} aria-current="{{ currentRoute == word.route ? 'page' : 'true' }}"{% endif %}>{{ own_icon(word.icon, lit == word.name ? 'on' : 'off') }}<span>{{ word.label|trans }}</span></a></li>
+            {%- endfor -%}
+            {%- if not guest -%}
+                {%- set timing = currentRoute starts with 'stopwatch' -%}
+                <li class="desk-moved--tool"><a rel="nofollow" href="{{ path('stopwatch') }}"{{ timing ? ' aria-current="page"' }}>{{ own_icon('time', timing ? 'on' : 'off') }}<span>{{ 'menu.stopwatch'|trans }}</span></a></li>
+            {%- endif -%}
+        </ul>
         <div class="desk-menu-columns desk-menu-columns--3">
             <div>
                 {{- desk.group('footer.column.discover'|trans, [
@@ -48,12 +60,11 @@
                 }) -}}
             </div>
         </div>
-        {%- if not guest -%}
-            <div class="desk-menu-foot">
-                {{- own_icon('world') -}}
-                <ul class="desk-languages" aria-label="{{ 'footer.language'|trans }}" data-controller="locale-preference">{{ include('desk_bar/_languages.html.twig', {class: 'desk-language'}) }}</ul>
-            </div>
-        {%- endif -%}
+        {#- A guest has the globe in the bar, and the languages here only when it does not fit -#}
+        <div class="desk-menu-foot{{ guest ? ' desk-menu-foot--moved' }}">
+            {{- own_icon('world') -}}
+            <ul class="desk-languages" aria-label="{{ 'footer.language'|trans }}" data-controller="locale-preference">{{ include('desk_bar/_languages.html.twig', {class: 'desk-language'}) }}</ul>
+        </div>
     {%- endset -%}
     {{- desk.panel('more', more) -}}
 </nav>

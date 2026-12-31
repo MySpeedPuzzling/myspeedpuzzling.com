@@ -8,9 +8,10 @@ const { JSDOM } = createRequire(import.meta.url)('jsdom');
 const clock = createVirtualClock();
 
 // The ring ends its ten seconds (`show-more-late`, _show-more.scss)
-const tenSeconds = (window, ring, animationName = 'show-more-late') => {
+const tenSeconds = (window, ring, animationName = 'show-more-late', pseudoElement = '') => {
     const event = new window.Event('animationend', { bubbles: true });
     event.animationName = animationName;
+    event.pseudoElement = pseudoElement;
     ring.dispatchEvent(event);
 };
 
@@ -137,6 +138,33 @@ for (const [name, make, button] of [['own script', ownScript, 'more'], ['show al
     it.tryAgain();
     await clock.advance(20);
     facts['a ring shown by an attribute'] = { late, again: it.look().words, pressed: it.look().pressed };
+}
+
+// The gap among one puzzle's times: no ring in the page, the stylesheet draws it on the arrow or on the button itself
+for (const [name, inside] of [['on the arrow', '<i class="lb-reveal-icon"></i>'], ['on the button', '']]) {
+    const it = await ownScript();
+    const pressed = [];
+    it.list.insertAdjacentHTML('beforeend', `<form class="lb-reveal-form"><button type="button" id="gap" class="lb-gap-button">${inside}Show 101-150</button></form>`);
+    const gap = it.document.getElementById('gap');
+    gap.addEventListener('click', () => {
+        pressed.push('gap');
+        gap.setAttribute('data-bringing', inside === '' ? 'words' : 'icon');
+    });
+    it.list.addEventListener('show-more:again', () => gap.removeAttribute('data-bringing'));
+    const words = () => [...it.document.querySelectorAll('p.show-more-late')].map((line) => [line.previousElementSibling.id, line.textContent]);
+    gap.click();
+    tenSeconds(it.window, gap.querySelector('i') ?? gap, 'show-more-late', '::after');
+    it.document.body.classList.add('something-else');
+    await clock.advance(20);
+    const late = words();
+    it.tryAgain();
+    await clock.advance(20);
+    const again = { words: words(), pressed: [...pressed], focus: it.document.activeElement.id };
+    tenSeconds(it.window, gap.querySelector('i') ?? gap, 'show-more-late', '::after');
+    const lateAgain = words().length;
+    gap.removeAttribute('data-bringing');
+    await clock.advance(20);
+    facts[`a gap, its ring ${name}`] = { late, again, lateAgain, answered: words(), pressed };
 }
 
 {

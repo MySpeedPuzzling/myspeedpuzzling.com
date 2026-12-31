@@ -697,7 +697,8 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     border-radius: 50%;
     content: "";
     pointer-events: none;
-    animation: spinner-border .75s linear infinite;
+    // The second one only tells assets/show_more_late.js that ten seconds have gone since the tap (the ring comes after .4 s)
+    animation: spinner-border .75s linear infinite, show-more-late 0s 9.6s;
 }
 
 [data-times-board-box] [data-bringing="words"]::after {

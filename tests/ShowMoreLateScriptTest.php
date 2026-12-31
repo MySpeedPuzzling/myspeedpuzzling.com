@@ -52,6 +52,30 @@ final class ShowMoreLateScriptTest extends TestCase
     }
 
     /**
+     * The gap among one puzzle's times has no ring in the page (_times.scss)
+     */
+    #[DataProvider('provideGaps')]
+    public function testAGapWhoseRingTheStylesheetDraws(string $gap): void
+    {
+        self::assertSame([
+            'late' => [['gap', 'It takes long.Try again']],
+            'again' => ['words' => [], 'pressed' => ['gap', 'gap'], 'focus' => 'gap'],
+            'lateAgain' => 1,
+            'answered' => [],
+            'pressed' => ['gap', 'gap'],
+        ], self::facts()[$gap]);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideGaps(): iterable
+    {
+        yield 'with an arrow' => ['a gap, its ring on the arrow'];
+        yield 'with words only' => ['a gap, its ring on the button'];
+    }
+
+    /**
      * One puzzle's times show the ring by an attribute, its class stays (times_board_controller.js)
      */
     public function testARingShownByAnAttributeCountsAsWell(): void

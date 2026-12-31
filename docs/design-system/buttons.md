@@ -84,8 +84,9 @@ script of its own (`showRing(button)`, `hideRing(button)`; `atMost` where nobody
 - **Saving a result** draws the same ring itself (`submit_prevention_controller.js`: it also waits for photos and sends a lost save once
   more). How far the photos are stands in a line above Save, whose room is always there: `.save-progress`.
 - **"Show more", "139 more" and the gap of a leaderboard** have the same ring left of the words, or in the place of their ⋯ or arrow; the button
-  does not grow (`.show-more-ring`, only hidden and shown). After ten seconds "This takes longer than usual. Try again" stands under it, also for a list a
-  script brings: `assets/show_more_late.js`; such a script stops its request when it hears `show-more:again`. The apps
+  does not grow (`.show-more-ring`, only hidden and shown; in the gap among one puzzle's times the stylesheet draws it). After ten seconds "This takes
+  longer than usual. Try again" stands under it, also for a list a script brings: `assets/show_more_late.js`; such a script stops its request when
+  it hears `show-more:again`. Not yet on the full boards of Records, whose buttons send a form (`docs/TODO.md`). The apps
   keep no copy for Back of a page whose ring turns (`BUSY` in `assets/native_page_cache.js`); the website keeps none at all.
 - **Without it:** what shows by itself that it works (the round switches of a puzzle turn at once), any other action of a Live Component, online events' pages until after 28 February, and for good the results desk, the participants sheet and the round stopwatch.
 

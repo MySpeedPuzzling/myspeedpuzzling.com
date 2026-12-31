@@ -48,6 +48,8 @@ The rules: "The One Button Rule", "The Focus Rule". Why: [decisions](decisions/c
   two. Only the stopwatch and ⋯ go without a word, always with an `aria-label`.
 - **The small button's words** (`.btn-xs`) are 12 px at normal letters on every width and grow with the reader's own beyond that (mixin
   `px-that-grows`, also the number between − and + in "Your copy"). A size in plain px stays small for somebody who needs large letters.
+- **A button's height is a `min-height`**, never a `height`: "Message" on an offer is 36 px at normal letters and higher with large ones. A
+  search field beside a button is as high as the button (`.directory-search`).
 - **A small button to touch** (`.btn-hit` beside `.btn-sm` / `.btn-xs`): 44 px to hit (48 in the Android app) around what is drawn smaller.
   `.btn-quiet`, `.link-button` and "‹ Back to …" (`.btn-back`) have it already. A row of such buttons that can wrap has
   `.btn-hit-row` around it: its lines stand just far enough apart (9 px, 13 px in the Android app) that no two hit areas overlap.

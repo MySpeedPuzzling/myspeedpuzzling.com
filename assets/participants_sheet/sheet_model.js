@@ -842,6 +842,8 @@ export class SheetModel {
         this.mercure = state.mercure ?? null;
         // Whoever looks at the sheet, never the event's: which answers changed since they last looked (changed_answers.js)
         this.changedAnswers = state.changedAnswers ?? null;
+        // Who can be asked by e-mail for the answers that are missing (ask_for_answers.js)
+        this.answerReminders = state.answerReminders ?? null;
         this.roundOrder = (state.rounds ?? []).map((round) => round.id);
 
         const people = new Map();

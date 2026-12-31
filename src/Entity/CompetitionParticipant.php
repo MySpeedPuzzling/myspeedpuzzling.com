@@ -174,6 +174,20 @@ class CompetitionParticipant implements EntityWithEvents
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $claimInvitationsRefusedAt = null;
 
+    /** The last e-mail about answers they still owe the organisers (SendAnswerReminders), and how many there were */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $answersRemindedAt = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::SMALLINT, options: ['default' => 0])]
+    public int $answerReminders = 0;
+
+    /** The person's "No more reminders from this event" (RefuseAnswerReminders) - no organiser is told whose it is */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $answerRemindersRefusedAt = null;
+
     /**
      * The person withdrew their consent to the online competition's evidence photos (docs/features/online-competitions/
      * media-consent-withdrawal.md): from then on no new photo of this entry is accepted (RegisterOnlineMediaHandler) and
@@ -639,6 +653,22 @@ class CompetitionParticipant implements EntityWithEvents
     public function refuseClaimInvitations(DateTimeImmutable $at): void
     {
         $this->claimInvitationsRefusedAt ??= $at;
+    }
+
+    // One person, one event: an organiser's button never becomes a nuisance
+    public const string ANSWER_REMINDER_EVERY = '7 days';
+    public const int MAX_ANSWER_REMINDERS = 3;
+
+    public function recordAnswerReminder(DateTimeImmutable $at): void
+    {
+        $this->answersRemindedAt = $at;
+        $this->answerReminders++;
+    }
+
+    /** The first moment they said it stays */
+    public function refuseAnswerReminders(DateTimeImmutable $at): void
+    {
+        $this->answerRemindersRefusedAt ??= $at;
     }
 
     /**

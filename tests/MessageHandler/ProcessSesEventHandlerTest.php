@@ -188,6 +188,47 @@ final class ProcessSesEventHandlerTest extends KernelTestCase
         self::assertTrue($suppression->holdsBackClaimInvitations(new DateTimeImmutable('2027-06-01')));
     }
 
+    /**
+     * registration.md "Asking by e-mail": such a complaint stops these reminders of every event and nothing else - not the claim
+     * invitations either, and their complaint none of these
+     */
+    public function testAComplaintAboutAnAnswerReminderStopsAnswerRemindersOnly(): void
+    {
+        $suppressions = self::getContainer()->get(EmailSuppressionRepository::class);
+
+        // Somebody who registered without an account has no player
+        foreach ([PlayerFixture::PLAYER_REGULAR_EMAIL, 'guest@example.com'] as $address) {
+            $this->complain('answer_reminder', $address);
+            $suppression = $suppressions->findByEmail($address);
+            self::assertSame(EmailSuppressionSource::AnswerReminderComplaint, $suppression?->source);
+            self::assertTrue($suppression->holdsBackAnswerReminders(TestClock::now()));
+            self::assertFalse($suppression->holdsBackClaimInvitations(TestClock::now()));
+            self::assertFalse($suppression->saidNoToUnaskedMail());
+            self::assertFalse($suppression->isInEffect(TestClock::now()), 'No other e-mail is held back');
+        }
+
+        $player = $this->playerRepository->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertTrue($player->emailNotificationsEnabled);
+        self::assertTrue($player->resultEmailsEnabled);
+
+        // The full inbox comes and goes, the complaint stays
+        foreach (['2026-10-05', '2026-10-20', '2026-11-03'] as $day) {
+            $this->mailboxFull('guest@example.com', $day . 'T08:00:00.000Z');
+        }
+
+        self::assertSame(EmailSuppressionSource::MailboxFull, $suppressions->findByEmail('guest@example.com')?->source);
+        $delivered = $this->auditLog('password_reset', 'guest@example.com');
+        $this->process($this->event('Delivery', $delivered, ['delivery' => ['timestamp' => '2026-11-05T08:00:00.000Z']], recipients: ['guest@example.com']));
+        self::assertSame(EmailSuppressionSource::AnswerReminderComplaint, $suppressions->findByEmail('guest@example.com')->source);
+
+        $this->complain('participant_claim_invitation', 'claims@example.com');
+        self::assertFalse($suppressions->findByEmail('claims@example.com')?->holdsBackAnswerReminders(TestClock::now()));
+        // One on top of the other: both hold
+        $this->complain('answer_reminder', 'claims@example.com');
+        self::assertTrue($suppressions->findByEmail('claims@example.com')->holdsBackAnswerReminders(TestClock::now()));
+        self::assertTrue($suppressions->findByEmail('claims@example.com')->holdsBackClaimInvitations(TestClock::now()));
+    }
+
     public function testAFullInboxAfterAComplaintAboutAnInvitationStillPausesNotifications(): void
     {
         $suppressions = self::getContainer()->get(EmailSuppressionRepository::class);

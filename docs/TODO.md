@@ -3241,7 +3241,7 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 "Put them together", in this order:
 
-- [ ] Whether the organisers get a line in the bell or an e-mail when somebody is asked for on a free place ("Add"): with the button that writes to people. Until then the number stands on the event's Overview and on the round's tab
+- [x] Whether the organisers get a line in the bell or an e-mail when somebody is asked for on a free place ("Add"): neither, the number stands on the event's Overview and on the round's tab
 - [x] "Put together" for pairs and teams from the names people gave
 - [ ] The captain registers the whole pair or team: a setting per round, "Everybody registers for themselves" (today's way, stays the first choice) or "One person registers the whole pair or team". Needs a plan of its own: places counted by team, people not known yet, one payment for the team, check-in, a teammate who registered alone as well, a teammate who takes their place by a link, the waitlist, guests, results
 - [x] In the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too

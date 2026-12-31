@@ -1,0 +1,21 @@
+{# "No more reminders from this event" (RefuseAnswerRemindersController): GET only shows this page, its button POSTs #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ (refused ? 'registration_question.reminder.refuse.done' : 'registration_question.reminder.refuse.headline')|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_one_thing.html.twig', refused ? {
+        glyph: 'bi bi-check-lg',
+        tone: 'ok',
+        title: 'registration_question.reminder.refuse.done'|trans,
+        text: 'registration_question.reminder.refuse.text'|trans({'%event%': event_name}),
+        button: {url: path('homepage'), label: 'one_thing.to_home'|trans},
+        test_id: 'answer-reminders-refused',
+    } : {
+        icon: 'mail',
+        title: 'registration_question.reminder.refuse.headline'|trans,
+        text: 'registration_question.reminder.refuse.before'|trans({'%event%': event_name}),
+        form: {url: action_url, label: 'registration_question.reminder.refuse.confirm'|trans, test_id: 'answer-reminders-refuse-form'},
+    }, with_context = false) }}
+{% endblock %}

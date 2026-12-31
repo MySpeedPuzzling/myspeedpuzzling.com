@@ -67,7 +67,7 @@ enum EmailBounceReason: string
             EmailSuppressionSource::HardBounce => self::read(true, $subType, $answer),
             EmailSuppressionSource::DomainNotFound => self::NoMailServer,
             EmailSuppressionSource::MailboxFull => self::MailboxFull,
-            EmailSuppressionSource::Manual, EmailSuppressionSource::InvitationComplaint => null,
+            EmailSuppressionSource::Manual, EmailSuppressionSource::InvitationComplaint, EmailSuppressionSource::AnswerReminderComplaint => null,
         };
     }
 

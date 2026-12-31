@@ -28,8 +28,9 @@ $people-panel-width: 24rem;
     flex: 0 1 26rem;
 }
 
-// "3 changed answers": there only while there are some
+// "3 changed answers", "Ask 6 people by e-mail": there only while there are some
 .sheet-people-toolbar > [data-people-changed]:empty,
+.sheet-people-toolbar > [data-people-ask]:empty,
 .sheet-plist-changed:empty {
     display: none;
 }
@@ -1078,6 +1079,54 @@ dialog.sheet-cell-menu {
 
 .sheet-changed-question {
     color: $text;
+}
+
+// "Ask for missing answers"
+.sheet-ask-title {
+    margin: 1.25rem 0 .5rem;
+}
+
+.sheet-ask-dialog .sheet-changed-list > li {
+    padding: .5rem 0;
+}
+
+.sheet-ask-dialog .sheet-pcard-name,
+.sheet-ask-group {
+    display: block;
+    color: $headings-color;
+    font-weight: $font-weight-semibold;
+}
+
+.sheet-ask-group {
+    font-size: $font-size-sm;
+}
+
+// Its line is as wide as those of the people above it
+.sheet-ask-fold {
+    margin-inline: 0;
+
+    > .fold {
+        padding-inline: 0;
+    }
+}
+
+.sheet-ask-questions {
+    display: block;
+    color: $text-soft;
+    font-size: $font-size-sm;
+    overflow-wrap: anywhere;
+}
+
+.sheet-ask-email {
+    padding: 1rem;
+    overflow-wrap: anywhere;
+    border: 1px solid $sheet-line;
+    border-radius: 12px;
+}
+
+// It shows the e-mail's button, it is none
+.sheet-ask-picture {
+    pointer-events: none;
 }
 
 .sheet-plist-round[hidden] {

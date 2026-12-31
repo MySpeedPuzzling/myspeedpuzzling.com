@@ -22,7 +22,8 @@ readonly final class RegistrationQuestionLabels
     ) {
     }
 
-    public function of(RegistrationQuestionAsked $asked): string
+    /** @param null|string $locale null = the language of the page */
+    public function of(RegistrationQuestionAsked $asked, null|string $locale = null): string
     {
         $question = $asked->question;
 
@@ -32,11 +33,11 @@ readonly final class RegistrationQuestionLabels
 
         if ($question->kind === RegistrationQuestionKind::PairOrTeam) {
             return $this->translator->trans('registration_question.' . (($asked->rounds[0] ?? null)?->category === RoundCategory::Duo ? 'pair' : 'team') . '.heading', [
-                '%round%' => $this->roundOf($asked),
-            ]);
+                '%round%' => $this->roundOf($asked, $locale),
+            ], locale: $locale);
         }
 
-        return $question->preset !== null ? $this->translator->trans('registration_question.preset.' . $question->preset->value) : '';
+        return $question->preset !== null ? $this->translator->trans('registration_question.preset.' . $question->preset->value, locale: $locale) : '';
     }
 
     /** The participants sheet and its export: "Your pair" speaks to the person, the organiser reads what they want */
@@ -49,6 +50,20 @@ readonly final class RegistrationQuestionLabels
         }
 
         return $this->translator->trans('registration_question.sheet.' . ($question->asksPeople ? 'wants_to_puzzle_with' : 'pair_or_team'), [
+            '%round%' => $this->roundOf($asked),
+        ]);
+    }
+
+    /** In a list of what is missing: "Partner for “Pairs”" */
+    public function inAList(RegistrationQuestionAsked $asked): string
+    {
+        $question = $asked->question;
+
+        if ($question->label !== null || $question->kind !== RegistrationQuestionKind::PairOrTeam || $question->asksPeople === false) {
+            return $this->forOrganisers($asked);
+        }
+
+        return $this->translator->trans('registration_question.reminder.' . (($asked->rounds[0] ?? null)?->category === RoundCategory::Duo ? 'partner_for' : 'teammates_for'), [
             '%round%' => $this->roundOf($asked),
         ]);
     }
@@ -66,10 +81,10 @@ readonly final class RegistrationQuestionLabels
         );
     }
 
-    private function roundOf(RegistrationQuestionAsked $asked): string
+    private function roundOf(RegistrationQuestionAsked $asked, null|string $locale = null): string
     {
         $round = $asked->rounds[0] ?? null;
 
-        return $round !== null ? $this->roundNames->shown($round->name, $round->generatedName) : '';
+        return $round !== null ? $this->roundNames->shown($round->name, $round->generatedName, $locale) : '';
     }
 }

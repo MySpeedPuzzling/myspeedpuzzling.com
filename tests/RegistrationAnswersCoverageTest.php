@@ -73,6 +73,7 @@ final class RegistrationAnswersCoverageTest extends TestCase
         'src/MessageHandler/LookAtChangedRegistrationAnswersHandler.php' => 'the same',
         'src/Query/GetChangedRegistrationAnswers.php' => 'the organisers\' sheet: which were changed since this organiser looked',
         'src/Results/ParticipantsSheet/ParticipantsSheetChangedAnswer.php' => 'the organisers\' sheet: one of them',
+        'src/Results/ParticipantsSheet/ParticipantsSheetAnswerReminders.php' => 'the organisers\' sheet: which questions are open, never an answer',
         'src/Results/ParticipantsSheet/ParticipantsSheetChangedAnswers.php' => 'the organisers\' sheet: all of them',
         'src/Results/ParticipantsSheet/ParticipantsSheetState.php' => 'the organisers\' sheet carries them',
         'src/Controller/ParticipantsSheet/ParticipantsSheetChangedAnswersController.php' => 'the organisers\' sheet: they have looked',
@@ -81,6 +82,9 @@ final class RegistrationAnswersCoverageTest extends TestCase
         'assets/participants_sheet/sheet_model.js' => 'the organisers\' sheet holds what the state brought',
         'assets/participants_sheet/views/people_view.js' => 'the organisers\' sheet: the button above the people',
         'assets/participants_sheet/views/people_list_view.js' => 'the same on a phone',
+        // Who still owes an answer (registration.md "Asking by e-mail"): never what somebody said
+        'src/Services/AnswerReminders.php' => 'whose answers are missing, for the organisers\' e-mail to them',
+        'src/Services/ParticipantsSheet/SheetAnswerReminders.php' => 'the same for the organisers\' sheet',
         'src/Services/RegistrationAnswersForOrganisers.php' => 'for the organisers\' sheet and its export',
         'src/Results/RegistrationAnswersOfEvent.php' => 'the same, by person',
         'src/Results/RegistrationQuestionCounts.php' => 'the organisers\' settings: how many people said what, nobody by name',

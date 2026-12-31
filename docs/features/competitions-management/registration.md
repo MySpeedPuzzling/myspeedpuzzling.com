@@ -692,9 +692,24 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
   - A row that ends when its person goes on with another one takes its changes with it; the answers move, that they were once changed does not.
   - Deleted with the answers: 60 days after the event, with the registration and with the account; a look also with the organiser's account, and at an event that lost its date after 12 months.
     An event made into a series without keeping it loses both with its registration; a copy of an event starts without any.
+- **Asking by e-mail** (`AnswerReminders`, `AskForMissingAnswers`, `SendAnswerReminder`, `ask_for_answers.js`): "Ask 6 people by e-mail" on the People tab opens
+  a window with who gets the e-mail and what they are asked, who does not, and the e-mail itself behind "See the e-mail". One button for the whole event; it is there
+  only while people can still answer: the event is public, its registration is ours, and the last day for changes has not passed. The window and the e-mail name that day.
+  - **Asked for are** "I don't know yet" (always), a question that needs an answer and has none, and a question added after the person registered (where rounds are chosen: after
+    they took the round). An optional question left empty is an answer, and the window says so. Of somebody the organisers wrote down themselves no such time is known: with an
+    account an empty optional question counts as open, without one it does not. Whoever only waits for a place, and whoever is in a pair or team already, is not asked. A wish for a teammate is no question to anybody.
+  - **Whom we write to**: the address of the account once it is confirmed (`email_verified_at`, again after a change), or the one a registration without an account confirmed. An address nobody confirmed may be a stranger's, and one the organisers typed is not known to be that person's: "Please ask them yourself".
+  - **Once in 7 days, three times altogether** per person and event (`answers_reminded_at`, `answer_reminders`), whichever organiser presses. Kept on a removed row too and
+    found again by the account, or by the name where there is none, since a registration given back leaves no address: rather one e-mail too few than one too many.
+  - **"No more reminders from this event"** in the e-mail (`answer_reminders_refused_at`) counts for everybody with that address at the event. A spam complaint
+    (`email_suppression.answer_reminders_complained_at`) stops these e-mails of every event and nothing else, not the claim invitations either, and theirs not these.
+  - **The organisers never learn why** somebody is under "Please ask them yourself": not in the window and not in its JSON. An address that takes no mail from us is recorded and shown as asked like every other.
+  - The e-mail goes through the queue, and everything is decided again when its turn comes: they may have answered, left, said no or moved to another address. It speaks their language, says that answers go to
+    the page and not into a reply, and leads to "Your registration" or to the personal link.
+  - When somebody was asked goes with the answers (60 days after the event) and with the account.
 - **The export** has a column `question: <the question>` for each, after all others, as text. `(not known yet)`, `(not answered yet)`, `(in a pair or team)`, and an empty cell where
   it was not asked. The import knows the columns by the word before the colon and reads nothing from them.
-- **The e-mails** of a registration hold a link to that page, also after the last day, never an answer.
+- **The e-mails** of a registration hold a link to that page, also after the last day, never an answer. The one that asks for missing answers holds the questions.
 - **"Who gets my data?"** lists the questions, also with an account.
 - `competition.registration_has_own_questions` is true while the event has any question, put aside or not: without it registering and leaving
   run no statement for them (tested).

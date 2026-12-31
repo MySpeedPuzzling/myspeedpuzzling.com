@@ -27,6 +27,7 @@ use Symfony\Component\Process\Process;
  * - answers: the organiser's own registration questions - columns, the filter by answered / not known yet / not answered.
  * - answer-edits: the organiser corrects an answer - in the grid, by a paste, in the person editor.
  * - changed-answers: which answers people changed since this organiser looked - the button, the window, that looking empties nothing.
+ * - ask-for-answers: the e-mail to whoever still owes an answer - the button, the window, what is sent and what stands there after it.
  */
 final class ParticipantsSheetPeopleScriptsTest extends TestCase
 {
@@ -35,7 +36,7 @@ final class ParticipantsSheetPeopleScriptsTest extends TestCase
      */
     public static function suites(): iterable
     {
-        foreach (['paste', 'registration', 'filters', 'view', 'claim-links', 'link-suggestions', 'claim-invitations', 'answers', 'answer-edits', 'changed-answers'] as $suite) {
+        foreach (['paste', 'registration', 'filters', 'view', 'claim-links', 'link-suggestions', 'claim-invitations', 'answers', 'answer-edits', 'changed-answers', 'ask-for-answers'] as $suite) {
             yield $suite => [$suite];
         }
     }

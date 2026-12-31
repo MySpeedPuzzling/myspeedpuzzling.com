@@ -1,0 +1,38 @@
+{% trans_default_domain 'emails' %}
+{# Missing answers to an organiser's own questions (SendAnswerReminderHandler, docs/features/competitions-management/registration.md
+   "Asking by e-mail"). The words come from AnswerReminderEmails: the organiser's window shows the same ones before sending. #}
+{% apply inky_to_html|inline_css(source('@styles/foundation-emails.css'))|email_document %}
+    <wrapper>
+        <container>
+            {{ include('emails/_header.html.twig', {preheader: 'answer_reminder.preheader'|trans}) }}
+
+            <row>
+                <columns>
+                    <spacer size-sm="24"></spacer>
+                    <h3 class="typed-words" style="-webkit-hyphens: none; hyphens: none;">{{ words.title }}</h3>
+                    <spacer size-sm="8"></spacer>
+                </columns>
+            </row>
+
+            <row>
+                <columns class="typed-words">
+                    <p>{{ words.introHtml|raw }}</p>
+                    <ul>
+                        {% for question in words.questions %}
+                            <li>{{ question }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% if words.untilHtml is not empty %}
+                        <p>{{ words.untilHtml|raw }}</p>
+                    {% endif %}
+                    <spacer size-sm="8"></spacer>
+                    <button href="{{ answerUrl }}">{{ words.button }}</button>
+                    <p>{{ words.reply }}</p>
+                    <p class="small-print">{{ 'answer_reminder.why'|trans({'%event%': eventName}) }} <a href="{{ refusalUrl }}">{{ 'answer_reminder.refuse'|trans }}</a></p>
+                </columns>
+            </row>
+
+            {{ include('emails/_footer.html.twig') }}
+        </container>
+    </wrapper>
+{% endapply %}

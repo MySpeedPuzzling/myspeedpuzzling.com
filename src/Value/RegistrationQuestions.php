@@ -56,6 +56,14 @@ readonly final class RegistrationQuestions
         return $closesAt !== null && $now < $closesAt;
     }
 
+    /** What people read as the last day - null: until the event begins */
+    public function lastDayForChanges(null|DateTimeImmutable $dateFrom, null|DateTimeImmutable $dateTo): null|DateTimeImmutable
+    {
+        $endsAt = $dateTo ?? $dateFrom;
+
+        return $this->answersUntil !== null && $endsAt !== null && $this->answersUntil->format('Y-m-d') > $endsAt->format('Y-m-d') ? $endsAt : $this->answersUntil;
+    }
+
     private function answersCloseAt(null|DateTimeImmutable $dateFrom, null|DateTimeImmutable $dateTo, string $timezone): null|DateTimeImmutable
     {
         $endsAt = RegistrationAvailability::eventEndsAt($dateFrom, $dateTo, $timezone);

@@ -680,6 +680,18 @@ participant_claim_invitation:
     opt_out: "Tento e-mail dostáváš, protože organizátor akce %event% přidal tvou adresu. <a href=\"%refusalUrl%\">Už mi neposílejte pozvánky pro tuto akci</a>"
     privacy: "Jak zacházíme s údaji, které o tobě organizátor zadal: <a href=\"%privacyUrl%\">naše zásady ochrany osobních údajů</a> (bod 21)."
 
+answer_reminder:
+    subject: "%event%: %count% otázka pro tebe|%event%: %count% otázky pro tebe|%event%: %count% otázek pro tebe"
+    preheader: "Organizátoři by před akcí rádi věděli pár věcí."
+    title: "Organizátoři mají pro tebe otázku|Organizátoři mají pro tebe %count% otázky|Organizátoři mají pro tebe %count% otázek"
+    intro: "Máš registraci na <strong>%event%</strong> (%date%). Organizátoři by pro přípravu ještě rádi věděli:"
+    until: "Odpovědět můžeš do <strong>%date%</strong>."
+    not_known_yet: "Ještě to nevíš? Pak prostě zvol „Ještě nevím“."
+    button: "Odpovědět na otázku|Odpovědět na otázky|Odpovědět na otázky"
+    reply: "Odpověz prosím na té stránce: odpověď na tento e-mail se k organizátorům nedostane."
+    why: "O odeslání tohoto e-mailu nás požádali organizátoři akce %event%, protože tam máš registraci."
+    refuse: "Už žádné připomínky z této akce"
+
 artist_claim_approved:
     subject: "Tvoje stránka autora je schválená"
     preheader: "%artistName% – teď můžeš přidat fotku, bio a odkazy."

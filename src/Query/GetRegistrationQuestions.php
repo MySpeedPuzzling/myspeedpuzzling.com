@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\PersonsRegistrationQuestions;
@@ -70,11 +71,11 @@ readonly final class GetRegistrationQuestions
      */
     public function ofCompetition(string $competitionId): array
     {
-        /** @var list<array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, may_stay_open: bool, options: string, max_people: null|int, max_number: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, rounds: string}> $rows */
+        /** @var list<array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, may_stay_open: bool, options: string, max_people: null|int, max_number: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, created_at: string, rounds: string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT q.id, q.kind, q.preset, q.label, q.help, q.is_required, q.may_stay_open, q.options, q.max_people, q.max_number, q.asks_team_name, q.asks_people,
-    q.only_chosen_rounds, q.put_aside_at IS NOT NULL AS is_aside,
+    q.only_chosen_rounds, q.put_aside_at IS NOT NULL AS is_aside, q.created_at,
     (
         SELECT COALESCE(json_agg(json_build_object('id', cr.id, 'name', cr.name, 'generated_name', cr.generated_name, 'category', cr.category, 'team_size', cr.team_size) ORDER BY cr.starts_at, cr.id), '[]')
         FROM competition_registration_question_round qr
@@ -219,7 +220,7 @@ SQL,
     }
 
     /**
-     * @param array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, may_stay_open: bool, options: string, max_people: null|int, max_number: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, rounds: string} $row
+     * @param array{id: string, kind: string, preset: null|string, label: null|string, help: null|string, is_required: bool, may_stay_open: bool, options: string, max_people: null|int, max_number: null|int, asks_team_name: bool, asks_people: bool, only_chosen_rounds: bool, is_aside: bool, created_at: string, rounds: string} $row
      */
     private static function asked(array $row): RegistrationQuestionAsked
     {
@@ -244,7 +245,7 @@ SQL,
             preset: $row['preset'] !== null ? RegistrationQuestionPreset::from($row['preset']) : null,
             mayStayOpen: $row['may_stay_open'],
             maxNumber: $row['max_number'],
-        ), $rounds);
+        ), $rounds, new DateTimeImmutable($row['created_at']));
     }
 
     /**

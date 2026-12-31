@@ -35,6 +35,15 @@ class EmailSuppression
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $invitationsComplainedAt = null;
 
+    /**
+     * The person marked an e-mail about missing answers as spam (docs/features/competitions-management/registration.md
+     * "Asking by e-mail"): no event sends such a reminder to the address any more, every other mail goes on. Kept whatever
+     * the source becomes, as the complaint above
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $answerRemindersComplainedAt = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -98,8 +107,8 @@ class EmailSuppression
      */
     public function isInEffect(DateTimeImmutable $now): bool
     {
-        // A complaint about a claim invitation stops claim invitations only (holdsBackClaimInvitations())
-        if ($this->source === EmailSuppressionSource::InvitationComplaint) {
+        // A complaint about one kind of mail stops that kind only (holdsBackClaimInvitations(), holdsBackAnswerReminders())
+        if ($this->source->isComplaint()) {
             return false;
         }
 
@@ -116,6 +125,12 @@ class EmailSuppression
         return $this->invitationsComplainedAt !== null
             || $this->source === EmailSuppressionSource::InvitationComplaint
             || $this->isInEffect($now);
+    }
+
+    /** No e-mail about missing answers goes to the address: every suppression in effect, and a complaint about an earlier one */
+    public function holdsBackAnswerReminders(DateTimeImmutable $now): bool
+    {
+        return $this->answerRemindersComplainedAt !== null || $this->isInEffect($now);
     }
 
     /**
@@ -135,6 +150,20 @@ class EmailSuppression
         return $suppression;
     }
 
+    public static function answerReminderComplaint(UuidInterface $id, string $email, DateTimeImmutable $at, string $emailType): self
+    {
+        $suppression = new self($id, self::canonicalize($email), $at, null, null, $emailType, EmailSuppressionSource::AnswerReminderComplaint);
+        $suppression->answerRemindersComplainedAt = $at;
+
+        return $suppression;
+    }
+
+    /** At an address that is on the list already, as complainedAboutInvitation() */
+    public function complainedAboutAnswerReminder(DateTimeImmutable $at): void
+    {
+        $this->answerRemindersComplainedAt ??= $at;
+    }
+
     /**
      * A complaint about a claim invitation to an address already on the list (a full inbox, a bounce, a block): its
      * source stays (a full inbox keeps pausing notifications), the complaint is kept beside it
@@ -150,11 +179,11 @@ class EmailSuppression
      */
     public function lift(DateTimeImmutable $at): bool
     {
-        if ($this->invitationsComplainedAt === null) {
+        if ($this->invitationsComplainedAt === null && $this->answerRemindersComplainedAt === null) {
             return true;
         }
 
-        $this->source = EmailSuppressionSource::InvitationComplaint;
+        $this->source = $this->invitationsComplainedAt !== null ? EmailSuppressionSource::InvitationComplaint : EmailSuppressionSource::AnswerReminderComplaint;
         $this->suppressedAt = $at;
 
         return false;
@@ -170,7 +199,7 @@ class EmailSuppression
         return match ($this->source) {
             EmailSuppressionSource::MailboxFull => true,
             EmailSuppressionSource::HardBounce, EmailSuppressionSource::DomainNotFound => $ofConfirmation && $deliveredAt > $this->suppressedAt,
-            EmailSuppressionSource::Manual, EmailSuppressionSource::InvitationComplaint => false,
+            EmailSuppressionSource::Manual, EmailSuppressionSource::InvitationComplaint, EmailSuppressionSource::AnswerReminderComplaint => false,
         };
     }
 
@@ -200,7 +229,7 @@ class EmailSuppression
 
         // A weaker suppression (a full inbox, a complaint about an invitation) becomes the bounce
         if (
-            in_array($this->source, [EmailSuppressionSource::MailboxFull, EmailSuppressionSource::InvitationComplaint], true)
+            ($this->source === EmailSuppressionSource::MailboxFull || $this->source->isComplaint())
             && $source !== null
             && $source !== EmailSuppressionSource::Manual
         ) {

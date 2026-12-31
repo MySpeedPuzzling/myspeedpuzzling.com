@@ -108,6 +108,45 @@ readonly final class RegistrationAnswersOfEvent
         return $numbers;
     }
 
+    /**
+     * What the organisers still wait for from somebody with a place. "I don't know yet" always; no answer where one is needed, or
+     * where the question came after they had registered. An empty answer to a question they saw and may skip is an answer.
+     *
+     * @param array<string, true> $inTeams question id => true, as for count()
+     * @param bool $canBeAsked they have an address of their own: without a registration of theirs nobody knows what they saw
+     */
+    public function openOf(RegistrantInRounds $person, array $inTeams, bool $canBeAsked): PersonsOpenQuestions
+    {
+        $answers = $this->answers[$person->participantId] ?? new RegistrationOwnAnswers();
+        $open = [];
+        $hasLeftSomeEmpty = false;
+        $mayStillSayNotKnownYet = false;
+
+        foreach ($this->theirs($answers, $person->roundIds()) as $id => $asked) {
+            $question = $asked->question;
+            $answer = $answers->to($id);
+
+            if ($question->isAside || isset($inTeams[$id]) || $person->waitsFor($question) || $answer->isOpen() === false) {
+                continue;
+            }
+
+            $registeredAt = $person->registeredFor($question);
+
+            if (
+                $answer->isNotKnownYet
+                || $question->hasToBeAnswered($this->choosesRounds)
+                || ($registeredAt !== null ? $asked->createdAt > $registeredAt : $canBeAsked)
+            ) {
+                $open[] = $asked;
+                $mayStillSayNotKnownYet = $mayStillSayNotKnownYet || ($answer->isNotKnownYet === false && $question->offersNotKnownYet($this->choosesRounds));
+            } else {
+                $hasLeftSomeEmpty = true;
+            }
+        }
+
+        return new PersonsOpenQuestions($open, $hasLeftSomeEmpty, $mayStillSayNotKnownYet);
+    }
+
     public function asksAboutTeams(): bool
     {
         return array_any($this->questions, static fn (ParticipantsSheetQuestion $one): bool => $one->teamRoundIds !== []);

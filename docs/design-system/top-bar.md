@@ -60,7 +60,8 @@ An address no route knows: nobody knows who is there (`viewer_is_known()`), so a
 
 ## What it weighs
 
-About 3 KB more per page for a guest, 4 KB for a player, 5 KB for an admin (compressed), half of it the icons' drawings; the style sheet is 2 KB larger, once. They stay in
+About 3 KB more per page for a guest, 4 KB for a player, 5 KB for an admin (compressed), half of it the icons' drawings; the style sheet is 2 KB larger, once.
+The shorter bar of a tablet added 0.6 KB to a page and 2 KB to the sheet. The menus stay in
 the page: loaded on the first hover they would come late, and without JavaScript never; one shared sheet of icons would be a second way
 to print them ([icons.md](icons.md)).
 
@@ -93,7 +94,9 @@ The bar gives things up one after the other, only as many as it has to:
 6. the header of before (`html.desk-off`), for letters so large that even that is too wide. So its parts stay in `base.html.twig`.
 
 An upright tablet of 768 px misses Events and Leaderboards, one of 600 px Marketplace as well. `fitDeskBar` measures it right after the header, before
-anything is drawn, so nothing moves while the page loads; it asks again when the window turns. A moved word is in the page twice and shown
+anything is drawn, so nothing moves while the page loads: the browser holds the first picture back for it (`rel="expect"` in `_critical.html.twig`; one
+without that attribute may show the bar for a frame without its words, everything else in place). What it found stays on `<html>` for the next page
+Turbo brings. It asks again when the window turns. A moved word is in the page twice and shown
 once, so a screen reader and the keyboard meet it once.
 
 **The menus** are never wider than the window: under 700 px (or with letters as much larger) the three columns are two, then one, and in a low window

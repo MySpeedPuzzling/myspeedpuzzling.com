@@ -35,6 +35,9 @@ final class MessagingSettingsFormData
     // New times from puzzlers the player follows (docs/features/notifications.md "Settings") - filled from feed_settings
     public bool $notifyFollowedTimes = true;
 
+    // Off until the player says yes (docs/features/quiet-notices.md) - filled from quiet_notice_answer
+    public bool $notifyWishlistOffers = false;
+
     public static function fromPlayerProfile(PlayerProfile $playerProfile): self
     {
         $data = new self();

@@ -15727,6 +15727,23 @@ borrow_request:
         not_owned: "Je ne l'ai plus"
         declined: "Pas cette fois"
         remove_from_collection: "Le retirer aussi de ma collection"
+# Notifications that are off until the player says yes (docs/features/quiet-notices.md)
+quiet_notice:
+    yes: "Prévenez-moi la prochaine fois"
+    no: "Non merci"
+    done: "C'est fait, nous vous préviendrons."
+    done_phone_off: "C'est fait. Sur ce téléphone, les notifications sont encore désactivées."
+    settings: "Paramètres"
+    turn_on: "Les activer"
+    failed: "Cela n'a pas fonctionné. Veuillez recharger la page."
+    wishlist_offers:
+        offer: "Nous pouvons vous prévenir quand un puzzle de votre liste de souhaits est proposé."
+        line:
+            sell: "%puzzle%, de votre liste de souhaits, est à vendre"
+            swap: "%puzzle%, de votre liste de souhaits, est à échanger"
+            both: "%puzzle%, de votre liste de souhaits, est à vendre ou à échanger"
+            free: "%puzzle%, de votre liste de souhaits, est à donner"
+            several: "{0,1}Un puzzle de votre liste de souhaits est proposé|[2,Inf[%count% nouvelles offres de puzzles de votre liste de souhaits"
 wishlist_availability:
     offers: "{1}1 offre|[0,Inf[%count% offres"
     ships_to_you: "Expédié chez vous"
@@ -20899,6 +20916,7 @@ native_app:
             round_soon: "Votre manche commence bientôt"
             event_tomorrow: "Votre événement est demain"
             event_changed: "Quelque chose a changé pour votre événement"
+            wishlist_offers: "De votre liste de souhaits"
             stopwatch_running: "Votre chronomètre tourne encore"
         categories:
             messages:
@@ -20943,6 +20961,9 @@ native_app:
             stopwatch_running:
                 label: "Votre chronomètre tourne encore"
                 help: "Au bout de 12 heures, au cas où vous l'auriez oublié"
+            wishlist_offers:
+                label: "Un puzzle de votre liste de souhaits est proposé"
+                help: "Une nouvelle offre qui peut arriver jusqu'à vous, une notification par jour au maximum"
         settings:
             expired: "Le formulaire a expiré. Veuillez réessayer."
         card:

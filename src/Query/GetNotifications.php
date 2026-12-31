@@ -37,6 +37,7 @@ readonly final class GetNotifications
         private GetEventReminderFacts $getEventReminderFacts,
         private GetEventsOfPeopleNow $getEventsOfPeopleNow,
         private GetForgottenStopwatches $getForgottenStopwatches,
+        private GetToldWishlistOffers $getToldWishlistOffers,
     ) {
     }
 
@@ -1487,8 +1488,8 @@ SELECT combined_notifications.*, page.position, page.fold, page.fold_size, page.
         NULL::json AS box_suggestion
     FROM page notification
     -- … and the one about the reader's unlisted puzzles: it has no target either, and nothing of them is read here
-    -- … and the one about their running stopwatch, which withStopwatch() adds
-    WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound', 'StopwatchStillRunning')
+    -- … the one about their running stopwatch, which withStopwatch() adds, and offers of what they wish for (withWishlistOffers())
+    WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound', 'StopwatchStillRunning', 'WishlistOffers')
 
     UNION ALL
 
@@ -3694,7 +3695,7 @@ SQL;
             ->executeQuery($query, $parameters)
             ->fetchAllAssociative();
 
-        return array_map(fn (array $row): PlayerNotification => PlayerNotification::fromDatabaseRow($this->withEventNow($this->withStopwatch($this->withReminderFacts($this->withPublicName($row))), $playerId)), $data);
+        return array_map(fn (array $row): PlayerNotification => PlayerNotification::fromDatabaseRow($this->withEventNow($this->withWishlistOffers($this->withStopwatch($this->withReminderFacts($this->withPublicName($row))), $playerId), $playerId)), $data);
     }
 
     /**
@@ -3762,6 +3763,22 @@ SQL;
     {
         if (($row['notification_type'] ?? null) === NotificationType::StopwatchStillRunning->value && is_string($row['notification_id'] ?? null)) {
             $row['stopwatch'] = $this->getForgottenStopwatches->ofNotification($row['notification_id']);
+        }
+
+        return $row;
+    }
+
+    /**
+     * The offers a line "from your wishlist" is about, as they are now (docs/features/quiet-notices.md): one statement per such line
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function withWishlistOffers(array $row, string $playerId): array
+    {
+        if (($row['notification_type'] ?? null) === NotificationType::WishlistOffers->value && is_string($row['notification_id'] ?? null)) {
+            $row['wishlist_offers'] = $this->getToldWishlistOffers->ofNotification($row['notification_id'], $playerId);
         }
 
         return $row;
@@ -3991,6 +4008,7 @@ SQL;
      *   "you have a spot" (SpotGivenNotifications) are written only while Competition::isPubliclyVisible().
      *   DraftVisibilityCoverageTest does not ask about this file any more: a new kind about an event decides here.
      *   Only TeammateLeft, SpotGiven, NamedAsTeammate and the reminders ask at every reading too: the page they open is not found while it is hidden.
+     * - WishlistOffers: one of its offers is still there for the reader (WishlistOfferRules).
      * Other types skip the subqueries - NamedAsTeammate leaves with a block between the two, and as TeammateLeft, SpotGiven, the reminders and EventChanged while its event is not public.
      *
      * The reader's own flags are read by `reader.id = :playerId` - every caller binds it and picks only that reader's
@@ -4003,6 +4021,7 @@ SQL;
         $finisherPublic = PrivateProfileAccess::sqlPublicByOwnSetting('finisher');
         $applauderNotBlocked = HiddenPlayers::sqlExcludeBlockedBy('rr.player_id', ':playerId');
         $eventIsPublic = IsCompetitionPubliclyVisible::SQL_CONDITION;
+        $anyWishlistOffer = $this->getToldWishlistOffers->sqlAnyIsThere();
         $commentsForReader = self::commentsForReader('sc', 'spst');
         // A reply row stays only while its reader may still open the result (a tracker gone private, an allow list
         // changed, a block since) - the row quotes the reply and names the puzzle
@@ -4100,6 +4119,7 @@ SQL;
         LEFT JOIN competition_series cs ON cs.id = c.series_id
         WHERE about_them.id = notification.target_competition_participant_id AND {$eventIsPublic}
     ))
+    AND (notification.type <> 'WishlistOffers' OR {$anyWishlistOffer})
 SQL;
     }
 

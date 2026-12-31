@@ -134,7 +134,7 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertSame(self::URL, $crawler->filter('.settings-back.is-always.web-back a')->attr('href'));
         self::assertCount(1, $crawler->filter('form[data-controller="settings-autosave"]'));
         self::assertSame(
-            ['Messages', 'Puzzling together', 'Marketplace and lending', 'Someone was faster than you', 'New times from people you follow'],
+            ['Messages', 'Puzzling together', 'Marketplace and lending', 'A puzzle from your wishlist is offered', 'Someone was faster than you', 'New times from people you follow'],
             $crawler->filter('h2.ns-kind-name')->each(static fn (Crawler $node): string => $node->text()),
         );
 
@@ -155,17 +155,19 @@ final class NotificationSettingsTest extends WebTestCase
 
         self::seedPhone(PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', self::URL . '/puzzlers');
-        self::assertCount(5, $crawler->filter('[name^="categories"][role="switch"]'));
+        self::assertCount(6, $crawler->filter('[name^="categories"][role="switch"]'));
         self::assertCount(1, $crawler->filter('[name="phone_shown"]'));
         self::assertCount(0, $crawler->filter('input[disabled]'), 'a disabled checkbox is missing from the POST');
         // Off in the bell = no push: the phone's line of the same card can say so (CSS :has())
-        foreach (['faster', 'followed'] as $kind) {
+        foreach (['wishlist_offers', 'faster', 'followed'] as $kind) {
             $card = $crawler->filter('[data-testid="notification-kind-' . $kind . '"]');
             self::assertCount(1, $card->filter('.ns-bell-switch'), $kind);
             self::assertCount(1, $card->filter('.ns-row-needs-bell .ns-off-in-bell'), $kind);
         }
 
-        self::assertCount(2, $crawler->filter('.ns-off-in-bell'));
+        self::assertCount(3, $crawler->filter('.ns-off-in-bell'));
+        // Nice to have: off until the player says yes
+        self::assertCount(0, $crawler->filter('[data-testid="notification-kind-wishlist_offers"] [checked]'));
         $followed = $crawler->filter('[data-testid="notification-kind-followed"]');
         self::assertCount(0, $followed->filter('.ns-kind-help'));
         self::assertStringNotContainsString('this can be a lot', $followed->filter('.ns-row-way')->eq(0)->text());
@@ -459,7 +461,7 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertSame(['followed' => true, 'marketplace' => false], $this->storedPush());
 
         // All kinds, without the script: what is not ticked is off
-        $on = array_filter(PushCategory::cases(), static fn (PushCategory $category): bool => $category !== PushCategory::Comments && $category !== PushCategory::Faster);
+        $on = array_filter(PushCategory::cases(), static fn (PushCategory $category): bool => !in_array($category, [PushCategory::Comments, PushCategory::Faster, PushCategory::WishlistOffers], true));
         $browser->request('POST', self::URL, [
             '_token' => $phoneToken,
             'categories' => array_fill_keys(array_map(static fn (PushCategory $category): string => $category->value, $on), '1'),

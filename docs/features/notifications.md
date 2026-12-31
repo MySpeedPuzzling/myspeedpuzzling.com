@@ -246,6 +246,8 @@ topic. A new `PushCategory` or a new field gets its place there, else `Notificat
 `ShownNotificationKinds` leaves out what the player hides everywhere (applause, comments), questions and the activity e-mail while they are not
 open for them; the topic's line then does not name applause and comments either.
 
+**Quiet notices** ("A puzzle from your wishlist is offered") are off until the player says yes, also in the bell: `quiet-notices.md`.
+
 **"New times from people you follow"** (`feed_settings.notify_followed_times`, 2026-12-19 - an organiser who follows many puzzlers lost "your
 suggestion was accepted" among their times): off in the bell = `NotifyWhenPuzzleSolved` writes no row and asks for no push, from then on (older
 rows stay). A result the reader is a member of still comes - nothing else says it was added to their profile. Home's Following is not touched. The

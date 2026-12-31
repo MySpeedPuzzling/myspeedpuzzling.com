@@ -52,6 +52,14 @@ readonly final class NotificationRepository
     }
 
     /**
+     * The newest of a kind that has one line at a time
+     */
+    public function lastOf(string $playerId, NotificationType $type): null|Notification
+    {
+        return $this->entityManager->getRepository(Notification::class)->findOneBy(['player' => $playerId, 'type' => $type], ['notifiedAt' => 'DESC']);
+    }
+
+    /**
      * "Kim named you as a teammate" at this event, not read yet, whose name went meanwhile - Kim changed the answer or left the event, or
      * the reader said "This is not me" (registration.md "Named as a teammate")
      *

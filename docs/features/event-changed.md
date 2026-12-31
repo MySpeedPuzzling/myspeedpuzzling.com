@@ -52,7 +52,7 @@ has them take the event as it is now for known. A change it does not see is told
 
 ## When something is wrong
 
-- It comes last in `myspeedpuzzling:send-reminders`: whatever happens here keeps neither the reminders nor "Still running" back.
+- It comes last in `myspeedpuzzling:send-reminders`, and a message that fails there keeps no other back.
 - Data of one person or one event that cannot be read or compared leaves out only them, as they were; one warning with the exception
   names the events, each at most once a day.
 - A failure while **writing** stops the run as a whole and nothing of it stays: PostgreSQL refuses everything after a failed statement, and

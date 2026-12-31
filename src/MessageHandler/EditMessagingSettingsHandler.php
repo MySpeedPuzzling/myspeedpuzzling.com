@@ -10,8 +10,10 @@ use SpeedPuzzling\Web\Message\EditMessagingSettings;
 use SpeedPuzzling\Web\Message\PushNewsletterSubscriberToListmonk;
 use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\QuietNoticeAnswerRepository;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
 use SpeedPuzzling\Web\Value\FeedCardKind;
+use SpeedPuzzling\Web\Value\QuietNotice;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -23,6 +25,7 @@ readonly final class EditMessagingSettingsHandler
         private MessageBusInterface $messageBus,
         private PlayerAccountEmail $playerAccountEmail,
         private FeedSettingsRepository $feedSettingsRepository,
+        private QuietNoticeAnswerRepository $quietNoticeAnswerRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -113,6 +116,10 @@ readonly final class EditMessagingSettingsHandler
             if ($message->notifyFollowedTimes !== null && $settings->notifyFollowedTimes !== $message->notifyFollowedTimes) {
                 $settings->changeNotifyFollowedTimes($message->notifyFollowedTimes, $now);
             }
+        }
+
+        if ($message->notifyWishlistOffers !== null) {
+            $this->quietNoticeAnswerRepository->answer($player, QuietNotice::WishlistOffers, $message->notifyWishlistOffers, $this->clock->now());
         }
 
         $playerEmail = $newsletterChanged ? $this->playerAccountEmail->ofPlayer($player) : null;

@@ -52,6 +52,7 @@
     }, with_context = false) }}
 
     {{ include('wishlist/_offers_line.html.twig', {wishlist_availability: wishlist_availability}, with_context = false) }}
+    {% if is_own and part == 1 and total > 0 and quiet_notice_to_offer('wishlist_offers') %}{{ include('notifications/_quiet_notice_offer.html.twig', {notice: 'wishlist_offers'}) }}{% endif %}
 
     {% set remember = is_own and total > 3 and part == 1 ? {player: player.playerId, list: 'wishlist', seen: {newest: (items|first).addedAt|date('Y-m-d\\TH:i:s', false), rows: total}} : null %}
     {% if total > 3 and part == 1 %}

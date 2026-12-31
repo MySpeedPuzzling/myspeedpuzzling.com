@@ -15732,6 +15732,23 @@ borrow_request:
         not_owned: "Ich habe es nicht mehr"
         declined: "Diesmal nicht"
         remove_from_collection: "Auch aus meiner Sammlung entfernen"
+# Notifications that are off until the player says yes (docs/features/quiet-notices.md)
+quiet_notice:
+    yes: "Sag mir Bescheid"
+    no: "Nein, danke"
+    done: "Fertig, du hörst von uns."
+    done_phone_off: "Fertig. Auf diesem Handy sind Benachrichtigungen noch aus."
+    settings: "Einstellungen"
+    turn_on: "Einschalten"
+    failed: "Das hat nicht geklappt. Bitte lade die Seite neu."
+    wishlist_offers:
+        offer: "Wir können dir Bescheid sagen, wenn ein Puzzle von deiner Wunschliste angeboten wird."
+        line:
+            sell: "%puzzle% von deiner Wunschliste steht zum Verkauf"
+            swap: "%puzzle% von deiner Wunschliste steht zum Tausch"
+            both: "%puzzle% von deiner Wunschliste steht zum Verkauf oder Tausch"
+            free: "%puzzle% von deiner Wunschliste wird verschenkt"
+            several: "{0,1}Ein Puzzle von deiner Wunschliste wird angeboten|[2,Inf[%count% neue Angebote für Puzzles von deiner Wunschliste"
 wishlist_availability:
     offers: "{1}1 Angebot|[0,Inf[%count% Angebote"
     ships_to_you: "Versand zu dir"
@@ -20903,6 +20920,7 @@ native_app:
             round_soon: "Deine Runde beginnt bald"
             event_tomorrow: "Deine Veranstaltung ist morgen"
             event_changed: "Bei deiner Veranstaltung hat sich etwas geändert"
+            wishlist_offers: "Von deiner Wunschliste"
             stopwatch_running: "Deine Stoppuhr läuft noch"
         categories:
             messages:
@@ -20947,6 +20965,9 @@ native_app:
             stopwatch_running:
                 label: "Deine Stoppuhr läuft noch"
                 help: "Nach 12 Stunden, falls du sie vergessen hast"
+            wishlist_offers:
+                label: "Ein Puzzle von deiner Wunschliste wird angeboten"
+                help: "Ein neues Angebot, das dich erreicht, höchstens eine Benachrichtigung am Tag"
         settings:
             expired: "Das Formular ist abgelaufen. Bitte versuche es noch einmal."
         card:

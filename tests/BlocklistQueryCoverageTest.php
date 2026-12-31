@@ -99,6 +99,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetExportableSoldSwapped' => self::BILATERAL,
         'GetExportableSolvingTimes' => self::OWN_DATA,
         'GetFeatureRequestVoters' => self::BACKGROUND,
+        'GetWishlistOffersToTell' => 'The job that tells of new offers from the wishlist (docs/features/quiet-notices.md): no viewer; blocks both ways between the reader and the seller are WishlistOfferRules\'s, with the reader named. Names nobody.',
         'GetForgottenStopwatches' => 'The job that reminds of a running stopwatch (docs/features/stopwatch.md "Still running"): the player row is the owner of the stopwatch, for their time zone, and only the owner is told.',
         'GetFreeTrialsEndingSoon' => self::BACKGROUND,
         'GetFreeTrialStatistics' => self::ADMIN,

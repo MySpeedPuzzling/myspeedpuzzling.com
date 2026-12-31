@@ -15731,6 +15731,23 @@ borrow_request:
         not_owned: "Už ho nemám"
         declined: "Tentokrát ne"
         remove_from_collection: "Odebrat ho i z mé sbírky"
+# Notifications that are off until the player says yes (docs/features/quiet-notices.md)
+quiet_notice:
+    yes: "Příště mi dej vědět"
+    no: "Ne, díky"
+    done: "Hotovo, dáme ti vědět."
+    done_phone_off: "Hotovo. V tomhle telefonu jsou ale upozornění vypnutá."
+    settings: "Nastavení"
+    turn_on: "Zapnout"
+    failed: "To se nepovedlo. Načti prosím stránku znovu."
+    wishlist_offers:
+        offer: "Můžeme ti dát vědět, když někdo nabídne puzzle z tvého seznamu přání."
+        line:
+            sell: "%puzzle% z tvého seznamu přání je na prodej"
+            swap: "%puzzle% z tvého seznamu přání je k výměně"
+            both: "%puzzle% z tvého seznamu přání je na prodej nebo k výměně"
+            free: "%puzzle% z tvého seznamu přání je zdarma"
+            several: "{0,1}Někdo nabízí puzzle z tvého seznamu přání|[2,4]%count% nové nabídky puzzle z tvého seznamu přání|[5,Inf[%count% nových nabídek puzzle z tvého seznamu přání"
 wishlist_availability:
     offers: "{1}1 nabídka|[2,4]%count% nabídky|[0,Inf[%count% nabídek"
     ships_to_you: "Pošle k tobě"
@@ -20902,6 +20919,7 @@ native_app:
             round_soon: "Tvoje kolo brzy začíná"
             event_tomorrow: "Zítra máš akci"
             event_changed: "Na tvé akci se něco změnilo"
+            wishlist_offers: "Z tvého seznamu přání"
             stopwatch_running: "Tvoje stopky pořád běží"
         categories:
             messages:
@@ -20946,6 +20964,9 @@ native_app:
             stopwatch_running:
                 label: "Tvoje stopky pořád běží"
                 help: "Po 12 hodinách, kdyby se na ně zapomnělo"
+            wishlist_offers:
+                label: "Někdo nabízí puzzle z tvého seznamu přání"
+                help: "Nová nabídka, která se k tobě dostane, nejvýš jedno upozornění denně"
         settings:
             expired: "Formulář vypršel. Zkus to prosím znovu."
         card:

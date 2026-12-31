@@ -74,6 +74,7 @@ final class BlocklistCanaryTest extends WebTestCase
 
     use AnalyticsStudioTesting;
     use ComparisonSeeding;
+    use ToldOfferSeeding;
     use InteractsWithLiveComponents;
     use UnfinishedResultSeeding;
     use RelaxSolveSeeding;
@@ -1187,6 +1188,36 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertSame('0 offers', $offers);
         self::assertStringContainsString('with ' . self::BLOCKED_NAME, $box);
         self::assertSame('1 offer', $card(self::BYSTANDER)[0]);
+    }
+
+    /**
+     * "From your wishlist" in the bell (docs/features/quiet-notices.md), told before the block: gone from the list and the number
+     */
+    public function testAnOfferOfABlockedSellerIsNoLineFromTheWishlist(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $puzzle = $this->seedPuzzle(500, 'Wished canary', $this->seedManufacturer('Wished canary brand'));
+        $listing = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "INSERT INTO sell_swap_list_item (id, player_id, puzzle_id, listing_type, condition, added_at, reserved, published_on_marketplace)
+             VALUES (:id, :seller, :puzzle, 'swap', 'like_new', " . TestClock::SQL_NOW . ', false, true)',
+            ['id' => $listing, 'seller' => self::BLOCKED, 'puzzle' => $puzzle],
+        );
+        $database->insert('wish_list_item', ['id' => Uuid::uuid7()->toString(), 'player_id' => self::BLOCKER, 'puzzle_id' => $puzzle, 'added_at' => '2026-01-01 12:00:00']);
+        $database->executeStatement('UPDATE player SET country = NULL WHERE id = ?', [self::BLOCKER]);
+        $database->delete('notification', ['player_id' => self::BLOCKER]);
+        self::seedToldOffer(self::BLOCKER, $listing);
+        $unread = static fn (): int => self::getContainer()->get(GetNotifications::class)->bellForReader(self::BLOCKER)->aboutYou;
+        self::assertSame(1, $unread());
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+
+        self::assertStringContainsString('Wished canary', $browser->request('GET', '/en/notifications')->text(), 'No canary: the offer is not told of before the block.');
+        $database->executeStatement('UPDATE notification SET read_at = NULL WHERE player_id = ?', [self::BLOCKER]);
+        $this->block();
+
+        self::assertSame(0, $unread());
+        self::assertStringNotContainsString('Wished canary', $browser->request('GET', '/en/notifications')->text());
     }
 
     private function block(): void

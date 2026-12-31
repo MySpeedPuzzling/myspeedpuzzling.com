@@ -13,7 +13,7 @@
 {#- Back to this very address (the Community tab's Hide does the same): never a second copy of the page -#}
 {%- set back = path(route, route_parameters|merge({view: 'official'})|merge(page.number > 1 ? {page: page.number} : {})) -%}
 <p class="ep-team-note small text-muted" data-testid="event-photos-official-team-note"><i class="bi bi-arrows-move me-1" aria-hidden="true"></i>{{ 'event_photos.official.arrange_note'|trans }}</p>
-<div class="rp-grid ep-official-grid" data-testid="event-photos-official-grid"
+<div class="rp-grid ep-official-grid ep-team-grid" data-testid="event-photos-official-grid"
      data-controller="photo-viewer event-photos-order"
      data-photo-viewer-platform-value="{{ is_ios() ? 'ios' : (is_android() ? 'android' : 'web') }}"
      data-photo-viewer-texts-value="{{ {

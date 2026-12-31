@@ -84,4 +84,9 @@
     > .search-field {
         flex: 1 1 auto;
     }
+
+    // Large letters: the button takes a line of its own where beside it the field would hold no word
+    @include any-large-letters {
+        flex-wrap: wrap;
+    }
 }

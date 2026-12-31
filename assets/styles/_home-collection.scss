@@ -31,6 +31,17 @@
         min-width: 0;
     }
 
+    // Large letters: beside the number the words would run under its "−"
+    @include any-large-letters {
+        .your-copy-copies {
+            flex-wrap: wrap;
+        }
+
+        .your-copy-copies-text {
+            flex: 1 1 100%;
+        }
+    }
+
     .your-copy-stepper {
         display: flex;
         flex-shrink: 0;

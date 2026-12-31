@@ -713,6 +713,39 @@ td.rank {
     }
 }
 
+// A small button beside the heart at the end of a puzzle's row ("Ask to borrow"). Large letters: below it where both have no room beside the
+// picture
+.puzzle-row-side {
+    @include any-large-letters {
+        flex-wrap: wrap;
+
+        > * {
+            margin-left: auto;
+        }
+    }
+}
+
+// The votes beside a request (feature_request/_vote.html.twig). Large letters: beside them the title would have room for two letters, so they
+// are a line above it
+.vote-beside {
+    @include any-large-letters {
+        flex-wrap: wrap;
+
+        > .vote-count {
+            display: flex;
+            flex: 1 1 100%;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .25rem .5rem;
+        }
+
+        .vote-count > form,
+        .vote-count > .btn {
+            margin: 0 0 0 auto !important;
+        }
+    }
+}
+
 .file-drop-area:has(.is-invalid) {
     border-color: $danger !important;
 }

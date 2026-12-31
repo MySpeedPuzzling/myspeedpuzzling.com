@@ -11,6 +11,38 @@ $offer-avatar:    28px; // _player_avatar in its default size
 $offer-rating:    max(24px, 1.3em); // the line of the rating: as high as its words where letters are large
 $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the room of the paddings
 
+// The screen by the reader's own letters (`large-letters` in _mixins.scss does it by a container, but the cards hold menus): a
+// browser says it in rem, in the apps only the words grow and <html> says how much. 14.5rem is 232 px at normal letters: never there
+@mixin offer-without-room($limit: 14.5rem) {
+  @media (max-width: $limit) {
+    @content;
+  }
+
+  @each $step in $letter-steps {
+    @media (max-width: #{$limit * $step * .01}) {
+      :where([data-letters="#{$step}"]) & {
+        @content;
+      }
+    }
+  }
+}
+
+// Large letters from 768 px on, where cards stand side by side. A width in px beside one in rem: 768 px are 48rem at normal letters, fewer
+// at larger ones. The steps are a quarter apart, as the first larger size of a browser is, so none of them ever meets normal letters
+@mixin offer-large-letters-wide {
+  @each $from in (768, 960, 1200, 1500, 1875, 2340) {
+    @media (min-width: #{$from}px) and (max-width: #{$from * .0625rem - .02rem}) {
+      @content;
+    }
+  }
+
+  @include media-breakpoint-up(md) {
+    :where([data-letters]) & {
+      @content;
+    }
+  }
+}
+
 .offer-grid,
 .offers-waiting {
   --#{$prefix}gutter-x: .75rem;
@@ -29,6 +61,16 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
     @media (min-width: map-get($grid-breakpoints, $from)) and (max-width: $limit) {
       > .col {
         width: $width;
+      }
+    }
+  }
+
+  // The page stops growing before a wide window does, so there the letters alone say it: from one and a half times on two cards in a row.
+  // A width in px beside the same one at letters of 20.5 px, in steps that leave no gap at 24
+  @each $from in (1480, 1730, 2020, 2360) {
+    @media (min-width: #{$from}px) and (max-width: #{$from * .0487rem}) {
+      > .col {
+        width: 50%;
       }
     }
   }
@@ -388,6 +430,16 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
       white-space: pre; // keeps the spaces around the name
     }
   }
+
+  // As on a phone: the date goes below where both have no room, and no name is cut
+  @include offer-large-letters-wide {
+    flex-wrap: wrap;
+
+    > :first-child {
+      display: block;
+      white-space: normal;
+    }
+  }
 }
 
 .offer-event-name {
@@ -475,22 +527,6 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   > .listing-photos {
     margin-top: .125rem;
     margin-bottom: 0 !important;
-  }
-}
-
-// The screen by the reader's own letters (`large-letters` in _mixins.scss does it by a container, but the cards hold menus): a
-// browser says it in rem, in the apps only the words grow and <html> says how much. 14.5rem is 232 px at normal letters: never there
-@mixin offer-without-room($limit: 14.5rem) {
-  @media (max-width: $limit) {
-    @content;
-  }
-
-  @each $step in $letter-steps {
-    @media (max-width: #{$limit * $step * .01}) {
-      :where([data-letters="#{$step}"]) & {
-        @content;
-      }
-    }
   }
 }
 
@@ -623,6 +659,25 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 
   @include media-breakpoint-up(md) {
     border-top: 1px solid $offer-line;
+  }
+
+  // Large letters on a phone: beside "Message" two letters of the name would be left. It has the line, the flag and "Message" the next.
+  // 17rem is 272 px at normal letters: never there
+  &--message {
+    @include offer-without-room(17rem) {
+      > .offer-seller-link {
+        grid-column-end: -1;
+      }
+
+      > .offer-rating {
+        grid-column-end: -1;
+      }
+
+      > .offer-actions {
+        grid-area: 3 / 1 / 4 / -1;
+        justify-self: end;
+      }
+    }
   }
 }
 

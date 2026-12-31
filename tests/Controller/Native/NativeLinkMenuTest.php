@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -95,6 +96,21 @@ final class NativeLinkMenuTest extends WebTestCase
         }
 
         self::assertNotContains('puzzle_detail', $routes);
+    }
+
+    /**
+     * The page exists before the apps know its address (1.6.0): the list the versions out there get stays as it was
+     */
+    public function testAPageWaitingForTheAppsIsNotInTheirListYet(): void
+    {
+        self::bootKernel();
+        $configuration = self::getContainer()->get(NativePathConfiguration::class);
+
+        self::assertContains('stopwatch_join', $configuration->routesWithSecretInPath());
+
+        foreach ([Platform::Ios, Platform::Android] as $platform) {
+            self::assertStringNotContainsString('^/s/', json_encode($configuration->for($platform), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        }
     }
 
     public function testOnlyAShellWithTheComponentGetsThePagesHalf(): void

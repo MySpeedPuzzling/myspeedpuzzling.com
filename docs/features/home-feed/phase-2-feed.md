@@ -275,7 +275,8 @@ fixed/sticky) → ⋯ and Customize offcanvas sheets (1045) → the site's float
 3. Then the list is swapped without animation, and its top is scrolled to just under the sticky chips.
 
 Infinite scroll follows the same 300 ms rule. After 300 ms, a **fixed-height skeleton below the fold** appears (the
-height of a cardless finish card). It is below the viewport, so it cannot shift what is seen.
+height of a cardless finish card). It is below the viewport, so it cannot shift what is seen. A page that fails, or has no answer after
+15 seconds, gives its place to "Show more": a tap asks again.
 
 ## The cards
 

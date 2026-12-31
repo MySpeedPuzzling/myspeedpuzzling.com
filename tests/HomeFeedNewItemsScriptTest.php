@@ -75,6 +75,17 @@ final class HomeFeedNewItemsScriptTest extends TestCase
     }
 
     /**
+     * The grey shapes used to stay for as long as the server took
+     */
+    public function testAPageWithoutAnAnswerShowsItsShowMoreAfterFifteenSeconds(): void
+    {
+        $result = $this->harness(['scroll' => true, 'silentNext' => true]);
+
+        self::assertSame(['manual' => 'false', 'skeleton' => true, 'shown' => true], $result['waiting']);
+        self::assertSame(['manual' => 'true', 'button' => 'btn btn-outline-primary hf-show-more', 'skeleton' => false], $result['failed']);
+    }
+
+    /**
      * @param array<string, mixed> $input
      * @return array<string, mixed>
      */

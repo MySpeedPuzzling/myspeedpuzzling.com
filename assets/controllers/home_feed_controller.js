@@ -22,6 +22,8 @@ import { COALESCE_MS } from '../refresh_coalesce.js';
 const POLL_MS = 60000;
 const IDLE_STOP_MS = 30 * 60 * 1000;
 const SLOW_MS = 300;
+// The grey shapes of the next page do not wait for ever
+const NEXT_PAGE_LIMIT_MS = 15000;
 const SEEN_MIN_VISIBLE_MS = 2000;
 const NEW_HIGHLIGHT_MS = 1600;
 
@@ -184,7 +186,7 @@ export default class extends Controller {
             next.replaceWith(fragment);
             this.numberArticles();
         } catch {
-            // A failed page shows its "Show more" (it was only there for keyboards): a tap tries again
+            // A page that failed or took too long shows its "Show more" (it was only there for keyboards): a tap tries again
             next.classList.remove('is-loading');
             next.dataset.manual = 'true';
             next.querySelector('.hf-skeleton')?.remove();
@@ -201,13 +203,20 @@ export default class extends Controller {
     // A next page's fragment - infinite scroll's only request. Before 2026-12-09 this method was missing: every load
     // threw, the catch above turned the sentinel manual, and the list never grew by scrolling
     async fetchText(url) {
-        const response = await fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
+        const abort = new AbortController();
+        const limit = window.setTimeout(() => abort.abort(), NEXT_PAGE_LIMIT_MS);
 
-        if (!response.ok) {
-            throw new Error(String(response.status));
+        try {
+            const response = await fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin', signal: abort.signal });
+
+            if (!response.ok) {
+                throw new Error(String(response.status));
+            }
+
+            return await response.text();
+        } finally {
+            window.clearTimeout(limit);
         }
-
-        return response.text();
     }
 
     numberArticles() {

@@ -3,10 +3,10 @@
 // - "↑ N new": a tap puts the new cards on the very top, tints them briefly, takes off the cards a merged session card
 //   replaces (X-Feed-Replaces) and never reorders the rest;
 // - infinite scroll (`scroll`): the sentinel coming near the viewport loads the next page under the list, and the page's
-//   own sentinel the one after; a failed page shows its "Show more".
+//   own sentinel the one after; a page that failed, or has no answer after 15 seconds (`silentNext`), shows its "Show more".
 // - shown again in the apps (`shownAgain`): visibilitychange, msp:shown-again and the morph's msp:page-refreshed arrive
 //   together - one new-count ask (assets/refresh_coalesce.js);
-// Input on stdin: {replaces?: list<string>, reducedMotion?: bool, scroll?: bool, failNext?: bool, shownAgain?: bool};
+// Input on stdin: {replaces?: list<string>, reducedMotion?: bool, scroll?: bool, failNext?: bool, silentNext?: bool, shownAgain?: bool};
 // prints facts as JSON.
 
 import { readFileSync } from 'node:fs';
@@ -82,12 +82,16 @@ window.scrollTo = (options) => scrolls.push(options.behavior);
 window.matchMedia = (query) => ({ matches: input.reducedMotion === true && query.includes('reduce') });
 
 const fetched = [];
-globalThis.fetch = async (url) => {
+globalThis.fetch = async (url, { signal } = {}) => {
     fetched.push(String(url));
 
     // A next page of the infinite scroll: its cards and its own sentinel
     if (String(url).includes('cursor=')) {
         const page = Number(new URL(String(url), 'https://msp.test').searchParams.get('page'));
+
+        if (input.silentNext === true) {
+            return new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+        }
 
         if (input.failNext === true) {
             return { ok: false, status: 500, text: async () => '' };
@@ -126,12 +130,24 @@ const controller = application.getControllerForElementAndIdentifier(element, 'ho
 const ids = () => [...window.document.querySelectorAll('[data-home-feed-target="list"] > article')].map((article) => article.id);
 
 if (input.scroll === true) {
+    // The 15 seconds are not waited for: the scenario says when they are over
+    const limits = [];
+    const timer = window.setTimeout.bind(window);
+    window.setTimeout = (callback, ms) => (ms === 15000 ? limits.push(callback) : timer(callback, ms));
     const scrolled = { observedAtConnect: observed.map((target) => target.dataset.url) };
     globalThis.feedObserver.intersect();
     await settle();
     scrolled.afterFirst = { ids: ids(), fetched: [...fetched], observed: observed.map((target) => target.dataset.url) };
 
-    if (input.failNext !== true) {
+    if (input.silentNext === true) {
+        await settle(320);
+        const waiting = window.document.querySelector('.hf-next');
+        scrolled.waiting = { manual: waiting.dataset.manual, skeleton: waiting.querySelector('.hf-skeleton') !== null, shown: waiting.classList.contains('is-loading') };
+        limits.forEach((over) => over());
+        await settle();
+    }
+
+    if (input.failNext !== true && input.silentNext !== true) {
         globalThis.feedObserver.intersect();
         await settle();
         scrolled.afterSecond = { ids: ids(), fetched: [...fetched], sentinels: window.document.querySelectorAll('.hf-next').length };

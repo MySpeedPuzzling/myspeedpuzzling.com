@@ -635,6 +635,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 
       > .offer-line-actions {
         grid-area: 4 / 1 / 5 / -1;
+        gap: 8px;
       }
     }
   }
@@ -676,6 +677,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
       > .offer-actions {
         grid-area: 3 / 1 / 4 / -1;
         justify-self: end;
+        gap: 16px; // 8 px beside the flag, whose own margin takes the other 8: nobody reports a seller by mistake
         margin-top: .25rem;
       }
     }

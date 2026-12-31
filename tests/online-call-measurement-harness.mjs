@@ -314,68 +314,136 @@ await scenario('the computer\'s page with sound allowed says nothing, and nothin
 
 const { default: PhonePage } = await import('../assets/controllers/call_measurement_phone_controller.js');
 
-/** A phone whose browser keeps what the page saves; `load()` = the page opened, the one before it says goodbye first */
-function phone(saved) {
-    const storage = new Map([['msp-call-measurement', JSON.stringify(saved)]]);
-    let listeners = {};
-    const listen = {
-        addEventListener: (type, listener) => { listeners[type] = listener; },
-        removeEventListener: () => {},
-    };
+const SAVED = 'msp-call-measurement';
+const shortSteps = { mode: 'short', stepMs: 60000, settleMs: 10000 };
+const runSaved = (runId, startedAtMs) => ({ atMs: Date.now(), log: new MeasurementLog({ runId, plan, startedAtMs }).toJSON(), settings: shortSteps });
+const finishedRun = () => runSaved('old-run', Date.now() - plan.totalMs - 1000);
+
+/** A phone's browser: its tabs share what is saved. `openRun` = the run the server still has open */
+function phone({ saved = null, openRun = null } = {}) {
+    const storage = new Map(saved === null ? [] : [[SAVED, JSON.stringify(saved)]]);
     const stub = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
-    const document = { ...listen, visibilityState: 'visible' };
-    const load = () => {
-        // The order of a real browser: pagehide first, then hidden
-        listeners.pagehide?.();
-        document.visibilityState = 'hidden';
-        listeners.visibilitychange?.();
-        document.visibilityState = 'visible';
-        listeners = {};
-
-        const page = Object.assign(new PhonePage(), {
-            urlValue: '/',
-            csrfTokenValue: 'token',
-            setupTarget: { hidden: false },
-            runningTarget: { hidden: true },
-            resultTarget: { hidden: true },
-            batteryAfterTarget: { value: '' },
-            textTarget: { value: '' },
-        });
-        page.connect();
-
-        return page;
-    };
-    let page = null;
+    const document = { visibilityState: 'visible', removeEventListener: () => {} };
+    const window = { removeEventListener: () => {}, location: {} };
     stub('localStorage', {
         getItem: (key) => storage.get(key) ?? null,
         setItem: (key, value) => { storage.set(key, value); },
         removeItem: (key) => { storage.delete(key); },
     });
     stub('document', document);
-    stub('window', { ...listen, location: { reload: () => { page = load(); } } });
-    page = load();
+    stub('window', window);
+    stub('fetch', async () => ({ ok: true, json: async () => ({ run: openRun }) }));
 
-    return { storage, page: () => page };
+    const openTab = () => {
+        const listeners = {};
+        const listen = (type, listener) => { listeners[type] = listener; };
+        document.addEventListener = listen;
+        window.addEventListener = listen;
+        const page = Object.assign(new PhonePage(), {
+            urlValue: '/',
+            csrfTokenValue: 'token',
+            setupTarget: { hidden: false },
+            lastTarget: { hidden: true },
+            runningTarget: { hidden: true },
+            resultTarget: { hidden: true },
+            batteryAfterTarget: { value: '' },
+            textTarget: { value: '' },
+            errorTarget: { hidden: true },
+            errorTextTarget: {},
+            unlockSound: () => {},
+            openCamera: async () => {},
+            join: async () => {},
+            measure: () => { page.measures = true; },
+        });
+        page.connect();
+
+        return {
+            page,
+            // The order of a real browser: pagehide first, then hidden
+            close: () => {
+                listeners.pagehide();
+                document.visibilityState = 'hidden';
+                listeners.visibilitychange();
+                document.visibilityState = 'visible';
+            },
+        };
+    };
+
+    return { openTab, window, saved: () => JSON.parse(storage.get(SAVED) ?? 'null') };
 }
 
-await scenario('a finished run, the page loaded again, "New run": a clean start', () => {
-    const settings = { mode: 'short', stepMs: 60000, settleMs: 10000 };
-    const log = new MeasurementLog({ runId: 'old-run', plan, startedAtMs: Date.now() - plan.totalMs - 1000 });
-    const { storage, page } = phone({ log: log.toJSON(), settings });
-    assert.equal(page().resultTarget.hidden, false, 'the result is still there after the load');
-    assert.match(page().textTarget.value, /old-run/);
+const showsStart = (page) => !page.setupTarget.hidden && page.resultTarget.hidden && page.textTarget.value === '';
 
-    page().batteryAfterTarget.value = '66';
-    page().retell();
-    assert.match(page().textTarget.value, /Battery at the end \(typed\): 66/);
+await scenario('a finished run, the page loaded again: the start form, and the result only when asked for', async () => {
+    const browser = phone({ saved: finishedRun() });
+    let tab = browser.openTab();
+    await turn();
+    assert.equal(showsStart(tab.page), true);
+    assert.equal(tab.page.lastTarget.hidden, false);
 
-    window.location.reload();
-    assert.match(page().textTarget.value, /old-run/, 'loading again alone loses nothing');
-    assert.deepEqual(JSON.parse(storage.get('msp-call-measurement')).settings, settings, 'nor the length of the steps');
+    tab.page.showLast();
+    assert.equal(tab.page.resultTarget.hidden, false);
+    assert.match(tab.page.textTarget.value, /old-run/);
+    assert.equal(tab.page.plan.totalMs, plan.totalMs, 'with the length of its own steps');
+    tab.page.batteryAfterTarget.value = '66';
+    tab.page.retell();
+    assert.match(tab.page.textTarget.value, /Battery at the end \(typed\): 66/);
 
-    page().again();
-    assert.equal(storage.has('msp-call-measurement'), false, 'the page that goes writes nothing back');
-    assert.deepEqual([page().setupTarget.hidden, page().resultTarget.hidden, page().log], [false, true, undefined]);
+    // "New run"
+    browser.window.location.reload = () => {
+        tab.close();
+        tab = browser.openTab();
+    };
+    tab.page.again();
+    await turn();
+    assert.equal(showsStart(tab.page), true);
+    assert.equal(tab.page.log, undefined);
+    assert.deepEqual(browser.saved().settings, shortSteps);
+});
+
+await scenario('nothing saved: no last result to show', async () => {
+    const { page } = phone().openTab();
+    await turn();
+    assert.deepEqual([showsStart(page), page.lastTarget.hidden], [true, true]);
+});
+
+await scenario('an unfinished run goes on by itself after the page was loaded again', async () => {
+    const browser = phone({ saved: runSaved('running', Date.now() - 90000), openRun: { id: 'running', codec: 'VP8' } });
+    const { page } = browser.openTab();
+    await turn();
+    assert.equal(page.measures, true);
+    assert.equal(page.lastTarget.hidden, true);
+    assert.equal(page.log.data.boots, 2);
+    page.save();
+    assert.equal(browser.saved().log.boots, 2);
+});
+
+await scenario('a run closed before its end waits behind the button too, and says so', async () => {
+    const { page } = phone({ saved: runSaved('closed', Date.now() - 90000) }).openTab();
+    await turn();
+    assert.deepEqual([showsStart(page), page.lastTarget.hidden, page.measures], [true, false, undefined]);
+    page.showLast();
+    assert.match(page.textTarget.value, /Cut short: the run was closed before its end/);
+});
+
+await scenario('an old tab never writes over the run another tab began later', async () => {
+    const browser = phone({ saved: finishedRun() });
+    const finished = browser.openTab();
+    finished.page.showLast();
+    // Its run was closed by the new one's start, it does not know yet
+    const overtaken = browser.openTab();
+    Object.assign(overtaken.page, { log: new MeasurementLog({ runId: 'overtaken', plan, startedAtMs: Date.now() - 60000 }), settings: shortSteps });
+    overtaken.page.save();
+    assert.equal(browser.saved().log.runId, 'overtaken', 'a running run of its own is saved');
+
+    const running = browser.openTab();
+    Object.assign(running.page, { log: new MeasurementLog({ runId: 'new-run', plan, startedAtMs: Date.now() }), settings: shortSteps });
+    running.page.save();
+    finished.close();
+    overtaken.close();
+    assert.equal(browser.saved().log.runId, 'new-run');
+    running.close();
+    assert.equal(browser.saved().log.runId, 'new-run');
 });
 
 process.stdout.write(JSON.stringify(results));

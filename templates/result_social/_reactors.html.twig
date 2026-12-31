@@ -24,7 +24,7 @@
     {% else %}
         <turbo-frame id="rx-more-{{ result.timeId|lower }}-{{ page.nextOffset }}" class="d-block">
             <a class="hf-link-more d-inline-block py-2" href="{{ path('result_social_reactions', {timeId: result.timeId|lower, offset: page.nextOffset}) }}" rel="nofollow"
-               data-turbo-frame="rx-more-{{ result.timeId|lower }}-{{ page.nextOffset }}">{{ 'reactions.who_more'|trans }}</a>
+               data-turbo-frame="rx-more-{{ result.timeId|lower }}-{{ page.nextOffset }}" data-brings-more>{{ 'reactions.who_more'|trans }}</a>
         </turbo-frame>
     {% endif %}
 {% elseif page.privateCount > 0 %}

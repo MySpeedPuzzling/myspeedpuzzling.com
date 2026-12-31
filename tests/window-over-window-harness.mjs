@@ -151,6 +151,27 @@ const scenarios = {
 
         return { after: facts(), closed: await leave() };
     },
+    // A frame inside the window ("Show earlier comments") gets an error page
+    async partFails(kind) {
+        const upper = await open('question');
+        const hidden = happens(upper, 'hidden.bs.modal');
+        press(upper.querySelector('button'));
+        await until(hidden);
+        document.querySelector('#modal-frame form').insertAdjacentHTML('beforeend', '<turbo-frame id="part"></turbo-frame>');
+        const part = document.getElementById('part');
+        let visits = 0;
+        part.dispatchEvent(new CustomEvent('turbo:before-fetch-request', { bubbles: true, detail: { url: '/en/part' } }));
+        const missing = new CustomEvent('turbo:frame-missing', { bubbles: true, cancelable: true, detail: { visit: () => { visits++; } } });
+
+        if (kind === 'dealt with inside') {
+            part.addEventListener('turbo:frame-missing', (event) => event.preventDefault());
+        }
+
+        part.dispatchEvent(missing);
+        await until(() => !shared().classList.contains('show'), 300);
+
+        return { after: facts(), visits, isBusy: shared().hasAttribute('aria-busy') };
+    },
     // On a phone on its side the whole window scrolls: other content comes into it while it is at its end
     async contentAtTheEnd(end) {
         const upper = await open('question');

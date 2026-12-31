@@ -12,7 +12,7 @@ import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 
-const page = (title) => `<!DOCTYPE html><html><head><title>${title}</title><style>button { border: 0; }</style></head><body>
+const page = (title) => `<!DOCTYPE html><html><head><title>${title}</title><style>button { border: 0; } .d-none { display: none; }</style></head><body>
     <form id="comment" action="/comment" method="post"><textarea name="text"></textarea>
         <button class="btn btn-primary" data-box="0,0,358,44" data-words="150,12,58,20">Send</button>
         <button class="btn other" name="more" value="1" data-box="0,50,358,44" data-words="150,62,58,20">Send and add another</button></form>
@@ -27,11 +27,14 @@ const page = (title) => `<!DOCTYPE html><html><head><title>${title}</title><styl
     <div data-controller="results-import-check"><form id="check" action="/check" method="post"><button class="btn">Check</button></form></div>
     <form id="browser" action="/browser" method="post" data-turbo="false"><button class="btn" data-box="0,0,358,44" data-words="150,12,58,20">Pay</button></form>
     <div class="show-more"><form id="board" class="lb-reveal-form" action="/rows" method="get" data-turbo-stream><button class="btn" data-box="0,0,358,44" data-words="150,12,58,20">Show 50 more</button></form></div>
+    <turbo-frame id="rows"><p class="row">1</p><div class="show-more"><a id="next" class="show-more-button" href="/rows?2" data-turbo-frame="rows">Show 50 more <span class="show-more-ring d-none" data-show-more-wheel></span></a>
+        <p class="show-more-count"><a id="every" href="/rows?all" data-turbo-frame="rows">Show all</a></p></div></turbo-frame>
+    <turbo-frame id="earlier"><a id="quiet" href="/earlier" data-turbo-frame="earlier" data-brings-more>Show earlier comments</a></turbo-frame>
     <a id="file" class="btn" data-turbo="false" href="/export.csv" data-box="0,0,358,44" data-words="150,12,58,20">CSV</a>
     <a id="top" class="btn" data-turbo="false" href="#top" data-box="0,0,358,44" data-words="150,12,58,20">Back to top</a>
     <a id="page" class="btn" href="/page" data-box="0,0,358,44" data-words="150,12,58,20">Page</a>
     <dialog id="question"></dialog>
-    <div id="toast-container" data-working-text="Loading" data-not-sent="Not sent" data-not-sent-words="Words still here" data-lost-action="Check if it worked" data-slow-text="It takes long." data-again-text="Try again"></div>
+    <div id="toast-container" data-working-text="Loading" data-not-sent="Not sent" data-not-sent-words="Words still here" data-lost-action="Check if it worked" data-lost-view="It did not load." data-slow-text="It takes long." data-again-text="Try again"></div>
     <template id="floating-message-template"><div data-kind="trouble"><p data-floating-message-text></p></div></template>
     </body></html>`;
 const { window } = new JSDOM(page('Page'), { url: 'https://msp.test/here', pretendToBeVisual: true });
@@ -83,7 +86,7 @@ globalThis.fetch = window.fetch = async (url, options = {}) => {
     if (server.down) {
         throw new TypeError('Failed to fetch');
     }
-    const response = new Response(page('Done'), { status: server.status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    const response = new Response(to.pathname === '/rows' ? '<!DOCTYPE html><title>Error</title><p>An error page</p>' : page('Done'), { status: server.status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     Object.defineProperties(response, { redirected: { value: server.redirected }, url: { value: 'https://msp.test/here?done' } });
 
     return response;
@@ -93,6 +96,9 @@ Object.defineProperty(window.navigator, 'onLine', { get: () => online, configura
 let hidden = false;
 Object.defineProperty(window.document, 'hidden', { get: () => hidden, configurable: true });
 
+// What jsdom has not and Turbo's frames ask for
+globalThis.CSS = window.CSS = { escape: (text) => text };
+globalThis.IntersectionObserver = window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
 window.isNativeApp = true;
 window.nativePlatform = 'ios';
 await import(pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/turbo/package.json')), 'dist/turbo.es2017-esm.js')).href);
@@ -101,12 +107,15 @@ const { hideRing, showRing } = await import('../assets/button_ring.js');
 installSending();
 const { installShowMoreLate } = await import('../assets/show_more_late.js');
 installShowMoreLate();
+const { installFrameMore } = await import('../assets/frame_more.js');
+installFrameMore();
 
 const $ = (selector) => document.querySelector(selector);
 const press = (element) => element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
 const ring = (selector) => $(`${selector} .btn-ring`);
 const place = (selector) => ['left', 'top', 'width'].map((name) => parseFloat(ring(selector).style[name]));
 const said = () => [...document.querySelectorAll('#toast-container [data-floating-message-text]')].map((text) => text.textContent);
+const lines = () => [...document.querySelectorAll('.show-more-late')].map((line) => line.textContent);
 const spoken = () => $('#leaderboard-window-live')?.textContent ?? '';
 
 async function open(answer = {}) {
@@ -194,6 +203,49 @@ const scenarios = {
         server.takes = 0;
         await clock.advance(60000);
         assert.deepEqual([words(), ring('#board'), button.disabled, server.got.length], [[], null, false, 2]);
+    },
+    async 'a link that brings rows into a frame: a ring, one question, words after ten seconds, the first question dropped by "Try again"'() {
+        for (const [id, isQuiet] of [['next', false], ['every', false], ['quiet', true]]) {
+            await open({ takes: 60000 });
+            const at = $(`#${id}`).getAttribute('href').split('?')[0];
+            const wheel = () => $('#rows .show-more-ring');
+            press($(`#${id}`));
+            await clock.advance(100);
+            assert.deepEqual([wheel().classList.contains('d-none'), document.querySelectorAll('.show-more-clock').length], [isQuiet, isQuiet ? 1 : 0], id);
+            press($(`#${id}`));
+            await clock.advance(100);
+            assert.deepEqual(server.got, [at], 'a second tap asks nothing');
+            const late = () => (isQuiet ? $('.show-more-clock') : wheel()).dispatchEvent(Object.assign(new window.Event('animationend', { bubbles: true }), { animationName: 'show-more-late' }));
+            late();
+            assert.deepEqual(lines(), ['It takes long.Try again']);
+            press($('.show-more-late button'));
+            await clock.advance(100);
+            assert.deepEqual([lines(), server.got, server.stopped, wheel().classList.contains('d-none')], [[], [at, at], 1, isQuiet], id);
+        }
+    },
+    async 'a link into a frame that gets no answer, or an error page, says so and keeps the rows'() {
+        for (const answer of [{ down: true }, { status: 500, redirected: false }]) {
+            await open(answer);
+            const heardAround = [];
+            ['turbo:frame-missing', 'turbo:fetch-request-error'].forEach((name) => $('#rows').parentElement.addEventListener(name, (event) => heardAround.push(event.defaultPrevented)));
+            press($('#next'));
+            await clock.advance(100);
+            assert.deepEqual(heardAround, [true], 'a window around the list hears that it is dealt with, and stays');
+            assert.deepEqual([lines(), $('#rows .row').textContent, $('.show-more-ring').classList.contains('d-none')], [['It did not load.Try again'], '1', true]);
+            assert.equal($('.show-more-late').previousElementSibling.id, 'next');
+            Object.assign(server, { down: false, takes: 60000 });
+            press($('.show-more-late button'));
+            await clock.advance(100);
+            assert.deepEqual([lines(), server.got.length, $('.show-more-ring').classList.contains('d-none')], [[], 2, false]);
+        }
+    },
+    async 'the pages of online events keep the plain link'() {
+        await open({ takes: 60000 });
+        document.body.classList.add('links-as-before');
+        press($('#next'));
+        await clock.advance(100);
+        assert.deepEqual([server.got, $('.show-more-ring').classList.contains('d-none')], [['/rows'], true]);
+        document.body.classList.remove('links-as-before');
     },
     async 'the name and value of the button go with the form'() {
         await open();

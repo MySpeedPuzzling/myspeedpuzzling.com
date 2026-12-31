@@ -62,6 +62,21 @@ final class WindowOverWindowScriptTest extends TestCase
     }
 
     /**
+     * "Show earlier comments" (assets/frame_more.js), a part that says "This did not load" or goes quietly: what is typed there stays
+     */
+    public function testAPartThatDealsWithItsOwnFailureLeavesTheWindowOpen(): void
+    {
+        /** @var list<array{after: Facts, visits: int, isBusy: bool}> $answers */
+        $answers = $this->answersOf([['partFails', 'dealt with inside'], ['partFails', 'by nobody']]);
+        [$dealtWith, $byNobody] = $answers;
+
+        self::assertTrue($dealtWith['after']['shared']);
+        self::assertSame('2', $dealtWith['after']['typed']);
+        self::assertSame([0, false], [$dealtWith['visits'], $dealtWith['isBusy']]);
+        self::assertSame([false, 1], [$byNobody['after']['shared'], $byNobody['visits']], 'an error page nobody expected is shown as a page');
+    }
+
+    /**
      * A phone on its side (_window.scss `$window-low-screen`)
      */
     public function testNewContentStartsAtTheTopAndARefusedFormStaysAtItsButtons(): void

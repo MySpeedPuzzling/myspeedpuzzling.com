@@ -20,7 +20,7 @@ export function installShowMoreLate(doc = document) {
             return;
         }
 
-        const { slowText = '', againText = '' } = doc.getElementById('toast-container')?.dataset ?? {};
+        const { slowText = '' } = doc.getElementById('toast-container')?.dataset ?? {};
         const button = ring.closest('button, a');
 
         if (button === null || slowText === '') {
@@ -29,24 +29,13 @@ export function installShowMoreLate(doc = document) {
 
         const again = pressed !== null && button.closest('.show-more')?.contains(pressed) ? pressed : button;
         let isAskedAgain = false;
-        const words = doc.createElement('p');
-        words.className = 'ls-words show-more-late';
-        words.append(slowText);
-
-        const tryAgain = doc.createElement('button');
-        tryAgain.type = 'button';
-        tryAgain.className = 'ls-again';
-        tryAgain.textContent = againText;
-        tryAgain.addEventListener('click', () => {
+        const words = wordsUnder(button, slowText, () => {
             isAskedAgain = true;
 
             if (!askLiveAgain(button)) {
                 button.dispatchEvent(new CustomEvent('show-more:again', { bubbles: true }));
             }
         });
-        words.append(tryAgain);
-        button.after(words);
-        announce(slowText);
 
         // The ring goes when the answer is there, or when it was given up. What is seen counts, not the class: one puzzle's times show
         // it by an attribute (times_board_controller.js), and in their gap the stylesheet alone draws it (_times.scss)
@@ -71,4 +60,27 @@ export function installShowMoreLate(doc = document) {
         });
         observer.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-bringing'] });
     });
+}
+
+/**
+ * A sentence and "Try again" on a line of their own under the button, said to a screen reader too
+ *
+ * @returns {HTMLElement} the line; whoever asked for it takes it away
+ */
+export function wordsUnder(button, text, onAgain) {
+    const doc = button.ownerDocument;
+    const words = doc.createElement('p');
+    words.className = 'ls-words show-more-late';
+    words.append(text);
+
+    const tryAgain = doc.createElement('button');
+    tryAgain.type = 'button';
+    tryAgain.className = 'ls-again';
+    tryAgain.textContent = doc.getElementById('toast-container')?.dataset.againText ?? '';
+    tryAgain.addEventListener('click', onAgain);
+    words.append(tryAgain);
+    button.after(words);
+    announce(text);
+
+    return words;
 }

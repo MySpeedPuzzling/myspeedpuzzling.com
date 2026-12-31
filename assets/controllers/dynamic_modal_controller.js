@@ -487,6 +487,13 @@ export default class extends Controller {
     };
 
     handleFrameMissing = (event) => {
+        // A frame in the window's content that says itself what went wrong, or goes quietly: the window stays
+        if (event.target !== this.frameTarget && event.defaultPrevented) {
+            this.pendingOpen = false;
+            this.stopLoading();
+            return;
+        }
+
         // The response has no <turbo-frame id="modal-frame"> at all - instead of Turbo's "Content missing",
         // render the response itself as a full page (the visitor sees the real error page)
         event.preventDefault();

@@ -13,6 +13,7 @@ import { isTouchFirst } from '../datepicker_locale.js';
 import { KEYBOARD_UP } from '../native_keyboard_keep.js';
 import { checkTypedBarcode, typedDigits } from '../typed_barcode.js';
 import { sameBrandName } from '../same_brand_name.js';
+import { sayNotLoaded, showWaitingRows } from '../waiting_rows.js';
 
 // Brand and puzzle show an option's `text` as HTML (`options_as_html`): whatever a player typed is escaped first
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -254,7 +255,7 @@ export default class extends Controller {
             event.detail?.tomSelect?.wrapper.addEventListener('keydown', (key) => this._holdEnter(key), true);
             // Asked for again by coming back, as the brands are - only where the failure is said (add and edit form)
             event.detail?.tomSelect?.on('focus', () => {
-                if (this.puzzleTarget.dataset.listFailed && this._puzzlesFailed && this._puzzleWait === null) {
+                if (this.puzzleTarget.dataset.listFailed && this._puzzlesFailed && (this._puzzleWait === null || this._puzzleWait.late)) {
                     this._loadPuzzlesAgain();
                 }
             });
@@ -268,7 +269,7 @@ export default class extends Controller {
         this._brandSuggestionRegion();
 
         if (this._brandOptionsPromise) {
-            // Opened before the list is here: a spinner instead of an empty list, until _applyBrandOptions()
+            // Opened before the list is here: grey rows instead of an empty list, until _applyBrandOptions()
             const tom = event.detail.tomSelect;
             tom.loading = 1;
             tom.wrapper.classList.add(tom.settings.loadingClass);
@@ -368,6 +369,7 @@ export default class extends Controller {
                 this._loadBrandOptions();
             };
             tom.on('focus', retry);
+            sayNotLoaded(tom, retry);
 
             // A restored brand the page did not carry keeps its value - with a name instead of "…"
             Object.values(tom.options).forEach((option) => {
@@ -442,6 +444,7 @@ export default class extends Controller {
 
         // After a scan (_optionsHeldBack) only what fits the code is in the list
         sayNothingFoundInList(event.detail.options, this.brandTarget, () => (this._brandOptionsUrl === '' || this._brandOptions !== null) && this._optionsHeldBack === null);
+        showWaitingRows(event.detail.options, { kind: 'brand', whole: true });
 
         if (!this.allowNewValue) {
             return;
@@ -928,6 +931,7 @@ export default class extends Controller {
         wait.timer = setTimeout(() => {
             wait.enter = null;
             wait.late = true;
+            this._showPuzzlesFailed('slow');
         }, PUZZLE_WAIT_MS);
         this._puzzleWait = wait;
         this._showPuzzlesLoading(true);
@@ -942,8 +946,9 @@ export default class extends Controller {
     /**
      * The list looks the same without the brand's puzzles as with none that fits, and the puzzle would be added a second
      * time: the failure is said, in the list and under the field. Not once a puzzle is chosen.
+     * `asked`: asked for again, 'loading' or 'slow'.
      */
-    _showPuzzlesFailed(busy = false) {
+    _showPuzzlesFailed(asked = '') {
         const puzzleTom = this.hasPuzzleTarget ? this.puzzleTarget.tomselect : null;
 
         if (!puzzleTom) {
@@ -959,7 +964,7 @@ export default class extends Controller {
 
         holdStill(puzzleTom.wrapper, () => {
             if (isFailed) {
-                showListFailed(puzzleTom, () => this._tryPuzzlesAgain(), busy);
+                showListFailed(puzzleTom, () => this._tryPuzzlesAgain(), asked);
             } else {
                 hideListFailed(puzzleTom);
             }
@@ -978,7 +983,7 @@ export default class extends Controller {
 
     _loadPuzzlesAgain() {
         const loading = this._fetchPuzzlesForPlayer(this.brandTarget.value);
-        this._showPuzzlesFailed(true);
+        this._showPuzzlesFailed('loading');
 
         return loading;
     }
@@ -1108,6 +1113,8 @@ export default class extends Controller {
         event.detail.options.onInitialize = () => {
             this.handleInitialValues();
         };
+
+        showWaitingRows(event.detail.options, { kind: 'puzzle', whole: true, again: () => this._loadPuzzlesAgain() });
     }
 
     onBrandValueChanged(value) {
@@ -1166,7 +1173,7 @@ export default class extends Controller {
     }
 
     onPuzzleValueChanged(value) {
-        this._showPuzzlesFailed(this._puzzleWait !== null);
+        this._showPuzzlesFailed(this._puzzleWait === null ? '' : (this._puzzleWait.late ? 'slow' : 'loading'));
 
         if (value) {
             this._clearPuzzleRequiredError();
@@ -2251,7 +2258,7 @@ export default class extends Controller {
         let spinner = null;
         const spinnerTimer = setTimeout(() => {
             if (generation === this._missGeneration && !this._missedCodeAnswered()) {
-                spinner = this._spinnerLine();
+                spinner = this._lookingUpLine();
                 this._missPanel().append(spinner);
             }
         }, ICECAT_SPINNER_DELAY_MS);
@@ -2969,13 +2976,12 @@ export default class extends Controller {
         return panel;
     }
 
-    _spinnerLine(text = null) {
+    _lookingUpLine(text = null) {
         const line = document.createElement('div');
-        line.className = 'd-flex align-items-center gap-2 text-muted';
+        line.className = 'text-muted';
         line.dataset.testid = text === null ? 'scan-icecat-looking-up' : 'scan-lookup-looking-up';
         line.setAttribute('role', 'status');
-        line.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
-        line.append(text ?? this._text('lookingUp'));
+        line.textContent = text ?? this._text('lookingUp');
 
         return line;
     }
@@ -3018,7 +3024,7 @@ export default class extends Controller {
         }
     }
 
-    // The scanner's message above the form: "Looking up …" has a spinner. The notice around it follows whether it is shown
+    // The scanner's message above the form. The notice around it follows whether it is shown
     _showScanStatus(text, busy = false) {
         if (!this.hasScannerMessageTarget) {
             return;
@@ -3027,7 +3033,7 @@ export default class extends Controller {
         const box = this.scannerMessageTarget;
         box.textContent = '';
         if (busy) {
-            box.append(this._spinnerLine(text));
+            box.append(this._lookingUpLine(text));
         } else {
             box.textContent = text;
         }

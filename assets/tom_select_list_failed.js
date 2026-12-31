@@ -4,20 +4,18 @@
 // Twice, as only one place is in sight at a time (_tom-select.scss): at the top of the open list, above "Add as a new …",
 // and under the field for somebody who has left it. The one under the field is the real one for a keyboard and a screen
 // reader - Tab leaves the list, so the one inside it is for a tap only.
-const line = (words, again, busy) => {
+const line = (words, again, asked) => {
     const box = document.createElement('div');
     box.className = 'field-question ts-list-failed';
 
     const sentence = document.createElement('span');
-    sentence.textContent = busy ? words.listLoading ?? '' : words.listFailed;
+    sentence.textContent = {
+        loading: words.listLoading,
+        slow: document.getElementById('toast-container')?.dataset.slowText,
+    }[asked] ?? (asked === '' ? words.listFailed : '');
     box.append(sentence);
 
-    if (busy) {
-        const sign = document.createElement('span');
-        sign.className = 'spinner-border spinner-border-sm me-2';
-        sign.setAttribute('aria-hidden', 'true');
-        sentence.prepend(sign);
-
+    if (asked === 'loading') {
         return box;
     }
 
@@ -49,10 +47,10 @@ export const hideListFailed = (tomSelect) => {
 };
 
 /**
- * `busy`: asked for again, no answer yet - both lines say "Loading" and keep their height: in the list "Add as a new …" would
- * else move up under the finger that has just tapped "Try again"
+ * `asked`: asked for again, no answer yet - 'loading': both lines say "Loading" and keep their height, in the list "Add as a new …"
+ * would else move up under the finger that has just tapped "Try again". 'slow': "This takes longer than usual", and the button again
  */
-export const showListFailed = (tomSelect, again, busy = false) => {
+export const showListFailed = (tomSelect, again, asked = '') => {
     const words = tomSelect?.input.dataset;
 
     if (!words?.listFailed) {
@@ -60,23 +58,24 @@ export const showListFailed = (tomSelect, again, busy = false) => {
     }
 
     // Says so already: never drawn anew, Tab may be on its way to the button (leaving the field creates the typed puzzle)
-    if (underTheField(tomSelect)?.getAttribute('role') === (busy ? 'status' : 'alert')) {
+    if (underTheField(tomSelect)?.dataset.asked === asked) {
         return;
     }
 
     const before = [underTheField(tomSelect), inTheList(tomSelect)].map((box) => box?.offsetHeight ?? 0);
     hideListFailed(tomSelect);
 
-    const underField = line(words, again, busy);
-    const inList = line(words, again, busy);
+    const underField = line(words, again, asked);
+    const inList = line(words, again, asked);
 
-    if (busy) {
+    if (asked === 'loading') {
         // 0 = was not in sight (the list was shut)
         [underField, inList].forEach((box, i) => { box.style.minHeight = before[i] > 0 ? `${before[i]}px` : ''; });
     }
 
     underField.dataset.testid = 'list-failed';
-    underField.setAttribute('role', busy ? 'status' : 'alert');
+    underField.dataset.asked = asked;
+    underField.setAttribute('role', asked === '' ? 'alert' : 'status');
 
     inList.setAttribute('aria-hidden', 'true');
     inList.querySelector('button')?.setAttribute('tabindex', '-1');

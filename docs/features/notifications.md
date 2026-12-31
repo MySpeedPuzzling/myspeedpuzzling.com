@@ -217,6 +217,7 @@ from the time it held only the push switches) is reached from the ⚙ on the not
 (docs/features/settings.md). It has no switch:
 
 - in an app that can push, **this phone's permission** (push-notifications.md "The bridge component");
+- in an app that has the cards of the lock screen, a sixth topic, **On the lock screen** (below);
 - **five topics** (`NotificationTopic`): Your events, Other puzzlers, Your puzzling, Puzzles, News from us. Each line says what is in it
   and the ways something of it arrives now (`NotificationTopicOverview`): Bell, Phone, E-mail, or "Off". Phone is said only where a phone of
   the player receives notifications; in an app whose permission is not known yet it joins with the shell's answer
@@ -251,6 +252,14 @@ rows stay). A result the reader is a member of still comes - nothing else says i
 phone's switch (push category `followed`) is off by default, so the choices are: bell only, bell and phone, neither; each of the two lines says its own, the card has none for both. The soft ask after a saved
 time is not shown to who switched them off (`followed_times_in_bell()`). An "off" that is stored for the phone is left as it is: whether it was
 meant or came with an older form cannot be told, and guessing would send somebody a push for every time.
+
+**"On the lock screen"** (apps from 1.6.0, bridge component `live-card`, docs/features/mobile-apps/lock-screen.md "The website's side"): not a
+notification, but this is where a player looks for it. `NotificationTopic::LockScreen` has no push category and no field of the bell: its
+switches are `LockScreenSwitch` (Running stopwatch, Your competitions, Your best time beside the clock), all on by default, stored in
+`push_settings.lock_screen` by `EditLockScreenSettings` with "only what was flipped" as everywhere (`PostedSwitches`). "Your competitions" is
+stored but not shown before there is such a card (`LockScreenSwitch::isOffered()`). On the web and in an older app the topic is not listed and its
+address is a 404. The page says what the app told it when the phone itself forbids the cards; a switch turned off takes the card, or the best
+time on it, away at once.
 
 **Saving**: every switch saves as it is flipped (`settings_autosave_controller.js`: the whole form with header `X-Settings-Autosave: 1` and
 `changed[]` = the names of what was flipped; the answer is `{"saved": true|false}` with 200/422 and no flash):

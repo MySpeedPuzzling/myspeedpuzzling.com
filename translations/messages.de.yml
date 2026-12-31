@@ -588,6 +588,14 @@ sending:
     "pause_start": "Stoppen und starten"
     "keep": "Beide laufen lassen"
     "keep_many": "Alle laufen lassen"
+  # The apps' lock screen card (docs/features/mobile-apps/lock-screen.md)
+  "card":
+    "running": "Läuft"
+    "stopped": "Gestoppt"
+    "stopped_line": "Gestoppt: %time%"
+    "best": "Deine Bestzeit"
+    "best_line": "Deine Bestzeit: %time%"
+    "open": "Öffnen"
   "status":
     "not_started": "Bereit zu starten"
     "running": "Läuft"
@@ -24959,6 +24967,12 @@ notification_settings:
         import_emails: "Per E-Mail: dein Tabellen-Import"
     kind:
         results_twice: "Doppelte Ergebnisse"
+        lock_screen_stopwatch: "Laufende Stoppuhr"
+        lock_screen_stopwatch_help: "Die Zeit läuft auf dem Sperrbildschirm, während du puzzelst."
+        lock_screen_competitions: "Deine Wettbewerbe"
+        lock_screen_competitions_help: "Deine Runde, dein Tisch und die Zeit."
+        lock_screen_best_time: "Deine Bestzeit neben der Uhr"
+        lock_screen_best_time_help: "Deine eigene Solozeit beim selben Puzzle, nie die von anderen."
     topic:
         events:
             name: "Deine Veranstaltungen"
@@ -24976,6 +24990,11 @@ notification_settings:
         news:
             name: "Neues von uns"
             help: "Newsletter, Funktionsvorschläge"
+        lock-screen:
+            name: "Auf dem Sperrbildschirm"
+            help: "Laufende Stoppuhr, deine Bestzeit"
+    lock_screen:
+        forbidden: "Dein Handy erlaubt der App das nicht. Du kannst es in den Handy-Einstellungen erlauben."
     phone:
         state_label: "Handy-Benachrichtigungen"
         allowed: "Erlaubt"

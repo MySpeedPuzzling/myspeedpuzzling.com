@@ -590,6 +590,14 @@ sending:
     "pause_start": "Parar e iniciar"
     "keep": "Dejar ambos en marcha"
     "keep_many": "Dejar todos en marcha"
+  # The apps' lock screen card (docs/features/mobile-apps/lock-screen.md)
+  "card":
+    "running": "En marcha"
+    "stopped": "Parado"
+    "stopped_line": "Parado: %time%"
+    "best": "Tu mejor tiempo"
+    "best_line": "Tu mejor tiempo: %time%"
+    "open": "Abrir"
   "status":
     "not_started": "Listo para comenzar"
     "running": "En marcha"
@@ -24962,6 +24970,12 @@ notification_settings:
         import_emails: "Por correo: tu importación de hoja de cálculo"
     kind:
         results_twice: "Resultados que aparecen dos veces"
+        lock_screen_stopwatch: "Cronómetro en marcha"
+        lock_screen_stopwatch_help: "El tiempo corre en la pantalla de bloqueo mientras armas."
+        lock_screen_competitions: "Tus competiciones"
+        lock_screen_competitions_help: "Tu ronda, tu mesa y el tiempo."
+        lock_screen_best_time: "Tu mejor tiempo junto al reloj"
+        lock_screen_best_time_help: "Tu propio tiempo en solitario con el mismo puzzle, nunca el de otra persona."
     topic:
         events:
             name: "Tus eventos"
@@ -24979,6 +24993,11 @@ notification_settings:
         news:
             name: "Novedades"
             help: "Boletín, propuestas de funciones"
+        lock-screen:
+            name: "En la pantalla de bloqueo"
+            help: "Cronómetro en marcha, tu mejor tiempo"
+    lock_screen:
+        forbidden: "Tu teléfono no permite que la app muestre esto. Puedes permitirlo en los ajustes del teléfono."
     phone:
         state_label: "Notificaciones del teléfono"
         allowed: "Permitidas"

@@ -247,6 +247,15 @@ final class NativeContractTest extends WebTestCase
     }
 
     /**
+     * The card on the lock screen (lock-screen.md), apps 1.6.0: the web's half of the name. The apps' halves are built on their
+     * own - once they are here, `live-card` moves to BRIDGE_COMPONENTS
+     */
+    public function testTheWebNamesTheLiveCard(): void
+    {
+        self::assertStringContainsString("static component = '" . PlatformDetector::LIVE_CARD_COMPONENT . "'", (string) file_get_contents(self::ROOT . '/assets/controllers/native_live_card_controller.js'));
+    }
+
+    /**
      * Names from 1.4.0 on that the server reads in PHP or an app registers by its constant: the menu under the page
      * (`side-menu`), the dark look (`appearance`: `connect` {look}, dark-mode.md; `appearance-purple`, only a name), and on the iPhone alone the number on the
      * icon (`icon-number`, only a name: the app takes the number away again, push-notifications.md)

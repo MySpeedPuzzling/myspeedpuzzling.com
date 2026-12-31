@@ -656,6 +656,10 @@
             {% if native_bridge_component('widget') and viewer_is_known() %}
                 <div hidden data-controller="native-widget" data-native-widget-token-value="{{ logged_user.profile is not null ? native_widget_token() }}" data-native-widget-account-value="{{ logged_user.profile is not null ? logged_user.profile.playerId }}"></div>
             {% endif %}
+            {# live-card: the stopwatch on the lock screen. The stopwatch page and its settings have an element of their own #}
+            {% if native_bridge_component('live-card') and logged_user.profile is not null %}
+                {{ include('native/_live_card.html.twig', with_context = false) }}
+            {% endif %}
             {# app-language: the tab labels and the other native texts follow the language chosen in the menu
                (native_app_language_controller.js, native-chrome.md "Choosing the language") #}
             {% if native_bridge_component('app-language') %}

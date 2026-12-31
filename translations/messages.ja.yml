@@ -590,6 +590,14 @@ sending:
     "pause_start": "停止して開始"
     "keep": "両方動かしたまま"
     "keep_many": "すべて動かしたまま"
+  # The apps' lock screen card (docs/features/mobile-apps/lock-screen.md)
+  "card":
+    "running": "計測中"
+    "stopped": "停止中"
+    "stopped_line": "停止中：%time%"
+    "best": "自己ベスト"
+    "best_line": "自己ベスト：%time%"
+    "open": "開く"
   "status":
     "not_started": "開始準備完了"
     "running": "実行中"
@@ -24951,6 +24959,12 @@ notification_settings:
         import_emails: "メールで通知：スプレッドシートのインポート"
     kind:
         results_twice: "重複して見える結果"
+        lock_screen_stopwatch: "計測中のストップウォッチ"
+        lock_screen_stopwatch_help: "パズルを組んでいる間、ロック画面にタイムが表示されます。"
+        lock_screen_competitions: "あなたの大会"
+        lock_screen_competitions_help: "ラウンド、テーブル、タイムを表示します。"
+        lock_screen_best_time: "時計の横に自己ベスト"
+        lock_screen_best_time_help: "同じパズルでのあなた自身のソロタイムです。ほかの人のタイムは表示されません。"
     topic:
         events:
             name: "あなたのイベント"
@@ -24968,6 +24982,11 @@ notification_settings:
         news:
             name: "お知らせ"
             help: "ニュースレター、機能リクエスト"
+        lock-screen:
+            name: "ロック画面"
+            help: "計測中のストップウォッチ、自己ベスト"
+    lock_screen:
+        forbidden: "スマートフォンの設定で、アプリの表示が許可されていません。スマートフォンの設定で許可できます。"
     phone:
         state_label: "スマートフォンの通知"
         allowed: "許可済み"

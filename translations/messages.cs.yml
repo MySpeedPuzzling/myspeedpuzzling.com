@@ -639,6 +639,14 @@ puzzle_result:
     "pause_start": "Zastavit a spustit"
     "keep": "Nechat běžet oboje"
     "keep_many": "Nechat běžet všechny"
+  # The apps' lock screen card (docs/features/mobile-apps/lock-screen.md)
+  "card":
+    "running": "Běží"
+    "stopped": "Zastaveno"
+    "stopped_line": "Zastaveno: %time%"
+    "best": "Tvůj nejlepší"
+    "best_line": "Tvůj nejlepší čas: %time%"
+    "open": "Otevřít"
   "status":
     "not_started": "Připravené ke startu"
     "running": "Puštěné"
@@ -24959,6 +24967,12 @@ notification_settings:
         import_emails: "E-mailem: tvůj import z tabulky"
     kind:
         results_twice: "Výsledky, které tu jsou dvakrát"
+        lock_screen_stopwatch: "Běžící stopky"
+        lock_screen_stopwatch_help: "Čas běží na zamčené obrazovce, zatímco skládáš."
+        lock_screen_competitions: "Tvoje soutěže"
+        lock_screen_competitions_help: "Tvoje kolo, tvůj stůl a čas."
+        lock_screen_best_time: "Tvůj nejlepší čas vedle hodin"
+        lock_screen_best_time_help: "Tvůj vlastní sólo čas u stejných puzzlí, nikdy cizí."
     topic:
         events:
             name: "Tvoje akce"
@@ -24976,6 +24990,11 @@ notification_settings:
         news:
             name: "Novinky od nás"
             help: "Newsletter, návrhy funkcí"
+        lock-screen:
+            name: "Na zamčené obrazovce"
+            help: "Běžící stopky, tvůj nejlepší čas"
+    lock_screen:
+        forbidden: "Telefon tohle aplikaci nedovoluje. Povolit to jde v nastavení telefonu."
     phone:
         state_label: "Upozornění v telefonu"
         allowed: "Povoleno"

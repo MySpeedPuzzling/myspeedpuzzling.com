@@ -246,7 +246,7 @@
 {%- elseif n.isEventReminderNotification or n.isEventChangedNotification -%}
     {#- The reader's round soon, their event tomorrow (docs/features/event-reminders.md), what changed there (event-changed.md) -#}
     {%- set testid = n.isEventChangedNotification ? 'event-changed-notification' : 'event-reminder-notification' -%}
-    {%- set who = {name: null, icon: {RoundStartsSoon: 'bi-alarm', EventTomorrow: 'event', EventChanged: 'bi-calendar-event'}[n.notificationType.value]} -%}
+    {%- set who = {name: null, icon: n.notificationType.value == 'RoundStartsSoon' ? 'bi-alarm' : 'event'} -%}
     {%- if n.participantLinkCompetitionSlug is null -%}
         {%- set event_url = path('events') -%}
     {%- else -%}

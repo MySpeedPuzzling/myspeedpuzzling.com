@@ -79,6 +79,12 @@ final class OwnEventChanges implements ResetInterface
         }
 
         $user = $this->security->getUser();
+
+        // Not asked for a profile then: "nobody" would be remembered for the rest of the request, also after they signed in
+        if ($user === null) {
+            return;
+        }
+
         $playerId = $user instanceof ApiUser ? $user->getPlayer()->id->toString() : $this->retrieveLoggedUserProfile->getProfile()?->playerId;
 
         if ($playerId !== null) {

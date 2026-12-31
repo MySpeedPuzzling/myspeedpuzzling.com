@@ -20,7 +20,7 @@ registerHooks({
     },
 });
 
-// Two sections as push/settings.html.twig renders them (switches, a select, radios) and the page's status line
+// Two forms with the rows of the settings pages (switches, a select, radios) and the page's status line
 const html = `<!doctype html><html><body>
 <form id="in-app" name="notification_settings_in_app" method="post" action="/en/notification-settings" data-controller="settings-autosave">
     <input type="checkbox" id="reactions" name="notification_settings_in_app[notifyReactions]" value="1" checked>

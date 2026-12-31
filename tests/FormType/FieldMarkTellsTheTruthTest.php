@@ -91,7 +91,7 @@ final class FieldMarkTellsTheTruthTest extends KernelTestCase
             ChangeEmailFormType::class => ['has_password' => true],
             ContentReportFormType::class => ['subject_type' => ReportedContentType::Player],
             EditHiddenResultFormType::class => ['kind' => HiddenResultKind::Finished],
-            MessagingSettingsFormType::class => ['section' => MessagingSettingsFormType::SECTION_EMAIL],
+            MessagingSettingsFormType::class => ['fields' => MessagingSettingsFormType::allFields()],
             PartnerListingFormType::class => ['offer' => new PartnerFinderOffer(PartnerKind::cases())],
             default => [],
         };

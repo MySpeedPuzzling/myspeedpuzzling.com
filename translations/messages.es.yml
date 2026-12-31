@@ -1058,7 +1058,6 @@ sending:
     "title": "Editar perfil"
   "title": "Editar perfil"
   "allow_direct_messages": "Permitir que otros usuarios me envíen mensajes directos"
-  "email_notifications": "Activar resúmenes por correo de mensajes no leídos y solicitudes"
   "email_notification_frequency": "Frecuencia del resumen por correo"
   "email_frequency_help": "Con qué frecuencia recibir actualizaciones por correo sobre mensajes no leídos, solicitudes pendientes y notificaciones"
   "frequency_6_hours": "Cada 6 horas"
@@ -1068,7 +1067,6 @@ sending:
   "frequency_1_week": "Una vez a la semana"
   "newsletter_enabled": "Recibir boletines"
   "newsletter_help": "Ocasionalmente enviaremos un boletín sobre novedades en la plataforma, generalmente explicando nuevas funciones. Sin marketing ni promociones: solo novedades. Frecuencia esperada: no más de 1 al mes."
-  "result_emails_enabled": "Correos sobre mis resultados"
   "result_emails_help": "Te avisamos cuando algunos de tus resultados parecen aparecer dos veces o cuando eliminamos una copia sobrante. Como mucho una vez por semana y solo si hay algo nuevo."
   "feature_request_emails": "Correos sobre propuestas de funciones"
   "feature_request_emails_help": "Un correo cuando una propuesta se completa o se rechaza. Elige «Todas las propuestas» para enterarte de todo lo que publicamos."
@@ -1126,20 +1124,10 @@ sending:
     "default_label": "Mostrar fotos nuevas"
     "older_confirm": "¿Mostrar 1 foto anterior a los demás? Puedes volver a desactivarlo en su resultado.|¿Mostrar las %count% fotos anteriores a los demás? Puedes volver a desactivarlo en cada resultado."
     "older_shown": "Las fotos de 1 resultado ahora las ven también los demás.|Las fotos de %count% resultados ahora las ven también los demás."
-  notify_followed_times: "Nuevos tiempos de la gente que sigo"
-  notify_followed_times_help: "Aparecen en la campana. Desactivado = tampoco llegan al teléfono. Siempre están en Inicio, en «Siguiendo»."
-  notify_reactions: "Reacciones a mis resultados"
-  notify_reactions_help: "Aplausos en tus resultados"
-  notify_faster: "Alguien fue más rápido que yo"
-  notify_faster_feed_help: "También oculta la tarjeta en Inicio"
-  notify_comments: "Comentarios en mis resultados"
-  notify_comments_help: "Cuando otros puzzleros comentan tus resultados"
-  notify_comment_replies: "Respuestas a mis comentarios"
-  notify_comment_replies_help: "Cuando alguien responde bajo un comentario tuyo"
+  notify_followed_times_help: "Desactivado = tampoco llegan al teléfono. Siempre están en Inicio, en «Siguiendo»."
+  notify_faster_feed_help: "Desactivado = tampoco sale la tarjeta en Inicio."
   ask_me_questions: "Pregúntame por puzzles que he completado"
   ask_me_questions_help: "Enviamos una pregunta sobre un puzzle que has completado a algunos jugadores que lo completaron - como máximo dos por semana."
-  notify_question_answers: "Respuestas a mis preguntas"
-  notify_question_answers_help: "Cuando alguien responde a una pregunta que hiciste sobre un puzzle"
 "puzzle_name_display":
   "matched": "Coincidencia: %name%"
   "language_not_set": "idioma no indicado"
@@ -15378,7 +15366,6 @@ partner_finder:
         close_yours: "¿Sigues anunciado allí? Cierra tu anuncio para que nadie te siga escribiendo."
         open_listing: "Tu anuncio"
     settings:
-        emails_label: "Correos del buscador de compañeros"
         emails_help: "Un correo cuando a alguien le gustaría armar contigo a través de tu anuncio en el buscador de compañeros. Siempre lo verás también en tus notificaciones."
         unsubscribe:
             headline: "¿Dejar de recibir correos del buscador de compañeros?"
@@ -15468,8 +15455,6 @@ borrow_request:
     ask_action_short: "Pedir prestado"
     my_requests: "Mis solicitudes de préstamo"
     settings:
-        emails_label: "Envíame un correo cuando alguien quiera que le preste mis puzzles"
-        emails_help: "Siempre recibes una notificación en MySpeedPuzzling."
         unsubscribe:
             headline: "¿Dejar de recibir correos sobre préstamos?"
             text: "Seguirás viendo las solicitudes en tus notificaciones."
@@ -15588,8 +15573,6 @@ listing_request:
         sellers: "{1}de 1 vendedor|[0,Inf[de %count% vendedores"
         full: "Puedes elegir hasta %count% puzzles a la vez."
     settings:
-        emails_label: "Envíame un e-mail cuando alguien pida puzzles de mi lista de venta/intercambio"
-        emails_help: "Siempre recibes una notificación en MySpeedPuzzling."
         unsubscribe:
             headline: "¿Dejar de recibir correos de venta/intercambio?"
             text: "Seguirás viendo las solicitudes en tus notificaciones."
@@ -17083,7 +17066,6 @@ data_import:
         google_rate_limited: "Demasiadas hojas de Google en la última hora. Inténtalo más tarde, por favor."
     # Adding rows to the profile (docs/features/data-import/adding.md): the e-mail switch, its unsubscribe page, the notification
     settings:
-        emails_label: "Correos de importación"
         emails_help: "Un correo cuando las filas de tu importación de hoja de cálculo se añaden a tu perfil. Siempre lo ves en tus notificaciones."
     emails_unsubscribe:
         headline: "¿Dejar de recibir correos de importación?"
@@ -20775,8 +20757,6 @@ native_app:
                 label: "Tu cronómetro sigue en marcha"
                 help: "Después de 12 horas, por si se te olvidó"
         settings:
-            save: "Guardar"
-            saved: "Tus ajustes de notificaciones push se han guardado."
             expired: "El formulario ha caducado. Inténtalo de nuevo."
         card:
             title: "Avisos en este teléfono"
@@ -24770,30 +24750,55 @@ hidden_results:
     account_deletion: "También desaparece %count% resultado que tienes oculto por ahora.|También desaparecen %count% resultados que tienes ocultos por ahora."
 
 notification_settings:
-    summary: "En la app, en tu teléfono y por correo"
     saved: "Guardado"
-    in_app:
-        saved: "Tus ajustes de notificaciones en la app están guardados."
-        title: "En la app"
-        bell: "La campana y su número"
-        bell_help: "Aquí llegan tus notificaciones, y la campana muestra cuántas son nuevas."
-        always_on: "Siempre activo"
-        footer: "Los mensajes, las solicitudes y los eventos siempre llegan a la campana. Con estos interruptores eliges qué más llega."
+    topics: "Temas"
+    switched_off: "Desactivado"
+    always_on: "Siempre activo"
+    off_in_bell: "Desactivado arriba para la campana, así que tampoco llega al teléfono."
+    footer: "Los mensajes, las solicitudes y los eventos siempre llegan a la campana."
+    way:
+        bell: "Campana"
+        phone: "Teléfono"
+        email: "Correo"
+    way_on:
+        bell: "En la campana"
+        phone: "En tu teléfono"
+        email: "Por correo"
+    field:
+        comments: "En la campana: en tus resultados"
+        replies: "En la campana: respuestas para ti"
+        answers: "En la campana: respuestas a tus preguntas"
+        borrow_requests: "Por correo: alguien quiere que le prestes un puzzle"
+        listing_requests: "Por correo: alguien pregunta por una oferta"
+        import_emails: "Por correo: tu importación de hoja de cálculo"
+    kind:
+        results_twice: "Resultados que aparecen dos veces"
+    topic:
+        events:
+            name: "Tus eventos"
+            help: "Recordatorios, tu plaza, resultados oficiales"
+        puzzlers:
+            name: "Otros puzzlers"
+            help: "Mensajes, puzzles en compañía, préstamos, tiempos nuevos"
+        puzzling:
+            name: "Tu actividad"
+            help: "Reacciones, comentarios, cronómetro"
+            help_without_reactions: "Cronómetro, tus resultados"
+        puzzles:
+            name: "Puzzles"
+            help: "Preguntas, base de datos de puzzles"
+        news:
+            name: "Novedades"
+            help: "Boletín, propuestas de funciones"
     phone:
-        title: "En este teléfono"
-        title_web: "En tu teléfono"
         state_label: "Notificaciones del teléfono"
         allowed: "Permitidas"
         turn_on: "Activar"
         open_settings: "Abrir ajustes del teléfono"
-        granted_note: "Elige abajo de qué te avisa este teléfono. No cambia lo que aparece en la campana."
-        off_in_bell: "Desactivado arriba para la campana, así que tampoco llega al teléfono."
+        granted_note: "Elige en cada tema de qué te avisa este teléfono."
         undetermined_note: "No están activadas. Igualmente lo verás todo en la campana, con el número encima."
         denied_note: "Las notificaciones del teléfono están desactivadas. Igualmente lo verás todo en la campana, con el número encima."
         web_text: "Las notificaciones del teléfono vienen de la app MySpeedPuzzling para iPhone y Android: actívalas en la app."
-    email:
-        saved: "Tus ajustes de correo están guardados."
-        title: "Correo electrónico"
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
 start_time_hint:

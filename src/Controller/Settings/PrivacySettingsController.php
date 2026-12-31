@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Settings;
 
 use SpeedPuzzling\Web\FormData\PlayerVisibilityFormData;
-use SpeedPuzzling\Web\FormType\MessagingSettingsFormType;
 use SpeedPuzzling\Web\FormType\PlayerVisibilityFormType;
 use SpeedPuzzling\Web\Message\EditPlayerVisibility;
 use SpeedPuzzling\Web\Query\GetGallery;
@@ -78,7 +77,7 @@ final class PrivacySettingsController extends AbstractController
         }
 
         // "Messages from others" - the bell's and the e-mails' switches live on Notifications
-        $messagingForm = $this->messagingSettingsForms->create($player, MessagingSettingsFormType::SECTION_MESSAGES, 'messaging_settings_form');
+        $messagingForm = $this->messagingSettingsForms->create($player, ['allowDirectMessages'], 'messaging_settings_form');
         $messagingForm->handleRequest($request);
 
         if ($messagingForm->isSubmitted() && $messagingForm->isValid()) {

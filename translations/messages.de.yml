@@ -1342,7 +1342,6 @@ competition_referees:
     "title": "Profil bearbeiten"
   "title": "Profil bearbeiten"
   "allow_direct_messages": "Anderen Benutzern erlauben, mir direkt zu schreiben"
-  "email_notifications": "E-Mail-Zusammenfassungen für ungelesene Nachrichten und Anfragen aktivieren"
   "email_notification_frequency": "E-Mail-Zusammenfassungsfrequenz"
   "email_frequency_help": "Wie oft E-Mail-Updates über ungelesene Nachrichten, ausstehende Anfragen und Benachrichtigungen erhalten"
   "frequency_6_hours": "Alle 6 Stunden"
@@ -1352,7 +1351,6 @@ competition_referees:
   "frequency_1_week": "Einmal pro Woche"
   "newsletter_enabled": "Newsletter erhalten"
   "newsletter_help": "Wir senden gelegentlich einen Newsletter über Neuigkeiten auf der Plattform, meist über neue Funktionen. Kein Marketing, keine Werbung — nur Neuigkeiten. Erwartete Häufigkeit: maximal 1x pro Monat."
-  "result_emails_enabled": "E-Mails zu meinen Ergebnissen"
   "result_emails_help": "Wir sagen dir Bescheid, wenn einige deiner Ergebnisse anscheinend doppelt vorhanden sind oder wenn wir eine überzählige Kopie entfernt haben. Höchstens einmal pro Woche und nur, wenn es etwas Neues gibt."
   "feature_request_emails": "E-Mails zu Funktionsvorschlägen"
   "feature_request_emails_help": "Eine E-Mail, wenn ein Funktionsvorschlag umgesetzt oder abgelehnt wird. Wähle „Alle Funktionsvorschläge“, um von allem zu erfahren, was wir veröffentlichen."
@@ -1410,20 +1408,10 @@ competition_referees:
     "default_label": "Neue Fotos anderen zeigen"
     "older_confirm": "1 älteres Foto anderen zeigen? Du kannst es bei seinem Ergebnis wieder ausschalten.|Alle %count% älteren Fotos anderen zeigen? Du kannst sie bei jedem Ergebnis wieder ausschalten."
     "older_shown": "Die Fotos von 1 Ergebnis sehen jetzt auch andere.|Die Fotos von %count% Ergebnissen sehen jetzt auch andere."
-  notify_followed_times: "Neue Zeiten von Leuten, denen ich folge"
-  notify_followed_times_help: "Erscheinen bei der Glocke. Aus = auch nicht auf dem Handy. Du findest sie immer auf Start unter „Folge ich“."
-  notify_reactions: "Reaktionen auf meine Ergebnisse"
-  notify_reactions_help: "Applaus für deine Ergebnisse"
-  notify_faster: "Jemand war schneller als ich"
-  notify_faster_feed_help: "Blendet auch die Karte auf Start aus"
-  notify_comments: "Kommentare zu meinen Ergebnissen"
-  notify_comments_help: "Wenn andere Puzzler deine Ergebnisse kommentieren"
-  notify_comment_replies: "Antworten auf meine Kommentare"
-  notify_comment_replies_help: "Wenn jemand unter deinem Kommentar antwortet"
+  notify_followed_times_help: "Aus = auch nicht auf dem Handy. Du findest sie immer auf Start unter „Folge ich“."
+  notify_faster_feed_help: "Aus = auch keine Karte auf Start."
   ask_me_questions: "Frag mich zu Puzzles, die ich gelöst habe"
   ask_me_questions_help: "Eine Frage zu einem Puzzle, das du gelöst hast, schicken wir an einige Spieler, die es gelöst haben - höchstens zwei pro Woche."
-  notify_question_answers: "Antworten auf meine Fragen"
-  notify_question_answers_help: "Wenn jemand eine Frage beantwortet, die du zu einem Puzzle gestellt hast"
 "puzzle_name_display":
   "matched": "Treffer: %name%"
   "language_not_set": "Sprache nicht angegeben"
@@ -12118,7 +12106,7 @@ activity_digest:
         every_two_weeks: "Alle zwei Wochen"
         monthly: "Monatlich"
         off: "Aus"
-        weekly: "Wöchentlich (jeden Montag)"
+        weekly: "Wöchentlich (montags)"
     preferences_description: "Was du gepuzzelt hast, dein Level, deine Erfolge und die Leute, denen du folgst – montags verschickt, nur wenn du gepuzzelt hast. Nach vier ruhigen Wochen sagen wir einmal Hallo, mehr nicht."
     preferences_title: "Deine Aktivität"
     settings:
@@ -15378,7 +15366,6 @@ partner_finder:
         close_yours: "Bist du dort selbst noch eingetragen? Schließe deinen Eintrag, damit dich niemand mehr anfragt."
         open_listing: "Dein Eintrag"
     settings:
-        emails_label: "E-Mails der Partnersuche"
         emails_help: "Eine E-Mail, wenn jemand über deinen Eintrag in der Partnersuche mit dir puzzeln möchte. In deinen Benachrichtigungen siehst du es immer."
         unsubscribe:
             headline: "E-Mails der Partnersuche abbestellen?"
@@ -15468,8 +15455,6 @@ borrow_request:
     ask_action_short: "Ausleihen"
     my_requests: "Meine Ausleihanfragen"
     settings:
-        emails_label: "E-Mail, wenn jemand meine Puzzles ausleihen möchte"
-        emails_help: "Eine Benachrichtigung in MySpeedPuzzling bekommst du immer."
         unsubscribe:
             headline: "E-Mails zu Ausleihanfragen abbestellen?"
             text: "Die Anfragen siehst du weiterhin in deinen Benachrichtigungen."
@@ -15588,8 +15573,6 @@ listing_request:
         sellers: "{1}von 1 Verkäufer|[0,Inf[von %count% Verkäufern"
         full: "Du kannst bis zu %count% Puzzles auf einmal auswählen."
     settings:
-        emails_label: "Schick mir eine E-Mail, wenn jemand nach Puzzles auf meiner Verkaufs-/Tauschliste fragt"
-        emails_help: "Eine Benachrichtigung in MySpeedPuzzling bekommst du immer."
         unsubscribe:
             headline: "E-Mails zu Verkaufs-/Tauschanfragen abbestellen?"
             text: "Die Anfragen siehst du weiterhin in deinen Benachrichtigungen."
@@ -17083,7 +17066,6 @@ data_import:
         google_rate_limited: "Zu viele Google-Tabellen in der letzten Stunde. Bitte versuche es später erneut."
     # Adding rows to the profile (docs/features/data-import/adding.md): the e-mail switch, its unsubscribe page, the notification
     settings:
-        emails_label: "Import-E-Mails"
         emails_help: "Eine E-Mail, wenn Zeilen aus deinem Tabellen-Import zu deinem Profil hinzugefügt wurden. In deinen Benachrichtigungen siehst du es immer."
     emails_unsubscribe:
         headline: "Import-E-Mails abbestellen?"
@@ -20739,8 +20721,8 @@ native_app:
                 label: "Gemeinsam puzzeln"
                 help: "Partnersuche, Paare und Teams, Ergebnisse, die andere mit dir eintragen"
             events:
-                label: "Events und Ergebnisse"
-                help: "Offizielle Ergebnisse, Teilnehmerlisten von Events und deine Tabellen-Importe"
+                label: "Veranstaltungen und Ergebnisse"
+                help: "Offizielle Ergebnisse, Teilnehmerlisten von Veranstaltungen und deine Tabellen-Importe"
             catalogue:
                 label: "Puzzle-Datenbank"
                 help: "Deine Änderungsvorschläge, Duplikatmeldungen und Neuigkeiten für Moderatoren"
@@ -20772,8 +20754,6 @@ native_app:
                 label: "Deine Stoppuhr läuft noch"
                 help: "Nach 12 Stunden, falls du sie vergessen hast"
         settings:
-            save: "Speichern"
-            saved: "Deine Einstellungen für Push-Benachrichtigungen sind gespeichert."
             expired: "Das Formular ist abgelaufen. Bitte versuche es noch einmal."
         card:
             title: "Benachrichtigungen auf diesem Handy"
@@ -24767,30 +24747,55 @@ hidden_results:
     account_deletion: "%count% Ergebnis, das du vorerst verborgen hast, geht ebenfalls.|%count% Ergebnisse, die du vorerst verborgen hast, gehen ebenfalls."
 
 notification_settings:
-    summary: "In der App, auf dem Handy und per E-Mail"
     saved: "Gespeichert"
-    in_app:
-        saved: "Deine Einstellungen für Benachrichtigungen in der App sind gespeichert."
-        title: "In der App"
-        bell: "Die Glocke und ihre Zahl"
-        bell_help: "Hier landen deine Benachrichtigungen, und die Glocke zeigt, wie viele neu sind."
-        always_on: "Immer an"
-        footer: "Nachrichten, Anfragen und Events erscheinen immer bei der Glocke. Mit diesen Schaltern wählst du, was noch dazukommt."
+    topics: "Themen"
+    switched_off: "Aus"
+    always_on: "Immer an"
+    off_in_bell: "Oben für die Glocke ausgeschaltet, deshalb kommt auch auf dem Handy nichts an."
+    footer: "Nachrichten, Anfragen und Veranstaltungen erscheinen immer bei der Glocke."
+    way:
+        bell: "Glocke"
+        phone: "Handy"
+        email: "E-Mail"
+    way_on:
+        bell: "Bei der Glocke"
+        phone: "Auf deinem Handy"
+        email: "Per E-Mail"
+    field:
+        comments: "Bei der Glocke: zu deinen Ergebnissen"
+        replies: "Bei der Glocke: Antworten an dich"
+        answers: "Bei der Glocke: Antworten auf deine Fragen"
+        borrow_requests: "Per E-Mail: jemand möchte ausleihen"
+        listing_requests: "Per E-Mail: jemand fragt nach einem Angebot"
+        import_emails: "Per E-Mail: dein Tabellen-Import"
+    kind:
+        results_twice: "Doppelte Ergebnisse"
+    topic:
+        events:
+            name: "Deine Veranstaltungen"
+            help: "Erinnerungen, dein Platz, offizielle Ergebnisse"
+        puzzlers:
+            name: "Andere Puzzler"
+            help: "Nachrichten, gemeinsam puzzeln, Verleih, neue Zeiten"
+        puzzling:
+            name: "Dein Puzzeln"
+            help: "Reaktionen, Kommentare, Stoppuhr"
+            help_without_reactions: "Stoppuhr, deine Ergebnisse"
+        puzzles:
+            name: "Puzzles"
+            help: "Fragen, Puzzle-Datenbank"
+        news:
+            name: "Neues von uns"
+            help: "Newsletter, Funktionsvorschläge"
     phone:
-        title: "Auf diesem Handy"
-        title_web: "Auf deinem Handy"
         state_label: "Handy-Benachrichtigungen"
         allowed: "Erlaubt"
         turn_on: "Einschalten"
         open_settings: "Handy-Einstellungen öffnen"
-        granted_note: "Wähle unten, worüber dich dieses Handy informiert. An der Glocke ändert das nichts."
-        off_in_bell: "Oben für die Glocke ausgeschaltet, deshalb kommt auch auf dem Handy nichts an."
+        granted_note: "Wähle bei jedem Thema, worüber dich dieses Handy informiert."
         undetermined_note: "Nicht eingeschaltet. Du siehst trotzdem alles bei der Glocke, mit der Zahl daran."
         denied_note: "Handy-Benachrichtigungen sind aus. Du siehst trotzdem alles bei der Glocke, mit der Zahl daran."
         web_text: "Handy-Benachrichtigungen kommen von der MySpeedPuzzling-App für iPhone und Android - schalte sie in der App ein."
-    email:
-        saved: "Deine E-Mail-Einstellungen sind gespeichert."
-        title: "E-Mail"
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
 start_time_hint:

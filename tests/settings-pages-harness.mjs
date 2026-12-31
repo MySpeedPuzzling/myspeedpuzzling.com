@@ -469,5 +469,15 @@ await check('an address that moved away goes to its new place', async () => {
 
 await check('no timer of a script failed', async () => clock.errors[0]?.message);
 
+// Last: it changes the address
+await check('a link to a whole list marks nothing', async () => {
+    window.location.hash = '#whole-list';
+    window.document.body.insertAdjacentHTML('beforeend', '<div data-controller="settings-page"><div id="whole-list" data-unmarked><div class="ns-row">one</div><div class="ns-row">two</div></div></div>');
+    await tick(20);
+    const marked = [...window.document.querySelectorAll('.is-linked')].map((element) => element.id).join();
+    $('whole-list').parentElement.remove();
+    if (marked !== 'row-streak') return `marked: ${marked}`;
+});
+
 process.stdout.write(JSON.stringify({ scenarios }));
 process.exit(0);

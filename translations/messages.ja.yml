@@ -1773,7 +1773,6 @@ competition_referees:
     "title": "プロフィール編集"
   "title": "プロフィール編集"
   "allow_direct_messages": "他のユーザーからのダイレクトメッセージを許可する"
-  "email_notifications": "未読メッセージとリクエストのメールダイジェストを有効にする"
   "email_notification_frequency": "メールダイジェストの頻度"
   "email_frequency_help": "未読メッセージ、保留中のリクエスト、通知に関するメール更新の受信頻度"
   "frequency_6_hours": "6時間ごと"
@@ -1783,7 +1782,6 @@ competition_referees:
   "frequency_1_week": "週に1回"
   "newsletter_enabled": "ニュースレターを受信する"
   "newsletter_help": "プラットフォームの新機能などについてのニュースレターを不定期にお送りします。マーケティングや宣伝は一切ありません。想定頻度：月1回以下。"
-  "result_emails_enabled": "記録に関するメール"
   "result_emails_help": "記録が重複しているようなときや、余分なコピーを削除したときにお知らせします。送信は最大で週1回、新しいお知らせがあるときだけです。"
   "feature_request_emails": "機能リクエストに関するメール"
   "feature_request_emails_help": "機能リクエストが完了または却下されたときにメールでお知らせします。「すべての機能リクエスト」を選ぶと、リリースしたものをすべてお知らせします。"
@@ -1841,20 +1839,10 @@ competition_referees:
     "default_label": "新しい写真を他の人に表示"
     "older_confirm": "以前の写真%count%枚を他の人に表示しますか？各結果でいつでもオフに戻せます。"
     "older_shown": "%count%件の結果の写真が他の人にも表示されるようになりました。"
-  notify_followed_times: "フォロー中の人の新しいタイム"
-  notify_followed_times_help: "ベルに表示されます。オフにすると、スマートフォンにも届きません。ホームの「フォロー中」ではいつでも見られます。"
-  notify_reactions: "自分の結果へのリアクション"
-  notify_reactions_help: "あなたの結果への拍手"
-  notify_faster: "自分より速いパズラー"
-  notify_faster_feed_help: "ホームのカードも非表示になります"
-  notify_comments: "自分の結果へのコメント"
-  notify_comments_help: "他のパズラーがあなたの結果にコメントしたとき"
-  notify_comment_replies: "自分のコメントへの返信"
-  notify_comment_replies_help: "あなたのコメントに誰かが返信したとき"
+  notify_followed_times_help: "オフにすると、スマートフォンにも届きません。ホームの「フォロー中」ではいつでも見られます。"
+  notify_faster_feed_help: "オフにすると、ホームのカードも表示されません。"
   ask_me_questions: "完成させたパズルについて質問を受け取る"
   ask_me_questions_help: "完成させたパズルについての質問を、それを完成させた数人のプレイヤーに送ります（週に2件まで）。"
-  notify_question_answers: "自分の質問への回答"
-  notify_question_answers_help: "パズルについてのあなたの質問に誰かが回答したとき"
 "puzzle_name_display":
   "matched": "一致：%name%"
   "language_not_set": "言語未設定"
@@ -15369,7 +15357,6 @@ partner_finder:
         close_yours: "あなたの募集もまだ掲載中ですか？これ以上連絡が来ないよう、締め切りましょう。"
         open_listing: "あなたの募集"
     settings:
-        emails_label: "パートナー探しのメール"
         emails_help: "パートナー探しの募集を見た人が、あなたと一緒にパズルをしたいと連絡してきたときにメールが届きます。通知にはいつでも表示されます。"
         unsubscribe:
             headline: "パートナー探しのメールを停止しますか？"
@@ -15459,8 +15446,6 @@ borrow_request:
     ask_action_short: "借りる"
     my_requests: "貸し借りのお願い"
     settings:
-        emails_label: "誰かが私のパズルを借りたいときにメールで知らせる"
-        emails_help: "MySpeedPuzzlingの通知は常に届きます。"
         unsubscribe:
             headline: "貸し借りのお願いメールを停止しますか？"
             text: "お願いは引き続き通知で確認できます。"
@@ -15579,8 +15564,6 @@ listing_request:
         sellers: "（出品者%count%人）"
         full: "一度に選べるパズルは%count%個までです。"
     settings:
-        emails_label: "販売/交換リストのパズルへのリクエストがあったらメールで知らせる"
-        emails_help: "MySpeedPuzzlingの通知は常に届きます。"
         unsubscribe:
             headline: "販売/交換リクエストのメールを停止しますか？"
             text: "リクエストは引き続き通知で確認できます。"
@@ -17074,7 +17057,6 @@ data_import:
         google_rate_limited: "この 1 時間に取り込んだ Google スプレッドシートが多すぎます。しばらくしてからもう一度お試しください。"
     # Adding rows to the profile (docs/features/data-import/adding.md): the e-mail switch, its unsubscribe page, the notification
     settings:
-        emails_label: "インポートのメール"
         emails_help: "スプレッドシートのインポートの行がプロフィールに追加されたときに届くメールです。通知にはいつでも表示されます。"
     emails_unsubscribe:
         headline: "インポートのメールを停止しますか？"
@@ -20764,8 +20746,6 @@ native_app:
                 label: "ストップウォッチがまだ動いています"
                 help: "12時間後に、止め忘れのお知らせをします"
         settings:
-            save: "保存"
-            saved: "プッシュ通知の設定を保存しました。"
             expired: "フォームの有効期限が切れました。もう一度お試しください。"
         card:
             title: "このスマートフォンで通知を受け取る"
@@ -24759,30 +24739,55 @@ hidden_results:
     account_deletion: "まだ非表示の記録 %count% 件も削除されます。"
 
 notification_settings:
-    summary: "アプリ内、スマートフォン、メール"
     saved: "保存しました"
-    in_app:
-        saved: "アプリ内の通知設定を保存しました。"
-        title: "アプリ内"
-        bell: "ベルと件数"
-        bell_help: "通知はここに届き、ベルに新着の件数が表示されます。"
-        always_on: "常にオン"
-        footer: "メッセージ、リクエスト、イベントの通知は必ずベルに届きます。ほかに何を届けるかは、これらのスイッチで選べます。"
+    topics: "テーマ"
+    switched_off: "オフ"
+    always_on: "常にオン"
+    off_in_bell: "上のベルの設定がオフのため、スマートフォンにも届きません。"
+    footer: "メッセージ、リクエスト、イベントの通知は必ずベルに届きます。"
+    way:
+        bell: "ベル"
+        phone: "スマートフォン"
+        email: "メール"
+    way_on:
+        bell: "ベルに表示"
+        phone: "スマートフォンに通知"
+        email: "メールで通知"
+    field:
+        comments: "ベルに表示：あなたの結果へのコメント"
+        replies: "ベルに表示：あなたへの返信"
+        answers: "ベルに表示：あなたの質問への回答"
+        borrow_requests: "メールで通知：パズルを借りたい人がいるとき"
+        listing_requests: "メールで通知：出品への問い合わせがあるとき"
+        import_emails: "メールで通知：スプレッドシートのインポート"
+    kind:
+        results_twice: "重複して見える結果"
+    topic:
+        events:
+            name: "あなたのイベント"
+            help: "リマインダー、参加枠、公式結果"
+        puzzlers:
+            name: "ほかのパズラー"
+            help: "メッセージ、一緒にパズル、貸し借り、新しいタイム"
+        puzzling:
+            name: "あなたのパズル活動"
+            help: "リアクション、コメント、ストップウォッチ"
+            help_without_reactions: "ストップウォッチ、結果"
+        puzzles:
+            name: "パズル"
+            help: "質問、パズルデータベース"
+        news:
+            name: "お知らせ"
+            help: "ニュースレター、機能リクエスト"
     phone:
-        title: "このスマートフォン"
-        title_web: "スマートフォン"
         state_label: "スマートフォンの通知"
         allowed: "許可済み"
         turn_on: "オンにする"
         open_settings: "スマートフォンの設定を開く"
-        granted_note: "このスマートフォンに知らせる内容を下で選んでください。ベルに届く内容は変わりません。"
-        off_in_bell: "上のベルの設定がオフのため、スマートフォンにも届きません。"
+        granted_note: "このスマートフォンに知らせる内容をテーマごとに選んでください。"
         undetermined_note: "オンになっていません。すべての通知はベルで件数とともに確認できます。"
         denied_note: "スマートフォンの通知はオフです。すべての通知はベルで件数とともに確認できます。"
         web_text: "スマートフォンの通知は、iPhone・Android用のMySpeedPuzzlingアプリから届きます。アプリでオンにしてください。"
-    email:
-        saved: "メールの設定を保存しました。"
-        title: "メール"
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
 start_time_hint:

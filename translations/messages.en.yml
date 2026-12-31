@@ -1841,7 +1841,6 @@ edit_profile:
         title: "Edit profile"
     title: "Edit profile"
     allow_direct_messages: "Allow other users to message me directly"
-    email_notifications: "Enable email digest for unread messages and requests"
     email_notification_frequency: "Email digest frequency"
     email_frequency_help: "How often to receive email updates about unread messages, pending requests, and notifications"
     frequency_6_hours: "Every 6 hours"
@@ -1851,7 +1850,6 @@ edit_profile:
     frequency_1_week: "Once a week"
     newsletter_enabled: "Receive newsletters"
     newsletter_help: "We will occasionally send a newsletter about what's new on the platform, usually explaining new features. No marketing, no promotions — just what's new. Expected frequency: no more than 1 per month."
-    result_emails_enabled: "E-mails about my results"
     result_emails_help: "We let you know when some of your results seem to show up twice, or when we removed an extra copy. At most once a week, and only when there is something new."
     feature_request_emails: "E-mails about feature requests"
     feature_request_emails_help: "An e-mail when a feature request is completed or declined. Pick \"Every feature request\" to hear about everything we ship."
@@ -1909,20 +1907,10 @@ edit_profile:
         default_label: "Show new photos to others"
         older_confirm: "Show 1 older photo to others? You can switch it off again on its result.|Show all %count% older photos to others? You can switch them off again on each result."
         older_shown: "The photos of 1 result are now shown to others.|The photos of %count% results are now shown to others."
-    notify_followed_times: "New times from people I follow"
-    notify_followed_times_help: "Shown in the bell. Off = not on your phone either. They're always on Home under Following."
-    notify_reactions: "Reactions to my results"
-    notify_reactions_help: "Applause on your results"
-    notify_faster: "Someone was faster than me"
-    notify_faster_feed_help: "Also hides the card on Home"
-    notify_comments: "Comments on my results"
-    notify_comments_help: "When other puzzlers comment on your results"
-    notify_comment_replies: "Replies to my comments"
-    notify_comment_replies_help: "When someone replies under a comment you wrote"
+    notify_followed_times_help: "Off = not on your phone either. They're always on Home under Following."
+    notify_faster_feed_help: "Off = no card on Home either."
     ask_me_questions: "Ask me about puzzles I solved"
     ask_me_questions_help: "We send a question about a puzzle you solved to a few players who solved it - at most two a week."
-    notify_question_answers: "Answers to my questions"
-    notify_question_answers_help: "When someone answers a question you asked about a puzzle"
 
 # docs/features/puzzle-names/README.md "Display"
 puzzle_name_display:
@@ -15624,7 +15612,6 @@ partner_finder:
         close_yours: "Still listed there yourself? Close your listing, so nobody keeps asking."
         open_listing: "Your listing"
     settings:
-        emails_label: "Partner finder e-mails"
         emails_help: "An e-mail when somebody would like to puzzle with you through your partner finder listing. You always see it in your notifications."
         unsubscribe:
             headline: "Stop partner finder e-mails?"
@@ -15714,8 +15701,6 @@ borrow_request:
     ask_action_short: "Ask to borrow"
     my_requests: "My borrow requests"
     settings:
-        emails_label: "E-mail me when somebody asks to borrow my puzzles"
-        emails_help: "You always get a notification in MySpeedPuzzling."
         unsubscribe:
             headline: "Stop e-mails about borrow requests?"
             text: "You still see the requests in your notifications."
@@ -15834,8 +15819,6 @@ listing_request:
         sellers: "{1}from 1 seller|[0,Inf[from %count% sellers"
         full: "You can pick up to %count% puzzles at once."
     settings:
-        emails_label: "E-mail me when somebody asks for puzzles on my sell/swap list"
-        emails_help: "You always get a notification in MySpeedPuzzling."
         unsubscribe:
             headline: "Stop e-mails about sell/swap requests?"
             text: "You still see the requests in your notifications."
@@ -17329,7 +17312,6 @@ data_import:
         google_rate_limited: "Too many Google sheets in the last hour. Please try again later."
     # Adding rows to the profile (docs/features/data-import/adding.md): the e-mail switch, its unsubscribe page, the notification
     settings:
-        emails_label: "Import e-mails"
         emails_help: "An e-mail when rows of your spreadsheet import were added to your profile. You always see it in your notifications."
     emails_unsubscribe:
         headline: "Stop import e-mails?"
@@ -21028,8 +21010,6 @@ native_app:
                 label: "Your stopwatch is still running"
                 help: "After 12 hours, in case you forgot it"
         settings:
-            save: "Save"
-            saved: "Your push notification settings are saved."
             expired: "The form expired. Please try again."
         card:
             title: "Get notified on this phone"
@@ -25027,30 +25007,55 @@ hidden_results:
     account_deletion: "%count% result you hid for now goes too.|%count% results you hid for now go too."
 
 notification_settings:
-    summary: "In the app, on your phone and by e-mail"
     saved: "Saved"
-    in_app:
-        saved: "Your in-app notification settings are saved."
-        title: "In the app"
-        bell: "The bell and its count"
-        bell_help: "Your notifications land here, and the bell shows how many are new."
-        always_on: "Always on"
-        footer: "Messages, requests and events always reach the bell. These switches choose what else does."
+    topics: "Topics"
+    switched_off: "Off"
+    always_on: "Always on"
+    off_in_bell: "Switched off for the bell above, so your phone doesn't get these either."
+    footer: "Messages, requests and events always reach the bell."
+    way:
+        bell: "Bell"
+        phone: "Phone"
+        email: "E-mail"
+    way_on:
+        bell: "In the bell"
+        phone: "On your phone"
+        email: "By e-mail"
+    field:
+        comments: "In the bell: on your results"
+        replies: "In the bell: replies to you"
+        answers: "In the bell: answers to your questions"
+        borrow_requests: "By e-mail: somebody wants to borrow"
+        listing_requests: "By e-mail: somebody asks about an offer"
+        import_emails: "By e-mail: your spreadsheet import"
+    kind:
+        results_twice: "Results that show up twice"
+    topic:
+        events:
+            name: "Your events"
+            help: "Reminders, your spot, official results"
+        puzzlers:
+            name: "Other puzzlers"
+            help: "Messages, puzzling together, lending, new times"
+        puzzling:
+            name: "Your puzzling"
+            help: "Reactions, comments, stopwatch"
+            help_without_reactions: "Stopwatch, your results"
+        puzzles:
+            name: "Puzzles"
+            help: "Questions, puzzle database"
+        news:
+            name: "News from us"
+            help: "Newsletter, feature requests"
     phone:
-        title: "On this phone"
-        title_web: "On your phone"
         state_label: "Phone notifications"
         allowed: "Allowed"
         turn_on: "Turn on"
         open_settings: "Open phone settings"
-        granted_note: "Choose below what this phone tells you about. It doesn't change what's in the bell."
-        off_in_bell: "Switched off for the bell above, so your phone doesn't get these either."
+        granted_note: "Choose in each topic what this phone tells you about."
         undetermined_note: "Not turned on. You'll still see everything in the bell, with the count on it."
         denied_note: "Phone notifications are off. You'll still see everything in the bell, with the count on it."
         web_text: "Phone notifications come from the MySpeedPuzzling app for iPhone and Android - turn them on in the app."
-    email:
-        saved: "Your e-mail settings are saved."
-        title: "E-mail"
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
 start_time_hint:

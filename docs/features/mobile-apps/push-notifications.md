@@ -24,11 +24,10 @@ and its body is the message text, like any messenger (no "says:").
 | `catalogue` | change/merge request decided, change of a box decided, "Same box" answered, moderator role / invitation | on |
 | `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications; opens the list of times) and "added your shared result" for a partner who follows them (`TimeAddedWithYou`, the same words and switch; opens the bell) | **off** |
 
-The switches live in the "On this phone" section of **Notification settings** (`push_notification_settings`,
-`/en/notification-settings` since 2026-12-12 - the old `/en/push-notifications` answers 301; reached from the ⚙ on the
-notifications page and Edit profile, on the web too - the switches are the player's). That page is the one place for
-all three channels - "In the app" (the bell, always on, with its switches), "On this phone", "E-mail" - see
-`docs/features/notifications.md` "Settings".
+The switches live in **Settings → Notifications** (`push_notification_settings`, `/en/notification-settings` since 2026-12-12 - the old
+`/en/push-notifications` answers 301), on the page of the kind's topic since 2026-12-31, together with the kind's switches of the bell and the
+e-mails, on the web too - they are the player's, for all their phones, and shown once one of them is registered. Which kind stands where:
+`NotificationKind`, see `docs/features/notifications.md` "Settings".
 **Jan decided 2026-12-02**: own switches, not the e-mail settings (WP20's wording); chat pushes show sender + message
 text; bridge name `push`; the prompt on the notifications page; the shared `async` queue. They are separate from the e-mail switches on purpose: turning e-mails
 off is often *because* the phone tells you. No row = the defaults above (`PushSettings`, one row per player once they
@@ -190,11 +189,10 @@ Stimulus `native-push` (`assets/controllers/native_push_controller.js`, lazy), i
   Coming back within a sitting it stands there from the first picture on, as the page was left (2026-12-28,
   `notifications_place_controller.js`; the copy for Back keeps it too): coming with the answer, it pushed the list by its
   182 px, on a slow line seconds later. An answer that comes when the reader is further down changes nothing before the next visit.
-- the **state row on Notification settings** (mode `settings`): "Phone notifications" with Allowed / Turn on (the
+- the **state row on Settings → Notifications** (mode `settings`; also on its topics while the player has no phone): "Phone notifications" with Allowed / Turn on (the
   system prompt) / Open phone settings (the `push` component's existing `settings` message - the app's page in the system settings), the
-  denied line "Phone notifications are off. You'll still see everything in the bell, with the count on it.", the
-  categories greyed (never `disabled` - a disabled box is left out of the POST) until the permission is granted. A
-  registered phone renders Allowed at once; otherwise the row keeps its room invisible (`is-pending`) until the answer.
+  denied line "Phone notifications are off. You'll still see everything in the bell, with the count on it.". With the permission "Phone" joins the
+  ways of the topics below. A registered phone renders Allowed at once; otherwise the row keeps its room invisible (`is-pending`) until the answer.
   It asks `status` again when the page is shown again (`visibilitychange`, the Android shell's `msp:shown-again`) - the
   player comes back from the phone's settings.
 - the **soft ask** (`push/_soft_ask.html.twig`, mode `ask`) at a few meaningful moments - see "Asking for permission".

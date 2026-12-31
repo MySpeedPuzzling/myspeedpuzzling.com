@@ -26,10 +26,10 @@ final class ImportEmailsSwitchTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/notification-settings');
+        $crawler = $browser->request('GET', '/en/notification-settings/events');
 
-        $form = $crawler->filter('form[name="notification_settings_email"]')->form();
-        $field = $form['notification_settings_email[importEmails]'];
+        $form = $crawler->filter('form[name="notification_topic"]')->form();
+        $field = $form['notification_topic[importEmails]'];
         assert($field instanceof ChoiceFormField);
         self::assertSame('1', $field->getValue(), 'On by default');
         $field->untick();

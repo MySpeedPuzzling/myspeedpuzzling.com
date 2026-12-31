@@ -1,5 +1,5 @@
-// The settings pages' groups and rows: Notification settings (templates/push/settings.html.twig, docs/features/notifications.md
-// "Settings", 2026-12-12) and every page under Settings since 2026-12-17 (docs/features/settings.md, more in _settings.scss).
+// The settings pages' groups and rows: Notifications (templates/push/settings.html.twig, topic.html.twig,
+// docs/features/notifications.md "Settings", 2026-12-12) and every page under Settings since 2026-12-17 (docs/features/settings.md, more in _settings.scss).
 // One markup, three looks - the page root carries the platform (`.ns-ios` / `.ns-android` / `.ns-web`), decided on the
 // server (never the JS `html.native-app` class: it would flash):
 //  - iOS: an inset grouped list (HIG "Lists and tables", the Settings app) - white rounded groups on the grouped grey,
@@ -38,10 +38,6 @@ $ns-android-outline: #79747e !default;
     font-size: $heading-size;
     font-weight: $font-weight-medium;
     line-height: $heading-line-height;
-}
-
-.ns-section-subtitle {
-    margin-top: 1.25rem;
 }
 
 .ns-group {
@@ -232,37 +228,102 @@ $ns-android-outline: #79747e !default;
     visibility: hidden;
 }
 
-// The phone does not allow notifications: the categories are greyed - still the player's switches (all their phones), so
-// their words stay readable and only the switches fade
-.ns-push.is-muted .ns-categories {
+// A topic on the first page: under its help the ways it takes now
+.ns-row-tall {
+    align-items: flex-start;
+
+    .ns-row-go {
+        align-self: center;
+    }
+}
+
+.ns-ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .125rem .75rem;
+    margin-top: .375rem;
+    color: $ink;
+    font-size: .8125rem;
+    line-height: 1.4;
+}
+
+.ns-way {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+
+    &[hidden] {
+        display: none;
+    }
+
+    .bi {
+        color: $icon-quiet;
+        font-size: .9375rem;
+    }
+}
+
+// A topic's page: a card per kind, its name and help, then a line per way
+.ns-kind {
+    margin-bottom: .875rem;
+
+    .ns-row-radios legend .ns-row-label {
+        font-weight: $font-weight-medium;
+    }
+}
+
+.ns-kind-head {
+    padding: .75rem 1rem .625rem;
+}
+
+.ns-kind-name {
+    margin: 0;
+    color: $ink;
+    font-size: .9375rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.35;
+}
+
+.ns-kind-help {
+    margin: .125rem 0 0;
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.4;
+}
+
+.ns-row-way {
+    min-height: 3rem;
+    padding-block: .4375rem;
+}
+
+// A choice ends its card: as much room below it as at its sides
+.ns-kind .ns-row-select.ns-row-way {
+    padding-bottom: 1rem;
+}
+
+.ns-way-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    color: $icon-quiet;
+    font-size: 1.125rem;
+}
+
+// Switched off for the bell on the same card: no push either - said on the phone's line the moment it is flipped. Its own
+// switch stays usable and keeps its value (a disabled checkbox would be saved as off)
+.ns-off-in-bell {
+    display: none;
+}
+
+.ns-kind:has(.ns-bell-switch:not(:checked)) .ns-row-needs-bell {
+    .ns-off-in-bell {
+        display: block;
+    }
+
     .ns-row-label {
         color: $text-soft;
     }
 
     .ns-switch {
         opacity: .5;
-    }
-}
-
-// The kind is off in the bell's section above: no push either - said on the phone's row the moment it is flipped. Its own
-// switch stays usable and keeps its value (a disabled checkbox would be saved as off)
-.ns-off-in-bell {
-    display: none;
-}
-
-@each $kind, $field in (followed: 'notifyFollowedTimes', reactions: 'notifyReactions', faster: 'notifyFaster') {
-    .ns:has([name='notification_settings_in_app[#{$field}]']:not(:checked)) [data-ns-bell-kind='#{$kind}'] {
-        .ns-off-in-bell {
-            display: block;
-        }
-
-        .ns-row-label {
-            color: $text-soft;
-        }
-
-        .ns-switch {
-            opacity: .5;
-        }
     }
 }
 
@@ -285,10 +346,6 @@ body.ns-body-ios {
         font-size: .8125rem;
         font-weight: $font-weight-normal;
         color: $ns-ios-footnote;
-    }
-
-    .ns-section-subtitle {
-        margin-top: 1.5rem;
     }
 
     .ns-group {
@@ -342,6 +399,19 @@ body.ns-body-ios {
     .ns-footer {
         margin: .375rem 1rem 0;
         color: $ns-ios-footnote;
+    }
+
+    .ns-kind-name {
+        font-size: 1.0625rem;
+        line-height: 1.3;
+    }
+
+    .ns-kind-help {
+        color: $ns-ios-footnote;
+    }
+
+    .ns-row-way {
+        padding-block: .4375rem;
     }
 
     // UISwitch: 51 x 31, a 27 pt white knob with a shadow
@@ -445,6 +515,48 @@ body.ns-body-ios {
     .ns-footer {
         margin: .25rem 1rem .5rem;
         font-size: .875rem;
+    }
+
+    // Edge to edge, a line between the kinds
+    .ns-kind {
+        margin: 0 -1rem;
+        padding: .25rem 0 .5rem;
+        border-bottom: 1px solid $line;
+
+        &:last-of-type {
+            border-bottom: 0;
+        }
+    }
+
+    .ns-kind-name {
+        font-size: 1rem;
+        line-height: 1.5;
+    }
+
+    .ns-kind-help {
+        color: $text;
+        font-size: .875rem;
+        line-height: 1.43;
+    }
+
+    .ns-row-way {
+        min-height: 3rem;
+        padding-block: .25rem;
+    }
+
+    .ns-way-icon,
+    .ns-way .bi {
+        color: $text;
+    }
+
+    // On a topic's page the phone's state is the only section; the line under it parts it from the first kind
+    .ns-push > .ns-section:only-child {
+        border-bottom: 1px solid $line;
+    }
+
+    // The kind has room of its own below
+    .ns-kind .ns-row-select.ns-row-way {
+        padding-bottom: .5rem;
     }
 
     // M3 switch: 52 x 32 track; off = outlined with a 16 dp grey handle, on = filled with a 24 dp white handle

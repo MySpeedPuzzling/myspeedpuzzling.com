@@ -194,7 +194,7 @@ def android(name: str, code: str) -> Page:
         "10-community": lambda: Page(EVENTS[code], CLEAN + f"var name='{EVENT}',year='{YEAR + 1}';" + r"""
 var t=[].slice.call(document.querySelectorAll('li.ev-row')).filter(function(e){return e.textContent.indexOf(name)>=0})[0];
 var n=t;while(n&&n!==document.body){var p=n.previousElementSibling;while(p){if(!p.contains(document.querySelector('[id^=native-nav-badge-]'))&&!(n===t&&!p.matches('li.ev-row'))&&p.textContent.slice(0,40).indexOf(year)<0)p.style.display='none';p=p.previousElementSibling}n=n.parentElement}
-window.scrollTo({top:0,behavior:'instant'});return new Promise(function(d){setTimeout(function(){window.scrollTo({top:t.getBoundingClientRect().top+scrollY-44,behavior:'instant'});d(1)},1500)});""",
+window.scrollTo({top:0,behavior:'instant'});return new Promise(function(d){setTimeout(function(){window.scrollTo({top:t.getBoundingClientRect().top+scrollY-ROOM_ABOVE,behavior:'instant'});d(1)},1500)});""".replace("ROOM_ABOVE", "39" if code == "ja" else "44"),
                                      settle=4, own_picture=True),
         "progress": lambda: Page(f"/{code}/insights", CLEAN + r"""return new Promise(function(done){var f=[].slice.call(document.querySelectorAll('turbo-frame')).filter(function(e){return /improvement/.test(e.id+e.getAttribute('src'))})[0];if(f)f.scrollIntoView();
 setTimeout(function(){""" + CLEAN + scroll_to("document.querySelector('#insights-improvement .ins-take')||document.querySelector('#insights-improvement')", HEADER + "+12")

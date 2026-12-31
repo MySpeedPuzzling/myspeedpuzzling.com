@@ -27,6 +27,11 @@ $search-field-glass: min(28px, 2.254ex); // with large letters, beside the words
     @media (min-width: 1200px) {
         --search-field: max(44px, 1.5rem * var(--letters, 1) + 17px);
     }
+
+    // No larger than the glass: the button is 44 px wide whatever the letters
+    .search-field-scan {
+        font-size: min(1.25rem, 28px / var(--letters, 1));
+    }
 }
 
 .search-field-icon {
@@ -156,4 +161,11 @@ $search-field-glass: min(28px, 2.254ex); // with large letters, beside the words
     right: 4px;
     color: $text-soft;
     font-size: 11px;
+
+    // On the corner of the larger sign, as on the small one
+    @include any-large-letters {
+        top: calc(50% - 22px);
+        right: 1px;
+        font-size: calc(11px / var(--letters, 1));
+    }
 }

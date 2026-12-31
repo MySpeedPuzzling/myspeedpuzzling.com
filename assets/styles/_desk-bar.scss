@@ -963,6 +963,7 @@ $desk-field: $fill;
 }
 
 // window.fitDeskBar reads widths right after each step: a transition, even one of 0.01 ms, would still give the old ones
+.desk-measuring,
 .desk-measuring .has-desk-bar,
 .desk-measuring .has-desk-bar * {
     transition: none !important;

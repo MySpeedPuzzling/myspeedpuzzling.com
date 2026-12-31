@@ -312,4 +312,70 @@ await scenario('the computer\'s page with sound allowed says nothing, and nothin
     assert.equal(silent.silentTarget.hidden, true, 'no run, no voice needed');
 });
 
+const { default: PhonePage } = await import('../assets/controllers/call_measurement_phone_controller.js');
+
+/** A phone whose browser keeps what the page saves; `load()` = the page opened, the one before it says goodbye first */
+function phone(saved) {
+    const storage = new Map([['msp-call-measurement', JSON.stringify(saved)]]);
+    let listeners = {};
+    const listen = {
+        addEventListener: (type, listener) => { listeners[type] = listener; },
+        removeEventListener: () => {},
+    };
+    const stub = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    const document = { ...listen, visibilityState: 'visible' };
+    const load = () => {
+        // The order of a real browser: pagehide first, then hidden
+        listeners.pagehide?.();
+        document.visibilityState = 'hidden';
+        listeners.visibilitychange?.();
+        document.visibilityState = 'visible';
+        listeners = {};
+
+        const page = Object.assign(new PhonePage(), {
+            urlValue: '/',
+            csrfTokenValue: 'token',
+            setupTarget: { hidden: false },
+            runningTarget: { hidden: true },
+            resultTarget: { hidden: true },
+            batteryAfterTarget: { value: '' },
+            textTarget: { value: '' },
+        });
+        page.connect();
+
+        return page;
+    };
+    let page = null;
+    stub('localStorage', {
+        getItem: (key) => storage.get(key) ?? null,
+        setItem: (key, value) => { storage.set(key, value); },
+        removeItem: (key) => { storage.delete(key); },
+    });
+    stub('document', document);
+    stub('window', { ...listen, location: { reload: () => { page = load(); } } });
+    page = load();
+
+    return { storage, page: () => page };
+}
+
+await scenario('a finished run, the page loaded again, "New run": a clean start', () => {
+    const settings = { mode: 'short', stepMs: 60000, settleMs: 10000 };
+    const log = new MeasurementLog({ runId: 'old-run', plan, startedAtMs: Date.now() - plan.totalMs - 1000 });
+    const { storage, page } = phone({ log: log.toJSON(), settings });
+    assert.equal(page().resultTarget.hidden, false, 'the result is still there after the load');
+    assert.match(page().textTarget.value, /old-run/);
+
+    page().batteryAfterTarget.value = '66';
+    page().retell();
+    assert.match(page().textTarget.value, /Battery at the end \(typed\): 66/);
+
+    window.location.reload();
+    assert.match(page().textTarget.value, /old-run/, 'loading again alone loses nothing');
+    assert.deepEqual(JSON.parse(storage.get('msp-call-measurement')).settings, settings, 'nor the length of the steps');
+
+    page().again();
+    assert.equal(storage.has('msp-call-measurement'), false, 'the page that goes writes nothing back');
+    assert.deepEqual([page().setupTarget.hidden, page().resultTarget.hidden, page().log], [false, true, undefined]);
+});
+
 process.stdout.write(JSON.stringify(results));

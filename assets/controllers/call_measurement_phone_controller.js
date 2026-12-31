@@ -120,6 +120,7 @@ export default class extends Controller {
         const plan = measurementPlan(saved.log.mode, saved.settings);
 
         if (stepAt(plan, Date.now() - saved.log.startedAtMs) === null) {
+            this.finished = true;
             this.plan = plan;
             this.log = new MeasurementLog({ plan, saved: saved.log });
             this.showResult();
@@ -599,6 +600,8 @@ export default class extends Controller {
     }
 
     again() {
+        // Without a log nothing is saved: the page says goodbye while it loads again, and would write the old run back
+        this.log = null;
         localStorage.removeItem(SAVED);
         window.location.reload();
     }

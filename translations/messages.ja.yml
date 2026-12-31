@@ -522,11 +522,11 @@ sending:
       "distribution": "分布"
       "ranking": "ランキング"
 "stopwatch":
-    # /s/<code>, the address of a shared stopwatch's QR code
-    join:
-        dead_code:
-            title: "このコードは無効になりました"
-            text: "新しいコードをもらってください。"
+  # /s/<code>, the address of a shared stopwatch's QR code
+  join:
+    dead_code:
+      title: "このコードは無効になりました"
+      text: "新しいコードをもらってください。"
   # The bell and the phone, after twelve hours
   still_running:
     unnamed: "ストップウォッチが12時間を超えました。まだパズル中ですか？"

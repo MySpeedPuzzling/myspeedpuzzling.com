@@ -2,7 +2,8 @@
     Back in words: a small white button "‹ Back to Events", the words quiet and the name dark. The one look of it on every
     page (_return_back_button.html.twig and _page_crumbs.html.twig work out the address and print this). Never in the
     apps, they have a native Back (.claude/rules/frontend.md).
-    It stands at the same edge as the title: on a page that is a column in the middle, it goes into that column.
+    It stands at the same edge as the title, like a player's path (PlayerHeader `compact`): on a page that is a column in
+    the middle, both go into that column.
 
         {{ include('_back_button.html.twig', {url: …, title: …}, with_context = false) }}
 

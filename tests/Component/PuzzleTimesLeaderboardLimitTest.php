@@ -643,7 +643,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
     public function testEveryRowKeepsACellForEveryColumnHead(): void
     {
         $client = self::createClient();
-        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_REGULAR);
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_FAVORITES);
 
         $table = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500)->render()->crawler()->filter('#puzzle-times');
 
@@ -662,8 +662,10 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
 
         $own = $table->filter('tr.is-own');
         self::assertCount(1, $own);
-        self::assertSame('leaderboard-row-' . PlayerFixture::PLAYER_REGULAR, $own->attr('id'));
-        self::assertSame('You', trim($own->filter('.label-pill--you')->text()));
+        self::assertSame('leaderboard-row-' . PlayerFixture::PLAYER_WITH_FAVORITES, $own->attr('id'));
+        // Once, right after the name however long it is: whether it stands beside or under it is the room's question (_times.scss)
+        self::assertCount(1, $own->filter('.label-pill--you'));
+        self::assertSame('You', trim($own->filter('.lb-player-you > a.lb-name + .label-pill--you')->text()));
     }
 
     public function testTiedTimesShareTheRankOfTheRowAbove(): void

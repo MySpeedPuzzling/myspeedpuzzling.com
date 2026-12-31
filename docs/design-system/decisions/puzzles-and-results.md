@@ -1038,3 +1038,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** a pill never wrapped. A long name pushed its ✕ out of the window, so on a phone that puzzle could not be left out, and the
   whole window could be pushed sideways.
 - **Turned down:** cutting the name with "…": two pictures of one series often differ only at the end of their names.
+
+### "You" goes under one's own name by itself (31 December, designer and coordinator)
+
+- **What:** "You" stands beside one's own name in a list of times. Where the line has no room for the name, its tier sign and "You", "You" stands
+  on the next line, under the name. The browser decides it row by row.
+- **The problem:** the template counted letters and moved "You" away from 15 on. Names of 14 letters were cut on a computer ("Sarah Willia…"),
+  names of 12 on a small phone, and names of 20 lost "You" from their side although there was room.
+- **Why this one:** the room depends on the letters, the column, the sign and the word itself ("You", "Vous", "あなた"). A name is never cut because of it.
+- **Turned down:** another number of letters. "You" before the facts on a tablet: there the row kept its height, but only a count could say when.

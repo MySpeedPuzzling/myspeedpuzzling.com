@@ -19,14 +19,16 @@ $field-width-left-out: '.conversation-input, .result-form *, .results-desk *, .p
 .form-one-column {
     --form-around: 0px;
 
-    @include media-breakpoint-up(md) {
+    @media (min-width: 576px) {
         max-width: calc(#{$field-widest} + var(--form-around));
     }
 }
 
-// The fields stand in the white card of a group (form/_section.html.twig)
+// The fields stand in the white card of a group (form/_section.html.twig, a card from 768 px)
 .form-one-column-group {
-    --form-around: calc(3rem + 2px);
+    @include media-breakpoint-up(md) {
+        --form-around: calc(3rem + 2px);
+    }
 }
 
 // The class stands on the page's column, with a card in it

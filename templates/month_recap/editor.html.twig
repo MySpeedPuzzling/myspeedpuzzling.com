@@ -91,7 +91,8 @@
             <div class="rpe-panel" id="mre-panel" role="tabpanel" aria-labelledby="mre-tab-sets" data-month-recap-target="panel"></div>
         </div>
 
-        <div class="rpe-actions">
+        {# Out of sight until the script knows how many pages there are: neither the words nor the width of a button change then #}
+        <div class="rpe-actions is-untold" data-month-recap-target="actions">
             <button type="button" class="btn btn-primary rpe-actions__main" data-month-recap-target="main" data-action="month-recap#lead" data-testid="month-recap-main"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-share" aria-hidden="true"></i><span data-month-recap-target="mainText">{{ 'share_card.share'|trans }}</span></button>
             <button type="button" class="rpe-actions__small" hidden data-month-recap-target="one" data-action="month-recap#saveThis"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-download" aria-hidden="true"></i>{{ 'month_recap.save_this'|trans }}</button>
             {% if is_native_app() %}<button type="button" class="rpe-actions__small" data-month-recap-target="save" data-action="month-recap#saveAll" data-testid="month-recap-save"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-download" aria-hidden="true"></i>{{ 'result_picture.save_short'|trans }}</button>{% endif %}

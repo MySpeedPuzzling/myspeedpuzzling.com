@@ -173,11 +173,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: the standings of an online event name the rounds not published yet on a phone too - `names_waiting`
   goes from `standing/_public_table.html.twig` with `isOnline` of `PublicStandingHead` and `PublicStandingTableView`
 
-## The month's picture editor while it opens (`docs/design-system/loading.md`, 2026-12-31)
-
-- [ ] Its main button says "Share", then "Save 3 pages", and gets narrower when "This page" comes beside it: its final words and width from the
-      start, where the page can know them.
-
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the

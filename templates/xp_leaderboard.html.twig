@@ -88,16 +88,9 @@
     {# The board's own name, like the MSP Rating's header (docs/features/leaderboards.md "Progress boards"): what is
        ranked and how it works, one line each - the tab row above already says these are the leaderboards #}
     {% set explained_url = path(tab.hasKarmaFilters() ? 'karma_explainer' : 'progression_hub', {return: app.request.requestUri, return_title: (board ~ '.title')|trans}) %}
+    {% set explained_by_button = false %}
     <div class="lb-board-head">
         <h1 class="page-title mb-0">{{ (board ~ '.heading')|trans }}</h1>
-        <p class="text-muted fs-sm mb-0">
-            {{ (board ~ '.subtitle')|trans }}
-            <a
-                href="{{ explained_url }}"
-                class="text-nowrap"
-                rel="nofollow"
-            >{{ (tab.hasKarmaFilters() ? 'karma.explainer.title' : 'progression_hub.title')|trans }}</a>
-        </p>
     </div>
 
     {% if login_required %}
@@ -221,6 +214,7 @@
                     clear: {url: filters_clear_url},
                 }, with_context = false) }}
             {% else %}
+                {% set explained_by_button = tab.hasKarmaFilters() and selected_country_name is null %}
                 {{ include('_nothing_here.html.twig', {
                     icon: 'place',
                     title: selected_country_name is not null
@@ -312,4 +306,17 @@
         {% endif %}
         </div>
     {% endif %}
+
+    {# Explains the board: read once, so it stands under the list, also under an empty one #}
+    <p class="text-muted fs-sm mt-4 mb-0" data-testid="board-about">
+        {{ (board ~ '.subtitle')|trans }}
+        {# An empty Karma board has it as its button #}
+        {% if not explained_by_button %}
+            <a
+                href="{{ explained_url }}"
+                class="text-nowrap"
+                rel="nofollow"
+            >{{ (tab.hasKarmaFilters() ? 'karma.explainer.title' : 'progression_hub.title')|trans }}</a>
+        {% endif %}
+    </p>
 {% endblock %}

@@ -48,8 +48,7 @@
     }
 
     &:focus-visible {
-        outline: 0;
-        box-shadow: inset $mng-focus;
+        @include mng-ring($inside: true);
     }
 
     > .mng-link-icon {
@@ -430,9 +429,13 @@
             position: absolute;
             z-index: 2;
             inset: 0;
-            border: 2px solid $mng-coral-ink;
+            border: 2px solid $focus-ring-color;
             pointer-events: none;
             content: '';
+
+            :where(#{$mng-as-before}) & {
+                border-color: $mng-coral-ink;
+            }
         }
     }
 
@@ -626,8 +629,11 @@
 }
 
 .mng-standing-scroll:focus-visible {
-    outline: 2px solid $mng-coral-ink;
-    outline-offset: -2px;
+    @include focus-ring($inside: true);
+
+    :where(#{$mng-as-before}) & {
+        outline-color: $mng-coral-ink;
+    }
 }
 
 .mng-options--two {

@@ -667,6 +667,12 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     color: $text;
     font-size: .8125rem;
     overflow-wrap: anywhere;
+
+    // "01:40:03" and "vs your 01:40:03" stay whole
+    .ntf-time,
+    .ntf-muted {
+        white-space: nowrap;
+    }
 }
 
 // The next finishes come when the reader gets there; their list goes on with the one it stands in

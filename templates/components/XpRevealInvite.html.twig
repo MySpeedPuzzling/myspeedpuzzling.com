@@ -1,10 +1,3 @@
 {% if unrevealedCount > 0 %}
-    <div class="mb-3" id="xp-reveal-invite">
-        {{ include('_notice.html.twig', {
-            kind: 'tip',
-            icon: 'medal',
-            title: 'badges.reveals.invite'|trans({'%count%': unrevealedCount}),
-            button: {url: path('badge_reveals'), label: 'badges.reveals.invite_button'|trans({'%count%': unrevealedCount})},
-        }, with_context = false) }}
-    </div>
+    <div class="mb-3" id="xp-reveal-invite">{{ include('player_profile/_reveal.html.twig', {count: unrevealedCount}, with_context = false) }}</div>
 {% endif %}

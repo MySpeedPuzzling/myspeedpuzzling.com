@@ -8,7 +8,6 @@ use Imagick;
 use ImagickDraw;
 use ImagickPixel;
 use Intervention\Image\ImageManager;
-use NumberFormatter;
 use Psr\Log\LoggerInterface;
 use Sentry\Tracing\SpanContext;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
@@ -16,6 +15,7 @@ use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardImage;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardText;
 use SpeedPuzzling\Web\Services\ImageMetadata;
 use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
+use SpeedPuzzling\Web\Value\PlainNumber;
 use SpeedPuzzling\Web\Value\PuzzledCardStyle;
 use SpeedPuzzling\Web\Value\PuzzledCardVariant;
 use SpeedPuzzling\Web\Value\PuzzledPersonality;
@@ -627,13 +627,11 @@ readonly final class PuzzledCardRenderer
             return $this->translator->trans('puzzled.card.line.' . $key, locale: $locale);
         }
 
-        $format = new NumberFormatter($locale, NumberFormatter::DECIMAL);
-
         return $this->translator->trans('puzzled.card.reason.' . $key, [
             // %count% picks the plural form, %number% and %total% are drawn as the panel draws its figures
             '%count%' => $reason->count,
-            '%number%' => (string) $format->format($reason->count),
-            '%total%' => (string) $format->format($reason->of),
+            '%number%' => PlainNumber::format($reason->count, $locale),
+            '%total%' => PlainNumber::format($reason->of, $locale),
             '%percent%' => $reason->percent(),
         ], locale: $locale);
     }
@@ -924,12 +922,11 @@ readonly final class PuzzledCardRenderer
      */
     private function numbers(PuzzledCardFacts $facts, string $locale, bool $about = true, bool $drawn = false): array
     {
-        $format = new NumberFormatter($locale, NumberFormatter::DECIMAL);
-        // Drawn in a heavy weight a space-grouped figure ("351 708", cs/fr/…) closes up at thumbnail size: there the
-        // group gap is two no-break spaces (≈ 0.37 em, about half a digit) - the alt text keeps the locale's own
+        // Drawn in a heavy weight "351 708" closes up at thumbnail size: there the group gap is two no-break spaces
+        // (≈ 0.37 em, about half a digit)
         $figure = static fn (int $number): string => $drawn
-            ? (string) preg_replace('/(?<=\d)[\x{0020}\x{00A0}\x{202F}\x{2009}](?=\d)/u', self::GROUP_GAP, (string) $format->format($number))
-            : (string) $format->format($number);
+            ? str_replace("\u{00A0}", self::GROUP_GAP, PlainNumber::format($number, $locale))
+            : PlainNumber::format($number, $locale);
         $label = fn (string $key, int $count): string => $this->translator->trans($key, ['%count%' => $count], locale: $locale);
 
         if ($facts->tier === PuzzledTier::Community) {

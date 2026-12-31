@@ -8,6 +8,6 @@
     <p class="pz-t pz-pop" style="--d:1s">{{ puzzle.brandName ? 'puzzled.story.puzzle_by'|trans({'%puzzle%': puzzle.name, '%brand%': puzzle.brandName}) : puzzle.name }}</p>
 {%- endif -%}
 <p class="pz-s">
-    {%- if recap.pieces > 0 -%}{{ 'puzzled.story.single.pieces'|trans({'%count%': recap.pieces, '%pieces%': recap.pieces|format_number}) }} {% endif -%}
+    {%- if recap.pieces > 0 -%}{{ 'puzzled.story.single.pieces'|trans({'%count%': recap.pieces, '%pieces%': recap.pieces|plain_number}) }} {% endif -%}
     {%- if recap.first is not null -%}{{ 'puzzled.story.single.day'|trans({'%date%': recap.first.date|events_date('MMMMd')}) }}{%- endif -%}
 </p>

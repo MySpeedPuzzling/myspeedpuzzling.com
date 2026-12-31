@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\OnlineCompetitions\Profile;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -58,6 +59,8 @@ final class OnlineProfileApiTest extends WebTestCase
         $database->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
         $database->executeStatement('DELETE FROM user_block WHERE blocker_id = :viewer OR blocked_id = :viewer', ['viewer' => PlayerFixture::PLAYER_REGULAR]);
         $database->executeStatement("UPDATE player SET favorite_players = json_build_array(:followed::text) WHERE id = :viewer", ['followed' => PlayerFixture::PLAYER_WITH_STRIPE, 'viewer' => PlayerFixture::PLAYER_REGULAR]);
+        $database->executeStatement('DELETE FROM player_elo WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $database->insert('player_elo', ['id' => Uuid::uuid7()->toString(), 'player_id' => PlayerFixture::PLAYER_WITH_STRIPE, 'pieces_count' => 500, 'elo_rating' => 0.7416, 'computed_at' => TestClock::FROZEN_NOW]);
         self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
 
         $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/people');
@@ -76,6 +79,8 @@ final class OnlineProfileApiTest extends WebTestCase
         self::assertSame(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $card['id']);
         self::assertIsString($card['profileUrl']);
         self::assertStringContainsString(PlayerFixture::PLAYER_WITH_STRIPE, $card['profileUrl']);
+        self::assertIsArray($card['rating']);
+        self::assertSame([500, 742], [$card['rating']['pieces'], $card['rating']['rating']], 'points, as on the MSP Rating page');
         $keys = array_keys($card);
         sort($keys);
         self::assertSame(['avatar', 'country', 'id', 'level', 'name', 'profileUrl', 'rating', 'serverNowMs'], $keys, 'nothing more than the card shows');

@@ -172,7 +172,7 @@ final class OnlinePeople implements ResetInterface
         $pieces = isset($ratings[500]) ? 500 : array_key_first($ratings);
         $rating = $pieces === null ? null : [
             'pieces' => $pieces,
-            'rating' => (int) round($ratings[$pieces]['elo_rating']),
+            'rating' => (int) round($ratings[$pieces]['elo_rating'] * 1000),
             'rank' => $ratings[$pieces]['rank'],
             'total' => $ratings[$pieces]['total'],
         ];

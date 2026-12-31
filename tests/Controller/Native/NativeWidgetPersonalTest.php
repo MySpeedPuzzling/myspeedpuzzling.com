@@ -194,6 +194,13 @@ final class NativeWidgetPersonalTest extends WebTestCase
         self::assertIsInt($after['solved']);
         self::assertSame($before['solved'] + 1, $after['solved'], 'One solve more this month - the suspicious one is not counted');
 
+        // The points of the MSP Rating page, not the stored number between 0 and 1
+        $connection->executeStatement('DELETE FROM player_elo WHERE player_id = :id', ['id' => self::VIEWER]);
+        $connection->insert('player_elo', ['id' => Uuid::uuid7()->toString(), 'player_id' => self::VIEWER, 'pieces_count' => 500, 'elo_rating' => 0.7416, 'computed_at' => TestClock::FROZEN_NOW]);
+        $rating = $this->me($browser, $token)['rating'];
+        self::assertIsArray($rating);
+        self::assertSame([500, 742], [$rating['pieces'], $rating['rating']]);
+
         $connection->executeStatement('UPDATE player SET ranking_opted_out = true, experience_system_opted_out = true WHERE id = :id', ['id' => self::VIEWER]);
         $payload = $this->me($browser, $token);
         self::assertNull($payload['rating']);

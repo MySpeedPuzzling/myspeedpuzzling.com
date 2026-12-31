@@ -33,6 +33,7 @@ class PlayerElo
         public int $piecesCount,
         #[Column]
         public DateTimeImmutable $computedAt,
+        // From 0 to 1; the points people see are this times 1000
         #[Column]
         public float $eloRating = 0.0,
     ) {

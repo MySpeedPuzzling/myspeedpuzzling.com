@@ -1,0 +1,111 @@
+# Puzzle chess
+
+Two people, one puzzle, one phone between them. A piece each, in turns; each half of the screen is a button with its own clock, and
+whoever needed less time wins. Without an account too. Route `puzzle_chess` (`/en/puzzle-chess`), behind `PUZZLE_CHESS`
+([feature_flags.md](feature_flags.md)), linked from nowhere, `noindex`.
+
+Built: part 1, one phone. Later: the saved game (part 2, until then nothing says "Save"), perhaps two phones (part 3).
+
+## Where things are
+
+| File | Does |
+|---|---|
+| `src/Controller/PuzzleChessController.php`, `src/Services/PuzzleChessFeature.php` | the page and who has it. The server keeps nothing |
+| `templates/puzzle_chess/page.html.twig` | who plays, the limit, the texts the script fills in |
+| `templates/puzzle_chess/_game.html.twig` | the game over the whole screen |
+| `assets/puzzle_chess/game.js` | the rules: a list of entries and what follows from it. No page, no clock |
+| `assets/puzzle_chess/stretch.js` | how long a turn was |
+| `assets/puzzle_chess/kept_game.js` | the game on the phone |
+| `assets/puzzle_chess/words.js` | what stands on the halves |
+| `assets/controllers/puzzle_chess_controller.js` | puts the four together |
+
+Tests: `PuzzleChessScriptTest` (rules, clock, words, storage), `PuzzleChessTest` (switch, and the whole game on the real page).
+
+## The list
+
+One format for the phone, the saved game and two phones. **Everything shown is worked out from it**; no total, winner or number of
+pieces is stored beside it.
+
+```json
+{
+  "v": 1, "id": "uuid v7, made at Play", "startedAtMs": 1767190000000, "puzzleId": null, "startedBy": null,
+  "sides": [
+    { "people": [ { "playerId": null, "name": "Anna" } ], "limitMs": null },
+    { "people": [], "limitMs": 600000 }
+  ],
+  "entries": [
+    { "step": 0, "by": null, "atMs": 1767190000000, "type": "start", "side": 0 },
+    { "step": 1, "by": null, "atMs": 1767190014200, "type": "turn", "side": 0, "tookMs": 14200 },
+    { "step": 2, "by": null, "atMs": 1767190020200, "type": "pause", "tookMs": 6000 },
+    { "step": 3, "by": null, "atMs": 1767190031000, "type": "back", "of": 1 }
+  ]
+}
+```
+
+Side 0 is the lower or left half, blue; side 1 the upper or right one, amber. `by` = whose phone wrote it, `null` with one phone.
+`startedBy` = the player signed in at "Play": another account on the same phone does not see that game, somebody signed out does.
+
+| Entry | Allowed | Means |
+|---|---|---|
+| `start` | ready | `side` begins |
+| `turn` | running | piece in: + 1 piece, the other side is on turn |
+| `pause` / `go` | running / paused | both clocks stand / the same side goes on |
+| `back` | paused | the turn `of` never happened: its piece goes, the time since belongs to the side that was really on turn |
+| `finish` | paused | all pieces in, + 1 piece for the side on turn |
+| `out` | running with a limit | `tookMs` = exactly what was left; the other side wins |
+| `nolimit` | out | they play on, the winner stays |
+| `drop`, `alone` | not over | for two phones |
+
+- **The list only grows.** "Take back the last tap" is an entry too, never a deletion.
+- **Times are sums of `tookMs`**, never differences of moments: a phone clock that is changed breaks nothing. `atMs` is for the day and
+  for a page that is loaded again.
+- A tap that does not count (the half that waits, a double tap) is not written. A turn or a pause at zero or later is written as `out`.
+- **Who wins:** `out` decides first. Then less time, by the seconds people read (added up, then rounded down): the same shown time is a
+  tie, so nobody wins "by 0:00". The lead is the difference of the two shown times.
+
+## How a turn is measured
+
+Both `performance.now()` and `Date.now()` are read first thing at a tap. Awake all the time (no gap over 2 seconds between two
+pictures): the first one. Slept or hidden: the longer of the two. Loaded again: `Date.now()` less the last entry's `atMs`, never under 0.
+**No tap for more than 12 hours:** the phone was put away. That time is not added; the game waits, paused, where it stood at the last tap
+(a `pause` with `tookMs` 0).
+
+## On the phone
+
+- `localStorage` `puzzle-chess-game`: one game, written in the same breath as the tap, before the screen changes. The page opens straight
+  into it (`is-opening` in the first paint, so that "Who plays" is never seen for a moment).
+- A private window or a full storage stops nothing: the game goes on without being kept.
+- What does not add up, or has another `v`, is not opened and not thrown away: "it cannot be opened", with Delete.
+- `puzzle-chess-seats`: "Side by side" or "Opposite", of the device and not of a game.
+
+## The game's screen
+
+- **A tap counts when the finger touches** (`pointerdown`), so two hands at once work. The `click` after it is ignored; one without a
+  finger (keyboard, screen reader) counts.
+- The strip in the middle takes no taps round its button. What has just appeared under a finger is not pressed by it (half a second, and
+  the finger has to come down after it was there).
+- **The one button stops both clocks from the moment it is touched.** The window turns to whoever is on turn.
+- Side by side the window lies under both times, 24 px above the halves' lower edge; where it would cover them, in the middle.
+- Words shrink until they fit, never under 14 px; then the pieces and seconds go. They are never cut (a name has two lines).
+- Whose turn it is: the filled half, thick numbers, the words. The colour is never alone; blue has a circle, amber a triangle.
+- Blue carries white words, amber always the dark ones: `$chess-blue…`, `$chess-amber…` (`_variables.scss`), for this page only.
+- Above and below with the upper half turned round; wider than high: left and right. "Side by side" turns nothing round.
+- Space ends the turn, Escape stops the clocks, also the Escape that leaves the browser's whole screen.
+- **Nothing from elsewhere over the halves:** the rest of the page is hidden while the game is there, messages and windows with it, no announcement is
+  shown on this route (`ResolveAnnouncementModal`).
+- The screen stays on while a clock runs: `assets/online/wake_lock.js`, no second script.
+- Nobody "loses", there is no "rival": "Anna wins by 0:34!" and "Only 0:34 more. Well played!".
+
+## Back
+
+- In the apps the arrow in the bar belongs to the app. The page asks for it with the bridge component `leave-guard` while a clock runs: Back
+  stops the clocks, the next one leaves. The game stays on the phone.
+- In a browser Back leaves the page and the clock goes on, as after a reload; opened again, the game is there. It is not held with an entry of
+  our own in the history.
+- No `<dialog>` and no Bootstrap window in the game: `open_overlays.js` would close it on Back and leave the clocks standing without it.
+
+## The apps' whole screen
+
+A separate step: `NativePathConfiguration::FULL_SCREEN_STORY_ROUTES` and the lists bundled in `ios/` and `android/`. Without it the page is an
+ordinary screen of the app, with its bars. Tried on a phone: not yet. With it the Android app needs the room over the phone's own three buttons
+(`is-over-bar`, as the picture editor: a WebView before 144 does not say how high they are).

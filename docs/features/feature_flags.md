@@ -488,6 +488,16 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `0`: the section, the card, the guest view and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
+## Puzzle chess (`PUZZLE_CHESS`)
+
+- **Feature:** two people, one puzzle, one phone between them, each half with its own clock (`docs/features/puzzle-chess.md`)
+- **Flag:** env var → parameter `puzzleChess` (`config/services.php`, **no `.env` line**) → `PuzzleChessFeature::isOn()`. Values `nobody` |
+  `admins` | `everybody` (`SideMenuAudience`); any other word = `nobody`. One switch for the website and both apps
+- **Default: `admins`.** Everybody else gets a 404. The page is linked from nowhere yet and `noindex`
+- **Kill switch:** `nobody`. A game kept on a phone stays there and is not shown
+- **Before `everybody`:** a game on a real iPhone and a real Android phone, in the browser and in the app; a link to it; whether it stays `noindex`
+- **Remove when:** a few weeks after on for everybody
+
 ## The list under a field goes down to the keyboard (`LISTS_TO_KEYBOARD`)
 
 - **Feature:** on a phone a tap into Brand, Puzzle, Artist, Event or another field with a list brings the field to the top, its list goes down to

@@ -725,6 +725,11 @@ On both phones with an app 1.4.0:
       full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
       desktop Chrome.
 
+- [ ] Together (docs "Together", `STOPWATCH_TOGETHER` off): the row with the people on the stopwatch's page, "Prepared" among the
+      other ones, "Back to 0:00", the people in the save form. `GetStopwatchPeople::ofStopwatches()` is there for the list of all.
+- Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
+  list of the other stopwatches will show it.
+
 ## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
 
 - [ ] The live-video console's grid the problems-first way: with live video the control room keeps its card grid in

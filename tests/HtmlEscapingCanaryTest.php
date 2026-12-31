@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Message\PrepareStopwatch;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Message\AddRegistrationQuestion;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -1709,5 +1710,33 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         $this->assertEscaped($content, 'the forms of "Suggest a change"');
         self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content);
+    }
+
+    /**
+     * The people of a stopwatch: a guest's name in the list, in the name of the button that takes them off, and among those offered
+     */
+    public function testThePeopleOfAStopwatch(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $stopwatchId = Uuid::uuid7();
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new PrepareStopwatch($stopwatchId, PlayerFixture::PLAYER_REGULAR_USER_ID, null, ['Zoe ' . self::PAYLOAD]));
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+            $browser->request('GET', '/en/stopwatch-people/' . $stopwatchId->toString());
+            $content = (string) $browser->getResponse()->getContent();
+            $this->assertEscaped($content, 'the people of a stopwatch');
+            self::assertSame(2, substr_count($content, 'Zoe ' . self::ESCAPED), 'Name and button do not say who - no canary.');
+
+            // Not taken, so the name comes back ticked
+            $browser->request('POST', '/en/stopwatch-people/new', ['_token' => 'wrong', 'people' => ['Zoe ' . self::PAYLOAD]]);
+            $content = (string) $browser->getResponse()->getContent();
+            $this->assertEscaped($content, 'the window of a stopwatch');
+            self::assertStringContainsString('Zoe ' . self::ESCAPED, $content);
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 }

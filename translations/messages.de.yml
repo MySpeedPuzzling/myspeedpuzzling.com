@@ -28675,3 +28675,12 @@ puzzle_chess:
     label_begins: "%name% fängt an"
     label_starts: "Start: %name% tippt, %other% legt das erste Teil"
     label_turn: "%name%, mein Teil liegt"
+stopwatch_people:
+    with_you: "Wer puzzelt mit dir?"
+    who: "Wer puzzelt"
+    add: "Hinzufügen"
+    add_somebody: "Jemanden hinzufügen"
+    guest_note: "Ein Gast steht wie alle anderen im Ergebnis."
+    not_added: "„%text%“ ist noch nicht hinzugefügt. Tippe auf den Namen unter dem Feld oder leere das Feld."
+    nobody: "Wähle mindestens eine Person aus."
+    expired: "Die Seite war zu lange offen. Versuche es noch einmal."

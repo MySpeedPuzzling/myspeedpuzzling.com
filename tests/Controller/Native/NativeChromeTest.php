@@ -272,6 +272,22 @@ final class NativeChromeTest extends WebTestCase
 
         self::assertSame(1, $asks('/en/faq', $app));
         self::assertSame(1, $asks('/en/faq', self::android('button', 'auth-state', 'top-bar', 'page-name')));
+        $short = static fn (string $url): null|string => $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => $app])->filter('[data-controller="native-page-name"]')->attr('data-native-page-name-short-value');
+        self::assertSame('FAQ', $short('/en/faq'), 'a long heading: the short name of the page');
+        self::assertNull($short('/en/marketplace'), 'a short one is read from the page');
+        // A person's name is only ever read from the heading, where a private player is masked
+        // (a private player's statistics send a visitor to the profile)
+        foreach (
+            [
+            '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE,
+            '/en/player-results/' . PlayerFixture::PLAYER_PRIVATE,
+            '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR,
+            '/en/player-results/' . PlayerFixture::PLAYER_REGULAR,
+            '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR,
+            ] as $playerPage
+        ) {
+            self::assertNull($short($playerPage), $playerPage);
+        }
         self::assertSame(0, $asks('/en/faq', self::ios('button', 'auth-state', 'top-bar')), 'the installed apps');
         self::assertSame(0, $asks('/en/faq', 'Mozilla/5.0'), 'the web');
         self::assertSame(0, $asks('/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, $app), 'its own strip under the bar shows the name');

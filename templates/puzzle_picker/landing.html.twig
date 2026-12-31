@@ -4,6 +4,7 @@
    members) with a live demo drawn from all approved puzzles on the very same URL that becomes
    the personal tool after sign-in. Personal filters render disabled in the modal. #}
 
+{% set bar_name = 'native_app.titles.puzzle_picker'|trans %}
 {% block title %}{{ 'puzzle_picker.meta.title'|trans }}{% endblock %}
 {# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
 {% block native_title %}{{ 'native_app.titles.puzzle_picker'|trans }}{% endblock %}

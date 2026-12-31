@@ -1,5 +1,6 @@
 {% extends 'base.html.twig' %}
 
+{% set bar_name = 'menu.for_organizers'|trans %}
 {% block title %}{{ 'for_organizers.meta.title'|trans }}{% endblock %}
 {# The apps' top bar: the long title would be cut off - the menu's label (NativeTitlesTest) #}
 {% block native_title %}{{ 'menu.for_organizers'|trans }}{% endblock %}

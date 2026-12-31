@@ -4,6 +4,7 @@
 {% set hide_comparison_launcher = true %}
 
 {# The player's own Insights (docs/features/insights/page.md) - only its owner ever gets it (InsightsController) #}
+{% set bar_name = 'player_header.tabs.insights'|trans %}
 {% block title %}{{ 'insights.meta_title'|trans }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 

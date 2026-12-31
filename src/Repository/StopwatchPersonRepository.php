@@ -22,9 +22,11 @@ readonly final class StopwatchPersonRepository
     }
 
     /**
+     * Everybody, also who is gone (StopwatchPerson::isGone()). What a list shows: GetStopwatchPeople
+     *
      * @return list<StopwatchPerson>
      */
-    public function ofStopwatch(Stopwatch $stopwatch): array
+    public function withThoseGone(Stopwatch $stopwatch): array
     {
         return $this->entityManager->getRepository(StopwatchPerson::class)->findBy(['stopwatch' => $stopwatch], ['position' => 'ASC']);
     }

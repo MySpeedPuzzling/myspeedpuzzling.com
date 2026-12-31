@@ -45,7 +45,8 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
 - The list names/pictures a stopwatch's puzzle only when `SecretPuzzleAccess` lets the viewer see it.
 - **Together** (`STOPWATCH_TOGETHER` = admins, docs "Together"): `stopwatch_person` = who solves with the owner, read as the
   add form reads its people (`StopwatchPeople` over `PuzzlersGrouping`, never a parser of its own); windows `StopwatchPeopleWindow`;
-  "Back to 0:00" = a new id with the same people. The list is the owner's alone; a later block takes nobody off it.
+  "Back to 0:00" = a new id with the same people. The list is the owner's alone; a later block takes nobody off it. A player taken
+  out keeps a hidden row: read `GetStopwatchPeople`, or say `gone_at IS NULL` (`StopwatchPeopleGoneCoverageTest`).
   The page: Start uses the prepared id (never a new one), people = no rank and no best time, everything new only with the switch on
   or people in the list.
 - **Precision is the first rule** (Jan): every tap reads `Date.now()` as its first statement and changes the screen

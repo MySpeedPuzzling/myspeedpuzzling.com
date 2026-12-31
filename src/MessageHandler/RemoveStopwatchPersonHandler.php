@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Message\RemoveStopwatchPerson;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -19,6 +20,7 @@ readonly final class RemoveStopwatchPersonHandler
         private PlayerRepository $playerRepository,
         private StopwatchRepository $stopwatchRepository,
         private StopwatchPersonRepository $stopwatchPersonRepository,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -37,8 +39,17 @@ readonly final class RemoveStopwatchPersonHandler
         $person = $this->stopwatchPersonRepository->find($message->personId);
 
         // Tapped twice, or gone on another device: nothing is left to do
-        if ($person !== null && $person->stopwatch->id->equals($stopwatch->id)) {
-            $this->stopwatchPersonRepository->delete($person);
+        if ($person === null || $person->stopwatch->id->equals($stopwatch->id) === false) {
+            return;
         }
+
+        // A name cannot come back by itself
+        if ($person->player === null) {
+            $this->stopwatchPersonRepository->delete($person);
+
+            return;
+        }
+
+        $person->takenOut($this->clock->now());
     }
 }

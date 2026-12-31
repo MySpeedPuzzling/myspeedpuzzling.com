@@ -151,8 +151,9 @@ where the server builds it, `assets/pick_row.js` where a script does (`PickRowPa
   linking a guest, lending. Face, name, under it the code and, where the server sends it, the town. A private player the viewer may not see
   has the hat and glasses, no photo, no flag, no town. In the field stays name and code on one line.
 - **A brand or an artist in a filter** is `filterOptionRow()` (`assets/filter_option_row.js`): the option brings `name`, `count` and `logo` beside
-  its `text`, the select says `kind` and what is counted (puzzles, offers). Where a page does not know the logo (somebody's solved puzzles, a
-  player's own lists) the sign of a brand stands there. A chosen brand stays plain text, in the field and in the pill.
+  its `text`, the select says `kind` and what is counted (puzzles, offers). A list that knows its brands only by name (somebody's solved puzzles,
+  a player's own lists) takes the logo from `brand_logos()`: every logo stands in the page, from about
+  500 brands with a logo on the list asks for its own brands only. A chosen brand stays plain text, in the field and in the pill.
 - `FoundRowsScriptTest` fails on a script that draws a found player by hand and on a filter that does not say its kind. Rows of their own on
   purpose: "Add somebody" of Compare (level and "added") and "who is in your pair" of the registration (buttons in the page, no list).
 - What was typed is **bold**, in every list of the site. No pink ground: that is the colour of something to tap or of trouble.

@@ -154,14 +154,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Android, Add tab: "Add puzzle" on a collection's page opens the plain first form and forgets the collection - Android's rule for the
   add form in `NativePathConfiguration` also takes `?mode=collection&collection=…`, the iPhone's leaves such addresses out
 
-## Typed texts longer than their column (`tests/FormTextLengthTest.php`, 2026-12-31)
-
-- [ ] A team mate typed by name (`group_players[]`: add and edit a result, pairs and teams, API v1) has no limit, the column takes 255
-  characters: a longer name is an error page. One check in `PuzzlersGrouping`, said by each of those pages
-- [ ] A name typed at a table of the seating plan (`RoundTableManager::assignManualName()`) has none either
-- [ ] Deleting an account leaves the player's name (up to 255 characters) in columns of 200 (messages, offers, loans, feature requests:
-  `DeletePlayerHandler`): a name of more than 200 would stop the deletion (read, not tried). Cut it there, or widen the columns
-
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 
 - [ ] After 28 February 2027: an unfinished result's PPM in a round's results gets two decimals like everywhere else -

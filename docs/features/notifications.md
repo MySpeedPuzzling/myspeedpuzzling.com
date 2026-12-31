@@ -387,6 +387,8 @@ older app builds draw the number alone.
 
 `countUnreadForPlayer()` counts one list or both, up to the cap: how many new times the line says.
 
+The conditions of the quiet notices are asked by a second statement, only for a reader with such a line unread (docs/features/quiet-notices.md).
+
 - **Until 2026-12-17** the bell was that count: an index-only scan of `custom_notification_unread`, 0.08 ms however many
   (2026-10-26), as long as the table's visibility map is current. So `notification` is vacuumed and analyzed every ~1 % of
   changed rows (`Version20261026235000`) instead of the server's 20 % / 10 %.

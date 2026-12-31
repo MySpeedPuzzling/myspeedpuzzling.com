@@ -64,6 +64,8 @@ export function installFrameMore(doc = document) {
     });
 
     doc.addEventListener('turbo:frame-render', ({ target: frame }) => end(frame));
+    // The page was left while the rows were on their way
+    doc.addEventListener('turbo:render', () => [...going.keys()].filter((frame) => !frame.isConnected).forEach(end));
 
     const failed = (event) => {
         const asked = end(event.target);

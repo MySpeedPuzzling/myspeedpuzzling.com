@@ -239,6 +239,22 @@ const scenarios = {
             assert.deepEqual([lines(), server.got.length, $('.show-more-ring').classList.contains('d-none')], [[], 2, false]);
         }
     },
+    async 'the words come into view under a link that is seen, and nobody is brought back to one they scrolled away from'() {
+        const shown = [];
+        window.Element.prototype.scrollIntoView = function (how) { shown.push([this.className, how.block]); };
+
+        for (const [seen, expected] of [['#next', [['ls-words show-more-late', 'nearest']]], ['.row', []]]) {
+            shown.length = 0;
+            await open({ down: true });
+            document.elementFromPoint = () => $(seen);
+            press($('#next'));
+            await clock.advance(100);
+            assert.deepEqual([lines().length, shown], [1, expected]);
+        }
+
+        delete document.elementFromPoint;
+        delete window.Element.prototype.scrollIntoView;
+    },
     async 'the pages of online events keep the plain link'() {
         await open({ takes: 60000 });
         document.body.classList.add('links-as-before');

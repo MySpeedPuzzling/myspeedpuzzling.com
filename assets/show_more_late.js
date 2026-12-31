@@ -82,5 +82,16 @@ export function wordsUnder(button, text, onAgain) {
     button.after(words);
     announce(text);
 
+    // At the end of a window or of the screen the line would stand under the edge. Who scrolled on meanwhile is left where they are
+    if (isSeen(button)) {
+        words.scrollIntoView({ block: 'nearest' });
+    }
+
     return words;
+}
+
+function isSeen(button) {
+    const { left, top, width, height } = button.getBoundingClientRect();
+
+    return button.contains(button.ownerDocument.elementFromPoint?.(left + width / 2, top + height / 2) ?? null);
 }

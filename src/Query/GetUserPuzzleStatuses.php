@@ -337,6 +337,10 @@ SQL;
             organizationCollections: $organizationCollections,
             collectionLooks: $collectionLooks,
             itemContents: $itemContents,
+            waitingTimes: $forOthers ? [] : array_map(
+                static fn (): bool => true,
+                array_filter($kindsOfTimes, static fn (array $kinds): bool => isset($kinds[PuzzleCardLines::SOLO_WAITING]) || isset($kinds[PuzzleCardLines::GROUP_WAITING])),
+            ),
             puzzleCardLines: array_combine(array_keys($kindsOfTimes), array_map(PuzzleCardLines::of(...), $kindsOfTimes, $secretPictures)),
         );
     }

@@ -239,7 +239,7 @@ final class RankingPagesTest extends WebTestCase
         $this->browser->submit($crawler->filter('form[action$="/connect"]')->form(), ['code' => '#' . strtolower($code)]);
         self::assertResponseStatusCodeSame(303);
         $crawler = $this->browser->followRedirect();
-        self::assertCount(1, $crawler->filter('[data-ranking-connected]'));
+        self::assertCount(1, $crawler->filter('[data-ranking-connected] a[data-player-card]'));
     }
 
     public function testThePublicPageShowsEveryPointAndWhoIsNotRankedYet(): void

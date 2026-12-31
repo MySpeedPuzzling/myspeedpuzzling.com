@@ -66,7 +66,7 @@
         </div>
         <div class="mng-card">
             {% if person.player %}
-                <p class="mb-0" data-ranking-connected><i class="bi bi-person-check" aria-hidden="true"></i> {{ (person.player.isPrivate ? 'league_ranking.person.connected_private' : 'league_ranking.person.connected')|trans }}{% if not person.player.isPrivate %} <a href="{{ path('player_profile', {playerId: person.player.id}) }}">{{ player_display_name(person.player.name, person.player.code) }}</a>{% endif %}</p>
+                <p class="mb-0" data-ranking-connected><i class="bi bi-person-check" aria-hidden="true"></i> {{ (person.player.isPrivate ? 'league_ranking.person.connected_private' : 'league_ranking.person.connected')|trans }}{% if not person.player.isPrivate %} <a href="{{ path('player_profile', {playerId: person.player.id}) }}"{{ player_card(person.player.id, hidden: false) }}>{{ player_display_name(person.player.name, person.player.code) }}</a>{% endif %}</p>
             {% else %}
                 <form method="post" action="{{ path('ranking_person_connect', {leagueId: league_id, personId: person_id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token(token) }}">

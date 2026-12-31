@@ -46,12 +46,14 @@
     {% set timed_count = this.myAttempts|length %}
     {% set relax_count = this.myRelaxAttempts|length %}
     {% set attempts_count = timed_count + this.myUnfinishedAttempts|length + relax_count %}
-    {% set has_mine = profile is not null and (attempts_count > 0 or this.myHiddenAttempts|length > 0) %}
+    {# A time that waits for verification is theirs too, and hides nothing that stands there without it #}
+    {% set has_counted_or_hidden = profile is not null and (attempts_count > 0 or this.myHiddenAttempts|length > 0) %}
+    {% set has_mine = has_counted_or_hidden or this.myWaitingTimes is not empty %}
     {% set my_best = this.myFastestAttempt %}
     {% set own_leads = this.ownBestLeads and my_best is not null and my_best.time is not null %}
     {% set prediction_locked = this.hasEstimateCard and not profile.activeMembership|default(false) %}
     {# Only with others so far: their tab is one tap away #}
-    {% set with_others = profile is null or has_mine ? null : this.myBestWithOthers %}
+    {% set with_others = profile is null or has_counted_or_hidden ? null : this.myBestWithOthers %}
     {# Nothing to predict from: the viewer's own result leads, the sentence about it stands under it #}
     {% set own_first = this.nothingToPredict and this.category == 'solo' and has_mine %}
     {# Nothing about the viewer that they may see: everybody's times lead, the numbers or - with a few times - the list itself.
@@ -178,6 +180,11 @@
                         </button>
                     </div>
                 {% endif %}
+
+                {# What counts stands before what waits, as on the puzzle's card #}
+                {% for waiting_time in this.myWaitingTimes %}
+                    {{ include('puzzle/_my_waiting_time.html.twig', {time: waiting_time, tab: this.category}, with_context = false) }}
+                {% endfor %}
             </div>
 
             {% if this.hasEstimateCard %}

@@ -74,6 +74,13 @@ final class HiddenResultMyAttemptsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="my-hidden-attempt-standing"]'));
         self::assertStringContainsString('Nobody else has a time yet.', $crawler->filter('[data-testid="be-first-to-solve"]')->text());
 
+        // Hidden together with somebody, it says nothing about the times alone
+        $this->db()->executeStatement('DELETE FROM hidden_result WHERE id = :id', ['id' => $id]);
+        $code = self::text($this->db()->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_FAVORITES]));
+        $this->saveHidden(puzzleId: $puzzleId, payloadOverrides: ['firstAttempt' => false, 'groupPlayers' => ['#' . $code]]);
+        $this->browser->request('GET', '/en/puzzle/' . $puzzleId);
+        self::assertSame('Nobody has a time yet. Be the first.', trim($this->browser->getCrawler()->filter('[data-testid="be-first-to-solve"]')->text()));
+
         $this->viewAs(null);
         $this->browser->request('GET', '/en/puzzle/' . $puzzleId);
         self::assertResponseIsSuccessful();

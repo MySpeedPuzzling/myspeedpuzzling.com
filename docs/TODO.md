@@ -433,7 +433,6 @@ On both phones with an app 1.4.0:
 - [ ] The pages of the results desk, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
 
 ## Puzzle page (`docs/features/puzzle-page.md` "My card first", 2026-12-26)
-- [ ] A result of one's own that waits for its verification is said nowhere in one's card, only a missing place hints at it. It was in the drawing's table, not in a picture
 - [ ] `.lb-mine` and `.lb-relax-faces` in `_leaderboard.scss` have no user left, and `.my-attempts-fold` there is undone by `_puzzle-me.scss`: remove all three with the next change of the standings embed (it shares the file)
 - [ ] When WebKit has `reading-flow`: put the keyboard's order right on a phone (chips, switch, my card). Until then left on purpose, the doc says what was tried
 - [ ] Without a membership a puzzle where only pairs have a time opens on Pair, also when one has a relax or unfinished solo result of one's own: then it should open on
@@ -4661,6 +4660,7 @@ What goes is taken off the list in `BrowserBoxGuardTest`.
 - [ ] "Rate transaction" is missing on a "sold" line that arrives live, until the page is loaded again: `MercureNotifier::notifySystemMessage()` does not know the sale (`rating_info`). The same for older messages loaded on scrolling (`ConversationOlderMessagesController`).
 
 ## What a tap opens (`docs/features/puzzle-card.md` "One tap, one meaning", 2026-12-30)
+- [ ] A guard for people like `PuzzleLinksOpenTheCardTest` for puzzles: a link to a profile says `player_card()` or stands in a list with its reason. The site search, the ways back and a card's own links lead to the profile on purpose.
 - [ ] March 2027: a competitor's page (behind the QR code) opens the puzzle's page, not its card (`competitor_page/_puzzle.html.twig`).
   Online rounds use it, and its script changes the puzzle during a round. Then it leaves the list in `PuzzleLinksOpenTheCardTest`.
 - [ ] "Your official times": a time that is on the profile leads to the puzzle's page. `OwnOfficialTime` needs the result's id first, then

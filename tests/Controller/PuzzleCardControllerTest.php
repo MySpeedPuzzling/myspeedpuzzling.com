@@ -263,10 +263,10 @@ final class PuzzleCardControllerTest extends WebTestCase
         self::assertSame('Nobody else has a time yet.', $says($together));
         self::assertSame('Nobody has a time yet. Be the first.', $says($untouched));
 
-        // The list on the puzzle's page says the same
+        // The list on the puzzle's page says it of the open tab, Solo: alone nobody has one of the pair's puzzle, they neither
         $pageSays = static fn (string $puzzle): string => trim($browser->request('GET', '/en/puzzle/' . $puzzle)->filter('[data-testid="be-first-to-solve"]')->text());
         self::assertSame('Nobody else has a time yet.', $pageSays($solo));
-        self::assertSame('Nobody else has a time yet.', $pageSays($together));
+        self::assertSame('Nobody has a time yet. Be the first.', $pageSays($together));
         self::assertSame('Nobody has a time yet. Be the first.', $pageSays($untouched));
 
         // Somebody else is told nothing of a time that waits

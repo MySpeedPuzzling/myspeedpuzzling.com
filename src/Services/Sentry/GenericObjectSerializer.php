@@ -13,16 +13,19 @@ use SpeedPuzzling\Web\Entity\CompetitionTeamWish;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Entity\HiddenResult;
+use SpeedPuzzling\Web\Entity\LiveCardToken;
 use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
 use SpeedPuzzling\Web\Entity\OnlineVenue;
-use SpeedPuzzling\Web\Message\AskForTeammate;
 use SpeedPuzzling\Web\Message\AddUnlistedPuzzle;
-use SpeedPuzzling\Web\Message\CaptionCopyPhoto;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
+use SpeedPuzzling\Web\Message\AskForTeammate;
+use SpeedPuzzling\Web\Message\CaptionCopyPhoto;
 use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
 use SpeedPuzzling\Web\Message\ChangeRegistrationPhone;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
+use SpeedPuzzling\Web\Message\RegisterLiveCardToken;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
+use SpeedPuzzling\Web\Message\RemoveLiveCardToken;
 use SpeedPuzzling\Web\Message\RemovePushDevice;
 use SpeedPuzzling\Web\Message\RenameGuestRegistration;
 use SpeedPuzzling\Web\Message\RequestGuestRegistration;
@@ -36,6 +39,7 @@ use SpeedPuzzling\Web\Results\Export\OwnCustomColumns;
 use SpeedPuzzling\Web\Results\SheetChangeOutcome;
 use SpeedPuzzling\Web\Value\CustomValues;
 use SpeedPuzzling\Web\Value\GuestRegistrationForm;
+use SpeedPuzzling\Web\Value\LiveCardTokenCall;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\SheetChange;
@@ -84,6 +88,11 @@ final class GenericObjectSerializer
         // A phone's push token (docs/features/mobile-apps/push-notifications.md) - never in Sentry
         RegisterPushDevice::class => ['token'],
         RemovePushDevice::class => ['token'],
+        // Where a card on an iPhone's lock screen is changed, and the secret of the app's own calls (lock-screen.md "Tokens")
+        RegisterLiveCardToken::class => ['token', 'secretHash'],
+        RemoveLiveCardToken::class => ['token'],
+        LiveCardToken::class => ['token', 'secretHash'],
+        LiveCardTokenCall::class => ['token'],
         // The online venue (docs/features/online-competitions/venue.md §3): its passcode, the names guests typed and the
         // waiting browser's secret
         CheckInToVenue::class => ['passcode', 'typedName', 'insteadOfName', 'waitToken', 'teams'],

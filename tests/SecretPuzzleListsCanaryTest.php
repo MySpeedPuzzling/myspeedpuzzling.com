@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use Symfony\Component\DomCrawler\Crawler;
+use SpeedPuzzling\Web\Services\LiveCard\StopwatchCards;
+use SpeedPuzzling\Web\Entity\Stopwatch;
+use SpeedPuzzling\Web\Entity\Puzzle;
+use SpeedPuzzling\Web\Entity\Player;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetBorrowedPuzzles;
@@ -399,6 +405,45 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
             $asked[$choice->event->competitionId] = $choice->askCount;
         }
         self::assertSame(1, $asked[$event] ?? null);
+    }
+
+    /**
+     * The card on the phone's lock screen (docs/features/mobile-apps/lock-screen.md): whoever holds the phone reads it, so there
+     * not even the owner's stopwatch names a puzzle a competition keeps hidden - in what the page hands the app and in a push.
+     * (One hidden by hand is no secret of a competition, its box link shows it to everybody: SecretPuzzleAccess.)
+     */
+    public function testTheLockScreenNamesAHiddenPuzzleToNobody(): void
+    {
+        $browser = self::createClient();
+        $this->seedPuzzles();
+        $this->hideInARound();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $owner = $entityManager->find(Player::class, self::OWNER);
+        self::assertNotNull($owner);
+        $stopwatches = [];
+
+        foreach ([self::OPEN, self::WHOLE] as $puzzleId) {
+            $stopwatch = new Stopwatch(Uuid::uuid7(), $owner, $entityManager->find(Puzzle::class, $puzzleId));
+            $stopwatch->start(TestClock::now()->modify('-20 minutes'));
+            $entityManager->persist($stopwatch);
+            $stopwatches[$puzzleId] = $stopwatch->id->toString();
+        }
+        $entityManager->flush();
+
+        $this->signIn($browser, self::OWNER);
+
+        foreach ($stopwatches as $puzzleId => $stopwatchId) {
+            $browser->request('GET', '/en/stopwatch/' . $stopwatchId, server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.6.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [live-card]']);
+            self::assertResponseIsSuccessful();
+            $handed = $browser->getCrawler()->filter('[data-controller~="native-live-card"]')->each(static fn (Crawler $element): string => $element->outerHtml());
+            self::assertNotSame([], $handed);
+            $push = (string) json_encode(self::getContainer()->get(StopwatchCards::class)->push($stopwatchId, self::OWNER, 'en', 2, false));
+
+            foreach (['the page' => implode('', $handed), 'a push' => $push] as $where => $said) {
+                self::assertStringNotContainsString(self::WORDS[self::WHOLE][0], $said, $where);
+            }
+            self::assertSame($puzzleId === self::OPEN, str_contains($push, self::WORDS[self::OPEN][0]), 'the control');
+        }
     }
 
     private function hideInARound(): void

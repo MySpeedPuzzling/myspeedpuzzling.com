@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\HiddenResults;
 
+use SpeedPuzzling\Web\Services\LiveCard\StopwatchCards;
+use SpeedPuzzling\Web\Entity\Stopwatch;
+use SpeedPuzzling\Web\Entity\Puzzle;
+use SpeedPuzzling\Web\Entity\Player;
+use Ramsey\Uuid\Uuid;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
@@ -104,6 +110,48 @@ final class HiddenResultCanaryTest extends WebTestCase
         $this->viewAs(PlayerFixture::PLAYER_WITH_STRIPE);
         self::assertStringContainsString($id, $this->page($url . 'first'), 'after the release');
         self::assertStringContainsString($next, $this->page($url . 'second'), 'after the release');
+    }
+
+    /**
+     * The card on the lock screen (docs/features/mobile-apps/lock-screen.md) has the player's own best time for the puzzle, and
+     * whoever holds the phone reads it: what the stopwatch page hands the app, and what a push says
+     */
+    public function testTheLockScreenHasNoBestTimeThatStillWaits(): void
+    {
+        $this->browser->disableReboot();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $owner = $entityManager->find(Player::class, self::OWNER);
+        $puzzle = $entityManager->find(Puzzle::class, self::PUZZLE);
+        self::assertNotNull($owner);
+        self::assertNotNull($puzzle);
+        $stopwatch = new Stopwatch(Uuid::uuid7(), $owner, $puzzle);
+        $stopwatch->start(TestClock::now()->modify('-20 minutes'));
+        $entityManager->persist($stopwatch);
+        $entityManager->flush();
+        $stopwatchId = $stopwatch->id->toString();
+
+        $until = $this->inDays(1);
+        $id = $this->saveHidden($until, playerId: self::OWNER, puzzleId: self::PUZZLE, payloadOverrides: ['time' => '00:13:57', 'finishedAt' => TestClock::now()]);
+
+        $lockScreen = function () use ($stopwatchId): string {
+            $this->viewAs(self::OWNER);
+            $this->browser->request('GET', '/en/stopwatch/' . $stopwatchId, server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.6.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [live-card]']);
+            self::assertResponseIsSuccessful();
+            $facts = (string) $this->browser->getCrawler()->filter('[data-native-live-card-mode-value="stopwatch"]')->attr('data-native-live-card-facts-value');
+            self::assertStringContainsString($stopwatchId, $facts);
+
+            return $facts . json_encode(self::getContainer()->get(StopwatchCards::class)->push($stopwatchId, self::OWNER, 'en', 2, false));
+        };
+
+        $waiting = $lockScreen();
+        self::assertStringNotContainsString(':837', $waiting);
+        self::assertStringNotContainsString(self::MARKER, $waiting);
+
+        $this->moveClockTo($until->releaseAt->modify('+1 second'));
+        $this->bus()->dispatch(new ReleaseHiddenResult($id));
+        $released = $lockScreen();
+        self::assertStringContainsString('"bestSeconds":837', $released, 'after the release: the page');
+        self::assertStringContainsString(self::MARKER, $released, 'after the release: a push');
     }
 
     public function testNowhereWhileWaitingEverywhereAfterTheRelease(): void

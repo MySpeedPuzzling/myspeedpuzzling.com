@@ -8,6 +8,8 @@ use DateTimeImmutable;
 use Firebase\JWT\JWT;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Value\LiveCardEvent;
+use SpeedPuzzling\Web\Value\LiveCardPush;
 use SpeedPuzzling\Web\Value\PushMessage;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -38,13 +40,27 @@ final readonly class FcmClient
 
     public function send(string $token, PushMessage $message, DateTimeImmutable $expiresAt, string $deviceId): PushDeliveryResult
     {
+        return $this->deliver($token, $deviceId, self::message($token, $message, $this->secondsUntil($expiresAt)));
+    }
+
+    /**
+     * A card on the lock screen: the app draws it (docs/features/mobile-apps/lock-screen.md "Tokens")
+     */
+    public function sendLiveCard(string $token, LiveCardPush $push, DateTimeImmutable $expiresAt, string $deviceId): PushDeliveryResult
+    {
+        return $this->deliver($token, $deviceId, self::liveCardMessage($token, $push, $this->secondsUntil($expiresAt)));
+    }
+
+    /**
+     * @param array<string, mixed> $message
+     */
+    private function deliver(string $token, string $deviceId, array $message): PushDeliveryResult
+    {
         $account = $this->credentials->fcmServiceAccount;
 
         if ($account === null) {
             return PushDeliveryResult::NotConfigured;
         }
-
-        $ttl = max(0, $expiresAt->getTimestamp() - $this->clock->now()->getTimestamp());
 
         try {
             $accessToken = $this->accessToken($account);
@@ -67,7 +83,7 @@ final readonly class FcmClient
                     'timeout' => 10,
                     'max_duration' => 20,
                     'auth_bearer' => $accessToken,
-                    'json' => ['message' => self::message($token, $message, $ttl)],
+                    'json' => ['message' => $message],
                 ],
             );
 
@@ -150,6 +166,37 @@ final readonly class FcmClient
                 ],
             ],
         ];
+    }
+
+    /**
+     * Data only: with a `notification` the system would show that one itself and not wake the app. One key with JSON text -
+     * the values of `data` are strings.
+     *
+     * @return array<string, mixed>
+     */
+    public static function liveCardMessage(string $token, LiveCardPush $push, int $ttlSeconds): array
+    {
+        $said = $push->event === LiveCardEvent::End
+            ? ['event' => $push->event->value, 'id' => $push->card->id, 'rev' => $push->card->rev]
+            : ['event' => $push->event->value, 'card' => $push->card];
+
+        return [
+            'token' => $token,
+            'data' => [
+                'live_card' => json_encode($said, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ],
+            'android' => [
+                'priority' => 'high',
+                'ttl' => $ttlSeconds . 's',
+                // A phone that was offline gets only the newest
+                'collapse_key' => $push->card->id,
+            ],
+        ];
+    }
+
+    private function secondsUntil(DateTimeImmutable $expiresAt): int
+    {
+        return max(0, $expiresAt->getTimestamp() - $this->clock->now()->getTimestamp());
     }
 
     /**

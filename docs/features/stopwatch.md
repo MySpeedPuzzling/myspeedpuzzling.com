@@ -25,6 +25,13 @@ start (from the puzzle's page) or at Finish.
   only what is inside it. The rename field is exactly as tall as the title line. Walked: card top and Start / Stop /
   "Add time" at the same pixel in every state, on a puzzle's page too. The second line keeps its height whatever it
   holds; "· Change" never shortens - only the puzzle's words do (item 05).
+- **"Display always on" says what the player wants**, not what the browser holds just now (`ScreenWakeLock`, the online
+  competitions' own): every browser takes the screen lock from a hidden page, so after the phone was locked or another tab was
+  open it is asked for again and the switch stays on all the time. Start and Continue ask for it, Stop lets it go (the switch
+  goes off, as ever). Switched off by the player it stays off through Stop, Continue and Back, until it is switched on. Lost
+  while the page is in sight it is asked for once more (a frozen iPhone page hears "visible" before it hears of the lost lock);
+  refused, or lost again without having been away: off, never a false "on". Safari may refuse without a tap, and choosing the puzzle
+  loads the page again: the next tap anywhere on the page asks. Pinned in `tests/live-card-harness.mjs`.
 - **The picker** is the site's puzzle search (name, brand code, EAN; a scanner's digits + Enter pick the one
   result), the results in the dialog right under the field (item 04): a phone's web a tall sheet
   (`modal-sheet-sm-down`, the site's `data-modal-sheet`: 12px of the page above it) so the first results fit
@@ -133,7 +140,7 @@ with the page's id twice = one stopwatch, 409 for another player, a lost Stop/Co
 
 ## Together
 
-A stopwatch for several people is being prepared (switch `STOPWATCH_TOGETHER`, off). What is there, linked from no page yet:
+A stopwatch for several people is there for admins (switch `STOPWATCH_TOGETHER`):
 
 - **The list** (`stopwatch_person`): a player or a guest by name, in the order they were added. The owner has no row. It is read exactly
   as the add form reads its people (`PuzzlersGrouping`: "#CODE", a name, "Anna, Ben" are two), and as many
@@ -148,3 +155,24 @@ A stopwatch for several people is being prepared (switch `STOPWATCH_TOGETHER`, o
   (`stopwatch_people_controller.js`), and "Who is solving" with a × for everybody but the player.
 - **Who sees what:** only the owner sees the list. A private player is their code, hat and glasses; a blocked one is not offered. Who
   was on the list before a block stays there: the owner put them there, and a result being edited keeps them too.
+
+On the stopwatch's page (`stopwatch.html.twig`, `stopwatch_people/_row.html.twig`), all of it only with the switch on or people in the list:
+
+- **Before Start** the puzzle can be chosen and changed. Nothing is saved by looking around: without a stopwatch the pick opens the page
+  of a stopwatch on that puzzle. Adding people is what prepares one.
+- **One row under the clock** in every state: "Solving with somebody? Add people", or who it is with and when it was started,
+  continued or stopped. The script writes the time in the device's own zone. The clock and its button stay where they are.
+- **No name is cut** in the row and in the list (`_with.html.twig`, `names_fit_controller.js`): two lines, then "With Eva, Tom and 3 more".
+  The server writes every shorter text, the script only measures which one fits. Four lines with large letters.
+- **Start takes the prepared one's own id**, so it stays one stopwatch with its people. The request is the same as from any Start.
+- **The window needs a stopwatch the server knows:** a tap on the row sends what waits in the outbox first; offline it says so.
+- **"Back to 0:00"** instead of Reset with people. It goes through the outbox like a tap, so it works offline and comes before the
+  next Start. The lock screen card of the old one ends.
+- **No rank, no names to catch up with, no best time** (page and lock screen card) with people: those are solo times.
+- **Among the other stopwatches** a prepared one says "Prepared" and has "Open", never a start of its own. It stands by when it was
+  prepared (read from its id) and folds under "Older" after 30 days like the others.
+- **The save form** opens with the people filled in, each can be taken out there. Its handlers know nothing of the list.
+- **The saved result** names the others with an account, who find it under the bell. A guest has no profile it could count for. The
+  names are those of the people right above it (a private player is "Hidden Puzzler"), and somebody who has blocked the player is named
+  like everybody else: a missing name would tell of the block. A result kept back ("Don't show this result yet") is no result yet:
+  it leads to the profile, not to this page, and nobody hears of it before its moment.

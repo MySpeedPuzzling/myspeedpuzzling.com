@@ -544,6 +544,24 @@ sending:
   "rename": "Umbenennen"
   "rename_suffix": ", umbenennen"
   "untitled": "Stoppuhr · %date%"
+  "people":
+    "ask": "Puzzelst du mit jemandem?"
+    "add": "Personen hinzufügen"
+    "with": "Mit %names%"
+    "with_more": "Mit %names% und %count% weiteren Person|Mit %names% und %count% weiteren"
+    "in_result": "Mit dir im Ergebnis"
+    "started_at": "Gestartet um %time%"
+    "continued_at": "Weiter seit %time%"
+    "stopped_at": "Gestoppt um %time%"
+    "stopped_on": "Gestoppt am %date%"
+    "start_any_day": "Starte jetzt oder an einem anderen Tag."
+    "delete_confirm": "Diese vorbereitete Stoppuhr löschen?"
+    "back_to_zero": "Zurück auf 0:00"
+    "back_to_zero_confirm": "Zurück auf 0:00? Die gemessene Zeit geht verloren, das Puzzle und die Personen bleiben."
+    "prepared": "Vorbereitet"
+    "open": "Öffnen"
+    "open_label": "„%title%“ öffnen"
+    "saved_for": "Das Ergebnis zählt auch für %names% und ist dort unter der Glocke zu finden."
   "puzzle":
     "ask": "Welches Puzzle ist das?"
     "ask_hint": "Wähle es jetzt aus, dann ist es beim Eintragen der Zeit schon ausgefüllt."
@@ -2096,6 +2114,7 @@ competition_referees:
   "settings": "Benachrichtigungseinstellungen"
   "title": "Benachrichtigungen"
   "time_added_with_you": "%name% hat euer gemeinsames Ergebnis eingetragen: %puzzle%"
+  "time_added_with_you_secret": "%name% hat ein Ergebnis mit dir eingetragen. Das Puzzle ist noch geheim."
   "group_time_edited": "hat euer gemeinsames Ergebnis bearbeitet:"
   "group_time_edited_now": "die Zeit ist jetzt"
   "no_notifications": "Hier stehen deine Benachrichtigungen. Folge Puzzlern, dann stehen ihre neuen Zeiten hier."
@@ -10711,6 +10730,8 @@ participants_sheet_core:
     link: "Verknüpfen des Profils"
     unlink: "Lösen der Profilverknüpfung"
     add_person: "Hinzufügen der Person"
+    hide_name: "Verbergen des Namens"
+    show_name: "Wiederanzeigen des Namens"
     remove: "Entfernen aus der Veranstaltung"
     restore: "Wiederherstellen"
     place: "Änderung der Runde"
@@ -11253,6 +11274,7 @@ participants_sheet_people:
   in_round_short: "Dabei"
   no_round_yet: "Noch keine Runde"
   no_round_yet_title: "Diese Person ist noch in keiner Runde."
+  badge_name_hidden: "Öffentlich verborgen"
   badge_removed: "Entfernt"
   badge_same_name: "Gleicher Name"
   same_name_as: "Gleicher Name wie %name%"
@@ -11308,6 +11330,11 @@ participants_sheet_people:
   row_actions_label: "Aktionen für %name%"
   row_edit: "Bearbeiten…"
   row_registration: "Anmeldung…"
+  row_hide_name: "Namen öffentlich verbergen"
+  row_hide_name_help: "Hier siehst du ihn weiterhin. Zeit und Platz bleiben."
+  row_show_name: "Namen wieder öffentlich zeigen"
+  name_hidden_done: "Öffentlich steht jetzt „%hidden%“ statt %name%."
+  name_shown_done: "Der Name %name% ist wieder öffentlich zu sehen."
   row_remove: "Aus der Veranstaltung entfernen"
   row_restore: "Wiederherstellen"
   row_restore_label: "%name% wiederherstellen"
@@ -15760,6 +15787,25 @@ borrow_request:
         not_owned: "Ich habe es nicht mehr"
         declined: "Diesmal nicht"
         remove_from_collection: "Auch aus meiner Sammlung entfernen"
+# Notifications that are off until the player says yes (docs/features/quiet-notices.md)
+quiet_notice:
+    yes: "Sag mir Bescheid"
+    no: "Nein, danke"
+    done: "Fertig, du hörst von uns."
+    done_phone_off: "Fertig. Auf diesem Handy sind Benachrichtigungen noch aus."
+    settings: "Einstellungen"
+    turn_on: "Einschalten"
+    failed: "Das hat nicht geklappt. Bitte lade die Seite neu."
+    wishlist_offers:
+        offer: "Wir können dir Bescheid sagen, wenn ein Puzzle von deiner Wunschliste angeboten wird."
+        line:
+            sell: "%puzzle% von deiner Wunschliste steht zum Verkauf"
+            swap: "%puzzle% von deiner Wunschliste steht zum Tausch"
+            both: "%puzzle% von deiner Wunschliste steht zum Verkauf oder Tausch"
+            free: "%puzzle% von deiner Wunschliste wird verschenkt"
+            several: "{0,1}Ein Puzzle von deiner Wunschliste wird angeboten|[2,Inf[%count% neue Angebote für Puzzles von deiner Wunschliste"
+    month_ready:
+        offer: "Sollen wir dir Bescheid sagen, wenn dein nächster Monat fertig ist?"
 wishlist_availability:
     offers: "{1}1 Angebot|[0,Inf[%count% Angebote"
     ships_to_you: "Versand zu dir"
@@ -20920,6 +20966,7 @@ native_app:
             messages: "Nachrichten"
             marketplace: "Marktplatz und Verleih"
             together: "Gemeinsam puzzeln"
+            added_with_you: "Ein neues Ergebnis mit dir"
             events: "Events und Ergebnisse"
             catalogue: "Puzzle-Datenbank"
             followed: "Leute, denen du folgst"
@@ -20931,6 +20978,8 @@ native_app:
             round_soon: "Deine Runde beginnt bald"
             event_tomorrow: "Deine Veranstaltung ist morgen"
             event_changed: "Bei deiner Veranstaltung hat sich etwas geändert"
+            wishlist_offers: "Von deiner Wunschliste"
+            month_ready: "Dein Monat in Puzzles"
             stopwatch_running: "Deine Stoppuhr läuft noch"
         categories:
             messages:
@@ -20941,7 +20990,10 @@ native_app:
                 help: "Anfragen zu deinen Puzzles, Antworten auf deine, verliehene und zurückgegebene Puzzles, Bewertungen"
             together:
                 label: "Gemeinsam puzzeln"
-                help: "Partnersuche, Paare und Teams, Ergebnisse, die andere mit dir eintragen"
+                help: "Partnersuche, Paare und Teams, Änderungen an euren gemeinsamen Ergebnissen"
+            added_with_you:
+                label: "Ergebnisse mit dir"
+                help: "Wenn jemand ein Paar- oder Teamergebnis mit dir einträgt"
             events:
                 label: "Veranstaltungen und Ergebnisse"
                 help: "Offizielle Ergebnisse, Teilnehmerlisten von Veranstaltungen und deine Tabellen-Importe"
@@ -20975,6 +21027,12 @@ native_app:
             stopwatch_running:
                 label: "Deine Stoppuhr läuft noch"
                 help: "Nach 12 Stunden, falls du sie vergessen hast"
+            wishlist_offers:
+                label: "Ein Puzzle von deiner Wunschliste wird angeboten"
+                help: "Ein neues Angebot, das dich erreicht, höchstens eine Benachrichtigung am Tag"
+            month_ready:
+                label: "Dein Monat ist fertig"
+                help: "An den ersten Tagen eines neuen Monats: der letzte in Bildern, fertig zum Teilen"
         settings:
             expired: "Das Formular ist abgelaufen. Bitte versuche es noch einmal."
         card:

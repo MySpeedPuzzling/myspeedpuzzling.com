@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Services\EventChangeWords;
 use SpeedPuzzling\Web\Services\EventReminderWords;
 use SpeedPuzzling\Web\Services\RoundNames;
+use SpeedPuzzling\Web\Services\MonthRecap\MonthRecapFacts;
+use SpeedPuzzling\Web\Value\MonthRecapCalendar;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PushCategory;
@@ -85,16 +87,14 @@ final readonly class PushComposer
 
     /**
      * $playerName and $playerCode are both null for a private player - "a puzzler"
-     *
-     * @param bool $withThem the reader is one of the pair/team: the row is in the bell, not in the list of followed times
      */
-    public function forFollowedTime(null|string $playerName, null|string $playerCode, string $puzzleName, null|string $locale, bool $withThem = false): PushMessage
+    public function forFollowedTime(null|string $playerName, null|string $playerCode, string $puzzleName, null|string $locale): PushMessage
     {
         return $this->localeSwitcher->runWithLocale(self::locale($locale), fn (): PushMessage => new PushMessage(
             category: PushCategory::Followed,
             title: $this->trans('native_app.push.title.followed'),
             body: self::shorten($this->trans('native_app.push.followed_time', ['%player%' => $this->nameOrCode($playerName, $playerCode), '%puzzle%' => $puzzleName])),
-            path: $this->path($withThem ? 'notifications' : 'notifications_followed_times'),
+            path: $this->path('notifications_followed_times'),
             // One slot on the lock screen for all of them - a busy evening of followed players is one push, replaced
             threadId: 'followed-times',
         ));
@@ -149,10 +149,16 @@ final readonly class PushComposer
         $notifications = $this->path('notifications');
 
         [$body, $path] = match ($type) {
-            NotificationType::SubscribedPlayerAddedTime,
-            NotificationType::TimeAddedWithYou => [
+            NotificationType::SubscribedPlayerAddedTime => [
                 $this->trans('native_app.push.followed_time', ['%player%' => $actor, '%puzzle%' => $n->puzzleName ?? '']),
-                $this->path($type === NotificationType::TimeAddedWithYou ? 'notifications' : 'notifications_followed_times'),
+                $this->path('notifications_followed_times'),
+            ],
+            // The bell row's words; a puzzle still secret has no name there and no link
+            NotificationType::TimeAddedWithYou => [
+                $n->puzzleIsSecret
+                    ? $this->trans('notifications.time_added_with_you_secret', ['%name%' => $actor])
+                    : $this->trans('notifications.time_added_with_you', ['%name%' => $actor, '%puzzle%' => $n->puzzleName ?? '']),
+                $n->resultTimeId !== null && $n->puzzleIsSecret === false ? $this->path('puzzle_result_detail', ['timeId' => $n->resultTimeId]) : $notifications,
             ],
             NotificationType::GroupSolvingTimeEdited => [
                 $actor . ' ' . $this->trans('notifications.group_time_edited') . ' ' . ($n->puzzleName ?? ''),
@@ -406,6 +412,22 @@ final readonly class PushComposer
                 $this->trans('stopwatch.still_running.' . ($n->stopwatch?->name === null ? 'unnamed' : 'named'), ['%name%' => $n->stopwatch->name ?? '']),
                 $n->stopwatch !== null ? $this->path('stopwatch', ['stopwatchId' => $n->stopwatch->id]) : $notifications,
             ],
+            NotificationType::WishlistOffers => [
+                $this->trans('quiet_notice.wishlist_offers.line.' . ($n->wishlistOffers?->words() ?? 'several'), ['%puzzle%' => $n->wishlistOffers->name ?? '', '%count%' => $n->wishlistOffers->count ?? 0]),
+                match ($n->wishlistOffers?->count) {
+                    null => $notifications,
+                    1 => $this->path('marketplace_puzzle', ['puzzleId' => $n->wishlistOffers->puzzleId]),
+                    default => $this->path('marketplace', ['onMyWishlist' => 1]),
+                },
+            ],
+            NotificationType::MonthReady => (function () use ($n): array {
+                $month = MonthRecapCalendar::monthToldAt($n->notifiedAt);
+
+                return [
+                    $this->trans('month_recap.card.title', ['%month%' => MonthRecapFacts::monthName($month, $this->translator->getLocale())]),
+                    $this->path('month_recap', ['month' => $month->format('Y-m')]),
+                ];
+            })(),
             // Never composed, see forNotification()
             NotificationType::TeammateLeft, NotificationType::NamedAsTeammate => ['', $notifications],
             NotificationType::EventCommunityPhotosAdded => [

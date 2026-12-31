@@ -45,11 +45,13 @@ readonly final class GetCompetitionParticipants
         $going = CompetitionParticipantGoing::sql('competition_participant');
         $isOnline = EventIsOnline::sql('names_event', 'names_series');
         $proven = ParticipantLinkProven::sql('competition_participant');
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('competition_participant');
 
         $query1 = <<<SQL
 SELECT DISTINCT
     competition_participant.id AS participant_id,
     competition_participant.name AS participant_name,
+    {$nameHidden} AS name_hidden,
     competition_participant.country AS participant_country,
     names_event.participant_names AS names_shown,
     player.id AS player_id,
@@ -184,6 +186,7 @@ SQL;
              * @var array{
              *     participant_id: string,
              *     participant_name: string,
+             *     name_hidden: bool,
              *     participant_country: null|string,
              *     names_shown: null|string,
              *     player_id: string,
@@ -196,9 +199,11 @@ SQL;
              */
 
             $playerId = $participant['player_id'];
-            $isPrivate = (bool) $participant['is_private'];
+            $isNameHidden = $participant['name_hidden'];
+            // A name the organisers hid (hidden-names.md): nothing of the profile either, for whoever looks
+            $isPrivate = (bool) $participant['is_private'] || $isNameHidden;
             // The profile only for a viewer who may see the player (OfficialEntrantsView::entrant()'s rule)
-            $visible = $isPrivate === false || strtolower($playerId) === $viewerPlayerId;
+            $visible = $isPrivate === false || ($isNameHidden === false && strtolower($playerId) === $viewerPlayerId);
 
             /**
              * A private player's numbers never leave here - not even as the row's place in the list (see the sort below)
@@ -219,16 +224,17 @@ SQL;
 
             return new ConnectedCompetitionParticipant(
                 participantId: $participant['participant_id'],
-                participantName: $names->name($participant['participant_name']),
+                participantName: $names->name($participant['participant_name'], $isNameHidden),
                 playerId: $visible ? $playerId : null,
                 playerName: $visible ? PlayerDisplayName::of($participant['player_name'], $participant['player_code']) : null,
-                playerCountry: CountryCode::fromCode($visible ? $participant['player_country'] : $participant['participant_country']),
+                playerCountry: $isNameHidden ? null : CountryCode::fromCode($visible ? $participant['player_country'] : $participant['participant_country']),
                 fastestTime: is_numeric($timeData['fastest_time']) ? (int) $timeData['fastest_time'] : null,
                 averageTime: is_numeric($timeData['average_time']) ? (int) $timeData['average_time'] : null,
                 solvedPuzzleCount: $timeData['solved_puzzle_count'],
                 rounds: $rounds,
                 isPrivate: $isPrivate,
                 opensPlayerCard: $visible && $participant['opens_player_card'],
+                isNameHidden: $isNameHidden,
             );
         }, $participants);
 
@@ -240,6 +246,7 @@ SQL;
             }
 
             return $a->averageTime <=> $b->averageTime
+                ?: $a->isNameHidden <=> $b->isNameHidden
                 ?: strnatcasecmp($a->participantName, $b->participantName)
                 ?: strcmp($a->participantId, $b->participantId);
         });
@@ -254,9 +261,11 @@ SQL;
     public function getNotConnectedParticipants(string $competitionId, array $roundsFilter = []): array
     {
         $going = CompetitionParticipantGoing::sql('competition_participant');
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('competition_participant');
+        $nameOrder = GetPublicParticipantNames::sqlOrder('competition_participant');
 
         $query = <<<SQL
-SELECT DISTINCT competition_participant.id, competition_participant.name, competition_participant.country, names_event.participant_names AS names_shown
+SELECT DISTINCT competition_participant.id, competition_participant.name, {$nameHidden} AS name_hidden, {$nameOrder} AS name_order, competition_participant.country, names_event.participant_names AS names_shown
 FROM competition_participant
 INNER JOIN competition names_event ON names_event.id = competition_participant.competition_id
 SQL;
@@ -279,7 +288,7 @@ SQL;
             $query .= ' AND competition_participant_round.round_id IN (:rounds)';
         }
 
-        $query .= ' ORDER BY competition_participant.name';
+        $query .= ' ORDER BY name_order, id';
 
         $queryParams = ['competitionId' => $competitionId];
         $paramTypes = [];
@@ -303,11 +312,12 @@ SQL;
              * @var array{
              *     id: string,
              *     name: string,
+             *     name_hidden: bool,
              *     country: null|string,
              * } $row
              */
 
-            return NotConnectedCompetitionParticipant::fromDatabaseRow(['id' => $row['id'], 'name' => $names->name($row['name']), 'country' => $row['country']]);
+            return NotConnectedCompetitionParticipant::fromDatabaseRow(['id' => $row['id'], 'name' => $names->name($row['name'], $row['name_hidden']), 'country' => $row['name_hidden'] ? null : $row['country'], 'name_hidden' => $row['name_hidden']]);
         }, $data);
     }
 
@@ -364,6 +374,7 @@ SELECT EXISTS (
     FROM competition_participant
     WHERE competition_id = :competitionId
     AND player_id IS NULL
+    AND name_hidden_at IS NULL
     AND {$going}
 )
 SQL;
@@ -420,6 +431,7 @@ SELECT id, COUNT(*) OVER () AS matches
 FROM competition_participant
 WHERE competition_id = :competitionId
 AND player_id IS NULL
+AND name_hidden_at IS NULL
 AND {$going}
 AND {$nameKey} = {$typedKey}
 AND (country IS NULL OR CAST(:country AS TEXT) IS NULL OR country = :country)
@@ -454,7 +466,7 @@ SQL;
 
     /**
      * Whether a participant may be picked from the organiser's list (`?participant=`, participant-linking.md §6.3, §6.4,
-     * R12): of this event, going (not removed, not waitlisted) and linked to nobody. One statement.
+     * R12): of this event, going (not removed, not waitlisted), linked to nobody and not hidden from the public. One statement.
      */
     public function isPickable(string $competitionId, string $participantId): bool
     {
@@ -472,6 +484,7 @@ SELECT EXISTS (
     WHERE id = :participantId
         AND competition_id = :competitionId
         AND player_id IS NULL
+        AND name_hidden_at IS NULL
         AND {$going}
 )
 SQL,

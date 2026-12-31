@@ -23,3 +23,5 @@
     </div>
     <button type="button" class="month-card__close" aria-label="{{ 'month_recap.card.hide'|trans }}" title="{{ 'month_recap.card.hide'|trans }}" data-action="month-card#hide"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
 </div>
+{# Goes with the card, whatever is answered to it (month_card_controller.js) #}
+{% if quiet_notice_to_offer('month_ready') %}{{ include('notifications/_quiet_notice_offer.html.twig', {notice: 'month_ready'}, with_context = false) }}{% endif %}

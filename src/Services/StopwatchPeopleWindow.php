@@ -96,6 +96,7 @@ readonly final class StopwatchPeopleWindow
             'stopwatch_id' => $stopwatchId,
             'can_add' => $this->stopwatchTogether->isOn() && count($people) < PuzzlersGrouping::MOST_CO_PUZZLERS,
             'was_removed' => $request->isMethod('POST'),
+            'stopwatch' => $this->getStopwatch->byId($stopwatchId, $player->playerId),
         ]);
     }
 

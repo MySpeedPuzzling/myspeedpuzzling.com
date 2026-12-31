@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Controller\Native\RegisterPushDeviceController;
 use SpeedPuzzling\Web\Controller\PushNotificationSettingsController;
 use SpeedPuzzling\Web\Message\EditLockScreenSettings;
@@ -21,6 +23,7 @@ use SpeedPuzzling\Web\Value\ContentDigestFrequency;
 use SpeedPuzzling\Web\Value\EmailNotificationFrequency;
 use SpeedPuzzling\Web\Value\FeatureRequestEmails;
 use SpeedPuzzling\Web\Value\PushCategory;
+use SpeedPuzzling\Web\Value\QuietNotice;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -144,7 +147,7 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertSame(self::URL, $crawler->filter('.settings-back.is-always.web-back a')->attr('href'));
         self::assertCount(1, $crawler->filter('form[data-controller="settings-autosave"]'));
         self::assertSame(
-            ['Messages', 'Puzzling together', 'Marketplace and lending', 'Someone was faster than you', 'New times from people you follow'],
+            ['Messages', 'Puzzling together', 'Results added with you', 'Marketplace and lending', 'A puzzle from your wishlist is offered', 'Someone was faster than you', 'New times from people you follow'],
             $crawler->filter('h2.ns-kind-name')->each(static fn (Crawler $node): string => $node->text()),
         );
 
@@ -165,17 +168,19 @@ final class NotificationSettingsTest extends WebTestCase
 
         self::seedPhone(PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', self::URL . '/puzzlers');
-        self::assertCount(5, $crawler->filter('[name^="categories"][role="switch"]'));
+        self::assertCount(7, $crawler->filter('[name^="categories"][role="switch"]'));
         self::assertCount(1, $crawler->filter('[name="phone_shown"]'));
         self::assertCount(0, $crawler->filter('input[disabled]'), 'a disabled checkbox is missing from the POST');
         // Off in the bell = no push: the phone's line of the same card can say so (CSS :has())
-        foreach (['faster', 'followed'] as $kind) {
+        foreach (['wishlist_offers', 'faster', 'followed'] as $kind) {
             $card = $crawler->filter('[data-testid="notification-kind-' . $kind . '"]');
             self::assertCount(1, $card->filter('.ns-bell-switch'), $kind);
             self::assertCount(1, $card->filter('.ns-row-needs-bell .ns-off-in-bell'), $kind);
         }
 
-        self::assertCount(2, $crawler->filter('.ns-off-in-bell'));
+        self::assertCount(3, $crawler->filter('.ns-off-in-bell'));
+        // Nice to have: off until the player says yes
+        self::assertCount(0, $crawler->filter('[data-testid="notification-kind-wishlist_offers"] [checked]'));
         $followed = $crawler->filter('[data-testid="notification-kind-followed"]');
         self::assertCount(0, $followed->filter('.ns-kind-help'));
         self::assertStringNotContainsString('this can be a lot', $followed->filter('.ns-row-way')->eq(0)->text());
@@ -186,6 +191,51 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertSame('Applause on your results', $reactions->filter('.ns-kind-help')->text());
         self::assertStringNotContainsString('3 hours', $reactions->filter('.ns-row-way')->eq(0)->text());
         self::assertStringContainsString('At most once every 3 hours.', $reactions->filter('.ns-row-way')->eq(1)->text());
+    }
+
+    /**
+     * "Puzzling together" said "results others add with you" until that got a switch of its own: whoever switched it off sees the new
+     * one off, and from the first tap on either of them each is on its own
+     */
+    public function testResultsAddedWithYouFollowPuzzlingTogetherUntilOneOfThemIsTouched(): void
+    {
+        $browser = $this->signedIn();
+        self::seedPhone(PlayerFixture::PLAYER_REGULAR);
+        $database = self::getContainer()->get(Connection::class);
+        $states = function () use ($browser): array {
+            $crawler = $browser->request('GET', self::URL . '/puzzlers');
+
+            return [
+                $crawler->filter('[name="categories[together]"][checked]')->count() === 1,
+                $crawler->filter('[name="categories[added_with_you]"][checked]')->count() === 1,
+            ];
+        };
+        $flip = static fn (string $kind, bool $on): mixed => self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditPushSettings(PlayerFixture::PLAYER_REGULAR, [$kind => $on]));
+        $startsWith = static function (null|string $categories) use ($database): void {
+            $database->executeStatement('DELETE FROM push_settings');
+
+            if ($categories !== null) {
+                $database->insert('push_settings', ['player_id' => PlayerFixture::PLAYER_REGULAR, 'categories' => $categories]);
+            }
+
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+        };
+
+        $startsWith(null);
+        self::assertSame([true, true], $states());
+
+        $startsWith('{"together": false}');
+        self::assertSame([false, false], $states(), 'switched off before there were two');
+        $flip('added_with_you', true);
+        self::assertSame([false, true], $states());
+
+        $startsWith('{"together": false}');
+        $flip('together', true);
+        self::assertSame([true, false], $states(), 'nobody touched the new one');
+
+        $startsWith(null);
+        $flip('together', false);
+        self::assertSame([false, true], $states(), 'the page showed the new one on');
     }
 
     /**
@@ -377,6 +427,46 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-flash="success"]'), 'an autosave leaves no flash behind');
     }
 
+    /**
+     * Without the script a page sends all of its switches: whoever flips another one has said nothing about a notice they were
+     * never asked about, and is still offered it (docs/features/quiet-notices.md)
+     */
+    #[DataProvider('provideQuietNotices')]
+    public function testAnotherSwitchIsNoAnswerToAQuietNotice(QuietNotice $notice, string $field, string $another): void
+    {
+        $browser = $this->signedIn();
+        $url = self::URL . '/' . $notice->kind()->topic()->value;
+        $answer = static fn (): mixed => self::getContainer()->get(Connection::class)->fetchOne('SELECT is_on FROM quiet_notice_answer WHERE player_id = ? AND notice = ?', [PlayerFixture::PLAYER_REGULAR, $notice->value]);
+        $rows = static fn (): mixed => self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM quiet_notice_answer WHERE player_id = ? AND notice = ?', [PlayerFixture::PLAYER_REGULAR, $notice->value]);
+        $save = static function (string $name, bool $isOn) use ($browser, $url): void {
+            $form = $browser->request('GET', $url)->filter('form[name="notification_topic"]')->form();
+            $switch = $form["notification_topic[$name]"];
+            self::assertInstanceOf(ChoiceFormField::class, $switch);
+            $isOn ? $switch->tick() : $switch->untick();
+            $browser->submit($form);
+            self::assertResponseRedirects($url, 303);
+        };
+
+        $save($another, false);
+        self::assertSame(0, $rows());
+
+        $save($field, true);
+        self::assertTrue($answer());
+
+        $save($field, false);
+        self::assertFalse($answer());
+        self::assertSame(1, $rows(), 'Switched off by them: an answer, never offered again');
+    }
+
+    /**
+     * @return iterable<string, array{QuietNotice, string, string}>
+     */
+    public static function provideQuietNotices(): iterable
+    {
+        yield 'wishlist' => [QuietNotice::WishlistOffers, 'notifyWishlistOffers', 'notifyFaster'];
+        yield 'month' => [QuietNotice::MonthReady, 'notifyMonthReady', 'notifyReactions'];
+    }
+
     public function testWithoutTheScriptATopicStillSavesWithAFlash(): void
     {
         $browser = $this->signedIn();
@@ -492,7 +582,7 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertSame(['followed' => true, 'marketplace' => false], $this->storedPush());
 
         // All kinds, without the script: what is not ticked is off
-        $on = array_filter(PushCategory::cases(), static fn (PushCategory $category): bool => $category !== PushCategory::Comments && $category !== PushCategory::Faster);
+        $on = array_filter(PushCategory::cases(), static fn (PushCategory $category): bool => !in_array($category, [PushCategory::Comments, PushCategory::Faster, PushCategory::WishlistOffers, PushCategory::MonthReady], true));
         $browser->request('POST', self::URL, [
             '_token' => $phoneToken,
             'categories' => array_fill_keys(array_map(static fn (PushCategory $category): string => $category->value, $on), '1'),

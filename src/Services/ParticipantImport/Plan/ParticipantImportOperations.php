@@ -33,7 +33,7 @@ use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 readonly final class ParticipantImportOperations
 {
     /**
-     * @param list<array{key: string, name: string, country: null|string, externalId: null|string, connectPlayerId: null|string, markAsImported: bool, restore: bool, softDelete: bool, changed: bool, id?: string, source?: string, reserve?: bool, disconnect?: bool, notThem?: bool, givesUpPaid?: bool, organizerNote?: null|string, email?: null|string, phone?: null|string, ownAnswers?: array<string, RegistrationOwnAnswer>, leaveWaitlist?: bool}> $participants
+     * @param list<array{key: string, name: string, country: null|string, externalId: null|string, connectPlayerId: null|string, markAsImported: bool, restore: bool, softDelete: bool, changed: bool, id?: string, source?: string, reserve?: bool, disconnect?: bool, notThem?: bool, givesUpPaid?: bool, organizerNote?: null|string, email?: null|string, phone?: null|string, nameHidden?: bool, ownAnswers?: array<string, RegistrationOwnAnswer>, leaveWaitlist?: bool}> $participants
      *        created (key "new:…") or changed (key = participant id) participants; values are the state after the write,
      *        `changed` = a value the organiser sees changes (not only markAsImported())
      * @param list<array{key: string, roundId: string, name: null|string, id?: string}> $newTeams

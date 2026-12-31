@@ -144,6 +144,20 @@ final class GetSuggestedPlayersTest extends KernelTestCase
         self::assertNull($this->find($suggestions, $unapprovedFellow), 'An event that is not public is no reason');
     }
 
+    /** hidden-names.md: "You were both at Spring Cup" would tell whose name it is that the event's pages leave out */
+    public function testAnEventThatHidesTheirNameIsNoReason(): void
+    {
+        $viewer = $this->seedPlayer('Viewer');
+        $fellow = $this->seedPlayer('Event Fellow');
+        $event = $this->seedCompetition('Spring Cup 2025', new DateTimeImmutable('2025-04-01'));
+        $this->seedParticipant($event, $viewer);
+        $this->seedParticipant($event, $fellow);
+        $this->database->executeStatement('UPDATE competition_participant SET name_hidden_at = ' . TestClock::SQL_NOW . ' WHERE player_id = ?', [$fellow]);
+        $this->recalculate();
+
+        self::assertNull($this->find($this->suggestionsFor($viewer), $fellow));
+    }
+
     public function testALeftEventIsNoReason(): void
     {
         $viewer = $this->seedPlayer('Viewer');

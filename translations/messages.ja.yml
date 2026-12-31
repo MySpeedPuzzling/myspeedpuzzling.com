@@ -546,6 +546,24 @@ sending:
   "rename": "名前を変更"
   "rename_suffix": "、名前を変更"
   "untitled": "ストップウォッチ · %date%"
+  "people":
+    "ask": "誰かと一緒に解きますか？"
+    "add": "人を追加"
+    "with": "%names%さんと一緒"
+    "with_more": "%names%さん、ほか%count%人と一緒"
+    "in_result": "一緒に記録に入ります"
+    "started_at": "%time%に開始"
+    "continued_at": "%time%に再開"
+    "stopped_at": "%time%に停止"
+    "stopped_on": "%date%に停止"
+    "start_any_day": "今すぐでも、別の日でも開始できます。"
+    "delete_confirm": "この準備済みのストップウォッチを削除しますか？"
+    "back_to_zero": "0:00に戻す"
+    "back_to_zero_confirm": "0:00に戻しますか？計測したタイムは失われますが、パズルと人はそのまま残ります。"
+    "prepared": "準備済み"
+    "open": "開く"
+    "open_label": "「%title%」を開く"
+    "saved_for": "%names%さんの記録にもなり、ベルのお知らせに届きます。"
   "puzzle":
     "ask": "どのパズルですか？"
     "ask_hint": "今選んでおくと、タイムを追加するときに入力済みになります。"
@@ -840,6 +858,7 @@ sending:
   "unfinished": "未完成: %pieces%"
   "new_notification": "新しい通知"
   "time_added_with_you": "%name%が共有の記録を追加しました：%puzzle%"
+  "time_added_with_you_secret": "%name%があなたと一緒の結果を追加しました。パズルはまだ秘密です。"
   "group_time_edited": "が共有の記録を編集しました："
   "group_time_edited_now": "現在のタイム："
   "lending":
@@ -10702,6 +10721,8 @@ participants_sheet_core:
     link: "プロフィールの紐付け"
     unlink: "プロフィールの紐付け解除"
     add_person: "参加者の追加"
+    hide_name: "名前の非表示"
+    show_name: "名前の再表示"
     remove: "イベントからの削除"
     restore: "復元"
     place: "ラウンドでの変更"
@@ -11244,6 +11265,7 @@ participants_sheet_people:
   in_round_short: "出場"
   no_round_yet: "ラウンドなし"
   no_round_yet_title: "この人はまだどのラウンドにもいません。"
+  badge_name_hidden: "一般公開では非表示"
   badge_removed: "削除済み"
   badge_same_name: "同じ名前"
   same_name_as: "%name%と同じ名前"
@@ -11299,6 +11321,11 @@ participants_sheet_people:
   row_actions_label: "%name%の操作"
   row_edit: "編集…"
   row_registration: "参加登録…"
+  row_hide_name: "名前を一般公開で非表示にする"
+  row_hide_name_help: "ここでは引き続き表示されます。タイムと順位はそのままです。"
+  row_show_name: "名前を再び一般公開する"
+  name_hidden_done: "一般公開では「%name%」の代わりに「%hidden%」と表示されます。"
+  name_shown_done: "「%name%」の名前が再び一般公開されました。"
   row_remove: "イベントから削除"
   row_restore: "復元"
   row_restore_label: "%name%を復元"
@@ -15751,6 +15778,25 @@ borrow_request:
         not_owned: "もう持っていません"
         declined: "今回は見送ります"
         remove_from_collection: "コレクションからも削除する"
+# Notifications that are off until the player says yes (docs/features/quiet-notices.md)
+quiet_notice:
+    yes: "次から知らせる"
+    no: "今はいいです"
+    done: "設定しました。次からお知らせします。"
+    done_phone_off: "設定しました。このスマートフォンの通知はまだオフです。"
+    settings: "設定"
+    turn_on: "オンにする"
+    failed: "うまくいきませんでした。ページを読み込み直してください。"
+    wishlist_offers:
+        offer: "ウィッシュリストのパズルが出品されたら、お知らせできます。"
+        line:
+            sell: "ウィッシュリストの%puzzle%が販売中です"
+            swap: "ウィッシュリストの%puzzle%が交換に出ています"
+            both: "ウィッシュリストの%puzzle%が販売または交換に出ています"
+            free: "ウィッシュリストの%puzzle%が無料で譲られています"
+            several: "{0,1}ウィッシュリストのパズルが出品されました|[2,Inf[ウィッシュリストのパズルに新しい出品が%count%件あります"
+    month_ready:
+        offer: "次の月のまとめができたら、お知らせしましょうか？"
 wishlist_availability:
     offers: "%count%件の出品"
     ships_to_you: "あなたの国へ発送可"
@@ -20912,6 +20958,7 @@ native_app:
             messages: "メッセージ"
             marketplace: "マーケットと貸し借り"
             together: "一緒にパズル"
+            added_with_you: "あなたと一緒の新しい結果"
             events: "イベントと結果"
             catalogue: "パズルデータベース"
             followed: "フォロー中の人"
@@ -20923,6 +20970,8 @@ native_app:
             round_soon: "あなたのラウンドがまもなく始まります"
             event_tomorrow: "明日はイベントです"
             event_changed: "参加するイベントに変更があります"
+            wishlist_offers: "ウィッシュリストから"
+            month_ready: "パズルのひと月"
             stopwatch_running: "ストップウォッチがまだ動いています"
         categories:
             messages:
@@ -20933,7 +20982,10 @@ native_app:
                 help: "あなたのパズルへのリクエスト、あなたのリクエストへの返答、貸し出し・返却されたパズル、評価"
             together:
                 label: "一緒にパズル"
-                help: "パートナー探し、ペアとチーム、他の人があなたと一緒に追加した結果"
+                help: "パートナー探し、ペアとチーム、共有の結果の変更"
+            added_with_you:
+                label: "あなたと一緒の結果"
+                help: "あなたが参加したペアやチームの結果を誰かが追加したとき"
             events:
                 label: "イベントと結果"
                 help: "公式結果、イベントの参加者リスト、スプレッドシートのインポート"
@@ -20967,6 +21019,12 @@ native_app:
             stopwatch_running:
                 label: "ストップウォッチがまだ動いています"
                 help: "12時間後に、止め忘れのお知らせをします"
+            wishlist_offers:
+                label: "ウィッシュリストのパズルが出品されました"
+                help: "あなたに届く新しい出品を、1日1回までお知らせします"
+            month_ready:
+                label: "月のまとめができました"
+                help: "新しい月の最初の数日に、先月のまとめ画像ができたことをお知らせします"
         settings:
             expired: "フォームの有効期限が切れました。もう一度お試しください。"
         card:

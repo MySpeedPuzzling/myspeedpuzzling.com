@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\ResultPhotoPaths;
+use SpeedPuzzling\Web\Value\SolvingTimeSource;
 
 readonly final class SolvedPuzzleDetail
 {
@@ -75,6 +76,7 @@ readonly final class SolvedPuzzleDetail
         public null|string $roundCompetitionName = null,
         // Kept going into the round's extra time: the seconds the pieces were placed in (placedInSeconds())
         public null|int $keptGoingSeconds = null,
+        public bool $isFromStopwatch = false,
     ) {
     }
 
@@ -105,6 +107,7 @@ readonly final class SolvedPuzzleDetail
      *     series_pick_id?: null|string,
      *     competition_is_edition?: null|bool,
      *     imported_from_event?: null|bool,
+     *     created_via?: null|string,
      *     pieces_placed?: null|int,
      *     seconds_spent?: null|int,
      *     finished_later_seconds?: null|int,
@@ -154,6 +157,7 @@ readonly final class SolvedPuzzleDetail
             seriesPickId: $row['series_pick_id'] ?? null,
             competitionIsEdition: ($row['competition_is_edition'] ?? false) === true,
             importedFromEvent: ($row['imported_from_event'] ?? false) === true,
+            isFromStopwatch: ($row['created_via'] ?? null) === SolvingTimeSource::Stopwatch->value,
             datePrecision: DatePrecision::ofStored($row['finished_at_precision'] ?? null),
             piecesPlaced: isset($row['pieces_placed']) ? (int) $row['pieces_placed'] : null,
             secondsSpent: isset($row['seconds_spent']) ? (int) $row['seconds_spent'] : null,

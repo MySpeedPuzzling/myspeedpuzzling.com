@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\EditMessagingSettings;
 use SpeedPuzzling\Web\Message\PushNewsletterSubscriberToListmonk;
 use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\QuietNoticeAnswerRepository;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
 use SpeedPuzzling\Web\Value\FeedCardKind;
+use SpeedPuzzling\Web\Value\QuietNotice;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -23,6 +26,7 @@ readonly final class EditMessagingSettingsHandler
         private MessageBusInterface $messageBus,
         private PlayerAccountEmail $playerAccountEmail,
         private FeedSettingsRepository $feedSettingsRepository,
+        private QuietNoticeAnswerRepository $quietNoticeAnswerRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -115,10 +119,26 @@ readonly final class EditMessagingSettingsHandler
             }
         }
 
+        $this->switchQuietNotice($player, QuietNotice::WishlistOffers, $message->notifyWishlistOffers);
+        $this->switchQuietNotice($player, QuietNotice::MonthReady, $message->notifyMonthReady);
+
         $playerEmail = $newsletterChanged ? $this->playerAccountEmail->ofPlayer($player) : null;
 
         if ($playerEmail !== null) {
             $this->messageBus->dispatch(new PushNewsletterSubscriberToListmonk($playerEmail));
         }
+    }
+
+    /**
+     * Off and never asked is how it was before: without the script a page sends all of its switches, and a "no" nobody said would
+     * keep the offer away for good (docs/features/quiet-notices.md)
+     */
+    private function switchQuietNotice(Player $player, QuietNotice $notice, null|bool $isOn): void
+    {
+        if ($isOn === null || ($isOn === false && $this->quietNoticeAnswerRepository->find($player->id->toString(), $notice) === null)) {
+            return;
+        }
+
+        $this->quietNoticeAnswerRepository->answer($player, $notice, $isOn, $this->clock->now());
     }
 }

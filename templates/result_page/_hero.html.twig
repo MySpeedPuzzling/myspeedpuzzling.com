@@ -70,6 +70,11 @@
                         {% for puzzler in [{playerId: player.playerId, playerName: player.playerName, playerCode: player.code, playerCountry: player.country, playerAvatar: player.avatar, isPrivate: player.isPrivate}]|merge(solved_puzzle.players|filter(p => p.anonymousSlot is null)) %}{{ include('_leaderboard_player.html.twig', {player: puzzler, small: true, show_tier: false, wraps: true}) }}{% endfor %}
                         {{ include('_anonymous_puzzlers.html.twig', {players: solved_puzzle.players}, with_context = false) }}
                     </div>
+                    {%- if hero.countsFor is not empty %}
+
+                    <p class="rp-meta" data-testid="result-counts-for">{{ 'stopwatch.people.saved_for'|trans({'%names%': hero.countsFor|map(p => p.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(p.playerName, p.playerCode))|names_in_words, '%count%': hero.countsFor|length}) }}</p>
+                    {%- endif %}
+
                 {% endif %}
             </div>
         </div>

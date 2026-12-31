@@ -76,6 +76,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     use OnlineTeamSeeding;
     use OverridesFeatureFlagEnv;
     use InsightsLadderSeeding;
+    use ToldOfferSeeding;
 
     private const string PAYLOAD = '<img src=x onerror=alert(1)>';
     private const string ESCAPED = '&lt;img src=x onerror=alert(1)&gt;';
@@ -160,6 +161,26 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $html = (string) $browser->getResponse()->getContent();
         $this->assertEscaped($html, 'approved change of a box');
         self::assertStringContainsString('the name “Box ' . self::ESCAPED, $html);
+    }
+
+    /**
+     * "{puzzle} from your wishlist is for sale" (docs/features/quiet-notices.md): the puzzle's name
+     */
+    public function testBellRowOfAnOfferFromTheWishlist(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM sell_swap_list_item WHERE id = :listing)',
+            ['name' => self::PAYLOAD, 'listing' => SellSwapListItemFixture::SELLSWAP_08],
+        );
+        $connection->executeStatement('UPDATE player SET country = NULL WHERE id = ?', [PlayerFixture::PLAYER_REGULAR]);
+        self::seedToldOffer(PlayerFixture::PLAYER_REGULAR, SellSwapListItemFixture::SELLSWAP_08);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $row = $browser->request('GET', '/en/notifications')->filter('[data-testid="wishlist-offers-notification"]');
+        self::assertCount(1, $row);
+        $this->assertEscaped($row->outerHtml(), 'an offer from the wishlist');
     }
 
     /**
@@ -464,6 +485,14 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.ntf-row[data-type="TimeAddedWithYou"]'), 'No row of the added time - no canary.');
         self::assertGreaterThan(0, $crawler->filter('.ntf-times-line .lb-avatar')->count(), 'No line with a face - no canary.');
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the added time and the line for the times');
+
+        // The same row while the puzzle is secret: a sentence of its own, with the name alone
+        $hidePuzzle = 'UPDATE puzzle SET hide_until = CAST(:until AS timestamp) WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)';
+        $connection->executeStatement($hidePuzzle, ['until' => TestClock::now()->modify('+2 days')->format('Y-m-d H:i:s'), 'time' => PuzzleSolvingTimeFixture::TIME_01]);
+        $row = $browser->request('GET', '/en/notifications')->filter('.ntf-row[data-type="TimeAddedWithYou"]');
+        self::assertStringContainsString(self::PAYLOAD . ' added a result with you.', $row->text(), 'No name in the secret puzzle\'s row - no canary.');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the added time of a secret puzzle');
+        $connection->executeStatement($hidePuzzle, ['until' => null, 'time' => PuzzleSolvingTimeFixture::TIME_01]);
 
         // "Faster than you": PLAYER_REGULAR's (payload-named) finish beats PLAYER_WITH_STRIPE's earlier best
         /** @var string $puzzle */

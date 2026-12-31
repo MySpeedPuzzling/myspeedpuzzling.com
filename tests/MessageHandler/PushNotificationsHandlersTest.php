@@ -44,6 +44,7 @@ use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\PushEnvironment;
 use SpeedPuzzling\Web\Value\PushMessage;
 use SpeedPuzzling\Web\Value\PushPlatform;
+use SpeedPuzzling\Web\Value\QuietNotice;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -353,7 +354,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         self::assertSame('followed-times', $pushes[0]->message->threadId);
         self::assertStringStartsWith('/en/notifications/times?pushed=', $pushes[0]->message->path);
 
-        // A time of a pair they are part of: the same words, but its row is in the bell itself
+        // Somebody in the result has a push of their own (PushTimeAddedWithYouTest), never this one too
         $this->database->executeStatement(
             "UPDATE puzzle_solving_time SET team = json_build_object('team_id', NULL, 'puzzlers', json_build_array(json_build_object('player_id', CAST(:one AS TEXT), 'player_name', NULL), json_build_object('player_id', CAST(:other AS TEXT), 'player_name', NULL))) WHERE id = :time",
             ['one' => PlayerFixture::PLAYER_REGULAR, 'other' => PlayerFixture::PLAYER_ADMIN, 'time' => PuzzleSolvingTimeFixture::TIME_01],
@@ -361,10 +362,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         $this->entityManager->clear();
         $this->async->reset();
         $handler(new PushFollowedPlayerTime(Uuid::fromString(PuzzleSolvingTimeFixture::TIME_01), $followers));
-        $pushes = $this->queuedPushes();
-        self::assertCount(1, $pushes);
-        self::assertStringStartsWith(PlayerFixture::PLAYER_REGULAR_NAME . ' added a time', $pushes[0]->message->body);
-        self::assertStringStartsWith('/en/notifications?pushed=', $pushes[0]->message->path);
+        self::assertSame([], $this->queuedPushes());
 
         // A private tracker is not named
         $this->async->reset();
@@ -657,6 +655,38 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         self::assertNotFalse($this->database->fetchOne('SELECT 1 FROM push_device WHERE id = :id', ['id' => $deviceId]));
     }
 
+    /**
+     * Told at five to ten in the evening, the phone is switched on in the night (docs/features/quiet-notices.md)
+     */
+    public function testAQuietNoticeRingsNobodyAtNight(): void
+    {
+        $clock = self::getContainer()->get(ClockInterface::class);
+        // From noon to 20:55 UTC
+        $clock->sleep(8 * 3600 + 55 * 60);
+        // 21:55 in London, summer time
+        $this->database->executeStatement("UPDATE player SET timezone = 'Europe/London' WHERE id = ?", [PlayerFixture::PLAYER_REGULAR]);
+        $deviceId = $this->registerDevice(PlayerFixture::PLAYER_REGULAR);
+        $expiry = static fn (): string => (string) preg_replace('/^.*apns-expiration: (\d+).*$/is', '$1', implode("\n", PushHttpMock::requests()[0]['headers']));
+
+        foreach (QuietNotice::cases() as $notice) {
+            PushHttpMock::reset();
+            $this->deliver($deviceId, category: $notice->push());
+            self::assertSame((string) new DateTimeImmutable('2026-10-14 21:00:00 UTC')->getTimestamp(), $expiry(), $notice->value);
+        }
+
+        // Others wait as long as ever
+        PushHttpMock::reset();
+        $this->deliver($deviceId);
+        self::assertSame((string) new DateTimeImmutable('2026-10-14 21:55:00 UTC')->getTimestamp(), $expiry());
+
+        // A worker that comes to it later than that
+        PushHttpMock::reset();
+        $toldAt = $clock->now();
+        $clock->sleep(600);
+        $this->deliver($deviceId, $toldAt, PushCategory::WishlistOffers);
+        self::assertSame([], PushHttpMock::requests());
+    }
+
     public function testTheApnsPayloadCarriesTheTapTarget(): void
     {
         $payload = ApnsClient::payload(new PushMessage(PushCategory::Catalogue, 'T', 'B', '/en/puzzle/abc', 'notification-x'));
@@ -669,17 +699,18 @@ final class PushNotificationsHandlersTest extends KernelTestCase
     {
         foreach (NotificationType::cases() as $type) {
             $category = PushCategory::ofNotificationType($type);
-            // Off by default: followed players' times (99.7 % of all) and "someone was faster than you" (D-faster-push)
-            $offByDefault = in_array($type, [NotificationType::SubscribedPlayerAddedTime, NotificationType::TimeAddedWithYou, NotificationType::FasterThanYou], true);
+            // Off by default: followed players' times (99.7 % of all), "someone was faster than you" (D-faster-push), and what
+            // comes only after a yes (docs/features/quiet-notices.md)
+            $offByDefault = in_array($type, [NotificationType::SubscribedPlayerAddedTime, NotificationType::FasterThanYou, NotificationType::WishlistOffers, NotificationType::MonthReady], true);
             self::assertSame($offByDefault, $category->enabledByDefault() === false, $type->value);
         }
     }
 
-    private function deliver(string $deviceId, null|DateTimeImmutable $createdAt = null): void
+    private function deliver(string $deviceId, null|DateTimeImmutable $createdAt = null, PushCategory $category = PushCategory::Messages): void
     {
         self::getContainer()->get(DeliverPushHandler::class)(new DeliverPush(
             $deviceId,
-            new PushMessage(PushCategory::Messages, 'Messages', 'Hi there', '/en/notifications', 'notification-1'),
+            new PushMessage($category, 'Messages', 'Hi there', '/en/notifications', 'notification-1'),
             $createdAt ?? self::getContainer()->get(ClockInterface::class)->now(),
         ));
     }

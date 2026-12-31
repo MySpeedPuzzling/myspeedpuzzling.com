@@ -595,6 +595,24 @@ puzzle_result:
   "rename": "Přejmenovat"
   "rename_suffix": ", přejmenovat"
   "untitled": "Stopky · %date%"
+  "people":
+    "ask": "Skládáš s někým?"
+    "add": "Přidat lidi"
+    "with": "S tebou: %names%"
+    "with_more": "S tebou: %names% a\u00a0%count% další|S tebou: %names% a\u00a0%count% další|S tebou: %names% a\u00a0%count% dalších"
+    "in_result": "S tebou i ve výsledku"
+    "started_at": "Spuštěno v %time%"
+    "continued_at": "Pokračuje od %time%"
+    "stopped_at": "Zastaveno v %time%"
+    "stopped_on": "Zastaveno %date%"
+    "start_any_day": "Spusť je teď, nebo jindy."
+    "delete_confirm": "Smazat tyto připravené stopky?"
+    "back_to_zero": "Zpět na 0:00"
+    "back_to_zero_confirm": "Zpět na 0:00? Naměřený čas se ztratí, puzzle a lidé zůstanou."
+    "prepared": "Připraveno"
+    "open": "Otevřít"
+    "open_label": "Otevřít „%title%“"
+    "saved_for": "Výsledek má i %names% a najde ho pod zvonečkem.|Výsledek mají i %names% a najdou ho pod zvonečkem.|Výsledek mají i %names% a najdou ho pod zvonečkem."
   "puzzle":
     "ask": "Které puzzle to je?"
     "ask_hint": "Vyber ho teď a při přidání času už bude vyplněné."
@@ -2154,6 +2172,7 @@ competition_referees:
   "settings": "Nastavení notifikací"
   "title": "Notifikace"
   "time_added_with_you": "%name% přidal(a) váš společný výsledek u %puzzle%"
+  "time_added_with_you_secret": "%name% přidal(a) výsledek s tebou. Puzzle je zatím tajné."
   "group_time_edited": "upravil(a) váš společný výsledek u"
   "group_time_edited_now": "čas je nyní"
   "no_notifications": "Tady budou tvoje oznámení. Sleduj puzzlery a jejich nové časy budou tady."
@@ -10803,6 +10822,8 @@ participants_sheet_core:
         link: "propojení profilu"
         unlink: "odpojení profilu"
         add_person: "přidání člověka"
+        hide_name: "skrytí jména"
+        show_name: "opětovné zobrazení jména"
         remove: "odebrání z události"
         restore: "obnovení"
         place: "změna kola"
@@ -11345,6 +11366,7 @@ participants_sheet_people:
     in_round_short: "V kole"
     no_round_yet: "Zatím v žádném kole"
     no_round_yet_title: "Tento člověk zatím není v žádném kole."
+    badge_name_hidden: "Skryto před veřejností"
     badge_removed: "Odebráno"
     badge_same_name: "Stejné jméno"
     same_name_as: "Stejné jméno jako %name%"
@@ -11400,6 +11422,11 @@ participants_sheet_people:
     row_actions_label: "Akce: %name%"
     row_edit: "Upravit…"
     row_registration: "Registrace…"
+    row_hide_name: "Skrýt jméno před veřejností"
+    row_hide_name_help: "Tady ho uvidíš dál. Čas i pořadí zůstanou."
+    row_show_name: "Znovu ukázat jméno veřejnosti"
+    name_hidden_done: "Veřejnost teď místo %name% vidí „%hidden%“."
+    name_shown_done: "Veřejnost znovu vidí jméno %name%."
     row_remove: "Odebrat z události"
     row_restore: "Obnovit"
     row_restore_label: "Obnovit: %name%"
@@ -15759,6 +15786,25 @@ borrow_request:
         not_owned: "Už ho nemám"
         declined: "Tentokrát ne"
         remove_from_collection: "Odebrat ho i z mé sbírky"
+# Notifications that are off until the player says yes (docs/features/quiet-notices.md)
+quiet_notice:
+    yes: "Příště mi dej vědět"
+    no: "Ne, díky"
+    done: "Hotovo, dáme ti vědět."
+    done_phone_off: "Hotovo. V tomhle telefonu jsou ale upozornění vypnutá."
+    settings: "Nastavení"
+    turn_on: "Zapnout"
+    failed: "To se nepovedlo. Načti prosím stránku znovu."
+    wishlist_offers:
+        offer: "Můžeme ti dát vědět, když někdo nabídne puzzle z tvého seznamu přání."
+        line:
+            sell: "%puzzle% z tvého seznamu přání je na prodej"
+            swap: "%puzzle% z tvého seznamu přání je k výměně"
+            both: "%puzzle% z tvého seznamu přání je na prodej nebo k výměně"
+            free: "%puzzle% z tvého seznamu přání je zdarma"
+            several: "{0,1}Někdo nabízí puzzle z tvého seznamu přání|[2,4]%count% nové nabídky puzzle z tvého seznamu přání|[5,Inf[%count% nových nabídek puzzle z tvého seznamu přání"
+    month_ready:
+        offer: "Máme ti dát vědět, až bude hotový další měsíc?"
 wishlist_availability:
     offers: "{1}1 nabídka|[2,4]%count% nabídky|[0,Inf[%count% nabídek"
     ships_to_you: "Pošle k tobě"
@@ -20919,6 +20965,7 @@ native_app:
             messages: "Zprávy"
             marketplace: "Tržiště a půjčování"
             together: "Skládání spolu"
+            added_with_you: "Nový výsledek s tebou"
             events: "Akce a výsledky"
             catalogue: "Databáze puzzlí"
             followed: "Lidé, které sleduješ"
@@ -20930,6 +20977,8 @@ native_app:
             round_soon: "Tvoje kolo brzy začíná"
             event_tomorrow: "Zítra máš akci"
             event_changed: "Na tvé akci se něco změnilo"
+            wishlist_offers: "Z tvého seznamu přání"
+            month_ready: "Tvůj měsíc v puzzlích"
             stopwatch_running: "Tvoje stopky pořád běží"
         categories:
             messages:
@@ -20940,7 +20989,10 @@ native_app:
                 help: "Žádosti o tvoje puzzle, odpovědi na tvoje žádosti, půjčené a vrácené puzzle, hodnocení"
             together:
                 label: "Skládání spolu"
-                help: "Hledání parťáka, dvojice a týmy, výsledky, které s tebou přidají ostatní"
+                help: "Hledání parťáka, dvojice a týmy, změny společných výsledků"
+            added_with_you:
+                label: "Výsledky přidané s tebou"
+                help: "Když někdo přidá výsledek dvojice nebo týmu, ve kterém jsi"
             events:
                 label: "Akce a výsledky"
                 help: "Oficiální výsledky, seznamy účastníků akcí a tvoje importy z tabulek"
@@ -20974,6 +21026,12 @@ native_app:
             stopwatch_running:
                 label: "Tvoje stopky pořád běží"
                 help: "Po 12 hodinách, kdyby se na ně zapomnělo"
+            wishlist_offers:
+                label: "Někdo nabízí puzzle z tvého seznamu přání"
+                help: "Nová nabídka, která se k tobě dostane, nejvýš jedno upozornění denně"
+            month_ready:
+                label: "Tvůj měsíc je hotový"
+                help: "V prvních dnech nového měsíce: ten minulý v obrázcích, připravený ke sdílení"
         settings:
             expired: "Formulář vypršel. Zkus to prosím znovu."
         card:

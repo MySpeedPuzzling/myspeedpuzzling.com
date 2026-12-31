@@ -40,7 +40,7 @@ paths:
   - "src/**/*PushSettings*"
   - "src/**/*DeliverPush*"
   - "src/**/PushOn*"
-  - "src/**/PushFollowedPlayerTime*"
+  - "src/**/Push*Time*"
   - "src/Query/GetPushTargets.php"
   - "src/Twig/PushTwigExtension.php"
   - "src/Services/Sentry/PushTokenSentryScrubber.php"
@@ -263,8 +263,8 @@ progress: `STATUS.md` there.
   "Report" on profiles, result comments and listings (`docs/features/content-reports.md`). `ContactControllerTest`
   pins them with both app user agents.
 - **Push notifications** (`docs/features/mobile-apps/push-notifications.md`, WP20): every bell `Notification`
-  (`NotificationCreated` event, recorded by the entity) and every chat message of an accepted conversation, plus the
-  followed players' times (bulk SQL → `PushFollowedPlayerTime` from `NotifyWhenPuzzleSolved`, off by default). Texts =
+  (`NotificationCreated` event, recorded by the entity) and every chat message of an accepted conversation, plus
+  what `NotifyWhenPuzzleSolved` writes in bulk (`PushTimeAddedWithYou`; `PushFollowedPlayerTime`, off by default). Texts =
   the bell row's keys via `GetNotifications::oneForPlayer()` + `PushComposer` (exhaustive `match`: a new
   `NotificationType` needs a text/path and a category in `PushCategory::ofNotificationType()`); a chat push =
   sender name (else `#CODE`, as the chat shows) + text; a push never names a player blocked either way. Device lookup first, then category (`PushSettings`, page

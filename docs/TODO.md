@@ -298,6 +298,7 @@ On both phones with an app 1.4.0:
 - [ ] After 28 February 2027: `PushNotificationSettingsController` no longer saves the three forms of the page before (`FORMER_BELL_FORM`, `FORMER_EMAIL_FORM`, the plain `categories[]`), nobody has that page open any more
 - [ ] The Android channel "Events und Ergebnisse" (`android/app/src/main/res/values-de/strings.xml`) says "Veranstaltungen" like the website, with app version 1.5.0
 - [ ] A walk in both apps: the state row allowed, not asked and forbidden, a topic and Back, the phone's switches after the first permission
+- [ ] After 28 February 2027: decide whether an online round's result that goes to the profiles by itself is told on the partners' phones too: the condition with `SolvingTimeSource::OnlineRound` in `NotifyWhenPuzzleSolved` (push-notifications.md "A result added with you")
 
 ## Ends of forms made by hand (`docs/design-system/forms.md` "The end of a form", 2026-12-30)
 - [ ] After 28 February 2027: the pages of `OTHER_PAGES` in `tests/HandMadeFormEndGuardTest.php` (registration, personal links, online events, leagues, seating) get `form/_end` or `.two-answers`, and leave that list
@@ -738,10 +739,9 @@ On both phones with an app 1.4.0:
       full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
       desktop Chrome.
 
-- [ ] Together (docs "Together", `STOPWATCH_TOGETHER` off): the row with the people on the stopwatch's page, "Prepared" among the
-      other ones, "Back to 0:00", the people in the save form. `GetStopwatchPeople::ofStopwatches()` is there for the list of all.
+- [ ] Together (docs "Together", `STOPWATCH_TOGETHER` = admins): a walk on real phones, then everybody.
 - Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
-  list of the other stopwatches will show it.
+  list of the other stopwatches shows it.
 
 ## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
 
@@ -1552,6 +1552,14 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Imported sheet results (`event_imported_result.name`, event results import) still show the sheet's full names on events that shorten names.
 - [ ] League team names typed by organisers are shown as typed (often built from members' last names) - decide whether to offer a hint on the league teams page.
 - [ ] JSON surfaces (competitor state, standings JSON, studio) carry the shortened name but not the linked profile's name - add it if a client asks.
+
+## Hidden names (`docs/features/competitions-management/hidden-names.md`, 2026-12-31)
+
+- [ ] "Delete name…" for admins: for a formal request, finds every place of the name (own entry, the sheet's change trail, link log,
+  imported results, partners' names) and removes it for good, for the organiser too. An import then says that the event has a deleted name.
+- [ ] A quiet "Don't want your name here?" under public results that says who to write to.
+- [ ] Names of people removed from an event: erase them after a while (90 days, like the sheet's change trail)?
+- [ ] An organiser's text for the registration that says results are public, and by what name.
 
 ## Home feed ordering (`docs/features/home-feed/ranking.md`, 2026-12-09)
 
@@ -4684,8 +4692,6 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] The same list draws the ring of a waiting gap button in `_times.scss`, because an element put in styles the whole page anew in Chrome.
       The site's `:has()` rules no longer do that (`docs/design-system/long-lists.md` "What a change costs"), so `showRing()`
       (`button_ring.js`) can take over again
-- [ ] Marketplace cards: `offer_comment_controller.js` changes the page and reads a width card by card, as the cut comments did before
-      #2115. The cards come in steps, so it stays small; one shared observer like `expandable_text_controller.js` when it is touched
 
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 

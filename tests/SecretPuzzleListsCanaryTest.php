@@ -52,6 +52,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class SecretPuzzleListsCanaryTest extends WebTestCase
 {
+    use ToldOfferSeeding;
+
     private const string OWNER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string VISITOR = PlayerFixture::PLAYER_ADMIN;
     private const string LIBRARIAN = PlayerFixture::PLAYER_REGULAR;
@@ -347,6 +349,30 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
                 self::assertSame($isShown === false, str_contains($content, 'Secret puzzle'), "{$url} for {$who}: the request is not told of.");
             }
         }
+    }
+
+    /**
+     * "From your wishlist" in the bell (docs/features/quiet-notices.md)
+     */
+    public function testNoLineOfTheBellIsAboutTheOfferOfAHiddenPuzzle(): void
+    {
+        $browser = self::createClient();
+        $this->seedLists();
+        $database = $this->database();
+        $database->executeStatement('UPDATE player SET country = NULL WHERE id = ?', [self::VISITOR]);
+
+        foreach (array_keys(self::WORDS) as $puzzle) {
+            $database->insert('wish_list_item', ['id' => Uuid::uuid7()->toString(), 'player_id' => self::VISITOR, 'puzzle_id' => $puzzle, 'added_at' => '2026-01-01 12:00:00']);
+            $listing = $database->fetchOne('SELECT id FROM sell_swap_list_item WHERE player_id = ? AND puzzle_id = ?', [self::OWNER, $puzzle]);
+            self::assertIsString($listing);
+            self::seedToldOffer(self::VISITOR, $listing);
+        }
+
+        TestingLogin::asPlayer($browser, self::VISITOR);
+        $content = $this->page($browser, '/en/notifications');
+        self::assertStringContainsString(self::WORDS[self::OPEN][0], $content, 'No canary.');
+        self::assertStringNotContainsString(self::WORDS[self::WHOLE][0], $content);
+        self::assertStringNotContainsString(self::WHOLE, $content);
     }
 
     public function testNoNumberOfOffersCountsAHiddenPuzzle(): void

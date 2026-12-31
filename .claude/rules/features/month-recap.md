@@ -51,5 +51,5 @@ Design of record: `docs/features/month-recap.md`. Free for everybody. The first 
 - "My times" off takes every time away: a new statistic that is a time goes into `TIMES` in `carousel.js`.
 - The Twig functions run inside Home and Statistics: they catch everything, log and show nothing.
 - `engine.js` is shared with the live picture editor: after a change there run `ResultPictureScriptTest` too.
-- No notification and no e-mail about it without Jan's yes.
+- The notice "Your December is ready" is off until a yes (`docs/features/quiet-notices.md`): × and sharing end it like the card. No e-mail about it without Jan's yes.
 - The foot of every page is the picture editor's (`signature()` in `engine.js`): the player's short address `/@code` only together with their name.

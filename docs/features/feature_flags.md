@@ -516,10 +516,11 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## A stopwatch for several people (`STOPWATCH_TOGETHER`)
 
 - **Feature:** a stopwatch is prepared with the people it is for, and more can be added to it (`docs/features/stopwatch.md` "Together").
-  Being prepared: no page links the windows yet
+  With it on, the stopwatch's page offers people and the puzzle before Start
 - **Flag:** env var → parameter `stopwatchTogether` (`config/services.php`, **no `.env` line**) → `StopwatchTogether::isOn()`. Values
   `nobody` | `admins` | `everybody`; any other word = `nobody`
-- **Default: `nobody`.** `/stopwatch-people/new` and `/stopwatch-people/{id}/add` answer 404
+- **Default: `admins`.** For everybody else `/stopwatch-people/new` and `/stopwatch-people/{id}/add` answer 404, and the page is as
+  before, except for a stopwatch that has people already: it keeps its row, "Back to 0:00" and the people in the save form
 - **Kill switch:** `nobody`. Nobody is added any more; a list that exists is still shown, people can be taken off it, and "Back to 0:00"
   keeps it
 - **Remove when:** a few weeks after on for everybody

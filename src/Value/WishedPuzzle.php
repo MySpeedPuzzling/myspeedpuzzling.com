@@ -14,7 +14,7 @@ namespace SpeedPuzzling\Web\Value;
  * player's wishes is the page of that wishlist or collection, never this rule. A statement about the built-in wishlist
  * itself (the list, its count, its heart) reads wish_list_item alone - WishlistReadersAreClassifiedTest lists them.
  *
- * condition() for SQL; UserPuzzleStatuses::isWished() is the same in PHP.
+ * condition() for SQL, pairs() to join everybody's wishes; UserPuzzleStatuses::isWished() is the same in PHP.
  */
 final class WishedPuzzle
 {
@@ -27,10 +27,7 @@ final class WishedPuzzle
      */
     public static function condition(string $playerId, string $puzzleId): string
     {
-        $wishlists = implode(', ', array_map(
-            static fn (CollectionType $type): string => "'{$type->value}'",
-            CollectionType::which(static fn (CollectionType $type): bool => $type->countsAsWished()),
-        ));
+        $wishlists = self::wishlistTypes();
         $open = OpenCollectionItem::joinedCondition('wished_item', 'wish_collection');
 
         return <<<SQL
@@ -49,6 +46,36 @@ EXISTS (
         WHERE wish.puzzle_id = {$puzzleId}
     )
 SQL;
+    }
+
+    /**
+     * The same as a table for FROM / JOIN (`{pairs()} wish`): `player_id`, `puzzle_id` and `wished_at`. Wished for on several
+     * lists it stands there once for each.
+     */
+    public static function pairs(): string
+    {
+        $wishlists = self::wishlistTypes();
+        $open = OpenCollectionItem::joinedCondition('wished_item', 'wish_collection');
+
+        return <<<SQL
+(
+        SELECT wli.player_id, wli.puzzle_id, wli.added_at AS wished_at
+        FROM wish_list_item wli
+        UNION ALL
+        SELECT wish_collection.player_id, wished_item.puzzle_id, wished_item.added_at AS wished_at
+        FROM collection wish_collection
+        JOIN collection_item wished_item ON wished_item.collection_id = wish_collection.id
+        WHERE wish_collection.player_id IS NOT NULL AND wish_collection.type IN ({$wishlists}) AND {$open}
+    )
+SQL;
+    }
+
+    private static function wishlistTypes(): string
+    {
+        return implode(', ', array_map(
+            static fn (CollectionType $type): string => "'{$type->value}'",
+            CollectionType::which(static fn (CollectionType $type): bool => $type->countsAsWished()),
+        ));
     }
 
     /**

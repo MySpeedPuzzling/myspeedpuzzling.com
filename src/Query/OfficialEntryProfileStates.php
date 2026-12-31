@@ -407,7 +407,8 @@ SQL,
 
         return array_any(
             $entry->entrants,
-            static fn (PublishedRoundEntrant $entrant): bool => ParticipantNameKey::of($entrant->recordedName) === $viewerKey
+            static fn (PublishedRoundEntrant $entrant): bool => $entrant->isNameHidden === false
+                && ParticipantNameKey::of($entrant->recordedName) === $viewerKey
                 && ($entrant->playerCountry === null || $viewerCountry === null || $entrant->playerCountry === $viewerCountry),
         );
     }

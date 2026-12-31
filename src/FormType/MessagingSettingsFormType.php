@@ -35,6 +35,9 @@ final class MessagingSettingsFormType extends AbstractType
         // The bell. "Faster" is the same stored switch as the card on Home (docs/features/home-feed/phase-3-reactions-share.md)
         'notifyFollowedTimes' => ['notification_settings.way_on.bell', 'edit_profile.notify_followed_times_help'],
         'notifyFaster' => ['notification_settings.way_on.bell', 'edit_profile.notify_faster_feed_help'],
+        // Quiet notices (docs/features/quiet-notices.md)
+        'notifyWishlistOffers' => ['notification_settings.way_on.bell'],
+        'notifyMonthReady' => ['notification_settings.way_on.bell'],
         'notifyReactions' => ['notification_settings.way_on.bell'],
         'notifyComments' => ['notification_settings.field.comments'],
         'notifyCommentReplies' => ['notification_settings.field.replies'],

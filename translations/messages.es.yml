@@ -546,6 +546,24 @@ sending:
   "rename": "Renombrar"
   "rename_suffix": ", renombrar"
   "untitled": "Cronómetro · %date%"
+  "people":
+    "ask": "¿Armas con alguien?"
+    "add": "Añadir personas"
+    "with": "Con %names%"
+    "with_more": "Con %names% y %count% más|Con %names% y %count% más"
+    "in_result": "Contigo en el resultado"
+    "started_at": "Iniciado a las %time%"
+    "continued_at": "En marcha desde las %time%"
+    "stopped_at": "Parado a las %time%"
+    "stopped_on": "Parado el %date%"
+    "start_any_day": "Empieza ahora u otro día."
+    "delete_confirm": "¿Eliminar este cronómetro preparado?"
+    "back_to_zero": "Volver a 0:00"
+    "back_to_zero_confirm": "¿Volver a 0:00? El tiempo se pierde, el puzzle y las personas se quedan."
+    "prepared": "Preparado"
+    "open": "Abrir"
+    "open_label": "Abrir «%title%»"
+    "saved_for": "También cuenta para %names%, con un aviso en la campana."
   "puzzle":
     "ask": "¿Qué puzzle es?"
     "ask_hint": "Elígelo ahora y ya estará rellenado cuando añadas el tiempo."
@@ -2106,6 +2124,7 @@ competition_referees:
   "settings": "Ajustes de notificaciones"
   "title": "Notificaciones"
   "time_added_with_you": "%name% añadió tu resultado compartido de %puzzle%"
+  "time_added_with_you_secret": "%name% añadió un resultado contigo. El puzzle aún es secreto."
   "group_time_edited": "editó tu resultado compartido de"
   "group_time_edited_now": "el tiempo ahora es"
   "no_notifications": "Aquí estarán tus notificaciones. Sigue a puzzleros y sus nuevos tiempos estarán aquí."
@@ -10714,6 +10733,8 @@ participants_sheet_core:
     link: "la vinculación del perfil"
     unlink: "la desvinculación del perfil"
     add_person: "la incorporación de la persona"
+    hide_name: "la ocultación del nombre"
+    show_name: "la vuelta a mostrar el nombre"
     remove: "la retirada del evento"
     restore: "la restauración"
     place: "el cambio de ronda"
@@ -11256,6 +11277,7 @@ participants_sheet_people:
   in_round_short: "Dentro"
   no_round_yet: "Aún sin ronda"
   no_round_yet_title: "Esta persona aún no está en ninguna ronda."
+  badge_name_hidden: "Oculto al público"
   badge_removed: "Quitado"
   badge_same_name: "Mismo nombre"
   same_name_as: "Mismo nombre que %name%"
@@ -11311,6 +11333,11 @@ participants_sheet_people:
   row_actions_label: "Acciones para %name%"
   row_edit: "Editar…"
   row_registration: "Inscripción…"
+  row_hide_name: "Ocultar el nombre al público"
+  row_hide_name_help: "Aquí lo sigues viendo. El tiempo y el puesto se mantienen."
+  row_show_name: "Volver a mostrar el nombre al público"
+  name_hidden_done: "El público ve ahora «%hidden%» en lugar de %name%."
+  name_shown_done: "El público vuelve a ver el nombre %name%."
   row_remove: "Quitar del evento"
   row_restore: "Restaurar"
   row_restore_label: "Restaurar a %name%"
@@ -15760,6 +15787,25 @@ borrow_request:
         not_owned: "Ya no lo tengo"
         declined: "Esta vez no"
         remove_from_collection: "Quitarlo también de mi colección"
+# Notifications that are off until the player says yes (docs/features/quiet-notices.md)
+quiet_notice:
+    yes: "Avísame la próxima vez"
+    no: "No, gracias"
+    done: "Listo, te avisaremos."
+    done_phone_off: "Listo. En este teléfono las notificaciones siguen desactivadas."
+    settings: "Ajustes"
+    turn_on: "Activarlas"
+    failed: "No ha funcionado. Vuelve a cargar la página."
+    wishlist_offers:
+        offer: "Podemos avisarte cuando se ofrezca un puzzle de tu lista de deseos."
+        line:
+            sell: "%puzzle%, de tu lista de deseos, está en venta"
+            swap: "%puzzle%, de tu lista de deseos, se ofrece para intercambio"
+            both: "%puzzle%, de tu lista de deseos, está en venta o para intercambio"
+            free: "%puzzle%, de tu lista de deseos, se regala"
+            several: "{0,1}Se ofrece un puzzle de tu lista de deseos|[2,Inf[%count% ofertas nuevas de puzzles de tu lista de deseos"
+    month_ready:
+        offer: "¿Te avisamos cuando esté listo tu próximo mes?"
 wishlist_availability:
     offers: "{1}1 oferta|[0,Inf[%count% ofertas"
     ships_to_you: "Envía a tu país"
@@ -20923,6 +20969,7 @@ native_app:
             messages: "Mensajes"
             marketplace: "Mercado y préstamos"
             together: "Puzzles en compañía"
+            added_with_you: "Un resultado nuevo contigo"
             events: "Eventos y resultados"
             catalogue: "Base de datos de puzzles"
             followed: "Gente que sigues"
@@ -20934,6 +20981,8 @@ native_app:
             round_soon: "Tu ronda empieza pronto"
             event_tomorrow: "Tu evento es mañana"
             event_changed: "Algo ha cambiado en tu evento"
+            wishlist_offers: "De tu lista de deseos"
+            month_ready: "Tu mes en puzzles"
             stopwatch_running: "Tu cronómetro sigue en marcha"
         categories:
             messages:
@@ -20944,7 +20993,10 @@ native_app:
                 help: "Solicitudes de tus puzzles, respuestas a las tuyas, puzzles prestados y devueltos, valoraciones"
             together:
                 label: "Puzzles en compañía"
-                help: "Buscador de compañeros, parejas y equipos, resultados que otros añaden contigo"
+                help: "Buscador de compañeros, parejas y equipos, cambios en los resultados que compartes"
+            added_with_you:
+                label: "Resultados añadidos contigo"
+                help: "Cuando alguien añade un resultado de pareja o equipo en el que estás"
             events:
                 label: "Eventos y resultados"
                 help: "Resultados oficiales, listas de participantes de eventos y tus importaciones de hojas de cálculo"
@@ -20978,6 +21030,12 @@ native_app:
             stopwatch_running:
                 label: "Tu cronómetro sigue en marcha"
                 help: "Después de 12 horas, por si se te olvidó"
+            wishlist_offers:
+                label: "Se ofrece un puzzle de tu lista de deseos"
+                help: "Una oferta nueva que llega hasta ti, como mucho una notificación al día"
+            month_ready:
+                label: "Tu mes está listo"
+                help: "En los primeros días de un mes nuevo: el anterior en imágenes, listo para compartir"
         settings:
             expired: "El formulario ha caducado. Inténtalo de nuevo."
         card:

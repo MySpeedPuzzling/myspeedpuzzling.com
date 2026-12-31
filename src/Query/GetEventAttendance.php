@@ -173,6 +173,7 @@ SELECT
         FROM competition_participant
         WHERE competition_id = :competitionId
         AND player_id IS NULL
+        AND name_hidden_at IS NULL
         AND {$going}
     ) AS has_not_connected_participants,
     {$this->sqlIsFollowing()} AS is_following,
@@ -325,6 +326,7 @@ SELECT
         FROM competition_participant listed
         WHERE listed.competition_id = :competitionId
             AND listed.player_id IS NULL
+            AND listed.name_hidden_at IS NULL
             AND {$listedGoing}
     ) AS has_not_connected_participants,
     (
@@ -524,6 +526,7 @@ LEFT JOIN LATERAL (
     INNER JOIN player claimant ON claimant.id = :playerId
     WHERE candidate.competition_id = :competitionId
         AND candidate.player_id IS NULL
+        AND candidate.name_hidden_at IS NULL
         AND {$going}
         AND {$match}
         AND NOT EXISTS (

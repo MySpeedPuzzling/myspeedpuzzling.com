@@ -32,6 +32,7 @@ use SpeedPuzzling\Web\Services\ResultPhotos\ResultBoxPhoto;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosForm;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeIdReused;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeIdTaken;
+use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Exceptions\SuspiciousPpm;
 use SpeedPuzzling\Web\Exceptions\UnlistedPuzzleNotFound;
 use SpeedPuzzling\Web\FormData\PuzzleAddFormData;
@@ -214,6 +215,11 @@ final class PuzzleAddController extends AbstractController
         if ($stopwatchId !== null) {
             // Only the player's own stopwatch fills the form - another player's id answers 404
             $activeStopwatch = $this->getStopwatch->byId($stopwatchId, $userProfile->playerId);
+
+            // One that never ran has no time to save
+            if ($activeStopwatch->status === StopwatchStatus::NotStarted) {
+                throw new StopwatchNotFound();
+            }
 
             // Pre-fill time fields from stopwatch
             $totalSeconds = $activeStopwatch->totalSeconds;

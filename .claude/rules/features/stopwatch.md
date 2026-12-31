@@ -19,6 +19,9 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
 - **Puzzle any time before Finish**, running or stopped: `Stopwatch::assignPuzzle()` (refuses finished),
   `AssignStopwatchPuzzle` (owner only - somebody else's = `StopwatchNotFound`; secret puzzle = `assertPuzzleUsableBy`
   like Start), `POST /api/stopwatch/{id}/puzzle`. A puzzle not in the database is made only at Finish.
+- **Who may**: ask `Stopwatch::isUsedBy()` (name, puzzle; reading = `GetStopwatch::byId()` with the player's id) or
+  `isOwnedBy()` (start, stop, continue, delete; in doubt this one), never compare players in a handler. Every address:
+  `StopwatchAccessTest`. A stopwatch may have no lap (`not_started`): a query never drops it, Start starts it.
 - **Running screen stays compact** (Jan): time, members' rank/milestones, one small "Which puzzle?" link. After Stop a
   quiet line, never a pop-up. **The block above the clock is always there and always 4rem** - never show, hide
   or resize anything above the clock or its button on a tap (the button must not move under the thumb).

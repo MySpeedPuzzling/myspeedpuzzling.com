@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
-use IntlListFormatter;
 use SpeedPuzzling\Web\Query\GetCoPuzzlerChips;
 use SpeedPuzzling\Web\Query\GetCoPuzzlers;
 use SpeedPuzzling\Web\Results\PeopleToChoose;
@@ -12,7 +11,6 @@ use SpeedPuzzling\Web\Results\PersonSuggestion;
 use SpeedPuzzling\Web\Results\PersonToChoose;
 use SpeedPuzzling\Web\Results\StopwatchPersonOnList;
 use SpeedPuzzling\Web\Results\TeamToChoose;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Whom the window "Who is solving with you?" offers: the teams and people of the add form's picker (GetCoPuzzlers) by the same
@@ -23,7 +21,7 @@ readonly final class StopwatchPeopleSuggestions
     public function __construct(
         private GetCoPuzzlers $getCoPuzzlers,
         private GetCoPuzzlerChips $getCoPuzzlerChips,
-        private TranslatorInterface $translator,
+        private NamesInWords $namesInWords,
     ) {
     }
 
@@ -45,7 +43,6 @@ readonly final class StopwatchPeopleSuggestions
         $teams = [];
         $inTeams = [];
         $archivedPairs = [];
-        $names = new IntlListFormatter($this->translator->getLocale());
 
         foreach ($suggestions->teams as $team) {
             if ($team->size === 2) {
@@ -71,7 +68,7 @@ readonly final class StopwatchPeopleSuggestions
             $inTeams = [...$inTeams, ...$toAdd];
 
             $teams[] = new TeamToChoose(
-                label: $team->name ?? (string) $names->format(array_map(static fn (PersonToChoose $person): string => $person->label, $people)),
+                label: $team->name ?? $this->namesInWords->of(array_map(static fn (PersonToChoose $person): string => $person->label, $people)),
                 people: $people,
                 toAdd: $toAdd,
                 resultsTogether: $team->resultsTogether,

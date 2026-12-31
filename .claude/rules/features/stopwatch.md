@@ -46,6 +46,8 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
 - **Together** (being prepared, `STOPWATCH_TOGETHER` off, docs "Together"): `stopwatch_person` = who solves with the owner, read as the
   add form reads its people (`StopwatchPeople` over `PuzzlersGrouping`, never a parser of its own); windows `StopwatchPeopleWindow`;
   "Back to 0:00" = a new id with the same people. The list is the owner's alone; a later block takes nobody off it.
+  The page: Start uses the prepared id (never a new one), people = no rank and no best time, everything new only with the switch on
+  or people in the list.
 - **Precision is the first rule** (Jan): every tap reads `Date.now()` as its first statement and changes the screen
   at once; never `await` anything between a tap and the clock. All taps go through the outbox
   (`stopwatch_sync.js`: stored first, sent in order, `lap` + page-made start id make repeats no-ops, `shownTotalMs` /

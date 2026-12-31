@@ -42,6 +42,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\FeatureRequestFixture;
+use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
+use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -5543,8 +5545,15 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 $database->executeStatement('UPDATE player SET favorite_players = :people WHERE id = :id', ['people' => json_encode([self::OWNER]), 'id' => $viewer]);
                 TestingLogin::asPlayer($browser, $viewer);
 
-                foreach (['the list' => $stopwatchId->toString(), 'the window' => 'new'] as $surface => $address) {
-                    $html = $this->get($browser, '/en/stopwatch-people/' . $address);
+                foreach (
+                    [
+                        'the list' => '/en/stopwatch-people/' . $stopwatchId,
+                        'the window' => '/en/stopwatch-people/new',
+                        'under the clock' => '/en/stopwatch/' . $stopwatchId,
+                        'among the other stopwatches' => '/en/stopwatch?new=1',
+                    ] as $surface => $address
+                ) {
+                    $html = $this->get($browser, $address);
                     self::assertStringContainsString($who === 'friend' ? self::OWNER_NAME : '#' . strtoupper($code), $html, "{$surface}, {$who}: she is not there - no canary.");
 
                     if ($who !== 'friend') {
@@ -5552,6 +5561,13 @@ final class PrivateProfileCanaryTest extends WebTestCase
                         self::assertStringNotContainsString(self::OWNER, $html, "{$surface}, {$who}: her id");
                     }
                 }
+
+                // The line under the saved result
+                $timeId = Uuid::uuid7();
+                self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddPuzzleSolvingTime(timeId: $timeId, userId: $userId, puzzleId: PuzzleFixture::PUZZLE_1500_01, competitionId: null, time: '03:21:0' . strlen((string) $who) % 10, comment: null, finishedPuzzlesPhoto: null, groupPlayers: ['#' . $code], finishedAt: null, firstAttempt: false, unboxed: false, createdVia: SolvingTimeSource::Stopwatch));
+                $line = $browser->request('GET', '/en/time-added/' . $timeId)->filter('[data-testid="result-counts-for"]')->text();
+                self::assertStringContainsString($who === 'friend' ? self::OWNER_NAME : 'Hidden Puzzler', $line, 'as among the people of the result right above');
+                self::assertStringNotContainsString($who === 'friend' ? 'Hidden Puzzler' : strtoupper($code), $line);
             }
         } finally {
             $this->restoreFeatureFlagEnv();

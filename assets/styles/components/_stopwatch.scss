@@ -281,6 +281,10 @@
 }
 
 // The shelf: the other stopwatches not saved yet
+.stopwatch-shelf {
+    container-type: inline-size;
+}
+
 .stopwatch-shelf .min-width-0 {
     min-width: 0;
 }
@@ -336,6 +340,90 @@
             border-radius: 50%;
             background: $success;
         }
+    }
+}
+
+// For several people: their names under the title and the buttons, a tap on them opens the row's stopwatch too
+.stopwatch-shelf-row--with {
+    position: relative;
+    flex-wrap: wrap;
+    row-gap: .25rem !important;
+
+    > a:first-child {
+        flex: 1 1 0;
+    }
+
+    > .flex-shrink-0 {
+        position: relative;
+        z-index: 2;
+    }
+}
+
+.stopwatch-shelf-with {
+    flex: 0 0 100%;
+    padding-right: .5rem;
+    padding-left: calc(48px + 1rem); // the picture and its gap
+    color: $text;
+    font-size: .8125rem;
+}
+
+// The words, the names and the buttons of a row under each other
+@mixin stopwatch-shelf-storeys {
+    flex-wrap: wrap;
+    row-gap: .25rem !important;
+
+    > a:first-child {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+
+        > .min-width-0 {
+            flex: 1 1 5.5rem;
+        }
+    }
+
+    > .flex-shrink-0 {
+        order: 1;
+        margin-left: auto;
+    }
+}
+
+.stopwatch-shelf-row {
+    // The narrowest phones: "Vorbereitet" and the title have no room beside "Öffnen"
+    &[data-stopwatch-shelf-prepared] {
+        @container (max-width: 19rem) {
+            @include stopwatch-shelf-storeys;
+        }
+    }
+
+    @include large-letters(17rem) {
+        @include stopwatch-shelf-storeys;
+
+        > .stopwatch-shelf-with {
+            padding-left: 0;
+        }
+    }
+}
+
+// A prepared one opens, it is never started from the list
+.stopwatch-shelf-open {
+    display: inline-flex;
+    gap: .375rem;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 .5rem;
+    color: $ink;
+    font-size: .875rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+        color: $ink;
+        text-decoration: underline;
+    }
+
+    .bi {
+        color: $text-soft;
+        font-size: .75rem;
     }
 }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Query;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Query\GetStopwatch;
@@ -95,11 +96,12 @@ final class GetStopwatchTest extends KernelTestCase
         self::assertEmpty($stopwatches);
     }
 
-    public function testOneWithoutALapIsThereAndComesLast(): void
+    public function testOneWithoutALapStandsWhereItWasPrepared(): void
     {
         $database = self::getContainer()->get(Connection::class);
         $database->executeStatement("UPDATE stopwatch SET status = 'paused' WHERE id = ?", [StopwatchFixture::STOPWATCH_RUNNING]);
-        $neverRan = Uuid::uuid7()->toString();
+        $preparedAt = self::getContainer()->get(ClockInterface::class)->now()->modify('-20 minutes');
+        $neverRan = Uuid::uuid7($preparedAt)->toString();
         $database->insert('stopwatch', ['id' => $neverRan, 'player_id' => PlayerFixture::PLAYER_REGULAR, 'puzzle_id' => PuzzleFixture::PUZZLE_500_02, 'laps' => '[]', 'status' => 'not_started']);
 
         $detail = $this->query->byId($neverRan, PlayerFixture::PLAYER_REGULAR);
@@ -107,10 +109,11 @@ final class GetStopwatchTest extends KernelTestCase
         self::assertSame([0, 0, 0, 0], [$detail->lapCount, $detail->totalSeconds, $detail->totalMilliseconds, $detail->interval]);
         self::assertNull($detail->firstStart);
         self::assertNull($detail->lastEnd);
+        self::assertSame($preparedAt->getTimestamp(), $detail->lastActivity()->getTimestamp());
         self::assertSame(PuzzleFixture::PUZZLE_500_02, $detail->puzzleId);
 
         self::assertSame(
-            [StopwatchFixture::STOPWATCH_RUNNING, StopwatchFixture::STOPWATCH_PAUSED, $neverRan],
+            [StopwatchFixture::STOPWATCH_RUNNING, $neverRan, StopwatchFixture::STOPWATCH_PAUSED],
             array_column($this->query->allForPlayer(PlayerFixture::PLAYER_REGULAR), 'stopwatchId'),
         );
 

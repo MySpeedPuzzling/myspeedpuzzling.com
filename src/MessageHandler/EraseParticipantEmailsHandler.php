@@ -72,6 +72,13 @@ readonly final class EraseParticipantEmailsHandler
             ['ids' => ArrayParameterType::STRING],
         );
 
+        // ... whom they asked for on a place of their pair or team
+        $erased += (int) $this->database->executeStatement(
+            'DELETE FROM competition_team_wish WHERE asked_by_id IN (SELECT id FROM competition_participant WHERE competition_id IN (:ids))',
+            ['ids' => $ended],
+            ['ids' => ArrayParameterType::STRING],
+        );
+
         // ... and who was told of it, or said "This is not me"
         $erased += (int) $this->database->executeStatement(
             'DELETE FROM competition_registration_name_declined WHERE competition_id IN (:ids)',
@@ -132,6 +139,11 @@ readonly final class EraseParticipantEmailsHandler
             ['ids' => ArrayParameterType::STRING],
         );
 
+        $answers += (int) $this->database->executeStatement(
+            'DELETE FROM competition_team_wish WHERE asked_by_id IN (:ids)',
+            ['ids' => $participants],
+            ['ids' => ArrayParameterType::STRING],
+        );
         $answers += (int) $this->database->executeStatement(
             'DELETE FROM competition_registration_name_declined WHERE (competition_id, named_by_id) IN (SELECT competition_id, player_id FROM competition_participant WHERE id IN (:ids))',
             ['ids' => $participants],

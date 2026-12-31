@@ -152,6 +152,75 @@
     }
 }
 
+// ---------------------------------------------------------------- asked for on a free place (round/team_wishes.js)
+
+.sheet-round-wishes {
+    margin: .5rem;
+    padding: .5rem .75rem;
+    border: 1px solid $sheet-line;
+    border-radius: $border-radius;
+    background-color: $card;
+
+    .sheet-view-cards & {
+        margin: 0 0 .75rem;
+        padding: .75rem;
+    }
+}
+
+.sheet-wishes-title {
+    margin-bottom: .25rem;
+    font-size: .875rem;
+}
+
+.sheet-round-wishes .sheet-wishes {
+    max-height: 13rem;
+    margin: 0;
+    overflow-y: auto;
+
+    .sheet-view-cards & {
+        max-height: none;
+    }
+
+    > .sheet-wish {
+        margin: 0;
+    }
+}
+
+.sheet-wish {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .375rem .75rem;
+    padding: .5rem 0;
+
+    + .sheet-wish {
+        border-top: 1px solid $sheet-line;
+    }
+
+    &:last-child {
+        padding-bottom: .125rem;
+    }
+}
+
+.sheet-wish-words {
+    flex: 1 1 16rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+// What a yes does
+.sheet-wish-does {
+    display: block;
+    color: $ink;
+    font-size: $font-size-sm;
+}
+
+.sheet-wish-answers {
+    display: flex;
+    gap: .5rem;
+}
+
 // ---------------------------------------------------------------- the tray ("In the round without a pair")
 
 .sheet-round-tray {

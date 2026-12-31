@@ -112,6 +112,8 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   whoever is picked for a pair or team reads one line in the bell and "This is not me" on "Your registration" (doc "Named as a teammate"). A new way to a place needs nothing for it: `RegistrationPlacesChanged` is recorded by
   the rows - a bulk SQL write of places or answers would have to dispatch it. In a pair or team already = nothing is asked; its name is
   changed on the team itself, by anybody in it, until the round begins or it has a result (`renameTeam()`).
+  **Whom they want on a free place** (`CompetitionTeamWish`, doc "Asked for on a free place") is a wish the organisers answer in the sheet. Its name is for whoever asked and the organisers: a refusal
+  that depends on somebody else's wish must be the same for every name. Whether it still waits is worked out when it is read (`TeammateWishWaits`), never stored.
   Every form shows them by `RegistrationQuestionForm` + `_registration_questions.html.twig` and catches `RegistrationAnswersMissing` with
   `messages()` (its `refusals` alone leave the own questions out). A field always sends `own[<id>][asked]`. A refused form, an expired token
   too, answers 422 with everything typed. What the page and the handler ask is one rule, `RegistrationQuestion::isAsked()`.

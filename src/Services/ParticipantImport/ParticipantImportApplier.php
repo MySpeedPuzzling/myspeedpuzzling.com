@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\ParticipantImport;
 
+use SpeedPuzzling\Web\Repository\CompetitionTeamWishRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
@@ -56,6 +57,7 @@ readonly final class ParticipantImportApplier
         private RoundRegistrations $roundRegistrations,
         private CompetitionRegistrationQuestionRepository $questionRepository,
         private RoundsGoingAlong $roundsGoingAlong,
+        private CompetitionTeamWishRepository $wishRepository,
     ) {
     }
 
@@ -209,7 +211,7 @@ readonly final class ParticipantImportApplier
                 $playerIds[$operation['connectPlayerId']] = true;
             }
         }
-        foreach ($operations->newEntries as $operation) {
+        foreach ([...$operations->newEntries, ...$operations->addedWishes] as $operation) {
             if (!str_starts_with($operation['participantKey'], 'new:')) {
                 $participantIds[$operation['participantKey']] = true;
             }
@@ -288,6 +290,7 @@ readonly final class ParticipantImportApplier
             }
         }
         $declinedRequests = $this->requestRepository->byIds($operations->declinedRequests);
+        $wishes = $this->wishRepository->byIds([...$operations->declinedWishes, ...array_column($operations->addedWishes, 'wishId')]);
         $questions = $this->questionsAnswered($competitionId, $operations);
 
         // 2. The changes
@@ -531,6 +534,15 @@ readonly final class ParticipantImportApplier
         // decided meanwhile is left as it is
         foreach ($declinedRequests as $request) {
             $this->participantLinks->decline($request, $by, $now);
+        }
+
+        // ... and to somebody asked for on a free place, or who was put in for them
+        foreach ($operations->declinedWishes as $wishId) {
+            ($wishes[$wishId] ?? null)?->decline($now);
+        }
+        foreach ($operations->addedWishes as $operation) {
+            ($wishes[$operation['wishId']] ?? null)?->added($participants[$operation['participantKey']]
+                ?? throw new \LogicException(sprintf('The plan references participant "%s" it does not create.', $operation['participantKey'])));
         }
 
         return new ParticipantImportResult(

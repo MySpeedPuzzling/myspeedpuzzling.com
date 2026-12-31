@@ -120,6 +120,8 @@ export class Working {
         this.rounds = new Map(source.rounds);
         // Pending link requests by id (participant-linking.md §7.1) - a decision changes their `status`
         this.requests = new Map(source.requests ?? []);
+        // Those asked for on a free place of a pair or team (registration.md "Own questions") - a no and who was put in is written here
+        this.wishes = new Map(source.wishes ?? []);
         // The organiser's own registration questions (registration.md "Own questions") - the same whatever is changed here
         this.questions = source.questions ?? [];
         this.order = source.order.slice();
@@ -169,6 +171,17 @@ export class Working {
         this.journalOrders = null;
     }
 
+    /** A pair or team goes with whoever was asked for on its places: created again by an undo, it has none of them (as on the server) */
+    eraseTeam(teamId) {
+        for (const wish of [...this.wishes.values()]) {
+            if (wish.teamId === teamId) {
+                this.erase('wishes', wish.id);
+            }
+        }
+
+        this.erase('teams', teamId);
+    }
+
     write(map, key, value) {
         this.journal?.push([map, key, this[map].has(key), this[map].get(key)]);
         this[map].set(key, value);
@@ -201,6 +214,28 @@ export class Working {
 
     request(id) {
         return this.requests.get(id) ?? null;
+    }
+
+    wish(id) {
+        return this.wishes.get(id) ?? null;
+    }
+
+    /**
+     * GetTeamWishes' twin: whether the organisers still have to answer - whoever asked is in the pair or team, the person is not. Taken
+     * out again, by the undo of a yes too, they are asked for as before.
+     */
+    wishWaits(id) {
+        const wish = this.wish(id);
+
+        if (wish === null || wish.declined === true || this.team(wish.teamId) === null) {
+            return false;
+        }
+
+        const isIn = (person) => person !== null && person.removedAt === null && this.placeValue(person.id, wish.roundId) === teamPlace(wish.teamId);
+
+        return isIn(this.person(wish.askedById))
+            && !isIn(wish.addedAsId ? this.person(wish.addedAsId) : null)
+            && !(wish.playerId && [...this.people.values()].some((person) => person.player?.id === wish.playerId && isIn(person)));
     }
 
     /**
@@ -391,6 +426,29 @@ export class Working {
                 return;
             }
 
+            case 'teamWish': {
+                const wish = this.wish(change.wish);
+
+                if (wish === null) {
+                    return;
+                }
+
+                if (change.to === 'declined') {
+                    this.write('wishes', wish.id, { ...wish, declined: true });
+
+                    return;
+                }
+
+                // Two of them typed the same name: one yes answers both
+                for (const other of [...this.wishes.values()]) {
+                    if (other.id === wish.id || (!wish.playerId && !other.playerId && other.teamId === wish.teamId && other.declined !== true && nameKey(other.name) === nameKey(wish.name))) {
+                        this.write('wishes', other.id, { ...other, addedAsId: change.participant });
+                    }
+                }
+
+                return;
+            }
+
             case 'place': {
                 const key = placeKey(change.participant, change.round);
                 const current = this.places.get(key) ?? null;
@@ -458,7 +516,7 @@ export class Working {
                     this.write('places', placeKey(place.participantId, place.roundId), { ...place, teamId: null });
                 }
 
-                this.erase('teams', change.team);
+                this.eraseTeam(change.team);
 
                 return;
             }
@@ -829,7 +887,12 @@ export class SheetModel {
             requests.set(request.id, { ...request, status: 'pending' });
         }
 
-        this.base = { people, places, teams, rounds, requests, order, questions: this.competition.questions ?? [] };
+        const wishes = new Map();
+        for (const wish of state.wishes ?? []) {
+            wishes.set(wish.id, wish);
+        }
+
+        this.base = { people, places, teams, rounds, requests, wishes, order, questions: this.competition.questions ?? [] };
     }
 
     /** Recomputes what views read: base + the pending groups in order. */
@@ -943,6 +1006,20 @@ export class SheetModel {
 
     pendingRequestFor(participantId, playerId) {
         return this.current.pendingRequestFor(participantId, playerId);
+    }
+
+    wish(id) {
+        return this.current.wish(id);
+    }
+
+    wishWaits(id) {
+        return this.current.wishWaits(id);
+    }
+
+    /** Those asked for on a free place of a pair or team of the round who wait for the organisers, the oldest first. None while it is full. */
+    wishesOf(roundId) {
+        return this.cached(`wishes:${roundId}`, () => [...this.current.wishes.values()]
+            .filter((wish) => wish.roundId === roundId && this.current.wishWaits(wish.id) && this.membersOf(wish.teamId).length < wish.places));
     }
 
     /** The pending link requests, oldest first - or the person's only. */
@@ -1776,6 +1853,15 @@ function diff(before, after) {
 
         delta.people.add((request ?? old).participantId);
         delta.rows = true;
+    }
+
+    for (const id of new Set([...(before.wishes?.keys() ?? []), ...(after.wishes?.keys() ?? [])])) {
+        const old = before.wishes?.get(id) ?? null;
+        const wish = after.wishes?.get(id) ?? null;
+
+        if (old !== wish && !same(old, wish)) {
+            delta.rounds.add((wish ?? old).roundId);
+        }
     }
 
     return delta;

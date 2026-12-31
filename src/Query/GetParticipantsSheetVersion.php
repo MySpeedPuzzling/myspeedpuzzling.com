@@ -168,6 +168,13 @@ SELECT encode(sha256(convert_to(concat_ws(E'\n',
                 FROM competition_registration_answer a
                 INNER JOIN competition_registration_question q ON q.id = a.question_id
                 WHERE q.competition_id = c.id
+            ),
+            (
+                SELECT json_agg(json_build_array(wish.id, wish.player_id, wish.declined_at, wish.added_as_id) ORDER BY wish.id)
+                FROM competition_round wished
+                INNER JOIN competition_team team ON team.round_id = wished.id
+                INNER JOIN competition_team_wish wish ON wish.team_id = team.id
+                WHERE wished.competition_id = c.id
             )
         )::text
         FROM competition c

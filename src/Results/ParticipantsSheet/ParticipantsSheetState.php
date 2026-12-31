@@ -25,6 +25,7 @@ readonly final class ParticipantsSheetState implements \JsonSerializable
      * @param list<ParticipantsSheetTeam> $teams
      * @param null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int} $mercure
      * @param list<ParticipantsSheetLinkRequest> $requests pending link requests (participant-linking.md §7.1)
+     * @param list<ParticipantsSheetTeamWish> $wishes who is asked for on a free place of a pair or team, without those the organisers said no to
      */
     public function __construct(
         public DateTimeImmutable $serverNow,
@@ -36,6 +37,7 @@ readonly final class ParticipantsSheetState implements \JsonSerializable
         public array $teams,
         public null|array $mercure,
         public array $requests = [],
+        public array $wishes = [],
     ) {
     }
 
@@ -109,6 +111,7 @@ readonly final class ParticipantsSheetState implements \JsonSerializable
      *     teams: list<ParticipantsSheetTeam>,
      *     mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int},
      *     requests: list<ParticipantsSheetLinkRequest>,
+     *     wishes?: list<ParticipantsSheetTeamWish>,
      *     counts: array{linked: int, notLinked: int, linkedByThemselves: int, requests: int},
      * }
      */
@@ -124,6 +127,8 @@ readonly final class ParticipantsSheetState implements \JsonSerializable
             'teams' => $this->teams,
             'mercure' => $this->mercure,
             'requests' => $this->requests,
+            // Only where there is one: an event without own questions has the state it always had
+            ...($this->wishes !== [] ? ['wishes' => $this->wishes] : []),
             'counts' => $this->linkCounts(),
         ];
     }

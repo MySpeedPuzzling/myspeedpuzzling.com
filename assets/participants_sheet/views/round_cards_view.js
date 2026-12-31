@@ -43,6 +43,7 @@ import {
 import { resultText, roundRankCells } from '../sheet_results.js';
 import { lineUpOf, withLineUp } from '../../official_results_line_up.js';
 import { divisionItems, shownDivision } from '../round/round_divisions.js';
+import { answerWish, onWishMouseDown, wishesHtml } from '../round/team_wishes.js';
 import { moreIcon } from '../../more_icon.js';
 import { iconHtml } from '../sheet_icon.js';
 import { PeopleOffer, openCopyPeople, otherTeamRounds } from '../round/copy_people.js';
@@ -99,11 +100,15 @@ export class RoundCardsView {
         this.list.setAttribute('aria-label', this.solo() ? this.t('cards_people_label') : this.tk('cards_label'));
         this.foot = document.createElement('div');
         this.foot.className = 'sheet-cards-foot';
-        root.replaceChildren(this.head, this.trayElement, this.list, this.foot);
+        this.wishes = document.createElement('section');
+        this.wishes.className = 'sheet-round-wishes';
+        this.wishes.setAttribute('aria-label', this.t('wishes_title'));
+        root.replaceChildren(this.head, this.wishes, this.trayElement, this.list, this.foot);
         this.trayElement.hidden = this.solo();
         this.cards = new Map();
         this.order = this.solo() ? sortedPeopleIds(this.model, this.roundId, this.collator) : sortedTeamIds(this.model, this.roundId, this.collator);
         this.on(root, 'click', (event) => this.onClick(event));
+        this.on(this.wishes, 'mousedown', onWishMouseDown);
         this.renderAll();
     }
 
@@ -238,6 +243,10 @@ export class RoundCardsView {
     }
 
     renderTray() {
+        const wishes = this.solo() ? '' : wishesHtml(this.model, this.roundId, this.texts, { large: true });
+        this.wishes.hidden = wishes === '';
+        this.patch(this.wishes, wishes);
+
         if (this.solo()) {
             return;
         }
@@ -423,6 +432,18 @@ export class RoundCardsView {
                 break;
             case 'out':
                 this.takeOut(person, button);
+                break;
+            case 'wish-yes':
+            case 'wish-no':
+                answerWish({
+                    box: this.wishes,
+                    model: this.model,
+                    texts: this.texts,
+                    options: this.options(),
+                    openDialog: (options) => this.openDialog(options),
+                    run: (change, success) => this.perform(change, success, button.isConnected ? button : null),
+                    elsewhere: () => this.focusKey('tray-add'),
+                }, button.dataset.wishAnswer, button);
                 break;
             case 'division':
                 this.pickDivision(button.dataset.row, button);

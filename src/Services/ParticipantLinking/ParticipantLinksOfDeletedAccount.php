@@ -90,6 +90,11 @@ SQL,
             ['p' => $playerId],
         );
         $conn->executeStatement('DELETE FROM competition_registration_named_puzzler WHERE player_id = :p', ['p' => $playerId]);
+        // Whom they asked for on a place of their pair or team; asked for by somebody else they go with the account (foreign key)
+        $conn->executeStatement(
+            'DELETE FROM competition_team_wish WHERE asked_by_id IN (SELECT id FROM competition_participant WHERE player_id = :p)',
+            ['p' => $playerId],
+        );
 
         $holdsOfficialData = OfficialResultsGuard::sqlParticipantHoldsOfficialData('cp');
 

@@ -1,0 +1,6 @@
+{# Asked, or taken back: the places on the page as they are now. What was written into the answers and not saved stays #}
+<turbo-stream action="replace" target="team-places-{{ round_id }}">
+    <template>{{ include('teammate_window/_places.html.twig', {places: places, round_id: round_id, url: url, contact_url: null}, with_context: false) }}</template>
+</turbo-stream>
+{% if closes_window %}{{ include('_modal_close_stream.html.twig') }}{% endif %}
+{{ include('_toast_stream.html.twig', {message: message, type: type}, with_context: false) }}

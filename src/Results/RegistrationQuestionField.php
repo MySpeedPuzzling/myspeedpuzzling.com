@@ -99,18 +99,10 @@ readonly final class RegistrationQuestionField
         return $this->team !== null && $this->team->isNameOpen && $this->asked->question->asksTeamName;
     }
 
-    /**
-     * The places in their pair or team nobody has yet
-     *
-     * @return list<int> their numbers after whoever is in it
-     */
-    public function freePlaces(): array
+    /** Null: in no pair or team yet, they write down who is to be in it */
+    public function places(): null|TeamPlaces
     {
-        $mates = count($this->team->mates ?? []);
-
-        return $this->team !== null && $this->asked->question->asksPeople && $mates < $this->asked->question->maxPeople
-            ? range($mates + 1, $this->asked->question->maxPeople)
-            : [];
+        return $this->team !== null ? TeamPlaces::of($this->team, $this->asked->question) : null;
     }
 
     /**

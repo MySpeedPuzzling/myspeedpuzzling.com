@@ -1,9 +1,9 @@
-{# One line of a list that leads to a page of its own: `icon` (a name of _icon_named.html.twig), `label` (a key; or `name`: a text), `value` (what is set there now), `unset` (nothing is, or the value is only a help text), `url`, `attr` #}
+{# One line of a list that leads to a page of its own: `icon` (a name of _icon_named.html.twig), `label` (a key; or `name`: a text), `value` (what is set there now), `unset` (nothing is, or the value is only a help text), `note` (what waits for the reader there), `url`, `attr` #}
 <li class="mng-row mng-row--link mng-row--tool">
     <span class="mng-link-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}</span>
     <div class="mng-row-main mng-setting">
         <div class="mng-setting-name"><a href="{{ url }}" class="mng-row-link"{% if attr|default %} {{ attr|raw }}{% endif %}>{{ name is defined ? name : label|trans }}</a></div>
-        <div class="mng-setting-value{{ unset|default(false) ? ' mng-setting-value--none' }}">{{ value }}</div>
+        <div class="mng-setting-value{{ unset|default(false) ? ' mng-setting-value--none' }}">{{ value }}{% if note|default(null) %} · <strong data-waits-for-you>{{ note }}</strong>{% endif %}</div>
     </div>
     <i class="bi bi-chevron-right mng-link-chevron" aria-hidden="true"></i>
 </li>

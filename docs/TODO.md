@@ -239,6 +239,9 @@ that would otherwise be forgotten. Newest section on top.
       the name goes to a second line (`.offer-top` in `assets/styles/_offer-card.scss`).
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
+- [ ] The wide table of results (from 992 px, `_result-row.scss`) needs a layout of its own for large letters, for example the phone's rows.
+      Until then an iPad lying down at 200 %: the number of comments touches the date, a player's comments' sign lies on the place ("#10")
+- [ ] A browser's own large letters (24 px) at 390 px: the applause of a long number touches the date in Recent activity
 
 ## The bell: news first, one line for the times (`docs/features/notifications.md` "Two lists", 2026-12-28)
 - [ ] Walk in the iPhone app (Android done 2026-12-29): tap the line, then Back - the list stands at the same height, the dot is

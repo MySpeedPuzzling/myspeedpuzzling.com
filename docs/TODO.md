@@ -240,6 +240,9 @@ On both phones with an app 1.4.0:
   with an icon in the wizards lose the red as soon as one is chosen: decide it once for every field, in the shared field
 - [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet: `PAGES_AS_BEFORE` in `assets/refused_form.js` goes, with its scenario in `tests/first-mistake-harness.mjs`
 
+## Fields at most 640 px wide (`docs/design-system/forms.md`, 2026-12-30)
+- [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet: `body:not(.links-as-before)` and the two sheets in `assets/styles/_field-width.scss` go
+
 ## Back on the web (`.claude/rules/frontend.md` "Turbo Configuration", 2026-12-24)
 - [ ] After 28 February 2027: a form that leads to a place on a page opens it there on the pages of online events too: `isAsBefore` in `assets/anchor_after_form.js` and the cases `toOnline`, `fromOnline` in `AnchorAfterFormScriptTest` go
 - [ ] After 28 February 2027: Back to and from the pages of online events is still a full page load that starts at the top (`links-as-before`). `loadsInFull`, `address`, `loading` and the `turbo:before-render` listener in `assets/back_in_place.js` go, and `testBackFromAndToAPageOfAnOnlineEventLoadsThePageInFull` in `BackOnTheWebTest`

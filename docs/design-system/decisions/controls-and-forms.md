@@ -20,6 +20,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** the phone's button over the whole width became a bar of 700 px on a tablet and 1,040 px on a computer.
 - **Why 28rem:** the buttons of the two-step sign-in pages have it already, and it grows with the letters.
 
+### A field on a wide screen (30 December)
+
+- **What:** from 576 px a search or writing field is at most 640 px wide, on a computer too.
+- **The problem:** one line to type into was up to 990 px wide on a tablet on its side and 1,220 px on a computer.
+- **Only a maximum:** fields beside each other keep their columns.
+- **The button ends with the fields:** alone at the far edge of the page it stood up to 580 px away from what it sends.
+- **Turned down:** the limit on tablets only, the same field would be wider again on a computer; the chat's writing bar, which belongs to its
+  conversation and is as wide as that.
+
 ### A button while it works (`sending`, 28 December, live)
 
 - **What:** after .4 s a ring turns in the pressed button, in the place of its icon or left of the words. The words stay, a second press

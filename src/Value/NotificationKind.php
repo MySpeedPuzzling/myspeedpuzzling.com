@@ -167,6 +167,11 @@ enum NotificationKind: string
      */
     public function phoneHelpKey(): null|string
     {
-        return $this === self::Followed ? 'native_app.push.categories.followed.help' : null;
+        return match ($this) {
+            self::Followed => 'native_app.push.categories.followed.help',
+            // push_reactions_per_player in config/packages/rate_limiter.php
+            self::Reactions => 'notification_settings.phone_help.reactions',
+            default => null,
+        };
     }
 }

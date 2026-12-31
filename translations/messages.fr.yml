@@ -2166,7 +2166,7 @@ competition_referees:
     "puzzles": "%count% puzzle|%count% puzzles"
     "show": "%player% : afficher le puzzle|%player% : afficher les %count% puzzles"
     applause:
-      finishes: "%count% de vos résultats"
+      finishes: "%count% de vos résultats"
       show: "Afficher les %count% résultats"
       one: "Applaudissements de %name% pour %finishes%"
       one_and_others: "Applaudissements de %name% et %count% autre pour %finishes%|Applaudissements de %name% et %count% autres pour %finishes%"
@@ -2176,7 +2176,7 @@ competition_referees:
       by: "%name% et %count% autre|%name% et %count% autres"
       by_anonymous: "%count% puzzleur|%count% puzzleurs"
     faster:
-      finishes: "%count% puzzle|%count% puzzles"
+      finishes: "%count% puzzle|%count% puzzles"
       show: "Afficher les %count% temps"
       one: "%name% a été plus rapide que vous sur %finishes%"
       one_and_others: "%name% et %count% autre ont été plus rapides que vous sur %finishes%|%name% et %count% autres ont été plus rapides que vous sur %finishes%"
@@ -24818,6 +24818,8 @@ notification_settings:
         bell: "Sous la cloche"
         phone: "Sur votre téléphone"
         email: "Par e-mail"
+    phone_help:
+        reactions: "Au maximum une fois toutes les 3 heures."
     field:
         comments: "Sous la cloche : sur vos résultats"
         replies: "Sous la cloche : réponses pour vous"

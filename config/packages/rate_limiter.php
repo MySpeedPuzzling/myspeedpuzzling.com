@@ -321,17 +321,11 @@ return App::config([
                 'limit' => 1,
                 'interval' => '24 hours',
             ],
-            // A ResultReactions push at most every 6 hours per receiver and result (D-push-batch) ...
-            'push_reactions_per_result' => [
+            // Applause: one push per receiver in 3 hours, it tells of all that is unread (D-push-batch)
+            'push_reactions_per_player' => [
                 'policy' => 'fixed_window',
                 'limit' => 1,
-                'interval' => '6 hours',
-            ],
-            // ... and at most 8 reaction pushes per receiver a day
-            'push_reactions_per_player' => [
-                'policy' => 'sliding_window',
-                'limit' => 8,
-                'interval' => '24 hours',
+                'interval' => '3 hours',
             ],
             // Comments on results (docs/features/home-feed/phase-4-comments.md "Rate limits"): new comments and replies per
             // player - 10 in 10 minutes and 100 a day ...

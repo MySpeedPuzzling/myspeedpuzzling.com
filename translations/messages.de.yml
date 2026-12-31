@@ -2112,17 +2112,17 @@ competition_referees:
     "puzzles": "%count% Puzzle|%count% Puzzles"
     "show": "%player%: das Puzzle anzeigen|%player%: alle %count% Puzzles anzeigen"
     applause:
-      finishes: "%count% deiner Ergebnisse"
+      finishes: "%count% deiner Ergebnisse"
       show: "Die %count% Ergebnisse zeigen"
-      one: "%name% applaudiert %finishes%"
-      one_and_others: "%name% und 1 weiterer Puzzler applaudieren %finishes%|%name% und %count% weitere applaudieren %finishes%"
-      two: "%name% und %other% applaudieren %finishes%"
-      two_and_others: "%name%, %other% und 1 weiterer Puzzler applaudieren %finishes%|%name%, %other% und %count% weitere applaudieren %finishes%"
-      anonymous: "1 Puzzler applaudiert %finishes%|%count% Puzzler applaudieren %finishes%"
+      one: "Applaus von %name% für %finishes%"
+      one_and_others: "Applaus von %name% und 1 weiteren Puzzler für %finishes%|Applaus von %name% und %count% weiteren für %finishes%"
+      two: "Applaus von %name% und %other% für %finishes%"
+      two_and_others: "Applaus von %name%, %other% und 1 weiteren Puzzler für %finishes%|Applaus von %name%, %other% und %count% weiteren für %finishes%"
+      anonymous: "Applaus von 1 Puzzler für %finishes%|Applaus von %count% Puzzlern für %finishes%"
       by: "%name% und 1 weiterer Puzzler|%name% und %count% weitere"
       by_anonymous: "1 Puzzler|%count% Puzzler"
     faster:
-      finishes: "1 Puzzle|%count% Puzzles"
+      finishes: "1 Puzzle|%count% Puzzles"
       show: "Die %count% Zeiten zeigen"
       one: "%name% war bei %finishes% schneller als du"
       one_and_others: "%name% und 1 weiterer Puzzler waren bei %finishes% schneller als du|%name% und %count% weitere waren bei %finishes% schneller als du"
@@ -2189,9 +2189,9 @@ competition_referees:
     "requested": "%player% sagt, du bist „%guest%“ in Ergebnissen, die ihr zusammen gepuzzelt habt. Bist du das?"
     "accepted": "%player% hat bestätigt, „%guest%“ zu sein. Eure gemeinsamen Ergebnisse sind jetzt auch in deren Verlauf."
   reactions:
-      applause_named_alone: "%name% applaudiert deinem Ergebnis bei %puzzle%"
-      applause_named: "%name% und 1 weiterer Puzzler applaudieren deinem Ergebnis bei %puzzle%|%name% und %count% weitere applaudieren deinem Ergebnis bei %puzzle%"
-      applause_anonymous: "1 Puzzler applaudiert deinem Ergebnis bei %puzzle%|%count% Puzzler applaudieren deinem Ergebnis bei %puzzle%"
+      applause_named_alone: "Applaus von %name% für dein Ergebnis bei %puzzle%"
+      applause_named: "Applaus von %name% und 1 weiteren Puzzler für dein Ergebnis bei %puzzle%|Applaus von %name% und %count% weiteren für dein Ergebnis bei %puzzle%"
+      applause_anonymous: "Applaus von 1 Puzzler für dein Ergebnis bei %puzzle%|Applaus von %count% Puzzlern für dein Ergebnis bei %puzzle%"
   faster:
       text: "%name% war schneller als du bei %puzzle%"
       vs_yours: "gegenüber deinen %yours%"
@@ -24822,6 +24822,8 @@ notification_settings:
         bell: "Bei der Glocke"
         phone: "Auf deinem Handy"
         email: "Per E-Mail"
+    phone_help:
+        reactions: "Höchstens einmal alle 3 Stunden."
     field:
         comments: "Bei der Glocke: zu deinen Ergebnissen"
         replies: "Bei der Glocke: Antworten an dich"

@@ -39,6 +39,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * `date.timezone`), the same locale (DateLocale). The month and the year
  * come from ICU skeletons (`yMMMM`, `yMMM`, `y`), so each language puts and words them its own way ("březen 2021",
  * "2021年3月", "2021年"); they are read from the stored date as it is, never moved into another zone.
+ * One exception: a date beside something cut by the reader's own days - the bell - is given their zone (`$zone`).
  *
  * Twig: `result_date(date, precision, style)` (ResultDateTwigExtension) - the only way a template prints the date of
  * a result.
@@ -71,7 +72,9 @@ final class ResultDateFormatter implements ResetInterface
         null|DatePrecision|string $precision = null,
         string $style = self::STYLE_NUMERIC,
         null|string $locale = null,
+        null|DateTimeZone $zone = null,
     ): string {
+        $zone ??= new DateTimeZone(self::DISPLAY_TIMEZONE);
         $precision = $precision instanceof DatePrecision ? $precision : DatePrecision::ofStored($precision);
         $locale = $this->dateLocale->shown($locale ?? $this->translator->getLocale());
 
@@ -80,7 +83,7 @@ final class ResultDateFormatter implements ResetInterface
         }
 
         if ($precision === DatePrecision::Day) {
-            $shown = DateTimeImmutable::createFromInterface($date)->setTimezone(new DateTimeZone(self::DISPLAY_TIMEZONE));
+            $shown = DateTimeImmutable::createFromInterface($date)->setTimezone($zone);
 
             if ($style === self::STYLE_NUMERIC) {
                 return $locale === 'en' ? $shown->format('d.m.Y') : ShortDate::day($shown, $locale);
@@ -88,13 +91,13 @@ final class ResultDateFormatter implements ResetInterface
 
             if ($style === self::STYLE_COMPACT || $style === self::STYLE_DIGITS) {
                 $words = $style === self::STYLE_COMPACT;
-                $thisYear = $this->clock->now()->setTimezone(new DateTimeZone(self::DISPLAY_TIMEZONE))->format('Y') === $shown->format('Y');
-                $formatted = $this->formatter($locale, self::DISPLAY_TIMEZONE, $this->pattern($thisYear ? ($words ? 'dMMM' : 'dM') : ($words ? 'yMMMd' : 'yMd'), $locale))->format($shown);
+                $thisYear = $this->clock->now()->setTimezone($zone)->format('Y') === $shown->format('Y');
+                $formatted = $this->formatter($locale, $zone->getName(), $this->pattern($thisYear ? ($words ? 'dMMM' : 'dM') : ($words ? 'yMMMd' : 'yMd'), $locale))->format($shown);
 
                 return is_string($formatted) && $formatted !== '' ? $formatted : $shown->format('Y-m-d');
             }
 
-            $formatted = $this->formatter($locale, self::DISPLAY_TIMEZONE, null)->format($shown);
+            $formatted = $this->formatter($locale, $zone->getName(), null)->format($shown);
 
             return is_string($formatted) && $formatted !== '' ? $formatted : $shown->format('Y-m-d');
         }

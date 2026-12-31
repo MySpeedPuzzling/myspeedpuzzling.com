@@ -24814,6 +24814,8 @@ notification_settings:
         bell: "ベルに表示"
         phone: "スマートフォンに通知"
         email: "メールで通知"
+    phone_help:
+        reactions: "3時間に1回までです。"
     field:
         comments: "ベルに表示：あなたの結果へのコメント"
         replies: "ベルに表示：あなたへの返信"

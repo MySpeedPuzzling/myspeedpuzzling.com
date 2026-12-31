@@ -44,12 +44,13 @@ final readonly class FeedTimeWords
      * A feed post's one timestamp in its name line (docs/features/home-feed/phase-3-reactions-share.md "The post's
      * footer", Jan 2026-12-09): when the post appeared - "now" / "12 min" / "2 h" under 24 hours (counted up by
      * relative_time_controller.js, `relative`), then the weekday ("Tue") within the week, then a short date ("8 Dec",
-     * "8 Dec 2025" in another year). In the page's locale and Twig's display zone. `$monthInAnotherYear`: "12/2025" for
+     * "8 Dec 2025" in another year). In the page's locale and Twig's display zone, or in `$zone`
+     * where the rows are cut by the reader's own days (the bell). `$monthInAnotherYear`: "12/2025" for
      * another year - a tile of the player card has one line for it, and Czech or Japanese month names do not fit.
      *
      * @return array{text: string, relative: bool}
      */
-    public function stamp(DateTimeInterface $at, bool $monthInAnotherYear = false): array
+    public function stamp(DateTimeInterface $at, bool $monthInAnotherYear = false, null|DateTimeZone $zone = null): array
     {
         $elapsed = $this->clock->now()->getTimestamp() - $at->getTimestamp();
 
@@ -58,17 +59,17 @@ final readonly class FeedTimeWords
         }
 
         if ($elapsed < 6 * 86400) {
-            $weekday = $this->formatted($at, 'EEE');
+            $weekday = $this->formatted($at, 'EEE', $zone);
 
             if ($weekday !== null) {
                 return ['text' => $weekday, 'relative' => false];
             }
         }
 
-        $day = $this->resultDateFormatter->format($at, DatePrecision::Day, ResultDateFormatter::STYLE_COMPACT);
+        $day = $this->resultDateFormatter->format($at, DatePrecision::Day, ResultDateFormatter::STYLE_COMPACT, zone: $zone);
 
-        if ($monthInAnotherYear && $this->formatted($at, 'y') !== $this->formatted($this->clock->now(), 'y')) {
-            return ['text' => $this->formatted($at, 'yM') ?? $day, 'relative' => false];
+        if ($monthInAnotherYear && $this->formatted($at, 'y', $zone) !== $this->formatted($this->clock->now(), 'y', $zone)) {
+            return ['text' => $this->formatted($at, 'yM', $zone) ?? $day, 'relative' => false];
         }
 
         return ['text' => $day, 'relative' => false];
@@ -126,12 +127,13 @@ final readonly class FeedTimeWords
         return sprintf('%d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
     }
 
-    private function formatted(DateTimeInterface $at, string $skeleton): null|string
+    private function formatted(DateTimeInterface $at, string $skeleton, null|DateTimeZone $zone): null|string
     {
+        $zone ??= new DateTimeZone(ResultDateFormatter::DISPLAY_TIMEZONE);
         $locale = $this->dateLocale->shown($this->translator->getLocale());
         $pattern = new IntlDatePatternGenerator($locale)->getBestPattern($skeleton);
-        $formatted = new IntlDateFormatter($locale, IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE, ResultDateFormatter::DISPLAY_TIMEZONE, IntlDateFormatter::GREGORIAN, is_string($pattern) && $pattern !== '' ? $pattern : $skeleton)
-            ->format(DateTimeImmutable::createFromInterface($at)->setTimezone(new DateTimeZone(ResultDateFormatter::DISPLAY_TIMEZONE)));
+        $formatted = new IntlDateFormatter($locale, IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE, $zone, IntlDateFormatter::GREGORIAN, is_string($pattern) && $pattern !== '' ? $pattern : $skeleton)
+            ->format(DateTimeImmutable::createFromInterface($at)->setTimezone($zone));
 
         return is_string($formatted) && $formatted !== '' ? $formatted : null;
     }
